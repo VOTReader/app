@@ -1637,12 +1637,12 @@ describe('audio-player — reader-alternate renditions', () => {
     ]);
   });
 
-  it('ignores a completeness note appended to a rendition pair (2026-09-04 manifest shape)', () => {
+  it('plays a rendition with a completeness note like any other, and hands the note on (2026-09-04 manifest shape)', () => {
     // gen-audio-manifest.mjs now appends a THIRD element to a partial reader
-    // rendition — "1 of 2 parts". It is additive on purpose: this consumer
-    // reads [0] and [1], so a partial rendition must play exactly like any
-    // other. If this test ever fails, the manifest and the player have
-    // disagreed about the row shape and a listener loses a reading.
+    // rendition — "1 of 2 parts". A partial rendition must play exactly like
+    // any other; the voice rows show the note (r11, 2026-12-25). If this test
+    // ever fails, the manifest and the player have disagreed about the row
+    // shape and a listener loses a reading.
     const saved = globalThis.AUDIO_ALTERNATES;
     globalThis.AUDIO_ALTERNATES = {
       'vol1:letter-a': [['V', [['idA1v', 'Part 1']], '1 of 2 parts']],
@@ -1653,6 +1653,7 @@ describe('audio-player — reader-alternate renditions', () => {
       expect(list[1].tracks).toEqual([
         { key: 'vol1:letter-a', title: 'Letter A', sub: 'Volume One', url: URL_OF('idA1v'), readerCode: 'V', partLabel: 'Part 1' },
       ]);
+      expect(list.map((r) => r.note)).toEqual([undefined, '1 of 2 parts']);
     } finally { globalThis.AUDIO_ALTERNATES = saved; }
   });
 

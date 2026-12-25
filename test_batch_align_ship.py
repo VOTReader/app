@@ -449,5 +449,61 @@ class MainAsksEachBeltForItsOwnRecording(_ShipFixture):
                          "or the alternate whose parts still match was re-run")
 
 
+class MeasuredLinesGoOverTheBelt(_ShipFixture):
+    """r11 (2026-12-25): lines measured in the sound itself (tools/audio-sync-measured.json) are put over the belt's
+    rows at every write, so a re-run cannot bring the wrong times back."""
+    ALTS = {"two:k": [["M", [["ALT"]], "Part of the letter"]]}      # a rendition may carry a completeness note
+    FRAGS = [{"bi": 0, "cs": 0, "ce": 5, "text": "Behold"}, {"bi": 0, "cs": 6, "ce": 18, "text": "DESECRATION!"},
+             {"bi": 0, "cs": 19, "ce": 24, "text": "Amen."}, {"bi": 1, "cs": 0, "ce": 9, "text": "Not read."}]
+
+    def setUp(self):
+        super().setUp()
+        saved = (bam.MEASURED, bam.ha._FRAGS_ALL.copy(), bam.ha._JS.copy())
+        bam.MEASURED = os.path.join(self.dir.name, "measured.json")
+        bam.ha._FRAGS_ALL.clear()
+        bam.ha._FRAGS_ALL["two:k"] = {"format": "A", "fragments": self.FRAGS}
+        bam.ha._JS["AUDIO_MANIFEST"] = {"two:k": [["PRI", "V"]]}
+
+        def back():
+            bam.MEASURED = saved[0]
+            for d, was in ((bam.ha._FRAGS_ALL, saved[1]), (bam.ha._JS, saved[2])):
+                d.clear()
+                d.update(was)
+        self.addCleanup(back)
+
+    def _ship(self, lines, rows, alt=None):
+        with open(bam.MEASURED, "w", encoding="utf-8") as f:
+            json.dump({"rows": [{"key": "two:k", "asset": "PRI", "bi": 0, "cs": 6, "text": "DESECRATION!", **m} for m in lines]}, f)
+        self._write_sync({"two:k": rows}, {"ALT": alt or [[1.0, 0, 0, 5, 0]]})
+        bam.ship({"two"}, [], WANT, keys={"two:k"}, alternates=self.ALTS)
+        return self._after()
+
+    def test_a_line_moves_to_its_measured_time_and_stays_there(self):
+        rows = [[1.0, 0, 0, 5, 0], [4.0, 0, 6, 18, 0], [15.0, 0, 19, 24, 0]]
+        sync, _ = self._ship([{"t": 12.5}], rows)
+        self.assertEqual(sync["two:k"], [[1.0, 0, 0, 5, 0], [12.5, 0, 6, 18, 0], [15.0, 0, 19, 24, 0]])
+        self.assertEqual(self._ship([{"t": 12.5}], sync["two:k"])[0], sync)
+
+    def test_a_line_the_belt_left_out_gets_a_row_and_one_that_is_not_read_loses_its_own(self):
+        sync, alt = self._ship([{"t": 12.5}, {"asset": "ALT", "bi": 1, "cs": 0, "text": "Not read.", "t": None}],
+                               [[1.0, 0, 0, 5, 0], [15.0, 0, 19, 24, 0]], [[1.0, 0, 0, 5, 0], [9.0, 1, 0, 9, 0]])
+        self.assertEqual(sync["two:k"][1], [12.5, 0, 6, 18, 0])
+        self.assertEqual(alt["ALT"], [[1.0, 0, 0, 5, 0]])
+
+    def test_two_neighbours_move_together(self):
+        sync, _ = self._ship([{"t": 12.5}, {"cs": 19, "text": "Amen.", "t": 14.0}],
+                             [[1.0, 0, 0, 5, 0], [4.0, 0, 6, 18, 0], [5.0, 0, 19, 24, 0]])
+        self.assertEqual([r[0] for r in sync["two:k"]], [1.0, 12.5, 14.0])
+
+    def test_another_recording_or_other_words_lapse_the_line(self):
+        rows = [[1.0, 0, 0, 5, 0], [4.0, 0, 6, 18, 0]]
+        self.assertEqual(self._ship([{"asset": "GONE", "t": 12.5}], rows)[0]["two:k"], rows)
+        self.assertEqual(self._ship([{"text": "BLASPHEMY!", "t": 12.5}], rows)[0]["two:k"], rows)
+
+    def test_a_time_past_its_neighbour_is_refused(self):
+        with self.assertRaises(AssertionError):
+            self._ship([{"t": 20.0}], [[1.0, 0, 0, 5, 0], [4.0, 0, 6, 18, 0], [15.0, 0, 19, 24, 0]])
+
+
 if __name__ == "__main__":
     unittest.main()

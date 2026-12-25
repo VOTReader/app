@@ -9,7 +9,9 @@
  *
  * Matching rules (owner directive 2026-08-05):
  *   - Benjamin's readings SUPERSEDE any other rendition of the same letter,
- *     wherever they sit in the tree — no duplicates.
+ *     wherever they sit in the tree — no duplicates. Of two different Benjamin
+ *     recordings of one letter, the one in his own folder ("17. Audio Letters -
+ *     Read by Benjamin") wins: it is where Timothy puts the newer, better ones.
  *   - Among non-Benjamin renditions: Timothy > text-to-speech > AI-with-music.
  *   - "(Full Letter)" tracks beat their per-section splits; sections are used
  *     (in order) only when no full-letter track exists.
@@ -34,8 +36,8 @@ import { fileURLToPath } from 'url';
 // tests, so the manifest and the gate that checks it cannot drift apart.
 import {
   READER_RANK, composeAlternates, countByReader, dedupeByAudioHash, formatReaderCounts,
-  readerFromFilename, NON_LETTER_ROOT,
-  STUDY_ROOT, studyChapterFor,
+  readerFromFilename, NON_LETTER_ROOT, BENJAMIN_ROOT,
+  STUDY_ROOT, studyChapterFor, PART_OF_LETTER, replacedAssets,
 } from './audio-renditions-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -184,12 +186,14 @@ function parseName(name) {
   let section = null;
   const secM = /^(.*?)\s*[-–]\s*Section\s+(\d+)_.*$/i.exec(title);
   if (secM) { title = secM[1].trim(); section = +secM[2]; }
-  // "…Title (Part One)" split-halves (The Blessed) — part label, not title.
+  // "…Title (Part One)" split-halves (The Blessed) — part label, not title. A letter whose OWN title ends that way
+  // ("I Am Calling You Out! (Part 1)") is told apart in the walk, once the letter is known (`partInTitle`).
   const partWordM = /^(.*?)\s*\(Part (One|Two|Three|Four|1|2|3|4)\)$/i.exec(title);
   if (partWordM && core.part == null && !section) {
     const ord = { one: 1, two: 2, three: 3, four: 4 }[partWordM[2].toLowerCase()] || +partWordM[2];
     title = partWordM[1].trim();
     core.part = ord;
+    core.partInTitle = true;
   }
   return { ...core, title, reader, isFull, section };
 }
@@ -281,11 +285,14 @@ try { AUDIO_HASHES = JSON.parse(readFileSync(HASHES, 'utf8')); } catch { /* opti
 // Ids the manifest on disk already ships. Duplicate copies are byte-identical,
 // so re-picking between them changes nothing a listener hears and costs a fresh
 // mirror upload; the dedup keeps the incumbent when it can.
-const INCUMBENT = new Set(String((() => { try { return readFileSync(OUT, 'utf8'); } catch { return ''; } })())
+const BEFORE = (() => { try { return readFileSync(OUT, 'utf8'); } catch { return ''; } })();
+const INCUMBENT = new Set(BEFORE.split('var AUDIO_REPLACED')[0]
   .match(/"[A-Za-z0-9_-]{25,}"/g)?.map((q) => q.slice(1, -1)) || []);
 const SKIP_RE = NON_LETTER_ROOT;   // shared with the gate (audio-renditions-lib.mjs)
 const ALL_LETTERS_RE = /^0\. ALL LETTERS/;
 const HOLY_RE = /^16\. Regarding The Holy Days/;
+/** A letter whose own title is numbered: "I Am Calling You Out! (Part 1)". */
+const PART_TITLE_RE = /\(Part (One|Two|Three|Four|[1-4])\)/i;
 
 const files = [];
 let skipped = 0;
@@ -300,6 +307,7 @@ for (const f of listing) {
   files.push({
     name, id: f.id,
     fill: ALL_LETTERS_RE.test(path),   // "0. ALL LETTERS" fills gaps only
+    own: BENJAMIN_ROOT.test(path),     // Benjamin's own folder: first among his readings of one letter
     holy: HOLY_RE.test(path),
     // Optional: an audio-frame hash (ID3 stripped) supplied by the listing —
     // see vot_curate.py:audio_hash. Absent on a pre-hash listing, and then
@@ -385,7 +393,9 @@ for (const f of files) {
       shape = r.addendum ? { kind: 'addendum' }
         : p.section != null ? { kind: 'section', n: p.section }
         : p.isFull ? { kind: 'full' }
-        : p.part != null ? { kind: 'part', n: p.part }
+        // The whole of a letter named "… (Part 1)" is not half of one (r11): it was, and its twelve sections then stood
+        // beside it as a second reading by the same voice, which no tap could ever play.
+        : p.part != null && !(p.partInTitle && PART_TITLE_RE.test(r.letter.title)) ? { kind: 'part', n: p.part }
         : { kind: 'full' };
     }
   }
@@ -407,7 +417,7 @@ for (const f of files) {
   if (!e) { e = { full: null, sections: new Map(), parts: new Map(), addenda: [], comps: new Map(), cand: [], raw: [] }; acc.set(key, e); }
   matched++;
   e.raw.push({ kind: shape.kind, n: shape.n ?? 0, id: track.id, reader: track.reader,
-               hash: f.hash, fill: !!f.fill, fillSkip, label: track.label, compN: track.n });
+               hash: f.hash, fill: !!f.fill, fillSkip, own: f.own, label: track.label, compN: track.n });
 }
 
 // ── second pass: same-audio dedup PER LETTER, then the primary slots ─────
@@ -421,6 +431,8 @@ const collapsedByHash = [];
 for (const [, e] of acc) {
   const { records, collapsed } = dedupeByAudioHash(e.raw, INCUMBENT);
   for (const c of collapsed) collapsedByHash.push(c);
+  // Of equal rank the first keeps the slot, here and in renditionFor: his own folder's recording goes first.
+  records.sort((a, b) => Number(!!b.own) - Number(!!a.own));
   for (const c of records) {
     if (c.kind !== 'compilation') e.cand.push({ kind: c.kind, n: c.n, id: c.id, reader: c.reader });
     if (c.fillSkip) continue;
@@ -554,7 +566,8 @@ for (const f of (() => { try { return JSON.parse(readFileSync(FLOCK, 'utf8')).re
   const pairs = alternates.get(f.letter) || [];
   const primary = manifest.get(f.letter);
   if (!primary || primary.some((r) => r[1] === 'M') || pairs.some((p) => p[0] === 'M')) { flockSkipped++; continue; }
-  alternates.set(f.letter, [...pairs, ['M', [[f.asset]]]]);   // M ranks last (READER_RANK)
+  // `part: true` in the file: the reading leaves out some of its letter, and the row says so like any short rendition's.
+  alternates.set(f.letter, [...pairs, f.part ? ['M', [[f.asset]], PART_OF_LETTER] : ['M', [[f.asset]]]]);   // M ranks last
   flockOffered[f.letter] = f.asset;
   flockAdded++;
 }
@@ -566,6 +579,11 @@ const secKeys = Object.keys(sections).sort();
 const secLines = secKeys.map((k) => JSON.stringify(k) + ':' + JSON.stringify(sections[k]));
 const altKeys = [...alternates.keys()].sort();
 const altLines = altKeys.map((k) => JSON.stringify(k) + ':' + JSON.stringify(alternates.get(k)));
+const before = {};
+runInNewContext(BEFORE, before);
+const replaced = Object.entries(replacedAssets(before, {
+  AUDIO_MANIFEST: Object.fromEntries(manifest), AUDIO_SECTIONS: sections, AUDIO_ALTERNATES: Object.fromEntries(alternates),
+}));
 const body = '/* AUDIO MANIFEST — auto-generated by tools/gen-audio-manifest.mjs. DO NOT EDIT.\n' +
   '   AUDIO_MANIFEST: "volKey:letterId" -> [[driveFileId, readerCode, partLabel?], ...]\n' +
   '   AUDIO_SECTIONS: volKey -> [[label, driveFileId, readerCode], ...] (range compilations)\n' +
@@ -573,17 +591,20 @@ const body = '/* AUDIO MANIFEST — auto-generated by tools/gen-audio-manifest.m
   '     — every OTHER reader who recorded any part of this letter, rank-ordered;\n' +
   '     lets the listener choose who reads it. A rendition SHORTER than what the\n' +
   '     archive proves the letter has carries a third element, the completeness\n' +
-  '     note ("2 of 5 sections"); a complete one has no third element. Existing\n' +
-  '     consumers read [0] and [1] only, so the note is additive. Assets live on\n' +
-  '     audio-v1 too.\n' +
+  '     note ("2 of 5 sections", "Part of the letter"); a complete one has no\n' +
+  '     third element. The voice rows show it. Assets live on audio-v1 too.\n' +
+  '   AUDIO_REPLACED: an asset id an earlier manifest played -> the one that took its place\n' +
+  '     (same letter, reader and part); a listener\'s place and star follow it (audio-player/carry.js).\n' +
   '   Reader codes: B=Benjamin, T=Timothy, V=text-to-speech, M=AI with music.\n' +
   '   Streams from Google Drive (public, link-shared). Regenerate:\n' +
   '     python tools/fetch-drive-audio.py && node tools/gen-audio-manifest.mjs\n' +
   '   then bump CORPUS_VERSION (this file rides bundle-a-vot). */\n' +
   'var AUDIO_MANIFEST = {\n' + lines.join(',\n') + '\n};\n' +
   'var AUDIO_SECTIONS = {\n' + secLines.join(',\n') + '\n};\n' +
-  'var AUDIO_ALTERNATES = {\n' + altLines.join(',\n') + '\n};\n';
+  'var AUDIO_ALTERNATES = {\n' + altLines.join(',\n') + '\n};\n' +
+  'var AUDIO_REPLACED = {\n' + replaced.map(([a, b]) => JSON.stringify(a) + ':' + JSON.stringify(b)).join(',\n') + '\n};\n';
 writeFileSync(OUT, body);
+console.log(`  replaced recordings carried on: ${replaced.length}`);
 if (flockAdded || flockSkipped) console.log(`  flock readings: ${flockAdded} added as reader M, ${flockSkipped} skipped (no default reader, or an M already)`);
 
 // -- coverage sidecar ----------------------------------------------------

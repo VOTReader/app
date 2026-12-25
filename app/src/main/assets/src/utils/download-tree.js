@@ -21,7 +21,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** @typedef {{ url: string, key?: string, title?: string, partLabel?: string | null, readerCode?: string }} Track */
-/** @typedef {{ reader: string, tracks: Track[] }} Reading */
+/** @typedef {{ reader: string, tracks: Track[], note?: string }} Reading  note = what it says of itself when it leaves out some of the letter ("Part of the letter") */
 /**
  * @typedef {{ id: string, title: string, name: string, tracks: Track[], chapter?: number, reader?: string,
  *   readings?: Reading[], fallback?: boolean }} Unit  name = what a download is called (the letter, or the chapter's
@@ -84,7 +84,7 @@ export function buildTvot({ collections, itemsOf, player, voice = '' }) {
       if (!item || !item.id) continue;
       /** @type {Reading[]} */
       let readings = typeof player.renditionsFor === 'function'
-        ? (player.renditionsFor(col.volKey, item, label) || []).map((/** @type {any} */ r) => ({ reader: String((r && r.reader) || ''), tracks: _playable(r && r.tracks) }))
+        ? (player.renditionsFor(col.volKey, item, label) || []).map((/** @type {any} */ r) => ({ reader: String((r && r.reader) || ''), tracks: _playable(r && r.tracks), note: r && r.note }))
         : [];
       readings = readings.filter((r) => r.tracks.length);
       if (!readings.length) {

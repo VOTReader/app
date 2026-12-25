@@ -304,6 +304,46 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  // r11: both stood here as the whole letter, and as nobody's.
+  it('a kept reading that leaves out some of its letter says so; one a newer reading replaced keeps its reader', () => {
+    const s = fakeStore();
+    const at = (id) => 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/' + id + '.mp3';
+    globalThis.AUDIO_REPLACED = { older: 'newer' };
+    globalThis.AudioPlayer = {
+      playTrack: vi.fn(),
+      renditionsFor: () => [{ reader: 'B', tracks: [{ url: at('newer') }] }, { reader: 'M', note: 'Part of the letter', tracks: [{ url: at('music') }] }],
+    };
+    try {
+      s.st.saved.set(at('older'), { url: at('older'), key: 'one:x', title: 'Christmas', bytes: 5e6, savedAt: 1 });
+      s.st.saved.set(at('music'), { url: at('music'), key: 'one:x', title: 'Christmas', bytes: 4e6, savedAt: 2 });
+      const { container } = render(<AudioOfflineScreen onBack={() => {}} />);
+      openAll(container);
+      expect([...container.querySelectorAll('.dl-shelf-row')].map((r) => r.textContent).sort())
+        .toEqual(['ChristmasBenjamin5 MB', 'ChristmasWith musicPart of the letter4 MB']);
+    } finally { delete globalThis.AUDIO_REPLACED; }
+  });
+
+  // r11: opened before the letters' file was in, a letter's two readings were one row of nobody's until the page was left.
+  it('names the readers once the letters’ file lands on an open page', () => {
+    const s = fakeStore();
+    let landed = () => {}, version = 0, readings = [];
+    globalThis.__votCorpus = { subscribe: (cb) => { landed = cb; return () => {}; }, getVersion: () => version };
+    globalThis.AudioPlayer = { playTrack: vi.fn(), renditionsFor: () => readings };
+    try {
+      s.st.saved.set(U('x'), { url: U('x'), key: 'one:x', title: 'Christmas', bytes: 5e6, savedAt: 1 });
+      s.st.saved.set(U('m'), { url: U('m'), key: 'one:x', title: 'Christmas', bytes: 4e6, savedAt: 2 });
+      const { container } = render(<AudioOfflineScreen onBack={() => {}} />);
+      openAll(container);
+      const rows = () => [...container.querySelectorAll('.dl-shelf-row')].map((r) => r.textContent).sort();
+      expect(rows()).toHaveLength(1);
+      readings = [{ reader: 'T', tracks: [{ url: U('x') }] }, { reader: 'M', note: 'Part of the letter', tracks: [{ url: U('m') }] }];
+      version = 1;
+      act(() => landed());
+      expect(rows()).toEqual(['ChristmasTimothy5 MB', 'ChristmasWith musicPart of the letter4 MB']);
+      expect(within(container).getByRole('button', { name: 'Play Christmas · With music · Part of the letter' })).toBeTruthy();
+    } finally { delete globalThis.__votCorpus; }
+  });
+
   // PL-LISTEN 1 (REVIEW-listen 2): 72466aa1b cut the shelf's list to "Didn't download yet"; the ones running and
   // waiting, each with its own x, had no list anywhere.
   it('lists what is downloading and what waits in line, each with its own cancel', () => {

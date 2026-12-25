@@ -43,8 +43,12 @@
  *                       rendition; one rendition per reader per letter; every
  *                       reader code is one of B/T/V/M.
  *   4. NOTES ARE HONEST a completeness note sits on a rendition if and only if
- *                       it is shorter than the letter's longest.
- *   5. REPORT           primary and alternate track counts, B/T/V/M separately.
+ *                       it is shorter than the letter's longest, or a flock
+ *                       reading marked `part` in tools/flock-readings.json.
+ *   5. REPLACED         every recording AUDIO_REPLACED leads on from is gone from
+ *                       the manifest, and the one it leads to plays: a place or a
+ *                       star is never carried to a recording nobody can hear.
+ *   6. REPORT           primary and alternate track counts, B/T/V/M separately.
  *
  * Usage:
  *   node tools/check-audio-manifest.js            offline (pre-commit + CI)
@@ -61,12 +65,13 @@ import { runInNewContext } from 'vm';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-import { READER_CODES, countByReader, formatReaderCounts, readerFromFilename, isLetterAudio } from './audio-renditions-lib.mjs';
+import { READER_CODES, countByReader, formatReaderCounts, readerFromFilename, isLetterAudio, PART_OF_LETTER } from './audio-renditions-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const MANIFEST = resolve(ROOT, 'app/src/main/assets/src/data/audio-manifest.js');
 const COVERAGE = resolve(HERE, 'audio-manifest-coverage.json');
+const FLOCK = resolve(HERE, 'flock-readings.json');
 const LISTING = resolve(HERE, '_audio-drive-listing.json');   // present on the generating machine, not in CI
 const REPO = 'VOTReader/votreader-assets';
 const TAG = 'audio-v1';
@@ -108,6 +113,10 @@ for (const k of Object.keys(AUDIO_MANIFEST)) {
   if (k.startsWith('study:')) for (const row of AUDIO_MANIFEST[k]) emitted.add(row[0]);
 }
 
+// The flock readings that leave out some of their letter: one recording, so no track count can show it.
+const flockParts = new Set((existsSync(FLOCK) ? JSON.parse(readFileSync(FLOCK, 'utf8')).readings || [] : [])
+  .filter((r) => r.part).map((r) => r.asset));
+
 /** letterKey -> [[reader, rows, note?], ...] */
 let altRenditions = 0;
 let altTracks = 0;
@@ -137,7 +146,11 @@ for (const [key, pairs] of Object.entries(AUDIO_ALTERNATES)) {
     // primary is split into. Anything carrying Part/Section ordinals is a
     // composition, and a short one must say so.
     const composed = rows.some((r) => r[1] && r[1] !== 'Addendum');
-    if (note && mine >= longest) {
+    const flockPart = rows.length === 1 && flockParts.has(rows[0][0]);
+    if (flockPart !== (note === PART_OF_LETTER)) {
+      fail(`${key}: reader ${reader}'s ${rows[0][0]} is ${flockPart ? '' : 'not '}marked \`part\` in tools/flock-readings.json but its note is ${JSON.stringify(note || null)}`);
+    }
+    if (note && !flockPart && mine >= longest) {
       fail(`${key}: reader ${reader} is marked "${note}" but carries ${mine} of the letter's ${longest} main tracks — the note is wrong`);
     }
     if (!note && composed && mine < longest) {
@@ -149,6 +162,10 @@ for (const rows of Object.values(AUDIO_SECTIONS)) for (const r of rows) emitted.
 
 for (const id of emitted) {
   if (!DRIVE_ID.test(id)) fail(`emitted asset id is not a Drive file id: ${JSON.stringify(id)}`);
+}
+for (const [old, id] of Object.entries(ctx.AUDIO_REPLACED || {})) {
+  if (emitted.has(old)) fail(`AUDIO_REPLACED leads on from ${old}, which the manifest still plays`);
+  if (!emitted.has(id)) fail(`AUDIO_REPLACED leads ${old} on to ${id}, which the manifest does not play`);
 }
 
 // ── 1. nothing lost, 2. not stale ───────────────────────────────────────
@@ -309,7 +326,7 @@ if (!totals) {
 let candidateTotal = 0;
 for (const v of Object.values(letters)) for (const n of Object.values(v.readers || {})) candidateTotal += n;
 
-// ── 5. report ────────────────────────────────────────────────────────────
+// ── 6. report ────────────────────────────────────────────────────────────
 const primCounts = countByReader(primaryRows, (r) => r[1]);
 const altCounts = countByReader(altCountRows, (r) => r);
 console.log(`[audio-manifest] ${LETTER_KEYS.length} letters, ${primaryRows.length} primary tracks (${formatReaderCounts(primCounts)})`);

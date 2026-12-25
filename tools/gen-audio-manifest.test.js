@@ -177,6 +177,7 @@ function runManifest(dir) {
   out.manifest = ctx.AUDIO_MANIFEST;
   out.sections = ctx.AUDIO_SECTIONS;
   out.alternates = ctx.AUDIO_ALTERNATES;
+  out.replaced = { ...ctx.AUDIO_REPLACED };
   out.coverage = JSON.parse(readFileSync(join(dir, 'tools', 'audio-manifest-coverage.json'), 'utf8'));
   return out;
 }
@@ -321,6 +322,60 @@ describe('gen-audio-manifest', () => {
     expect(out.stdout).toContain('  sections: wtlb1 \u00d71');
   });
 
+  // r11 (2026-12-25): five entries played an older Benjamin reading while a newer one stood in his own folder.
+  it("of two different Benjamin readings the one in his own folder wins, not a stale copy of that folder inside another", () => {
+    const name = 'V1.002_Second Letter Title (Full Letter) (read by text-to-speech - Benjamin).mp3';
+    const at = (id, folder, hash) => ({ id, path: folder + '/' + name, hash });
+    const old = at('drv-ben-old', '1. Volume One/19. Audio Letters - Read by Benjamin', 'hash-old');
+    const newer = at('drv-ben-new', '17. Audio Letters - Read by Benjamin', 'hash-new');
+    for (const pair of [[old, newer], [newer, old]]) {
+      expect(runManifest(buildMirror([...LISTING, ...pair])).manifest['one:second-letter']).toEqual([['drv-ben-new', 'B']]);
+    }
+    // The same sound under two ids is one recording, and the one the app already ships stays.
+    const dir = buildMirror([...LISTING, old]);
+    runManifest(dir);
+    writeFileSync(join(dir, 'tools', '_audio-drive-listing.json'), JSON.stringify([...LISTING, old, { ...newer, hash: 'hash-old' }]));
+    const file = join(dir, 'app', 'src', 'main', 'assets', 'src', 'data', 'audio-manifest.js');
+    const long = (/** @type {string} */ s) => s.padEnd(25, 'x');   // the incumbent is read back by the shape of a Drive id
+    writeFileSync(join(dir, 'tools', '_audio-drive-listing.json'), JSON.stringify([...LISTING, { ...old, id: long('drv-ben-old') }, { ...newer, hash: 'hash-old' }]));
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll('"drv-ben-old"', '"' + long('drv-ben-old') + '"'));
+    expect(runManifest(dir).manifest['one:second-letter']).toEqual([[long('drv-ben-old'), 'B']]);
+  });
+
+  // r11: a place and a star are kept by the recording's address, so a better reading of the same letter lost both.
+  it('a replaced recording is named with the one that took its place, and stays named', () => {
+    const name = 'V1.002_Second Letter Title (Full Letter) (read by text-to-speech - Benjamin).mp3';
+    const own = (/** @type {string} */ id) => ({ id, path: '17. Audio Letters - Read by Benjamin/' + name });
+    const dir = buildMirror([...LISTING, own('drv-ben-1')]);
+    const again = (/** @type {any[]} */ ...recs) => {
+      writeFileSync(join(dir, 'tools', '_audio-drive-listing.json'), JSON.stringify([...LISTING, ...recs]));
+      return runManifest(dir);
+    };
+    expect(runManifest(dir).replaced).toEqual({});
+    expect(again(own('drv-ben-2')).replaced).toEqual({ 'drv-ben-1': 'drv-ben-2' });
+    expect(again(own('drv-ben-2')).replaced).toEqual({ 'drv-ben-1': 'drv-ben-2' });   // a run that changes nothing keeps it
+    expect(again(own('drv-ben-3')).replaced).toEqual({ 'drv-ben-1': 'drv-ben-3', 'drv-ben-2': 'drv-ben-3' });
+    expect(again(own('drv-ben-1')).replaced).toEqual({ 'drv-ben-2': 'drv-ben-1', 'drv-ben-3': 'drv-ben-1' });   // taken back
+    expect(again().replaced).toEqual({});   // no reading by him is left: nothing to lead on to
+  });
+
+  // r11: "I Am Calling You Out! (Part 1)" is a whole letter. Read as half of one, its sections became a second reading
+  // by the same voice, listed twice in the Voice sheet, and no tap could play it.
+  it('a letter whose own title ends in (Part 1) is whole: its sections are no second reading', () => {
+    const dir = buildMirror([...LISTING,
+      { id: 'drv-calling', path: '7. Volume Seven/V7.002_Calling You Out (Part 1) (read by text-to-speech).mp3' },
+      { id: 'drv-calling-s1', path: '7. Volume Seven/V7.002.1_Calling You Out (Part 1) - Section 1_The Flames (read by text-to-speech).mp3' },
+      { id: 'drv-calling-s2', path: '7. Volume Seven/V7.002.2_Calling You Out (Part 1) - Section 2_My Beloved (read by text-to-speech).mp3' },
+      { id: 'drv-half-1', path: '11. The Blessed/TB2_001.1_Blessed Letter One (Part One) (read by text-to-speech).mp3' },
+      { id: 'drv-half-2', path: '11. The Blessed/TB2_001.2_Blessed Letter One (Part Two) (read by text-to-speech).mp3' },
+    ]);
+    writeFileSync(join(dir, 'app', 'src', 'main', 'assets', 'src', 'data', 'volume-seven.js'), DATA_FILES['volume-seven.js'].replace(' ];', ", { id: 'calling-1', num: 2, title: 'Calling You Out (Part 1)' } ];"));
+    const out = runManifest(dir);
+    expect(out.manifest['seven:calling-1']).toEqual([['drv-calling', 'V']]);
+    expect(out.alternates['seven:calling-1']).toBeUndefined();
+    expect(out.manifest['blessed:blessed-one']).toEqual([['drv-half-1', 'V', 'Part 1'], ['drv-half-2', 'V', 'Part 2']]);   // two halves stay two
+  });
+
   it('fails loudly when a cut chapter also has its own recording', () => {
     const listing = [
       ...LISTING,
@@ -384,6 +439,13 @@ describe('gen-audio-manifest', () => {
       expect(b.alternates['one:second-letter']).toEqual([['M', [['flock-reading-cccccccccccc']]]]);
       expect(b.alternates['three:v3-one']).toBeUndefined();
       expect(b.stdout).toMatch(/flock readings: 2 added as reader M, 2 skipped/);
+    });
+
+    it('a reading marked part says so in its third element; a whole one has none', () => {
+      const readings = [{ letter: 'one:third-letter', asset: 'flock-reading-bbbbbbbbbbbb', part: true }, { letter: 'one:second-letter', asset: 'flock-reading-cccccccccccc' }];
+      const out = runManifest(withFlock(LISTING, { readings }));
+      expect(out.alternates['one:third-letter'].at(-1)).toEqual(['M', [['flock-reading-bbbbbbbbbbbb']], 'Part of the letter']);
+      expect(out.alternates['one:second-letter']).toEqual([['M', [['flock-reading-cccccccccccc']]]]);
     });
 
     it('refuses an asset id the gate would refuse', () => {

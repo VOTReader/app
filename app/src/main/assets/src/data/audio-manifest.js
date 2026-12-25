@@ -5,9 +5,10 @@
      — every OTHER reader who recorded any part of this letter, rank-ordered;
      lets the listener choose who reads it. A rendition SHORTER than what the
      archive proves the letter has carries a third element, the completeness
-     note ("2 of 5 sections"); a complete one has no third element. Existing
-     consumers read [0] and [1] only, so the note is additive. Assets live on
-     audio-v1 too.
+     note ("2 of 5 sections", "Part of the letter"); a complete one has no
+     third element. The voice rows show it. Assets live on audio-v1 too.
+   AUDIO_REPLACED: an asset id an earlier manifest played -> the one that took its place
+     (same letter, reader and part); a listener's place and star follow it (audio-player/carry.js).
    Reader codes: B=Benjamin, T=Timothy, V=text-to-speech, M=AI with music.
    Streams from Google Drive (public, link-shared). Regenerate:
      python tools/fetch-drive-audio.py && node tools/gen-audio-manifest.mjs
@@ -321,20 +322,20 @@ var AUDIO_MANIFEST = {
 "six:walking-through-the-valley":[["1Q8T_rAjWNZ8lm_O1ZjWmOAmpLEuuyLGz","V"]],
 "six:what-is-man":[["1a0MYxj_PYdxW11ptHL53gH5BvErhp9YR","V"]],
 "six:without-condition":[["170OL5vlN0TUizSALuZgiF2MkjJlOLKQ6","V"]],
-"study:lamb-of-god-ch1":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch01","V"]],
-"study:lamb-of-god-ch10":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch10","V"]],
-"study:lamb-of-god-ch11":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch11","V"]],
-"study:lamb-of-god-ch12":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch12","V"]],
-"study:lamb-of-god-ch13":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch13","V"]],
-"study:lamb-of-god-ch14":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch14","V"]],
-"study:lamb-of-god-ch2":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch02","V"]],
-"study:lamb-of-god-ch3":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch03_d11e10","V"]],
-"study:lamb-of-god-ch4":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch04_26f752","V"]],
-"study:lamb-of-god-ch5":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch05","V"]],
-"study:lamb-of-god-ch6":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch06","V"]],
-"study:lamb-of-god-ch7":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch07","V"]],
-"study:lamb-of-god-ch8":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch08","V"]],
-"study:lamb-of-god-ch9":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch09","V"]],
+"study:lamb-of-god-ch1":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch01","B"]],
+"study:lamb-of-god-ch10":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch10","B"]],
+"study:lamb-of-god-ch11":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch11","B"]],
+"study:lamb-of-god-ch12":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch12","B"]],
+"study:lamb-of-god-ch13":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch13","B"]],
+"study:lamb-of-god-ch14":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch14","B"]],
+"study:lamb-of-god-ch2":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch02","B"]],
+"study:lamb-of-god-ch3":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch03_d11e10","B"]],
+"study:lamb-of-god-ch4":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch04_26f752","B"]],
+"study:lamb-of-god-ch5":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch05","B"]],
+"study:lamb-of-god-ch6":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch06","B"]],
+"study:lamb-of-god-ch7":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch07","B"]],
+"study:lamb-of-god-ch8":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch08","B"]],
+"study:lamb-of-god-ch9":[["1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch09","B"]],
 "study:purity-ch1":[["148cSaXguMbc0OhXK0ljXMU8p-BPVyd3D","V"]],
 "study:purity-ch2":[["1bL8AP1KkjaYMTIpY_nmy3sli_S8XIWuF","V"]],
 "study:purity-ch3":[["14ZGhduqTilZy_vnwGGt6M7N6LtjMIIDS","V"]],
@@ -622,7 +623,7 @@ var AUDIO_MANIFEST = {
 "wtlb2:humble-and-penitent":[["1JvZE3SwsFAmZm4RotZuiAs2QzBmn64zz","V"]],
 "wtlb2:i-am-enough":[["1BJNJPIKIJbAhcBCqJu_4c2DS7DoRO5_E","V"]],
 "wtlb2:i-am-god-of-the-living":[["1Kzos302VQ-cIqfBjSSLvjWznGw7tjmyg","V"]],
-"wtlb2:i-am-the-lord-s":[["1nK-i3NsyrIc9jmJGH7zjWErsj9ezLgnZ","B"]],
+"wtlb2:i-am-the-lord-s":[["1pih7vJpNd-_jaHjeRrts-9QBy5gFN3Lw","B"]],
 "wtlb2:i-shall-not-lose-one":[["13rm_w4J-gY3dSr2T2JbYpDjoB8HPAykY","V"]],
 "wtlb2:impasse":[["16aXsCcMYrRn_OUy6af93kmV1JCbXOMom","V"]],
 "wtlb2:impotent-leaders":[["10gb4Wf8dskbVPy00Xo4J8cmNoeShA-Mf","V"]],
@@ -649,8 +650,8 @@ var AUDIO_MANIFEST = {
 "wtlb2:marriage":[["1hvJUuruSgaytwUzRZ7zxVVKsEXkgVdr9","V"]],
 "wtlb2:mercy":[["10kpM533NHgTEHLppf72km7RXWI99hndr","V"]],
 "wtlb2:mindfulness":[["1pSt7u_xc24bDbTLiYGWauUsmvVjg0jip","V"]],
-"wtlb2:more-than-the-asking":[["1gKRpnza7qAL81M8zk0rO2hKrk9ru0o-n","B"]],
-"wtlb2:my-body-my-bride":[["1DR04Dv02rb1PmM_5wzRqpYueud7wO0uh","B"]],
+"wtlb2:more-than-the-asking":[["1kH-JlJUnwzT8VTVpL3D_Va4JZpX7CoHH","B"]],
+"wtlb2:my-body-my-bride":[["1hHQKZc5pSgggNCV33uEKhMH60asSijSU","B"]],
 "wtlb2:my-hand-is-removed":[["1SyE5NNH2RdiWHA1-2DocFOi6_RH8pMH9","V"]],
 "wtlb2:my-spirit-dwells-in-my-own":[["1_kFHejSA27l5xcaFmQwtkP4TFKRmSmGB","V"]],
 "wtlb2:no-equal":[["1J9oxlQ32IV6Vbukqi4HheX0u58w46T7n","V"]],
@@ -696,7 +697,7 @@ var AUDIO_MANIFEST = {
 "wtlb2:the-author-and-the-finisher":[["1A1dXw716OYB7OjmaquaFWKdXhiHReH26","V"]],
 "wtlb2:the-beginning-of-wisdom":[["14eDKp7X4Ta9Jx_QD9NooYv_YEJOP4HuA","V"]],
 "wtlb2:the-bride":[["143KUCIyoOL7qVHXL2-4F9ajOu5V3cUL8","V"]],
-"wtlb2:the-bridegroom-approaches":[["121g9HI7PhWUclviAQrAfsvZyvAIhkKng","B"]],
+"wtlb2:the-bridegroom-approaches":[["1qKEhBtXAIDcKl1-qzBCIbU9ZwF8M_vI6","B"]],
 "wtlb2:the-commandments":[["1V0vU3BGa3o-l4qmbVplPmKG8P-QCebch","V"]],
 "wtlb2:the-creator":[["1eIEr4GxuNwLHaMAdfMIIG9G27JpdsdmM","V"]],
 "wtlb2:the-doctrines-of-men":[["13qwJbXbwXSnXswpMWzjgcxRl2S0dbSjM","V"]],
@@ -715,7 +716,7 @@ var AUDIO_MANIFEST = {
 "wtlb2:the-narrow-way":[["1ib72oSthfeCmMRtLjOMOyfT-QdsxojO8","V"]],
 "wtlb2:the-only-faithful-and-true-witness":[["1sxqRjSKghLkjjA67BiV7fiTYI8IfXQou","V"]],
 "wtlb2:the-only-judge":[["1rtwXh8fgFy6yc9lef7SucKdXKBlLIX9d","V"]],
-"wtlb2:the-only-true-religion":[["1fO5dV2S_-6URBF1_sODNET_xXldbwkBv","B"]],
+"wtlb2:the-only-true-religion":[["13lauiR229b1-ODlll7mR1RFbj2u16LpT","B"]],
 "wtlb2:the-only-truth":[["11ICH1Bhi1O4MiwYOGhfomBWoMpaTIvWC","B"]],
 "wtlb2:the-only-way":[["15XXMtEjt46CWrH9FQxScnPlaYY9lAokE","V"]],
 "wtlb2:the-perfect-lamb":[["1tWLLZ7ZyGJqKRA3cCqvJ3lhskD_zz2jO","V"]],
@@ -797,7 +798,7 @@ var AUDIO_ALTERNATES = {
 "one:make-way-for-the-coming-of-the-lord":[["V",[["1DhjRJRxOaRpU_NiMYjp3MW_KK8JR8ElC"]]]],
 "one:purify-your-faith":[["V",[["1zU5-4H20_UdEoYn5nHwJdYACc7So5leM"]]]],
 "one:regarding-the-celebration-of-christmas":[["V",[["1MGAtNT65Brzuj1rJoQpFgDR2N6P2-amp"]]]],
-"one:remember-the-sabbath-and-your-god-and-he-shall-remember-you":[["M",[["1OSM0KAdh3gxBgxNhR5-TR-OcbwMeLsvX"]]]],
+"one:remember-the-sabbath-and-your-god-and-he-shall-remember-you":[["M",[["1OSM0KAdh3gxBgxNhR5-TR-OcbwMeLsvX"]],"Part of the letter"]],
 "one:run-from-the-forest-and-loose-all-that-binds-you":[["V",[["1Jj22OVQ6nDs0SzMsWjhZlT9AFZpHfOnY"]]]],
 "one:seek-the-lord-and-he-will-open-the-way":[["V",[["1DhstRwcdD_yRnu3SZIOaHhUqh4KZ9yap"]]]],
 "one:sex":[["V",[["1U44N1rHfN2DCL3a0ugfF0PKhavTFlA5l"]]]],
@@ -808,9 +809,8 @@ var AUDIO_ALTERNATES = {
 "one:wisdom-regarding-those-who-killed-the-messiah-who-is-called-christ":[["V",[["1ywG-DJWV6c_a81USevlxrbFMgEY-aBlK"]]]],
 "rebuke:a-warning":[["V",[["1Q3tEEMchVH1OShQlhQiHhhuvlDYILcW_"]]]],
 "seven:a-day-of-thick-clouds-and-darkness-bitter-sorrows-the-day-of-deliverance-and-judgment-the-day-of-the-lord":[["B",[["190cN7Ycwdlf5UrnfB1HXEnmZ6lI_Vzxk"]]]],
-"seven:i-am-calling-you-out-part-1":[["V",[["13jrFCNa2nCJOdE8A3cEyUDh22rfxHIKx","Section 1"],["1c2W0aWUvGwSdh8bRW3w6ZsLQyM6lDVbJ","Section 2"],["1yy6cLjzL-3-7AlxrdHCZSI7hZw30T_j1","Section 3"],["1To1_Tib5G48rKkzGhmsmLFVh7jw0GeMw","Section 4"],["1pVziW-_N3MuA7HjOuOJ0PZZKPTbvmdR1","Section 5"],["1CbK7XNd-9OU98n0ojaSWwPedAVwgtAN3","Section 6"],["1ZihFqedZLkuv8S4BTwEIoqTqWW4-fhPg","Section 7"],["1y4fMheGjPocYj8z3McwE2oqcBobAVHWk","Section 8"],["1pheOPURZJmqYPLs5c88qlHCphsCCTIu4","Section 9"],["1z4uqEyBB_kBtONmxiMWlX3yZGE1pPUva","Section 10"],["1wmzxpj5hfzwdf3tVPyJLkeWJU590jObq","Section 11"],["1FCQOYOZ3mLqhDpDvGmg98WLRnzQqhl81","Section 12"]]]],
 "seven:lost-sheep":[["M",[["1Uf-7VKwuX7FNzLx0Zvd2_eSbEJ3qFqRa"]]]],
-"seven:the-fatherless-widow":[["M",[["1tOZ3h090Kan08VDTUhs7IZ9o7nXWW-_Q"]]]],
+"seven:the-fatherless-widow":[["M",[["1tOZ3h090Kan08VDTUhs7IZ9o7nXWW-_Q"]],"Part of the letter"]],
 "six:without-condition":[["M",[["1xMmjQZcO0fkHUO_Ox4DD5g3pWCk7of1T"]]]],
 "timothy:the-parable-of-the-great-landowner-and-his-beloved-sheep":[["M",[["1uUnq_yhYJIR5c3dzAiYEfJSyqVWUY9m3"]]]],
 "timothy:the-shadow-of-the-almighty":[["M",[["1wJ_7-dzWccA8m1sRq8YdNzgdURJPXL3u"]]]],
@@ -837,4 +837,11 @@ var AUDIO_ALTERNATES = {
 "wtlb2:the-riches-of-eden":[["V",[["1fnMxSlD5tggvcCgPdjbIVjpsUfnKEzW7"]]]],
 "wtlb2:the-truth":[["M",[["1na5jLIT-YjjNw9FQH2NVkvE7TAjizwnL"]]]],
 "wtlb2:the-water-of-siloam":[["M",[["1VeRkKpIXAEFX9FF4tsrXfR5PXA5leqqX"]]]]
+};
+var AUDIO_REPLACED = {
+"121g9HI7PhWUclviAQrAfsvZyvAIhkKng":"1qKEhBtXAIDcKl1-qzBCIbU9ZwF8M_vI6",
+"1DR04Dv02rb1PmM_5wzRqpYueud7wO0uh":"1hHQKZc5pSgggNCV33uEKhMH60asSijSU",
+"1fO5dV2S_-6URBF1_sODNET_xXldbwkBv":"13lauiR229b1-ODlll7mR1RFbj2u16LpT",
+"1gKRpnza7qAL81M8zk0rO2hKrk9ru0o-n":"1kH-JlJUnwzT8VTVpL3D_Va4JZpX7CoHH",
+"1nK-i3NsyrIc9jmJGH7zjWErsj9ezLgnZ":"1pih7vJpNd-_jaHjeRrts-9QBy5gFN3Lw"
 };

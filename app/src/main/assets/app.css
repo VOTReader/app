@@ -1848,6 +1848,7 @@
       .dl-shelf-row { display:flex; align-items:center; gap:var(--sp-1); min-height:46px; border-top:1px solid var(--hairline); }
       .dl-shelf-play { flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-2) 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
       .dl-shelf-title { flex:1 1 auto; min-width:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); overflow-wrap:anywhere; }
+      .dl-shelf-title .ui-row-meta { display:block; }
       .dl-shelf-size { flex:0 0 auto; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
       .dl-shelf-more { margin:0 0 var(--sp-1); }
       .dl-shelf-kicker { margin:var(--sp-4) 0 var(--sp-1); color: var(--label); font-family:var(--font-ui); font-weight:500; font-size:var(--ts-label); letter-spacing:var(--track-label); text-transform:uppercase; }

@@ -17,6 +17,8 @@ import {
   _offline,
   OFFLINE_MSG,
   _toast,
+  _g,
+  trackUrl,
 } from './core.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
@@ -80,6 +82,21 @@ export function _offlineRefuses(queue) {
 }
 
 /**
+ * Every reading of a letter, then each as it may still lie on the phone: a download of the recording a newer one
+ * replaced (AUDIO_REPLACED) is that reading too, and plays until the newer one is downloaded (r11).
+ * @param {string} volKey @param {{ id: string, title?: string }} item @param {string | null} sub @returns {Rendition[]}
+ */
+function _readings(volKey, item, sub) {
+  const all = renditionsFor(volKey, item, sub);
+  const was = Object.entries(_g().AUDIO_REPLACED || {});
+  const older = (/** @type {Track} */ t) => {
+    const hit = was.find(([old, id]) => trackUrl(id) === t.url && OfflineAudio.isSaved(trackUrl(old)));
+    return hit ? { ...t, url: trackUrl(hit[0]) } : t;
+  };
+  return all.concat(all.map((r) => ({ ...r, tracks: r.tracks.map(older) })));
+}
+
+/**
  * Offline, the reading of `track`'s letter that IS on the phone when the queue holds another one (a listener with a
  * chosen reader downloads that reading; a Play all queues the primary for every letter after the first), or null.
  * @param {Track | null | undefined} track
@@ -92,8 +109,7 @@ export function _downloadedReading(track) {
   // The letter's title rides along: every reading of a letter carries its title (the swapped-in one read
   // 'Untitled recording' on the bar and in the snapshot, the refutation of 2026-09-24, N7).
   const item = { id: key.slice(volKey.length + 1), title: (track && track.title) || '' };
-  const all = renditionsFor(volKey, item, track ? track.sub : null);
-  return all.find((r) => r.tracks.length > 0 && r.tracks.every((t) => !_unreachable(t))) || null;
+  return _readings(volKey, item, track ? track.sub : null).find((r) => r.tracks.length > 0 && r.tracks.every((t) => !_unreachable(t))) || null;
 }
 
 /**
@@ -109,7 +125,7 @@ export function _downloadedReading(track) {
  */
 export function playableNow(volKey, id, chapterNum) {
   if (!NetStatus.isOffline()) return true;
-  return renditionsFor(volKey, { id }, null).some((r) => {
+  return _readings(volKey, { id }, null).some((r) => {
     const tracks = chapterNum ? r.tracks.filter((t) => bibleChapterOfTrack(t) === chapterNum) : r.tracks;
     return tracks.some((t) => typeof t.url === 'string' && (OfflineAudio.isSaved(t.url) || _songKept(t)));
   });

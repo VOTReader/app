@@ -3,7 +3,7 @@
    Library's counters) and a listening decision (a play, the recent and songs shelves). */
 
 import { AUDIO_RESUME_END_FRACTION, AUDIO_RESUME_MIN_SEC, songIdOfKey } from '../audio-track.js';
-import { _chapterOfTrack } from './catalog.js';
+import { _chapterOfTrack, renditionsFor } from './catalog.js';
 import {
   _g,
   _isBibleVol,
@@ -12,6 +12,7 @@ import {
   _positions,
   _source,
   _state,
+  nowUrl,
 } from './core.js';
 import { _unreachable } from './offline.js';
 import { _creditSectionLetter, _secHeard, _secKey, _sectionTableFor } from './sections.js';
@@ -74,6 +75,9 @@ export function _notifyListened() {
     // One WHOLE recording finished. Counted before the bridge lookup below so
     // the tally does not depend on the App-side hook being mounted.
     _countCompletion();
+    // A reading that leaves out some of its letter ("Part of the letter") was heard; the letter was not (r11).
+    const reading = renditionsFor(volKey, { id: itemId }, null).find((r) => r.tracks.some((t) => t.url === track.url));
+    if (reading && reading.note) return;
     const g = _g();
     if (typeof g.__votAudioListened !== 'function') return;
     // The chapter rides along so the bridge can credit the BIBLE read-items key
@@ -159,7 +163,7 @@ function _recordLetter(/** @type {any} */ library, /** @type {any} */ track) {
 /** Is there a place in this recording worth coming back to (the resume rule, persist.js _resumeAt)? @param {string} url */
 function _hasPlace(url) {
   const store = _positions();
-  const at = store && typeof store.getPosition === 'function' ? store.getPosition(url) : null;
+  const at = store && typeof store.getPosition === 'function' ? store.getPosition(nowUrl(url)) : null;
   return !!at && at.t >= AUDIO_RESUME_MIN_SEC && !(at.d > 0 && at.t >= at.d * AUDIO_RESUME_END_FRACTION);
 }
 

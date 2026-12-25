@@ -55,6 +55,17 @@ describe('the player door: Voice', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  // r11 (2026-12-25): "Read with music" of The Fatherless Widow ends with its first paragraph.
+  it('a reading that is only a part of its letter says so, playing or not', () => {
+    const chips = [chip('V', 'Text-to-speech', true), chip('M', 'Read with music', false, { note: 'Part of the letter' })];
+    const said = () => Array.from(openSheet().querySelectorAll('[role="radio"]')).map((r) => r.textContent);
+    const { rerender } = render(<VoiceSheet voices={{ kind: 'reader', chips }} needsConfirm={false} single={false} onClose={() => {}} />);
+    expect(said()).toEqual([expect.stringContaining('Playing now'), expect.stringContaining('Part of the letter')]);
+    expect(said()[0]).not.toContain('Part of the letter');
+    rerender(<VoiceSheet voices={{ kind: 'reader', chips: [{ ...chips[0], active: false }, { ...chips[1], active: true }] }} needsConfirm={false} single={false} onClose={() => {}} />);
+    expect(said()).toEqual([expect.stringContaining('A computer voice'), expect.stringContaining('Playing now · Part of the letter')]);
+  });
+
   it('the voice already playing switches nothing (sweep v003)', () => {
     const voices = { kind: 'reader', chips: [chip('B', 'Read by Benjamin', true), chip('T', 'Read by Timothy', false)] };
     const onClose = vi.fn();

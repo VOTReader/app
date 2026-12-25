@@ -382,7 +382,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const remaining = read ? '' : left;
               // Begun, a row says what is left of it and not its length too ("7:24 · 6:48 left" ran onto a second line); a
               // Bible book's rest is one chapter's, so its length stays.
-              const meta = [parts > 1 ? parts + (bible ? ' chapters' : ' parts') : null, reader === mostly || only ? null : reader, remaining && parts === 1 ? null : length].filter(Boolean).join(' · ');
+              const meta = [parts > 1 ? parts + (bible ? ' chapters' : ' parts') : null, reader === mostly || only ? null : reader, reading && reading.note, remaining && parts === 1 ? null : length].filter(Boolean).join(' · ');
               // A Bible book whose read-along ships before every chapter is aligned says how far it goes (Corbin 10-23).
               const partly = bible ? bibleBookPartialDetail(volKey, item.id) : null;
               const own = offline ? plays : [];
@@ -420,7 +420,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                   // A row with its star saves from the star; only a row with none (a Bible book) says Save here (listen item 3).
                   ...(starTrack && bible ? [{ id: 'save', icon: 'star', label: starred ? 'Remove from Saved' : 'Save', onSelect: toggleStar }] : []),
                   ...renditions.filter((/** @type {any} */ r) => r !== reading).map((/** @type {any} */ r) => ({
-                    id: 'voice-' + (r.reader || ''), icon: 'mic', label: 'Play in another voice: ' + (AudioPlayer.readerLabel(r.reader) || 'this voice'),
+                    id: 'voice-' + (r.reader || ''), icon: 'mic', label: 'Play in another voice: ' + (AudioPlayer.readerLabel(r.reader) || 'this voice'), sub: r.note,
                     onSelect: () => AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label, startId: item.id, startReader: r.reader }),
                   })),
                   ...(chapters ? [{ id: 'chapters', icon: 'list', label: chaptersOpen ? 'Hide the chapters' : 'Show the ' + chapters.length + ' chapters',

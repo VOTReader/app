@@ -49,6 +49,14 @@ export function readerFromFilename(name) {
 export const NON_LETTER_ROOT =
   /^(AI Songs of the Letters|The Gospel of John Movie Audio|(\d+\. )?Bible-Letter Studies|(\d+\. )?TSOT New Testament)/;
 
+/** Benjamin's own folder at the top of the Drive, whatever number it carries. A stale copy of it lies INSIDE folder 10
+ *  ("10. …/19. Audio Letters - Read by Benjamin/"), so the start of the path is part of the rule. */
+export const BENJAMIN_ROOT = /^(\d+\. )?Audio Letters - Read by Benjamin\//;
+
+/** The completeness note of a reading that leaves out some of its letter where no part count can say it: a flock
+ *  reading marked `part` in tools/flock-readings.json. */
+export const PART_OF_LETTER = 'Part of the letter';
+
 /** Is this listing path a letter-side mp3? */
 export function isLetterAudio(path) {
   return /\.mp3$/i.test(path) && !NON_LETTER_ROOT.test(path);
@@ -262,6 +270,47 @@ export function dedupeByAudioHash(records, incumbent) {
     prev.rec = keep;
   }
   return { records: out, collapsed };
+}
+
+/** What a manifest plays: its asset ids, and which one stands for each (letter or compilation list, reader, part).
+ *  @param {any} m the manifest's globals @returns {{ ids: Set<string>, slots: Map<string, string> }} */
+function _plays(m) {
+  const ids = new Set(), slots = new Map();
+  const put = (/** @type {string} */ id, /** @type {any[]} */ ...slot) => {
+    ids.add(id);
+    const k = JSON.stringify(slot.map((x) => x || ''));
+    if (!slots.has(k)) slots.set(k, id);
+  };
+  for (const [key, rows] of Object.entries(m.AUDIO_MANIFEST || {})) for (const [id, reader, part] of rows) put(id, key, reader, part);
+  for (const [key, pairs] of Object.entries(m.AUDIO_ALTERNATES || {})) for (const [reader, rows] of pairs) for (const [id, part] of rows) put(id, key, reader, part);
+  for (const [vol, rows] of Object.entries(m.AUDIO_SECTIONS || {})) for (const [label, id, reader] of rows) put(id, vol, reader, label);
+  return { ids, slots };
+}
+
+/**
+ * AUDIO_REPLACED: the recordings an earlier manifest played and this one does not, each with the one that took its
+ * place (the same letter, reader and part). A listener's place, star and history are kept by the recording's address,
+ * so without it a better reading of a letter empties its star and starts from 0:00 (r11, 2026-12-25). What was replaced
+ * before stays in, led on to the recording that plays now.
+ * @param {any} before the globals of the manifest being overwritten @param {any} after the same, of the new one
+ * @returns {Record<string, string>} old asset id -> the id that plays now
+ */
+export function replacedAssets(before, after) {
+  const now = _plays(after);
+  /** @type {Record<string, string>} */
+  const to = { ...(before.AUDIO_REPLACED || {}) };
+  for (const [slot, id] of _plays(before).slots) {
+    const next = now.slots.get(slot);
+    if (next && next !== id) to[id] = next;
+  }
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const old of Object.keys(to).sort()) {
+    let id = to[old];
+    while (!now.ids.has(id) && to[id]) id = to[id];
+    if (now.ids.has(id) && !now.ids.has(old)) out[old] = id;
+  }
+  return out;
 }
 
 /**

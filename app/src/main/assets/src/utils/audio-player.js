@@ -36,6 +36,7 @@
    forbids import cycles): a call up the order goes through core.js's `late` table. Bottom to top:
      core          the state object, subscribers, shared handles, corpus globals, words, `late`
      catalog       manifest queries, renditions, the preferred reader, the corpus lookups
+     carry         places and stars go on to the reading that took an older one's place
      offline       what plays with no signal
      prefetch      the gentle warm of what comes next (web engine)
      sections      WTLB compilations: the letter under the clock, and its follower
@@ -65,6 +66,7 @@ import {
   sectionTracks,
   setPreferredReader,
 } from './audio-player/catalog.js';
+import { carryShelves } from './audio-player/carry.js';
 import { _g, getShapeVersion, getState, getVersion, subscribe } from './audio-player/core.js';
 import { playableNow } from './audio-player/offline.js';
 import { getPreciseTime, needsLine, prewarm } from './audio-player/engine.js';
@@ -129,7 +131,8 @@ import {
 /**
  * @typedef {Object} Rendition
  * @property {string} reader   - reader code the WHOLE rendition is read by
- * @property {Track[]} tracks  - the complete letter as that reader recorded it
+ * @property {Track[]} tracks  - the letter as that reader recorded it
+ * @property {string} [note]   - what a reading shorter than its letter says of itself: "Part of the letter", "2 of 5 sections"
  */
 
 /**
@@ -180,7 +183,11 @@ if (typeof window !== 'undefined') {
   window.addEventListener('vot:before-update-reload', _onBeforeUpdateReload);
   window.addEventListener('pagehide', _flushOnHide);
   document.addEventListener('visibilitychange', onVisibility);
+  const corpus = g.__votCorpus;
+  const uncarry = corpus ? corpus.subscribe(carryShelves) : () => {};
+  void carryShelves();   // the manifest may be in already
   g.__votAudioPlayerRetire = () => {
+    uncarry();
     window.removeEventListener('vot:before-update-reload', _onBeforeUpdateReload);
     window.removeEventListener('pagehide', _flushOnHide);
     document.removeEventListener('visibilitychange', onVisibility);

@@ -374,6 +374,7 @@ export function renditionsFor(volKey, item, collectionLabel) {
     if (!reader || !Array.isArray(rows) || !rows.length) continue;
     out.push({
       reader,
+      note: pair[2],
       tracks: rows.map((row) => ({
         key,
         title: (item && item.title) || '',

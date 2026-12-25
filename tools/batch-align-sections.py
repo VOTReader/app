@@ -201,6 +201,7 @@ def main():
     ap.add_argument("--only", default="", help="comma-separated section asset ids to align THIS run")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--no-ship", action="store_true")
+    ap.add_argument("--measured", action="store_true", help="align nothing; put the hand-measured lines in and write")
     a = ap.parse_args()
     s = al.settings_for("letters-A")
     want_hash = al.settings_hash(s)
@@ -208,6 +209,9 @@ def main():
     sections = ha.js_object("AUDIO_SECTIONS")
     only = {u for u in a.only.split(",") if u}
     all_ids = [fid for rows in sections.values() for _, fid, _ in rows]
+    if a.measured:
+        ship({}, sections, manifest, want_hash)
+        return 0
     if only - set(all_ids):
         raise SystemExit(f"--only names ids not in AUDIO_SECTIONS: {sorted(only - set(all_ids))}")
 
@@ -326,6 +330,7 @@ def ship(result, sections, manifest, want_hash):
         elif fid in prev:
             out[fid] = prev[fid]
             print(f"  CARRIED FORWARD  {fid}  (no result this run -- its shipped timings are kept)")
+    ba.apply_measured(lambda m: (out[m["section"]], m["key"], 0) if m["section"] in out else None, "section")
     for fid, tl in out.items():
         for key, rows in tl.items():
             assert key in manifest and not key.startswith("sections:"), f"{fid}: {key} is not a manifest key"

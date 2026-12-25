@@ -23,11 +23,12 @@ import { useOfflineAudio, useOnline, formatBytes, isLeaving, removeWithUndo, REM
 import { DownloadChooser } from '../components/DownloadChooser.jsx';
 import { DownloadStrip, stripModel } from '../components/DownloadStrip.jsx';
 import { DownloadQueue } from '../components/DownloadQueue.jsx';
+import { nowUrl } from '../../utils/audio-player/core.js';
 import { countOf, readerName } from '../../utils/download-tree.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { SongKeep } from '../../utils/song-keep.js';
 import { songCountLabel } from '../components/SongParts.jsx';
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 
 export { REMOVED_TOAST_ID };
 /** Rows an opened group shows before "Show all 30". */
@@ -40,7 +41,7 @@ const ROWS_SHOWN = 3;
  *   (0 unknown)
  */
 /** @typedef {{ id: string, title: string, items: ShelfItem[], bytes: number, order: number, reader?: string, parts?: number }} ShelfRow  one reading */
-/** @typedef {(it: ShelfItem) => { reader: string, parts: number }} ReaderOf  whose reading a saved recording is */
+/** @typedef {(it: ShelfItem) => { reader: string, parts: number, note?: string }} ReaderOf  whose reading a saved recording is; note = "Part of the letter" */
 
 /**
  * Whose reading each saved recording is, from the player's catalog (its readings of the letter the recording's key
@@ -48,7 +49,7 @@ const ROWS_SHOWN = 3;
  * @returns {ReaderOf}
  */
 export function readerLookup() {
-  /** @type {Map<string, Array<{ reader: string, urls: string[] }>>} */
+  /** @type {Map<string, Array<{ reader: string, note?: string, urls: string[] }>>} */
   const byKey = new Map();
   const player = typeof AudioPlayer !== 'undefined' ? AudioPlayer : null;
   return (it) => {
@@ -59,11 +60,11 @@ export function readerLookup() {
     if (!rs) {
       let list = [];
       try { list = player.renditionsFor(key.slice(0, colon), { id: key.slice(colon + 1), title: '' }, '') || []; } catch (_e) { list = []; }
-      rs = list.map((/** @type {any} */ r) => ({ reader: String((r && r.reader) || ''), urls: ((r && r.tracks) || []).map((/** @type {any} */ t) => t && t.url) }));
+      rs = list.map((/** @type {any} */ r) => ({ reader: String((r && r.reader) || ''), note: r && r.note, urls: ((r && r.tracks) || []).map((/** @type {any} */ t) => t && t.url) }));
       byKey.set(key, rs);
     }
-    const hit = rs.find((r) => r.urls.includes(it.url));
-    return hit ? { reader: hit.reader, parts: hit.urls.length } : { reader: '', parts: 0 };
+    const hit = rs.find((r) => r.urls.includes(nowUrl(it.url)));   // one a newer reading replaced is still that reader's
+    return hit ? { reader: hit.reader, parts: hit.urls.length, note: hit.note } : { reader: '', parts: 0 };
   };
 }
 /**
@@ -286,7 +287,9 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const [showAll, setShowAll] = React.useState(() => new Set());
   // A single Remove waits out its Undo (removeWithUndo, brief section 7 item 14): the row steps aside at once.
   const items = off ? off.items().filter((it) => !isLeaving(it.url)) : [];
-  const readerOf = React.useMemo(() => readerLookup(), []);
+  const corpus = useStoreVersionByName('__votCorpus');
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- corpus: the readers come with the letters' file, which may land after the page opens
+  const readerOf = React.useMemo(() => readerLookup(), [corpus]);
   const sections = shelfSections(items, readerOf);
   const total = off ? off.totalBytes() : 0;
   // The songs on the phone are SongKeep's to count: in a browser they are a store of their own, and this screen said
@@ -428,13 +431,14 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
               const updating = r.items.some((it) => off.isUpdating && off.isUpdating(it.url));
               const isStale = !updating && r.items.some((it) => it.stale);
               const who = b.noun === 'chapter' ? '' : readerName(r.reader);
+              const note = readerOf(r.items[0]).note;   // "Part of the letter", under the title: beside the size it squeezed it
               const named = r.title + (who ? ' · ' + who : '');
               // Part of a reading on the phone says so: "1 of 2 parts" (defect 21).
               const part = r.parts > 1 && r.items.length < r.parts ? r.items.length + ' of ' + r.parts + ' parts' : '';
               return (
                 <div key={r.id} className="dl-shelf-row">
-                  <button type="button" className="dl-shelf-play" onClick={() => play(r.items[0], r.reader)} aria-label={'Play ' + named}>
-                    <span className="dl-shelf-title">{r.title}{who ? <span className="dl-reader">{who}</span> : null}</span>
+                  <button type="button" className="dl-shelf-play" onClick={() => play(r.items[0], r.reader)} aria-label={'Play ' + named + (note ? ' · ' + note : '')}>
+                    <span className="dl-shelf-title">{r.title}{who ? <span className="dl-reader">{who}</span> : null}{note ? <span className="ui-row-meta">{note}</span> : null}</span>
                     <span className="dl-shelf-size">{[part, formatBytes(r.bytes)].filter(Boolean).join(' · ') + (updating ? ' · Updating' : isStale ? ' · Update available' : '')}</span>
                   </button>
                   {isStale ? (

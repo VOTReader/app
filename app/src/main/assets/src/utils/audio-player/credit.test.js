@@ -12,12 +12,14 @@ const h = vi.hoisted(() => ({
   unreachable: false,
   secKey: /** @type {any} */ (null),
   sectionTable: /** @type {any} */ (null),
+  renditions: /** @type {any[]} */ ([]),
   creditSectionLetter: vi.fn(),
   secHeard: vi.fn(() => true),
 }));
 
 vi.mock('./catalog.js', () => ({
   _chapterOfTrack: (/** @type {any} */ t) => t.chapter || 1,
+  renditionsFor: () => h.renditions,
 }));
 
 vi.mock('./core.js', () => ({
@@ -28,6 +30,7 @@ vi.mock('./core.js', () => ({
   _positions: () => h.positions,
   get _state() { return h.state; },
   _source: null,
+  nowUrl: (/** @type {string} */ url) => url.replace('older', 'newer'),
 }));
 
 vi.mock('./offline.js', () => ({ _unreachable: () => h.unreachable }));
@@ -64,6 +67,7 @@ beforeEach(async () => {
   h.g = { __votAudioListened: vi.fn() };
   h.library = makeLibrary();
   h.unreachable = false;
+  h.renditions = [];
   h.secKey = null;
   h.sectionTable = null;
 });
@@ -129,6 +133,19 @@ describe('audio-player credit', () => {
   it('_notifyListened counts a finished letter and tells the bridge', () => {
     C._notifyListened();
     expect(h.library.countCompletion).toHaveBeenCalledTimes(1);
+    expect(h.g.__votAudioListened).toHaveBeenCalledWith('vol1', 'letter1', 0);
+  });
+
+  it('_notifyListened marks no letter read by a reading that leaves out some of it', () => {
+    const whole = { reader: 'T', tracks: [letterTrack] };
+    const part = { reader: 'M', note: 'Part of the letter', tracks: [{ ...letterTrack, url: 'https://cdn.example/part.mp3' }] };
+    h.renditions = [whole, part];
+    h.state.queue = part.tracks;
+    C._notifyListened();
+    expect(h.library.countCompletion).toHaveBeenCalledTimes(1);   // a recording was heard to its end all the same
+    expect(h.g.__votAudioListened).not.toHaveBeenCalled();
+    h.state.queue = whole.tracks;
+    C._notifyListened();
     expect(h.g.__votAudioListened).toHaveBeenCalledWith('vol1', 'letter1', 0);
   });
 

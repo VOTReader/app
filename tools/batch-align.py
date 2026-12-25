@@ -2,6 +2,7 @@
 
   python tools/batch-align.py --volkeys one [--force] [--no-ship]
   python tools/batch-align.py --volkeys study --only study:purity-ch1   # one chapter, the rest carried
+  python tools/batch-align.py --measured          # no belt: only the hand-measured lines (audio-sync-measured.json)
 
 Per manifest key in the volume: the dual-leg belt via hone-align.py's run_belt
 (resumable — a key whose belt JSON already carries the current settings_hash is
@@ -43,6 +44,9 @@ SYNC_JS = os.path.join(ROOT, "app", "src", "main", "assets", "src", "data", "aud
 # it to AUDIO_MANIFEST so a manifest run that changes a letter's PRIMARY
 # recording goes red instead of playing the new voice under the old timings.
 PROVENANCE = os.path.join(BASE, "audio-sync-provenance.json")
+# Lines whose time was measured in the sound by hand, put over the belt's own at
+# every write (r11, 2026-12-25); its "note" says how a row is found and when it lapses.
+MEASURED = os.path.join(BASE, "audio-sync-measured.json")
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, BASE)
@@ -122,9 +126,56 @@ def tag_of(cov, unspoken, shipped, total):
     return "REVIEW" if cov >= 0.60 else "EXCLUDED"
 
 
+def put_measured(rows, part, frags, lines):
+    """(rows with the measured `lines` in their places, how many were placed, the lines whose words are gone).
+
+    A line's own row takes the measured time, a line the belt left out gets a row, and one with t null (it is not
+    read) loses its row. Rows stand in reading order, which is time order inside one recording."""
+    at, gone = {}, []
+    for m in lines:
+        same = [f for f in frags if f["text"] == m["text"]]
+        if not same:
+            gone.append(m)
+            continue
+        f = min(same, key=lambda f: (abs(f.get("bi", f.get("pi")) - m["bi"]), abs(f["cs"] - m["cs"])))
+        at[(part, f.get("bi", f.get("pi")), f["cs"])] = (m, f)
+    place = lambda r: (r[4], r[1], r[2])                                       # noqa: E731
+    end = {place(r): r[3] for r in rows}
+    out = [r for r in rows if place(r) not in at]
+    out += [[m["t"], p[1], p[2], end.get(p, f["ce"]), part] for p, (m, f) in at.items() if m["t"] is not None]
+    out.sort(key=place)
+    for a, b in zip(out, out[1:]):
+        if a[4] == b[4] == part and a[0] > b[0] and (place(a) in at or place(b) in at):
+            raise AssertionError(f"{lines[0]['key']}: a measured line does not stand between its neighbours: {a} {b}")
+    return out, len(at), gone
+
+
+def apply_measured(find, kind):
+    """Put the measured lines over the timelines. `find(m)` -> (table, name, part) of the timeline a line belongs to
+    now, or None when the app no longer plays that recording there. kind: 'asset' (a letter's own recording, first or
+    second voice) or 'section' (a compilation)."""
+    if not os.path.exists(MEASURED):
+        return
+    todo = [m for m in json.load(open(MEASURED, encoding="utf-8"))["rows"] if kind in m]
+    groups, placed = {}, 0
+    for m in todo:
+        at = find(m)
+        if at is None:
+            print(f"  MEASURED LINE LAPSED  {m['key']} {m['text'][:40]!r}: {m[kind]} is not played there")
+        elif at[1] in at[0]:
+            groups.setdefault((id(at[0]), at[1], at[2]), (at[0], []))[1].append(m)
+    for (_, name, part), (table, lines) in groups.items():
+        table[name], n, gone = put_measured(table[name], part, ha.fragments_for(lines[0]["key"])[0], lines)
+        placed += n
+        for m in gone:
+            print(f"  MEASURED LINE LAPSED  {m['key']} {m['text'][:40]!r}: no line of the letter any more")
+    print(f"audio-sync-measured.json: {placed} of {len(todo)} lines placed")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--volkeys", required=True, help="comma-separated volume keys (e.g. one,two)")
+    ap.add_argument("--volkeys", default="", help="comma-separated volume keys (e.g. one,two)")
+    ap.add_argument("--measured", action="store_true", help="align nothing; put the hand-measured lines in and write")
     ap.add_argument("--force", action="store_true", help="re-run even when settings_hash matches")
     ap.add_argument("--no-ship", action="store_true", help="align only; do not touch audio-sync.js")
     ap.add_argument("--only", default="",
@@ -132,9 +183,14 @@ def main():
                          "are not failures -- ship() carries their shipped timings forward -- so a "
                          "volume can land one unit per commit")
     a = ap.parse_args()
-    vols = set(a.volkeys.split(","))
+    if not a.volkeys and not a.measured:
+        ap.error("--volkeys or --measured is required")
+    vols = set(a.volkeys.split(",")) - {""}
     s = al.settings_for("letters-A")
     want_hash = al.settings_hash(s)
+    if a.measured:
+        ship(vols, [], want_hash, [k for k in ha.js_object("AUDIO_MANIFEST") if k.split(":", 1)[0] in vols])
+        return 0
     os.makedirs(REPORTS, exist_ok=True)
 
     manifest = ha.js_object("AUDIO_MANIFEST")
@@ -166,7 +222,7 @@ def main():
             print(f"  [{n}/{len(keys)}] {key}  SKIPPED (memory ceiling)")
             continue
         jobs = [(None, belt_path(key), [r[0] for r in manifest[key]])]
-        for reader, assets in alternates.get(key, []):
+        for reader, assets, *_note in alternates.get(key, []):
             jobs.append((assets[0][0], belt_path(key, assets[0][0]), [x[0] for x in assets]))
         for asset, path, tracks in jobs:
             label = key + (f"@{asset}" if asset else "")
@@ -297,7 +353,7 @@ def write_provenance(sync, excluded=None):
 def rendition_assets(alternates, key, first):
     """The asset ids, in part order, of the alternate rendition of `key` whose
     first part is `first` (its belt is named after that asset); [] if none is."""
-    for _reader, assets in alternates.get(key, []):
+    for _reader, assets, *_note in alternates.get(key, []):
         if assets and assets[0][0] == first:
             return [x[0] for x in assets]
     return []
@@ -339,7 +395,7 @@ def ship(vols, report, want_hash, keys=(), alternates=None):
     # entries were only ever written, so a retired rendition's rows outlived it and
     # failed check-audio-sync's NO-ALTERNATE-OWNER for good. An owned rendition
     # this run did not reach keeps its rows, exactly as a primary is carried.
-    owned = {x[0] for rends in alternates.values() for _reader, assets in rends for x in assets}
+    owned = {x[0] for rends in alternates.values() for _reader, assets, *_note in rends for x in assets}
     for a in sorted(set(alt) - owned):
         print(f"  RETIRED ALTERNATE  {a}  (no longer in AUDIO_ALTERNATES -- its timeline leaves)")
     alt = {a: rows for a, rows in alt.items() if a in owned}
@@ -381,6 +437,15 @@ def ship(vols, report, want_hash, keys=(), alternates=None):
         for aid in rend:
             if aid not in alt and aid in owned:
                 dropped["alt:" + aid] = why
+
+    manifest = ha.js_object("AUDIO_MANIFEST")
+
+    def timeline_of(m):
+        parts = [r[0] for r in manifest.get(m["key"], [])]
+        if m["asset"] in parts:
+            return sync, m["key"], parts.index(m["asset"])
+        return (alt, m["asset"], 0) if m["asset"] in owned else None
+    apply_measured(timeline_of, "asset")
 
     # The register carries over: a record leaves when its timeline ships again or
     # its recording leaves the manifest; another volume's records are not this run's.

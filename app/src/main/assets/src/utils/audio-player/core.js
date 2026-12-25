@@ -97,6 +97,12 @@ export const _library = () => _g().AudioLibraryStore || null;
 export const _positions = () => _g().AudioPositionsStore || null;
 /** @returns {Record<string, Array<any[]>> | null} */
 export const _manifest = () => _g().AUDIO_MANIFEST || null;
+/** The address of the recording that plays now where `url`'s did: a newer reading of the same letter took its place
+ *  (AUDIO_REPLACED, r11). `url` itself when nothing did. @param {string} url @returns {string} */
+export function nowUrl(url) {
+  const id = (_g().AUDIO_REPLACED || {})[String(url).slice(String(url).lastIndexOf('/') + 1, -4)];
+  return id ? trackUrl(id) : url;
+}
 /** @returns {Record<string, Array<any[]>> | null} */
 export const _sections = () => _g().AUDIO_SECTIONS || null;
 /** Cross-reader alternate renditions, ordered by reader rank. Same lazy

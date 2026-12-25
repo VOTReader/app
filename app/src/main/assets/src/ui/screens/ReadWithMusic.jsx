@@ -5,7 +5,9 @@
    songs: letters read aloud over music (reader M, now labelled "Read with
    music"). The list is the catalog's `readings` joined with every letter the
    app ships a reader-M rendition of (AUDIO_ALTERNATES, or AUDIO_MANIFEST where
-   M is the only reader). A row's ▶ plays the READING with M as the start
+   M is the only reader). A row's length is the whole reading's, every part of it
+   (r11: two letters in two parts stated the first part's), and a reading that
+   leaves out some of its letter says so. A row's ▶ plays the READING with M as the start
    voice, so read-along paints and the queue carries on through the collection
    like any letter; READ-ALONG plays it and opens the letter to read with it.
 
@@ -14,6 +16,9 @@
 
 import { READING_CHAIN } from '../../data/scripture-resolution.js';
 import { useOnline } from '../components/OfflineAudioControls.jsx';
+import { lengthsStore } from '../../utils/audio-lengths.js';
+import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { tracksSeconds } from './AudioCollectionScreen.jsx';
 
 /** @param {string} key @returns {{ volKey: string, id: string }} */
 function splitKey(key) {
@@ -27,9 +32,9 @@ function slugTitle(id) {
 }
 
 /**
- * Every letter read with music, in reading order, with its length when the
- * catalog knows it (a two-part letter's parts are summed).
- * @returns {{ key: string, volKey: string, id: string, title: string, colLabel: string, index: number, d: number }[]}
+ * Every letter read with music, in reading order, with the length of what its ▶ plays (the build's lengths over every
+ * part; until they land the catalog's own, which knows the first part only) and its note ("Part of the letter").
+ * @returns {{ key: string, volKey: string, id: string, title: string, colLabel: string, index: number, d: number, note?: string }[]}
  */
 export function readingLetters() {
   /** @type {string[]} */
@@ -63,7 +68,12 @@ export function readingLetters() {
     const letters = col && typeof g.colLetterArr === 'function' ? g.colLetterArr(col) : [];
     const index = Array.isArray(letters) ? letters.findIndex((l) => l && l.id === id) : -1;
     const letter = index >= 0 ? letters[index] : null;
-    return { key, volKey, id, title: (letter && letter.title) || slugTitle(id), colLabel: (col && col.label) || '', index, d: dur[key] };
+    const reading = typeof AudioPlayer !== 'undefined' ? AudioPlayer.renditionsFor(volKey, { id }, null).find((r) => r.reader === 'M') : null;
+    const tracks = reading ? reading.tracks : [];
+    return {
+      key, volKey, id, title: (letter && letter.title) || slugTitle(id), colLabel: (col && col.label) || '', index,
+      d: tracksSeconds(tracks) || (tracks.length > 1 ? 0 : dur[key]), note: reading && reading.note ? reading.note.replace(/ /g, '\u00a0') : undefined,
+    };
   }).filter((r) => rank(r.volKey) >= 0).sort((a, b) => {
     const ca = rank(a.volKey), cb = rank(b.volKey);
     return ca !== cb ? ca - cb : a.index - b.index;
@@ -75,6 +85,7 @@ export function readingLetters() {
  */
 export function ReadWithMusic({ state }) {
   const online = useOnline();
+  useStoreVersion(lengthsStore);
   const rows = readingLetters();
   const cur = Array.isArray(state.queue) ? state.queue[state.qi] : null;
   const active = playerIsActive(state);
@@ -100,7 +111,7 @@ export function ReadWithMusic({ state }) {
             <div key={row.key} className={'reading-row' + (here ? ' is-current' : '') + (off ? ' is-unavailable' : '')}>
               <SongPlayButton playing={here && active} label={row.title + ', read with music'} onClick={() => play(row)} disabled={off} />
               <button type="button" className="songs-row-main reading-row-main" onClick={() => play(row)} disabled={off}>
-                <span className="songs-row-copy"><strong>{row.title}</strong><small>{[row.colLabel, row.d ? songClock(row.d) : ''].filter(Boolean).join(' · ')}</small></span>
+                <span className="songs-row-copy"><strong>{row.title}</strong><small>{[row.colLabel, row.d ? songClock(row.d) : '', row.note].filter(Boolean).join(' · ')}</small></span>
               </button>
               <button type="button" className="reading-along" onClick={() => readAlong(row)} disabled={off} aria-label={'Read along with ' + row.title}>Read-along</button>
             </div>

@@ -182,7 +182,7 @@ export function SleepSheet({ state, noun, onClose }) {
  * other door ("Use this voice" is gone). The one ask that stays: on a queue the listener made, a switch that cannot be
  * made in place rebuilds the queue and drops their changes to it, so that one asks first (Cancel goes back to the
  * voices). A switch goes on from the same words, and the note under the rows says so before the tap.
- * @param {{ voices: { kind: 'reader'|'edition', ready?: () => void, chips: Array<{ id: string, label: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> },
+ * @param {{ voices: { kind: 'reader'|'edition', ready?: () => void, chips: Array<{ id: string, label: string, note?: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> },
  *   needsConfirm: boolean, single: boolean, onClose: () => void }} props single: nothing comes after it
  */
 export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
@@ -196,7 +196,8 @@ export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
   const chips = edition ? voices.chips : voices.chips.slice().sort((a, b) => voiceRank(a.id) - voiceRank(b.id));
   const options = chips.map((c) => ({
     id: c.id, label: c.label,
-    desc: c.active ? 'Playing now' : edition ? 'Another recording' : voiceKind(c.id),
+    // A reading shorter than its letter says so before it is picked (r11): "Part of the letter".
+    desc: [c.active ? 'Playing now' : edition ? 'Another recording' : voiceKind(c.id), c.note].filter(Boolean).join(' · ') || undefined,
   }));
   /** @param {string} id */
   const pick = (id) => {

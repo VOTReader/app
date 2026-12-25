@@ -1,5 +1,5 @@
 {
- "note": "Flock readings offered as reader M ('Read with music'), read by tools/gen-audio-manifest.mjs. Written from D:/FlockSync/discord-songs/flock-readings.json (python D:/FlockSync/readings.py flock-list), the 'in' rows only; each asset is on audio-v1 as <asset>.mp3 before this file ships.",
+ "note": "Flock readings offered as reader M ('Read with music'), read by tools/gen-audio-manifest.mjs. Written from D:/FlockSync/discord-songs/flock-readings.json (python D:/FlockSync/readings.py flock-list), the 'in' rows only; each asset is on audio-v1 as <asset>.mp3 before this file ships. `part`: true = the reading leaves out some of its letter (heard whole against the page, 2026-12-25); the app then says \"Part of the letter\" beside it.",
  "readings": [
   {
    "letter": "timothy:the-parable-of-the-great-landowner-and-his-beloved-sheep",
@@ -29,7 +29,8 @@
   {
    "letter": "seven:the-fatherless-widow",
    "asset": "1tOZ3h090Kan08VDTUhs7IZ9o7nXWW-_Q",
-   "code": "V7.031"
+   "code": "V7.031",
+   "part": true
   },
   {
    "letter": "six:without-condition",
@@ -44,7 +45,8 @@
   {
    "letter": "one:remember-the-sabbath-and-your-god-and-he-shall-remember-you",
    "asset": "1OSM0KAdh3gxBgxNhR5-TR-OcbwMeLsvX",
-   "code": "V1.025"
+   "code": "V1.025",
+   "part": true
   },
   {
    "letter": "wtlb2:the-truth",

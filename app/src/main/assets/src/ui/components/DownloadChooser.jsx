@@ -271,12 +271,13 @@ function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
             const ticked = wanted.has(id) || (on && !readings.some((x) => wanted.has(readingId(unit, x.reader))) && r.tracks === unit.tracks);
             const here = readingHeld(off, r);
             const cls = here ? (ticked ? 'is-kept' : 'is-remove') : ticked ? 'is-add' : 'is-none';
+            const name = [readerName(r.reader), r.note].filter(Boolean).join(' · ');   // "With music · Part of the letter"
             const said = here ? (ticked ? deviceCopy(', on this phone') : ', will be removed') : ticked ? ', to download' : '';
             return (
               <button key={id} type="button" className={'dl-reading ' + cls + (r.tracks === unit.tracks ? ' is-fetch' : '')}
-                role="checkbox" aria-checked={ticked} aria-label={readerName(r.reader) + said} onClick={() => onReading(r.reader)}>
+                role="checkbox" aria-checked={ticked} aria-label={name + said} onClick={() => onReading(r.reader)}>
                 {here && ticked ? <svg className="dl-reading-tick" viewBox="0 0 24 24" aria-hidden="true"><CheckGlyph /></svg> : null}
-                {readerName(r.reader)}
+                {name}
               </button>
             );
           })}

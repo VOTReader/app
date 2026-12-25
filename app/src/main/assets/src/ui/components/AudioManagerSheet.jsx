@@ -101,7 +101,7 @@ function chapterOfTrack(track) {
  * false when the phone refuses it offline. swap() makes the switch in place on a queue the listener made, keeping its
  * shape: false when it cannot (the sheet then asks to rebuild), 'refused' when the phone refuses the edition offline, true when made.
  *
- * @returns {{ kind: 'reader'|'edition', activeLabel: string, ready: () => void, chips: Array<{ id: string, label: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> } | null}
+ * @returns {{ kind: 'reader'|'edition', activeLabel: string, ready: () => void, chips: Array<{ id: string, label: string, note?: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> } | null}
  */
 function voiceChoices(current) {
   const split = splitTrackKey(current);
@@ -161,6 +161,7 @@ function voiceChoices(current) {
     chips: renditions.map((rendition) => ({
       id: rendition.reader || 'primary',
       label: AudioPlayer.readerLabel(rendition.reader) || 'This voice',
+      note: rendition.note,
       active: rendition.reader === current.readerCode,
       select: () => {
         // When the switch cannot be made in place (swap): the s4 album machinery, the chosen letter from its top in

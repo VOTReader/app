@@ -40,6 +40,7 @@ const GATE = resolve(HERE, 'check-audio-manifest.js');
 const RENDITIONS_LIB = resolve(HERE, 'audio-renditions-lib.mjs');
 const REAL_MANIFEST = resolve(ROOT, 'app', 'src', 'main', 'assets', 'src', 'data', 'audio-manifest.js');
 const REAL_COVERAGE = resolve(HERE, 'audio-manifest-coverage.json');
+const REAL_FLOCK = resolve(HERE, 'flock-readings.json');
 const SPAWN_TIMEOUT_MS = 30_000;
 
 const mirrors = [];
@@ -55,6 +56,7 @@ function mirror() {
   copyFileSync(GATE, join(toolsDir, 'check-audio-manifest.js'));
   copyFileSync(RENDITIONS_LIB, join(toolsDir, 'audio-renditions-lib.mjs'));
   copyFileSync(REAL_COVERAGE, join(toolsDir, 'audio-manifest-coverage.json'));
+  copyFileSync(REAL_FLOCK, join(toolsDir, 'flock-readings.json'));
   const dataDir = join(root, 'app', 'src', 'main', 'assets', 'src', 'data');
   mkdirSync(dataDir, { recursive: true });
   copyFileSync(REAL_MANIFEST, join(dataDir, 'audio-manifest.js'));
@@ -236,6 +238,21 @@ describe('check-audio-manifest — well formed', { timeout: SPAWN_TIMEOUT_MS }, 
     expect(r.all).toContain('emitted asset id is not a Drive file id: "short"');
   });
 
+  it('REPLACED: leads only from a recording that is gone to one that plays', () => {
+    const plays = Object.values(readManifest(mirror()).AUDIO_MANIFEST)[0][0][0];
+    const gone = 'x'.repeat(33);
+    const said = (/** @type {any} */ map) => {
+      const root = mirror();
+      writeManifest(root, readManifest(root));
+      writeFileSync(manifestPath(root), readFileSync(manifestPath(root), 'utf8') + `var AUDIO_REPLACED = ${JSON.stringify(map)};\n`);
+      const r = runGate(root);
+      return [r.status, r.all];
+    };
+    expect(said({ [gone]: plays })[0]).toBe(0);
+    expect(said({ [plays]: plays })[1]).toContain('which the manifest still plays');
+    expect(said({ [plays]: gone })[1]).toContain('which the manifest does not play');
+  });
+
   it('one rendition per reader per letter: a duplicated reader fails', () => {
     const root = mirror();
     const m = readManifest(root);
@@ -362,6 +379,27 @@ describe('check-audio-manifest — notes are honest, books balance', { timeout: 
     const r = runGate(root);
     expect(r.status).toBe(1);
     expect(r.all).toContain(`${key}: reader M is offered but supplied no candidate`);
+  });
+
+  // r11 (2026-12-25): two readings with music leave out a third of their letter, and nothing said so.
+  it('FLOCK: a reading marked `part` says "Part of the letter", and only such a one does', () => {
+    const key = 'seven:the-fatherless-widow';
+    const reading = (/** @type {any} */ m) => m.AUDIO_ALTERNATES[key].find((/** @type {any[]} */ p) => p[0] === 'M');
+    const root = mirror();
+    const m = readManifest(root);
+    expect(reading(m)[2]).toBe('Part of the letter');
+    reading(m).length = 2;
+    writeManifest(root, m);
+    const lost = runGate(root);
+    expect(lost.status).toBe(1);
+    expect(lost.all).toContain(`${key}: reader M's 1tOZ3h090Kan08VDTUhs7IZ9o7nXWW-_Q is marked \`part\` in tools/flock-readings.json but its note is null`);
+    const other = mirror();
+    const m2 = readManifest(other);
+    m2.AUDIO_ALTERNATES['seven:lost-sheep'].find((/** @type {any[]} */ p) => p[0] === 'M').push('Part of the letter');
+    writeManifest(other, m2);
+    const wrong = runGate(other);
+    expect(wrong.status).toBe(1);
+    expect(wrong.all).toContain("seven:lost-sheep: reader M's 1Uf-7VKwuX7FNzLx0Zvd2_eSbEJ3qFqRa is not marked `part`");
   });
 
   it('FLOCK: a flock entry whose asset the manifest does not offer fails', () => {

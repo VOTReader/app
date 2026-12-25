@@ -206,7 +206,7 @@ def resolve_tracks(key, asset=None):
         return primary, "primary/" + (rows[0][1] if len(rows[0]) > 1 else "?")
     if any(r[0] == asset for r in rows):
         return primary, "primary/" + (rows[0][1] if len(rows[0]) > 1 else "?")
-    for reader, assets in js_object("AUDIO_ALTERNATES").get(key, []):
+    for reader, assets, *_note in js_object("AUDIO_ALTERNATES").get(key, []):
         if any(x[0] == asset for x in assets):
             return [(x[0], x[1] if len(x) > 1 else None) for x in assets], "alt/" + reader
     print(f"  ! {asset} is not a listed rendition of {key} — aligning it standalone")
@@ -419,7 +419,7 @@ def run_belt(key, s, asset=None):
         snap = al.make_snap(al.silence_intervals(wav, stamp=stamp))
         rows = al.belt(A, B, units, s, lambda t, txt: al.probe(wav, t, txt, s, whisper),
                        snap_fn=snap, end_t=tx.get("dur"),
-                       tx_cut=tx.get("cut") if tx.get("truncated") else None)
+                       tx_cut=tx.get("cut") if tx.get("truncated") else None, keep_a=True)
         ratio = {}
         for u in units:
             b = B.get(u["owner"])
@@ -484,7 +484,7 @@ def run_belt(key, s, asset=None):
         if r:
             for k in ("hit", "tokens", "ratio", "status", "tA", "tB", "t", "tEnd",
                       "score", "part", "delta", "probe", "prevAnchor", "skippedPrefix",
-                      "interpolated", "clamped", "contested", "contestResolved",
+                      "interpolated", "legA", "clamped", "contested", "contestResolved",
                       "probeMisses", "snapped_from", "pastTxCut"):
                 if k in r:
                     row[k] = r[k]
@@ -553,7 +553,7 @@ def run_belt(key, s, asset=None):
     print(f"\n{'t':>8} {'A':>8} {'B':>8}  {'hit':>7}  status      text")
     for r in results:
         f = lambda x: f"{x:8.2f}" if x is not None else "       —"          # noqa: E731
-        mark = "~" if r.get("interpolated") else ("^" if r.get("clamped") else " ")
+        mark = "a" if r.get("legA") else "~" if r.get("interpolated") else ("^" if r.get("clamped") else " ")
         print(f"{f(r.get('ship_t'))}{mark}{f(r.get('tA'))} {f(r.get('tB'))}  "
               f"{r['hit']:>3}/{r['tokens']:<3}  {str(r['status']):<11} {r['text'][:74]}")
     return out

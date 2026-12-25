@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   objectUrlFor: /** @type {any} */ ({}),
   sameRecording: false,
   renditions: /** @type {any[]} */ ([]),
+  g: /** @type {any} */ ({}),
   toast: vi.fn(),
   showToast: vi.fn((/** @type {any} */ opts) => {
     const div = document.createElement('div');
@@ -61,6 +62,8 @@ vi.mock('./core.js', () => ({
   _offline: () => h.offline,
   OFFLINE_MSG: 'OFFLINE',
   _toast: h.toast,
+  _g: () => h.g,
+  trackUrl: (/** @type {string} */ id) => 'https://cdn.example/' + id + '.mp3',
 }));
 
 /** @type {typeof import('./offline.js')} */
@@ -89,6 +92,7 @@ beforeEach(async () => {
   h.objectUrlFor = {};
   h.sameRecording = false;
   h.renditions = [];
+  h.g = {};
   document.body.innerHTML = '';
   const w = /** @type {any} */ (window);
   delete w.__openSongs;
@@ -238,6 +242,21 @@ describe('audio-player offline', () => {
     expect(O.playableNow('vol1', 'letter1')).toBe(false);
     h.saved.add(savedUrl);
     expect(O.playableNow('vol1', 'letter1')).toBe(true);
+  });
+
+  it('a download of the reading a newer one replaced plays until the newer one is on the phone', () => {
+    const at = (/** @type {string} */ id) => ({ key: 'vol1:letter1', url: 'https://cdn.example/' + id + '.mp3' });
+    h.g = { AUDIO_REPLACED: { older: 'newer' } };
+    h.offline = h.netOffline = true;
+    h.renditions = [{ reader: 'B', tracks: [at('newer')] }];
+    expect(O.playableNow('vol1', 'letter1')).toBe(false);
+    expect(O._downloadedReading(/** @type {any} */ (at('newer')))).toBeNull();
+    h.saved.add(at('older').url);
+    expect(O.playableNow('vol1', 'letter1')).toBe(true);
+    expect(O._offlineRefuses([at('newer')])).toBe(false);
+    expect(O._downloadedReading(/** @type {any} */ (at('newer')))).toEqual({ reader: 'B', tracks: [at('older')] });
+    h.saved.add(at('newer').url);
+    expect(O._downloadedReading(/** @type {any} */ (at('newer')))).toBe(h.renditions[0]);
   });
 
   it('playableNow with a chapter asks only for that chapter', () => {

@@ -256,6 +256,22 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
     expect(sheetRows()).not.toContain('Play in another voice: Text-to-speech');
   });
 
+  // r11 (2026-12-25): a reading with music that leaves out a third of its letter was offered as the letter.
+  it('a reading that is only a part of its letter says so in the menu, and on the row once it is the one that plays', () => {
+    globalThis.AUDIO_ALTERNATES = { 'one:letter-c': [['M', [['idC1m']], 'Part of the letter']] };
+    renderScreen('one');
+    openMenu('Letter C');
+    const row = [...document.querySelectorAll('.ui-sheet-action')].find((b) => b.textContent.startsWith('Play in another voice'));
+    expect(row.querySelector('.ui-row-meta').textContent).toBe('Part of the letter');
+    expect(metas().join()).not.toContain('Part of the letter');
+    cleanup();
+    AudioPlayer.setPreferredReader('M');
+    try {
+      renderScreen('one');
+      expect(metas()).toContain('Read with music · Part of the letter');
+    } finally { AudioPlayer.setPreferredReader('auto'); }
+  });
+
   it('Open the letter hands the track key to the coordinator wiring', () => {
     const onOpenText = vi.fn();
     renderScreen('one', { onOpenText });

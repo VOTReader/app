@@ -1055,6 +1055,26 @@ def _interpolate_runs(rows, end_t=None, weights=None):
         i = j
 
 
+def _keep_leg_a(rows):
+    """A REVIEW unit keeps leg A's own onset where it lies between its proven neighbours; the rest are left to
+    _interpolate_runs.
+
+    The probe asks whisper for the opening words, and a line of one or two ("DESECRATION!", "Living...") gives it
+    nothing to match, so such lines were spread evenly over the pause they stand in and lit up to eight seconds
+    before or after they were said (r11, 2026-12-25). Over the 104 lines that shipped that way, leg A stood on the
+    voice in all but one; the spread was off by more than 0.4 s in 69 of the 83 heard again by two models."""
+    n = len(rows)
+    for i, r in enumerate(rows):
+        a = r.get("tA")
+        if r.get("t") is not None or r.get("status") != "REVIEW" or a is None:
+            continue
+        prev_t = next((rows[k]["t"] for k in range(i - 1, -1, -1) if rows[k].get("t") is not None), None)
+        nxt_t = next((rows[k]["t"] for k in range(i + 1, n) if rows[k].get("t") is not None), None)
+        if (prev_t is None or a > prev_t) and (nxt_t is None or a < nxt_t):
+            r["t"] = round(a, 2)
+            r["legA"] = True
+
+
 # The transcript anchor's version, stamped in a belt it has run on (txAnchor). 1 = 2026-09-26 (refuted,
 # never written); 2 = 2026-09-26 night: snapped to the pause's end, scan after the previous row,
 # opening words adjacent, the name test on long words only, leg A's onset kept inside the opening,
@@ -1246,8 +1266,11 @@ def release_caches():
         pass
 
 
-def belt(A, B, units, s, probe_fn, snap_fn=None, end_t=None, tx_cut=None):
+def belt(A, B, units, s, probe_fn, snap_fn=None, end_t=None, tx_cut=None, keep_a=False):
     """Adjudicate leg A against leg B, unit by unit.
+
+    keep_a: an unproven unit keeps leg A's own onset when it stands between its proven neighbours (_keep_leg_a),
+    and only the rest are spread. The letters ask for it (hone-align.py); a Bible verse is long enough to prove.
 
     tx_cut: where a TRUNCATED transcript stopped (transcribe_words' `cut`), else
     None. Leg B cannot have heard a unit whose leg-A onset lies past it (or that
@@ -1270,7 +1293,8 @@ def belt(A, B, units, s, probe_fn, snap_fn=None, end_t=None, tx_cut=None):
                verify pass's signed probe deltas proved min() early-biased.
     PROBED_A/B legs disagree; an independent transcription at that start heard
                the unit's opening words. A is asked first — it is the precision leg.
-    REVIEW     neither candidate survived its probe. The row carries a t spread
+    REVIEW     neither candidate survived its probe. The row carries leg A's own
+               onset (`legA`, with keep_a) or a t spread
                across the gap between its proven neighbours (see
                _interpolate_runs) and flagged `interpolated`. Since 2026-08-26
                these DO ship: the owner would rather a clause paint a little
@@ -1349,6 +1373,8 @@ def belt(A, B, units, s, probe_fn, snap_fn=None, end_t=None, tx_cut=None):
                            prevAnchor=prev_t, probeMisses=misses)
         rows.append(row)
 
+    if keep_a:
+        _keep_leg_a(rows)
     if s.get("interpolate_missing", True):
         _interpolate_runs(rows, end_t, [len(u.get("tokens") or []) for u in units])
 

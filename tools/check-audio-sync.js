@@ -457,8 +457,10 @@ function lostTimings() {
   for (const k of Object.keys(ctx.AUDIO_SYNC || {})) {
     if (!(k in AUDIO_SYNC) && k in AUDIO_MANIFEST && !(k in EXCLUDED)) lost.push(k);
   }
-  for (const a of Object.keys(ctx.AUDIO_SYNC_ALT || {})) {
-    if (!(a in AUDIO_SYNC_ALT) && ALT_OWNER.has(a) && !(('alt:' + a) in EXCLUDED)) lost.push('alt:' + a);
+  // Every second voice on offer, timed at HEAD or not: "Letters read with music" says the words light up as they are
+  // read, and 11 of its 25 readings had no timeline at all (shipped so in c79; r11, 2026-12-25).
+  for (const a of ALT_OWNER.keys()) {
+    if (!(a in AUDIO_SYNC_ALT) && !(('alt:' + a) in EXCLUDED)) lost.push('alt:' + a);
   }
   // The compilations ride the same floor: a letter timed at HEAD under an asset
   // AUDIO_SECTIONS still plays must still be timed (its own file, own HEAD read).
@@ -526,7 +528,7 @@ if (lost === null) {
   console.error('[audio-sync] NOTE — the coverage floor did not run: no git HEAD for audio-sync.js.');
 } else if (lost.length) {
   console.error('');
-  console.error(`[audio-sync] FAIL — ${lost.length} timeline(s) shipped at HEAD are gone while their`);
+  console.error(`[audio-sync] FAIL — ${lost.length} timeline(s) are missing (shipped at HEAD, or a second voice never timed) while their`);
   console.error('  audio-manifest entry remains. Read-along coverage only goes up:');
   for (const k of lost.slice(0, 20)) console.error('    ' + k);
   if (lost.length > 20) console.error(`    ... and ${lost.length - 20} more`);

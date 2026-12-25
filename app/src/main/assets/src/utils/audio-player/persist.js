@@ -22,6 +22,7 @@ import {
   _setPendingRestore,
   _source,
   _state,
+  nowUrl,
 } from './core.js';
 
 import { placesSoon, sayingStart } from './voice-place.js';
@@ -101,7 +102,8 @@ function _rememberPosition(track, time, duration, force) {
     const store = _positions();
     if (!store || typeof store.setPosition !== 'function') return;
     _lastPositionWriteAt = now;
-    store.setPosition(track, t, Number(duration) || 0);
+    // A download of a reading a newer one replaced keeps its place where the letter's own Listen looks (nowUrl).
+    store.setPosition({ ...track, url: nowUrl(track.url) }, t, Number(duration) || 0);
   } catch (_e) { /* position memory must never stand between a tap and audio */ }
 }
 
@@ -125,7 +127,7 @@ export function _rememberOutgoingPosition() {
 export function _forgetPosition(url) {
   try {
     const store = _positions();
-    if (url && store && typeof store.clearPosition === 'function') store.clearPosition(url);
+    if (url && store && typeof store.clearPosition === 'function') store.clearPosition(nowUrl(url));
   } catch (_e) { /* same rule: the map is an enhancement, never a dependency */ }
 }
 
@@ -150,7 +152,7 @@ export function _resumeAt(track) {
   try {
     const store = _positions();
     if (!track || !track.url || _isSong(track) || !store || typeof store.getPosition !== 'function') return 0;
-    const saved = store.getPosition(track.url);
+    const saved = store.getPosition(nowUrl(track.url));
     if (!saved) return 0;
     const t = Number(saved.t) || 0;
     const d = Number(saved.d) || 0;

@@ -3,8 +3,9 @@
  "lamb-of-god": {
   "sourceId": "1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY",
   "sourceName": "YahuShua-The Lamb of God_The TRUE Chronology of The Messiahs Crucifixion and Resurrection.mp3",
-  "reader": "V",
-  "coverageEvidence": "Two independent probes, 2026-09-05. (a) chars/second of 10.98 against the 10.40-14.12 band set by the six Purity files, same reader, known 1:1. (b) A CPU-only transcription: the head reads the title block then chapter 1 verbatim; the tail matches chapter 14 and only chapter 14, then a spoken credit. Both say the recording covers chapters 0-14 and stops.",
+  "reader": "B",
+  "readerEvidence": "The voice is Benjamin's, measured 2026-12-25 two ways over all 851 recordings: a speaker model puts the 14 chapters at 0.986 and up against his own recordings and at 0.80-0.86 against the text-to-speech voice (Purity); pitch 95 Hz, his 90, the other voice 112. The file name names no reader.",
+  "coverageEvidence": "Two independent probes, 2026-09-05. (a) chars/second of 10.98 against the 10.40-14.12 band set by the six Purity files, known 1:1. (b) A CPU-only transcription: the head reads the title block then chapter 1 verbatim; the tail matches chapter 14 and only chapter 14, then a spoken credit. Both say the recording covers chapters 0-14 and stops.",
   "omitted": [
    "lamb-of-god-ch0",
    "lamb-of-god-ch15"

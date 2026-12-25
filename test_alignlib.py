@@ -550,6 +550,26 @@ class TestBelt(unittest.TestCase):
         self.assertNotIn("snapped_from", rows[1])  # snap skips interpolated
         self.assertEqual(len(rows[1]["probeMisses"]), 2)
 
+    def test_keep_a_holds_leg_as_onset_between_proven_neighbours(self):
+        # "DESECRATION!": one word the probe cannot prove. Spread, it lit eight seconds before it was said (r11).
+        A = {"u1": {"t": 10.0, "tEnd": 12.0}, "u2": {"t": 18.0, "tEnd": 19.0}, "u3": {"t": 20.0, "tEnd": 22.0}}
+        B = {"u1": {"t": 10.2, "hit": 2, "tot": 2, "firstSpoken": 0},
+             "u2": {"t": 19.4, "hit": 1, "tot": 1, "firstSpoken": 0},
+             "u3": {"t": 20.1, "hit": 2, "tot": 2, "firstSpoken": 0}}
+        units = [self._unit("u1", ["and", "the"], 1), self._unit("u2", ["desecration"], 2),
+                 self._unit("u3", ["thus", "says"], 3)]
+        snap = lambda t: 18.1 if t == 18.0 else t                                # noqa: E731
+        row = al.belt(A, B, units, _settings(), self._deny_probe, snap_fn=snap, keep_a=True)[1]
+        self.assertEqual((row["status"], row["t"], row["legA"]), ("REVIEW", 18.1, True))   # snapped to the voice
+        self.assertNotIn("interpolated", row)
+        # Not asked for (the Bible belts): the spread, as it was.
+        row = al.belt(A, B, units, _settings(), self._deny_probe)[1]
+        self.assertEqual((row["t"], row["interpolated"]), (15.0, True))
+        # Leg A outside its neighbours proves nothing: spread.
+        A["u2"]["t"] = 25.0
+        row = al.belt(A, B, units, _settings(), self._deny_probe, keep_a=True)[1]
+        self.assertEqual((row["t"], row["interpolated"]), (15.0, True))
+
     def test_unspoken_when_whisper_found_none_of_it(self):
         A = {"u1": {"t": 20.0, "tEnd": 22.0}}
         B = {"u1": {"t": 30.0, "hit": 0, "tot": 4, "firstSpoken": 0}}

@@ -416,6 +416,19 @@ describe('check-audio-sync — fixture timelines (env seams)', { timeout: SPAWN_
   });
 });
 
+describe('check-audio-sync — every second voice on offer is timed', { timeout: SPAWN_TIMEOUT_MS }, () => {
+  it('a reading nobody timed fails, though it never had a timeline to lose', () => {
+    const alt = readDataGlobal('audio-sync.js', 'AUDIO_SYNC_ALT');
+    const reading = 'flock-reading-bcf5e4d52ab9';   // Chosen by God, read with music: one of the eleven of r11
+    expect(alt[reading].length).toBeGreaterThan(10);
+    const prov = autoProvenance({ [AKEY]: A_ROWS }, {});
+    delete prov.excluded['alt:' + reading];
+    const r = runGate({ sync: { [AKEY]: A_ROWS }, provenance: prov });
+    expect(r.status).toBe(1);
+    expect(r.json.lost).toEqual(['alt:' + reading]);
+  });
+});
+
 describe('check-audio-sync — wiring', { timeout: SPAWN_TIMEOUT_MS }, () => {
   it('CI runs the gate and the manifest gate, and npm has check scripts for both', () => {
     const ci = readFileSync(resolve(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');

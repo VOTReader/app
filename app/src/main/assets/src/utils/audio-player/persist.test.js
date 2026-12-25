@@ -52,6 +52,7 @@ vi.mock('./core.js', () => ({
   _notify: h.notify,
   _followLibraryRate: h.followLibraryRate,
   _setPendingRestore: h.setPendingRestore,
+  nowUrl: (/** @type {string} */ url) => url.replace('older', 'newer'),
 }));
 
 vi.mock('../song-catalog.js', () => ({
@@ -252,6 +253,17 @@ describe('audio-player persist', () => {
       h.posStore.setPosition.mockImplementationOnce(() => { throw new Error('idb gone'); });
       expect(() => P._rememberCurrentPosition(true)).not.toThrow();
     });
+  });
+
+  it('a download of the reading a newer one replaced shares its place with it', () => {
+    h.positions = h.posStore;
+    h.state = { ...h.state, queue: [letterTrack('older')], qi: 0, time: 45, duration: 120 };
+    P._rememberCurrentPosition(true);
+    expect([...h.posMap.keys()]).toEqual([letterUrl('newer')]);
+    expect(P._resumeAt(letterTrack('older'))).toBe(40);
+    expect(P._resumeAt(letterTrack('newer'))).toBe(40);
+    P._forgetPosition(letterUrl('older'));
+    expect(h.posMap.size).toBe(0);
   });
 
   describe('_forgetPosition', () => {

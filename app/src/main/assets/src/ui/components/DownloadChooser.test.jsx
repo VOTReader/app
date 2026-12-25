@@ -218,6 +218,19 @@ describe('Choose: voices and readings', () => {
     expect([...container.querySelectorAll('.dl-unit-title')].map((e) => e.textContent)).toEqual(['Christmas']);
   });
 
+  // r11: a reading that leaves out some of its letter was offered here as the letter.
+  it('a reading that leaves out some of its letter says so on its tick, seen and spoken', () => {
+    globalThis.AudioPlayer.renditionsFor = (volKey, item) => renditions(volKey, item)
+      .concat(item.id === 'warning' ? [{ reader: 'M', note: 'Part of the letter', tracks: [{ url: U('warning-music'), key: 'v1:warning' }] }] : []);
+    const { container } = render(<DownloadChooser off={off} letterReader="M" onLetterReader={() => {}} />);
+    openV1(container);
+    const [warning, xmas] = container.querySelectorAll('.dl-unit');
+    expect([...warning.querySelectorAll('.dl-reading')].map((e) => e.textContent)).toEqual(['Benjamin', 'With music · Part of the letter']);
+    fireEvent.click(box(container, 'A Word of Warning'));
+    expect(within(warning).getByRole('checkbox', { name: 'With music · Part of the letter, to download' })).toBeTruthy();
+    expect([...xmas.querySelectorAll('.dl-reading')].map((e) => e.textContent)).toEqual(['Benjamin', 'Timothy']);
+  });
+
   it('a letter saved in one voice stays on the phone whatever voice is chosen, and its other reading can be added', () => {
     off.st.saved.set(U('xmas-1'), {});
     off.st.saved.set(U('xmas-2'), {});
