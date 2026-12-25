@@ -1,0 +1,100 @@
+// @ts-nocheck
+/* song-words: the words stay and the voice changes. Each case is a way a listener would be put at the wrong line. */
+import { describe, it, expect } from 'vitest';
+import { letterLines, songWords, sameLine } from './song-words.js';
+
+const para = (t, kind = '') => ({ kind, pieces: [{ t }] });
+const POEM = letterLines('wtlb1:come', [
+  { kind: 'head', lead: true, pieces: [{ t: 'From The Lord' }] },
+  para('Come, all those who are crippled;\nLet us run and leap for joy together!'),
+  para('Come, all those faithless;\nI shall fill your cup, and watch how it overflows!'),
+  para('Come, all murderers;\nWatch Me raise you, and all who sleep, from the grave.'),
+]);
+const line = (t, s, e = s + 3) => ({ t, s, e });
+const take = (synced, ...lines) => ({ synced, lines });
+
+const A = take(true, line('Come all those who are crippled', 10), line('Let us run and leap for joy together', 14), line('Come all those faithless', 20),
+  line('I shall fill your cup and watch how it overflows', 24), line('Come all murderers', 30), line('Watch me raise you and all who sleep from the grave', 34));
+const B = take(true, line('[Verse]', 0), line('Come all those who are crippled, let us run and leap for joy together', 30, 38), line('Come, all those faithless', 41),
+  line('I shall fill your cup and watch how it overflows', 45), line('Come all those faithless', 60), line('I shall fill your cup and watch how it overflows', 64));
+
+describe('letterLines', () => {
+  it('a poem keeps its lines; what stands before the body is not sung', () => {
+    expect(POEM.clauses[0]).toBe('Come, all those who are crippled;');
+    expect(POEM.clauses).toHaveLength(6);
+    expect(POEM.paras.every((p) => p.verse)).toBe(true);
+  });
+  it('long prose is lit by the sentence, and is not verse', () => {
+    const long = 'Thus says The Lord: I have called and you have not answered, says The Lord. '.repeat(4).trim();
+    const l = letterLines('vol1:x', [para(long), para(long)]);
+    expect(l.paras[0].verse).toBe(false);
+    expect(l.paras[0].lines[0].length).toBe(4);
+  });
+  it('a letter with no words here is none', () => { expect(letterLines('x:y', [])).toBeNull(); });
+});
+
+describe('songWords', () => {
+  it('lies on the letter’s lines, with the second each is sung', () => {
+    const w = songWords(A, POEM, true);
+    expect(w.of).toBe('wtlb1:come');
+    expect(w.at.map((x) => x.c)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(w.at[1].s).toBe(14);
+  });
+  it('one sung line over two of the letter’s: the second begins part of the way through', () => {
+    const w = songWords(B, POEM, true);
+    expect(w.at[0]).toMatchObject({ s: 30, c: 0 });
+    expect(w.at[1].c).toBe(1);
+    expect(w.at[1].s).toBeGreaterThan(32);
+    expect(w.at[1].s).toBeLessThan(38);
+  });
+  it('times that were not proved light nothing, and the words still stand', () => {
+    const w = songWords({ ...A, synced: false }, POEM, true);
+    expect(w.of).toBe('wtlb1:come');
+    expect(w.at).toEqual([]);
+  });
+  it('a songwriter’s own words among the letter’s: shown as heard, none of them missing', () => {
+    const mixed = take(true, line('Come all those who are crippled', 10), line('Oh I was so far away from home', 14), line('Let us run and leap for joy together', 20), line('And nobody ever knew my name', 24));
+    const w = songWords(mixed, POEM, false);
+    expect(w.of).toBe('');
+    expect(w.clauses[1]).toBe('Oh I was so far away from home');
+  });
+  it('a long letter shows the paragraphs the song goes through', () => {
+    const p = (n) => para('Paragraph number ' + n + ' speaks of the harvest and the vineyard ' + n + ', and of all the labourers who were called at hour ' + n + '. Then it says something else ' + n + ' entirely, my sons.');
+    const l = letterLines('vol2:long', [p('one'), p('two'), p('three'), p('four')]);
+    const w = songWords(take(true, line('Paragraph number two speaks of the harvest and the vineyard two', 5), line('Then it says something else three entirely my sons', 12)), l, true);
+    expect(w.paras).toHaveLength(2);
+    expect(w.paras[0].lines[0][0].t).toContain('number two');
+  });
+  it('no words, or marks alone: none', () => {
+    expect(songWords(null, POEM)).toBeNull();
+    expect(songWords(take(true, line('[Instrumental]', 0)), POEM)).toBeNull();
+  });
+});
+
+describe('sameLine', () => {
+  const a = songWords(A, POEM, true), b = songWords(B, POEM, true);
+  it('goes on at the line being sung, a breath before it', () => {
+    expect(sameLine(a, 21, b)).toBeCloseTo(41 - 0.15, 3);
+    expect(sameLine(b, 42, a)).toBeCloseTo(20 - 0.15, 3);
+  });
+  it('the second time round goes on at the second, or the last there is', () => {
+    const c = songWords(take(true, ...A.lines, line('Come all those faithless', 50)), POEM, true);
+    expect(sameLine(c, 51, b)).toBeCloseTo(60 - 0.15, 3);
+    expect(sameLine(b, 61, a)).toBeCloseTo(20 - 0.15, 3);
+  });
+  it('its beginning: before the first line, in another language, with no such line, with no proved times', () => {
+    expect(sameLine(a, 3, b)).toBe(0);
+    const es = songWords(take(true, line('Venid todos los que sois cojos', 9), line('Corramos y saltemos de gozo juntos', 15)), POEM, true);
+    expect(es.of).toBe('');
+    expect(sameLine(a, 21, es)).toBe(0);
+    expect(sameLine(es, 16, b)).toBe(0);
+    expect(sameLine(a, 34, b)).toBe(0);   // the murderers are not in b
+    expect(sameLine(a, 21, songWords({ ...B, synced: false }, POEM, true))).toBe(0);
+    expect(sameLine(null, 21, b)).toBe(0);
+    expect(sameLine(a, 21, null)).toBe(0);
+  });
+  it('two songs of a songwriter’s own words meet at the same words', () => {
+    const own = (...l) => songWords(take(true, ...l), null);
+    expect(sameLine(own(line('Set free', 3), line('For Your kingdom come', 8)), 9, own(line('Set me free tonight', 5), line('For your kingdom, come', 19)))).toBeCloseTo(18.85, 3);
+  });
+});
