@@ -109,13 +109,21 @@ describe('the search', () => {
     const r = await typeIn(p, 'love');
     expect(searches()).toHaveLength(1);
     expect(searches()[0][0]).toBe('love');
-    expect(searches()[0][1]).toMatchObject({ corpus: 'all', translation: 'kjv', allWords: true, asTyped: false, perVolume: SEARCH_LIMIT });
+    expect(searches()[0][1]).toMatchObject({ corpus: 'all', translation: 'kjv', allWords: true, asTyped: false });
     expect(searches()[0][1].limit).toBeGreaterThan(SEARCH_LIMIT);
     expect(searches()[0][1].scope).toBeUndefined();
     r.rerender(<SearchScreen {...p} settings={{ searchCorpus: 'scriptures', translation: 'kjv' }} query="love" />);
     await settle();
     expect(cards()).toEqual(['john 1:1', 'john 1:2']);
     expect(searches()).toHaveLength(1);
+  });
+
+  it('one word is listed whole, several are capped per collection (2026-12-25)', async () => {
+    finds({ results: verses(1) });
+    await typeIn(props(), 'king ');
+    expect(searches().at(-1)[1].perVolume).toBe(0);
+    await typeIn(props(), 'king of kings');
+    expect(searches().at(-1)[1].perVolume).toBe(SEARCH_LIMIT);
   });
 
   it('letters in any script count; one letter alone, or none, is no search', async () => {

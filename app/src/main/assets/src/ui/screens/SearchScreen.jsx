@@ -66,10 +66,12 @@ const SIDE_LABEL = /** @type {Record<string, string>} */ ({ scriptures: 'The Bib
 const PLACEHOLDER = /** @type {Record<string, string>} */ ({ all: 'Search everything', scriptures: 'Search the Bible', volumes: 'Search the Volumes', here: 'Search here' });
 
 // The engine keeps at most SEARCH_LIMIT hits PER COLLECTION (its perVolume option), so the Bible's verses cannot crowd
-// the letters out, and SEARCH_TOTAL_LIMIT in all, a bound the shipped corpus never reaches ("the": about 3,300). A
+// the letters out, and SEARCH_TOTAL_LIMIT in all, a bound the shipped corpus never reaches ("lord": 6,787). A
 // collection that hit its cap may hold more, so its count reads "400+" (W0 micro-gap a: never present a cap as the count).
+// ONE WORD HAS NO SUCH CAP (2026-12-25): it is looked up as in a concordance, and "king" listed 435 of its 2,630
+// verses, the rest nowhere. Whole, it takes as long and begins the same.
 export const SEARCH_LIMIT = 400;
-export const SEARCH_TOTAL_LIMIT = 6000;
+export const SEARCH_TOTAL_LIMIT = 9000;
 /** Texts a list shows at first, and more at a time. */
 const PAGE = 10;
 /** A reference by its name: a range across chapters names both ends, "John 14:1-16:33" (sweep W32); of chapters, "Matthew 5-7". @param {any} p */
@@ -376,7 +378,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
        and no error over the list it replaces; a list resumed on Back is ranked again the same way.
        ONE SEARCH FILLS EVERY TAB (2026-12-23): both sides, whatever tab is on, so a tab is picked at once and each says
        how many it holds. Measured the same as each side's own search (tools/search-bench/real.mjs, 'one pass'). */
-    const run = (/** @type {boolean} */ quiet) => pickEngine().search(q, { ...searchedWith, limit: SEARCH_TOTAL_LIMIT, perVolume: SEARCH_LIMIT, signal: ctl ? ctl.signal : undefined }).then((/** @type {any} */ r) => {
+    const run = (/** @type {boolean} */ quiet) => pickEngine().search(q, { ...searchedWith, limit: SEARCH_TOTAL_LIMIT, perVolume: /\s/.test(q) ? SEARCH_LIMIT : 0, signal: ctl ? ctl.signal : undefined }).then((/** @type {any} */ r) => {
       if (stale || (quiet && r.error)) return;
       // SRCH4: include the matched synonyms (when synonym search is on) so the
       // snippet highlights the word that actually surfaced the verse.
