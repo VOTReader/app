@@ -6,7 +6,7 @@
 
 import { SongKeep } from '../song-keep.js';
 import { NativeAudio, nativeAudioAvailable } from '../native-audio.js';
-import { AUDIO_RELEASE_PREFIX, isVotAudioUrl, normalizeAudioRate, rewindAfter, SLEEP_REWIND_SEC } from '../audio-track.js';
+import { isVotAudioUrl, normalizeAudioRate, rewindAfter, SLEEP_REWIND_SEC } from '../audio-track.js';
 import { NetStatus } from '../net-status.js';
 import { OfflineAudio } from '../offline-audio.js';
 import { _locateTrack, playbackTracks } from './catalog.js';
@@ -98,18 +98,8 @@ export function _setErrorTime(v) { _errorTime = v; }
 /** The stall watchdogs: a start that gets no data (_start), a recording that ran dry (_watchDry). One at a time. */
 let _stallTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 const STALL_MS = 20000;
-/** Most letters' recordings carry 4 MB of picture ahead of their sound (tools/slim-audio-release.py takes it off), and
- *  from GitHub's address the browser says nothing until that is through: 30 s at 1.5 Mbit/s. Its second try is left alone
- *  this long: begun again, it goes on from what has come only while GitHub sends it to the same signed address, a new
- *  one every minute or so, and starts from nothing otherwise. The first try has STALL_MS like any other: slow and hung
- *  look alike, and navigator.connection cannot tell them apart (0.4 to 1.8 Mbit/s said on lines of 0.7 to 8). */
-const PICTURE_MS = 60000;
-/** @param {import('../audio-player.js').Track} track @returns {boolean} */
-const _pictured = (track) => track.url.startsWith(AUDIO_RELEASE_PREFIX) && _streamed(track);
 /** When the element last got data (its 'progress'), epoch ms. */
 let _lastData = 0;
-/** When its load last began ('loadstart'), epoch ms. */
-let _loadAt = 0;
 /** Letter key whose first track is pre-warmed in the idle element (prewarm). */
 let _prewarmKey = /** @type {string | null} */ (null);
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _prewarmKey} v */
@@ -274,7 +264,6 @@ function _listen(el) {
   // Fires while the CURRENT track buffers, including when paused — the last
   // one lands right as it finishes, which is exactly when warming may begin.
   on('progress', () => { _lastData = Date.now(); _maybePrefetchNext(); });
-  on('loadstart', () => { _loadAt = Date.now(); });
   // Both the listen-count bridge and the position map read PRE-advance state,
   // so they run in this slot, before next() moves qi.
   on('ended', () => {
@@ -477,16 +466,12 @@ function _waitOn() {
   _toast(WAIT_MSG);
 }
 
-/**
- * One try of the wait: load the recording again at its place, unless it cannot come yet or is on its way.
- * @param {boolean} [back] the browser said the connection came back since the last try: a load from before it is lost
- */
-function _retryWait(back) {
+/** One try of the wait: load the recording again at its place, unless it cannot come yet or is on its way. */
+function _retryWait() {
   const track = _state.queue[_state.qi];
   if (!_el || !track || _unreachable(track)) return;
   // On its way: ExoPlayer times its own load out; an <audio> that has enough to play, or is getting data, is left to it.
-  if (!_el.error && _el.src === _srcFor(track) && !_el.paused && (_native || _el.readyState >= 3 || Date.now() - _lastData < STALL_MS
-    || (!back && !_el.readyState && _pictured(track) && Date.now() - _loadAt < 2 * PICTURE_MS))) return;
+  if (!_el.error && _el.src === _srcFor(track) && !_el.paused && (_native || _el.readyState >= 3 || Date.now() - _lastData < STALL_MS)) return;
   _reloadCurrent(_errorTime);
   const p = _el.play();
   if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -749,7 +734,7 @@ export function _start(placeOf) {
   // request of a session can hang inside the WebView network stack — no
   // 'error', no progress, 'loading' forever — while an immediate retry
   // streams instantly. If NOTHING has arrived after 20s, re-arm the src ONCE;
-  // nothing again (a letter's has PICTURE_MS for it) is a connection that is not there, and is waited for.
+  // nothing again is a connection that is not there, and is waited for.
   const hung = () => _state.status === 'loading' && !_state.waiting && !!_el && !((_el.currentTime || 0) > 0 || _el.readyState > 0);
   _stallTimer = setTimeout(() => {
     _stallTimer = null;
@@ -761,7 +746,7 @@ export function _start(placeOf) {
     _stallTimer = setTimeout(() => {
       _stallTimer = null;
       if (hung()) { if (!_native && _streamed(track)) _waitOn(); } else if (_state.status === 'loading') _watchDry();
-    }, _pictured(track) ? PICTURE_MS : STALL_MS);
+    }, STALL_MS);
   }, STALL_MS);
   if (sounding) el.dispatchEvent(new Event('playing'));   // last: it ends the watch above, as a real one does
 }
@@ -771,8 +756,8 @@ export function _start(placeOf) {
  * at the letter's first track with preload='metadata', so the tap on Listen
  * starts from a live connection with the redirect resolved and headers in
  * hand instead of two cold TLS handshakes (~1-2s on mobile). Costs a few
- * hundred KB at most (while no recording carries a picture in front of its sound:
- * tools/slim-audio-release.py); NEVER runs while something is playing/paused/restored,
+ * hundred KB at most (a recording begins with its sound: no picture in front of
+ * it, tools/slim-audio-release.py); NEVER runs while something is playing/paused/restored,
  * and re-warming the same letter is a no-op.
  *
  * @param {string} volKey

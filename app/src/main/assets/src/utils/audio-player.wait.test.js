@@ -205,38 +205,21 @@ describe('audio-player — waiting for the connection', () => {
     expect(a.loads.length).toBe(before);
   });
 
-  /* A letter's recording has 4 MB of picture ahead of its sound, and the browser says nothing until it is through: 30 s
-     at 1.5 Mbit/s. Begun again every 20 s and at each try of the wait, "Under God" took 85 s to speak. */
-  it('a letter on a weak line: begun again once after 20 s, as a hung start needs, and then left alone', () => {
+  it('nothing at all comes: begun again once after 20 s, as a hung start needs, and after 20 more it is waited for', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     const before = main().loads.length;
     vi.advanceTimersByTime(19999);
     expect(main().loads.length).toBe(before);
     vi.advanceTimersByTime(1);
     expect(main().loads.length).toBe(before + 1);
-    vi.advanceTimersByTime(59999);
+    vi.advanceTimersByTime(19999);
     expect(st()).toMatchObject({ status: 'loading', waiting: false });
     vi.advanceTimersByTime(1);
-    expect(st().waiting).toBe(true);              // the bar says so, and the load goes on under it
-    vi.advanceTimersByTime(59000);
-    expect(main().loads.length).toBe(before + 1);
+    expect(st().waiting).toBe(true);              // the bar says so, and it tries on the clock
+    vi.advanceTimersByTime(3000);
+    expect(main().loads.length).toBe(before + 2);
     sounds();
     expect(st()).toMatchObject({ status: 'playing', waiting: false });
-  });
-
-  it('the connection back in the middle of such a load: begun again at once; the page shown again: not', () => {
-    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
-    vi.advanceTimersByTime(80000);
-    expect(st().waiting).toBe(true);
-    const before = main().loads.length;
-    setVisible(true);
-    vi.advanceTimersByTime(500);
-    expect(main().loads.length).toBe(before);
-    window.dispatchEvent(new Event('online'));
-    vi.advanceTimersByTime(500);
-    expect(main().loads.length).toBe(before + 1);
-    vi.advanceTimersByTime(3000);
-    expect(main().loads.length).toBe(before + 1);   // and that one is left alone again
   });
 
   it('it has the line to itself until it sounds with enough ahead, and what the app fetches behind it waits', () => {
@@ -256,7 +239,7 @@ describe('audio-player — waiting for the connection', () => {
     expect(AudioPlayer.needsLine()).toBe(false);   // paused
   });
 
-  it('a chapter of the Bible, which has no picture, is begun again after 20 s as before', () => {
+  it('a chapter of the Bible is begun again after 20 s too', () => {
     globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': [['brm1_jonah_001', '', 'Chapter 1']] };
     globalThis.BIBLE_AUDIO_BOOKS = [['jonah', 'Jonah']];
     try {

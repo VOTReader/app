@@ -244,12 +244,12 @@ describe('audio-player prefetch', () => {
     expect(w.src).toBe(track('b').url);           // a bad minute is not for ever
   });
 
-  it('two minutes without data free a wedged load and leaves its URL retryable; a slow one is left to finish', () => {
+  it('45 s without data free a wedged load and leaves its URL retryable; a slow one is left to finish', () => {
     P._maybePrefetchNext();
     const w = warmer();
-    vi.advanceTimersByTime(100000);
+    vi.advanceTimersByTime(40000);
     w.fire('progress');                           // slow, but coming
-    vi.advanceTimersByTime(119999);
+    vi.advanceTimersByTime(44999);
     expect(w.src).toBe(track('b').url);
     vi.advanceTimersByTime(1);
     expect(w.src).toBe('');                       // released

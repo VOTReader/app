@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-55156a72a6';
+const CACHE_VERSION = 'v1.0.2-6a3876ff1c';
 const CORPUS_VERSION = 'c89'; // c88->c89 (2026-12-25): the Letters exactly as published: headings, header lines, lines, notes and the notes' Bible words. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'ec8fce8599df';
+const WORKER_FINGERPRINT = '3d51fe0523b8';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -369,9 +369,9 @@ const ASSET_INTEGRITY = {
   './': '28ed8f1db31b6537dd28212220968a7bd5697fe29e2e21d9ffab23cfe6d75387',
   './dist/app.min.css': 'ffb3e3844eacad8f003b84ac827f56d97511e43bfddbee6d90754166fcdafa0a',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'c6c6167185ec2f76145c11172f230f35d3502cc8d4b18fe8bc483e6fa4fc7f3d',
+  './dist/bundle-b.js': '13853bdf05afe492a76c78262f64be4a5bde70e2ca6a832ac54787bea23c42ec',
   './dist/bundle-c.js': 'e10ef54fa3fb02169a8a079ccde7048c76376f38a7ed7c1175d254d15ad758e7',
-  './dist/bundle-d.js': '7c4778440ef972f40a100b7f51df4cfef57fd15428469b204e3a6e963e3937df',
+  './dist/bundle-d.js': '7fdd05dbe8bb0905721757f1686bc8a4eca12e9e8727cd2690f5d4fb8af1a06d',
   './dist/bundle-w.js': '6269a78e203801993825f84ef77e09248c8da0c5fdcaaba22ab7421d0ea98156',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -487,7 +487,7 @@ const ASSET_REVISIONS = {
   './icons/icon-512.png': 'c1a735e2d7a9d211d711288cd60a90f5a8fe7de5db63dc4a86c371673130ed15',
   './src/data/answers-meta.js': 'db8fd22e41504b46ab12460879f42b6bdd6123455a1b7ef7556313039848ecc8',
   './src/data/answers.js': '9a2795a0e8bb72b53c36383bbf79aed94373b652d88e2fea01b797c10929a2b1',
-  './src/data/audio-lengths.js': '9c8163b8b209b40273acc5d379b81b83fb2e338c57d33a1c10bb3a69441d51a8',
+  './src/data/audio-lengths.js': '9eb57d4358a72e5ddd2dc8da428d201be24378b5055d81943d9635f5d0cc7eda',
   './src/data/audio-sync-sections.js': '4c1ce2b312f69e58e2da58e38c902eaa1b8470403d9c11aae0351eba74fb5f00',
   './src/data/audio-sync.js': '41016013ca4fc561f205e11bb67e74c0637648bbc20ed3e5b524517e886b0304',
   './src/data/bible-asv.js': 'cc7a4c8b406e752787f29af20b145f78f58d5576b3e0ac2f5c52f093d6c987be',
