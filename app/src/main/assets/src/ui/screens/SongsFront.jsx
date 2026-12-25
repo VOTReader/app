@@ -2,7 +2,8 @@
    SongsFront — Songs, its first page (Corbin 2026-12-24: "more navigable ... I want to see cover art")
    ═══════════════════════════════════════════════════════════════════════
    One page of covers, the Lord's Word first: a song sung by several people (another each day), then what is spoken, what is
-   Scripture and what is partly the Word; then every sound, everybody who made songs, what is new, and the flock's own words.
+   Scripture and what is partly the Word, and the songs of each volume; then every sound, everybody who made songs, what is
+   new, and the flock's own words.
    A cover opens its list; a list is one page further and nothing lies behind it but the song itself (SongsList). */
 
 import { SongCatalog } from '../../utils/song-catalog.js';
@@ -68,6 +69,8 @@ export function SongsFront({ onPush }) {
       {card ? <SongPeopleCard row={card} playingId={playingId} active={active} offline={offline} onOpen={openToday} /> : null}
       {several.length > 1 ? <button type="button" className="ui-link sg-more" onClick={() => list('set:several')}>All sung by several</button> : null}
       <SongTiles places={placesIn('word').filter((p) => /spoken|scripture|partly/.test(p.v))} onPick={list} />
+      <SongsPart title="Volumes" />
+      <SongTiles places={placesIn('col')} onPick={list} className="sg-rail" />
       <SongsPart title="Sounds" />
       <SongTiles places={placesIn('sound')} onPick={list} />
       <SongsPart title="People" onOpen={() => list('makers')} />

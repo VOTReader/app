@@ -194,6 +194,7 @@ export function SongsDownload({ library }) {
       {wide(EVERYTHING, 'Everything', <span className="sg-four" aria-hidden="true">{four.map((v) => <CoverStack key={v} song={faceOf(v)} />)}</span>)}
       {has(ONLY) ? wide(ONLY, WORD_ONLY, <CoverStack song={faceOf(ONLY)} />) : null}
       {tiles(group('word').filter((p) => /spoken|scripture|partly/.test(p.v)))}
+      {group('col').length ? <><SongsPart title="Volumes" />{tiles(group('col'))}</> : null}
       {mp3 ? null : <><SongsPart title="Sounds" />{tiles(group('sound'))}</>}
       <SongsPart title="People" />
       {tiles(group('person'), 'sg-tiles sg-people')}

@@ -278,13 +278,16 @@ export function listOf(f, library = null) {
 
 /** A cover each, one of the list's own songs, picked by eye: calm ones, no two alike. @type {Record<string, string>} */
 const FACES = {
-  'set:only': '940263e17930', 'set:words': 'edf0f7bd2eb9', 'set:several': '5c06a2e7b11d', 'set:spoken': 'cec43d3761ce', 'set:scripture': 'd012436d0fae',
+  'set:only': '940263e17930', 'set:words': 'edf0f7bd2eb9', 'set:several': '5c06a2e7b11d', 'set:spoken': 'a30576b87f93', 'set:scripture': 'd012436d0fae',
   'set:partly': '086ca1f67f03', 'set:about': 'c76c4b3c9d28', 'set:passage': '61119f4bc33c', 'set:inspired': 'fc2f62881e78', 'set:prayers': 'cf3b02b4e6e2',
   'set:originals': 'f2fe03d090a8', 'set:all': 'e61397c6f341',
   'snd:worship': '0e9fc93cbe76', 'snd:folk': '5445608ae01a', 'snd:country': '6b00548117a1', 'snd:rock': '9a97e3ee106c', 'snd:metal': '3e64985ec0b3',
   'snd:pop': '05064e1f48e2', 'snd:hip-hop': 'ba45bd23f45a', 'snd:rnb': '77bf1b6faa17', 'snd:dance': '41928875b747', 'snd:ambient': '9cd98f77d9c4',
   'snd:cinematic': 'fea7f11bd88b', 'snd:world': 'd8fa1021915b', 'snd:latin': '0fd0b0c97bba', 'snd:reggae': 'a329af55f58d', 'snd:a-cappella': '2f2b70c66d78',
   'snd:spanish': '8e014959c40f', 'set:noname': '7598d5927fb5',
+  'col:one': 'bc59a8fc731f', 'col:two': '432c2047ba46', 'col:three': 'bf728161ec44', 'col:four': '4a1bb465b72a', 'col:five': 'cd3ee97bdb38',
+  'col:six': '7fe401ded6ca', 'col:seven': '60972abf0a6f', 'col:rebuke': 'e470a7b874ca', 'col:wtlb1': 'a428d7d12961', 'col:wtlb2': 'fff560651f2a',
+  'col:blessed': '19a062367000', 'col:flock': '0bc428d2ae5a', 'col:timothy': 'ff87aa6a382d',
 };
 /** The same for each person. @type {Record<string, string>} */
 const PEOPLE = {

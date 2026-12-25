@@ -47,7 +47,7 @@ const RAW = {
   families: [['come', 'Come', 'one'], ['hear', 'Hear', 'two'], ['said', 'Said', 'two'], ['verse', 'Verse', 'bible'], ['mixed', 'Mixed', 'two'],
     ['home-a', 'Home', 'originals'], ['home-b', 'Home', 'originals'], ['about', 'About it', 'one']].map(([i, t, col]) => ({ id: i, t, col, src: { k: 'none' } })),
   readings: [],
-  zips: { words: { u: 'https://x.org/w.zip', b: 5e8, n: 2 }, originals: { b: 2e9, n: 2, p: [{ u: 'https://x.org/o1.zip', b: 1e9, n: 1 }, { u: 'https://x.org/o2.zip', b: 1e9, n: 1 }] }, 'maker:Ann': { u: 'https://x.org/a.zip', b: 3e8, n: 5 } },
+  zips: { words: { u: 'https://x.org/w.zip', b: 5e8, n: 2 }, originals: { b: 2e9, n: 2, p: [{ u: 'https://x.org/o1.zip', b: 1e9, n: 1 }, { u: 'https://x.org/o2.zip', b: 1e9, n: 1 }] }, 'maker:Ann': { u: 'https://x.org/a.zip', b: 3e8, n: 5 }, 'col:one': { u: 'https://x.org/one.zip', b: 2e8, n: 3 } },
 };
 
 let library, kept, hrefs;
@@ -106,6 +106,14 @@ describe('the first page', () => {
     }
     expect(screen.queryByRole('button', { name: 'Reggae' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/loved|popular|playlists/i);
+  });
+
+  it('the songs of each volume have their shelf, before the sounds', () => {
+    draw({ k: 'hub' });
+    const parts = [...document.querySelectorAll('.sg-part h2')].map((h) => h.textContent);
+    expect(parts.slice(0, 3)).toEqual(['The Lord’s Word only', 'Volumes', 'Sounds']);
+    fireEvent.click(b('Volume Two'));
+    expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'col:two' });
   });
 
   it('the star opens the reader’s own songs, the first list with something in it', async () => {
@@ -393,6 +401,9 @@ describe('taking songs along', () => {
     fireEvent.click(box(/^Folk/));
     expect(box(/^Everything/).getAttribute('aria-checked')).toBe('false');
     expect(foot()).toMatch(/^Folk3 songs/);
+    fireEvent.click(box(/^Volume Two/));
+    expect(foot()).toMatch(/^Folk, Volume Two6 songs/);
+    fireEvent.click(box(/^Volume Two/));
     fireEvent.click(box(/^Rock/));
     expect(foot()).toMatch(/^Folk, Rock6 songs/);
     const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true });
@@ -405,7 +416,7 @@ describe('taking songs along', () => {
   it('as MP3 files only the lists that have files stand there, and they go to the browser one after another', async () => {
     draw({ k: 'hub' }, { k: 'down' });
     fireEvent.click(screen.getByRole('radio', { name: /^MP3 files/ }));
-    expect([...document.querySelectorAll('.sg-tile-name')].map((x) => x.textContent)).toEqual(['Ann', 'Flock originals']);
+    expect([...document.querySelectorAll('.sg-tile-name')].map((x) => x.textContent)).toEqual(['Volume One', 'Ann', 'Flock originals']);
     expect(box(/^Everything/).textContent).toMatch(/4 songs/);
     fireEvent.click(b('Download'));
     const sheet = within(screen.getByRole('dialog', { name: 'MP3 files' }));
