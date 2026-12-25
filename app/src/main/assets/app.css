@@ -1930,7 +1930,7 @@
       .song-keep-line.is-note { color: var(--cream-dim); font-style: italic; }
       .song-keep-line-label { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: .5rem; }
       .song-keep-line .song-keep-bar { flex: 1 0 100%; }
-      .song-keep-remove-all { margin-top: .4rem; }
+      .song-keep-remove-all { margin-top: 10px; }
       .song-keep-restore { margin-top: .9rem; padding: .75rem .9rem; border: 1px solid var(--gold); border-radius: 10px; }
       .song-keep-restore p { margin: 0; color: var(--cream); font-size: var(--fs-16); }
       .song-keep-restore .song-keep-action { margin-top: .6rem; }
@@ -2032,6 +2032,7 @@
       .sg-rail.sg-people > .sg-tile { width: 92px; }
       .sg-rail.sg-people .sg-cv { width: 84px; margin: 0 auto; }
       .sg-tile.is-current .sg-tile-name, .sg-face.is-current .sg-face-name, .sg-row.is-current .sg-row-title { color: var(--accent); }
+      @media (min-width: 700px) { .sg-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sg-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
       .vot-large-text .sg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       /* one song, and a cover for everybody who made it */
       .sg-card { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card); }
@@ -2047,7 +2048,7 @@
       .sg-face-name { margin-top: 8px; }
       .sg-face-word { color: var(--text-2); }
       .sg-face:disabled, .sg-row.is-unavailable .sg-row-main { opacity: .45; cursor: default; }
-      .vot-large-text .sg-face { width: 124px; }
+      .vot-large-text .sg-face { width: 150px; }
       /* a row: the cover flush in the card's left end */
       .sg-rows { display: grid; gap: var(--apart); }
       .sg-rows > * { content-visibility: auto; contain-intrinsic-size: auto 88px; overflow-clip-margin: 14px; }
@@ -2070,16 +2071,17 @@
       .vot-large-text .sg-row .sg-cv { width: 64px; }
       .vot-large-text .sg-row-text { padding-left: 18px; }
       /* the strip of names in the bar */
-      .sg-strip { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 20px; align-self: stretch; margin: -6px 0; padding: 0 26px 0 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 30px), transparent); }
-      .sg-strip > button { flex: none; position: relative; padding: 0; border: 0; background: none; color: var(--text-3); font-family: var(--font-ui); font-size: var(--fsc-20, var(--fsc-22)); white-space: nowrap; cursor: pointer; }
+      .sg-strip { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 20px; align-self: stretch; margin: -6px 0; padding: 0 26px 0 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 22px), transparent); }
+      .sg-strip > button { flex: none; position: relative; padding: 0; border: 0; background: none; color: var(--text-3); font-family: var(--font-ui); font-size: var(--fsc-20); white-space: nowrap; cursor: pointer; }
       .sg-strip > button[aria-current] { color: var(--text-1); font-weight: 500; }
       .sg-strip > button[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 9px; height: 2px; border-radius: 2px; background: var(--accent); }
-      .top-nav > .sg-strip-all { margin-left: -4px; }
+      .top-nav > .sg-strip-all { margin: 0 -8px 0 -6px; }
+      @media (max-width: 379.98px) { .sg-strip { gap: 16px; padding-right: 18px; } .sg-strip > button { font-size: var(--fsc-18); } }
       .sg-bar-find { flex: 1; min-width: 0; margin-right: 12px; }
       .sg-bar-find .ui-field { min-height: var(--tap); }
       /* a list: play it, take it along; what it is narrowed by */
-      .sg-acts { display: flex; gap: 10px; padding-top: 4px; }
-      .sg-acts > .ui-btn { flex: 1 1 auto; min-height: var(--tap); padding: 0 10px; white-space: nowrap; }
+      .sg-acts { display: flex; gap: 8px; padding-top: 4px; }
+      .sg-acts > .ui-btn { flex: 1 1 auto; gap: 7px; min-width: 0; min-height: var(--tap); padding: 0 6px; white-space: nowrap; }
       .sg-ways-row { display: flex; align-items: center; gap: 10px; margin: 8px calc(var(--gutter) * -1) 0; padding: 4px var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
       .sg-ways-row > .ui-tool { flex: none; min-height: 38px; font-size: var(--ts-value); color: var(--text-2); }
       .sg-ways-row > .ui-tool.is-on { border-color: var(--accent-ring); color: var(--accent); }

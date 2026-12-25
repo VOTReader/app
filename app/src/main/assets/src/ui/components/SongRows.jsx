@@ -94,6 +94,7 @@ function SongRowPlain({ row, mark = 0, keep = '', off = false, onOpen, onMenu, a
   const { lead, title } = row;
   const line = off ? deviceCopy('Not on this phone') : keep === 'keeping' ? 'Downloading…' : keep === 'failed' ? 'It didn’t download' : row.line;
   const menu = onMenu ? () => onMenu(lead, row) : undefined;
+  const here = keep === 'kept' ? <span className="songs-row-kept" title={deviceCopy('On this phone')}><KeepIcon /><span className="sr-only">{deviceCopy('On this phone')}, </span></span> : null;
   return (
     <div data-place={row.id} className={'sg-row' + (mark ? ' is-current' : '') + (off ? ' is-unavailable' : '')}
       onContextMenu={menu ? (event) => { event.preventDefault(); menu(); } : undefined}>
@@ -101,11 +102,8 @@ function SongRowPlain({ row, mark = 0, keep = '', off = false, onOpen, onMenu, a
         <CoverStack song={lead} others={row.others} mark={mark} />
         <span className="sg-row-text">
           <span className="sg-row-title">{title}</span>
-          {line || keep === 'kept' ? <span className="sg-row-line">
-            {keep === 'kept' ? <span className="songs-row-kept" title={deviceCopy('On this phone')}><KeepIcon /><span className="sr-only">{deviceCopy('On this phone')}, </span></span> : null}
-            {whole(line)}
-          </span> : null}
-          {row.sub ? <span className="sg-row-line is-quiet">{whole(row.sub)}</span> : null}
+          {line ? <span className="sg-row-line">{here}{whole(line)}</span> : null}
+          {row.sub ? <span className="sg-row-line is-quiet">{line ? null : here}{whole(row.sub.replace(/ · (?=\d+$)/, '\u00a0·\u00a0'))}</span> : null}
         </span>
       </button>
       {action ? action(lead) : null}
@@ -168,8 +166,8 @@ export function useLatestFn(fn) {
   return /** @type {F} */ (/** @type {unknown} */ (React.useCallback((/** @type {any[]} */ ...args) => ref.current(...args), [])));
 }
 
-/** The first rows are drawn at once, the rest as soon as the page stands: a list can hold 1,300. */
-const AT_ONCE = 40;
+/** The first rows are drawn at once, the rest a hundred at a time behind them: a list can hold 1,300. */
+const AT_ONCE = 40, THEN = 120;
 
 /**
  * Rows of songs. `leads`: what a tap plays the song among (the rows' own when not given). `parts`: where a heading stands.
@@ -181,8 +179,12 @@ export function SongRows({ rows, label, leads, by = '', single = false, action =
   const { playingId, active } = useSongNow();
   useStoreVersion(SongKeep);
   const offline = !useSongsOnline();
-  const [all, setAll] = React.useState(rows.length <= AT_ONCE);
-  React.useEffect(() => { if (!all) React.startTransition(() => setAll(true)); }, [all]);
+  const [drawn, setDrawn] = React.useState(AT_ONCE);
+  React.useEffect(() => {
+    if (drawn >= rows.length) return undefined;
+    const t = setTimeout(() => setDrawn(drawn + THEN), 20);
+    return () => clearTimeout(t);
+  }, [drawn, rows.length]);
   const [menu, setMenu] = React.useState(/** @type {any} */ (null));
   const list = leads || rows.map((r) => r.lead);
   const isOn = (/** @type {SongLine} */ row) => (single ? row.lead.id === playingId : row.list.some((s) => s.id === playingId));
@@ -192,9 +194,10 @@ export function SongRows({ rows, label, leads, by = '', single = false, action =
   /** @type {any[]} */
   const out = [];
   /** @type {any[]} */
-  let part = [];
-  const shown = all ? rows : rows.slice(0, AT_ONCE);
+  let part = [], first = '';
+  const shown = rows.slice(0, drawn);
   shown.forEach((row, i) => {
+    if (!part.length) first = row.id;   // a part goes by its first song: it grows at its end
     const on = isOn(row);
     const keep = SongKeep.statusOf(row.lead.id);
     part.push(row.people
@@ -203,8 +206,8 @@ export function SongRows({ rows, label, leads, by = '', single = false, action =
     const next = shown[i + 1];
     if (next && next.label === row.label) return;
     const n = rows.filter((r) => r.label === row.label).length;
-    if (heading) out.push(<React.Fragment key={'h' + row.id}>{heading(row.label, n)}</React.Fragment>);
-    out.push(<div key={row.id} className="sg-rows">{part}</div>);
+    if (heading) out.push(<React.Fragment key={'h' + first}>{heading(row.label, n)}</React.Fragment>);
+    out.push(<div key={first} className="sg-rows">{part}</div>);
     part = [];
   });
   return (

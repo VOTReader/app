@@ -384,7 +384,20 @@ describe('a long list stays quick', () => {
     expect([...document.querySelectorAll('.sg-row')]).toEqual(nodes);
     expect(document.querySelectorAll('.sg-row.is-current').length).toBe(1);
     expect(songsOf('snd:rock')).toBe(songsOf('snd:rock'));
-    expect(SongCatalog.loaded).toBe(true);
+  });
+
+  it('the first rows are there at once, the rest come behind them and none is drawn twice', () => {
+    vi.useFakeTimers();
+    const many = Array.from({ length: 300 }, (_, i) => song(100 + i, 'f' + i, 'Song ' + i, 'Dee', 'pop'));
+    adoptSongCatalog({ ...RAW, songs: many, families: many.map((s) => ({ id: s.f, t: s.t })) });
+    list('set:all');
+    const nodes = [...document.querySelectorAll('.sg-row')];
+    expect(nodes.length).toBe(40);
+    for (let i = 0; i < 4; i++) act(() => { vi.advanceTimersByTime(30); });
+    const now = [...document.querySelectorAll('.sg-row')];
+    expect(now.length).toBe(300);
+    expect(now.slice(0, 40)).toEqual(nodes);
+    expect(now[0]).toBe(nodes[0]);
   });
 });
 

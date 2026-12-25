@@ -60,7 +60,8 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
 
   // What is typed lives in the frame (a short pause after typing), so a list opened from the results goes Back to them.
   const [query, setQuery] = React.useState(top.q || '');
-  React.useEffect(() => { setQuery(top.q || ''); }, [top.k]);   // eslint-disable-line react-hooks/exhaustive-deps -- as finding opens; its own write-back is no news
+  const [page, setPage] = React.useState(top.k);
+  if (page !== top.k) { setPage(top.k); setQuery(top.q || ''); }   // as finding opens; its own write-back is no news
   const replaceTop = React.useRef(onReplaceTop);
   replaceTop.current = onReplaceTop;
   React.useEffect(() => {
