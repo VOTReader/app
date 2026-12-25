@@ -2017,10 +2017,10 @@
       .sg-part + .sg-card { margin-top: 0; }
       .sg-front > .sg-tiles { margin-top: 18px; }
       .sg-part + .sg-tiles.sg-tiles { margin-top: 0; }
-      .sg-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; width: 100%; padding: 14px 16px 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+      .sg-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; width: 100%; padding: 14px 16px 7px; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
       .sg-card-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.25; }
       .sg-card-n { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
-      .sg-faces { margin: 0; padding: 14px 16px 15px; }
+      .sg-faces { margin: 0; padding: 7px 16px 15px; }
       .sg-face { flex: none; align-self: start; width: 94px; padding: 0 8px 0 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
       .sg-face-name, .sg-face-word { display: block; font-family: var(--font-ui); font-size: var(--fs-13); line-height: 1.28; overflow-wrap: break-word; }
       .sg-face-name { margin-top: 8px; }
@@ -2053,6 +2053,7 @@
       .sg-strip > button { flex: none; position: relative; padding: 0; border: 0; background: none; color: var(--text-3); font-family: var(--font-ui); font-size: var(--fsc-20); white-space: nowrap; cursor: pointer; }
       .sg-strip > button[aria-current] { color: var(--text-1); font-weight: 500; }
       .sg-strip > button[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 9px; height: 2px; border-radius: 2px; background: var(--accent); }
+      body.light :is(.sg-strip > button:not([aria-current]), .sg-row-line.is-quiet) { color: var(--text-2); }   /* --text-3 is 4.04:1 on parchment */
       .top-nav > .sg-strip-all { margin: 0 -8px 0 -6px; }
       @media (max-width: 379.98px) { .sg-strip { gap: 16px; padding-right: 18px; } .sg-strip > button { font-size: var(--fsc-18); } }
       .sg-bar-find { flex: 1; min-width: 0; margin-right: 12px; }

@@ -280,7 +280,7 @@ const FACES = {
   'snd:worship': '0e9fc93cbe76', 'snd:folk': '5445608ae01a', 'snd:country': '6b00548117a1', 'snd:rock': '9a97e3ee106c', 'snd:metal': '3e64985ec0b3',
   'snd:pop': '05064e1f48e2', 'snd:hip-hop': 'ba45bd23f45a', 'snd:rnb': '77bf1b6faa17', 'snd:dance': '41928875b747', 'snd:ambient': '9cd98f77d9c4',
   'snd:cinematic': 'fea7f11bd88b', 'snd:world': 'd8fa1021915b', 'snd:latin': '0fd0b0c97bba', 'snd:reggae': 'a329af55f58d', 'snd:a-cappella': '2f2b70c66d78',
-  'snd:spanish': '8e014959c40f',
+  'snd:spanish': '8e014959c40f', 'set:noname': '7598d5927fb5',
 };
 /** The same for each person. @type {Record<string, string>} */
 const PEOPLE = {
