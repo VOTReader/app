@@ -35,14 +35,13 @@ describe('buildSourceEndpoint: Matthew Study Bible keys', () => {
 });
 
 /* The label and the endpoint read app globals as free variables
-   (findEntryContext, JournalStore, JournalHelpers, BIBLE_BOOK_LIST). Each test
+   (findEntryContext, JournalStore, JournalHelpers). Each test
    installs only what it needs and the afterEach removes them, so the "global
    missing" arms are exercised by the default state. */
 afterEach(() => {
   delete G.findEntryContext;
   delete G.JournalStore;
   delete G.JournalHelpers;
-  delete G.BIBLE_BOOK_LIST;
   delete G.bookCategory;
 });
 
@@ -53,9 +52,8 @@ describe('_bookmarkSourceLabel: every key kind', () => {
   });
 
   it('a Bible verse reads "Book C:V", and a chapter key "Book C"', () => {
-    G.BIBLE_BOOK_LIST = [{ id: 'song-of-solomon', title: 'Song of Solomon' }];
-    expect(_bookmarkSourceLabel('bible:song-of-solomon:2:4')).toBe('Song of Solomon 2:4');
-    expect(_bookmarkSourceLabel('bible:song-of-solomon:2')).toBe('Song of Solomon 2');
+    expect(_bookmarkSourceLabel('bible:songofsolomon:2:4')).toBe('Song of Solomon 2:4');
+    expect(_bookmarkSourceLabel('bible:songofsolomon:2')).toBe('Song of Solomon 2');
   });
 
   it('a Bible book missing from the list falls back to the title-cased id', () => {

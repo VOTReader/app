@@ -17,22 +17,19 @@
 
 import { itemNumber } from './item-noun.js';
 import { chapterName } from './chapter-name.js';
+import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
- * Display title for a Bible book id (e.g. 'genesis' → 'Genesis'). Reads
- * the BIBLE_BOOK_LIST module-global when present; falls back to a
- * naive title-casing of the id (handles hyphens like '1-corinthians').
+ * Display title for a Bible book id ('1corinthians' → '1 Corinthians'), from
+ * the fixed table: the notes and bookmarks are listed before the Bible is in.
+ * An id that is not in it (the study's 'matthew') is title-cased.
  *
  * @param {string} bookId
  * @returns {string}
  */
 export function _bookTitle(bookId) {
-  if (typeof BIBLE_BOOK_LIST !== 'undefined') {
-    const b = BIBLE_BOOK_LIST.find(x => x.id === bookId);
-    if (b) return b.title;
-  }
-  // Fallback: title-case the id
-  return bookId.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
+  const book = BIBLE_BOOKS.find((b) => b[0] === bookId);
+  return book ? book[1] : bookId.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
 }
 
 /* ── Source label for a bookmark ─────────────────────────────── */

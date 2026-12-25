@@ -5,7 +5,7 @@
    dead notes rather than a crash — exactly the kind of rot a test catches
    and a smoke walk does not.
 
-   The module reads BIBLE_BOOK_LIST / findEntryContext / JournalStore /
+   The module reads findEntryContext / JournalStore /
    JournalHelpers as bare globals (typeof-guarded), the way the bundle IIFE
    provides them. Each test opts into the globals it needs so the
    fallback paths stay exercised too.
@@ -24,7 +24,6 @@ import { _verseRangeLabel, noteSourceLabel, noteSourceNav, noteSourceSegments } 
 const g = /** @type {any} */ (globalThis);
 
 afterEach(() => {
-  delete g.BIBLE_BOOK_LIST;
   delete g.findEntryContext;
   delete g.JournalStore;
   delete g.JournalHelpers;
@@ -54,30 +53,24 @@ describe('_verseRangeLabel — contiguous runs collapse', () => {
 });
 
 describe('_bookTitle', () => {
-  it('prefers BIBLE_BOOK_LIST when it has the id', () => {
-    g.BIBLE_BOOK_LIST = [{ id: 'song-of-solomon', title: 'Song of Solomon' }];
-    expect(_bookTitle('song-of-solomon')).toBe('Song of Solomon');
+  /* The app opened on Notes said "Matthew Plain 5:3" and "1corinthians 13:4" until a page of the Bible was read (12-24). */
+  it('names every book before the Bible is in', () => {
+    expect(['matthew-plain', '1corinthians', 'songofsolomon', '3john', 'philemon'].map(_bookTitle)).toEqual(['Matthew', '1 Corinthians', 'Song of Solomon', '3 John', 'Philemon']);
+    expect(noteSourceLabel({ keys: ['bible:matthew-plain:5:3', 'bible:matthew-plain:5:4'] })).toBe('Matthew 5:3-4');
   });
 
-  it('falls back to title-casing each hyphen segment when the list is absent', () => {
-    expect(_bookTitle('1-corinthians')).toBe('1 Corinthians');
-  });
-
-  it('falls back when the list exists but lacks the id', () => {
-    g.BIBLE_BOOK_LIST = [{ id: 'genesis', title: 'Genesis' }];
-    expect(_bookTitle('philemon')).toBe('Philemon');
+  it('an id that is no book of the Bible is title-cased, each hyphen segment', () => {
+    expect(['matthew', '1-corinthians'].map(_bookTitle)).toEqual(['Matthew', '1 Corinthians']);
   });
 });
 
 describe('noteSourceLabel', () => {
   it('a bible note labels book + chapter + collapsed verses', () => {
-    g.BIBLE_BOOK_LIST = [{ id: 'genesis', title: 'Genesis' }];
     const note = { keys: ['bible:genesis:1:1', 'bible:genesis:1:2', 'bible:genesis:1:3', 'bible:genesis:1:5'] };
     expect(noteSourceLabel(note)).toBe('Genesis 1:1-3, 5');
   });
 
   it('a note spanning two chapters joins the segments with " · "', () => {
-    g.BIBLE_BOOK_LIST = [{ id: 'john', title: 'John' }];
     const note = { keys: ['bible:john:3:16', 'bible:john:4:1', 'bible:john:4:2'] };
     expect(noteSourceLabel(note)).toBe('John 3:16 · John 4:1-2');
   });
@@ -90,7 +83,6 @@ describe('noteSourceLabel', () => {
   it('verse 0 is dropped from the range (filter(Boolean)) — a whole-chapter key labels bare', () => {
     // A key with no verse parses to 0 and is filtered out; the label is the
     // bare chapter, with no ":0" and no dangling colon (sweep v087).
-    g.BIBLE_BOOK_LIST = [{ id: 'psalms', title: 'Psalms' }];
     expect(noteSourceLabel({ keys: ['bible:psalms:23:'] })).toBe('Psalm 23');
   });
 
@@ -195,7 +187,6 @@ describe('noteSourceNav', () => {
    signatures — the 25 assertions above must not need a single edit. */
 describe('noteSourceSegments', () => {
   it('a single-key bible note yields ONE segment matching the label', () => {
-    g.BIBLE_BOOK_LIST = [{ id: 'genesis', title: 'Genesis' }];
     const note = { keys: ['bible:genesis:1:5'] };
     expect(noteSourceSegments(note)).toEqual([{
       label: 'Genesis 1:5',
@@ -206,7 +197,6 @@ describe('noteSourceSegments', () => {
   });
 
   it('a multi-chapter note yields ONE segment per chapter-group, each navigable', () => {
-    g.BIBLE_BOOK_LIST = [{ id: 'john', title: 'John' }];
     const note = { keys: ['bible:john:3:16', 'bible:john:4:1', 'bible:john:4:2'] };
     const segs = noteSourceSegments(note);
     expect(segs.map(s => s.label)).toEqual(['John 3:16', 'John 4:1-2']);
@@ -218,7 +208,6 @@ describe('noteSourceSegments', () => {
   });
 
   it('verseEnd is populated for a range so the WHOLE span flash-highlights', () => {
-    g.BIBLE_BOOK_LIST = [{ id: 'psalms', title: 'Psalms' }];
     const segs = noteSourceSegments({
       keys: ['bible:psalms:121:5', 'bible:psalms:121:6', 'bible:psalms:121:7', 'bible:psalms:121:8'],
     });
@@ -236,7 +225,6 @@ describe('noteSourceSegments', () => {
   });
 
   it('a whole-chapter key navigates to the chapter with no verse anchor', () => {
-    g.BIBLE_BOOK_LIST = [{ id: 'psalms', title: 'Psalms' }];
     const segs = noteSourceSegments({ keys: ['bible:psalms:23:'] });
     expect(segs[0].label).toBe('Psalm 23');
     // No NaN verse — verseAnchorFor gets nothing and simply opens the chapter.
