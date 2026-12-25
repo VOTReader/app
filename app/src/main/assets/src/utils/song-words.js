@@ -112,7 +112,7 @@ const LEAD = 0.15;
 export function sameLine(a, t, b) {
   if (!a || !b || !b.at.length) return 0;
   let k = -1;
-  while (k + 1 < a.at.length && a.at[k + 1].s <= t + 0.05) k++;
+  while (k + 1 < a.at.length && a.at[k + 1].s <= t + LEAD + 0.05) k++;   // begun a breath before its line, a version is at that line
   if (k < 0) return 0;
   const c = a.at[k].c;
   const round = a.at.slice(0, k).filter((x) => x.c === c).length;

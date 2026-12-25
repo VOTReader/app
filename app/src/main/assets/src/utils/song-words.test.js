@@ -77,6 +77,11 @@ describe('sameLine', () => {
     expect(sameLine(a, 21, b)).toBeCloseTo(41 - 0.15, 3);
     expect(sameLine(b, 42, a)).toBeCloseTo(20 - 0.15, 3);
   });
+  it('one version after another, before any of them has sounded, stays at the line', () => {
+    let t = 21;
+    for (let i = 0; i < 6; i++) t = i % 2 ? sameLine(b, t, a) : sameLine(a, t, b);
+    expect(t).toBeCloseTo(20 - 0.15, 3);
+  });
   it('the second time round goes on at the second, or the last there is', () => {
     const c = songWords(take(true, ...A.lines, line('Come all those faithless', 50)), POEM, true);
     expect(sameLine(c, 51, b)).toBeCloseTo(60 - 0.15, 3);
