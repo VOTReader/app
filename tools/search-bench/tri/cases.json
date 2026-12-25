@@ -10956,23 +10956,17 @@
    "tier": "hard",
    "form": "reordered",
    "group": "letters",
-   "col": "v7",
-   "collection": "Volume Seven",
+   "col": "v6",
+   "collection": "Volume Six",
    "level": "unit",
-   "titleCol": "v7",
-   "uk": "v7/my-anger-runs-deep",
-   "unit": "my-anger-runs-deep",
-   "title": "My Anger Runs Deep",
-   "fullTitle": "My Anger Runs Deep",
-   "num": 67,
-   "q": "runs deep my anger",
-   "held": false,
-   "retired": [
-    {
-     "q": "deep runs my anger",
-     "why": "a realism rater scored it 2 of 5 (it must reach 3): inverted order; deliberate scramble. Write a query a real reader would plausibly type from memory, still in the form the target names."
-    }
-   ]
+   "titleCol": "v6",
+   "uk": "v6/the-one-worthy-of-all-praise",
+   "unit": "the-one-worthy-of-all-praise",
+   "title": "The One Worthy of All Praise",
+   "fullTitle": "The One Worthy of All Praise",
+   "num": 12,
+   "q": "worthy of all praise the one",
+   "held": false
   },
   {
    "id": "n144",

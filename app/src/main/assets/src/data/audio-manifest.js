@@ -249,7 +249,6 @@ var AUDIO_MANIFEST = {
 "seven:israel-is-mine":[["1fg4-A5YQUymApsHJwfXUL_oOtsnbjRMC","V"]],
 "seven:let-all-in-the-earth-be-brought-into-deep-and-profound-silence":[["1HKUSVgZo8Qe3UnWkfbY9trPL6Vlto84d","V"]],
 "seven:lost-sheep":[["1zPrFcxwk4OsKb1q8SS5Pq_Yx2EbvVYId","V"]],
-"seven:my-anger-runs-deep":[["1SJYvz4Q1an0qFkKK909gWvA_bh12L6Tv","T"]],
 "seven:my-word-has-gone-forth-yet-who-has-embraced-it-who-has-cupped-their-ears-to-listen-says-the-lord":[["1cw5gRwHtkKD-eMGeDpAQyPoeOGRnXnrW","V"]],
 "seven:my-word-is-fire":[["1GB9vJqkRkvfbzF-qSddIFPZbb-QQFYTg","V"]],
 "seven:proclaim-the-name-of-the-lord":[["1A7v02HvOi0K5LbHf1FcdxsKLVZH6I6Gc","T"]],

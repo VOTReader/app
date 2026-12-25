@@ -15868,36 +15868,5 @@ var LETTERS_V7 = [
       }
     ],
     "num": 66
-  },
-  {
-    "id": "my-anger-runs-deep",
-    "title": "My Anger Runs Deep",
-    "date": "4/3/10",
-    "from": "From The Lord, Our God and Savior",
-    "spoken": "The Word of The Lord Spoken to Timothy",
-    "forLine": "For All Those Who Have Ears to Hear",
-    "noteLine": "(Regarding abortion, the slaying of the innocent)",
-    "blocks": [
-      {
-        "type": "para",
-        "segments": [
-          {
-            "t": "bold-italic",
-            "v": "Thus says The Lord:"
-          },
-          {
-            "t": "text",
-            "v": "My anger runs deep, and is kindled against all who slay the little ones! Yet not over these only, for the sins of this people are piled to heaven, a whole nation without remorse! Thus I shall destroy the city and bring down My hand hard upon the people! For upon this city and upon this nation have I laid all the blood of the innocent, from the day it was brought forth as law even unto this day!\nYet Dallas shall not be alone in the fire. For all cities and nations shall receive recompense in full for their evil deeds in the Day of The Lord’s Anger, coming to nothing when My wrath is fully satisfied! For I AM THE LORD, and that which has been stored up shall be poured out, full strength, upon this generation!..."
-          },
-          {
-            "t": "italic",
-            "v": "Until there is no more sin before My face! Until all this wickedness is wiped away! Until the whole breadth of the whole earth is burned up with unquenchable fire, and every trace of the kingdoms of men is gone from this place, never to rise again! Says The Lord God of Hosts, He whose face is filled with the heat of His hot displeasure, whose jealousy burns as a raging fire over His beloved little ones, whose countenance has changed and is set hard against the peoples of the earth!"
-          }
-        ]
-      }
-    ],
-    "footnotes": {},
-    "nkjv": {},
-    "num": 67
   }
 ];

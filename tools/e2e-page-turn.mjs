@@ -59,7 +59,7 @@ const CASES = [
   { id: 'letter', from: 'volume-one:chosen-by-god', marks: true },
   { id: 'letter-180', from: 'volume-one:chosen-by-god', settings: { fontScale: '1.8' } },
   { id: 'long-letter', from: 'lords-rebuke:shiloh' },
-  { id: 'volume-to-volume', from: 'volume-seven:my-anger-runs-deep' },
+  { id: 'volume-to-volume', from: 'volume-seven:the-last-trumpet-before-the-time' },
   { id: 'rebuke-to-words', from: 'lords-rebuke:overthrow' },
   { id: 'words', from: 'wtlb-one:introduction', theme: 'light' },
   { id: 'words-to-words', from: 'wtlb-one:a-psalm-of-david' },

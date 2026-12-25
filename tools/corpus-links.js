@@ -56,8 +56,9 @@
                      MATTHEW_NKJV key (StudyPanels: else untappable commentary).
      hidden-manna    each Hidden Manna letter is reached from the Matthew study
                      chain, nothing else links to it, its collection stays out
-                     of every public index, and index.html's
-                     HIDDEN_MANNA_TITLES names every Hidden Manna letter.
+                     of every public index, index.html's
+                     HIDDEN_MANNA_TITLES names every Hidden Manna letter,
+                     and no public collection holds a letter it names.
      verse-range     every reference at a link site (footnote refs, cites, dict
                      keys, Matthew anchors) parses with the app's own parser:
                      ASCII hyphen, an ascending range, and the book, chapter
@@ -880,6 +881,13 @@ export function checkCorpusLinks(corpus) {
     checked['hidden-manna']++;
     if (hmCol && (hmCol.indexed !== false || hmCol.cardId || hmCol.indexScreen || hmCol.surpriseType || READING_CHAIN.includes(hmCol.volKey))) {
       brk({ kind: 'hidden-manna', where: 'scripture-resolution.js COLLECTIONS', target: 'Hidden Manna', why: 'indexed, or given a home card, an index, a surprise entry or a place in the reading chain' });
+    }
+    // A page the site keeps with no contents page naming it is Hidden Manna, not a letter an index forgot: one stood in
+    // Volume Seven as Letter 67 from 2026-09-20 to 12-25 (Timothy had taken it out of the volume on 2022-09-26).
+    for (const o of owners) {
+      if (!o.col || o.col.volKey === 'hm' || !o.owner) continue;
+      checked['hidden-manna']++;
+      if ((corpus.hiddenMannaTitles || []).includes(String(o.owner.title || '').trim())) brk({ kind: 'hidden-manna', where: `${o.file} ${o.id}`, target: o.owner.title, why: 'a Hidden Manna letter in a public collection' });
     }
     const hmKeys = new Set([...reg].filter(([, v]) => v.volKey === 'hm').map(([k]) => k));
     const leak = (where, key) => brk({ kind: 'hidden-manna', where, target: key, why: 'a public link to Hidden Manna, which only the Matthew study chain may reach' });

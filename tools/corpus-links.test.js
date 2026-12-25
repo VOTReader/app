@@ -157,6 +157,7 @@ const DEFECTS = [
   ['matthew-note', (g) => { g.MATTHEW.chapters[0].votNotes[0].letter = 'Gamma'; }, 'Volume One::Gamma', undefined],
   ['matthew-cite', (g) => { g.MATTHEW.chapters[0].scriptures[0].cite = 'John 3:18'; }, 'John 3:18', undefined],
   ['hidden-manna', (g) => { g.LETTERS_V1[0].footnotes[2].link = { collection: 'Hidden Manna', letterTitle: 'Hidden One' }; }, 'Hidden Manna::Hidden One', undefined],
+  ['hidden-manna', (g) => { g.LETTERS_V1.push({ id: 'left-page', title: 'Hidden One', blocks: [TEXT('A word kept apart')], footnotes: {}, nkjv: {} }); }, 'Hidden One', undefined],
   ['verse-range', (g) => { g.WTLB_ONE[0].paragraphs[0].text = g.WTLB_ONE[0].paragraphs[0].text.replace('{{ref:John 3:17}}', '{{ref:John 3:16–17}}'); }, 'John 3:16–17', 'John 3:16-17'],
 ];
 

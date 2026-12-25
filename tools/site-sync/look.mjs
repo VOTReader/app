@@ -84,7 +84,6 @@ export async function look(o) {
   const known = {
     siteTitle, pageid: (/** @type {string} */ t) => record.letters[t] && record.letters[t][0],
     redirect: (/** @type {string} */ t) => { const p = pages.get(t); return p && p.title !== t ? p.title : undefined; },
-    unlisted: (/** @type {string} */ t) => !!(o.accepted[t] && o.accepted[t].unlisted),
   };
   /** @type {any[]} */ const fetchNew = [];
   for (const s of SHELVES) {

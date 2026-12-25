@@ -48,8 +48,8 @@ export function indexRows(title, wikitext) {
  * @param {Array<{ title: string, preface: boolean }>} rows
  * @param {Map<string, { title: string, pageid: number } | null>} pages what the wiki says of each row: its page (a redirect followed), null when it has none
  * @param {Array<{ id: string, title: string, preface: boolean }>} letters the app's, in its order
- * @param {{ siteTitle: (appTitle: string) => string, pageid: (siteTitle: string) => number | undefined, redirect: (title: string) => string | undefined, unlisted?: (appTitle: string) => boolean }} known
- *   what the app and the record say; unlisted: a letter the site has a page for and no contents name (accepted.json)
+ * @param {{ siteTitle: (appTitle: string) => string, pageid: (siteTitle: string) => number | undefined, redirect: (title: string) => string | undefined }} known
+ *   what the app and the record say
  */
 export function compareIndex(shelf, rows, pages, letters, known) {
   /** @type {string[]} */ const odd = [];
@@ -73,7 +73,7 @@ export function compareIndex(shelf, rows, pages, letters, known) {
     p.letter = take((l) => known.pageid(known.siteTitle(l.title)) === p.page.pageid || known.redirect(known.siteTitle(l.title)) === p.page.title);
     if (p.letter) renamed.push({ id: p.letter.id, from: p.letter.title, to: p.page.title });
   }
-  for (const l of free.values()) if (!(known.unlisted && known.unlisted(l.title)) && !odd.some((o) => o.includes('“' + known.siteTitle(l.title) + '”') || o.includes('“' + l.title + '”'))) say('“' + l.title + '” is no longer in the contents');
+  for (const l of free.values()) if (!odd.some((o) => o.includes('“' + known.siteTitle(l.title) + '”') || o.includes('“' + l.title + '”'))) say('“' + l.title + '” is no longer in the contents');
   let last = /** @type {string | null} */ (null);
   const order = letters.map((l) => l.id);
   for (const p of placed) {
