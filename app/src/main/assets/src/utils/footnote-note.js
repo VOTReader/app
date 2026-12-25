@@ -249,6 +249,13 @@ export function studyPartFor(study, part) {
   return chs.find((c) => Array.isArray(c.blocks) && c.blocks.some((b) => b && b.type === 'heading' && titleKey(b.text) === want)) || null;
 }
 
+/** The block of a study chapter whose heading a section anchor names ("(*Verses Often Stumbled Over)"), or -1.
+    @param {any} ch @param {string | null | undefined} part @returns {number} */
+export function sectionAt(ch, part) {
+  const want = titleKey(part);
+  return want && ch && Array.isArray(ch.blocks) ? ch.blocks.findIndex((/** @type {any} */ b) => b && b.type === 'heading' && titleKey(b.text) === want) : -1;
+}
+
 /** A title as compared: case, quotes, punctuation and spacing aside.
     @param {string} s */
 export function titleKey(s) {

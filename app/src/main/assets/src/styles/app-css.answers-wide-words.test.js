@@ -1,0 +1,44 @@
+/* app-css.answers-wide-words.test.js — nothing runs off the right edge of a topic at large text (corpus 90, Answers).
+   A cite and the mark after it stay together, and a False Doctrines row keeps its longest word whole. At 200% on 360 px the
+   mark beside a cite as wide as the line stood off the screen, and so did the end of "TheVolumesofTruth.com" from 140%.
+   jsdom computes no styles, so this reads app.css text; the pages were measured in Chrome and Safari's engine. */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const CSS = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+/** The declarations of the rule with exactly this selector, spaces aside. */
+const body = (/** @type {string} */ sel) => {
+  const line = CSS.split('\n').map((l) => l.trim()).find((l) => l.startsWith(sel + ' {') || l.startsWith(sel + '{'));
+  return line ? line.slice(line.indexOf('{') + 1, line.indexOf('}')).replace(/\s+/g, '') : '';
+};
+
+describe('a cite and the mark held to it at large text', () => {
+  it('are one box no wider than the line, and the break falls inside the cite', () => {
+    expect(body('.cite-hold')).toBe('white-space:nowrap;');
+    expect(body('.vot-large-text .cite-hold')).toBe('display:inline-block;max-width:100%;');
+    expect(body('.vot-large-text .cite-hold .wtlb-cite')).toBe('display:inline;');
+    expect(body('.vot-large-text .cite-hold.has-word')).toBe('white-space:normal;');
+  });
+  it('a link sign has its width kept free, so it never stands alone on the next line', () => {
+    expect(body('.vot-large-text .cite-hold:has(> .wtlb-cite + .ans-bare:last-child)')).toBe('padding-right:0.8em;');
+    expect(body('.vot-large-text .cite-hold > .wtlb-cite + .ans-bare:last-child')).toBe('margin-right:-0.8em;');
+    expect(body('.ans-bare')).toContain('width:.8em');
+  });
+});
+
+describe('a "The Truth:" row of the False Doctrines index', () => {
+  it('goes under its lead before a word breaks, and is never wider than the row', () => {
+    const d = body('.ans-fd-truth > strong:not(.ans-lead)');
+    expect(d).toContain('flex:11min-content;min-width:0;max-width:100%;');
+    expect(d).toContain('overflow-wrap:break-word');
+  });
+  it('its sign takes no room of its own: the 8 px gap and its width are taken back', () => {
+    expect(body('.ans-fd-truth')).toContain('gap:08px');
+    expect(body('.ans-chev')).toContain('width:18px');
+    expect(body('.ans-fd-truth .ans-chev')).toContain('margin-left:-26px');
+    expect(body('.ans-ico')).toContain('width:20px');
+    expect(body('.ans-fd-truth .ans-ico')).toContain('margin-left:-28px');
+  });
+});

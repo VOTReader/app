@@ -625,6 +625,30 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     expect(out.link).toBe('https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion#:~:text=Therefore%2C%20thus%20says%20The,Another%20passage%20from%20Pentecost%2E');
   });
 
+  /* answers-14, -15 (12-24): nine source lines name less than the website does, and fifteen stand in its other form; the
+     words above the latter were copied as the next passage's letter, with a link to it. */
+  it('an Answers passage the site credits in fuller words, to a whole page, or in its other form', () => {
+    const base = g.findEntryContext;
+    const paragraphs = [
+      { align: 'justify', text: 'Obey Me, and live.' },
+      { align: 'right', text: '~ [From “Obey God” ~ Volume 4]', site: 'Addendum to “Obey God”' },
+      { align: 'justify', text: 'Blessed are those who serve Me.' },
+      { align: 'right', text: '~ [From “Blessed Are Those Who Serve Me” ~ The Blessed]', site: 'The Blessed' },
+      { align: 'justify', text: 'Why do you suppress that which is revealed?' },
+      { align: 'center', text: '**From:** Poured Out' },
+      { align: 'justify', text: 'You must be born again.' },
+      { align: 'right', text: '~ [From “Born Again” ~ Volume 3]' },
+    ];
+    const entry = { siteUrl: 'https://answersonlygodcangive.com/A_Topic', paragraphs };
+    g.findEntryContext = (/** @type {string} */ id, /** @type {string} */ kind) => (id === 'credited' ? { kind: 'wtlb', screen: 'answers-entry', collection: 'Answers Only God Can Give', title: 'A Topic', entry } : base(id, kind));
+    const page = topic('credited', paragraphs.map((p) => p.text));
+    const copied = (/** @type {number} */ i) => { const out = /** @type {any} */ (passageCopy(range(page.children[i], 0, page.children[i], 1))); return [out.reference, out.link.split('#')[0]]; };
+    expect(copied(0)).toEqual(['Addendum to “Obey God” (Volume Four)', SITE + 'Obey_God']);
+    expect(copied(2)).toEqual(['A Topic (Answers Only God Can Give)', entry.siteUrl]);
+    expect(copied(4)).toEqual(['A Topic (Answers Only God Can Give)', entry.siteUrl]);
+    expect(copied(6)).toEqual(['Born Again (Volume Three)', SITE + 'Born_Again']);
+  });
+
   it('a heading or title outside the paragraphs links its letter', () => {
     const page = document.createElement('div');
     page.setAttribute('data-copy-key', 'letter:the-wide-path');

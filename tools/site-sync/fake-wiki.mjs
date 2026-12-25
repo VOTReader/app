@@ -82,7 +82,7 @@ export function fakeWiki(seed = {}) {
       return { parse: { title: p.title, pageid: p.pageid, revid: p.revid, text: p.html || renderWiki(p.text), wikitext: p.text, sections, displaytitle: p.title } };
     }
     if (q.get('generator') === 'allpages') {
-      const all = [...pages.keys()].filter((t) => !t.includes(':') || !/^(MediaWiki|My wiki):/.test(t)).sort(), from = +(q.get('gapcontinue') || 0);
+      const all = [...pages.keys()].filter((t) => !t.includes(':') || !/^(MediaWiki|My wiki|File):/.test(t)).sort(), from = +(q.get('gapcontinue') || 0);
       return { ...(from + 50 < all.length ? { continue: { gapcontinue: String(from + 50), continue: 'gapcontinue||' } } : {}), query: { pages: all.slice(from, from + 50).map((t) => row(t, 'ids')) } };
     }
     if (q.get('list') === 'allpages') return { query: { allpages: [...redirects.keys()].map((title) => ({ title })) } };

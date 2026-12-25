@@ -1953,13 +1953,22 @@ function _normVerseText(s) {
   return String(s).replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
 }
 /**
- * Verses whose words are the ones the website's link opens, not our file's: it links to blueletterbible.org, which prints an
- * older Hebrew Names Version than bible-hnv.js (read there 2026-12-25). Exactly these words, or the bundled ones.
+ * Verses whose words are the ones the website's link opens, not our file's: it links to blueletterbible.org and
+ * biblestudytools.com, which print an older Hebrew Names Version than bible-hnv.js (read there 2026-12-25). Exactly these
+ * words, or the bundled ones.
  * @type {Record<string, string>}
  */
 export const LINKED_TEXTS = Object.freeze({
   'Zechariah 14:12 (HNV)': 'This will be the plague with which the LORD will strike all the peoples who have warred against Yerushalayim: their flesh will consume away while they stand on their feet, and their eyes will consume away in their sockets, and their tongue will consume away in their mouth.',
   'Revelation 1:18 (HNV)': 'and the Living one. I was dead, and behold, I am alive forevermore. Amein. I have the keys of Death and of She’ol.',
+  '1 Corinthians 3:11-15 (HNV)': 'For no one can lay any other foundation than that which has been laid, which is Yeshua the Messiah. But if anyone builds on the foundation with gold, silver, costly stones, wood, hay, or stubble; each man’s work will be revealed. For the Day will declare it, because it is revealed in fire; and the fire itself will test what sort of work each man’s work is. If any man’s work remains which he built on it, he will receive a reward. If any man’s work is burned, he will suffer loss, but he himself will be saved, but as through fire.',
+  '1 Timothy 2:5 (HNV)': 'For there is one God, and one mediator between God and men, the man Messiah Yeshua,',
+  '2 Peter 3:16 (HNV)': 'as also in all of his letters, speaking in them of these things. In those are some things hard to be understood, which the ignorant and unsettled twist, as they do also to the other Scriptures, to their own destruction.',
+  'John 15:5 (HNV)': 'I am the vine. You are the branches. He who remains in me, and I in him, the same bears much fruit, for apart from me you can do nothing.',
+  'John 1:29 (HNV)': 'On the next day, he saw Yeshua coming to him, and said, “Behold, the Lamb of God, who takes away the sin of the world!',
+  'Mark 12:41-44 (HNV)': 'Yeshua sat down opposite the treasury, and saw how the multitude cast money into the treasury. Many who were rich cast in much. A poor widow came, and she cast in two lepta, which make a quadrans. He called his talmidim to himself, and said to them, “Most assuredly I tell you, this poor widow gave more than all those who are giving into the treasury, for they all gave out of their abundance, but she, out of her poverty, gave all that she had to live on.”',
+  'Matthew 16:24 (HNV)': 'Then Yeshua said to his talmidim, “If any man desires to come after me, let him deny himself, and take up his cross, and follow me.',
+  'Matthew 21:42 (HNV)': 'Yeshua said to them, “Did you never read in the Scriptures, ‘The stone which the builders rejected, The same was made the head of the corner. This was from the Lord. It is marvelous in our eyes?’',
 });
 /** Join the bundled verse texts for one passage, or null when any verse is absent. */
 function _bundledPassage(map, bookId, chapter, verse, verseEnd) {

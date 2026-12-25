@@ -17,7 +17,6 @@ import { AnswersPara, AnswersTopic } from './AnswersTopic.jsx';
 import { answersParaPlan, answersPlainOf, answersHeroMeta, answersFoldable, answersTocRows, answersEyebrow, answersRunTitle } from '../../utils/answers-topic.js';
 import { applyDOMHighlights } from '../../renderer/annotation-engine.jsx';
 import { answersShelfByKey, answersPlaceOf, answersSizeWords } from '../../utils/answers-browse.js';
-import { answersSiteShelfOf } from '../../utils/answers-site.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
 const ctx = {};
@@ -299,13 +298,13 @@ describe('AnswersTopic — 0125 E: the site’s navigation words, said plainly',
     expect(el.hasAttribute('data-sub')).toBe(false);
     expect(mp.paragraphs[i].text).toMatch(/See left column for all topics/);   // the stored line is the site's, unchanged
   });
-  it('the Trinity page: the heading says what the list is, the study is a card first, then plain rows', () => {
+  it('the Trinity page: the heading is the site’s own "See", the study is a card first, then plain rows', () => {
     const e = byId.get('regarding-the-trinity'), m = M[e.id];
-    expect(answersParaPlan(e, m, 0)).toMatchObject({ kind: 'sh', title: 'The Lord’s answer is in these' });
+    expect(answersParaPlan(e, m, 0).kind).toBe('sh');
     const h = para(e, 0, m);
     expect(h.tagName).toBe('H2');
-    expect(h.textContent).toBe('The Lord’s answer is in these');
-    expect(e.paragraphs[0].text).toMatch(/^\*\*See:?\*\*$/);   // the site's word, with or without its colon
+    expect(h.textContent).toMatch(/^See:?$/);   // with or without its colon, as the page has it
+    expect(e.paragraphs[0].text).toBe('**' + h.textContent + '**');
     const card = para(e, 1, m);
     expect(card.classList.contains('is-card')).toBe(true);
     expect(card.getAttribute('data-sub')).toBe('Study');
@@ -318,28 +317,99 @@ describe('AnswersTopic — 0125 E: the site’s navigation words, said plainly',
     }
     expect(NB(answersSizeWords(e, m))).toBe(TRINITY);
   });
-  it('no other page has a "See:" heading or a card row (the meta is built from link kinds, not this one id)', () => {
+  it('no other page has a card row (the meta is built from link kinds, not this one id)', () => {
     for (const e of A) {
       if (e.id === 'regarding-the-trinity') continue;
       const m = M[e.id] || {};
       for (let i = 0; i < e.paragraphs.length; i++) {
         const plan = answersParaPlan(e, m, i);
-        if (plan.kind === 'sh') expect(plan.title).toBeUndefined();
         expect(!!plan.card).toBe(false);
       }
     }
   });
 });
 
-describe('AnswersTopic — "All answers" (its group) counts what its shelf shows', () => {
-  it('an Other Topics member says 16 topics, the shelf\'s own count (the page outside the site\'s menu included)', () => {
-    const other = answersShelfByKey(A, 'other');
-    const member = other.topics.find((e) => answersSiteShelfOf(A, e.id) && answersSiteShelfOf(A, e.id).kind === 'other');
+describe('AnswersTopic — "All answers" opens every topic', () => {
+  it('from a commandment and from the other topics alike: the landing, not the topic\'s own group', () => {
+    for (const id of ['there-is-no-other', answersShelfByKey(A, 'other').topics[0].id]) {
+    cleanup();
+    const member = byId.get(id), nav = { openLanding: vi.fn(), openGroup: vi.fn() };
     render(<AnswersTopic entry={member} entries={A} meta={M[member.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-      mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />);
+      mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={nav} />);
     const row = [...document.querySelectorAll('.ans-foot .ans-end-step button')].find((r) => r.textContent === 'All answers');
-    expect(other.topics.length).toBe(16);
-    expect(row.getAttribute('aria-label')).toContain('16 topics');
+    expect(row.hasAttribute('aria-label')).toBe(false);
+    fireEvent.click(row);
+    expect(nav.openLanding).toHaveBeenCalledTimes(1);
+    expect(nav.openGroup).not.toHaveBeenCalled();
+    expect(document.querySelector('.ans-sheet, [role="dialog"]')).toBeNull();
+    }
+  });
+});
+
+describe('AnswersTopic — a paragraph as the website draws it', () => {
+  it('a passage in the paragraph of its dated header: the header small, the words at their own size, one text', () => {
+    for (const [id, i] of [['regarding-hell-and-eternal-torment', 46], ['regarding-the-holidays-of-men', 159]]) {
+      const e = byId.get(id), el = para(e, i, M[id]);
+      const head = el.querySelector('span.ans-metarow');
+      expect(head.textContent).toMatch(/^\d+\/\d+\/\d+ From The Lord/);
+      expect(head.textContent).not.toContain('Thus says The Lord');
+      expect(el.classList.contains('ans-metarow')).toBe(false);
+      expect(el.textContent).toBe(answersPlainOf(e.paragraphs[i].text));
+      cleanup();
+    }
+  });
+  it('a source line with more to say than its letter\'s title shows the site\'s words; its stored text is as it was', () => {
+    const e = byId.get('regarding-obedience'), el = para(e, 94, M[e.id]);
+    expect(el.querySelector('.ans-src-s').getAttribute('data-w')).toBe('Addendum to “Obey God”');
+    expect(el.querySelector('a').getAttribute('aria-label')).toContain('Addendum to “Obey God”, Volume 4');
+    expect(el.textContent).toBe(e.paragraphs[94].text);
+  });
+  it('two link signs side by side: each says where it leads', () => {
+    const e = byId.get('regarding-hell-and-eternal-torment'), m = M[e.id];
+    const i = e.paragraphs.findIndex((_p, k) => ((m.bareLinks || {})[k] || []).some((B, n, all) => all[n + 1] && all[n + 1].at === B.at));
+    const said = [...para(e, i, m).querySelectorAll('a.ans-bare')].map((a) => a.getAttribute('aria-label'));
+    expect(said.length).toBeGreaterThan(1);
+    expect(new Set(said).size).toBe(said.length);
+    expect(said.join()).not.toContain('the linked page');
+  });
+  it('no link sign is read out as a piece of a web address, the website\'s old address either', () => {
+    const said = new Map();
+    for (const e of A) for (const i of Object.keys((M[e.id] || {}).bareLinks || {})) {
+      for (const a of para(e, Number(i), M[e.id]).querySelectorAll('a.ans-bare')) said.set(e.id + ':' + i + ' ' + a.getAttribute('aria-label'), a);
+      cleanup();
+    }
+    expect(said.size).toBeGreaterThan(200);
+    expect([...said.keys()].filter((s) => /\.php|title=|%[0-9A-F]{2}|https?:/.test(s))).toEqual([]);
+    expect([...said.keys()].filter((s) => s.startsWith('woe-to-those-who:183 ')).join()).toContain('Open The State of the Dead and The Fate of the Wicked: ');
+  });
+  it('a word held to its sign is told from a cite held to one: only the word may break at large text', () => {
+    const cls = (/** @type {string} */ id, /** @type {number} */ i) => { const c = [...para(byId.get(id), i, M[id]).querySelectorAll('.cite-hold')].map((x) => [x.className, x.textContent]); cleanup(); return c; };
+    expect(cls('regarding-the-mark-of-the-beast', 4)).toContainEqual(['cite-hold', '(2 Thessalonians 2:3)']);
+    expect(cls('there-is-no-other', 72)).toContainEqual(['cite-hold has-word', 'COME!']);
+    expect(cls('regarding-israel', 29)).toContainEqual(['cite-hold has-stop', '(2 Corinthians 3:14-16)...']);
+  });
+  it('a long word breaks after its slashes, never inside a word', () => {
+    const e = byId.get('regarding-prophets-true');
+    const el = para(e, 133, M[e.id]);
+    expect([...el.querySelectorAll('wbr')].map((w) => w.previousSibling.textContent.slice(-1))).toEqual(['/', '/']);
+    expect(el.textContent).toBe(answersPlainOf(e.paragraphs[133].text));
+  });
+  it('each picture holds the place of the file the app ships, and the Holy Days chart is the website\'s present one', () => {
+    /** Width and height out of a JPEG's frame header. */
+    const size = (/** @type {Buffer} */ b) => { let p = 2; while (!(b[p + 1] >= 0xc0 && b[p + 1] <= 0xc2)) p += 2 + b.readUInt16BE(p + 2); return [b.readUInt16BE(p + 7), b.readUInt16BE(p + 5)]; };
+    const seen = {};
+    for (const e of A) {
+      if (!((M[e.id] || {}).media || []).some((x) => x.kind === 'image')) continue;
+      render(<AnswersTopic entry={e} entries={A} meta={M[e.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+        mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />);
+      for (const im of document.querySelectorAll('img[src*="answers-"]')) {
+        const f = im.getAttribute('src').split('/').pop().split('?')[0];
+        seen[f] = [Number(im.getAttribute('width')), Number(im.getAttribute('height'))];
+        expect(seen[f], f).toEqual(size(readFileSync(resolve(DATA, '..', '..', f))));
+      }
+      cleanup();
+    }
+    expect(seen['answers-holidays-vs-holy-days.jpg']).toEqual([1440, 1376]);
   });
 });
 
@@ -361,6 +431,24 @@ describe('AnswersTopic — where it stands, and its parts', () => {
     open(byId.get('false-doctrines-within-the-churches-of-men-regarding'));
     expect(document.querySelectorAll('.ans-sh').length).toBeGreaterThan(40);
     expect(document.querySelector('.ans-part-foot')).toBeNull();
+  });
+  it('a related row that leads to a whole topic says that topic\'s size, never "In" itself (answers-19)', () => {
+    let whole = 0, part = 0;
+    for (const e of A) {
+      const more = ((M[e.id] || {}).relatedMore || []).filter((r) => r.id);
+      if (!more.some((r) => !r.anchor)) continue;
+      open(e);
+      const all = [...document.querySelectorAll('.ans-foot .ans-textbtn[aria-expanded]')].find((b) => /^Show all/.test(b.textContent));
+      if (all) fireEvent.click(all);
+      const rows = [...document.querySelectorAll('.ans-foot .ans-row')];
+      for (const r of more) {
+        const row = rows.find((x) => x.querySelector('.ans-row-title').textContent === r.title);
+        const sub = row.querySelector('.ans-row-sub').textContent;
+        if (r.anchor) { part++; expect(sub, e.id + ': ' + r.title).toMatch(/^In /); } else { whole++; expect(sub, e.id + ': ' + r.title).toMatch(/\d/); expect(sub).not.toMatch(/^In /); }
+      }
+      cleanup();
+    }
+    expect([whole >= 5, part > 0]).toEqual([true, true]);
   });
   it('"Show all" never hides a single row', () => {
     let seven = 0;

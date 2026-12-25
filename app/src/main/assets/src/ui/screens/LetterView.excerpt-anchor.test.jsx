@@ -174,6 +174,16 @@ describe('LetterView — an excerpt anchor lands on the block that holds it', ()
     expect(scrolled, 'no sentence: the block alone').toEqual(['letter:the-wide-path:3']);
   });
 
+  /* A link to one section of a study ("(*Verses Often Stumbled Over)", 2026-12-25): a heading takes no marks, so it had no
+     key to be found by, and the page stayed at its top. */
+  it('a landing that names a heading puts that heading at the top', () => {
+    const to = [];
+    Element.prototype.scrollIntoView = function (o) { to.push([this.tagName, this.textContent, o && o.block]); };
+    renderLetter({ surpriseAnchor: { type: 'excerpt', text: '', letterId: 'the-wide-path', para: 1 } });
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(to.at(-1)).toEqual(['H2', 'A word about the narrow way', 'start']);
+  });
+
   it('a block taller than most of the screen centres the landed words, not the block; a named block marks them', () => {
     globalThis.ScreenLayout = ({ children, navChildren }) => <div className="screen-scroll">{navChildren}{children}</div>;
     const tops = [];

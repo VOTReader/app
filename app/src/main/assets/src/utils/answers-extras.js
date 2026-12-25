@@ -15,9 +15,10 @@
      measures the text (a canvas 2D context in the app, a stub in tests).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { pl, NBSP, answersSourceParts, answersInlinePieces, answersWordCount } from './answers-browse.js';
+import { pl, NBSP, answersSourceNamed, answersInlinePieces, answersWordCount } from './answers-browse.js';
 import { answersSiteOrder } from './answers-site.js';
 import { answersSectionOf } from './answers-sections.js';
+import { isAttribution } from './answers-shelves.js';
 import { isMarkKind } from './mark-kinds.js';
 import { blockIndexOf } from './hl-keys.js';
 
@@ -200,7 +201,8 @@ export function answersCardWords(passage) {
 
 /**
  * The card for a passage of a topic: its citation is the source line that closes the passage
- * (“Title” · Volume N), else the section and the topic, else the topic; the date its header carries.
+ * (“Title” · Volume N; the line's own words where it names no letter of the app's, "From: Poured Out"), else the section and
+ * the topic, else the topic; the date its header carries.
  * @param {any} entry
  * @param {any} item the topic's buildAnswersIndex entry
  * @param {number} index the passage's first paragraph
@@ -211,9 +213,9 @@ export function answersCardWords(passage) {
 export function answersCardFor(entry, item, index, passage, sections) {
   const at = answersParaSource(item, index, sections);
   const p = at.src >= 0 && entry && entry.paragraphs ? entry.paragraphs[at.src] : null;
-  const sp = p ? answersSourceParts(p.text) : null;
+  const sp = answersSourceNamed(p);
   const title = entry ? entry.title : '';
-  const cite = sp ? sp.title + ' · ' + sp.collection : at.sec && at.sec !== title ? at.sec + ' · ' + title : title;
+  const cite = sp ? [sp.title, sp.collection].filter(Boolean).join(' · ') : p && isAttribution(p.text) ? answersShownText(p.text).split('\n').join(' ') : at.sec && at.sec !== title ? at.sec + ' · ' + title : title;
   return { passage: String(passage || '').trim(), cite, date: at.date };
 }
 

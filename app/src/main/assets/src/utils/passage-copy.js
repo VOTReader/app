@@ -277,8 +277,9 @@ function answersOrigin(ctx, keys) {
   const src = at.length ? passageSource(paras, Math.min(...at), Math.max(...at)) : null;
   const quoteKeys = new Set(keys.filter((k) => isQuotedWords(paras[placeOf(k)])));
   if (src) {
-    const reference = src.title + ' (' + collectionName(src.collection) + ')';
-    return { reference, target: sourceTarget(src.title, src.collection), quoteKeys, ...letterParts(src.title, reference, null) };
+    const name = src.site || src.title;   // "Addendum to “Obey God”", on Obey God's page
+    const reference = name + ' (' + collectionName(src.collection) + ')';
+    return { reference, target: sourceTarget(src.title, src.collection), quoteKeys, ...letterParts(name, reference, null) };
   }
   const href = ctx.entry && typeof ctx.entry.siteUrl === 'string' ? ctx.entry.siteUrl : '';
   const reference = ctx.title + ' (' + ctx.collection + ')';

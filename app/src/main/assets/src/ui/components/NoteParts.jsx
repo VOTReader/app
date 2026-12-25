@@ -43,6 +43,7 @@ function openWord(link) {
   if (link.study) return 'Open study';
   const cols = typeof COLLECTIONS !== 'undefined' && Array.isArray(COLLECTIONS) ? COLLECTIONS : [];
   const col = cols.find((c) => c && c.registryLabel === link.collection);
+  if (!link.letterTitle) return 'Open the list';   // the collection itself
   return 'Read ' + itemNoun(col, 1);
 }
 

@@ -24,11 +24,11 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { h, Fragment } from '../jsx-h.js';
-import { AnsIcon, AnsRow, Chev, LeadTitle } from './AnswersParts.jsx';
+import { AnsIcon, AnsRow, Chev, LeadTitle, slashBreaks } from './AnswersParts.jsx';
 import { FoldRow, TocRows, AnswersContentsSheet } from './AnswersContents.jsx';
 import { AnsSheet, ChartViewer, CommandmentSheet } from '../sheets/AnswersSheets.jsx';
-import { SEP, NBSP, pl, answersCopiedOn, isDateHead, answersRowSub, answersPlaceOf, answersLeadSplit, answersTopSections, answersShelfByKey, answersBrowseShelves, ANSWERS_FD_INDEX_SHORT } from '../../utils/answers-browse.js';
-import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
+import { SEP, pl, answersCopiedOn, answersRowSub, answersLeadSplit, answersTopSections, answersBrowseShelves, ANSWERS_FD_INDEX_SHORT } from '../../utils/answers-browse.js';
+import { ANSWERS_MAIN_PAGE_ID, afterDateHead, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
 import { HeroPlace } from './HeroPlace.jsx';
 import { usePageEnds } from './EndNav.jsx';
@@ -48,7 +48,7 @@ import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, AN
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
 
 /** The pictures' own sizes, so a figure holds its place before it decodes. */
-const IMG_WH = { 'answers-chart-chronology.jpg': [2000, 1545], 'answers-holidays-vs-holy-days.jpg': [1472, 960], 'answers-banner.jpg': [1200, 304] };
+const IMG_WH = { 'answers-chart-chronology.jpg': [2000, 1545], 'answers-holidays-vs-holy-days.jpg': [1440, 1376], 'answers-banner.jpg': [1200, 304] };
 
 /**
  * The page's keyed paragraphs were mounted anew (the body painted, decorated, folded or unfolded):
@@ -74,6 +74,13 @@ export function answersHeadCover() {
 /** Runs that are one plain tag: [element, class]. */
 const TAGS = { b: ['strong'], i: ['em'], u: ['u', 'ans-u'], small: ['small'], big: ['span', 'ans-h2'], sr: ['span', 'sr-only'], lead: ['span', 'ans-lead'] };
 
+/** Where a link glyph leads, for a screen reader: two may stand side by side. A topic, a study and a page of the site are
+ *  named by their id or address ("The State of the Dead and The Fate of the Wicked: …"). */
+function bareName(X) {
+  const page = String(X.anchor || (X.url || '').split('/').slice(3).join('/').replace(/^index\.php5?\?title=/, '')).replace(/_/g, ' ');
+  return X.title || X.query || page || String(X.id).replace(/-/g, ' ');
+}
+
 /**
  * @param {import('../../utils/answers-topic.js').AnsNode[]} nodes
  * @param {number} pi the paragraph
@@ -82,13 +89,14 @@ const TAGS = { b: ['strong'], i: ['em'], u: ['u', 'ans-u'], small: ['small'], bi
  */
 function renderNodes(nodes, pi, kb) {
   return nodes.map((n, j) => {
-    if (typeof n === 'string') return n;
+    if (typeof n === 'string') return slashBreaks(n);
     const key = kb + j;
     const kids = n.k ? renderNodes(n.k, pi, key + '.') : null;
     const d = n.d || {};
     const tag = TAGS[n.t];
     if (tag) return h(tag[0], { key, className: tag[1] }, kids);
     if (n.t === 'br') return <br key={key} />;
+    if (n.t === 'hold') return <span key={key} className={'cite-hold' + (typeof n.k[0] === 'string' ? ' has-word' : n.k[1] && /** @type {any} */ (n.k[1]).t !== 'bare' ? ' has-stop' : '')}>{kids}</span>;
     if (n.t === 'ext') return <AnsIcon key={key} name="ext" className="ans-ext" />;
     // A cite's and a link's words sit in span.ans-tb, drawn above every target's 14px band (app.css): where two
     // bands overlap (links on adjacent lines, the names of an "Also see:" line) a tap on a link's own words is
@@ -101,7 +109,7 @@ function renderNodes(nodes, pi, kb) {
       ? { href: X.url, target: '_blank', rel: 'noopener noreferrer' }
       : { href: '#', 'data-ans': bare ? 'bare' : X.li == null ? 'contents' : 'link', 'data-p': pi, 'data-l': bare ? undefined : X.li, 'data-b': bare ? d.n : undefined };
     // the bare glyph is inline SVG (the CSP blocks data URIs): it adds no text node
-    if (bare) return <a key={key} className="ans-bare" aria-label={'Open ' + (X.title || X.query || 'the linked page')} {...go}><AnsIcon name="link" className="" /></a>;
+    if (bare) return <a key={key} className="ans-bare" aria-label={'Open ' + bareName(X)} {...go}><AnsIcon name="link" className="" /></a>;
     return <a key={key} className="letter-link-ref" {...go}><span className="ans-tb">{kids}</span></a>;
   });
 }
@@ -110,7 +118,7 @@ function renderNodes(nodes, pi, kb) {
 const mediaInner = (m) => (
   <>
     <span className="ans-disc" aria-hidden="true"><AnsIcon name="play" /></span>
-    <span className="ans-row-body"><span className="ans-row-title">{answersMediaLabel(m)}</span><span className="ans-media-sub">{answersMediaKindSub(m)}</span></span>
+    <span className="ans-row-body"><span className="ans-row-title">{answersMediaLabel(m)}</span><span className="ans-media-sub">{slashBreaks(answersMediaKindSub(m))}</span></span>
     <AnsIcon name="ext" />
   </>
 );
@@ -166,12 +174,14 @@ const Para = React.memo(/**
   const S = (c) => <StaticSubtree>{c}</StaticSubtree>;
   switch (plan.kind) {
     case 'src': {
-      const w = plan.wording;
+      const w = plan.wording, site = plan.site;
+      const named = site || plan;
       return (
         <p className={'letter-para ans-src' + pulse} {...hl}>{S(
-          <a href="#" data-ans="src" data-p={i} aria-label={w + ' ' + plan.title + ', ' + plan.collection + '. Opens the letter.'}>
-            <span className="sr-only">~ [From </span><span className="ans-src-t" data-w={w}>{plan.title}</span>
-            <span className="sr-only"> ~ </span><span className="ans-src-c">{plan.collection}</span><span className="sr-only">]</span><Chev />
+          <a href="#" data-ans="src" data-p={i} aria-label={w + ' ' + named.title + (named.collection ? ', ' + named.collection : '') + '. Opens the letter.'}>
+            {/* the site's fuller name is drawn beside the stored title, which stays in the text (a mark's offsets count it) */}
+            <span className="sr-only">~ [From </span><span className="ans-src-t" data-w={w}>{site ? <span className="ans-src-s" data-w={site.title}><span className="sr-only">{plan.title}</span></span> : plan.title}</span>
+            <span className="sr-only"> ~ </span><span className={named.collection ? 'ans-src-c' : 'sr-only'}>{plan.collection}</span><span className="sr-only">]</span><Chev />
           </a>)}
         </p>
       );
@@ -194,7 +204,7 @@ const Para = React.memo(/**
       return (
         <>
           <H className={'letter-para ans-sh' + (plan.section.level === 2 ? ' is-h3' : '') + (first ? ' is-first' : '') + pulse}
-            id={plan.section.anchor} tabIndex={-1} data-ans-sec={secIdx == null ? undefined : secIdx} {...hl}>{S(plan.title || nodes({}))}</H>
+            id={plan.section.anchor} tabIndex={-1} data-ans-sec={secIdx == null ? undefined : secIdx} {...hl}>{S(nodes({}))}</H>
           <Figures meta={meta} i={i} />
         </>
       );
@@ -280,7 +290,8 @@ const Para = React.memo(/**
       const mid = i + 1 < entry.paragraphs.length && endsOnClosing(raw) && answersParaPlan(entry, meta, i + 1).kind === 'p' ? ' letter-closing-mid' : '';
       return (
         <>
-          <p className={'letter-para' + al + mid + pulse} style={ind} {...hl}>{S(nodes({}))}</p>
+          <p className={'letter-para' + al + mid + pulse} style={ind} {...hl}>{S(plan.headEnd
+            ? <><span className="ans-metarow">{nodes({ to: plan.headEnd })}</span>{nodes({ from: plan.headEnd + 2 })}</> : nodes({}))}</p>
           <Figures meta={meta} i={i} />
         </>
       );
@@ -399,11 +410,12 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     const at = all.findIndex((x) => x.paras[x.paras.length - 1].index >= from);
     const ps = at > 0 ? all.slice(at).concat(all.slice(0, at)) : all;
     if (!ps.length) return;
-    const text = (/** @type {any[]} */ qs) => qs.map((q) => answersShownText(entry.paragraphs[q.index].text)).join('\n');
+    const shownOf = (/** @type {any} */ q) => answersShownText(afterDateHead(entry.paragraphs[q.index].text));
+    const text = (/** @type {any[]} */ qs) => qs.map(shownOf).join('\n');
     const fits = (/** @type {string} */ w) => { const n = answersCardWords(w); return n > 0 && n <= ANSWERS_CARD_MAX_WORDS; };
     // FA: the card starts at the passage's first real sentence, past its header lines ("Words To Live By / The Word
     // of Truth", a dated head, an ornament): a line with no sentence end in it is a header
-    const real = (/** @type {any} */ q) => { const raw = entry.paragraphs[q.index].text; const t = answersShownText(raw).trim(); return !!t && t !== '✦' && !isDateHead(raw) && !answersLinkOnly(t) && /[.!?…]/.test(t); };
+    const real = (/** @type {any} */ q) => { const t = shownOf(q); return !!t && t !== '✦' && !answersLinkOnly(t) && /[.!?…]/.test(t); };
     const body = (/** @type {any[]} */ qs) => { const i = qs.findIndex(real); return i > 0 ? qs.slice(i) : qs; };
     let pick = null;
     for (const p of ps) { const b = body(p.paras); if (fits(text(b))) { pick = b; break; } }
@@ -550,7 +562,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       // the site's #:~:text= lands its letter on those words (G11): the letter marks and shows them
       const excerpt = answersFragmentStart(L.url);
       act.letter({ collection: L.collection, letterTitle: L.title, ...(excerpt ? { excerpt } : {}) });
-    } else if (L.kind === 'study') nav.openStudy(L.id, L.url);
+    } else if (L.kind === 'study') nav.openStudy(L.id, L.url, L.anchor);
     else if (L.kind === 'search') nav.searchLibrary(L.query);
     else if (L.kind === 'scripture') act.cite(L.ref, null);
     else if (L.kind === 'contents') nav.openLanding();
@@ -770,7 +782,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
           {/* Reading-end sentinel: end of body text, before the foot. */}
           <div className="reading-end" />
           {ready && entries ? (
-            <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} nav={nav} onShelf={openShelf}
+            <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} nav={nav}
               onLetter={act.letter} tc={tcBody} journal={journal} />
           ) : null}
           {ready && site ? (
@@ -853,7 +865,7 @@ function KRow({ kicker, title, sub, onClick, href }) {
 
 const RELATED_SHOWN = 6;
 
-function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc, journal }) {
+function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal }) {
   const ends = usePageEnds();
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
@@ -866,10 +878,10 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc,
     const e = byId.get(id);
     return e ? <AnsRow key={key} title={<LeadTitle title={e.title} />} sub={topicSub(id)} onClick={() => nav.openTopic(id, null)} /> : null;
   };
-  // a section link names its page; a letter link its collection
+  // a section link names its page; a whole topic under the site's name for it gives its size, as every topic; a letter link its collection
   const moreRow = (r, key) => {
     const e = r.id ? byId.get(r.id) : null;
-    const sub = e ? 'In ' + (r.id === ANSWERS_FD_INDEX_ID ? 'the ' + ANSWERS_FD_INDEX_SHORT : answersShortTitle(e.title)) : ((r.letter && r.letter.collection) || 'Letter');
+    const sub = e && !r.anchor ? topicSub(r.id) : e ? 'In ' + (r.id === ANSWERS_FD_INDEX_ID ? 'the ' + ANSWERS_FD_INDEX_SHORT : answersShortTitle(e.title)) : ((r.letter && r.letter.collection) || 'Letter');
     const go = () => {
       if (r.id) nav.openTopic(r.id, r.anchor || null);
       else if (r.letter) onLetter({ collection: r.letter.collection, letterTitle: r.letter.title });
@@ -947,12 +959,8 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc,
       const ext = fd && meta && meta.siteNav && meta.siteNav.proceed && meta.siteNav.proceed.kind === 'external' ? meta.siteNav.proceed : null;
       if (ext) rows.push(<KRow key="x" kicker="Proceed to:" title={ext.title} href={ext.url} />);
       const shelf = answersSiteShelfOf(entries, entry.id);
-      if (shelf && shelf.kind !== 'index' && !main) {
-        // the count the shelf it opens shows (the site's Other Topics lists the page outside its menu too)
-        const browse = shelf.kind === 'commandment' ? null : answersShelfByKey(entries, shelf.kind === 'other' ? 'other' : String(shelf.num));
-        const n = (browse ? browse.topics : shelf.topics).length;
-        step.push(<button key="g" type="button" className="ans-tile-btn" aria-label={'All answers: ' + answersPlaceOf(entries, entry.id) + ', ' + pl(n, 'topic').replace(NBSP, ' ')} onClick={() => onShelf(shelf)}><AnsIcon name="list" />All answers</button>);
-      }
+      // every topic, as the button says; the topic's own group is one tap away above its title
+      if (shelf && shelf.kind !== 'index' && !main) step.push(<button key="g" type="button" className="ans-tile-btn" onClick={() => nav.openLanding()}><AnsIcon name="list" />All answers</button>);
       if (step.length) rows.push(<div key="st" className="ans-two ans-end-step">{step}</div>);
       if (!main && !fd && !step.length) rows.push(<a key="h" className="ui-link ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
       parts.push(

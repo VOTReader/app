@@ -15,7 +15,8 @@ beforeEach(() => {
     ['Volume Three::Death and Deliverance', { id: 'death', volKey: 'three' }],
   ]);
   g.BIBLE_STUDIES = [{ id: 'sotd', slug: 'sotd', title: STUDY, chapters: [
-    { id: 'sotd-1', title: 'Introduction' }, { id: 'sotd-2', title: 'Q & A: What is the State of the Dead?' }, { id: 'sotd-3', title: 'Q & A: What is the Fate of the Wicked?' }] }];
+    { id: 'sotd-1', title: 'Introduction' }, { id: 'sotd-2', title: 'Q & A: What is the State of the Dead?' }, { id: 'sotd-3', title: 'Q & A: What is the Fate of the Wicked?',
+      blocks: [{ type: 'para', segments: [] }, { type: 'heading', text: '(*Verses Often Stumbled Over)' }] }] }];
   g.COLLECTIONS = [{ key: 'three', label: 'Volume Three', registryLabel: 'Volume Three' }];
 });
 afterEach(() => { for (const k of ['VOT_LETTER_REGISTRY', 'BIBLE_STUDIES', 'COLLECTIONS']) delete g[k]; delete window.__loadAnswersCorpus; vi.restoreAllMocks(); });
@@ -60,6 +61,19 @@ describe('a footnote naming one part of a study lands on that part', () => {
     const bare = noteFace({ type: 'note', text: 'See the study', url: SITE + 'The_State_of_the_Dead' });
     expect(bare.link).toMatchObject({ study: true });
     expect(bare.link.studyChapterId).toBeUndefined();
+  });
+  it('a section inside a part: the part, and the place in it; a part itself needs no place', () => {
+    const at = noteFace({ type: 'note', text: 'See the study', url: SITE + 'The_State_of_the_Dead#(*Verses_Often_Stumbled_Over)' }).link;
+    expect(at).toMatchObject({ studyChapterId: 'sotd-3', landing: { type: 'excerpt', letterId: 'sotd-3', para: 1 } });
+    expect(noteFace({ type: 'note', text: 'See the study', url: PART }).link.landing).toBeUndefined();
+  });
+});
+
+describe('a note that names a whole collection (notes-16)', () => {
+  it('is headed by the collection\'s name, said once', () => {
+    g.COLLECTIONS = [{ key: 'holydays', label: 'Regarding The Holy Days', registryLabel: 'Regarding The Holy Days' }];
+    const f = noteFace({ type: 'note', text: 'See: "Regarding The Holy Days"', url: SITE + 'Regarding_The_Holy_Days', link: { collection: 'Regarding The Holy Days' } });
+    expect(f).toMatchObject({ title: 'Regarding The Holy Days', tag: '', text: '', link: { collection: 'Regarding The Holy Days' } });
   });
 });
 

@@ -257,7 +257,12 @@ export function WtlbEntryView(props) {
     // index; lookupVersesFromBooks returns null if it isn't loaded yet).
     return perEntry[ref] || dict[ref] || lookupVersesFromBooks(ref) || null;
   };
-  const openCite = (/** @type {string} */ ref, site = null) => setNote({ ref, site });
+  // The website links some of the Answers' passages to another edition: that edition's words where the dictionary has them
+  // (its name never stands over other words), else the NKJV's, with the site's own page named under them.
+  const openCite = (/** @type {string} */ ref, /** @type {any} */ site = null) => {
+    const own = site && site.version ? ref + ' (' + site.version + ')' : '', dict = typeof WTLB_SCRIPTURES !== 'undefined' ? WTLB_SCRIPTURES : {};
+    setNote(own && dict[own] ? { ref: own, site: null } : { ref, site });
+  };
 
   // Only the page being read counts as read.
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);

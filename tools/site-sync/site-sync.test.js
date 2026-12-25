@@ -109,6 +109,20 @@ describe('an edit is carried, and nothing else changes', () => {
     expect(read('the Trumpet Call', 'the Call')[0].segments[1].v).toBe('the Call.');
     expect(read('All of you', 'All of you, My own')[1]).toEqual({ ...was.blocks[1], lines: [was.blocks[1].lines[0], [{ t: 'italic', v: 'All of you, My own.' }]] });
   });
+  it('a recording the page names at the address that is gone has the one that stands', () => {
+    const page = entryOf('A Letter', OLD.replace('//thevolumesoftruth.bandcamp.com', '//trumpetcallofgodonline.bandcamp.com'), { link });
+    expect(page.audioUrl).toBe('https://thevolumesoftruth.bandcamp.com/track/a-letter');
+    expect(carry(was, page, {}).changes).toEqual([]);
+  });
+  it('a note that opens a collection\'s list keeps that link: the page names no letter for it', () => {
+    const list = OLD.replace('truth.com/Devotion "Devotion"', 'truth.com/Regarding_The_Holy_Days "Regarding The Holy Days"'), page = () => entryOf('A Letter', list, { link });
+    expect(page().footnotes['1'].link).toBeUndefined();
+    const mine = page();
+    mine.footnotes['1'].link = { collection: 'Regarding The Holy Days' };
+    expect(carry(mine, page(), {}).changes).toEqual([]);
+    const { entry } = carry(mine, entryOf('A Letter', list.replace('<em>See: [', '<em>See also: ['), { link }), {});
+    expect(entry.footnotes['1']).toMatchObject({ text: 'See also: "Regarding The Holy Days"', link: { collection: 'Regarding The Holy Days' } });
+  });
   it('a house choice stays', () => {
     const page = entryOf('A Letter', OLD.replace('Amen.', 'Amen!'), { link });
     const { changes: [d] } = carry(was, page, {});

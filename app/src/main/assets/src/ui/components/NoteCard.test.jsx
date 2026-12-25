@@ -28,6 +28,7 @@ const NOTES = {
   6: { type: 'scripture', ref: 'Jude 1:3' },
   7: { type: 'scripture', ref: 'Matthew 24:30' },
   8: { type: 'scripture', ref: 'Genesis 5:12' },
+  9: { type: 'note', text: 'See: "Volume Five"', link: { collection: 'Volume Five' } },
 };
 const CITES = new Function(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../data/verse-cites.js'), 'utf8') + ';return VERSE_CITES;')();
 const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
@@ -56,7 +57,7 @@ function Page({ onInAppLink = () => {}, onGoToRef = () => {}, start = null, onLi
   return (
     <div className="screen-scroll">
       <p onClick={onWords}>Words
-        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
         <a href="#x" className="a-link" onClick={(e) => { e.preventDefault(); onLink(); }}>a link</a>
         <span className="inline-scrip-ref" onClick={() => setItem({ ref: 'Acts 17:30' })}>Acts 17:30</span>
       </p>
@@ -150,6 +151,15 @@ describe('what the card shows', () => {
     press('Read letter');
     expect(onInAppLink.mock.calls[0][0]).toMatchObject({ letterTitle: 'A Bruised Reed' });
     delete globalThis.VOT_LETTER_REGISTRY;
+  });
+  it('a whole collection: its name once, and the door to its list', () => {
+    const onInAppLink = vi.fn();
+    open(9, { onInAppLink });
+    expect($('.note-card-title').textContent).toBe('Volume Five');
+    expect($('.note-card-body').textContent).toBe('');
+    expect(acts()).toEqual(['Open the list']);
+    press('Open the list');
+    expect(onInAppLink.mock.calls[0][0]).toMatchObject({ collection: 'Volume Five' });
   });
   it('a web page is a link out', () => {
     open(5);

@@ -275,6 +275,16 @@ export function answersSourceParts(text) {
   return { title: inner.slice(0, at), collection: inner.slice(at + 3) };
 }
 
+/**
+ * A source line's parts as a reader is shown them: where the site names more than the entry the tap opens (the paragraph's
+ * `site`: "Addendum to “Obey God”", or the whole page of The Blessed, which is its collection too), the site's own words.
+ * @param {any} p the source line's paragraph
+ */
+export function answersSourceNamed(p) {
+  const sp = answersSourceParts(p && p.text);
+  return sp && p.site ? { title: String(p.site), collection: p.site.startsWith(sp.collection) ? '' : sp.collection } : sp;
+}
+
 /* ── Inline marks (a quote's own characters, never changed) ────────── */
 
 /**
@@ -559,7 +569,7 @@ export function answersHitSource(entry, first, plain) {
   if (first.sec) return first.sec;
   const p = first.src >= 0 && entry && entry.paragraphs ? entry.paragraphs[first.src] : null;
   if (!p) return first.date || '';
-  const sp = answersSourceParts(p.text);
+  const sp = answersSourceNamed(p);
   return (sp ? [sp.title, sp.collection, first.date] : [plain(p.text), first.date]).filter(Boolean).join(SEP);
 }
 

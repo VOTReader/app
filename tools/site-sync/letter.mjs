@@ -300,9 +300,12 @@ function pageNameOf(url) {
   try { return decodeURIComponent(m ? m[1] : url).replace(/_/g, ' '); } catch (_e) { return url; }
 }
 
+/** An address the pages still name that is gone, and where its recordings stand now (tools/fetch-answers.py MOVED_HOST too). */
+const MOVED_HOST = ['//trumpetcallofgodonline.bandcamp.com/', '//thevolumesoftruth.bandcamp.com/'];
+
 /** The recordings and videos a page lists, as the entry's fields; their three sites all have https. @param {Record<string, string>} named */
 export function mediaOf(named) {
-  const rowsOf = (/** @type {string} */ body) => linkRows(body).map((r) => ({ ...r, url: r.url.replace(/^http:/, 'https:') }));
+  const rowsOf = (/** @type {string} */ body) => linkRows(body).map((r) => ({ ...r, url: r.url.replace(/^http:/, 'https:').replace(MOVED_HOST[0], MOVED_HOST[1]) }));
   /** @type {Record<string, any>} */ const out = {};
   /** @type {Array<{ url: string, label: string }>} */ const recordings = [];
   for (const r of rowsOf(named.Audio)) {

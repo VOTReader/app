@@ -28,7 +28,7 @@
    "144,000").
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { isAttribution, isDateHead, isTrumpetSection, answersShortTitle, ANSWERS_SUBJECTS } from './answers-shelves.js';
+import { isAttribution, headDate, afterDateHead, isTrumpetSection, answersShortTitle, ANSWERS_SUBJECTS } from './answers-shelves.js';
 import { ANSWERS_URL_ALIASES } from './answers-url-index.js';
 
 /** What a question wraps around its subject; dropped only in the second pass. */
@@ -136,9 +136,9 @@ export function buildAnswersIndex(entries) {
         cur = { paras: [], src: -1, date: '' };
         return;
       }
-      if (isDateHead(raw)) { if (!cur.date) cur.date = raw.slice(1, raw.indexOf('_', 1)); return; }
+      cur.date = cur.date || headDate(raw);
       if (typeof raw !== 'string' || DIVIDER_RE.test(raw)) return;
-      const plain = answersPlainText(raw);
+      const plain = answersPlainText(afterDateHead(raw));
       if (plain) cur.paras.push({ index: i, plain, fold: answersFold(plain) });
     });
     // A page of prose with no attributions still searches as one passage. After the last

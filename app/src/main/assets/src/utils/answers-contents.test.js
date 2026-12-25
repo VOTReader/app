@@ -77,7 +77,7 @@ describe('on the real corpus', () => {
     let total = 0;
     for (const e of ctx.ANSWERS) {
       const c = answersContents(e);
-      const lines = e.paragraphs.filter((p) => /^~ \[From /.test(p.text)).length;
+      const lines = e.paragraphs.filter((p) => /^(~ \[From |\*\*(From|Excerpts?|Excerpts? from|Except from):\*\*)/.test(p.text)).length;
       expect(c.passages, e.id).toBe(lines);
       expect(c.sections.flatMap((s) => s.passages).length, e.id).toBe(lines);
       total += c.passages;

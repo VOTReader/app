@@ -17,15 +17,9 @@ import {
   SEP, pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain, answersCopiedOn,
 } from '../../utils/answers-browse.js';
 import { BarAction } from '../components/RootNav.jsx';
-import { AnsIcon, Chev, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
+import { AnsIcon, Chev, slashBreaks, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { ChartViewer, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { byHand } from '../../utils/device-word.js';
-
-/** A sub with soft breaks after its slashes, so a channel's long address wraps at a slash. */
-function slashBreaks(s) {
-  const parts = String(s).split('/');
-  return parts.flatMap((p, i) => (i ? [<React.Fragment key={'s' + i}>/<wbr /></React.Fragment>, p] : [p]));
-}
 
 const DISC = { video: 'play', playlist: 'play', channel: 'play', audio: 'audio', pdf: 'doc', download: 'download' };
 
@@ -39,7 +33,7 @@ function MediaRow({ m, place }) {
       <span className="ans-row-body">
         <span className="ans-row-title">{answersMediaTitle(m)}</span>
         {lines.length ? <span className="ans-media-sub">{lines.join(SEP)}</span> : null}
-        {sub ? <span className="ans-media-sub">{m.kind === 'channel' ? slashBreaks(sub) : sub}</span> : null}
+        {sub ? <span className="ans-media-sub">{slashBreaks(sub)}</span> : null}
       </span>
       <AnsIcon name="ext" />
     </a>

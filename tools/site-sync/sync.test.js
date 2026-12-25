@@ -8,6 +8,7 @@ import vm from 'node:vm';
 import { miniApp, page, KEPT_OUT } from './mini-app.mjs';
 import { defaults, run, DONE, ODD, DOWN } from './sync.mjs';
 import { DATA } from './corpus.mjs';
+import { printRecord } from './record.mjs';
 
 let dir, app, said, opt;
 const NOW = Date.parse('2026-12-20T12:00:00Z');
@@ -187,6 +188,35 @@ describe('what it does not know it leaves alone', () => {
     expect(await sync()).toBe(DONE);
     expect(JSON.stringify(three()[1])).toContain('was lit at noon');
     expect(readFileSync(join(dir, 'state/odd.md'), 'utf8')).toMatch(/A Return to the Garden” changed/);
+  });
+});
+
+describe('a picture of the Answers the app keeps as its own file', () => {
+  const PICTURE = 'File:A Lantern Chart.jpg', REC = 'app/tools/site-sync/record.json';
+  const level = () => { const p = app.answers.pages.get(PICTURE), f = join(dir, REC), r = JSON.parse(readFileSync(f, 'utf8')); r.answers[PICTURE] = [p.pageid, p.revid]; writeFileSync(f, printRecord(r)); };
+  it('unchanged: nothing new', async () => {
+    app.answers.edit(PICTURE, 'the first drawing');
+    level();
+    expect(await sync()).toBe(DONE);
+    expect(said.at(-1)).toBe('nothing new');
+    expect(existsSync(join(dir, 'state/odd.md'))).toBe(false);
+  });
+  it('replaced on the website: calls for an agent, holds nothing up, and is asked for again until it is carried', async () => {
+    app.answers.edit(PICTURE, 'the first drawing');
+    level();
+    app.answers.edit(PICTURE, 'a new drawing');
+    app.letters.edit('The Second Lantern', (w) => w.replace('was lit at dusk', 'was lit at noon'));
+    expect(await sync()).toBe(DONE);
+    expect(JSON.stringify(three()[1])).toContain('was lit at noon');
+    expect(readFileSync(join(dir, 'state/odd.md'), 'utf8')).toMatch(/“File:A Lantern Chart.jpg” changed/);
+    expect(JSON.parse(readFileSync(join(dir, REC), 'utf8')).answers[PICTURE][1]).not.toBe(app.answers.pages.get(PICTURE).revid);
+  });
+  it('taken down: said', async () => {
+    app.answers.edit(PICTURE, 'the first drawing');
+    level();
+    app.answers.remove(PICTURE);
+    expect(await sync()).toBe(ODD);
+    expect(said.join('\n')).toMatch(/the picture “File:A Lantern Chart.jpg” is gone/);
   });
 });
 

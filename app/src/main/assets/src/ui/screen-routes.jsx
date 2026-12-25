@@ -44,7 +44,7 @@
 import { h } from './jsx-h.js';
 import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
-import { whenKnown } from '../utils/note-links.js';
+import { whenKnown, whenStudies, studyPlace } from '../utils/note-links.js';
 import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
 import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
@@ -605,7 +605,12 @@ export function buildScreenRoutes({
   const sharedViewProps = {
     onSearch: searchDoor, onSettings: goSettings, onHistory: goHistory,
     theme, onThemeChange: setTheme, surpriseAnchor,
-    onInAppLink: (/** @type {any} */ link, /** @type {any} */ from) => whenKnown(link, (l) => openInAppLetter(l, from)), backHint: _readerBackHint, navBack: _navBack,
+    onInAppLink: (/** @type {any} */ link, /** @type {any} */ from) => whenKnown(link, (l) => {
+      const list = l.letterTitle ? null : COLLECTIONS.find((c) => c.registryLabel === l.collection);   // a collection's own page ("Regarding The Holy Days")
+      if (list) { navigateToLink({ screen: list.indexScreen }, from); return; }
+      if (l.landing) setSurpriseAnchor(l.landing);   // the section of the page the link names
+      openInAppLetter(l, from);
+    }), backHint: _readerBackHint, navBack: _navBack,
     onNavigateToLink: navigateToLink, onWriteInJournal: _writeInJournal,
     onLinkOpen: openLinkSidebar,
     onBack: _resultsBack ? _resultsBack.onBack : () => window.handleAndroidBack && window.handleAndroidBack(),
@@ -1196,10 +1201,12 @@ export function buildScreenRoutes({
     // A study link is a tap-through like a topic link (reading2-1): it records the way back to this topic, so the
     // pill shows and Back returns here instead of to Studies. The entry's destination is where selectStudy lands:
     // the one page of a single-page study, or the study's index (which draws the pill and honours Back too).
-    openStudy: (slug, url) => {
+    // A link that names a part (the site's #anchor) opens that part, at the section it names; the studies' file is waited for.
+    openStudy: (slug, url, anchor) => whenStudies(() => {
       const study = getStudyById?.(slug);
       if (study && !study.locked && study.chapters && study.chapters.length) {
-        const only = (study.chapters.length === 1 || study.singlePage) ? study.chapters[0] : null;
+        const part = anchor ? studyPlace(study, anchor.replace(/_/g, ' ')) : null;
+        const only = part ? part.ch : (study.chapters.length === 1 || study.singlePage) ? study.chapters[0] : null;
         pushFromLetter({
           sourceScreen: screen, sourceLetterId: letterId,
           sourceBookId: null, sourceChapterNum: null, sourceStudyId: null, sourceStudyChapterId: null,
@@ -1208,11 +1215,12 @@ export function buildScreenRoutes({
             ? { screen: 'bible-study-chapter', bookId: null, chapterNum: null, letterId: null, studyId: slug, studyChapterId: only.id }
             : { screen: 'bible-study-index', bookId: null, chapterNum: null, letterId: null, studyId: slug, studyChapterId: null },
         });
-        _startNewTrail(); selectStudy(slug);
+        _startNewTrail();
+        if (part) { setSurpriseAnchor(part.landing); selectStudyChapter(slug, part.ch.id); } else selectStudy(slug);
       } else if (!study && url) window.open(url, '_blank', 'noopener');
       // A study the app has but cannot open (locked, or no chapters) stays in the app, as before: selectStudy
       // refused it then too. No web page, no back entry, and the reader's trail is kept.
-    },
+    }),
     // product-3: with Search off, a topic's "search the library" link opens Answers' own finder on the same words
     searchLibrary: (q) => { if (searchDoor) { setSearchQuery(q); searchDoor(); } else { openAnswersLandingWith(q); setScreen('answers-home'); } },
     goToRef: (ref) => {

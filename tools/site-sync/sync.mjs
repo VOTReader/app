@@ -230,8 +230,11 @@ async function main(argv) {
     return odd.length ? ODD : DONE;
   }
   if (what === 'seen' && names.length) {
-    const rec = readRecord(o.root, a.state), site = await a.wiki.revisions(names);
-    for (const t of names) { const p = site.get(t); if (p) { rec.letters[p.title] = [p.pageid, p.revid]; o.log('level: ' + p.title); } else o.log('no such page: ' + t); }
+    const rec = readRecord(o.root, a.state), isPicture = (/** @type {string} */ t) => t.startsWith('File:');   // a picture of the Answers
+    for (const [wiki, list, of] of /** @type {const} */ ([[a.wiki, rec.letters, names.filter((t) => !isPicture(t))], [a.answers, rec.answers, names.filter(isPicture)]])) {
+      const site = of.length ? await wiki.revisions(of) : new Map();
+      for (const t of of) { const p = site.get(t); if (p) { list[p.title] = [p.pageid, p.revid]; o.log('level: ' + p.title); } else o.log('no such page: ' + t); }
+    }
     writeRecord(o.root, rec);
     return DONE;
   }

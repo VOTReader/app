@@ -96,7 +96,7 @@ def _stats():
     import collections
     return {'refs': 0, 'refs_unparsed': [], 'ref_words_kept': 0, 'topic_links': 0, 'html_headings': 0,
             'attr_wording': collections.Counter(), 'attr_nonstd': [], 'refmeta_versions': collections.Counter(),
-            'locate_miss': 0, 'u_runs': 0, 'bare_orphans': 0}
+            'locate_miss': 0, 'u_runs': 0, 'bare_orphans': 0, 'section_unmatched': [], 'tvot_external': collections.Counter()}
 
 
 class ScriptureLinks(unittest.TestCase):
@@ -322,6 +322,81 @@ class SidecarsFromBlocks(unittest.TestCase):
         self.assertEqual(paras[0]['text'], 'Abide in Me{{ref:John 15:1-14}}.')
         self.assertEqual(side['refmeta'][0], [{'i': 0, 'version': 'GNT',
                                                'siteUrl': 'http://www.biblestudytools.com/gnt/john/passage.aspx?q=john+15:1-14'}])
+
+
+def _page(src, matcher=None):
+    """One page's wikitext -> (paragraphs, sidecars), as convert_page makes them."""
+    ctx = {'bitly': {}, 'matcher': matcher or fa.Matcher([]), 'stats': _stats()}
+    return fa.convert_page('A Topic', src, [], ctx)[:2]
+
+
+class AsTheSiteDrawsIt(unittest.TestCase):
+    """What the page shows of a paragraph: a named passage is its own link and stands once, a source newline is a space,
+    a video without a name beside it has its own title, a source line keeps the site's fuller words (r11, 2026-12-25)."""
+
+    GEN = 'https://www.biblegateway.com/passage/?search=Genesis%209:20-27&version=NKJV'
+    TITLE = 'Blessed Are Those Who Walk in My Ways'
+
+    def resolver(self, matcher=None):
+        return fa.Resolver({}, {}, {}, matcher or fa.Matcher([]), {}, _stats())
+
+    def test_a_passage_the_sentence_names_is_a_link_and_is_not_said_again(self):
+        paras, side = _page('Regarding [%s Genesis 9:20-27], where Noah drank wine.' % self.GEN)
+        self.assertEqual(paras[0]['text'], 'Regarding Genesis 9:20-27, where Noah drank wine.')
+        self.assertEqual([(k['text'], k['_href']) for k in side['links'][0]], [('Genesis 9:20-27', self.GEN)])
+        self.assertEqual(self.resolver().href(self.GEN), {'kind': 'scripture', 'ref': 'Genesis 9:20-27'})
+
+    def test_a_cite_in_brackets_stays_a_cite(self):
+        paras, side = _page('And Noah drank wine [%s (Genesis 9:20-27)].' % self.GEN)
+        self.assertEqual(paras[0]['text'], 'And Noah drank wine{{ref:Genesis 9:20-27}}.')
+        self.assertEqual(side['links'], {})
+
+    def test_a_newline_of_the_source_alone_is_a_space(self):
+        text, _ = fa.render_tokens([('t', "in accordance with\nThe Father's will", '')], set())
+        self.assertEqual(text, "in accordance with The Father's will")
+
+    def test_a_break_the_site_draws_and_an_empty_line_stay(self):
+        br = [('t', 'one', ''), ('t', '\n', ''), ('t', 'two', '')]
+        self.assertEqual(fa.render_tokens(br, {1})[0], 'one\ntwo')
+        self.assertEqual(fa.render_tokens([('t', 'one\n\ntwo', '')], set())[0], 'one\n\ntwo')
+
+    def test_an_embedded_video_without_a_name_has_its_own_title(self):
+        video = '==The Love of The Truth==\n<embedvideo service="youtube">https://www.youtube.com/watch?v=%s</embedvideo>'
+        _, side = _page(video % 'ySHbcrYGFNo')
+        self.assertEqual(side['media'][0]['title'], 'ANSWERS ONLY GOD CAN GIVE - Setting All These Crooked Paths Straight')
+        _, side = _page(video % 'aaaaaaaaaaa')
+        self.assertEqual(side['media'][0]['title'], 'The Love of The Truth')
+
+    def test_an_address_that_is_gone_is_written_as_the_one_it_moved_to(self):
+        _, side = _page('[https://trumpetcallofgodonline.bandcamp.com/ Audio Recordings]')
+        self.assertEqual(side['links'][0][0]['_href'], 'https://thevolumesoftruth.bandcamp.com/')
+
+    def matcher(self):
+        return fa.Matcher([
+            {'volKey': 'four', 'label': 'Volume Four', 'registryLabel': 'Volume Four', 'kind': 'letters', 'entries': [{'id': 'obey', 'title': 'Obey God'}]},
+            {'volKey': 'seven', 'label': 'Volume Seven', 'registryLabel': 'Volume Seven', 'kind': 'letters', 'entries': []},
+            {'volKey': 'blessed', 'label': 'The Blessed', 'registryLabel': 'The Blessed', 'kind': 'blessed', 'entries': [
+                {'id': 'walk', 'title': self.TITLE, 'text': 'Blessed are those who walk in My ways, they shall inherit.'}]}])
+
+    def source(self, words, address, label):
+        paras, _ = _page('%s\n\n<center><b>From:</b> [https://www.thevolumesoftruth.com/%s %s]</center>' % (words, address, label), self.matcher())
+        return paras[-1]
+
+    def test_the_sites_fuller_words_stand_beside_a_source_and_never_in_its_line(self):
+        got = self.source('Obey Me.', 'Obey_God', 'Addendum to “Obey God”')
+        self.assertEqual(got, {'align': 'right', 'text': '~ [From “Obey God” ~ Volume 4]', 'site': 'Addendum to “Obey God”'})
+        self.assertNotIn('site', self.source('Obey Me.', 'Obey_God', '“Obey God”'))
+
+    def test_a_blessed_passage_the_entry_holds_only_a_part_of_names_the_page(self):
+        line = 'Blessed are those who walk in My ways, they shall inherit.'
+        got = self.source(line + '<br />Blessed are those of another entry altogether.', 'The_Blessed', 'The Blessed')
+        self.assertEqual((got['text'], got.get('site')), ('~ [From “%s” ~ The Blessed]' % self.TITLE, 'The Blessed'))
+        self.assertNotIn('site', self.source(line, 'The_Blessed', 'The Blessed'))
+
+    def test_a_page_that_lists_a_collection_opens_the_list(self):
+        url = 'https://www.thevolumesoftruth.com/Volume_7'
+        self.assertEqual(self.resolver(self.matcher()).href(url), {'kind': 'letter', 'collection': 'Volume 7', 'url': url})
+        self.assertEqual(self.resolver(self.matcher()).href('https://www.thevolumesoftruth.com/No_Such_Page')['kind'], 'external')
 
 
 if __name__ == '__main__':

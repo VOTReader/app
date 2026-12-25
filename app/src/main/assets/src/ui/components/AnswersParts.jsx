@@ -52,6 +52,12 @@ export function AnsIcon({ name, className = 'ans-ico' }) {
   );
 }
 
+/** Soft breaks after a long word's slashes ("PROPHETS/TEACHERS/PREACHERS", a channel's address), so its line ends at one. */
+export function slashBreaks(s) {
+  const parts = String(s).split(/(?<=[^\s/]\/)(?=[^\s/]\S{7})/);
+  return parts.length > 1 ? parts.map((p, i) => (i ? <React.Fragment key={i}><wbr />{p}</React.Fragment> : p)) : s;
+}
+
 /** @param {{ dir?: 'chev' | 'down' | 'up' | 'left' }} props */
 export function Chev({ dir = 'chev' }) {
   return <AnsIcon name={dir} className="ans-chev" />;

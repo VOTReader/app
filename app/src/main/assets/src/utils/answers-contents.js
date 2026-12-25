@@ -13,7 +13,7 @@
    Pure data: no DOM, no React. The page's own renderer is untouched.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { isAttribution, isDateHead } from './answers-shelves.js';
+import { isAttribution, afterDateHead } from './answers-shelves.js';
 
 const HEADING_RE = /^\*\*([^*]+)\*\*$/;
 const ALL_ITALIC_RE = /^_[\s\S]*_$/;
@@ -72,7 +72,7 @@ export function answersContents(entry) {
       const m = SOURCE_RE.exec(text);
       section().passages.push({
         index: start >= 0 ? start : i,
-        title: m ? m[1] : '',
+        title: m ? m[1] : (text.split(':**')[1] || '').trim(),   // "**Excerpt from:** Poured Out"
         collection: m ? m[2].trim() : '',
       });
       passages++;
@@ -105,11 +105,12 @@ export function answersSource(text) {
  * The letter paragraphs `from`..`to` of a topic quote (cp2: a copy names it and
  * links to it): the source line closing their passage, the first at or after
  * `from`. null when they run past it (they span passages, each from its own
- * letter) or a section heading comes first (words no source line claims).
- * @param {Array<{ text?: string, align?: string }> | null | undefined} paragraphs
+ * letter) or a section heading comes first (words no source line claims), or
+ * the site credits a whole page of which the named entry holds only a part.
+ * @param {Array<{ text?: string, align?: string, site?: string }> | null | undefined} paragraphs
  * @param {number} from
  * @param {number} to
- * @returns {{ title: string, collection: string } | null}
+ * @returns {{ title: string, collection: string, site?: string } | null}
  */
 export function passageSource(paragraphs, from, to) {
   const paras = Array.isArray(paragraphs) ? paragraphs : [];
@@ -117,7 +118,10 @@ export function passageSource(paragraphs, from, to) {
     const p = paras[i];
     const text = p && typeof p.text === 'string' ? p.text.trim() : '';
     if (!text) continue;
-    if (isAttribution(text)) return i >= to ? answersSource(text) : null;
+    if (isAttribution(text)) {
+      const src = i >= to ? answersSource(text) : null;
+      return src && p.site ? (p.site.includes(src.title) ? { ...src, site: p.site } : null) : src;
+    }
     if (i > from && headingOf(p, text)) return null;
   }
   return null;
@@ -153,8 +157,8 @@ export function passageTextBefore(paragraphs, sourceIndex) {
     const text = p && typeof p.text === 'string' ? p.text.trim() : '';
     if (!text) continue;
     if (isAttribution(text) || text === '✦' || headingOf(p, text)) break;
-    if (isDateHead(text)) continue;
-    out.unshift(text);
+    const words = afterDateHead(text);
+    if (words) out.unshift(words);
   }
   return out.join(' ')
     .replace(/\{\{[^}]*\}\}/g, ' ')

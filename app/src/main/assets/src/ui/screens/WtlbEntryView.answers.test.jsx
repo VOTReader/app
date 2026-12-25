@@ -94,4 +94,15 @@ describe('WtlbEntryView — an Answers cite and its translation note (O2, U6)', 
     expect(link.textContent.split(String.fromCharCode(160)).join(' ')).toBe('The website links to the HCSB');
     expect(link.getAttribute('href')).toBe(M['there-is-no-other'].refMeta['42'][1].siteUrl);
   });
+
+  /* answers-16: the card showed the NKJV's words where the website opens another edition, often the one the passage follows. */
+  it('shows that translation where the app has its words, named over them', () => {
+    globalThis.WTLB_SCRIPTURES['Deuteronomy 32:39 (HCSB)'] = 'See now that I alone am He';
+    topic();
+    act(() => { fireEvent.click(document.querySelector('[data-hl-key="wtlb:there-is-no-other:42"] .wtlb-cite[data-n="2"]')); });
+    const card = document.querySelector('.note-card.open');
+    expect(card.querySelector('.note-card-title').textContent).toBe('Deuteronomy 32:39 HCSB');
+    expect(card.textContent).toContain('See now that I alone am He');
+    expect(card.textContent).not.toContain('The website links to');
+  });
 });

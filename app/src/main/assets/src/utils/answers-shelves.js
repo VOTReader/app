@@ -177,7 +177,7 @@ export function answersTopicEntries(entries) {
   return _topics;
 }
 
-/** Passages in a topic = its "~ [From …]" attribution lines (0 for a page of prose). */
+/** Passages in a topic = its source lines (0 for a page of prose). */
 export function answersPassageCount(entry) {
   const paras = (entry && entry.paragraphs) || [];
   let n = 0;
@@ -185,19 +185,42 @@ export function answersPassageCount(entry) {
   return n;
 }
 
+/* The two forms a passage's source line has: "~ [From “Pentecost” ~ Volume 6]", and the site's own words where its link is
+   not a letter the app has or its label is spelt another way, "**Excerpt from:** Poured Out" (fetch-answers.py NONSTD_ATTR_RE).
+   Whatever reads only the first credits the words above the second to the next passage's letter. */
+const SOURCE_LINE_RE = /^(?:~ \[From |\*\*(?:(?:Excerpts?|Except)(?: taken)? [Ff]rom(?: the Letter)?|From(?: the Letter)?|Excerpts?):\*\*)/;
+
+/** Whether a paragraph is the source line that closes a passage, in either form. */
 export function isAttribution(text) {
-  return typeof text === 'string' && /^~ \[From /.test(text);
+  return typeof text === 'string' && SOURCE_LINE_RE.test(text);
+}
+
+/* A dated header opens with its date, alone in its italics ("_7/5/10_ **_From The Lord…_**"), with the words after it
+   ("_2/15/07 Wisdom Given to Timothy_") or in none; two give the year alone ("_2010 Wisdom Given to Timothy_"). */
+const DATE_HEAD_RE = /^_?(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4})_? /;
+
+/** The date a dated header opens with ("7/5/10"); '' for any other paragraph. */
+export function headDate(text) {
+  const m = typeof text === 'string' ? DATE_HEAD_RE.exec(text) : null;
+  return m ? m[1] : '';
 }
 
 /** A paragraph that is a dated header: "_7/5/10_ From The Lord…" (the one rule; browse, search and Contents read it). */
-export function isDateHead(text) {
-  if (typeof text !== 'string' || text.charAt(0) !== '_') return false;
-  const end = text.indexOf('_', 1);
-  if (end < 4 || end > 11) return false;
-  const parts = text.slice(1, end).split('/');
-  const digits = (p) => p.split('').every((ch) => ch >= '0' && ch <= '9');
-  return parts.length === 3 && parts[0].length >= 1 && parts[0].length <= 2 && parts[1].length >= 1 && parts[1].length <= 2
-    && parts[2].length >= 2 && parts[2].length <= 4 && parts.every(digits);
+export function isDateHead(text) { return !!headDate(text); }
+
+/**
+ * Where a dated header ends: at the first empty line that no further line of the header (all italic, "_For All Those…_")
+ * follows. Two paragraphs hold their passage's words after it; in every other the header is all there is.
+ * @param {string} text
+ */
+export function dateHeadEnd(text) {
+  const at = text.search(/\n\n(?!_)/);
+  return at < 0 ? text.length : at;
+}
+
+/** A paragraph's words without its dated header ('' where the header is all there is). */
+export function afterDateHead(text) {
+  return isDateHead(text) ? text.slice(dateHeadEnd(text)).trim() : text;
 }
 
 /** The site's closing "Be a Part of The Trumpet Call" heading: boilerplate, never counted or numbered. */

@@ -58,8 +58,8 @@ export function TocRows({ rows, cur, withEx, onSection, onExcerpt }) {
           </span>
         </a>
         {shown.map((x) => (
-          <a key={x.at} className={'ans-row ans-toc-ex' + l2} href="#" aria-label={'“' + x.title + '”, ' + x.collection} onClick={(e) => { e.preventDefault(); onExcerpt(x.at); }}>
-            <span className="ans-row-body"><span className="ans-row-sub">{'“' + x.title + '”'}</span></span>
+          <a key={x.at} className={'ans-row ans-toc-ex' + l2} href="#" aria-label={x.site || '“' + x.title + '”' + (x.collection ? ', ' + x.collection : '')} onClick={(e) => { e.preventDefault(); onExcerpt(x.at); }}>
+            <span className="ans-row-body"><span className="ans-row-sub">{x.site || '“' + x.title + '”'}</span></span>
           </a>
         ))}
         {ex.length > 4 && !more ? (

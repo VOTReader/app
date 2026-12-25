@@ -5,11 +5,13 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
-import { COL_BY_KEY } from '../data/scripture-resolution.js';
+import { COL_BY_KEY, COLLECTIONS } from '../data/scripture-resolution.js';
 
 const STUDIES = {
   'in-parts': { id: 'in-parts', slug: 'in-parts', title: 'A Study In Parts', chapters: [{ id: 'p1' }, { id: 'p2' }] },
   'one-page': { id: 'one-page', slug: 'one-page', title: 'One Page', chapters: [{ id: 'only' }] },
+  'by-name': { id: 'by-name', slug: 'by-name', title: 'By Name', chapters: [{ id: 'n1', title: 'Introduction', blocks: [] },
+    { id: 'n2', title: 'PART 2 - Q & A: What is the Fate of the Wicked?', blocks: [{ type: 'para', segments: [] }, { type: 'heading', text: '(*Verses Often Stumbled Over)' }] }] },
   'locked': { id: 'locked', slug: 'locked', title: 'Locked', locked: true, chapters: [{ id: 'x' }] },
 };
 
@@ -40,18 +42,19 @@ function topicNav(over = {}) {
     ...over,
   };
   const el = buildScreenRoutes(props)['answers-entry']();
-  return { props, nav: el.props.answers };
+  return { props, nav: el.props.answers, link: el.props.onInAppLink };
 }
 
 beforeEach(() => {
   globalThis.COL_BY_KEY = COL_BY_KEY;
   globalThis.ANSWERS = [];
+  globalThis.COLLECTIONS = COLLECTIONS;
   globalThis.WtlbEntryView = () => null;
   window.__answersCorpus = { loaded: true };
   window.__votCorpus = { loaded: true };
 });
 afterEach(() => {
-  delete globalThis.COL_BY_KEY; delete globalThis.ANSWERS; delete globalThis.WtlbEntryView;
+  delete globalThis.COL_BY_KEY; delete globalThis.COLLECTIONS; delete globalThis.ANSWERS; delete globalThis.WtlbEntryView;
   delete window.__answersCorpus; delete window.__votCorpus;
   vi.restoreAllMocks();
 });
@@ -91,5 +94,61 @@ describe('reading2-1: a study link in an Answers topic keeps the way back', () =
     expect(props.pushFromLetter).not.toHaveBeenCalled();
     expect(props.selectStudy).not.toHaveBeenCalled();
     expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+/* answers-12 (12-24): a link to one part of a study opened the study's contents, and in the first seconds, before the
+   studies' file was there, the website in a new page. */
+describe('a link that names a part of a study', () => {
+  afterEach(() => { delete globalThis.loadBibleStudies; document.body.innerHTML = ''; });
+
+  it('opens that part, and the way back waits on it', () => {
+    const { props, nav } = topicNav();
+    nav.openStudy('by-name', 'https://example.invalid/s', 'PART_2_-_Q_&_A:_What_is_the_Fate_of_the_Wicked?');
+    expect(props.selectStudyChapter).toHaveBeenCalledWith('by-name', 'n2');
+    expect(props.selectStudy).not.toHaveBeenCalled();
+    expect(props.setSurpriseAnchor).toHaveBeenCalledWith(null);   // the part's own top
+    expect(props.pushFromLetter.mock.calls[0][0].destSnapshot).toMatchObject({ screen: 'bible-study-chapter', studyId: 'by-name', studyChapterId: 'n2' });
+  });
+
+  it('a section inside a part: that part, at the section', () => {
+    const { props, nav } = topicNav();
+    nav.openStudy('by-name', 'https://example.invalid/s', '(*Verses_Often_Stumbled_Over)');
+    expect(props.selectStudyChapter).toHaveBeenCalledWith('by-name', 'n2');
+    expect(props.setSurpriseAnchor).toHaveBeenCalledWith(expect.objectContaining({ type: 'excerpt', letterId: 'n2', para: 1 }));
+  });
+
+  it('a name the study does not have opens the study', () => {
+    const { props, nav } = topicNav();
+    nav.openStudy('by-name', 'https://example.invalid/s', 'No_Such_Part');
+    expect(props.selectStudy).toHaveBeenCalledWith('by-name');
+  });
+
+  it('before the studies are on the page it waits for them; when they do not come it says so and stays in the app', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    let there = false, came;
+    globalThis.loadBibleStudies = vi.fn(() => new Promise((r) => { came = r; }));
+    const { props, nav } = topicNav({ getStudyById: vi.fn((id) => (there ? STUDIES[id] : null)) });
+    nav.openStudy('by-name', 'https://example.invalid/s', 'PART_2_-_Q_&_A:_What_is_the_Fate_of_the_Wicked?');
+    expect(props.pushFromLetter).not.toHaveBeenCalled();
+    there = true; came(true);
+    await vi.waitFor(() => expect(props.selectStudyChapter).toHaveBeenCalledWith('by-name', 'n2'));
+    there = false;
+    nav.openStudy('by-name', 'https://example.invalid/s', 'x');
+    came(false);
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Couldn’t load the study.'));
+    expect(open).not.toHaveBeenCalled();
+    expect(props.pushFromLetter).toHaveBeenCalledTimes(1);
+  });
+});
+
+/* notes-16: "Regarding The Holy Days" names a page that lists letters; the link opened its first letter, or the web. */
+describe('a link to a whole collection', () => {
+  it('opens the collection\'s own list', () => {
+    const { props, link } = topicNav();
+    link({ collection: 'Volume Seven' });
+    expect(props.navigateToLink.mock.calls[0][0]).toEqual({ screen: 'vot-seven-index' });
+    link({ collection: 'Regarding The Holy Days' });
+    expect(props.navigateToLink.mock.calls[1][0]).toEqual({ screen: COL_BY_KEY.get('holydays').indexScreen });
   });
 });

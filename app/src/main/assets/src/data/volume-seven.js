@@ -8579,7 +8579,7 @@ var LETTERS_V7 = [
     ],
     "footnotes": {},
     "nkjv": {},
-    "audioUrl": "https://trumpetcallofgodonline.bandcamp.com/track/i-am-come-out-of-my-sanctuary",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-am-come-out-of-my-sanctuary",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=aJturyakFqo&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=32",
     "relatedTopics": [
       {

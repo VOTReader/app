@@ -145,11 +145,13 @@ const linksIn = (v) => (Array.isArray(v) ? v.filter((s) => s.t === 'letter-link'
 const opensOf = (e) => (e.addendumLink ? JSON.stringify(e.addendumLink) : placeOf(e.addendumUrl || ''));
 /** A study's row: its name, and what it opens. @param {any} r */
 const studyOf = (r) => [plainQuotes(r.label), r.link || placeOf(r.url || '')];
-/** The page's note as the app keeps it: the app's own words for a link that prints none stay while the page is the same. @param {any} mine @param {any} theirs */
+/** The page's note as the app keeps it: the app's own words for a link that prints none stay while the page is the same, and so
+ *  does its link to a page no letter has (a collection's own list). @param {any} mine @param {any} theirs */
 function madeNote(mine, theirs) {
   const { bare, words: _words, ...note } = theirs;
   const same = mine && mine.type === 'note' && ((mine.link && note.link && mine.link.letterTitle === note.link.letterTitle) || (mine.url && placeOf(mine.url).split('#')[0] === placeOf(note.url).split('#')[0]));
   if (bare && same) note.text = mine.text;
+  if (same && mine.link && !mine.link.letterTitle && !note.link) note.link = mine.link;
   return note;
 }
 const show = (/** @type {any} */ v) => (v === undefined ? '(none)' : typeof v === 'string' ? v : JSON.stringify(v));

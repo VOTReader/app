@@ -2206,7 +2206,7 @@ var LETTERS_V1 = [
         "type": "note",
         "text": "See: \"Regarding The Holy Days\"",
         "url": "https://www.thevolumesoftruth.com/Regarding_The_Holy_Days",
-        "link": { "collection": "Regarding The Holy Days", "letterTitle": "The Holy Days" }
+        "link": { "collection": "Regarding The Holy Days" }
       },
       "2": {
         "type": "scripture",

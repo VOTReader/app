@@ -17,8 +17,8 @@
    text (tools/fetch-answers.py).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { pl, SEP, NBSP, answersMinWords, answersSizeWords, answersTopSections, answersRowSub, answersPlaceOf, answersDomain, isDateHead, answersMediaSource, answersChannelName } from './answers-browse.js';
-import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, isAttribution, isTrumpetSection } from './answers-shelves.js';
+import { pl, SEP, NBSP, answersMinWords, answersSizeWords, answersTopSections, answersRowSub, answersPlaceOf, answersDomain, isDateHead, answersMediaSource, answersChannelName, answersSourceNamed } from './answers-browse.js';
+import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, dateHeadEnd, isAttribution, isTrumpetSection } from './answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteShelfOf } from './answers-site.js';
 import { answersSource } from './answers-contents.js';
 import { splitFormatBInline } from './format-b-inline.js';
@@ -110,9 +110,6 @@ export function answersIsSeeHead(entry, i) {
 /** The words the site sets before a study's link. */
 const STUDY_LABEL = 'Bible/Letter Study: ';
 
-/** 0125 E: the heading the app draws for the "**See:**" line. */
-export const ANSWERS_SEE_HEAD = 'The Lord’s answer is in these';
-
 /** 0125 E: the row the Main Page's "See left column for all topics" line becomes. */
 export const ANSWERS_BROWSE_ALL = 'Browse all topics';
 
@@ -143,7 +140,7 @@ export function answersSectionNums(meta) {
  * @property {number} end     the paragraph after its last
  * @property {string} num     '' for the Trumpet Call
  * @property {string} sub     "7 passages", "1 chart", "2 links", "3 false doctrines"
- * @property {{ at: number, title: string, collection: string }[]} ex  its passages' source lines
+ * @property {{ at: number, title: string, collection: string, site?: string }[]} ex  its passages' source lines
  * @property {boolean} trumpet
  */
 
@@ -160,13 +157,16 @@ export function answersTocRows(entry, meta) {
   const fd = entry && entry.id === ANSWERS_FD_INDEX_ID;
   return all.map((s, k) => {
     const end = k + 1 < all.length ? all[k + 1].at : paras.length;
-    /** @type {{ at: number, title: string, collection: string }[]} */
+    /** @type {{ at: number, title: string, collection: string, site?: string }[]} */
     const ex = [];
     let fds = 0;
     for (let i = s.at; i < end; i++) {
       const t = paras[i] && paras[i].text;
       const src = answersSource(t);
-      if (src) ex.push({ at: i, title: src.title, collection: src.collection });
+      const at = meta.attr && meta.attr[i];
+      if (src) ex.push({ at: i, title: src.title, collection: src.collection, ...(paras[i].site ? { site: paras[i].site } : {}) });
+      // the site's own form ("**From:** Poured Out"): its title is in the sidecar
+      else if (at && at.title) ex.push({ at: i, title: at.title, collection: (at.inApp && at.inApp.collection) || '' });
       if (typeof t === 'string' && t.startsWith(FD_LEAD)) fds++;
     }
     let sub = '';
@@ -186,9 +186,7 @@ export function answersTocRows(entry, meta) {
       if (links && !med.length) parts.push(pl(links, 'link'));
       sub = parts.concat(mediaWords(med)).join(SEP);
     }
-    // the mock's "See also": the closing study section, a list of where to go next, not a reading section
-    const seeAlso = !fd && !ex.length && k === all.length - 1 && /^(Extensive )?Bible\/Letter Study$/.test(String(s.title || ''));
-    return { ...s, ...(seeAlso ? { title: 'See also' } : {}), end, num: nums.get(s.at) || '', sub, ex, trumpet: isTrumpetSection(s) };
+    return { ...s, end, num: nums.get(s.at) || '', sub, ex, trumpet: isTrumpetSection(s) };
   });
 }
 
@@ -221,15 +219,17 @@ export function answersFootOrder(entry, meta) {
 }
 
 /**
- * Related rows in the site's order: `related`, then `relatedMore` (section links), merged by `pos`.
+ * Related rows in the site's order: each `relatedMore` row (a section link, a letter) at its `pos`, its place in the
+ * site's list, and the `related` topics in their own order in the places left.
  * @param {any} entry
  * @param {any} meta
  * @returns {{ id: string | null, title?: string, anchor?: string, letter?: any, more?: boolean }[]}
  */
 export function answersRelated(entry, meta) {
-  const a = ((entry && entry.related) || []).map((r, k) => ({ id: r && r.id != null ? r.id : r, pos: r && r.pos != null ? r.pos : k }));
-  const b = ((meta && meta.relatedMore) || []).map((r) => ({ ...r, more: true }));
-  return a.concat(b).sort((x, y) => x.pos - y.pos);
+  const out = ((entry && entry.related) || []).map((r) => ({ id: r && r.id != null ? r.id : r }));
+  const more = ((meta && meta.relatedMore) || []).slice().sort((x, y) => x.pos - y.pos);
+  for (const r of more) out.splice(r.pos, 0, { ...r, more: true });
+  return out;
 }
 
 /** The videos and playlists the site lists after a page's text. */
@@ -320,8 +320,57 @@ export function answersPlainOf(raw) {
  * @typedef {string | { t: string, d?: any, k?: AnsNode[] }} AnsNode
  * t: 'a' (a sidecar link; d.L, d.n), 'cite' (d.ref, d.n: 1-based in the paragraph), 'sup' (a note
  * marker; d.N), 'u', 'small', 'big', 'b', 'i', 'br', 'sr' (sr-only), 'bare' (the link glyph; d.B, d.n),
- * 'ext' (the ↗ icon closing an external link).
+ * 'ext' (the ↗ icon closing an external link), 'hold' (a cite or a glyph and the mark after it, on one line).
  */
+
+const STOP_RE = /^[,.;:!?…”’"')\]]+/;
+
+/** The marks a run opens with, taken off it as a run of its own ("_, _" after a cite), or null. A link stays whole. @param {any} n */
+function cutStop(n) {
+  if (!n.k || !/^(b|i|u|small|big)$/.test(n.t)) return null;
+  const first = n.k[0], m = typeof first === 'string' ? STOP_RE.exec(first) : null;
+  const cut = m ? m[0] : first && first.t ? cutStop(first) : null;
+  if (!cut) return null;
+  if (m) n.k[0] = first.slice(m[0].length);
+  if (m ? !n.k[0] : !first.k.length) n.k.shift();
+  return { ...n, k: [cut] };
+}
+
+/**
+ * No line breaks between a cite or a link glyph and the mark after it (WtlbEntryView segmentsOf does the same); a glyph
+ * keeps the word before it too, or the two would open the next line without it. Wraps characters, adds none.
+ * @param {AnsNode[]} nodes
+ * @returns {AnsNode[]}
+ */
+function holdMarks(nodes) {
+  /** @type {any[]} */
+  const out = [];
+  for (const n of /** @type {any[]} */ (nodes)) {
+    const last = out[out.length - 1];
+    if (typeof n === 'string') {
+      const stop = last && (last.t === 'cite' || last.t === 'hold') ? STOP_RE.exec(n) : null;
+      if (stop && last.t === 'cite') out[out.length - 1] = { t: 'hold', k: [last, stop[0]] };
+      else if (stop) last.k.push(stop[0]);
+      const rest = stop ? n.slice(stop[0].length) : n;
+      if (rest) out.push(rest);
+      continue;
+    }
+    const stop = last && (last.t === 'cite' || last.t === 'hold') ? cutStop(n) : null;
+    if (stop && last.t === 'cite') out[out.length - 1] = { t: 'hold', k: [last, stop] };
+    else if (stop) last.k.push(stop);
+    if (stop && !n.k.length) continue;
+    if (n.k) n.k = holdMarks(n.k);
+    if (n.t !== 'bare') out.push(n);
+    else if (last && last.t === 'hold') last.k.push(n);
+    else if (last && last.t === 'cite') out[out.length - 1] = { t: 'hold', k: [last, n] };
+    else {
+      const word = typeof last === 'string' ? (/\S*$/.exec(last) || [''])[0] : '';
+      if (word) { out.pop(); if (last.length > word.length) out.push(last.slice(0, -word.length)); }
+      out.push({ t: 'hold', k: word ? [word, n] : [n] });
+    }
+  }
+  return out;
+}
 
 /**
  * A paragraph's characters as a tree of decorated runs. `pm` is the paragraph's slice of the sidecar
@@ -352,9 +401,16 @@ export function answersInline(raw, pm, opts) {
   }
   if (o.wrapLink && !chars.some((c) => c.link)) { const n = ++ln; for (const ch of chars) { ch.link = n; ch.L = o.wrapLink; } }
   for (const N of p.notes || []) for (const ch of chars) if (inRun(ch, N.at, String(N.marker).length)) { ch.sup = 1; ch.N = N; }
-  /** @type {Map<number, { B: any, n: number }>} */
+  // Each glyph stands after the last character drawn before its offset (a cite's braces and an emphasis run's markers
+  // are not drawn), in the site's order where two share a place.
+  /** @type {Map<number, { B: any, n: number }[]>} */
   const bare = new Map();
-  (p.bare || []).forEach((B, n) => bare.set(B.at - 1, { B, n }));
+  (p.bare || []).forEach((B, n) => {
+    if (B.at <= from || B.at > to) return;
+    let q = chars.length - 1;
+    while (q >= 0 && chars[q].r >= B.at) q--;
+    if (q >= 0) bare.set(q, (bare.get(q) || []).concat({ B, n }));
+  });
 
   /** @type {AnsNode[]} */
   const root = [];
@@ -399,11 +455,11 @@ export function answersInline(raw, pm, opts) {
     if (ch.c === '\n') { if (!one.has(ch.r)) put({ t: 'br' }); }
     else if (ch.sup && (ch.c === '[' || ch.c === ']')) put({ t: 'sr', k: [ch.c] });
     else put(ch.c);
-    const b = bare.get(ch.r);
-    if (b && !(chars[q + 1] && chars[q + 1].r === ch.r)) { closeTo(0); put({ t: 'bare', d: b }); }
+    const b = bare.get(q);
+    if (b) { closeTo(0); for (const d of b) put({ t: 'bare', d }); }
   }
   closeTo(0);
-  return root;
+  return holdMarks(root);
 }
 
 /** The text a node tree draws (sr-only included, as textContent counts it). */
@@ -463,16 +519,15 @@ export function answersParaPlan(entry, meta, i) {
     const inner = t.trim().slice('~ [From '.length, -1);
     const cut = inner.lastIndexOf(' ~ ');
     if (src && at === 0 && cut > 0 && t.trim() === t) {
-      return { kind: 'src', title: inner.slice(0, cut), collection: inner.slice(cut + 3), bare: src.title, wording: (attr && attr.wording) || 'From' };
+      return { kind: 'src', title: inner.slice(0, cut), collection: inner.slice(cut + 3), bare: src.title, wording: (attr && attr.wording) || 'From', ...(p.site ? { site: answersSourceNamed(p) } : {}) };
     }
   }
   if (attr && attr.title) return { kind: 'src-ns', attr };
   if (trimmed === '✦') return { kind: 'orn' };
   if (trimmed === '~' || trimmed === '†') return { kind: 'orn', minor: true };
   const sec = meta ? (meta.sections || []).find((s) => s.at === i && !s.synthetic) : null;
-  // 0125 E: the site's "See:" over a page of links is drawn as what the list is (the stored line is unchanged)
-  if (sec) return answersIsSeeHead(entry, i) ? { kind: 'sh', section: sec, title: ANSWERS_SEE_HEAD } : { kind: 'sh', section: sec };
-  if (isDateHead(t)) return { kind: 'metarow' };
+  if (sec) return { kind: 'sh', section: sec };
+  if (isDateHead(t) && dateHeadEnd(t) === t.length) return { kind: 'metarow' };
   // "• **_Also see:_** …": the lead is raw 5..14, the link's words follow the closing "_**" (17)
   if (t.toLowerCase().startsWith('• **_also see:_**')) return { kind: 'alsosee', lead: t.slice(5, 14), restAt: 17 };
   if (entry.id === ANSWERS_FD_INDEX_ID && t.startsWith(FD_LEAD)) return { kind: 'fd' };
@@ -505,7 +560,8 @@ export function answersParaPlan(entry, meta, i) {
       return { kind: 'bulletlink', L, sr: pre, from: L0, card: L.kind === 'study' && answersIsSeeHead(entry, 0) };
     }
   }
-  return { kind: 'p' };
+  // a dated header with its passage's words in the same paragraph: the header's lines end at headEnd
+  return isDateHead(t) ? { kind: 'p', headEnd: dateHeadEnd(t) } : { kind: 'p' };
 }
 
 /**

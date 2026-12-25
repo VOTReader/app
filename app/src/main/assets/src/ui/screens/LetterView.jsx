@@ -234,12 +234,14 @@ export function LetterView(props) {
     setSurpriseBlockKey(hlKey);
     setSurpriseBlockOff(off);   // the rows' domain is the block's DOM text; the squash and any footnote numbers before the landing drift it by a few characters
     const timer = setTimeout(() => {
-      const el = mainRef.current && mainRef.current.querySelector(`[data-hl-key="${hlKey}"]`);
+      // a heading has no key of its own (it takes no marks): a link to a section names it by its place
+      const el = mainRef.current && mainRef.current.querySelector(`[data-hl-key="${hlKey}"],[data-at="${found}"]`);
       if (!el) return;
       // the landed words: a tall block centres on them (F1), and a landing that named its block marks them
       const range = landingRange(el, excerpt);
       scrollLandingIntoView(el, range, scrollBehavior());
       if (inPara) markLanding(range);
+      if (blocks[found].type === 'heading') { el.style.scrollMarginTop = (stickyCover(el) + 16) + 'px'; el.scrollIntoView({ behavior: 'auto', block: 'start' }); }   // a section begins at the top
     }, 150);
     const fadeTimer = setTimeout(() => { setSurpriseBlockKey(null); setSurpriseBlockOff(null); clearLanding(); }, 4000);
     return () => { clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); };
@@ -400,7 +402,7 @@ export function LetterView(props) {
               if (block.type === "heading") return bi === firstWords && headingRepeatsName(block.text, named.name) ? null : (
                 /* A heading that cites a verse ("The Sign of Jonah ({{ref:Matthew 12:39-40}})") draws the reference as
                    the paragraphs do; it showed the raw marker before (studies pass 3). */
-                <h2 key={bi} className={studyMode ? `study-heading study-heading-l${block.level || 2}` : 'letter-heading'}>{block.text.indexOf('{{') >= 0 ? <Segments segments={[{ t: 'text', v: block.text }]} {...fnProps} /> : block.text}</h2>
+                <h2 key={bi} data-at={bi} className={studyMode ? `study-heading study-heading-l${block.level || 2}` : 'letter-heading'}>{block.text.indexOf('{{') >= 0 ? <Segments segments={[{ t: 'text', v: block.text }]} {...fnProps} /> : block.text}</h2>
               );
 
               if (block.type === "para") {

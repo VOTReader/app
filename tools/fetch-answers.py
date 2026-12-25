@@ -17,6 +17,8 @@ letters the app already carries. Each page becomes ONE Format B entry
                                 attribution the reader taps through to the
                                 in-app letter (matched by the site's URL slug
                                 against the app's own titles)
+                                (`site` beside it: the site's words where they say more than
+                                the title, "Addendum to “Obey God”")
   * ==Related Topics==       -> entry.related = [{id, title}]
 
 Everything else the site shows rides in SIDECARS, so the paragraph text never
@@ -39,6 +41,7 @@ occurrence of that slice, counted from 0) re-anchor them if they ever drift.
   media        [{kind, title, url, youtubeId, listId, index, src, file, w, h, at, replaces, inline}]
                                 at: paragraph it sits under, -1 = the hero, 'end' = the Watch block
   links        {"n": [{text, occ, at, kind, id, anchor, textFragment, collection, title, query, scope, url}]}
+                                a letter link without a title opens the collection's own list
   bareLinks    {"n": [{after, at, kind, ...}]}  the site's unlabelled [N] links
   relatedMore  [{id, title, anchor, url, pos[, letter]}]  full-URL Related Topics links
   relatedGroups [{label, items: [{id, title[, anchor]}]}]  (Regarding The Ten Commandments)
@@ -104,6 +107,16 @@ IMAGE_ASSETS = {
     'CHART - The TRUE Chronology of The Messiahs Crucifixion and Resurrection.jpg': 'answers-chart-chronology.jpg',
     "Man's Holidays vs God's Holy Days.jpg": 'answers-holidays-vs-holy-days.jpg',
 }
+# The videos the site embeds without a name of its own beside them (the section's heading is all there is): the player on
+# the page shows the video's title, by its YouTube id.
+VIDEO_TITLES = {
+    'ySHbcrYGFNo': 'ANSWERS ONLY GOD CAN GIVE - Setting All These Crooked Paths Straight',
+    'oMYlNrjgRoQ': 'THE VOLUMES OF TRUTH TRAILER - Setting All These Crooked Paths Straight!',
+}
+# An address the site still links to that is gone, and where its pages stand now (the site's own Sister Sites list has it).
+MOVED_HOST = ('trumpetcallofgodonline.bandcamp.com', 'thevolumesoftruth.bandcamp.com')
+# The pages of The Volumes of Truth that list a whole collection, by the app's collection.
+COLLECTION_PAGES = {'regarding the holy days': 'holydays', **{'volume %d' % (i + 1): k for i, k in enumerate(('one', 'two', 'three', 'four', 'five', 'six', 'seven'))}}
 # The site's own broken topic links, pointed at the page they mean.
 TOPIC_FIXUPS = {
     'regarding the holidays of me': 'Regarding the Holidays of Men',
@@ -602,6 +615,8 @@ def render_tokens(tokens, brs=None):
     plus a source newline (a couplet). The text keeps both characters, so no offset moves; the app
     draws one break there (marks.br1, AOGCG round 2 must-fix 1)."""
     lines, cur, kinds = [], [], []  # kinds[k]: whether the break after lines[k] is a <br />
+    if brs is not None:
+        tokens = _run_on(tokens, brs)
     for ti, tok in enumerate(tokens):
         if tok[0] == 'ref':
             cur.append(tok)
@@ -652,6 +667,39 @@ def render_tokens(tokens, brs=None):
     if brs is None:
         return text
     return text, _single_breaks(out_lines, kinds, text)
+
+
+def _run_on(tokens, brs):
+    """A source newline with no <br /> beside it (only spaces and newlines between) draws a space on the site."""
+    flat = []  # (token, char, is_br)
+    for ti, tok in enumerate(tokens):
+        if tok[0] == 'ref':
+            flat.append((ti, None, False))
+        else:
+            for c in tok[1]:
+                flat.append((ti, c, ti in brs))
+    keep = [True] * len(flat)
+    i = 0
+    while i < len(flat):
+        if flat[i][1] is not None and flat[i][1].isspace():
+            j = i
+            while j < len(flat) and flat[j][1] is not None and flat[j][1].isspace():
+                j += 1
+            if sum(flat[k][1] == "\n" for k in range(i, j)) == 1 and not any(flat[k][2] for k in range(i, j)) and 0 < i and j < len(flat):
+                for k in range(i, j):
+                    if flat[k][1] == '\n':
+                        keep[k] = False
+            i = j
+        else:
+            i += 1
+    out = [list(t) for t in tokens]
+    for ti, tok in enumerate(out):
+        if tok[0] != 'ref':
+            tok[1] = ''
+    for k, (ti, c, _b) in enumerate(flat):
+        if c is not None:
+            out[ti][1] += c if keep[k] else ' '
+    return [tuple(t) for t in out]
 
 
 def _single_breaks(out_lines, kinds, text):
@@ -826,7 +874,7 @@ class Matcher:
         self.stats = {'matched': 0, 'unmatched': [], 'ambiguous': []}
 
     def blessed_by_lines(self, passage):
-        """The Blessed entry holding the most of `passage`'s lines (12+ letters each), or None.
+        """The Blessed entry holding the most of `passage`'s lines (12+ letters each), and whether it holds them all, or None.
 
         A bare The_Blessed link used to resolve to the Introduction every time; six passages quote
         other entries ("Blessed Are Those Who Walk in My Ways" held 100 of one passage's 103 lines)
@@ -843,7 +891,7 @@ class Matcher:
                 body = line_key(e.get('text', ''))
                 n = sum(1 for x in lines if x in body)
                 if n > best_n:
-                    best, best_n = (c, e), n
+                    best, best_n = (c, e, n == len(lines)), n
         return best
 
     def match(self, url, passage=None):
@@ -865,9 +913,9 @@ class Matcher:
             if not frag:  # the bare page: the entry that holds the passage, else the introduction
                 hit = self.blessed_by_lines(passage)
                 if hit:
-                    c, e = hit
+                    c, e, whole = hit
                     self.stats['matched'] += 1
-                    return {'collection': c['label'], 'registryLabel': c['registryLabel'], 'title': e['title'], 'volKey': c['volKey']}
+                    return {'collection': c['label'], 'registryLabel': c['registryLabel'], 'title': e['title'], 'volKey': c['volKey'], 'part': not whole}
                 for c in self.cols:
                     if c['volKey'] == 'blessed':
                         for e in c['entries']:
@@ -927,6 +975,16 @@ def line_key(text):
     """A line reduced for containment matching: markers and marks out, lower case, words only."""
     t = re.sub(r'\{\{[^}]*\}\}', ' ', str(text or ''))
     return re.sub(r'[^a-z0-9]+', ' ', t.lower()).strip()
+
+
+def site_label(label, m):
+    """The site's own words for a passage's source where they say more than the entry the tap opens: an addendum to it, or
+    the whole page of The Blessed where the entry holds only some of the passage's lines. '' where the title says it all."""
+    label = re.sub(r'\s+', ' ', label).strip()
+    if m.get('part'):
+        return label
+    lab, own = norm(label), norm(m['title'])
+    return label if lab != own and lab.endswith(own) and lab.startswith('addendum') else ''
 
 
 def attr_label(m):
@@ -1049,6 +1107,9 @@ def blocks_to_paragraphs(blocks, bitly, matcher, stats, side=None):
                 site_title = slug_to_title(sp.path.lstrip('/').split('/')[0])
             if m:
                 paras.append({'align': 'right', 'text': '~ [From “%s” ~ %s]' % (m['title'].replace('_', '‗'), attr_label(m))})
+                site = site_label(''.join(r[0] for r in tvot), m)
+                if site:
+                    paras[-1]['site'] = site
             else:
                 paras.append({'align': 'right', 'text': '_From: %s_' % site_title.replace('_', '‗')})
             wording = attr_wording(plain)
@@ -1077,8 +1138,9 @@ def blocks_to_paragraphs(blocks, bitly, matcher, stats, side=None):
                             or prev.rstrip().endswith('('))
                     if not cite:
                         tokens.append(('t', text, style_key(bold, ital)))
-                        meta.append({'deco': deco})
+                        meta.append({'deco': deco, 'link': link})
                         stats['ref_words_kept'] += 1
+                        continue
                     site_url = bitly.get(link, link)
                     for r in refs:
                         tokens.append(('ref', r))
@@ -1204,6 +1266,7 @@ def decorate(n, out, tokens, meta, block, side, stats, sec_title, start, br1=Non
             url = re.sub(r'\s+', '', tok[1])  # the run's own text: the paragraph's spells '_' as '‗'
             if media_kind(url) == 'video':
                 it = media_item('video', sec_title, url, n)
+                it['title'] = VIDEO_TITLES.get(it.get('youtubeId'), it['title'])
                 it['replaces'] = n
                 side['media'].append(it)
     for g in groups.values():
@@ -1547,6 +1610,10 @@ class Resolver:
             title, _, frag = href[5:].partition('#')
             return self._topic_fields(title, frag, None)
         href = self.bitly.get(href, href)  # a bit.ly link is followed to where it goes
+        if is_scripture_host(href, {}):
+            refs = refs_from_url(href, {})
+            if refs:
+                return {'kind': 'scripture', 'ref': refs[0]}
         try:
             u = urllib.parse.urlsplit(href)
         except ValueError:
@@ -1623,6 +1690,10 @@ class Resolver:
                     out['anchor'] = mw_anchor(frag)
                 out['url'] = href
                 return out
+            page = COLLECTION_PAGES.get(slug_to_title(u.path.lstrip('/')).lower())
+            col = next((c for c in self.matcher.cols if c['volKey'] == page), None) if not frag else None
+            if col:  # a letter link without a title: the collection's own list
+                return {'kind': 'letter', 'collection': attr_label({'registryLabel': col['registryLabel'], 'collection': col['label']}), 'url': href}
             self.stats['tvot_external'][href] += 1
         return {'kind': 'external', 'url': href}
 
@@ -1699,6 +1770,7 @@ def add_note_refs(paras, k, links):
 def convert_page(title, wikitext, html_secs, ctx, main=False):
     """One site page -> (paragraphs, side, related titles, related-more items, groups, nav, media)."""
     bitly, matcher, stats = ctx['bitly'], ctx['matcher'], ctx['stats']
+    wikitext = wikitext.replace(*MOVED_HOST)
     related, rel_items, rel_groups, nav, end_media = [], [], [], {}, []
     blocks = []
     heads = section_meta(wikitext, html_secs, stats)

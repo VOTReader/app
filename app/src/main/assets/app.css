@@ -2984,6 +2984,15 @@
     }
     @media (hover: hover) { .wtlb-cite:hover, .wtlb-cite:active { color:var(--gold-bright); } }
     .cite-hold { white-space:nowrap; }   /* a cite and the comma after it: no line breaks between them (WtlbEntryView) */
+    /* Where the two may need more than a whole line (large text, a 320 px phone) they are one box as wide as the line: the cite
+       breaks inside itself and the comma stays at its last word. Beside a cite as wide as the line it stood off the screen. */
+    .vot-large-text .cite-hold { display:inline-block; max-width:100%; }
+    .vot-large-text .cite-hold .wtlb-cite { display:inline; }
+    .vot-large-text .cite-hold.has-word { white-space:normal; }   /* a word and the link sign after it: a word wider than the line breaks too */
+    /* a link sign closing the box: its width is kept free beside the cite, so it never opens a line alone */
+    .vot-large-text .cite-hold:has(> .wtlb-cite + .ans-bare:last-child) { padding-right:0.8em; }
+    .vot-large-text .cite-hold > .wtlb-cite + .ans-bare:last-child { margin-right:-0.8em; }
+    @media (max-width:339px) { .cite-hold { display:inline-block; max-width:100%; } .cite-hold .wtlb-cite { display:inline; } }
     .cite-hold.has-stop .wtlb-cite { margin-right:0; padding-right:0; }   /* nor a gap, which 24 cites had before their comma or "..." */
     /* ── RELATED / AUDIO ── */
     .related-section { display:block; }
@@ -7837,6 +7846,7 @@
 .ans-search-btn,.ans-disc,.ans-btn,.ans-zoom{display:grid;place-items:center} /* the icon boxes, the button, the chart stage */
 .ans-metarow,.ans-note,.ans-hit-src,.ans-src{font-style:italic}
 .ans-metarow{white-space:pre-line}
+span.ans-metarow{display:block} /* the header of a paragraph that holds its passage's words too */
 .ans-metarow strong{font-weight:400}
 .ans-now{color:var(--gold-dim);white-space:nowrap}
 .ans-now{font-style:italic}
@@ -7946,6 +7956,7 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
 .ans-reading .ans-src{margin:-.4em 0 1.1em;text-align:right}
 .ans-src-t{color:var(--cream-dim)}
 .ans-src-t::before{content:attr(data-w) " ";color:var(--cream-muted)} /* colour: A4 */
+.ans-src-s::before{content:attr(data-w)} /* the site's fuller name of the source, over the stored title */
 /* .ans-src-c's " · " is A29's (a no-break space before it) */
 .ans-src a .ans-chev{vertical-align:-2px;margin-left:2px}
 .ans-reading .ans-orn{display:flex;align-items:center;justify-content:center;gap:12px;margin:28px 0;color:var(--gold-dim)}
@@ -7962,6 +7973,7 @@ u{text-decoration-line:underline;text-decoration-thickness:1px;text-underline-of
 .ans-figcap{display:flex;align-items:center;gap:6px;margin-top:8px}
 .ans-bare{display:inline-block;width:.8em;color:var(--tap-ref)} /* r2: the box is the glyph's own width (was .9em), so no extra gap before the next word */
 .ans-bare svg{width:.8em;height:.8em;position:relative;top:-.4em}
+.ans-bare:has(+ .ans-bare)::before{right:0}.ans-bare + .ans-bare::before{left:0} /* two side by side: a tap on either opens its own page */
 .ans-note-ref{font-size:.72em;color:var(--gold)}
 
 /* Running head (absolute in .screen-layout, at the dock line) */
@@ -8004,7 +8016,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 .ans-end{margin-top:8px;padding:24px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 .ans-reading .ans-fd{padding:12px 0;border-bottom:1px solid var(--border)}
 .ans-fd-line{display:block}
-.ans-fd-truth{display:flex;align-items:baseline;gap:8px;min-height:48px} /* r2; baseline: A23 */
+.ans-fd-truth{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-height:48px} /* r2; baseline: A23 */
 .ans-gallery{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
 .ans-thumb img{aspect-ratio:3/2;object-fit:cover}
 
@@ -8138,8 +8150,10 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 /* A23. False Doctrines "The Truth:" line: the lead never wraps ("The / Truth:") and sits on the title's first line,
    the chevron keeps the right edge, centred; at Text Size 2 and up the title drops under the lead */
 /* (its lead's flex:none is in A18, align-items:baseline in the base rule, Text Size 2's wrap in A26) */
-.ans-fd-truth > strong:not(.ans-lead){min-width:0}
-.ans-fd-truth .ans-chev{margin-left:auto;align-self:center}
+/* a name whose longest word has no room beside the lead stands under it whole ("TheVolumesofTruth.com"); the chevron stands in its padding */
+.ans-fd-truth > strong:not(.ans-lead){flex:1 1 min-content;min-width:0;max-width:100%;padding-right:24px;overflow-wrap:break-word} /* wider than the row, it breaks */
+.ans-fd-truth .ans-chev{margin-left:-26px;align-self:center} /* the gap and its own width: it takes no room, so it never falls to a line of its own */
+.ans-fd-truth .ans-ico{margin-left:-28px}
 /* From the large-text step the name goes under its lead: beside it, it broke inside its words ("Bap / tis / m" at 180%) */
 .vot-large-text .ans-fd-truth{flex-wrap:wrap}
 .vot-large-text .ans-fd-truth > strong:not(.ans-lead){flex:1 1 0;min-width:70%}

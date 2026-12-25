@@ -5,7 +5,8 @@
  *   look({ wiki, store, answers, corpus, globals, hiddenMannaTitles, redirects, accepted, record, cache, quiet, now, log })
  *     -> { news, topics, byHand, odd, notes, waiting, count, record }
  *
- * The contents pages say which letters there are (indexes.mjs), record.json which revision of each page the app has.
+ * The contents pages say which letters there are (indexes.mjs), record.json which revision of each page the app has: also of the
+ * pictures of the Answers it keeps as files of its own (a "File:" page; a new upload is a new revision of it).
  * news is bring.mjs's; topics what fetch-answers.py takes: { changed: [titles], pages, redirects, sidebar }.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -137,7 +138,13 @@ export async function look(o) {
   /** @type {Array<{ title: string, pageid: number, revid: number, ts: string }>} */ const topicPages = [...all.pages, ...[...extra.values()].filter(Boolean)];
   const topics = { changed: /** @type {string[]} */ ([]), pages: all.pages, redirects: all.redirects, sidebar: extra.get(MENU), about: extra.get('My wiki:About') };
   if (!topics.sidebar) odd.push('Answers Only God Can Give: the site\'s menu is gone');
-  const titles = new Set(topicPages.map((p) => p.title)), byId = new Map(topicPages.map((p) => [p.pageid, p.title]));
+  // the pictures: the app ships its own copy (fetch-answers.py IMAGE_ASSETS), so a new one is an agent's to carry
+  const kept = Object.keys(record.answers).filter((t) => t.startsWith('File:')), pictures = kept.length ? await answers.revisions(kept) : new Map();
+  for (const [t, p] of pictures) {
+    if (!p) odd.push('Answers Only God Can Give: the picture “' + t + '” is gone');
+    else if (record.answers[t][1] !== p.revid) { byHand.push(t); touched(p); }
+  }
+  const titles = new Set([...topicPages.map((p) => p.title), ...kept]), byId = new Map(topicPages.map((p) => [p.pageid, p.title]));
   for (const [t, [id]] of Object.entries(record.answers)) if (!titles.has(t)) odd.push('Answers Only God Can Give: “' + t + '” is ' + (byId.has(id) ? 'named “' + byId.get(id) + '” now' : 'gone'));
   for (const p of topicPages) {
     if (record.answers[p.title] && record.answers[p.title][1] === p.revid) continue;
@@ -149,7 +156,7 @@ export async function look(o) {
   log('the contents name ' + [...rows.values()].flat().length + ' letters; ' + fetchNew.length + ' new, ' + news.renamed.length + ' renamed, ' + (changed.length + compared.length) + ' changed; Answers: ' + all.pages.length + ' pages, ' + topics.changed.length + ' changed');
   if (count > MANY) odd.push(count + ' pages changed at once: more than a day\'s writing');
   const waiting = !!newest && Date.parse(newest) > o.now - o.quiet * 36e5;
-  const result = { news, topics, byHand: byHand.map((t) => ({ title: t, revid: /** @type {any} */ (pages.get(t)).revid })), odd, notes, newest, waiting, count, record: next };
+  const result = { news, topics, byHand: byHand.map((t) => ({ title: t, revid: /** @type {any} */ (pages.get(t) || pictures.get(t)).revid })), odd, notes, newest, waiting, count, record: next };
   if (waiting || count > MANY || !count) { advance(); return result; }
 
   // ── their text and their print, each of one revision
@@ -170,7 +177,7 @@ export async function look(o) {
   function advance() {
     for (const p of [...changed, ...compared, ...fetchNew.map((a) => pages.get(a.title))]) next.letters[p.title] = [p.pageid, p.revid];
     for (const r of news.renamed) delete next.letters[siteTitle(r.from)];
-    next.answers = Object.fromEntries(topicPages.map((p) => [p.title, [p.pageid, p.revid]]));
+    next.answers = Object.fromEntries([...topicPages.map((p) => [p.title, [p.pageid, p.revid]]), ...kept.map((t) => [t, record.answers[t]])]);
   }
 
   /** The folder fetch-answers.py converts from, brought level: only pages whose revision it does not hold are read. */
