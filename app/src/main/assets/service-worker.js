@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-50b1607979';
+const CACHE_VERSION = 'v1.0.2-f9e289bfc8';
 const CORPUS_VERSION = 'c85'; // c84->c85 (2026-12-24): Letters 63 to 66 of The Lord's Little Flock read aloud by Benjamin, with read-along timings. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'cf412de4f308';
+const WORKER_FINGERPRINT = 'ed26ebcdfd79';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -370,7 +370,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '3030bbc584b568e5fba26fd4fa0599ee8ad7517e63305f43570ebaf794599a2c',
   './dist/bundle-c.js': 'd095d1060cdec6f2fc9631633c5923b6c9995d36412a9762818ce5c7c7e86fb1',
-  './dist/bundle-d.js': 'a5b8d69895ec86c3d23369bb91e3a68b33a8c8e982be13b3474fa3ac577da526',
+  './dist/bundle-d.js': 'c490492fb0fa30ace967cee7a5f3ffb5bf14b392ab0a20e933d91b6a4c879d21',
   './dist/bundle-w.js': '11de11f0bf59ff1089857c5ca1d09a601fc45c00f8a04cf744515ff0b2932c72',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

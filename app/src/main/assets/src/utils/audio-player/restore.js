@@ -413,9 +413,10 @@ export function _onBeforeUpdateReload() {
   try {
     if (typeof sessionStorage === 'undefined') return;
     const track = _state.queue[_state.qi];
-    // on its way counts too: a recording he has just asked for goes on being asked for after the reload
-    if ((_state.status !== 'playing' && _state.status !== 'loading') || !_el || !track) { sessionStorage.removeItem(RESUME_AFTER_UPDATE_KEY); return; }
-    const time = getPreciseTime();
+    // on its way counts too: a recording he has just asked for goes on being asked for after the reload, also while the
+    // restored bar's queue is still being rebuilt (no element yet, or one that holds another recording)
+    if ((_state.status !== 'playing' && _state.status !== 'loading') || (!_el && !_state.restoring) || !track) { sessionStorage.removeItem(RESUME_AFTER_UPDATE_KEY); return; }
+    const time = _state.restoring ? _state.time : getPreciseTime();
     _state.time = time;
     _setLastPersistSec(Math.floor(time));
     _persist();

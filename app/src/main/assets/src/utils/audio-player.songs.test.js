@@ -289,6 +289,23 @@ describe('the boot snapshot of a songs queue', () => {
     expect(s.repeat).toBe('all');
   });
 
+  it('Play on a restored song whose list is still on its way is asked for again after an update\'s reload (12-24)', async () => {
+    const KEY = 'vot-audio-resume-after-update';
+    AudioPlayer.playSongs({ filter: { family: 'fam-a' } });
+    el().readyState = 4; el().duration = 200;
+    el().dispatchEvent(new Event('playing'));
+    el().currentTime = 42; el().dispatchEvent(new Event('timeupdate'));
+    AudioPlayer.toggle();                          // paused at 0:42; snapshot written
+    const url = AudioPlayer.getState().queue[0].url;
+    await load(null);                              // a new session, the list not here yet
+    globalThis.fetch = () => new Promise(() => {});
+    AudioPlayer.toggle();
+    expect(AudioPlayer.getState()).toMatchObject({ status: 'loading', restoring: true });
+    window.dispatchEvent(new Event('vot:before-update-reload'));
+    expect(JSON.parse(sessionStorage.getItem(KEY) || 'null')).toMatchObject({ url, time: 42 });
+    sessionStorage.removeItem(KEY);
+  });
+
   it('Next on a restored bar paused on the LAST song (repeat off) resumes it, not an end that erases the place (sweep v021)', async () => {
     // The restored bar offers Next. A songs queue never extends, so a step past its last song ended the session
     // and cleared the boot snapshot: one tap and the listener's place was gone.
