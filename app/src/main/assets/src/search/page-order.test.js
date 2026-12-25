@@ -26,6 +26,11 @@ describe('pageSides: All in two sides', () => {
     expect(shown({ results: [l('L1'), l('L2'), l('L3'), l('L4'), l('L5'), v('V1')] })).toEqual([['volumes', 'L1', 'L2', 'L3', 'L4'], ['scriptures', 'V1']]);
     expect(pageSides({ results: [] })).toEqual([]);
   });
+  it('the side of the book or volume named beside the words comes first, with one text more (2026-12-25)', () => {
+    const results = [l('L1'), v('V1'), v('V2'), v('V3'), l('L2')];
+    expect(shown({ results, side: 'scriptures' })).toEqual([['scriptures', 'V1', 'V2', 'V3'], ['volumes', 'L1', 'L2']]);
+    expect(shown({ results: [v('V1'), l('L1'), v('V2'), l('L2'), l('L3')], side: 'volumes' })).toEqual([['volumes', 'L1', 'L2', 'L3'], ['scriptures', 'V1', 'V2']]);
+  });
   it('a story found whole is one more on the Bible\'s side, in its place', () => {
     const passage = { place: 0, doc: { kind: 'passage', corpus: 'scriptures', n: 'P' } };
     const results = [l('L1'), v('V1'), v('V2'), l('L2'), v('V3'), v('V4')];

@@ -34,11 +34,14 @@ const COLLECTIONS = (() => {
   }
   list.push(['words to live by', ['wtlb1', 'wtlb2']]);
   list.push(['answers only god can give', ['answers']]);
-  list.push(['letters from timothy', ['timothy']]);
-  for (const p of ['letters to the lords little flock', 'lords little flock']) list.push([p, ['flock']]);
-  list.push(['a testament against the world', ['rebuke']]);
+  for (const p of ['letters from timothy', 'letters of timothy']) list.push([p, ['timothy']]);
+  for (const p of ['letters to the lords little flock', 'lords little flock', 'little flock']) list.push([p, ['flock']]);
+  for (const p of ['a testament against the world', 'the lords rebuke', 'lords rebuke']) list.push([p, ['rebuke']]);
+  list.push(['wtlb', ['wtlb1', 'wtlb2']]);
   return list.map(([p, ids]) => ({ w: p.split(' '), ids })).sort((a, b) => b.w.length - a.w.length);
 })();
+/** The most words typed beside a name that is a word too. */
+const WORDISH_BESIDE = 3;
 /** The small words joining a name to the rest ("faith in hebrews", "answers only god can give about christmas"). */
 const JOINS = new Set(['in', 'from', 'of', 'about', 'on', 'regarding', 'concerning', 'according', 'to', 'the', 'book', 'says', 'say']);
 
@@ -101,7 +104,7 @@ export function scopeWord(query) {
   /** @param {number} a @param {number} b the name's tokens [a, b) @returns {any} */
   const nameAt = (a, b) => {
     const w = words.slice(a, b).join(' ');
-    for (const c of COLLECTIONS) if (c.w.join(' ') === w) return { volumes: c.ids, name: w, wordish: false };
+    for (const c of COLLECTIONS) if (c.w.join(' ') === w) return { volumes: c.ids, name: w, wordish: w === 'little flock' };   // (the letters say it too)
     const books = names.get(w);
     return books ? { books, name: w, wordish: WORDISH_BOOKS.has(w) } : null;
   };
@@ -111,15 +114,18 @@ export function scopeWord(query) {
     while (b > a && JOINS.has(wordOf(toks[b - 1]))) b--;
     return toks.slice(a, b).join(' ');
   };
+  if (words[0] === 'the' && raw.length > 2) { raw.shift(); words.shift(); }
+  // a name that is a word too is the place beside a few words only, and never before "of": "acts of the flesh", "little flock my ways are ..."
+  const meant = (/** @type {any} */ at, /** @type {string} */ r) => !at.wordish || r.split(' ').length <= WORDISH_BESIDE;
   const longest = Math.min(raw.length - 1, 6);
   for (let k = longest; k >= 1; k--) {
     const at = nameAt(0, k);
     // a number after a book is a reference's (the edge reading's call), not words beside it
-    if (at && !(at.books && /^\d/.test(words[k] || ''))) { const r = rest(raw.slice(k)); if (r) return { ...at, rest: r }; }
+    if (at && !(at.books && /^\d/.test(words[k] || '')) && !(at.wordish && words[k] === 'of')) { const r = rest(raw.slice(k)); if (r && meant(at, r)) return { ...at, rest: r }; }
   }
   for (let k = longest; k >= 1; k--) {
     const at = nameAt(raw.length - k, raw.length);
-    if (at && !(at.books && /^\d/.test(words[raw.length - k - 1] || ''))) { const r = rest(raw.slice(0, raw.length - k)); if (r) return { ...at, rest: r }; }
+    if (at && !(at.books && /^\d/.test(words[raw.length - k - 1] || ''))) { const r = rest(raw.slice(0, raw.length - k)); if (r && meant(at, r)) return { ...at, rest: r }; }
   }
   return null;
 }

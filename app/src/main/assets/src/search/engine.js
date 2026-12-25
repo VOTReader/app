@@ -2654,7 +2654,8 @@ const ENGINE = {
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
  * `meaningLater`: a text search the meaning model was not ready for ran on the words alone; whenMeaningReady() says when to ask again.
  * `passage`: the Bible story asked for, found whole (passages.js); page-order.js places it among the verses.
- * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], lost?:string[], lacks?:{scriptures:string[], volumes:string[]}, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
+ * `side`: that of the book or collection named beside the words (searchNamed).
+ * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], lost?:string[], lacks?:{scriptures:string[], volumes:string[]}, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean, side?:string}>}
  */
 async function searchWords(query, options) {
   options = options || {};
@@ -2976,12 +2977,11 @@ function lacking(/** @type {any} */ ctx) {
    "answers only god can give hell": the name was a word the text must hold, so a verse naming the prophet, a study
    citing the book or the collection's front page led, and the verses in the book or the topics in the collection sat
    far down (Malachi 3:10 25th, Hebrews 11 past the 90th). The rest of the words are searched kept to the book or
-   collection, beside the query as typed. The kept search's best leads, with up to SCOPE_LIFT more holding as many of
-   the rest's words, when it holds at least as many of them as the plain lead (more, for a book named by an English
-   word), and the plain lead is not a text of the book or collection (its front page aside) holding as many, nor
-   holds the typed words in a row (a name typed with its title: "john the baptist"). Otherwise the plain reading stands. */
-/** How many of the kept search's texts lead, at most. */
-const SCOPE_LIFT = 3;
+   collection, beside the query as typed, and ALL ITS TEXTS HOLDING AS MANY OF THEM COME FIRST (2026-12-25: three of them
+   did, and none when one led already, so "sabbath volume 3" showed one letter of Volume Three among five). The plain
+   reading stands when its lead holds more of the words, or holds them typed in a row ("john the baptist"). */
+/** How many of the place's texts lead, at most. */
+const SCOPE_LIFT = 60;
 /** A text's identity across two searches (each reshapes its own documents). @param {any} d */
 const docKey = (d) => (d.kind === 'verse' ? 'v|' + (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId) + ':' + d.chapterNum + ':' + d.verseNum
   : [d.kind, d.volumeId, d.letterId, d.studyChapterId, d.heading, d.title].join('|'));
@@ -3284,38 +3284,47 @@ async function searchNamed(query, options) {
   if (!want.length || refFacts().namesTitle(query)) return plain;
   const inScope = (/** @type {any} */ d) => (sw.books ? d.kind === 'verse' && sw.books.includes(d.bookId === 'matthew-plain' ? 'matthew' : d.bookId) : (sw.volumes || []).includes(d.volumeId));
   const typed = joinApostropheS(kjvEncode(query));
-  if (typed.length >= 2 && hasTokenRun(joinApostropheS(kjvEncode((lead.doc.text || '') + ' ' + (lead.doc.title || ''))), typed)) return plain;
-  /** @type {any[]} */ let kept = [];
+  const wordsIn = (/** @type {any} */ e) => joinApostropheS(kjvEncode((e.doc.text || '') + ' ' + (e.doc.title || '')));
+  // (a volume's number is no prose: the letters only cite one by it, "“The Sabbath” ~ Volume 3")
+  if (typed.length >= 2 && !/^vol/.test(sw.name) && hasTokenRun(wordsIn(lead), typed)) return plain;
+  /** @type {any[]} */ const lists = [];
+  /** @type {any} */ let story = plain.passage && (!sw.books || sw.books.includes(plain.passage.doc.bookId)) ? plain.passage : null;
   const scopes = sw.books ? sw.books.map((b) => ({ bookId: b === 'matthew' ? 'matthew-plain' : b })) : (sw.volumes || []).map((v) => ({ volumeId: v }));
   for (const scope of scopes) {
-    const r = await searchWords(sw.rest, { ...o, scope, limit: 10 });
+    const r = await searchWords(sw.rest, { ...o, scope, limit: SCOPE_LIFT });
     if (r.aborted) return r;
     // (a topic's verse that does not say the word, worth.js, is no sign the book holds it)
-    kept = kept.concat((r.results || []).filter((/** @type {any} */ e) => e.terms && e.terms.length));
+    lists.push((r.results || []).filter((/** @type {any} */ e) => e.terms && e.terms.length));
+    if (!story) story = r.passage;
   }
+  // each in the order its search gave them; two books (1 and 2 Corinthians) by turns
+  const kept = Array.from({ length: SCOPE_LIFT }, (_, i) => lists.map((l) => l[i]).filter(Boolean).sort((a, b) => b.score - a.score)).flat();
   if (!kept.length) return plain;
-  kept.sort((a, b) => b.score - a.score);
   const D = searchData();
   const isStop = (/** @type {string} */ w) => !!D.STOP_WORDS_TRIMMED && D.STOP_WORDS_TRIMMED.has(w);
   const forms = want.map((w) => new Set([w, ...wordForms(w, isStop)]));
   /** How many of the rest's words a text was found by (its own forms, or the word's start). @param {any} e */
   const held = (e) => forms.filter((f, i) => (e.terms || []).some((/** @type {string} */ t) => f.has(t) || (want[i].length >= 4 && t.startsWith(want[i])))).length;
-  const top = held(kept[0]);
-  const plainHeld = held(lead);
+  const top = Math.max(...kept.map(held));
   /* A LETTER THAT HOLDS MORE LEADS STILL; among the verses the book's come first (2026-12-23): "isaiah virgin birth" led its
-     verses with "the servants of King Hezekiah came to Isaiah", Isaiah 7:14 far down. */
+     verses with "the servants of King Hezekiah came to Isaiah", Isaiah 7:14 far down. A name that is a word or a man too means
+     that where a text says it with the rest ("beast mark", "peter denied"), or the whole is a topic ("job loss"). */
+  if (!top || (sw.wordish && topicVerses(query).length)) return plain;
+  const keeps = (/** @type {any} */ e) => held(e) > top || (sw.wordish && held(e) === top && !inScope(e.doc) && sw.name.split(' ').every((w) => wordsIn(e).includes(w)));
   let at = 0;
-  if (top && top < plainHeld && sw.books && !sw.wordish) {
-    at = plain.results.findIndex((e) => e.doc.kind === 'verse');
-    if (at < 1 || held(plain.results[at]) >= top) return plain;
-  } else if (!top || top < plainHeld || (sw.wordish && top === plainHeld)) return plain;
-  // a lead already in the book or collection (its front page aside) holding as many of the words keeps its place
-  if (inScope(lead.doc) && nameWords(lead.doc.title) !== sw.name && plainHeld >= top) return plain;
+  if (keeps(lead)) {
+    at = sw.books ? plain.results.findIndex((e) => e.doc.kind === 'verse') : -1;
+    if (at < 1 || keeps(plain.results[at])) return plain;
+  }
   const lift = kept.filter((e) => held(e) === top).slice(0, SCOPE_LIFT);
+  // a lead already in the place (its front page aside) keeps its own
+  const own = !at && inScope(lead.doc) && nameWords(lead.doc.title) !== sw.name && held(lead) >= top ? docKey(lead.doc) : '';
+  if (own) { const i = lift.findIndex((e) => docKey(e.doc) === own); if (i >= 0) lift.splice(i, 1); lift.unshift(lead); }
   const lifted = new Set(lift.map((e) => docKey(e.doc)));
   const rest = (/** @type {any[]} */ of) => of.filter((e) => !lifted.has(docKey(e.doc)));
   const results = rest(plain.results.slice(0, at)).concat(lift, rest(plain.results.slice(at))).slice(0, Math.max(plain.results.length, lift.length));
-  return { ...plain, results };
+  // (the story found whole is the book's own; one of another book gives way)
+  return { ...plain, results, passage: story, side: sw.books ? 'scriptures' : 'volumes' };
 }
 
 /* A CHAPTER TYPED WITH A WORD OF IT (2026-12-23). "genesis 1 light", "isaiah 53 wounds", "acts 2 pentecost": one who remembers

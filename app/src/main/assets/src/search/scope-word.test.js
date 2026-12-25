@@ -92,6 +92,7 @@ describe('scopeWord reads a book or collection named at an edge', () => {
     expect(scopeWord('"haggai lanterns"')).toBeNull();
     expect(scopeWord('the lanterns of haggai are lit')).toBeNull();
     expect(scopeWord('mark harvest')).toMatchObject({ books: ['mark'], wordish: true });
+    for (const plain of ['mark of the harvest', 'little flock my ways are fair and yours unfair', 'mark my words for the harvest comes']) expect([plain, scopeWord(plain)]).toEqual([plain, null]);
   });
 });
 
@@ -111,8 +112,18 @@ describe('a book named beside the words leads with its verses', () => {
   it('a name held with the words in a row is a name, not the book (a person typed with his title)', async () => {
     expect(first(await VotSearchMini.search('john the gatekeeper'))).toBe('nehemiah 2:4');
   });
-  it('a book named by an English word needs more than a tie', async () => {
-    expect(first(await VotSearchMini.search('mark harvest'))).toBe('v1/harvest-mark');
+  it('every verse of the book holding the words comes before any other (2026-12-25)', async () => {
+    const r = await VotSearchMini.search('barley nehemiah');
+    expect(r.results.slice(0, 3).map((/** @type {any} */ e) => e.doc.ref)).toEqual(expect.arrayContaining(['Nehemiah 2:5', 'Nehemiah 2:6']));
+    expect(r.results.findIndex((/** @type {any} */ e) => e.doc.ref === 'Haggai 1:2')).toBeGreaterThan(1);
+    expect(r.side).toBe('scriptures');
+    expect((await VotSearchMini.search('lanterns volume one')).side).toBe('volumes');
+    expect((await VotSearchMini.search('barley floor')).side).toBeUndefined();
+  });
+  it('a book named by an English word needs more than a tie: a letter saying both leads, the book’s verse the verses', async () => {
+    const r = await VotSearchMini.search('mark harvest');
+    expect(first(r)).toBe('v1/harvest-mark');
+    expect(r.results.find((/** @type {any} */ e) => e.doc.kind === 'verse').doc.ref).toBe('Mark 1:1');
   });
 });
 
@@ -120,8 +131,12 @@ describe('a collection named beside the words leads with its texts', () => {
   it('its topic holding the words leads over its front page and the other collections', async () => {
     expect(first(await VotSearchMini.search('answers only god can give lanterns'))).toBe('answers/regarding-lanterns');
   });
-  it('a text holding the typed words in a row keeps its place (a citation typed whole, its apostrophe dropped)', async () => {
-    expect(first(await VotSearchMini.search('from the keepers watch volume one'))).toBe('answers/regarding-watching');
+  it('a letter typed by its title and volume leads over the topic citing it (2026-12-25)', async () => {
+    expect(first(await VotSearchMini.search('from the keepers watch volume one'))).toBe('v1/keepers');
+  });
+  it('...and by the short names of the Little Flock and the letters from Timothy', () => {
+    expect(scopeWord('the little flock lanterns')).toMatchObject({ volumes: ['flock'], rest: 'lanterns' });
+    expect(scopeWord('lanterns letters of timothy')).toMatchObject({ volumes: ['timothy'], rest: 'lanterns' });
   });
   it('at the end, after a joining word', async () => {
     expect(first(await VotSearchMini.search('lanterns in volume one'))).toBe('v1/lamps');
