@@ -109,6 +109,10 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
   first: 296 of 2,372 before, 22 of 2,361 after. Run it after any change to ranking.
 - **Bible and Volumes hold their own side alone** (Corbin: "No cross contamination, except for searching in 'all'"):
   suggestions, cards, nearest texts and lists. A verse typed under the Volumes lists the letters that cite it.
+- **A word of three or four letters reaches its own words alone** (`src/search/word-forms.js` `isOwn`): "war" finds wars and
+  warring, not warn. Words that look like its own and are not ("moth", mother) are in `LOOKALIKE`, true ones the endings
+  miss ("burn", burnt) in `ALSO`. Beside other words the rest still count, as a form does, since the last word may be half
+  typed; a word at most five texts say is taken for half typed too. Cards and the page's marks follow the same rule.
 - **One study has two places in every ten of the Volumes' texts** (stage-finish.js `spreadStudies`), unless half its name is typed: a
   study's name is in the title of each of its chapters, and "a man" listed thirteen of "YAHUSHUA More Than a Man".
 

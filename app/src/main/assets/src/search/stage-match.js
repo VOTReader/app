@@ -12,6 +12,8 @@
 import { MS_SEARCH_DEFAULTS } from './search-config.js';
 import { SYNONYM_WEIGHT, FORM_WEIGHT } from './ranking.js';
 import { sideOf } from './page-order.js';
+import { isShort, isOwn } from './word-forms.js';
+import { kjvEncode } from './tokenize.js';
 
 /** One unit's hits added to the run's tables (`among`: to the texts there already). @param {any} ctx @param {any} unit @param {any[]} res @param {boolean} [among] */
 export function accumulate(ctx, unit, res, among) {
@@ -58,6 +60,26 @@ export function accumulate(ctx, unit, res, among) {
 /** A search of more words than this finds its text by the others: no other form is tried for one of them. */
 const FEW_WORDS = 3;
 
+/** A short word said by no more texts than this is one half typed ("com", "pur"). */
+const HARDLY = 5;
+/**
+ * What a typed word found, a short word's own (word-forms.js isOwn) apart from the longer words it only starts: those
+ * are nothing to a word searched alone ("sea": search), and beside others stand as a form does, since the last word may
+ * be half typed ("wheat and tar").
+ * @param {any} ctx @param {any} unit @param {any[]} res @returns {[any[], any[]]}
+ */
+function ownFirst(ctx, unit, res) {
+  const w = kjvEncode(unit.term);
+  const { prefixable, docFreq } = ctx.eng;
+  if (!unit.literal || w.length !== 1 || !isShort(w[0]) || !docFreq || !prefixable(w[0]) || docFreq(w[0]) <= HARDLY) return [res, []];
+  const own = []; const rest = [];
+  for (const h of res) {
+    const terms = h.terms.filter((/** @type {string} */ t) => !t.startsWith(w[0]) || isOwn(w[0], t));
+    if (terms.length) own.push(terms.length < h.terms.length ? { ...h, terms } : h); else rest.push(h);
+  }
+  return [own, rest];
+}
+
 /** Search every unit, adding up what each finds. @param {any} ctx */
 export async function matchWords(ctx) {
   const { units, keyword, spent, pause } = ctx;
@@ -81,9 +103,11 @@ export async function matchWords(ctx) {
   const heard = Object.create(null);   // origin -> some unit of that word found something
   const heardOwn = Object.create(null); // origin -> a unit other than its word forms found something
   const unheard = [];                  // literal units that found nothing as typed
+  const told = units.filter((/** @type {any} */ u) => u.literal && !(contentTyped && isStopTerm(u.term)));
   const run = (/** @type {any} */ unit, /** @type {boolean} */ among) => {
-    let res;
-    try { res = searchUnit(unit.term, unitOpts(unit), keyword); } catch { return; }
+    let res; let rest;
+    try { [res, rest] = ownFirst(ctx, unit, searchUnit(unit.term, unitOpts(unit), keyword)); } catch { return; }
+    if (rest.length && told.length > 1) accumulate(ctx, { term: unit.term, origin: unit.origin, form: true }, rest, among);
     if (res && res.length) { heard[unit.origin] = true; if (!unit.form) heardOwn[unit.origin] = true; accumulate(ctx, unit, res, among); } else if (unit.literal) unheard.push(unit);
   };
   /* THE SMALL WORDS LAST (2026-12-23): "the" is in 26,000 texts, and a text that holds only the small words of a search is
@@ -98,7 +122,6 @@ export async function matchWords(ctx) {
   /* A WORD ONE SIDE SAYS ONLY IN ANOTHER FORM (2026-12-23). "protection", "revival" and "encouragement" are in no letter,
      which say protect, revived and encourage: the Volumes had nothing. The other form is searched too, for that side.
      In a line half remembered it is a slip instead ("and said quietly blessed are the eyes": Luke says privately). */
-  const told = units.filter((/** @type {any} */ u) => u.literal && !(contentTyped && isStopTerm(u.term)));
   for (const unit of otherForm && told.length <= FEW_WORDS ? told : []) {
     const { saidIn } = ctx;
     const term = saidIn.scriptures & saidIn.volumes & (1 << unit.origin) ? '' : otherForm(unit.term);

@@ -7,7 +7,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { expandArchaicTerms, ARCHAIC_NORMALIZE } from './tokenize.js';
-import { wordForms } from './word-forms.js';
+import { wordForms, isShort, isOwn } from './word-forms.js';
 import { searchData } from './search-data.js';
 import { damerau } from './ref-parser.js';
 import { foldAccents } from '../utils/fold-accents.js';
@@ -110,6 +110,8 @@ function pastHeader(text, at) {
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 /** @param {string} text @param {number} i */
 function startsWord(text, i) { return i === 0 || !WORD_CHAR.test(text[i - 1]); }
+/** The word that starts at `i`. @param {string} text @param {number} i */
+function wordAt(text, i) { let j = i; while (j < text.length && WORD_CHAR.test(text[j])) j++; return text.slice(i, j); }
 /** @param {string} text @param {number} i */
 function insideWord(text, i) { return i > 0 && i < text.length && WORD_CHAR.test(text[i - 1]) && WORD_CHAR.test(text[i]); }
 
@@ -212,11 +214,17 @@ function occurrences(text, terms, marks = false, cap = 400) {
     const ft = foldAccents(t);
     let idx = lower.indexOf(ft);
     let n = 0;
+    // a longer word a short one only starts ("many" for man) is a place where the text holds none of its own (isOwn)
+    const only = []; const short = isShort(ft) && !whole(t);
     while (idx >= 0 && n < cap) {
       // longer terms come later, so the last write at a position is the longest
-      if (startsWord(lower, idx) && !(whole(t) && WORD_CHAR.test(lower[idx + t.length] || ''))) { at.set(idx, { idx, len: t.length, term: f.fam, primary: f.primary }); n++; }
+      if (startsWord(lower, idx) && !(whole(t) && WORD_CHAR.test(lower[idx + t.length] || ''))) {
+        const hit = { idx, len: t.length, term: f.fam, primary: f.primary };
+        if (short && !isOwn(ft, wordAt(lower, idx))) { if (only.length < cap) only.push(hit); } else { at.set(idx, hit); n++; }
+      }
       idx = lower.indexOf(ft, idx + t.length);
     }
+    if (!n) for (const hit of only) { at.set(hit.idx, hit); n++; }
     if (!n) unmet.push(t);
   }
   const joined = unmet.length && (APOSTROPHE.test(lower) || DIGIT_GROUPED.test(lower)) ? joinedNames(lower) : null;
@@ -835,12 +843,16 @@ function foldedSpans(text, terms, typed) {
     return f ? f.fam : t;
   };
   const exact = exactOf(own);
+  // a word a short one only starts is no hit ("many" for man), unless the search matched it (its own token here)
+  const shorts = tokens.filter(isShort);
+  const strange = (/** @type {string} */ l) => shorts.some((t) => l.startsWith(t)) && !tokens.some((t) => l === t || (l.startsWith(t) && (!isShort(t) || isOwn(t, l))));
   /** @type {Array<{text:string, hit:boolean, rel?:boolean}>} */
   const out = [];
   let last = 0;
   let lastTok = '';
   let m;
   while ((m = re.exec(text)) !== null) {
+    if (strange(m[0].toLowerCase())) continue;
     const gap = text.slice(last, m.index);
     const prev = out[out.length - 1];
     const tok = tokOf(m[0]);

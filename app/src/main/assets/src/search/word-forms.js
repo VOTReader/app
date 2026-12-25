@@ -149,3 +149,25 @@ export function wordForms(word, isStop) {
   }
   return out;
 }
+
+/* A SHORT WORD IS ITSELF (2026-12-24). A typed word also finds every longer one it starts, and a word of three or four
+   letters starts many that are nothing to it: "man" found many, "sea" search, "war" warn, "fig" fight. One the texts say
+   whole reaches its own alone: its forms, and the words made of it (sinful, kingdom, burnt). One they do not say, or
+   hardly, is a word half typed ("shep", "com") and reaches as before (stage-match.js; the card's marks, snippet.js). */
+const MADE = /^(?:er|ful|less|ness|ly|li(?=ness)|hood|ship|dom|ish|wards?|en|ed|ing|able|i?tes?|ern|ren|like|s)+$/;
+const ALSO = /^(?:burnt|dealt|idolat.+|justi.+|fully|needy|safety|knowledge|health|actions?|mankind|evildoer.?|lampstands?|vineyards?|freed|yahu.+)$/;
+const LOOKALIKE = /^(?:ever|mother|listen|master|manner|bitter|letter|early|hunger|asher|summer|tender|supper|render|flower|barren|laden|ladder|hammer|litter|flatter|stagger|offer|gather|random|ruthless|siren|wilderness)/;
+/** @type {Map<string, Set<string>>} */ const FAMILY = new Map();
+
+/** A typed word short enough to be held to its own. @param {string} w */
+export const isShort = (w) => /^[a-z]{3,4}$/.test(w);
+
+/** Whether `longer`, which the short word `w` starts, is one of its own. @param {string} w @param {string} longer */
+export function isOwn(w, longer) {
+  let f = FAMILY.get(w);
+  if (!f) FAMILY.set(w, f = new Set([w, ...bases(w)].flatMap(inflect)));
+  const rest = longer.slice(w.length);
+  const end = w[w.length - 1];
+  return f.has(longer) || ALSO.test(longer) || (!LOOKALIKE.test(longer)
+    && (MADE.test(rest) || (rest[0] === end && MADE.test(rest.slice(1))) || (end === 'e' ? /^rs?$/ : end === 'w' ? /^n$/ : /^$/).test(rest)));
+}
