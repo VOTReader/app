@@ -333,7 +333,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   asked.current = want;
   React.useEffect(() => { setWant(''); }, [id]);
   const at = Math.max(0, versions.findIndex((s) => s.id === (want || id)));
-  const isOff = (/** @type {Song} */ s) => !online && !SongKeep.isKept(s.id);
+  const isOff = (/** @type {Song} */ s) => !online && s.id !== id && !SongKeep.isKept(s.id);
   /** Each person's version that was heard last: a tap on them comes back to it. */
   const last = React.useRef(/** @type {Record<string, Song>} */ ({}));
   if (song) last.current[song.cr || ''] = song;
@@ -378,9 +378,9 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const large = room.scale >= 1.4;
   const side = room.h <= 500 && room.w >= 600;
   const [read, setRead] = React.useState(/** @type {boolean | null} */ (null));
-  React.useEffect(() => { setRead(null); }, [fam ? fam.id : id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const reading = !side && (read === null ? large && !!(words && words.at.length) && !state.restoring : read);
   const [away, setAway] = React.useState(false);
+  React.useEffect(() => { setRead(null); setAway(false); }, [fam ? fam.id : id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const reading = !side && (read === null ? large && !!(words && words.at.length) && !state.restoring : read);
   const box = useFollowWords((words && words.of) || id, now, { follow: !away });
   const settle = React.useRef(/** @type {any} */ (0));
   const setReading = (/** @type {boolean} */ on) => {
@@ -434,15 +434,17 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const close = React.useCallback(() => setSheet(''), []);
   const place = song ? songPlace(song) : null;
   const fromLine = songFromLine(song);
-  const openLetter = place && place.key && typeof window !== 'undefined' && typeof window.__openAudioText === 'function'
-    ? () => { window.__openAudioText({ key: place.key, title: place.title }); onClose(); } : null;
+  const [book, chapter] = place && !place.key && song ? song.src.id.split(':') : [];
+  const text = !place ? null : place.key ? { key: place.key, title: place.title } : { key: 'bible-kjv:' + book, partLabel: 'Chapter ' + chapter, title: place.line };
+  const openLetter = text && typeof window !== 'undefined' && typeof window.__openAudioText === 'function'
+    ? () => { window.__openAudioText(text); onClose(); } : null;
   const openPerson = (/** @type {string} */ name) => { const open = personPage(name); return open ? () => { setSheet(''); open(); onClose(); } : null; };
   const saved = !!(library && typeof library.isSongSaved === 'function' && library.isSongSaved(id));
   const kind = !song ? '' : SongCatalog.isWordOnly(song) ? 'The Lord’s Word only' : SongCatalog.songMixLabel(song) ? 'Partly the Word' : '';
   const failLine = playerFailLine(state);
   const nameTap = near ? openPerson(nearPerson) : null;
 
-  // The head is the drag zone; a tap on the small title brings the cover back.
+  // The head and the song's name are the drag zone; a tap on the small title brings the cover back.
   const grab = useDragToClose(onClose, (target) => /** @type {HTMLElement | null} */ (target.closest('.audio-manager-sheet')));
   const down = React.useRef(0);
   const topTap = (/** @type {any} */ e) => { if (reading && (!e.detail || Math.abs(e.clientY - down.current) < 5)) setReading(false); };
@@ -466,7 +468,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
 
       <div className="sp-hero" aria-hidden={reading || undefined}>
         <div className="sp-hero-in">
-          <h2 className="sp-title" id="audio-manager-title">{title}</h2>
+          <h2 className="sp-title" id="audio-manager-title" {...grab} onClick={undefined}>{title}</h2>
           {fromLine ? (openLetter
             ? <button type="button" className="sp-from" onClick={openLetter}>{fromLine}<UiIcon name="chev" size="sm" /></button>
             : <p className="sp-from">{fromLine}</p>) : null}

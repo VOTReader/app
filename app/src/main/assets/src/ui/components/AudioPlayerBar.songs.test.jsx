@@ -428,6 +428,7 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
       act(() => { NetStatus.reportFailure(); });
       Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
       expect(desk.querySelector('.sp-card[data-d="1"]').classList.contains('is-off')).toBe(true);
+      expect(desk.querySelector('.sp-card[data-d="0"]').classList.contains('is-off')).toBe(false);   // it plays
       fireEvent.click(within(desk).getByRole('button', { name: /^Next version: / }));
       expect(playing()).toBe('song:aaaaaaaaaaa1');
       expect(document.getElementById('vot-toast-song-offline').textContent).toContain('isn’t on this phone');
