@@ -246,10 +246,10 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   const subtitleText = item.collection || (target.type === 'blessed' ? 'The Blessed' :
                        target.type === 'holy-days' ? 'Holy Days' : '');
   const hasSelection = !!selInfo;
-  // Noun for the "whole X" affordance — this picker covers letters, WTLB /
-  // Blessed / Holy-Days entries, and non-Matthew study chapters.
+  // Noun for the "whole X" affordance — this picker covers letters (the Holy Days hold letters too), WTLB /
+  // Blessed entries, and non-Matthew study chapters.
   const entryNoun = target.type === 'study-letter' ? 'chapter'
-    : target.type === 'letter' ? 'letter' : 'entry';
+    : target.type === 'letter' || target.type === 'holy-days' ? 'letter' : 'entry';
   // How to choose stands here, as in the verse picker: a box above the text that changed with the chosen words moved
   // the text under the finger choosing them (Safari holds no page still for that).
   const contextLine = (!returnTargetInsteadOfLink && sourceLabel ? 'Linking from ' + sourceLabel + '. ' : '')

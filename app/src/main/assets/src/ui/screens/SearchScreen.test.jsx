@@ -744,7 +744,7 @@ describe('a place typed', () => {
     window.resolveVerseText = (x) => (x.bookId === 'john' && x.chapter === 3 ? ({ 16: 'For God so loved the world', 17: 'For God did not send His Son', 18: 'He who believes' })[x.verse] || '' : '');
     window.translateVerse = (b, c, v, t) => (t === 'kjv' ? 'KJV ' + v.text : v.text);
     const had = globalThis.BOOKS;
-    globalThis.BOOKS = { john: { id: 'john', chapters: [{ num: 1, title: 'The Word' }, { num: 2, title: '' }, { num: 3, title: 'You Must Be Born Again' }] } };
+    globalThis.BOOKS = { john: { id: 'john', chapters: [{ num: 1, title: 'The Word' }, { num: 2, title: '' }, { num: 3, title: 'You Must Be Born Again' }, { num: 14 }] } };
     const john = { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3 };
     try {
       for (const [ref, card, settings] of [
@@ -755,7 +755,7 @@ describe('a place typed', () => {
         [{ ...john, chapterEnd: 5 }, 'John 3-5 | '],
         [{ ...john, chapter: 14, verseStart: 1, chapterEnd: 16, verseEnd: 33 }, 'John 14:1-16:33 | '],
         [{ kind: 'named-passage', bookId: 'john', bookTitle: 'John', chapter: 9, verseStart: 1, label: 'blind man' }, 'John 9:1 | '],
-        [{ kind: 'ref-book', bookId: 'john', bookTitle: 'John' }, 'John | 3 chapters'],
+        [{ kind: 'ref-book', bookId: 'john', bookTitle: 'John' }, 'John | 4 chapters'],
       ]) {
         finds({ parsed: ref });
         const r = await typeIn(props({ settings: settings || {} }), 'x ' + card);
@@ -832,6 +832,23 @@ describe('a place typed', () => {
     expect(await asked('all')).toEqual(['', true, true, true]);
     expect(await asked('volumes')).toEqual(['volumes', true, false, true]);
     expect(await asked('scriptures')).toEqual(['scriptures', false, true, true]);
+  });
+
+  it('one letter is no search yet: the page is as it was with an empty box', async () => {
+    await typeIn(props(), 'j');
+    expect(screen.getByRole('heading', { level: 2, name: 'Search everything' })).toBeTruthy();
+    expect(engine().search).not.toHaveBeenCalled();
+    expect(lines()).toEqual([]);
+  });
+
+  it('a chapter the Bible does not have is said, and the book is offered', async () => {
+    const had = window.BOOKS;
+    window.BOOKS = /** @type {any} */ ({ genesis: { id: 'genesis', title: 'Genesis', chapters: [{ num: 1, sections: [{ verses: [{ n: 1, text: 'In the beginning' }] }] }] } });
+    finds({ parsed: { kind: 'ref-bible', bookId: 'genesis', bookTitle: 'Genesis', chapter: 99, verseStart: 99 } });
+    await typeIn(props(), 'genesis 99:99');
+    expect(lines()).toEqual(['There is no Genesis 99. Genesis has 1 chapter.']);
+    expect(direct()).toEqual(['Genesis | 1 chapter']);
+    window.BOOKS = had;
   });
 
   it('a letter that is not there is said, with no card', async () => {

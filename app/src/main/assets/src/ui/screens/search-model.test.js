@@ -72,6 +72,26 @@ describe('search-model', () => {
     } finally { g.BOOKS = had; if (had === undefined) delete g.BOOKS; }
   });
 
+  it('placeMissing: a chapter or a verse the Bible does not have, and the nearest place that is there', () => {
+    const g = /** @type {any} */ (globalThis);
+    const had = g.BOOKS;
+    const sections = (/** @type {number[]} */ ...ns) => [{ verses: ns.map((n) => ({ n })) }];
+    try {
+      const at = (/** @type {any} */ p) => M.placeMissing({ kind: 'ref-bible', ...p });
+      delete g.BOOKS;
+      expect(at({ bookId: 'jude', bookTitle: 'Jude', chapter: 2 })).toBeNull();
+      g.BOOKS = { jude: { chapters: [{ num: 1, sections: sections(1, 2, 25) }] }, psalms: { chapters: [{ num: 1, sections: sections(1, 6) }, { num: 2, sections: sections(1, 12) }] } };
+      expect(at({ bookId: 'jude', bookTitle: 'Jude', chapter: 2, verseStart: 3 })).toEqual({ say: 'There is no Jude 2. Jude has 1 chapter.', ref: { kind: 'ref-book', bookId: 'jude', bookTitle: 'Jude' } });
+      expect(at({ bookId: 'psalms', bookTitle: 'Psalms', chapter: 151 })?.say).toBe('There is no Psalm 151. Psalms has 2 chapters.');
+      const verse = at({ bookId: 'psalms', bookTitle: 'Psalms', chapter: 1, verseStart: 7, verseEnd: 9 });
+      expect(verse?.say).toBe('There is no Psalm 1:7. Psalm 1 has 6 verses.');
+      expect(verse?.ref).toMatchObject({ kind: 'ref-bible', bookId: 'psalms', chapter: 1, verseStart: undefined, verseEnd: undefined });
+      expect(at({ bookId: 'psalms', bookTitle: 'Psalms', chapter: 1, verseStart: 6, verseEnd: 9 })).toBeNull();
+      expect(M.placeMissing({ kind: 'ref-letter', letterNum: 99 })).toBeNull();
+      expect(M.placeMissing(null)).toBeNull();
+    } finally { g.BOOKS = had; if (had === undefined) delete g.BOOKS; }
+  });
+
   it('matchCountLabel: the count itself, or a round floor when the engine cut it', () => {
     expect([M.matchCountLabel(1290), M.matchCountLabel(1290, true), M.matchCountLabel(437, true), M.matchCountLabel(40, true)]).toEqual(['1,290', '1,200+', '400+', '40+']);
   });

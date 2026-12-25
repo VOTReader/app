@@ -10,7 +10,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useRefMirror } from '../../hooks/use-ref-mirror.js';
 import { foldReprints } from '../components/srch-reprints.js';
-import { cardHeads, cardPassage, CitingLetters, citedPlace } from '../components/SrchCard.jsx';
+import { cardHeads, cardPassage, CitingLetters, citedPlace, PLACE_UNIT } from '../components/SrchCard.jsx';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { countOf } from '../../utils/download-tree.js';
 import { SrchYours } from '../components/SrchYours.jsx';
@@ -36,7 +36,7 @@ import { seenTexts, seenOf, liftSeen } from '../../search/seen.js';
 import { passageKey } from '../../search/ref-parser.js';
 import { readWhen } from './LibraryScreen.jsx';
 import {
-  refQuote, placeLine, expandSnippetTerms, isStopTerm, typedStopWords, markStopWords, letterRefCards, searchMemo, matchCountLabel,
+  refQuote, placeLine, placeMissing, expandSnippetTerms, isStopTerm, typedStopWords, markStopWords, letterRefCards, searchMemo, matchCountLabel,
   groupInSiteOrder, correctedQuery, hereTab, tabsOf, kindsOf, shortPlace, editionAsked,
 } from './search-model.js';
 
@@ -98,6 +98,8 @@ const IDLE = /** @type {any} */ ({ phase: 'idle', parsed: null, results: [], ter
 /** @type {{ memo: string, q: string, typed: boolean, state: any } | null} */
 let lastSearch = null;
 
+/** The letters and digits typed: two of them are a search. */
+const chars = (/** @type {string} */ q) => q.replace(/[^\p{L}\p{N}]/gu, '').length;
 const TYPE_SOMETHING = 'Type a word, a title or a reference to search.';
 /** One of the words a line names: 'the word “rapture”'. @param {string[]} ws */
 const quoted = (ws) => (ws.length > 1 ? 'the words ' : 'the word ') + ws.map((w) => '“' + w + '”').join(' or ');
@@ -362,7 +364,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // SRCH-6: a 1-char query floods the forward tokenizer with hundreds of title
     // prefix hits ("a" → every "A Warning"/"ABASEMENT"…). Require ≥2 alphanumerics
     // before the full search; the suggestions (above) still react at 1 char.
-    if (q.replace(/[^\p{L}\p{N}]/gu, '').length < 2) {setState(IDLE);return;}
+    if (chars(q) < 2) {setState(IDLE);return;}
     // Stale-query guard: the engine yields the main thread mid-search, so a
     // slow older query can resolve AFTER a newer one and silently overwrite
     // its results (and after unmount, setState into a dead screen). The
@@ -547,8 +549,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     return () => { live = false; letGo(); };
   }, [visit]);
   const shown = visit && isTranslationLoaded(visit) ? visit : translation || 'nkjv';
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the Bible loads with the index.
+  const lacking = React.useMemo(() => (side === 'volumes' || refQuote(named, shown) ? null : placeMissing(named)), [named, side, shown, buildInfo.ready]);
   const directEntries = React.useMemo(() => {
-    const p = named;
+    const p = lacking ? lacking.ref : named;
     if (!p || (side && side !== (p.kind === 'ref-letter' ? 'volumes' : 'scriptures'))) return [];
     const curCorpus = settings.searchCorpus || 'all';
     const out = [];
@@ -566,7 +570,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the collections' letters load with the index, and the cards read them off window.
-  }, [named, side, settings.searchCorpus, settings.translation, buildInfo.ready, typedIn, shown]);
+  }, [named, lacking, side, settings.searchCorpus, settings.translation, buildInfo.ready, typedIn, shown]);
 
   // A letter reference to a letter that is not there says so, instead of a card that does nothing.
   const letterRefMissing = React.useMemo(() => {
@@ -584,7 +588,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      that found nothing anywhere, with the query trimmed to the words some text holds; above the model's floor alone
      (srch-empty.js). A book's tab whose verses the one search cut short ("lord" in Genesis) is searched by itself. Asked
      for once for each search and tab. */
-  const pending = isDone && answered !== qTrim && qTrim.replace(/[^\p{L}\p{N}]/gu, '').length >= 2;
+  const pending = isDone && answered !== qTrim && chars(qTrim) >= 2;
   const searchKind = state.parsed ? state.parsed.kind : '';
   // a passage's name is words too ("zacchaeus": the Volumes hold none of them), but the Bible answers it, whatever its words
   const words = isDone && !pending && !state.error && !state.stopWordsOnly && (searchKind === 'text' || searchKind === 'named-passage');
@@ -678,7 +682,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // A search done for this very text that found nothing (no result, no reference card) is not kept: its
   // chip only led back to "No results" (search200 audit 143). One still running is kept, as before.
   const recordSearch = (q = qTrim) => {
-    if (settings.historyEnabled === false || q.replace(/[^\p{L}\p{N}]/gu, '').length < 2) return;
+    if (settings.historyEnabled === false || chars(q) < 2) return;
     if (q === qTrim && isDone && answered === q && !state.error && !state.results.length && !directEntries.length) return;
     if (typeof window.addRecentSearch === 'function') setRecents(window.addRecentSearch(q));
   };
@@ -750,7 +754,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     }
     if (!hit) return null;
     const d = hit.doc;
-    const noun = d.kind === 'verse' ? 'chapter' : /letter/.test(d.kind) ? 'letter' : 'entry';
+    const noun = d.kind === 'verse' ? 'chapter' : PLACE_UNIT[d.kind] || 'entry';
     const h = cardHeads(d);
     const where = d.kind === 'verse' ? chapterName(d.bookTitle || (searchContext && searchContext.label) || '', d.chapterNum)
       : [h.headline, h.locLine || (searchContext && searchContext.label)].filter(Boolean).join(' · ');
@@ -819,7 +823,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const instead = fixed((state.instead || []).length ? state.instead.concat(state.corrections, state.nearWords || []) : []);
   const near = instead ? '' : fixed(state.nearWords || []);
   const toTap = (/** @type {string} */ q) => ({ say: q, go: () => searchFor(q) });
-  const line = /** @type {Line} */ (!isDone || pending || state.error ? [] : letterRefMissing ? [letterRefMissing]
+  const line = /** @type {Line} */ (!isDone || pending || state.error ? [] : letterRefMissing ? [letterRefMissing] : lacking ? [lacking.say]
     : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
     : !state.results.length ? []
     : state.dated ? datedLine(state.dated)
@@ -964,7 +968,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {state.error && <div className="srch-error">Search didn’t work: {state.error}</div>}
 
-        {!query && buildInfo.ready ? (
+        {(!query || (chars(qTrim) === 1 && !suggestOpen && !place)) && buildInfo.ready ? (
           <SrchStart title={PLACEHOLDER[tab]} recents={settings.historyEnabled === false ? [] : recents} setRecents={setRecents} onPick={searchFor}
             doors={[['shuffle', 'Surprise me', () => { if (onCommand) onCommand('random'); }], ['cal', 'Reading plans', onOpenPlans ? () => onOpenPlans() : null],
               ['music', 'Songs of the Letters', onOpenSongs ? () => onOpenSongs('') : null]]} />

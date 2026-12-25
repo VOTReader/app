@@ -8,7 +8,7 @@ describe('cardHeads: where an entry is filed', () => {
   it('names the entry number', () => {
     expect(cardHeads({ kind: 'wtlb', title: 'Devotion', ref: 'Words To Live By: Part One 71' }).locLine).toBe('Words To Live By: Part One \u00b7 Entry 71');
     expect(cardHeads({ kind: 'blessed', title: 'The Meek', ref: 'Blessed Are They 3' }).locLine).toBe('Blessed Are They \u00b7 Entry 3');
-    expect(cardHeads({ kind: 'holy-day', title: 'Passover', ref: 'The Holy Days 2' }).locLine).toBe('The Holy Days \u00b7 Entry 2');
+    expect(cardHeads({ kind: 'holy-day', title: 'Passover', ref: 'The Holy Days 2' }).locLine).toBe('The Holy Days \u00b7 Letter 2');
   });
   it('leaves letters, answers and a ref with no number alone', () => {
     expect(cardHeads({ kind: 'letter', title: 'A Letter', ref: 'Volume One \u00b7 Letter 7' }).locLine).toBe('Volume One \u00b7 Letter 7');

@@ -13,7 +13,7 @@ const GROUP_UNIT = {
   v1: ['letter', 'letters'], v2: ['letter', 'letters'], v3: ['letter', 'letters'], v4: ['letter', 'letters'],
   v5: ['letter', 'letters'], v6: ['letter', 'letters'], v7: ['letter', 'letters'],
   rebuke: ['letter', 'letters'], flock: ['letter', 'letters'], timothy: ['letter', 'letters'], letters: ['letter', 'letters'],
-  wtlb1: ['entry', 'entries'], wtlb2: ['entry', 'entries'], blessed: ['entry', 'entries'], holydays: ['entry', 'entries'],
+  wtlb1: ['entry', 'entries'], wtlb2: ['entry', 'entries'], blessed: ['entry', 'entries'], holydays: ['letter', 'letters'],
   answers: ['topic', 'topics'], 'bible-studies': ['chapter', 'chapters'],
 };
 

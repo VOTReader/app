@@ -17,11 +17,11 @@ import { countOf } from '../../utils/download-tree.js';
 /* What one unit of a kind is called in "3 more passages in this letter": the kinds
    whose one doc is a whole letter, entry, topic or study chapter, so its text can
    say the words in more than one place. A verse is one place by definition. */
-const PLACE_UNIT = {
+export const PLACE_UNIT = {
   letter: 'letter',
   wtlb: 'entry',
   blessed: 'entry',
-  'holy-day': 'entry',
+  'holy-day': 'letter',
   answers: 'topic',
   'bible-study': 'chapter',
 };
@@ -115,8 +115,9 @@ export function cardHeads(doc) {
   if (doc.kind === 'study-note' && doc.heading) locLine = doc.heading;
   // intuit-fix #82: an entry's ref is its collection and a bare number (index-builder.js "Words To Live By: Part One 71");
   // the card says "· Entry 71" the way a letter's says "· Letter 7". The index keeps its ref (cached indexes hold it).
-  const bare = PLACE_UNIT[doc.kind] === 'entry' ? /^(.*\S) (\d+)$/.exec(locLine) : null;
-  if (bare) locLine = bare[1] + ' \u00b7 Entry ' + bare[2];
+  const unit = doc.kind === 'letter' ? '' : PLACE_UNIT[doc.kind];
+  const bare = unit === 'entry' || unit === 'letter' ? /^(.*\S) (\d+)$/.exec(locLine) : null;
+  if (bare) locLine = bare[1] + (unit === 'entry' ? ' \u00b7 Entry ' : ' \u00b7 Letter ') + bare[2];
   return { named, headline, locLine };
 }
 

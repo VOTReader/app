@@ -12,6 +12,7 @@ import { verseText } from '../../utils/scripture-web/panel-model.js';
 import { editionBookId } from '../../data/translations.js';
 import { sideOf, withPassage } from '../../search/page-order.js';
 import { countOf } from '../../utils/download-tree.js';
+import { chapterName } from '../../utils/chapter-name.js';
 
 /** A verse reference card quotes at most this many verses of its range. */
 const REF_QUOTE_VERSES = 3;
@@ -47,6 +48,25 @@ export function placeLine(p) {
   if (p.kind === 'ref-book') return countOf(book.chapters.length, 'chapter');
   const ch = p.chapterEnd || p.verseStart ? null : book.chapters.find((/** @type {any} */ c) => c.num === p.chapter);
   return (ch && ch.title) || '';
+}
+
+/**
+ * A chapter or a verse the Bible does not have, said as a letter that is not there is (letterRefCards), with the nearest
+ * place that is: "There is no Genesis 99. Genesis has 50 chapters." and Genesis. null for one that is there, or a Bible not yet loaded.
+ * @param {any} p  a ref-bible parse
+ * @returns {{ say: string, ref: any }|null}
+ */
+export function placeMissing(p) {
+  const books = /** @type {any} */ (globalThis).BOOKS;
+  const book = p && p.kind === 'ref-bible' && books && books[editionBookId(p.bookId)];
+  if (!book || !Array.isArray(book.chapters)) return null;
+  const ch = book.chapters.find((/** @type {any} */ c) => c.num === p.chapter);
+  const none = (/** @type {string} */ what, /** @type {string} */ whole, /** @type {number} */ n, /** @type {string} */ part) => 'There is no ' + what + '. ' + whole + ' has ' + countOf(n, part) + '.';
+  if (!ch) return { say: none(chapterName(p.bookTitle, p.chapter), p.bookTitle, book.chapters.length, 'chapter'), ref: { kind: 'ref-book', bookId: p.bookId, bookTitle: p.bookTitle } };
+  const last = Math.max(0, ...(ch.sections || []).flatMap((/** @type {any} */ s) => (s.verses || []).map((/** @type {any} */ v) => Number(v.n) || 0)));
+  if (!last || !p.verseStart || p.verseStart <= last) return null;
+  const at = chapterName(p.bookTitle, p.chapter);
+  return { say: none(at + ':' + p.verseStart, at, last, 'verse'), ref: { ...p, verseStart: undefined, verseEnd: undefined } };
 }
 
 /**
