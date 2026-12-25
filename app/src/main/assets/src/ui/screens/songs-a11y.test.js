@@ -22,9 +22,9 @@ describe('song screens: accessibility (n3-11)', () => {
     expect(line(s, 'aside={songCountLabel(named.length)}')).toMatch(/asideLive/);
   });
 
-  it('the lyrics box is a region and follows along without smooth motion when asked', () => {
-    const s = src('../components/SongDeskParts.jsx');
-    expect(s).toMatch(/className="song-lyrics-lines"[^>]*role="region"/);
+  it('the words of a song are a region and follows along without smooth motion when asked', () => {
+    const s = src('../components/SongPlayer.jsx');
+    expect(s).toMatch(/className="sp-words"[^>]*role="region"/);
     const follow = src('../../hooks/use-live-words.js');   // useFollowWords moves the box
     expect(follow).not.toMatch(/'smooth'/);
     expect(follow).toMatch(/scrollBehavior\(\)/);

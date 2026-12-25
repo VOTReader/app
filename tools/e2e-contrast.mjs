@@ -570,7 +570,7 @@ async function runTheme(theme) {
     await ev(() => { const b = document.querySelector('.bar-back, [aria-label^="Back to"]'); if (b) b.click(); }); await sleep(900);
     await must(click('.songs-row .ui-row-main', null, 2), 'song row'); await sleep(2500);
     await tab('Read'); await must(click('.audio-bar-summary'), 'audio bar'); await sleep(1500); await stop('song-player');
-    await must(click('.np-tool', '^lyrics'), 'lyrics tool'); await sleep(1500); await stop('song-lyrics'); await esc(3);
+    await ev(() => { const w = document.querySelector('.sp-words'); if (w) w.dispatchEvent(new WheelEvent('wheel', { deltaY: 200, bubbles: true })); }); await sleep(1500); await stop('song-lyrics'); await esc(3);   // the words take the page
   });
   await step('downloads', async () => {
     await tab('Listen'); await tap('^downloads'); await sleep(900); await stop('downloads');

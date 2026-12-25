@@ -1358,13 +1358,8 @@
       .song-lyrics-head > span { color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
       .vot-large-text .song-lyrics-head { flex-wrap: wrap; padding-bottom: 4px; }
       .np-body .song-lyrics-head { flex: none; }   /* on two lines it keeps them: the words scroll under it, not over it */
-      .song-lyrics-follow.is-on { border-color: var(--accent-ring); background: var(--accent-soft); }
       .song-lyrics-lines { position: relative; max-height: 13.5em; margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; }
       .song-lyrics-lines:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-      .song-lyrics-line { margin: 0; padding: 2px 6px; border-radius: 6px; color: var(--cream); font-size: var(--fs-16); font-style: italic; line-height: 1.5; }
-      .song-lyrics-line.is-now { background-color: var(--reading-wash); color: var(--gold-bright); }
-      .song-lyrics-note { margin: 6px 0 0; color: var(--cream-dim); font-style: italic; }
-      .song-lyrics-foot { margin: 8px 0 0; color: var(--cream-dim); font-size: var(--fs-13); font-style: italic; }
 
       /* ── NOW PLAYING (player brief 3b, pl-l2; pictures 05-09). The full player replaced the desk sheet: full screen
          on a phone, a right-side panel on a wide window. Head, a body that scrolls if it must, and the dock pinned to
@@ -1410,14 +1405,9 @@
         margin: 0; max-width: 100%; color: var(--cream); font-family: var(--font-ui); font-size: min(var(--fs-20), 26px); font-weight: 500; line-height: 1.25;
         overflow-wrap: anywhere; text-wrap: balance;
       }
-      .np-title-song { font-size: min(var(--fs-30), 38px); line-height: 1.12; }
       .np-byrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
       .np-byrow .np-byline { font-size: min(var(--fs-16), 21px); }
       .np-byline { margin: 0; color: var(--cream-dim); font-family: var(--font-ui); font-size: var(--fs-18); font-style: italic; line-height: 1.35; }
-      .np-chip {
-        min-height: 44px; display: inline-flex; align-items: center; gap: 0.4em; padding: 0 16px; border: 1px solid var(--gold); border-radius: 999px;
-        background: transparent; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer;
-      }
       /* A spoken recording's body stands at the top: its small title, then its words filling the rest (PlayerWords). */
       .np-body-spoken > :first-child { margin-top: 0; }
       .np-words-lines {
@@ -1434,25 +1424,13 @@
       .np-words-p.is-title { font-weight: 600; }
       .np-words-n { margin-right: 0.45em; color: var(--accent); font-size: 0.72em; font-variant-numeric: tabular-nums; }
       .np-status { margin: 0; color: var(--cream-dim); font-size: var(--fs-15); }
-      .now-playing .np-cover { --np-cover: min(68vw, clamp(96px, calc(100dvh - 30rem), 280px)); width: var(--np-cover); height: var(--np-cover); border-radius: 12px; }
-      .now-playing .np-cover .song-cover-note { font-size: var(--fs-48); }
-      .np-version { font-size: var(--fs-15); }
-      .np-from em { font-style: normal; }
-      .vot-large-text .np-from { font-size: min(var(--ts-meta), 19px); border-radius: var(--r-card); }
-      .vot-large-text .np-body:not(.np-body-spoken) > .np-byline { font-size: min(var(--fs-18), 22px); }
-      .np-lyrics-head { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; }
-      .now-playing .np-cover-small { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 8px; }
-      .np-lyrics-meta { margin: 2px 0 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
-      .np-lyrics-head .np-title { font-size: var(--fs-24); }
       .np-body .song-lyrics-card { width: 100%; max-width: 560px; margin: 0; text-align: left; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
       .np-body .song-lyrics-head > span { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); }   /* ODDS1 (au-lyrics): the mock's label */
       .np-body .song-lyrics-lines { max-height: none; }
-      /* so-lyrbox (Corbin 10-24): with the lyrics open the card fills the body and its lines scroll themselves, so a
-         finger scrolls them and Follow along keeps the sung line in view (with the body as the scroller the lines
-         never moved and the sung one sat under the dock). */
-      :is(.np-body-lyrics, .np-body-spoken) > .song-lyrics-card { flex: 1 1 0; min-height: 12em; display: flex; flex-direction: column; }
+      /* The words fill the body and scroll themselves (so-lyrbox, Corbin 10-24). */
+      .np-body-spoken > .song-lyrics-card { flex: 1 1 0; min-height: 12em; display: flex; flex-direction: column; }
       .np-body-spoken > .song-lyrics-card { min-height: min(10em, 180px); }
-      :is(.np-body-lyrics, .np-body-spoken) .song-lyrics-lines { flex: 1 1 auto; min-height: 0; }
+      .np-body-spoken .song-lyrics-lines { flex: 1 1 auto; min-height: 0; }
 
       .np-dock { flex: 0 0 auto; width: 100%; max-width: 620px; margin: 0 auto; }
       .audio-manager-progress { position: relative; padding: 14px 0 6px; }
@@ -1496,7 +1474,7 @@
       /* Capped at 20px and broken only between words: at 200 % on a 360 px phone a quarter-width column split "Spee|d" (S22, pl-l2b). */
       .np-tool-word { max-width: 100%; color: var(--cream-dim); font-family: var(--font-ui); font-size: clamp(12px, var(--fs-15), 20px); line-height: 1.2; overflow-wrap: normal; }
       .np-tool.is-on .np-tool-word { color: var(--gold); }
-      .np-close:focus-visible, .np-chip:focus-visible, .np-from:focus-visible, .np-flat:focus-visible, .np-tool:focus-visible,
+      .np-close:focus-visible, .np-flat:focus-visible, .np-tool:focus-visible,
       .audio-manager-transport button:focus-visible, .np-sheet button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       /* A wide window: a right-side panel over the page (inferred, brief 3b). */
       @media (min-width: 900px) {
@@ -1521,7 +1499,6 @@
         .audio-manager-sheet.now-playing { left: 0; width: auto; border-left: 0; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); grid-template-rows: auto 1fr; column-gap: 24px; }
         .np-head { grid-column: 1; }
         .np-dock { grid-column: 2; grid-row: 1 / -1; align-self: center; }   /* the whole height: in a browser tab (274 px) the values under the tools fell off the screen */
-        .now-playing .np-cover { --np-cover: clamp(64px, calc(100dvh - 18.5rem), 200px); }
         .np-body.np-body-spoken { gap: 6px; padding-top: 0; padding-bottom: 0; }
         .np-body-spoken .np-title { font-size: min(var(--fs-17), 26px); }
         .np-body-spoken > .song-lyrics-card { min-height: 7em; padding: 6px 12px; }
@@ -1529,8 +1506,121 @@
       @media (max-height: 330px) and (min-width: 600px) {   /* a browser tab on its side: the Voice tile names the voice, and the words take the room */
         .np-byrow { display: none; }
         .np-body-spoken > .song-lyrics-card { padding: 0; border: 0; background: none; }
-        .now-playing .np-body > .np-cover { display: none; }   /* a song's letter and "Do you like this song?" fit in its room */
       }
+
+      /* ── A SONG'S PAGE (SongPlayer.jsx): the player while a song plays. Its name and letter, the covers side by side, who
+         made it, the words, the controls. The covers run to the screen's edges, so the page itself has no side margin. ── */
+      .audio-manager-sheet.now-playing.is-song { padding-left: 0; padding-right: 0; }
+      .sp { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; --side: max(20px, var(--inset-side, 0px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+      .sp button { font-family: inherit; }
+      .sp-head { flex: none; display: flex; align-items: center; min-height: 48px; margin-top: -4px; padding: 0 8px; }
+      .sp-head .np-close, .sp-head .np-star { flex: none; color: var(--accent); }
+      .sp-head .np-star:first-of-type { margin-left: 0; }
+      .sp-top { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+      .sp:not(.is-reading) .sp-top { padding-left: 48px; }   /* two buttons at the right, one at the left: the words stand in the middle of the page */
+      .sp-kind { color: var(--label); font-size: min(var(--ts-label), 14px); font-weight: 500; letter-spacing: var(--track-label); line-height: 1.3; text-align: center; text-transform: uppercase; text-wrap: balance; }
+      .sp-small { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 11px; padding: 0 0 0 2px; border: 0; background: none; color: var(--text-1); text-align: left; cursor: pointer; }
+      .sp-small .sp-cover { width: 40px; height: 40px; border-radius: 7px; }
+      .sp-small > span:last-child { min-width: 0; }
+      .sp-small b, .sp-small small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+      .sp-small b { font-size: min(var(--fs-17), 22px); font-weight: 500; line-height: 1.2; }
+      .sp-small small { margin-top: 1px; color: var(--text-2); font-size: min(var(--ts-meta), 18px); line-height: 1.3; }
+      /* the covers give their room to the words, and come back */
+      .sp-hero { flex: none; display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s; }
+      .sp-hero-in { min-height: 0; overflow: hidden; }
+      .is-reading .sp-hero { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 0.3s; }
+      .sp-title { margin: 0; padding: 2px var(--side) 0; font-size: min(var(--fs-27, 1.6875rem), 34px); font-weight: 500; line-height: 1.18; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
+      .sp-from { display: flex; align-items: center; justify-content: center; gap: 5px; width: fit-content; max-width: 100%; min-height: 44px; margin: 0 auto; padding: 4px var(--side); border: 0; background: none; color: var(--text-2); font-size: min(var(--fs-15), 20px); line-height: 1.3; text-align: center; }
+      button.sp-from { cursor: pointer; }
+      .sp-from svg, .sp-name svg, .sp-count svg, .sp-who svg { flex: none; width: 14px; height: 14px; color: var(--accent); }
+      .sp-who svg { display: inline-block; margin-left: 5px; vertical-align: -1px; }
+      .sp-title + .sp-covers { margin-top: 14px; }
+      .sp-covers { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+      .sp-card { position: absolute; top: 0; left: 0; overflow: hidden; border-radius: var(--r-card); will-change: transform; }
+      .song-cover.sp-cover { border: 0; background: var(--surface-2); }
+      .sp-card .sp-cover { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+      .sp-card .song-cover-note { font-size: var(--fs-48); }
+      /* many covers came with a frame round them: a little larger than their corners, it stays outside */
+      .sp-cover img, img.sp-cover-sharp { transform: scale(1.05); object-fit: cover; }
+      .sp-card img { pointer-events: none; }
+      .sp-alone { display: flex; width: 218px; height: 218px; margin: 0 auto; border-radius: var(--r-card); }
+      .sp-card-hit { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-card); background: none; cursor: pointer; }
+      .sp-play { display: grid; place-items: center; width: 72px; height: 72px; border: 1.4px solid var(--ink-gold, var(--accent)); border-radius: 50%; background: rgba(0, 0, 0, 0.62); color: #e9c877; }
+      .sp-play svg { width: 30px; height: 30px; }
+      .sp-card.is-off img, .sp-tile.is-off img, .sp-chip.is-off img { filter: grayscale(1) brightness(0.55); }
+      .sp-tile.is-off .sp-tile-name, .sp-chip.is-off { color: var(--text-3); }
+      .sp-cap { display: flex; flex-direction: column; align-items: center; padding: 4px var(--side) 0; text-align: center; }
+      .sp-name { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 12px 0; border: 0; background: none; color: var(--accent); font-size: min(var(--fs-20), 30px); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+      button.sp-name, .sp-count, button.sp-who { cursor: pointer; }
+      .sp-what { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; margin: 0; color: var(--text-2); font-size: min(var(--fs-15), 22px); font-variant-numeric: tabular-nums; line-height: 1.3; }
+      .sp-count { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -6px -10px; padding: 0 10px; border: 0; background: none; color: var(--accent); font-size: inherit; }
+      .sp-status { margin: 4px 0 0; padding: 0 var(--side); color: var(--text-2); font-size: min(var(--ts-meta), 20px); text-align: center; }
+      .sp-people { display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; padding: 10px 12px 2px; scrollbar-width: none; }
+      .sp-people::-webkit-scrollbar, .sp-chips::-webkit-scrollbar { display: none; }
+      .sp-tile { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text-1); text-align: center; cursor: pointer; }
+      .sp-people .sp-tile { flex: 0 0 auto; width: max-content; min-width: 66px; max-width: 84px; }
+      .sp-tile-pic { position: relative; display: block; width: 56px; height: 56px; }
+      .sp-tile .sp-cover { position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 9px; }
+      /* more of theirs behind it */
+      .sp-people .has-more .sp-tile-pic::before, .sp-people .has-more .sp-tile-pic::after { content: ''; position: absolute; z-index: 1; top: 3px; bottom: 3px; right: -4px; width: 40%; border-radius: 8px; background: var(--text-3); opacity: 0.6; }
+      .sp-people .has-more .sp-tile-pic::after { z-index: 0; top: 6px; bottom: 6px; right: -8px; opacity: 0.35; }
+      .sp-tile.is-on .sp-cover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+      .sp-tile-name { margin-top: 8px; color: var(--text-2); font-size: min(var(--fs-13), 19px); line-height: 1.24; overflow-wrap: anywhere; }
+      .sp-tile.is-on .sp-tile-name { color: var(--accent); }
+      .sp-n { font-variant-numeric: tabular-nums; opacity: 0.8; }
+      .sp-chips { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 5px var(--side); scrollbar-width: none; }
+      .sp-chip { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 3px 12px 3px 5px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text-2); font-size: min(var(--fs-15), 20px); white-space: nowrap; cursor: pointer; }
+      .sp-chip .sp-cover { width: 34px; height: 34px; border-radius: 7px; }
+      .sp-chip.is-on { border-color: var(--btn-edge); color: var(--accent); }
+      .sp-words {
+        position: relative; flex: 1 1 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 var(--side); scrollbar-width: none;
+        --cut: linear-gradient(transparent, #000 26px, #000 calc(100% - 30px), transparent); -webkit-mask-image: var(--cut); mask-image: var(--cut);
+      }
+      .sp-words::-webkit-scrollbar { display: none; }
+      .sp-words:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; -webkit-mask-image: none; mask-image: none; }
+      .sp-text { max-width: 34em; margin: 0 auto; padding: 24px 8px 40px; color: var(--text-1); font-size: var(--fs-20); line-height: 1.42; text-align: center; }
+      .sp-text p { margin: 0 0 17px; text-wrap: balance; overflow-wrap: break-word; }
+      .sp-text p.is-prose { text-align: start; text-wrap: wrap; }
+      .sp-text p.is-title { font-weight: 600; }
+      .sp-line { display: block; margin-bottom: 6px; }
+      .sp-text.is-live [data-c] { cursor: pointer; }
+      .sp-text .is-now { color: var(--accent); }
+      .sp-none { margin: 24px 0; color: var(--text-2); font-size: var(--ts-body); text-align: center; }
+      .sp-beside { max-width: 34em; margin: 0 auto; padding-bottom: 20px; }
+      .sp-beside .is-cover img { transform: scale(1.05); }
+      .is-song .np-dock { padding: 0 var(--side, 20px); }
+      .is-song .audio-manager-progress { padding-top: 8px; }
+      .is-song .audio-manager-transport { padding: 0 0 6px; }
+      .is-song .np-transport .audio-manager-round { color: var(--accent); }
+      .is-song .audio-manager-play { width: 64px; height: 64px; }
+      .is-song .audio-manager-play svg { width: 27px; height: 27px; }
+      .is-song .np-flat { color: var(--text-2); }
+      .is-song .np-flat.is-on { background: none; color: var(--accent); }
+      .is-song .np-times { margin-top: -10px; color: var(--text-2); }
+      /* every version, by who made it */
+      .sp-sung { min-height: 1.4em; margin: 0; color: var(--accent); font-size: var(--fs-17); line-height: 1.4; }
+      .sp-walls { display: flex; flex-wrap: wrap; gap: 0 12px; padding-bottom: 12px; }
+      .sp-walls > section { width: calc(50% - 6px); display: flex; flex-direction: column; justify-content: space-between; }
+      .sp-walls > .is-full, .vot-large-text .sp-walls > section { width: 100%; }
+      .sp-who { flex: 1; display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 8px 0 4px; padding: 0; border: 0; background: none; color: var(--text-1); font-family: inherit; font-size: var(--fs-17); font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
+      .sp-wall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
+      .sp-walls > :not(.is-full) .sp-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .vot-large-text .sp-walls .sp-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sp-wall .sp-tile { align-items: stretch; text-align: left; }
+      .sp-wall .sp-tile-pic { width: 100%; height: auto; aspect-ratio: 1; }
+      .sp-wall .sp-tile-name { color: var(--text-1); font-size: var(--ts-meta); overflow-wrap: break-word; }
+      .sp-tile-more { margin-top: 1px; color: var(--text-2); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+      .sp button:focus-visible, .sp-versions .sp-tile:focus-visible, .sp-who:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .sp-people .sp-tile:focus-visible, .sp-card-hit:focus-visible { outline-offset: -2px; }
+      /* a phone on its side: the song at the left, its words and the controls at the right */
+      .audio-manager-sheet.now-playing.is-song:has(> .sp.is-side) { display: flex; overflow: hidden; }
+      .sp.is-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 24px; }
+      .is-side .sp-head, .is-side .sp-hero, .is-side .sp-chips { grid-column: 1; }
+      .is-side .sp-hero { grid-row: 2 / 4; overflow: hidden auto; }
+      .is-side .sp-chips { grid-row: 4; align-self: end; }
+      .is-side .sp-words { grid-column: 2; grid-row: 1 / 4; }
+      .is-side .np-dock { grid-column: 2; grid-row: 4; }
+      @media (prefers-reduced-motion: reduce) { .sp-hero { transition: none; } }
 
       /* ── W3e listen: the player's small sheets (PlayerSheets.jsx; listen.html au-speed, au-sleep, au-voice, au-upnext).
          A surface-1 sheet, a serif sheet title with its value in gold beside it, surface-2 options in a fixed grid, a
@@ -1879,7 +1969,7 @@
       .song-page-more { width:100%; margin-top:8px; }
       /* A04.7: Hebrew lines (dir="auto" finds them) run right to left and stand upright; italic Hebrew is a slant no
          Hebrew type has. */
-      .song-page-lyrics p:dir(rtl), .song-lyrics-line:dir(rtl) { font-style: normal; }
+      .song-page-lyrics p:dir(rtl) { font-style: normal; }
       .song-version-main:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       /* Keep on this phone (K1, picture r2-more-screens, third panel): a card in three states — KEEP FOR OFFLINE
          LISTENING with a filled KEEP · 64 MB, KEEPING… with a thin bar and Cancel, AVAILABLE OFFLINE with a check —
@@ -8715,7 +8805,7 @@ body.light .install-ask-go { color: #fff; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
         .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
-        .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .songs-tool, .song-version-main, .np-chip, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
+        .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .songs-tool, .song-version-main, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .hlx-row-wrap:has(> .hlx-row:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),

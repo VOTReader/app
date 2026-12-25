@@ -8,14 +8,13 @@
      body        a reading: the title in the reading serif, "Read by …",
                  the words being read, "Open the letter ›"; a WTLB compilation names the
                  letter under the clock and "Entry 12 of 25 in this recording".
-                 A song: its cover (or its lyrics), the version chip, the letter
-                 it comes from, "Do you like this song?"
+                 A song has a page of its own here: SongPlayer.jsx
      dock        pinned to the thumb zone, never scrolled away (fixes 27a, U04.3):
                  the scrubber (a compilation's letters as ticks), the transport
                  (reading: prev · −10 · play · +10 · next, the step Settings sets; song: shuffle · prev ·
                  play · next · repeat) and the bottom row, each tool with its value
-                 (Speed · Sleep · Voice · Up next; a song: Lyrics · Sleep · Up next · Song page),
-                 each of which opens a small sheet (PlayerSheets.jsx).
+                 (Speed · Sleep · Voice · Up next), each of which opens a small sheet
+                 (PlayerSheets.jsx). A song's are in its ⋯.
 
    This is deliberately a controller, never a second player: all transport,
    queue edits, persistence, Media Session integration, and audio arbitration
@@ -26,10 +25,9 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLabel, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
-import { songById, familyById, versionsOf, songLetterOver } from '../../utils/song-catalog.js';
-import { SongCover, ChoiceSheet, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, songClock, songLetterOf } from './SongParts.jsx';
-import { SongLyricsCard } from './SongDeskParts.jsx';
-import { SongVoteAsk } from './SongVoteParts.jsx';
+import { songById } from '../../utils/song-catalog.js';
+import { ShuffleIcon, RepeatIcon, NextIcon, PrevIcon } from './SongParts.jsx';
+import { SongPlayer } from './SongPlayer.jsx';
 import { AudioSeekSlider, formatClock as formatTime } from './AudioSeekSlider.jsx';
 import { useDragToClose } from './SheetHandle.jsx';
 import { hasTextDestination, PlayIcon, PauseIcon } from './AudioShelf.jsx';
@@ -203,7 +201,6 @@ function SkipIcon({ dir, sec }) {
 }
 function MoonIcon() { return <svg {...ICON}><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" /></svg>; }
 function ListIcon() { return <svg {...ICON}><path d="M5 7h14M5 12h14M5 17h9" /></svg>; }
-function QuoteIcon() { return <svg {...ICON} fill="currentColor" stroke="none"><path d="M10 7c-2.8.6-4.6 2.8-4.6 5.9V17H10v-4.6H7.7c.1-1.6 1-2.7 2.6-3.1zm8 0c-2.8.6-4.6 2.8-4.6 5.9V17H18v-4.6h-2.3c.1-1.6 1-2.7 2.6-3.1z" /></svg>; }
 
 /**
  * What the kicker counts this recording as: "Letter 3 of 30", "Chapter 3 of 50", "Recording 2 of 6".
@@ -300,10 +297,8 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const trapRef = useFocusTrap(renders);
   useModalRegistry({ id: 'audio-manager-sheet', dismiss: onClose, active: renders });
   /** Which small sheet is up over the player, if any. */
-  const [sheet, setSheet] = React.useState(/** @type {''|'speed'|'sleep'|'voice'|'upnext'|'versions'} */ (''));
-  /** A song's Lyrics view in place of its cover. */
-  const [lyrics, setLyrics] = React.useState(false);
-  React.useEffect(() => { if (!open) { setSheet(''); setLyrics(false); } }, [open]);
+  const [sheet, setSheet] = React.useState(/** @type {''|'speed'|'sleep'|'voice'|'upnext'} */ (''));
+  React.useEffect(() => { if (!open) setSheet(''); }, [open]);
   const closeSheet = React.useCallback(() => setSheet(''), []);
 
   // AudioLibraryStore belongs to bundle-b. Resolve it at render time instead of importing that bundle's source here,
@@ -341,7 +336,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const entry = live && marks ? marks.findIndex((m) => m.key === live.key) : -1;
   const heading = liveTitle || current.title;
   const kickerAt = placeWord(current, queue, qi);
-  const kickerFrom = songId ? (state.sourceLabel || 'Songs of the Letters') : (current.sub || (kickerAt ? '' : 'The Volumes of Truth'));
+  const kickerFrom = current.sub || (kickerAt ? '' : 'The Volumes of Truth');
   // Suppressed when it would only echo the title: a per-chapter Bible track is titled "Genesis 2" and labelled
   // "Chapter 2" (2026-08-10). The label itself is untouched; see displayPartLabel.
   const part = liveTitle ? current.title : displayPartLabel(current.title, current.partLabel);
@@ -361,22 +356,8 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const sleepWord = state.sleepAtTrackEnd ? 'End of ' + sleepNoun(current, !!songId) : state.sleepAtQueueEnd ? 'End of Up next'
     : sleepLeft > 0 ? Math.max(1, Math.ceil(sleepLeft / 60)) + ' min' : 'Sleep';
 
-  // A song's versions and its keep.
-  const fam = song ? familyById(song.f) : null;
-  const versions = fam ? versionsOf(fam) : [];
-  const versionAt = song ? versions.findIndex((v) => v.id === song.id) : -1;
-  const versionWord = song && song.v ? String(song.v).split(' · ')[0] : 'Version';
-  const letter = song ? songLetterOf(song) : null;
-  // The verbatim gate (Corbin 2026-09-25): an interpretation keeps the way to its letter but never says it is the
-  // letter's words.
-  const fromWords = songLetterOver(song);
-  const canPage = !!(song && song.f) && typeof window !== 'undefined' && typeof window.__openSongs === 'function';
-  const name = heading || current.title || (songId ? 'this song' : 'this recording');
-  const starOn = songId ? !!(library && typeof library.isSongSaved === 'function' && library.isSongSaved(songId)) : saved;
-  const toggleStar = () => {
-    if (songId) { if (library && typeof library.toggleSongSaved === 'function') library.toggleSongSaved(songId); }
-    else toggleSavedRecording(library, current);
-  };
+  const name = heading || current.title || 'this recording';
+  const toggleStar = () => toggleSavedRecording(library, current);
   const rateWord = (Math.round(state.rate * 100) / 100) + '×';
   const upWord = !known ? '' : upcoming ? upNextWord(queue, qi) : 'None left';
 
@@ -394,6 +375,20 @@ export function AudioManagerSheet({ open, state, onClose }) {
   );
   const repeat = state.repeat || 'off';
   const nextRepeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
+  const songDock = songId ? (
+    <div className="np-dock">
+      <Scrubber state={state} marks={null} />
+      <div className="audio-manager-transport np-transport is-song" aria-label="Playback controls">
+        <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
+        <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label="Previous song"><PrevIcon /></button>
+        {play}
+        <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={known && upcoming < 1 && repeat !== 'all'} aria-label="Next song"><NextIcon /></button>
+        <button type="button" className={'np-flat' + (repeat !== 'off' ? ' is-on' : '')}
+          aria-label={repeat === 'one' ? 'Repeat: this song' : repeat === 'all' ? 'Repeat: all songs' : 'Repeat: off'}
+          onClick={() => AudioPlayer.setRepeat(nextRepeat)}><RepeatIcon one={repeat === 'one'} /></button>
+      </div>
+    </div>
+  ) : null;
 
   return ReactDOM.createPortal(
     <>
@@ -406,6 +401,10 @@ export function AudioManagerSheet({ open, state, onClose }) {
         aria-labelledby="audio-manager-title"
         onClick={(event) => event.stopPropagation()}
       >
+        {songId ? (
+          <SongPlayer state={state} track={current} song={song} dock={songDock} onClose={onClose} onSheet={setSheet}
+            sleepValue={sleepOn ? sleepWord : 'Off'} upValue={upWord} />
+        ) : (<>
         <header className="np-head">
           <button type="button" className="sheet-handle-back np-close" onClick={onClose} aria-label="Close player"><DownIcon /></button>
           {/* The head is the drag zone (the kicker's words are not a control): a drag down closes the screen. */}
@@ -419,46 +418,13 @@ export function AudioManagerSheet({ open, state, onClose }) {
               </span>
             </span>
           </div>
-          <button type="button" className={'np-star' + (starOn ? ' is-on' : '')} onClick={toggleStar}
-            aria-label={starOn ? 'Remove ' + name + ' from Saved' : 'Save ' + name} title={starOn ? 'Saved' : 'Save'}>
-            <UiIcon name="star" filled={starOn} />
+          <button type="button" className={'np-star' + (saved ? ' is-on' : '')} onClick={toggleStar}
+            aria-label={saved ? 'Remove ' + name + ' from Saved' : 'Save ' + name} title={saved ? 'Saved' : 'Save'}>
+            <UiIcon name="star" filled={saved} />
           </button>
         </header>
 
-        <div className={'np-body' + (songId ? (lyrics ? ' np-body-lyrics' : '') : ' np-body-spoken')}>
-          {songId ? (
-            <>
-              {lyrics ? (
-                <div className="np-lyrics-head">
-                  <SongCover song={song || { id: songId }} className="np-cover-small" />
-                  <div>
-                    <h2 className="np-title np-title-song" id="audio-manager-title">{current.title || 'Untitled song'}</h2>
-                    {song ? <p className="np-lyrics-meta">{[song.v ? String(song.v).split(' · ').pop() : '', song.d ? songClock(song.d) : ''].filter(Boolean).join(' · ')}</p> : null}
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <SongCover song={song || { id: songId }} large className="np-cover" />
-                  <h2 className="np-title np-title-song" id="audio-manager-title">{current.title || 'Untitled song'}</h2>
-                  {versions.length > 1 && versionAt >= 0 ? (
-                    <button type="button" className="np-chip np-version" aria-haspopup="dialog" onClick={() => setSheet('versions')}
-                      aria-label={'Version: ' + (song.v || versionWord) + ', ' + (versionAt + 1) + ' of ' + versions.length + '. Choose another'}>
-                      {versionWord} · {versionAt + 1} of {versions.length}<UiIcon name="chev" size="sm" className="ui-inline-chev" />
-                    </button>
-                  ) : current.partLabel ? <p className="np-byline">{current.partLabel}</p> : null}
-                  {letter && canRead ? (
-                    <button type="button" className="ui-link np-from" onClick={openReading} aria-label={fromWords + ' — ' + (letter.title || '') + '; the song keeps playing'}>
-                      <span>{fromWords} <em>{letter.title}</em></span><UiIcon name="chev" size="sm" className="ui-inline-chev" />
-                    </button>
-                  ) : null}
-                </>
-              )}
-              {lyrics ? <SongLyricsCard song={song} time={state.time} /> : null}
-              {/* the lyrics view asks nothing more (au-lyrics): the song page and the song menu ask */}
-              {song && !lyrics ? <SongVoteAsk song={song} title={current.title} /> : null}
-            </>
-          ) : (
-            <>
+        <div className="np-body np-body-spoken">
               <h2 className="np-title" id="audio-manager-title">{heading || 'Untitled recording'}</h2>
               <div className="np-byrow">
                 {byline ? <p className="np-byline">{byline}</p> : null}
@@ -471,23 +437,10 @@ export function AudioManagerSheet({ open, state, onClose }) {
                 </p>
               ) : null}
               <PlayerWords track={current} time={state.time} title={heading || ''} onOpen={canRead ? openReading : null} />
-            </>
-          )}
         </div>
 
         <div className="np-dock">
           <Scrubber state={state} marks={marks} />
-          {songId ? (
-            <div className="audio-manager-transport np-transport is-song" aria-label="Playback controls">
-              <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
-              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label="Previous song"><PrevIcon /></button>
-              {play}
-              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={known && upcoming < 1 && repeat !== 'all'} aria-label="Next song"><NextIcon /></button>
-              <button type="button" className={'np-flat' + (repeat !== 'off' ? ' is-on' : '')}
-                aria-label={repeat === 'one' ? 'Repeat: this song' : repeat === 'all' ? 'Repeat: all songs' : 'Repeat: off'}
-                onClick={() => AudioPlayer.setRepeat(nextRepeat)}><RepeatIcon one={repeat === 'one'} /></button>
-            </div>
-          ) : (
             <div className="audio-manager-transport np-transport" aria-label="Playback controls">
               <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label={single ? 'Start again' : 'Previous recording'}><PrevItemIcon /></button>
               <button type="button" className="audio-manager-round np-skip" onClick={() => AudioPlayer.skip(-skipSec)} aria-label={'Back ' + skipSec + ' seconds'}><SkipIcon dir={-1} sec={skipSec} /></button>
@@ -496,39 +449,22 @@ export function AudioManagerSheet({ open, state, onClose }) {
               {/* Live until the queue is known: the placeholder's length says nothing about the queue the tap rebuilds (sweep v021). */}
               <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={known && upcoming < 1} aria-label="Next recording"><NextItemIcon /></button>
             </div>
-          )}
           <div className="np-tools">
-            {songId ? (
-              <Tool label={lyrics ? 'Hide lyrics' : 'Lyrics'} word="Lyrics" value={lyrics ? 'Hide' : 'Show'} on={lyrics} haspopup={false} onClick={() => setLyrics(!lyrics)}><QuoteIcon /></Tool>
-            ) : (
               <Tool label={'Speed, ' + rateWord} word="Speed" value={rateWord} on={Math.abs(state.rate - 1) > 0.005} onClick={() => setSheet('speed')}>
                 <UiIcon name="clock" />
               </Tool>
-            )}
             <Tool label={sleepOn ? 'Sleep timer: ' + sleepWord : 'Sleep timer, off'} word="Sleep" value={sleepOn ? sleepWord : 'Off'} on={sleepOn} onClick={() => setSheet('sleep')}><MoonIcon /></Tool>
-            {songId ? null : (
               <Tool label={voices ? 'Voice, ' + voices.activeLabel :'Voice: ' + (reader || 'this recording has one')} word="Voice"
                 value={voiceTileWord(voices ? voices.activeLabel : reader)} disabled={!voices} className="np-tool-voice" onClick={() => setSheet('voice')}><UiIcon name="mic" /></Tool>
-            )}
             <Tool label={'Up next' + (upcoming ? ', ' + upNextWord(queue, qi) : '')} word="Up next" value={upWord} onClick={() => setSheet('upnext')}><ListIcon /></Tool>
-            {songId ? (
-              <Tool label={'Song page of ' + name} word="Song page" value="Open" haspopup={false} disabled={!canPage}
-                onClick={() => { window.__openSongs([{ k: 'song', v: song.f }], ''); onClose(); }}><UiIcon name="music" /></Tool>
-            ) : null}
           </div>
         </div>
+        </>)}
 
-        {sheet === 'speed' ? <SpeedSheet rate={songId ? AudioPlayer.readingRate() : state.rate} onClose={closeSheet} /> : null}
+        {sheet === 'speed' ? <SpeedSheet rate={state.rate} onClose={closeSheet} /> : null}
         {sheet === 'sleep' ? <SleepSheet state={state} noun={sleepNoun(current, !!songId)} onClose={closeSheet} /> : null}
         {sheet === 'voice' && voices ? <VoiceSheet voices={voices} needsConfirm={needsVoiceConfirm} single={single} onClose={closeSheet} /> : null}
         {sheet === 'upnext' ? <UpNextSheet state={state} onClose={closeSheet} /> : null}
-        {sheet === 'versions' && fam ? (
-          <ChoiceSheet
-            title="Versions" sub={fam.t} value={song.id}
-            options={versions.map((s) => ({ id: s.id, label: s.v || 'Version', meta: songClock(s.d) }))}
-            onChange={(id) => { if (id !== song.id) AudioPlayer.switchSongVersion(id); }} onClose={closeSheet}
-          />
-        ) : null}
       </section>
     </>,
     document.body

@@ -301,6 +301,12 @@ boot rebuild both call.
   REORDERS a queue and never changes which songs are in it; "one version per
   family" (what "Shuffle all songs" plays) is its own descriptor flag,
   `playSongs({ onePerFamily })`, defaulting to `shuffle`.
+- **A song's page is its player (12-24, `ui/components/SongPlayer.jsx`).** The full player (AudioManagerSheet) draws it for
+  a `song:` track; a reading keeps Now Playing. Sideways is another version (`versionsOf(family)`, person by person),
+  Next is another song. The words stand on the letter's own lines (`utils/song-words.js`), and a change of version goes
+  on at the line being sung: `switchSongVersion(id, { at })`, `at` from `sameLine`, 0 where the other has no such line
+  or either's times are not proved (`lyr` 2). `holdSong(id, { ids | filter, label })` puts one version on the bar,
+  silent, for a link.
 - The media card's artist line is `Songs of the Letters · <version>`, and the web
   `MediaMetadata` carries the song's 512 px cover.
 - The catalog is published by the songs sites, not shipped in the app:
@@ -319,10 +325,9 @@ boot rebuild both call.
   a song not judged yet, a row of an older catalog without `vs`) does not. Only
   verbatim songs get the letter page's ♪ HEAR IT SUNG and a row in its SONGS FROM
   THIS LETTER card (`songsForLetter(key, { verbatim: true })`: each family's `vfeat`
-  first; the card's "All N ›" opens the `sung:<key>` list). The song page and the
-  desk never call an interpretation "From the letter" or its lyrics "Words from the
-  letter": the link reads "Inspired by the letter" (it still opens the letter) and
-  the lyrics footer "Lyrics transcribed from the song". Every other surface (hub,
+  first; the card's "All N ›" opens the `sung:<key>` list). The song's page names the
+  letter alone over a song of its words, "Inspired by Volume Three · 1" over an
+  interpretation (utils/song-people.js `songFromLine`). Every other surface (hub,
   shelves, the song page's "More songs from this letter" and its `letter:<key>`
   list) still lists every song.
 

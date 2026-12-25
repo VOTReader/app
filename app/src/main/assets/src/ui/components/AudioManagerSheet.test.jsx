@@ -1471,18 +1471,12 @@ describe('AudioManagerSheet — a restored bar describes nothing it does not kno
     expect(screen.getByRole('button', { name: 'Next song' }).disabled).toBe(true);
   });
 
-  it('names the list of songs playing, and a song row says who made it and how long it is, not its sounds', () => {
+  it('a song row says who made it and how long it is, not its sounds', () => {
     adoptSongCatalog(SONG_FIXTURE);
     const made = SongCatalog.songs().find((s) => s.cr && s.d), unnamed = SongCatalog.songs().find((s) => !s.cr && s.d);
     const queue = [made, unnamed].map((s) => songTrack(s));
-    const props = { queue, sourceMode: 'songs', repeat: 'off', restoring: false };
-    const { unmount } = render(<AudioManagerSheet open state={restoredState({ ...props, sourceLabel: 'Pop' })} onClose={() => {}} />);
-    expect(document.querySelector('.np-kicker-from').textContent).toBe('Pop');
     expect(queueRowWords(queue[0])).toEqual({ title: made.t, sub: made.cr + ' · ' + formatClock(made.d) });
     expect(queueRowWords(queue[1])).toEqual({ title: unnamed.t, sub: formatClock(unnamed.d) });
-    unmount();
-    render(<AudioManagerSheet open state={restoredState({ ...props, sourceLabel: '' })} onClose={() => {}} />);
-    expect(document.querySelector('.np-kicker-from').textContent).toBe('Songs of the Letters');
     _resetSongCatalogForTests();
   });
 

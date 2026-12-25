@@ -44,6 +44,8 @@ const LYRICS = {
   aaaaaaaaaaa2: { v: 1, id: 'aaaaaaaaaaa2', synced: false, lines: [{ t: 'Plain words one', s: 10, e: 14 }, { t: 'Plain words two', s: 15, e: 19 }] },
 };
 
+const PLAIN = LYRICS.aaaaaaaaaaa2;
+
 function library() {
   const saved = new Set();
   const listeners = new Set();
@@ -202,48 +204,32 @@ describe('the mini-player song skin (final-08, player brief picture 03)', () => 
   });
 });
 
-describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
-  const openDesk = () => {
-    render(<AudioPlayerBar />);
-    fireEvent.click(document.querySelector('.audio-bar-summary'));
-    return screen.getByRole('dialog');
-  };
-  /** The Lyrics view takes the cover's place (picture 09). */
-  const openLyrics = (desk) => { fireEvent.click(within(desk).getByRole('button', { name: 'Lyrics' })); return desk; };
+const openDesk = () => {
+  render(<AudioPlayerBar />);
+  fireEvent.click(document.querySelector('.audio-bar-summary'));
+  return screen.getByRole('dialog');
+};
+/** The line that is lit. */
+const lit = (desk) => { const n = desk.querySelector('.sp-text .is-now'); return n ? n.textContent : null; };
+const playing = () => { const s = AudioPlayer.getState(); return s.queue[s.qi].key; };
+const settled = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
-  it('heads with the cover, the version chip and From the letter; no Speed', () => {
+describe('a song\'s page, the player while it plays (SongPlayer)', () => {
+  it('says the song and its letter above the cover; who made it, how it sounds and how many versions under it; no Speed', () => {
     playFamilyA();
     const desk = openDesk();
-    expect(desk.querySelector('.np-cover img')).not.toBeNull();
     expect(within(desk).getByRole('heading', { level: 2 }).textContent).toBe('Come, Love Awaits You');
-    expect(within(desk).getByRole('button', { name: /^Version: / }).textContent).toMatch(/1 of 2/);
-    fireEvent.click(within(desk).getByRole('button', { name: /From the letter — Come, Love Awaits You/ }));
-    expect(window.__openAudioText).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: /^Speed/ })).toBeNull();
+    expect(desk.querySelector('.sp-card[data-d="0"] img').getAttribute('src')).toBe('https://votreader.github.io/songs/thumbs/256/aaaaaaaaaaa1.webp');
+    expect(desk.querySelector('.sp-name').textContent).toBe('hmarie777');
+    expect(desk.querySelector('.sp-what').textContent).toMatch(/^Country · \d+:\d\d2\u00a0versions$/);
+    expect(desk.querySelector('.sp-people')).toBeNull();   // two versions: both covers are in sight already
+    fireEvent.click(within(desk).getByRole('button', { name: 'Words to Live By, Part One · 1' }));
+    expect(window.__openAudioText).toHaveBeenCalledWith({ key: 'wtlb1:come-love-awaits-you', title: 'Come, Love Awaits You' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(AudioPlayer.getState().status).not.toBe('idle');   // the song plays on over the letter
   });
 
-  it('(W-02) the Song page tool opens the song page, and the player closes; the song plays on', () => {
-    window.__openSongs = vi.fn();
-    try {
-      playFamilyA();
-      const desk = openDesk();
-      expect(within(desk).queryByRole('button', { name: /^More for / })).toBeNull();   // no ⋯ menu (listen.html au-splayer)
-      const page = within(desk).getByRole('button', { name: 'Song page of Come, Love Awaits You' });
-      expect(page.querySelector('.np-tool-value').textContent).toBe('Open');
-      fireEvent.click(page);
-      expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'song', v: 'fam-a' }], '');
-      expect(screen.queryByRole('dialog')).toBeNull();
-      expect(AudioPlayer.getState().status).not.toBe('idle');
-    } finally { delete window.__openSongs; }
-  });
-
-  it('the Song page tool is disabled where no song page can open', () => {
-    playFamilyA();
-    const desk = openDesk();
-    expect(within(desk).getByRole('button', { name: 'Song page of Come, Love Awaits You' }).disabled).toBe(true);
-  });
-
-  it('the head\'s star saves the song playing, and says so', () => {
+  it('the head\'s star saves the version playing, and says so', () => {
     playFamilyA();
     const desk = openDesk();
     const star = () => desk.querySelector('.np-star');
@@ -252,25 +238,6 @@ describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
     expect(globalThis.AudioLibraryStore.toggleSongSaved).toHaveBeenCalledWith('aaaaaaaaaaa1');
     expect(globalThis.AudioLibraryStore.toggleSaved).not.toHaveBeenCalled();     // a song, not a recording
     expect(star().getAttribute('aria-label')).toBe('Remove Come, Love Awaits You from Saved');
-    expect(star().hasAttribute('aria-pressed')).toBe(false);   // the label says it (lw-check-7 #9)
-  });
-
-  it('(U 8.6) the player keeps no song on the phone: Downloads is the one place', () => {
-    act(() => { AudioPlayer.playSongs({ filter: { family: 'fam-b' } }); });
-    const desk = openDesk();
-    expect(within(desk).queryByRole('button', { name: /on this phone|needs a connection/ })).toBeNull();
-    expect(Array.from(desk.querySelectorAll('.np-tools .np-tool-word')).map((n) => n.textContent)).toEqual(['Lyrics', 'Sleep', 'Up next', 'Song page']);
-  });
-
-  it('the Versions card switches to another version from the start and keeps the queue after it', () => {
-    playFamilyA();
-    at(40);
-    const desk = openDesk();
-    fireEvent.click(within(desk).getByRole('button', { name: /^Version: / }));
-    fireEvent.click(screen.getByRole('radio', { name: /^Pop/ }));
-    const st = AudioPlayer.getState();
-    expect(st.queue[st.qi].key).toBe('song:aaaaaaaaaaa2');
-    expect(el().currentTime).toBe(0);
   });
 
   it('the transport is Shuffle · Previous · Pause · Next · Repeat, and repeat cycles off → all → one', () => {
@@ -283,45 +250,91 @@ describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
     expect(AudioPlayer.getState().repeat).toBe('all');
     fireEvent.click(within(desk).getByRole('button', { name: 'Repeat: all songs' }));
     expect(AudioPlayer.getState().repeat).toBe('one');
-    // TalkBack says an aria-pressed button's state on no focus (lw-check-7 #9): Shuffle is a switch; Repeat's label says its mode
     expect(within(desk).getByRole('switch', { name: 'Shuffle' }).getAttribute('aria-checked')).toBe('false');
-    expect(desk.querySelector('.np-transport [aria-pressed]')).toBeNull();
     fireEvent.click(within(desk).getByRole('switch', { name: 'Shuffle' }));
     expect(AudioPlayer.getState().shuffle).toBe(true);
     expect(within(desk).getByRole('switch', { name: 'Shuffle' }).getAttribute('aria-checked')).toBe('true');
   });
 
-  it('synced lyrics wash the line being sung; Follow along can be turned off', async () => {
-    playFamilyA();
-    const desk = openLyrics(openDesk());
-    expect(await within(desk).findByText('Come, love awaits you')).toBeTruthy();
-    at(11);
-    expect(desk.querySelector('.song-lyrics-line.is-now').textContent).toBe('Come, love awaits you');
-    at(16);
-    expect(desk.querySelector('.song-lyrics-line.is-now').textContent).toBe('The door is open wide');
-    fireEvent.click(within(desk).getByRole('button', { name: 'Follows the song' }));
-    expect(within(desk).getByRole('button', { name: 'Follow the song' })).toBeTruthy();   // its words say which it is
-    expect(desk.querySelector('.song-lyrics-foot').textContent).toBe('Words from the letter “Come, Love Awaits You” · lyrics transcribed');
+  it('the cover beside it plays the next version at the line being sung', async () => {
+    LYRICS.aaaaaaaaaaa2 = { v: 1, id: 'aaaaaaaaaaa2', synced: true, lines: [{ t: 'Come, love awaits you', s: 30, e: 34 }, { t: 'The door is open wide', s: 41, e: 45 }] };
+    adoptSongCatalog(catalog({ aaaaaaaaaaa2: { lyr: 2 } }));
+    try {
+      playFamilyA();
+      const desk = openDesk();
+      await settled();
+      at(16);
+      expect(lit(desk)).toBe('The door is open wide');
+      fireEvent.click(within(desk).getByRole('button', { name: /^Next version: / }));
+      await settled();
+      expect(playing()).toBe('song:aaaaaaaaaaa2');
+      expect(AudioPlayer.getState().time).toBeCloseTo(40.85, 2);
+      at(41);
+      expect(lit(desk)).toBe('The door is open wide');
+    } finally { LYRICS.aaaaaaaaaaa2 = PLAIN; }
   });
 
-  /* so-lyrbox (Corbin 10-24, 'Right Every Wrong'): in the full player the lyrics never moved and a finger could not
-     scroll them. The lines box had no height of its own, so the player's body was the scroller and Follow along's
-     scrollTo on the box did nothing; the sung line sat below the dock. */
-  it('(so-lyrbox) with the lyrics open, the lines box is the scroller and follows the sung line', async () => {
+  it('a version whose times were not proved begins at its beginning, and no line of it is ever lit', async () => {
+    playFamilyA();
+    const desk = openDesk();
+    await settled();
+    at(16);
+    fireEvent.click(within(desk).getByRole('button', { name: /^Next version: / }));
+    expect(await within(desk).findByText('Plain words one')).toBeTruthy();
+    expect(playing()).toBe('song:aaaaaaaaaaa2');
+    expect(AudioPlayer.getState().time).toBe(0);
+    at(11);
+    expect(lit(desk)).toBeNull();
+  });
+
+  it('"2 versions" lays all of them out by who made them; one plays, the sheet stays; a song\'s versions can all be played', async () => {
+    playFamilyA();
+    const desk = openDesk();
+    fireEvent.click(within(desk).getByRole('button', { name: /versions$/ }));
+    const sheet = document.querySelector('.sp-versions');
+    const tiles = within(sheet).getAllByRole('radio');
+    expect(tiles).toHaveLength(2);
+    expect(tiles.map((t) => t.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    fireEvent.click(tiles[1]);
+    await settled();
+    expect(playing()).toBe('song:aaaaaaaaaaa2');
+    expect(document.querySelector('.sp-versions')).not.toBeNull();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Play all 2' }));
+    expect(AudioPlayer.getState().queue.map((t) => t.key)).toEqual(['song:aaaaaaaaaaa2', 'song:aaaaaaaaaaa1']);
+  });
+
+  it('the menu votes, opens Up next and the sleep timer, and shares', () => {
+    playFamilyA();
+    const desk = openDesk();
+    fireEvent.click(within(desk).getByRole('button', { name: 'More for Come, Love Awaits You' }));
+    const sheet = document.querySelector('.song-menu-sheet');
+    expect(within(sheet).getByRole('switch', { name: 'I like it' })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: /^Up next/ })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: /^Share/ })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Sleep timer/ }));
+    expect(document.querySelector('.song-menu-sheet')).toBeNull();
+    expect(screen.getByRole('dialog', { name: /Sleep/ })).toBeTruthy();
+  });
+
+  it('the sung line is lit, the box follows it, and a tap on a line plays from it', async () => {
     const calls = [];
     const prev = HTMLElement.prototype.scrollTo;
     HTMLElement.prototype.scrollTo = function (o) { calls.push([this.className, o && o.top]); };
     try {
       playFamilyA();
-      const desk = openLyrics(openDesk());
-      await within(desk).findByText('Come, love awaits you');
-      expect(desk.querySelector('.np-body').classList.contains('np-body-lyrics')).toBe(true);
+      const desk = openDesk();
+      expect(await within(desk).findByText('Come, love awaits you')).toBeTruthy();
       at(11);
-      expect(calls.filter((c) => c[0] === 'song-lyrics-lines').length).toBe(1);
+      expect(lit(desk)).toBe('Come, love awaits you');
+      expect(calls.filter((c) => c[0] === 'sp-words').length).toBe(1);
+      el().duration = 100;
+      emit('durationchange');
+      fireEvent.click(within(desk).getByText('The door is open wide'));
+      expect(el().currentTime).toBe(15);
     } finally { HTMLElement.prototype.scrollTo = prev; }
   });
 
-  it('(so-lyrbox) a finger in the lyrics holds Follow along off them for a few seconds', async () => {
+  it('(so-lyrbox) a finger in the words holds them still for a few seconds; scrolled, they take the page, and a tap on the name brings the cover back', async () => {
     const calls = [];
     const prev = HTMLElement.prototype.scrollTo;
     HTMLElement.prototype.scrollTo = function (o) { calls.push(o && o.top); };
@@ -330,96 +343,95 @@ describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
     now.mockImplementation(() => clock);
     try {
       playFamilyA();
-      const desk = openLyrics(openDesk());
+      const desk = openDesk();
       await within(desk).findByText('Come, love awaits you');
       at(11);
       expect(calls.length).toBe(1);
-      fireEvent.touchStart(desk.querySelector('.song-lyrics-lines'));
+      const box = desk.querySelector('.sp-words');
+      fireEvent.touchStart(box, { touches: [{ clientX: 100, clientY: 600 }] });
       clock += 1000;
       at(16);
       expect(calls.length).toBe(1);                       // the hand has it
-      expect(desk.querySelector('.song-lyrics-line.is-now').textContent).toBe('The door is open wide');   // still lit
+      expect(lit(desk)).toBe('The door is open wide');    // still lit
       clock += 6000;
       at(11);
-      expect(calls.length).toBe(2);                       // let go: the box follows again
+      expect(calls.length).toBe(2);                       // let go: it follows again
+      fireEvent.touchMove(box, { touches: [{ clientX: 100, clientY: 560 }] });
+      expect(desk.querySelector('.sp').classList.contains('is-reading')).toBe(true);
+      fireEvent.click(within(desk).getByRole('button', { name: 'Come, Love Awaits You. Show the cover' }));
+      expect(desk.querySelector('.sp').classList.contains('is-reading')).toBe(false);
     } finally { HTMLElement.prototype.scrollTo = prev; now.mockRestore(); }
   });
 
-  /* n3-10 (sweep 2): the player tells the page the time once a second, and the
-     wash moved only then, up to a second late on a line. While a song plays, the
-     card now reads the element's own clock each frame (getPreciseTime, as the
-     read-along does). */
-  it('(n3-10) the wash reaches the next line between the player’s once-a-second updates', async () => {
+  /* n3-10 (sweep 2): the player tells the page the time once a second, and the light moved only then, up to a second
+     late on a line. While a song plays, the page reads the element's own clock each frame (getPreciseTime). Into a gap
+     too (sweep 2026-10-13): "between lines" (-1) is an answer, not a reason to use the page's older time. */
+  it('(n3-10) the light reaches the next line, and leaves the last one, between the player’s once-a-second updates', async () => {
     const rafPrev = globalThis.requestAnimationFrame;
     const cafPrev = globalThis.cancelAnimationFrame;
     globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 16);
     globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+    const frames = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
     try {
       playFamilyA();
       emit('playing');
-      const desk = openLyrics(openDesk());
+      const desk = openDesk();
       expect(await within(desk).findByText('Come, love awaits you')).toBeTruthy();
-      // CI's order (flaked 10-15, run 38702531793): a frame lands before the page's clock moves, so the card
-      // already holds a frame reading (-1 at 0 s) and keeps it until its next frame reads the new time.
-      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      await frames(40);
       at(14);
-      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
-      expect(desk.querySelector('.song-lyrics-line.is-now').textContent).toBe('Come, love awaits you');
+      await frames(40);
+      expect(lit(desk)).toBe('Come, love awaits you');
       el().readyState = 4;                         // a playing element has its metadata (getPreciseTime reads it then)
       el().currentTime = 15.3;                       // no timeupdate yet: the page's clock still says 14
-      await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
-      expect(desk.querySelector('.song-lyrics-line.is-now').textContent).toBe('The door is open wide');
-    } finally {
-      globalThis.requestAnimationFrame = rafPrev;
-      globalThis.cancelAnimationFrame = cafPrev;
-    }
-  });
-
-  /* Sweep 2026-10-13 (readalong low): the per-frame clock's "between lines" (-1) fell back to the page's
-     once-a-second time, which still named the last line, so the wash lingered up to a second into a gap. */
-  it('the wash leaves a line when the frame clock reaches a gap, not a second later', async () => {
-    const rafPrev = globalThis.requestAnimationFrame;
-    const cafPrev = globalThis.cancelAnimationFrame;
-    globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 16);
-    globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
-    try {
-      playFamilyA();
-      emit('playing');
-      const desk = openLyrics(openDesk());
-      expect(await within(desk).findByText('Come, love awaits you')).toBeTruthy();
+      await frames(60);
+      expect(lit(desk)).toBe('The door is open wide');
       at(20);
-      el().readyState = 4;
-      el().currentTime = 20;
-      await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
-      expect(desk.querySelector('.song-lyrics-line.is-now').textContent).toBe('The door is open wide');
       el().currentTime = 21.5;                       // past the last line's breath; the page's clock still says 20
-      await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
-      expect(desk.querySelector('.song-lyrics-line.is-now')).toBeNull();
+      await frames(60);
+      expect(lit(desk)).toBeNull();
     } finally {
       globalThis.requestAnimationFrame = rafPrev;
       globalThis.cancelAnimationFrame = cafPrev;
     }
   });
 
-  it('a song whose lyrics are not synced never paints a line', async () => {
-    act(() => { AudioPlayer.playSongs({ filter: { family: 'fam-a' }, startId: 'aaaaaaaaaaa2' }); });
-    const desk = openLyrics(openDesk());
-    expect(await within(desk).findByText('Plain words one')).toBeTruthy();
-    at(11);
-    expect(desk.querySelector('.song-lyrics-line.is-now')).toBeNull();
-    expect(within(desk).queryByRole('button', { name: /^Follows? the song$/ })).toBeNull();
-  });
-
-  it('no lyrics hides the card; an instrumental says Instrumental', () => {
+  it('a song without words has none; an instrumental says so', async () => {
     act(() => { AudioPlayer.playSongs({ filter: { family: 'fam-b' } }); });
-    let desk = openLyrics(openDesk());
-    expect(desk.querySelector('.song-lyrics-card')).toBeNull();
+    let desk = openDesk();
+    await settled();
+    expect(desk.querySelector('.sp-text')).toBeNull();
+    expect(desk.querySelector('.sp-count')).toBeNull();   // one version: nothing beside it
     cleanup();
     AudioPlayer.stop();
     adoptSongCatalog(catalog({ bbbbbbbbbbb1: { dl: 'instrumental' } }));
     act(() => { AudioPlayer.playSongs({ filter: { family: 'fam-b' } }); });
-    desk = openLyrics(openDesk());
-    expect(desk.querySelector('.song-lyrics-card').textContent).toContain('Instrumental');
+    desk = openDesk();
+    expect(desk.querySelector('.sp-words').textContent).toContain('Instrumental');
+  });
+
+  it('a song a friend sent waits with a Play on its cover', async () => {
+    act(() => { AudioPlayer.holdSong('aaaaaaaaaaa2', { filter: { family: 'fam-a' } }); });
+    const desk = openDesk();
+    expect(playing()).toBe('song:aaaaaaaaaaa2');
+    expect(AudioPlayer.getState().status).toBe('paused');
+    fireEvent.click(desk.querySelector('.sp-card .sp-card-hit[aria-label="Play"]'));
+    await settled();
+    expect(AudioPlayer.getState().status).toBe('loading');
+    expect(desk.querySelector('.sp-play')).toBeNull();
+  });
+
+  it('with no signal a version that is not on the phone is dim, and a tap on it leaves what plays', async () => {
+    const { NetStatus } = await import('../../utils/net-status.js');
+    try {
+      playFamilyA();
+      const desk = openDesk();
+      act(() => { NetStatus.reportFailure(); });
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
+      expect(desk.querySelector('.sp-card[data-d="1"]').classList.contains('is-off')).toBe(true);
+      fireEvent.click(within(desk).getByRole('button', { name: /^Next version: / }));
+      expect(playing()).toBe('song:aaaaaaaaaaa1');
+      expect(document.getElementById('vot-toast-song-offline').textContent).toContain('isn’t on this phone');
+    } finally { NetStatus._reset(); }
   });
 });
 
@@ -499,36 +511,16 @@ describe('the full player: the verbatim gate', () => {
   });
   afterEach(() => { delete LYRICS['620080f78d26']; delete LYRICS['179aabfb6748']; });
 
-  const openDesk = () => {
-    render(<AudioPlayerBar />);
-    fireEvent.click(document.querySelector('.audio-bar-summary'));
-    return screen.getByRole('dialog');
-  };
-  const openLyrics = (desk) => { fireEvent.click(within(desk).getByRole('button', { name: 'Lyrics' })); return desk; };
-
-  it('(golden) "Born Again": Inspired by the letter (still opens it), lyrics transcribed from the song, no claim', async () => {
+  it('(golden) "Born Again": inspired by its letter, and its words are the ones that were heard', async () => {
     act(() => { AudioPlayer.playSongs({ filter: { family: 'born-again' } }); });
-    const desk = openLyrics(openDesk());
+    const desk = openDesk();
     expect(await within(desk).findByText('New words of the song')).toBeTruthy();
-    fireEvent.click(within(desk).getByRole('button', { name: 'Hide lyrics' }));
-    fireEvent.click(within(desk).getByRole('button', { name: /^Inspired by the letter — Born Again/ }));
+    fireEvent.click(within(desk).getByRole('button', { name: 'Inspired by Volume Three · 1' }));
     expect(window.__openAudioText).toHaveBeenCalledTimes(1);
   });
 
-  it('(golden) "Born Again": the lyrics footer names the song, not the letter', async () => {
-    act(() => { AudioPlayer.playSongs({ filter: { family: 'born-again' } }); });
-    const desk = openLyrics(openDesk());
-    expect(await within(desk).findByText('New words of the song')).toBeTruthy();
-    expect(desk.querySelector('.song-lyrics-foot').textContent).toBe('Lyrics transcribed from the song');
-    expect(desk.textContent).not.toMatch(/Words from the letter|From the letter/i);
-  });
-
-  it('a verbatim song keeps Open the letter and Words from the letter', async () => {
+  it('a song of the letter’s own words names the letter alone', () => {
     act(() => { AudioPlayer.playSongs({ filter: { family: 'come-love-awaits-you' } }); });
-    const desk = openLyrics(openDesk());
-    expect(await within(desk).findByText('Come, love awaits you')).toBeTruthy();
-    expect(desk.querySelector('.song-lyrics-foot').textContent).toBe('Words from the letter “Come, Love Awaits You” · lyrics transcribed');
-    fireEvent.click(within(desk).getByRole('button', { name: 'Hide lyrics' }));
-    expect(within(desk).getByRole('button', { name: /^From the letter — Come, Love Awaits You/ })).toBeTruthy();
+    expect(within(openDesk()).getByRole('button', { name: 'Words to Live By, Part One · 1' })).toBeTruthy();
   });
 });

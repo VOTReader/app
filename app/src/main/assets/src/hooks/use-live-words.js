@@ -1,4 +1,4 @@
-/* use-live-words — the words that go with the sound in the full player: a song's lyrics (SongLyricsCard) and a
+/* use-live-words — the words that go with the sound in the full player: a song's words (SongPlayer) and a
    reading's text (PlayerWords). Which line the voice is in, kept to the frame, and a box that keeps that line in
    view until a finger takes it. */
 import { AudioPlayer } from '../utils/audio-player.js';

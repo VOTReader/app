@@ -4,7 +4,7 @@
    rest dim, scrolling with the voice (Corbin 10-27: "leave most of the screen
    for the text"). A tap on a clause plays from it, as on the page; "Open the
    letter ›" ("Open the chapter ›") goes to the page itself.
-   Cluster D, beside AudioManagerSheet; a song's words are SongLyricsCard's.
+   Cluster D, beside AudioManagerSheet; a song's words are SongPlayer's.
 
    The clauses come from the same timing rows the read-along wash paints
    (liveFragments), and the words from the letter's own blocks in the text
