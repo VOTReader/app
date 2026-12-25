@@ -15,6 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { searchData } from './search-data.js';
+import { CARDINALS } from './number-words.js';
 
 /** The ordinals typed before a numbered book. */
 const ORDINALS = /** @type {Record<string, string>} */ ({ first: '1', '1st': '1', second: '2', '2nd': '2', ii: '2', third: '3', '3rd': '3', iii: '3' });
@@ -27,8 +28,7 @@ const WORDISH_BOOKS = new Set(['mark', 'acts', 'numbers', 'judges', 'job', 'reve
 /** A collection's full name, as typed (words lower case, apostrophes off), and the volumes it names. */
 const COLLECTIONS = (() => {
   /** @type {Array<[string, string[]]>} */ const list = [];
-  const NUM = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
-  for (let n = 1; n <= 7; n++) for (const head of ['volume', 'vol']) { list.push([head + ' ' + n, ['v' + n]]); list.push([head + ' ' + NUM[n - 1], ['v' + n]]); }
+  for (let n = 1; n <= 7; n++) for (const head of ['volume', 'vol']) { list.push([head + ' ' + n, ['v' + n]]); list.push([head + ' ' + CARDINALS[n], ['v' + n]]); }
   for (const [n, id] of [['1', 'wtlb1'], ['one', 'wtlb1'], ['2', 'wtlb2'], ['two', 'wtlb2']]) {
     list.push(['words to live by part ' + n, [id]]); list.push(['words to live by ' + n, [id]]);
   }

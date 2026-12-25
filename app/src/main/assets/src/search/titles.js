@@ -53,6 +53,7 @@ import { lemma } from './passage.js';
 import { joinApostropheS } from './ranking.js';
 import { searchData } from './search-data.js';
 import { atOnce } from './shares.js';
+import { CARDINALS, ORDINALS, TENS, numbered } from './number-words.js';
 
 /** Admission: the first title scores this much... */
 export const TITLE_ADMIT = 0.75;
@@ -90,15 +91,9 @@ const TIER = Object.assign(Object.create(null), { letter: 0, wtlb: 1, blessed: 1
 const HEADING_TIER = 5;
 
 /* ── numbers ── */
-const NUMBER_WORDS = Object.assign(Object.create(null), {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18,
-  nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
-  hundred: 100, thousand: 1000,
-  first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
-  eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17,
-  eighteenth: 18, nineteenth: 19, twentieth: 20,
-});
+const NUMBER_WORDS = Object.assign(Object.create(null), Object.fromEntries([
+  ...numbered(CARDINALS, 1, 21), ...numbered(ORDINALS, 1, 21), ...numbered(TENS, 3, 10, 10), ['hundred', 100], ['thousand', 1000],
+]));
 /** A token's number (6, "6", "six", "sixth", "6th"), or null. Before and after B2's folding alike. */
 export function numberOf(/** @type {string} */ t) {
   if (/^\d+$/.test(t)) return Number(t);
@@ -127,9 +122,8 @@ const COLLECTION_PHRASES = (function () {
   /** @type {Array<[string, string[]]>} phrase -> the volumeIds it names */
   const list = [];
   const add = (/** @type {string} */ phrase, /** @type {string[]} */ ids) => list.push([phrase, ids]);
-  const VOL = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
   for (let n = 1; n <= 7; n++) {
-    for (const head of ['volume', 'vol', 'v']) { add(head + ' ' + n, ['v' + n]); add(head + ' ' + VOL[n - 1], ['v' + n]); }
+    for (const head of ['volume', 'vol', 'v']) { add(head + ' ' + n, ['v' + n]); add(head + ' ' + CARDINALS[n], ['v' + n]); }
     add('v' + n, ['v' + n]); add('vol' + n, ['v' + n]); add('volume' + n, ['v' + n]);
   }
   for (const [n, id] of [['one', 'wtlb1'], ['two', 'wtlb2'], ['1', 'wtlb1'], ['2', 'wtlb2']]) {

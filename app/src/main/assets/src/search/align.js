@@ -31,6 +31,7 @@ import { wordForms } from './word-forms.js';
 import { kjvEncode } from './tokenize.js';
 import { searchData } from './search-data.js';
 import { lemmaSurfaces } from './lexicon.js';
+import { CARDINALS, ORDINALS } from './number-words.js';
 
 /** Credits (a share of a typed word's weight) and charges (PLAN B4); alignClasses `credits` overrides any. */
 export const ALIGN = Object.freeze({
@@ -69,10 +70,8 @@ const REGISTER_GROUPS = [
   'listen hearken', 'show shew', 'before ere', 'among amongst', 'while whilst', 'perhaps peradventure', 'often oft',
   'not t', 'do don', 'am m', 'will ll', 'are re', 'have ve',
 ];
-const NUMBER_WORDS = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
-const ORDINALS = 'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'.split(' ');
 const SUFFIX = (/** @type {number} */ n) => (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
-for (let n = 1; n <= 20; n++) REGISTER_GROUPS.push(NUMBER_WORDS[n - 1] + ' ' + n, ORDINALS[n - 1] + ' ' + n + SUFFIX(n));
+for (let n = 1; n <= 20; n++) REGISTER_GROUPS.push(CARDINALS[n] + ' ' + n, ORDINALS[n] + ' ' + n + SUFFIX(n));
 REGISTER_GROUPS.push('thirty 30', 'forty 40', 'fifty 50', 'hundred 100', 'thousand 1000');
 /** @type {Map<string, Set<string>>} */
 const REGISTER = new Map();

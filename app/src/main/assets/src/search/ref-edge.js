@@ -23,6 +23,7 @@ import { placeWorth } from './worth.js';
 import { lemma } from './passage.js';
 import { searchData } from './search-data.js';
 import { kjvEncode } from './tokenize.js';
+import { CARDINALS, TENS, numbered } from './number-words.js';
 
 /**
  * What a reading is checked against: the index in use (engine.js refFacts). verseWords is a verse's words
@@ -62,11 +63,11 @@ function exists(r, facts) {
    list or a range in words ("john 3 16 17", "romans 8 28 to 30", "genesis 1 through 3"): each was searched as
    words, and the numbers' words found Ezra's census ("twenty", "three"). refInWords writes such a query in the
    shape parseReference reads. */
-const ONES = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
-const TEENS = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
-const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const ONES = Object.fromEntries(numbered(CARDINALS, 1, 10));
+const TEENS = Object.fromEntries(numbered(CARDINALS, 10, 20));
+const TY = Object.fromEntries(numbered(TENS, 2, 10, 10));
 const own = (/** @type {object} */ o, /** @type {string} */ k) => Object.prototype.hasOwnProperty.call(o, k);
-const isNumWord = (/** @type {string} */ t) => own(ONES, t) || own(TEENS, t) || own(TENS, t) || t === 'hundred';
+const isNumWord = (/** @type {string} */ t) => own(ONES, t) || own(TEENS, t) || own(TY, t) || t === 'hundred';
 /* ...but only a whole query says its numbers in words (the settle, the red team's rt1-rules). Beside other words a
    number word is prose's: "job seven sons and three daughters", "daniel three times a day", "judas one of the
    twelve", "for the father judges no one" made a chapter of a book's name at the query's edge ("job 7", "jude 1"),
@@ -80,7 +81,7 @@ const saysNumberWords = (/** @type {string} */ refPart) => refPart.toLowerCase()
  * @returns {string[]}
  */
 export function foldNumberWords(toks) {
-  /** @type {any} */ const O = ONES; /** @type {any} */ const T = TEENS; /** @type {any} */ const X = TENS;
+  /** @type {any} */ const O = ONES; /** @type {any} */ const T = TEENS; /** @type {any} */ const X = TY;
   const out = [];
   let i = 0;
   while (i < toks.length) {

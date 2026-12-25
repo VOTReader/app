@@ -6,8 +6,8 @@
    ("six hundred sixty six" and "six hundred and sixty six" are 666, "a hundred and fifty three" is 153,
    "one hundred and forty four thousand" is 144000). The index keeps the words as written; this is a reading
    of what was typed, at query time. */
+import { CARDINALS } from './number-words.js';
 
-const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 /** A round number in digits: 1 to 9 hundred, 1 to 12 thousand ("300", "5,000"), never part of a reference or a longer number. */
 const ROUND = /(?<!\bps\w*)(^|\s)(?:([1-9])00|(\d{1,2}),?000)(?=\s|$)/gi;
 /**
@@ -19,8 +19,8 @@ const ROUND = /(?<!\bps\w*)(^|\s)(?:([1-9])00|(\d{1,2}),?000)(?=\s|$)/gi;
  */
 export function roundNumbers(q) {
   if (!/\p{L}/u.test(q)) return q;
-  return q.replace(ROUND, (m, sp, h, k) => (h ? sp + (h === '1' ? '' : ONES[h] + ' ') + 'hundred'
-    : Number(k) >= 1 && Number(k) < ONES.length ? sp + (k === '1' ? '' : ONES[Number(k)] + ' ') + 'thousand' : m));
+  return q.replace(ROUND, (m, sp, h, k) => (h ? sp + (h === '1' ? '' : CARDINALS[h] + ' ') + 'hundred'
+    : Number(k) >= 1 && Number(k) <= 12 ? sp + (k === '1' ? '' : CARDINALS[Number(k)] + ' ') + 'thousand' : m));
 }
 
 /** "one", or a number of one to three digits, as its value; anything else 0. @param {string|undefined} t */
