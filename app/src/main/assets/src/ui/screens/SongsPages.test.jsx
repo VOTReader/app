@@ -320,6 +320,18 @@ describe('a reader’s own songs', () => {
     expect(kept.size).toBe(0);
   });
 
+  it('two versions of one song on the phone are one song, two versions', async () => {
+    await install({ kept: [id(1), id(2)] });
+    list('kept');
+    expect(headings()).toEqual(['1 song · 2 versions']);
+    fireEvent.click(b(/^Remove all from this/));
+    expect(document.body.textContent).toMatch(/Remove all 2 versions \(/);
+    cleanup(); await install({ kept: [id(1), id(5)] }); list('kept');
+    expect(headings()).toEqual(['2 songs']);
+    cleanup(); list('set:all');
+    expect(headings()).toEqual(['8 songs']);
+  });
+
   it('what a backup lists and is not here is offered again', async () => {
     await install({ listed: [id(1), id(5)] });
     list('kept');

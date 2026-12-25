@@ -12,7 +12,7 @@ import { formatSongBytes } from '../../utils/song-keep.js';
 import { SongVotes } from '../../utils/song-votes.js';
 import { playlistLink, shareSongs } from '../../utils/song-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
-import { faceOf, groupOf, keyName, keyOf, listOf, placeName, placesIn, songLine, songsOf, tellApart } from '../../utils/song-places.js';
+import { bySong, faceOf, groupOf, keyName, keyOf, listOf, placeName, placesIn, songLine, songsOf, tellApart } from '../../utils/song-places.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { EmptyState, ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
@@ -37,6 +37,12 @@ const NONE = {
   liked: ['like', 'No liked songs yet', 'Tap “I like it” in any song’s menu.'],
   recent: ['clock', 'Nothing played yet', 'Songs you play are listed here.'],
   kept: ['dl', deviceCopy('No songs on this phone yet'), 'Tap Download on any list, or in a song’s menu.'],
+};
+
+/** How many songs some recordings are: "2 songs", and "1 song · 2 versions" where one has several. @param {any[]} list */
+const howMany = (list) => {
+  const n = bySong(list).length;
+  return songCountLabel(n) + (n < list.length ? ' · ' + songCountLabel(list.length, 'version', 'versions') : '');
 };
 
 /** The names to choose from, one a row, how many songs each holds. @param {{ title: string, options: { k: string, name: string, n?: number }[], value: string,
@@ -124,7 +130,7 @@ function KeptHead({ songs, library, onPush }) {
       ) : null}
       {songs.length && asking ? (
         <ConfirmStrip card label={deviceCopy('Remove all songs from this phone')}
-          question={(one ? 'Remove this song' : 'Remove all ' + songCountLabel(songs.length)) + ' (' + formatSongBytes(keep.bytesOf(songs.map((s) => s.id))) + deviceCopy(') from this phone?')}
+          question={(one ? 'Remove this song' : 'Remove all ' + (bySong(songs).length < songs.length ? songCountLabel(songs.length, 'version', 'versions') : songCountLabel(songs.length))) + ' (' + formatSongBytes(keep.bytesOf(songs.map((s) => s.id))) + deviceCopy(') from this phone?')}
           lines={[one ? 'You can download it again.' : 'You can download them again.']}
           cancelLabel={one ? 'Keep it' : 'Keep them'} yesLabel={one ? 'Yes, remove it' : 'Yes, remove all'}
           onCancel={() => setAsking(false)} onConfirm={() => { void keep.removeAll(); setAsking(false); }} />
@@ -191,7 +197,7 @@ export function SongsList({ frame, library, onPush, onReplaceTop, onBrowse = nul
       {readings ? <ListGroup className="sg-places"><ListRow noLead one title="Letters read with music" value={songCountLabel(readings, 'letter', 'letters')} onClick={() => onPush({ k: 'readings' })} /></ListGroup> : null}
       {rows.length ? (
         <SongRows key={v} rows={rows} label={label} leads={leads} single={yours} by={group === 'person' ? name : ''} action={kept ? remove : v === 'saved' ? starOff : null}
-          heading={(t, n) => <SectionLabel aside={t ? n.toLocaleString('en-US') : undefined}>{t || songCountLabel(n)}</SectionLabel>} />
+          heading={(t, n) => <SectionLabel aside={t ? n.toLocaleString('en-US') : undefined}>{t || howMany(leads)}</SectionLabel>} />
       ) : <EmptyState icon={none[0]} title={none[1]} text={none[2]} action={onBrowse ? { label: 'Browse the songs', onClick: onBrowse } : null} />}
     </>
   );
