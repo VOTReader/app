@@ -3009,13 +3009,13 @@
     .hero-eyebrow-col { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .hero-eyebrow-pos, .hero-eyebrow-dot { flex: none; white-space: pre; }
     /* A study's hero has room for its whole name: two balanced lines, not an ellipsis (studies pass 3). */
-    .hero-eyebrow.has-col.is-study { display: block; white-space: normal; text-wrap: balance; }
-    .hero-eyebrow.is-study .hero-eyebrow-col { overflow: visible; }
+    .hero-eyebrow.has-col.is-study { display: block; text-wrap: balance; }   /* Safari 16 has no balance: there the name alone may wrap, so the arrow stays with the place */
+    .hero-eyebrow.is-study .hero-eyebrow-col { overflow: visible; white-space: normal; }
     /* It opens what the page is part of: the volume's letters, the book's chapters (HeroPlace.jsx). */
     button.hero-eyebrow { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto 5px; padding: 0; border: 0; background: none; cursor: pointer; text-wrap: balance; }   /* balance: its arrow never stands on a line alone */
     button.hero-eyebrow.has-col:not(.is-study) { display: flex; align-items: center; }
-    .vot-large-text button.hero-eyebrow.has-col { display: block; white-space: normal; }   /* a name in full on two lines before "Volume T…" on one */
-    .vot-large-text button.hero-eyebrow .hero-eyebrow-col { overflow: visible; }
+    .vot-large-text button.hero-eyebrow.has-col { display: block; }   /* a name in full on two lines before "Volume T…" on one */
+    .vot-large-text button.hero-eyebrow .hero-eyebrow-col { overflow: visible; white-space: normal; }
     .vot-large-text .hero-eyebrow-dot, .hero-eyebrow.is-study .hero-eyebrow-dot { white-space: normal; }   /* the line may end after the dot: "Volume One ·", "Letter 7" */
     button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
     button.hero-eyebrow > .ui-inline-chev { flex: none; color: var(--accent); }
