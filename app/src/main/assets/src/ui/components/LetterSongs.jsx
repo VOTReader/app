@@ -279,7 +279,7 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
         </ListGroup>
       ) : null}
       {readLeads.length ? (
-        <ListGroup label="Read with music" className="songs-list">{readLeads.map((lead) => row(lead, read))}</ListGroup>
+        <ListGroup label={read.some((s) => s.dv === 'spoken') ? 'Read aloud' : 'Read with music'} className="songs-list">{readLeads.map((lead) => row(lead, read))}</ListGroup>
       ) : null}
       {/* K1: this letter's songs, every version, kept for listening with no signal. The line counts SONGS (the rows
           above), not versions: a WTLB entry's one row said '20 versions' over 'Keep these 19 songs' (vot-ui 11-15). One song with

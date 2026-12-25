@@ -318,6 +318,17 @@ describe('the verbatim gate', () => {
     expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['b680c925aeed'], startId: 'b680c925aeed', label: LETTER63.title });
   });
 
+  it('a reading with no music in it is not said to have some: the heading is Read aloud (the catalog of 12-24)', () => {
+    const plain = spokenRow({ id: '630000000003', f: 'letter-63-c', dv: 'spoken' });
+    with63([plain], [family63('letter-63-c', plain)]);
+    render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
+    expect(labels()).toEqual(['Read aloud']);
+    cleanup();
+    with63([spokenRow({}), plain], [family63('letter-63', spokenRow({})), family63('letter-63-c', plain)]);
+    render(<LetterSongsCard volKey="flock" letterId={LETTER63.id} letterTitle={LETTER63.title} />);
+    expect(labels()).toEqual(['Read aloud']);
+  });
+
   it('a letter both sung and read aloud: Hear it sung and the songs play the sung ones only, even where the family leads with the spoken take', () => {
     const sung = spokenRow({ id: '630000000001', dl: 'sung', dv: 'sung', v: 'Folk', st: ['folk'] });
     const other = spokenRow({ id: '630000000002', f: 'letter-63-b', v: 'Spoken' });
