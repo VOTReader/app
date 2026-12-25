@@ -634,6 +634,7 @@
         --inset-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
       }
       body.audio-bar-open { --dock-player: var(--audio-bar-h, 65px); }   /* measured by AudioPlayerBar; 64 + its top border */
+      body.audio-bar-open:not(.tabbar-on) { --dock-player: calc(var(--audio-bar-h, 65px) + 4px); }   /* with no tab bar it floats 8 px over the screen's foot */
       /* The tab bar (TabBar.jsx, the layout pass 2026-11-10) is the dock's new bottom row while it shows: it owns the
          gesture-bar inset, the mini player sits directly on it (with its own bottom edge, no inset of its own) and
          every row above starts from its top, so toasts, the tour strip and the selection toolbar clear both. */
@@ -642,11 +643,7 @@
         --dock-tabbar: calc(var(--tabbar-h) + var(--dock-sys));
         --dock-floor: calc(var(--dock-tabbar) + 0.75rem);
       }
-      body.tabbar-on .audio-bar {
-        bottom: calc(var(--dock-tabbar) + 6px);
-        padding-bottom: min(0.5rem, 8px);
-        border-bottom: 1px solid var(--line); border-radius: var(--r-card);
-      }
+      body.tabbar-on .audio-bar { bottom: calc(var(--dock-tabbar) + 6px); }
       body.tabbar-on .screen-scroll { padding-bottom: calc(var(--dock-tabbar) + 16px); }
       /* A sticky bottom counts from the scroller's padding edge, and the padding above already clears the bar (+16px):
          so this lands the footer on the tab bar, not 76px over it with rows showing below. While the player is up the
@@ -1216,21 +1213,21 @@
          Colors are plain theme vars, so light mode needs no override except
          the drop shadow (a dark halo reads as grime on cream). */
       .audio-bar {
-        position: fixed; left: 8px; right: 8px; bottom: 0; z-index: 150;
+        position: fixed; left: 8px; right: 8px; bottom: calc(var(--dock-sys) + 8px); z-index: 150;
         margin: 0 auto; max-width: 720px;
         display: flex; flex-wrap: wrap; align-items: center; gap: min(0.5rem, 4px);
-        padding: min(0.5rem, 8px) min(0.6rem, 8px) calc(max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)) + min(0.5rem, 8px));
+        padding: min(0.5rem, 8px) min(0.6rem, 8px);
         background: var(--sheet);   /* W3e listen: readers.html r-listen, the mini player on surface-2 */
-        border: 1px solid var(--line); border-bottom: 0;
-        border-radius: var(--r-card) var(--r-card) 0 0;
+        border: 1px solid var(--line); border-radius: var(--r-card);
         box-shadow: 0 -6px 22px rgba(0,0,0,0.5);
         /* Swipes (brief 3a): the bar is the gesture's, so the page underneath never pans from it. */
         touch-action: none; transition: transform 0.18s ease, opacity 0.18s ease;
       }
       .audio-bar.is-dragging { transition: none; }
       body.light .audio-bar { box-shadow: 0 -6px 22px rgba(0,0,0,0.18); }
-      /* the 6px between the mini player and the tab bar are the page's color, not a slice of the row scrolling under it */
-      body.tabbar-on .audio-bar::after { content: ''; position: absolute; top: calc(100% + 1px); left: 0; right: 0; height: 6px; background: var(--bg); }
+      /* what is under the mini player, down to the tab bar or the screen's foot, is the page's color, not a slice of the row scrolling there */
+      .audio-bar::after { content: ''; position: absolute; top: calc(100% + 1px); left: 0; right: 0; height: calc(var(--dock-sys) + 8px); background: var(--bg); }
+      body.tabbar-on .audio-bar::after { height: 6px; }
       /* The top edge is the progress (brief 3a: no seek on the bar; seeking lives in the controls it opens). */
       .audio-bar-line { position: absolute; top: 0; left: 14px; right: 14px; height: 3px; overflow: hidden; border-radius: 0 0 2px 2px; background: var(--gold-border); pointer-events: none; }
       .audio-bar-line > span { display: block; height: 100%; background: var(--gold); }
@@ -1239,7 +1236,7 @@
       /* At large text on a narrow phone the controls drop to a row of their own, right-aligned, rather than leave the
          title a few letters wide (300% at 360 px read "Christ…"): the text keeps at least six of its own ems. */
       .audio-bar-summary {
-        flex: 1 1 0; min-width: min(100%, 6em); min-height: 48px; font-size: var(--fs-15); padding: 0; border: 0; background: none; color: inherit;
+        flex: 1 1 0; min-width: min(100%, 6em); min-height: 48px; font-size: var(--fs-15); padding: 0 6px 0 0; border: 0; background: none; color: inherit;
         text-align: left; cursor: pointer; border-radius: 4px;
         display: flex; align-items: center; gap: 10px;
       }
@@ -1254,8 +1251,10 @@
       .audio-bar-mark svg { width: 22px; height: 22px; }
       .audio-bar-mark.is-num { font-family: var(--font-serif); font-size: var(--ts-value); font-weight: 500; font-variant-numeric: tabular-nums; }
       .audio-bar.is-song .audio-bar-mark { background: none; border: 0; }
-      /* .song-cover (below, 56 px) comes later and won, so the cover overflowed its 40 px slot into the bar's corner (half-baked 20). */
-      .audio-bar .audio-bar-cover { width: 40px; height: 40px; border-radius: 8px; }
+      /* .song-cover (below, 56 px) comes later and won, so the cover overflowed its slot into the bar's corner (half-baked 20). */
+      .audio-bar.is-song .audio-bar-mark, .audio-bar .audio-bar-cover { width: 46px; height: 46px; border-radius: 8px; }
+      .audio-bar .audio-bar-cover { border: 0; }
+      .audio-bar-cover img { transform: scale(1.05); }
       .audio-bar-cover .song-cover-note { font-size: var(--fsc-20); }
       .vot-large-text .audio-bar-mark { display: none; }
       .audio-bar-summary-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -3154,7 +3153,8 @@
         padding: calc(var(--dock-nav-bottom) + 12px) 0 var(--dock-sys);
         border-top: 0; border-right: 1px solid var(--border);
       }
-      body.tabbar-on .audio-bar { bottom: 0; padding-bottom: calc(var(--dock-sys) + min(0.5rem, 8px)); border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; }
+      body.tabbar-on .audio-bar { bottom: calc(var(--dock-sys) + 8px); }
+      body.tabbar-on .audio-bar::after { height: calc(var(--dock-sys) + 8px); }
     }
 
     /* ── THE BARS (12-22): 56 high, no edge at rest, the title at 22 / 500 in the ink, every icon a thin 24 px line in --bar-ink

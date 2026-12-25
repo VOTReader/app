@@ -82,6 +82,9 @@ async function changeVersion(from, to, still) {
   AudioPlayer.switchSongVersion(to.id, { at: to.d && at > to.d - 2 ? 0 : at });
 }
 
+/** What a version is, said whole: a letter read aloud without music has no sound to name. @param {Song} s @param {string} [by] */
+const said = (s, by = ', ') => [personName({ name: s.cr || '' }), versionWord(s), songClock(s.d)].filter(Boolean).join(by);
+
 /* ── the covers side by side ────────────────────────────────────────────── */
 
 /** The large cover: the one the lists hold (kept on the phone with a downloaded song) under the sharp one. @param {{ song: Song }} props */
@@ -193,7 +196,7 @@ function Covers({ versions, at, size, width, held, isOff, onGo, onNear, onPlay }
           <BigCover song={s} />
           {d ? (
             <button type="button" className="sp-card-hit" onClick={() => go(d)}
-              aria-label={(d > 0 ? 'Next' : 'Previous') + ' version: ' + personName({ name: s.cr || '' }) + ', ' + versionWord(s)} />
+              aria-label={(d > 0 ? 'Next' : 'Previous') + ' version: ' + said(s)} />
           ) : held ? <button type="button" className="sp-card-hit" onClick={onPlay} aria-label="Play"><span className="sp-play"><PlayIcon /></span></button> : null}
         </div>
       ))}
@@ -216,9 +219,6 @@ function VersionTile({ song, name, more = '', count = 0, on, off, label, onClick
     </button>
   );
 }
-
-/** What a version is, said whole. @param {Song} s */
-const said = (s) => personName({ name: s.cr || '' }) + ', ' + versionWord(s) + (s.d ? ', ' + songClock(s.d) : '');
 
 /** One person's songs, over the page he is on. @param {string} name @returns {(() => void) | null} */
 function personPage(name) {
@@ -419,7 +419,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   /** One cover for each who made it, theirs that plays or was heard last; for one person's versions, each of them. */
   const row = !rowed ? [] : byPerson
     ? people.map((p) => ({ key: p.name, song: (near && nearPerson === p.name && near) || last.current[p.name] || p.songs[0], name: personName(p), count: p.songs.length, on: nearPerson === p.name }))
-    : versions.map((s) => ({ key: s.id, song: s, name: versionWord(s), count: 0, on: !!near && near.id === s.id }));
+    : versions.map((s) => ({ key: s.id, song: s, name: versionWord(s) || songClock(s.d), count: 0, on: !!near && near.id === s.id }));
   const strip = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const onKey = (row.find((c) => c.on) || {}).key;
   React.useLayoutEffect(() => {
@@ -550,7 +550,7 @@ function VersionsSheet({ title, people, versions, now, line, live, isOff, onGo, 
               {open ? <button type="button" className="sp-who" onClick={open}><span>{personName(p)}<UiIcon name="chev" size="sm" /></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
               <div className="sp-wall" role="radiogroup" aria-label={personName(p)}>
                 {p.songs.map((/** @type {Song} */ s) => (
-                  <VersionTile key={s.id} song={s} name={versionWord(s)} more={songClock(s.d)} on={s.id === now} off={isOff(s)} label={said(s)} onClick={() => { onGo(s); }} />
+                  <VersionTile key={s.id} song={s} name={versionWord(s) || songClock(s.d)} more={versionWord(s) ? songClock(s.d) : ''} on={s.id === now} off={isOff(s)} label={said(s)} onClick={() => { onGo(s); }} />
                 ))}
               </div>
             </section>
@@ -567,7 +567,7 @@ function SongMenu({ song, title, sleepValue, upValue, onSheet, onClose }) {
   const keep = songDownload(song, title);
   const tap = (/** @type {1 | -1} */ v) => { SongVotes.tap(song.id, v); };
   return (
-    <ActionSheet open portal title={title} sub={said(song).split(', ').join(' · ')} lead={<SongCover song={song} className="ui-sheet-lead" />} className="song-menu-sheet" onClose={onClose} actions={[
+    <ActionSheet open portal title={title} sub={said(song, ' · ')} lead={<SongCover song={song} className="ui-sheet-lead" />} className="song-menu-sheet" onClose={onClose} actions={[
       { id: 'upnext', icon: 'list', label: 'Up next', value: upValue, onSelect: () => onSheet('upnext') },
       { id: 'sleep', icon: 'moon', label: 'Sleep timer', value: sleepValue, onSelect: () => onSheet('sleep') },
       ...(keep ? [keep] : []),

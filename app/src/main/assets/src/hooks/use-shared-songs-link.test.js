@@ -40,11 +40,11 @@ describe('?songs=', () => {
     expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/?x=1');
   });
 
-  it('&song= opens that song\'s page (an app from before 12-23 opens the list it is in)', () => {
+  it('&song= opens that song\'s page over the list it is in (an app from before 12-23 opens the list alone)', () => {
     const open = vi.fn();
     const win = fakeWin('?songs=col:wtlb1&song=27009c0316ce&fbclid=x', open);
     openSharedSongs(win);
-    expect(open).toHaveBeenCalledWith([{ k: 'hub' }, { k: 'song', v: '27009c0316ce' }], '');
+    expect(open).toHaveBeenCalledWith([{ k: 'hub' }, { k: 'list', v: 'col:wtlb1' }, { k: 'song', v: '27009c0316ce' }], '');
     expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/?fbclid=x');
     openSharedSongs(fakeWin('?songs=col:wtlb1&song=%3Cscript', open));
     expect(open).toHaveBeenLastCalledWith([{ k: 'hub' }, { k: 'list', v: 'col:wtlb1' }], '');
