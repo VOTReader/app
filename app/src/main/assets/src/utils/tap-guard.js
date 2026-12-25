@@ -41,9 +41,11 @@ export function clickEndedSelection(el) {
  * moment, so a control that removed itself on the first click cannot hand
  * the second one to whatever took its place. Single presses pass untouched.
  * @param {number} [ms]
+ * @param {Document | null} [doc] the page it stands on; its timer takes off there what it put there, and never asks for
+ *   `document` again (12-24: a test's page was gone by then, and a slow CI run went red)
  */
-export function swallowFollowUpClicks(ms = FOLLOW_UP_MS) {
-  if (typeof document === 'undefined') return;
+export function swallowFollowUpClicks(ms = FOLLOW_UP_MS, doc = typeof document === 'undefined' ? null : document) {
+  if (!doc) return;
   const until = Date.now() + ms;
   const types = ['mousedown', 'mouseup', 'click', 'dblclick'];
   /** @param {Event} ev */
@@ -51,8 +53,8 @@ export function swallowFollowUpClicks(ms = FOLLOW_UP_MS) {
     if (Date.now() > until) { off(); return; }
     if (/** @type {MouseEvent} */ (ev).detail > 1) { ev.preventDefault(); ev.stopPropagation(); }
   };
-  const off = () => types.forEach((t) => document.removeEventListener(t, eat, true));
-  types.forEach((t) => document.addEventListener(t, eat, true));
+  const off = () => types.forEach((t) => doc.removeEventListener(t, eat, true));
+  types.forEach((t) => doc.addEventListener(t, eat, true));
   setTimeout(off, ms);
 }
 

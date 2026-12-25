@@ -84,6 +84,15 @@ describe('swallowFollowUpClicks', () => {
     vi.advanceTimersByTime(600);
     expect(press(verse, 'mousedown', 2).defaultPrevented).toBe(false);
   });
+
+  it('its timer takes off the very page it was put on, and asks for no other (12-24: "document is not defined" in CI)', () => {
+    vi.useFakeTimers();
+    const page = /** @type {any} */ ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    swallowFollowUpClicks(300, page);
+    vi.advanceTimersByTime(400);
+    expect(page.addEventListener).toHaveBeenCalledTimes(4);
+    expect(page.removeEventListener.mock.calls).toEqual(page.addEventListener.mock.calls);
+  });
 });
 
 describe('tapToggle', () => {
