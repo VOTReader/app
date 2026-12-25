@@ -24,7 +24,7 @@ import {
   _state,
 } from './core.js';
 import { _countPlay } from './credit.js';
-import { _setSongSkips, _start, _startAt } from './engine.js';
+import { _releaseEl, _setSongSkips, _start, _startAt } from './engine.js';
 import { _syncMediaSessionActions } from './media-session.js';
 import { _offlineNotice, _offlineRefuses } from './offline.js';
 import { _applyUndoSnapshot, _forgetPosition, _persist, _rememberOutgoingPosition, _setLastPersistSec } from './persist.js';
@@ -132,7 +132,9 @@ export function holdSong(id, opts) {
   if (_state.status !== 'idle' && cur && cur.key === track.key) return true;
   const o = opts || {};
   const live = _state.status !== 'idle' && !_pendingRestore;
-  if (live) late.stop();   // it keeps the place of what was playing
+  // What was playing keeps its place. Its element says 'error' once it is emptied (src=''), later than the song is held:
+  // let go of that too, or the held song would say there is no signal.
+  if (live) { late.stop(); _releaseEl(); }
   const held = _applyUndoSnapshot({
     v: 2, mode: 'songs', volKey: 'song', label: _listLabel(o.label), qi: 0, key: track.key, time: 0, track,
     startKey: track.key, ids: Array.isArray(o.ids) ? o.ids : undefined, filter: o.filter, one: true,

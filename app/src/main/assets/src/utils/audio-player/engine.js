@@ -355,7 +355,7 @@ function _songLoadFailed() {
  * recording into it again.
  * @returns {void}
  */
-function _releaseEl() {
+export function _releaseEl() {
   _clearStallWatchdog();
   if (!_el) return;
   try { _el.pause(); } catch (_e) { /* already detached */ }

@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   setSource: vi.fn((v) => { h.source = v; }),
   countPlay: vi.fn(),
   setSongSkips: vi.fn(),
+  releaseEl: vi.fn(),
   start: vi.fn(),
   startAt: vi.fn((/** @type {any} */ placeOf) => { h.place = placeOf(h.state.queue[h.state.qi]); h.start(); }),
   place: -1,
@@ -80,7 +81,7 @@ vi.mock('../song-votes.js', () => ({ downVotedIds: () => h.downIds }));
 
 vi.mock('./credit.js', () => ({ _countPlay: h.countPlay }));
 
-vi.mock('./engine.js', () => ({ _setSongSkips: h.setSongSkips, _start: h.start, _startAt: h.startAt }));
+vi.mock('./engine.js', () => ({ _releaseEl: h.releaseEl, _setSongSkips: h.setSongSkips, _start: h.start, _startAt: h.startAt }));
 
 vi.mock('./media-session.js', () => ({ _syncMediaSessionActions: h.syncMediaSessionActions }));
 
@@ -375,6 +376,7 @@ describe('audio-player songs', () => {
     expect(h.late.stop).not.toHaveBeenCalled();
     expect(S.holdSong(B, { ids: [A, B] })).toBe(true);
     expect(h.late.stop).toHaveBeenCalledTimes(1);
+    expect(h.releaseEl).toHaveBeenCalledTimes(1);   // its late 'error' is not laid on the held song
     expect(h.persist).toHaveBeenCalledTimes(1);
   });
 
