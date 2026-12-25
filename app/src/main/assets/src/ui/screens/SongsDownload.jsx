@@ -39,6 +39,17 @@ export function filesOf(key) {
 /** @param {any} library @returns {any[]} the playlists kept on this phone */
 export const keptSets = (library) => (library && library.songSets ? library.songSets() : []);
 
+/** One version of each song: what is on the phone before any other. @param {any} keep @param {Song[]} songs @returns {Song[]} */
+const oneOfEach = (keep, songs) => SongCatalog.leadsOf(songs.filter((s) => keep.isKept(s.id)).concat(songs));
+
+/** What a list takes on the phone: every version, or one of each song where he keeps it that way or has those already.
+ *  @param {any} keep @param {any} library @param {string} key @param {Song[]} songs @returns {Song[]} */
+const taken = (keep, library, key, songs) => {
+  const all = (/** @type {Song[]} */ list) => list.every((s) => keep.isKept(s.id));
+  const rec = keptSets(library).find((x) => x.k === key), one = oneOfEach(keep, songs);
+  return all(songs) || (rec ? rec.all : !all(one)) ? songs : one;
+};
+
 /**
  * Download to this phone: every version or one of each song, whether new ones follow, what is here already and the room
  * left; one button. What is taken by its key is remembered (audio library songSets), so the backup carries it and
@@ -49,7 +60,7 @@ function KeepSheet({ onClose, name, shelves, songs, library, noteKey }) {
   const keep = useSongKeep();
   const keyed = shelves.filter((s) => s.key);
   const kept = keyed.length === 1 ? keptSets(library).find((x) => x.k === keyed[0].key) : null;
-  const one = SongCatalog.leadsOf(songs);
+  const one = oneOfEach(keep, songs);
   const [all, setAll] = React.useState(kept ? !!kept.all : true);
   const [grow, setGrow] = React.useState(kept ? !!kept.grow : true);
   const [room, setRoom] = React.useState(-1);
@@ -102,7 +113,7 @@ export function SongsTake({ pkey, name, songs, library, noteKey, onMore }) {
   const [sheet, setSheet] = React.useState('');
   const can = keep.availability(), files = SongFiles.availability() === 'none' ? [] : filesOf(pkey);
   if ((can === 'none' && !files.length) || !songs.length) return null;
-  const p = keep.progressOf(idsOf(songs)), here = p.kept === p.total, big = size(p.bytes);
+  const p = keep.progressOf(idsOf(taken(keep, library, pkey, songs))), here = p.kept === p.total, big = size(p.bytes);
   const shelves = [{ key: pkey, title: name }], close = () => setSheet('');
   const row = (/** @type {string} */ id, /** @type {string} */ label, /** @type {string} */ value) => (
     { id, label, sub: value, onSelect: () => setSheet(id), keepOpen: true });
@@ -118,7 +129,7 @@ export function SongsTake({ pkey, name, songs, library, noteKey, onMore }) {
             ...(files.length && online ? [row('mp3', 'MP3 files', 'For any music player')] : []),
             { id: 'more', label: 'Everything, or another list', onSelect: onMore },
           ]}>
-          {can === 'ios-tab' ? <p className="songs-files-note">{IOS_TAB_TEXT}</p> : !online ? <p className="songs-files-note">Go online to download</p> : null}
+          {can === 'ios-tab' ? <p className="songs-files-note">{IOS_TAB_TEXT}</p> : !online && !here ? <p className="songs-files-note">Go online to download</p> : null}
         </ActionSheet>
       ) : null}
       {sheet === 'phone' ? <KeepSheet onClose={close} name={name} shelves={shelves} songs={songs} library={library} noteKey={noteKey} /> : null}
@@ -151,7 +162,7 @@ export function SongsDownload({ library }) {
     : was.indexOf(v) >= 0 ? was.filter((x) => x !== v) : was.filter((x) => x !== EVERYTHING).concat(v)));
   const on = picked.filter(has), songs = React.useMemo(() => songsFor(on), [on.join()]);   // eslint-disable-line react-hooks/exhaustive-deps -- the names are what it reads
   const line = (/** @type {string} */ v) => {
-    if (!mp3) { const p = keep.progressOf(idsOf(songsOf(v))); if (p.kept === p.total) return deviceCopy('On this phone'); }
+    if (!mp3) { const p = keep.progressOf(idsOf(taken(keep, library, key(v), songsOf(v)))); if (p.kept === p.total) return deviceCopy('On this phone'); }
     return size(facts([v]).b);
   };
   const group = (/** @type {string} */ g) => placesIn(g).filter((p) => has(p.v));

@@ -339,6 +339,28 @@ describe('taking songs along', () => {
     expect(keep).toHaveBeenCalledWith([1, 5].map(id), 'keep-set-words');
   });
 
+  it('a list kept as one of each song is on the phone, there and among the tiles, with no signal too; as every version it is not yet', async () => {
+    const words = (o) => install({ kept: [3, 5].map(id), ...o });   // Come by Ben, not the version that leads
+    await words({ sets: [{ k: 'words', all: false, grow: false }] });
+    list('set:words');
+    act(() => { NetStatus.reportFailure(); });
+    fireEvent.click(b(/^On this .*, 2(\.0)?\u00a0MB$/));
+    const ask = screen.getByRole('dialog', { name: 'The Letters, sung' });
+    expect(ask.textContent).toContain('All downloaded');
+    expect(ask.textContent).not.toContain('Go online');
+    fireEvent.click(b(/^On this /, within(ask)));
+    expect(screen.getByRole('dialog').textContent).toMatch(/All 2 on this/);
+    cleanup(); NetStatus._reset();
+    for (const [o, here] of [[{ sets: [{ k: 'words', all: false }] }, 1], [{}, 1], [{ sets: [{ k: 'words', all: true }] }, 0], [{ kept: [id(5)], sets: [{ k: 'words', all: false }] }, 0]]) {
+      await words(o); draw({ k: 'hub' }, { k: 'list', v: 'set:words' });
+      expect(screen.queryAllByRole('button', { name: /^On this / }).length, JSON.stringify(o)).toBe(here);
+      cleanup();
+    }
+    await install({ kept: [2, 5, 7, 9, 10].map(id), sets: [{ k: 'maker:Ann', all: false }] }); draw({ k: 'hub' }, { k: 'down' });
+    expect(box(/^Ann/).textContent).toMatch(/On this /);
+    expect(box(/^Rock/).textContent).toMatch(/MB$/);
+  });
+
   it('a sound has no files, so it offers none; a narrowed list is taken as it is and remembered as nothing', () => {
     const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true });
     list('snd:rock', { by: 'Ben' });
