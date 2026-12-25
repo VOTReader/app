@@ -2013,6 +2013,13 @@
       .sg-tile.is-current .sg-tile-name, .sg-face.is-current .sg-face-name, .sg-row.is-current .sg-row-title { color: var(--accent); }
       @media (min-width: 700px) { .sg-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sg-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
       .vot-large-text .sg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      /* every name whole, two across at 300 % too ("Scriptu / re"): it stops growing where a row's title does */
+      .vot-large-text .sg-tile-name { font-size: min(var(--fs-16), 8vw); }
+      .vot-large-text .sg-people .sg-tile-name { font-size: min(var(--fs-15), 7.4vw); }
+      .vot-large-text .sg-tile-line { font-size: min(var(--ts-meta), 7vw); }
+      .vot-large-text .sg-rail > .sg-tile.sg-tile { width: min(6.9rem, 55vw); }
+      .vot-large-text .sg-rail.sg-people > .sg-tile.sg-tile { width: min(5.8rem, 46vw); }
+      .vot-large-text .sg-rail.sg-people .sg-cv { width: 120px; }
       /* one song, and a cover for everybody who made it */
       .sg-card { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card); }
       .sg-part + .sg-card { margin-top: 0; }
@@ -2090,7 +2097,7 @@
       .sg-every > .sg-cv { width: 56px; }
       .sg-every > .sg-tick { position: static; z-index: auto; border-color: var(--btn-line); background: none; }
       .sg-every.is-picked > .sg-tick { border-color: var(--accent); color: var(--accent); }
-      .sg-four { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 84px; }
+      .sg-four { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; width: 84px; }
       .sg-four .sg-cv > .song-cover { border-radius: 5px; }
       .sg-down > .sg-tiles { margin-top: 18px; }
       /* The foot stops growing where the player's bar does: at 300 % the two of them left the page a quarter of the screen. */

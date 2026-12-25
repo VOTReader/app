@@ -30,4 +30,16 @@ describe('the covers of Songs', () => {
     expect(wide).toBeGreaterThanOrEqual(130);   // "Volumes of Truth" on one line
     expect(CSS.indexOf('.sg-face { width: ' + wide)).toBeGreaterThan(CSS.indexOf('.sg-face { flex'));   // same weight: the later one counts
   });
+
+  /* "Scriptu / re", "CaiAshe / r13" at 300 %. A long word ("Electronic") is 5.6 em wide, a long handle ("penniwoodz") 6. */
+  it('at large text a name grows only as far as its cover has room for a whole word', () => {
+    const vw = (sel) => Number(/^min\(.*, ([\d.]+)vw\)$/.exec(decls(sel)['font-size'] || '')?.[1]);
+    const shelf = (sel) => Number(/^min\(.*, ([\d.]+)vw\)$/.exec(decls(sel).width || '')?.[1]);
+    expect(decls('.vot-large-text .sg-tiles')['grid-template-columns']).toBe('repeat(2, minmax(0, 1fr))');
+    const column = (360 - 24 - 12) / 2 / 3.6;   // a tile of two across on a 360 px phone, in vw
+    expect(vw('.vot-large-text .sg-tile-name') * 5.6).toBeLessThanOrEqual(column);
+    expect(vw('.vot-large-text .sg-people .sg-tile-name') * 6).toBeLessThanOrEqual(column);
+    expect(shelf('.vot-large-text .sg-rail > .sg-tile.sg-tile')).toBeGreaterThanOrEqual(column);
+    expect(shelf('.vot-large-text .sg-rail.sg-people > .sg-tile.sg-tile')).toBeGreaterThanOrEqual(column);
+  });
 });

@@ -93,7 +93,7 @@ export function SongsFront({ onPush }) {
             onClick={() => openSong(s, fresh, 'New songs')}>
             <CoverStack song={s} mark={s.id === playingId ? (active ? 2 : 1) : 0} />
             <span className="sg-tile-name">{songLine([s]).title}</span>
-            <span className="sg-tile-line">{castLine([s])}</span>
+            <span className="sg-tile-line"><Name>{castLine([s])}</Name></span>
           </button>
         ))}
       </div>
