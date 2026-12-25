@@ -225,8 +225,9 @@ export function makeClasses({ D, B, KJV }) {
       const cited = /^excerpt from:\s*(.+)$/i.exec(c.sentence.trim());
       if (cited) for (const k of titleNorm[norm(cited[1])] || []) members.add(k);
       // So does a heading that is a text's own title, with or without a note after it ("Stop Lying to Your Children
-      // (Regarding Santa, the Easter Bunny...)" heads the Words To Live By entry the topic reprints under it).
-      const head = norm(c.sentence.trim().replace(/\s*\([^()]*\)$/, ''));
+      // (Regarding Santa, the Easter Bunny...)" heads the Words To Live By entry the topic reprints under it), or its kind
+      // before it ("Chart: The TRUE Chronology of..." is the study's own chapter, t422, errata 2026-12-25).
+      const head = norm(c.sentence.trim().replace(/^Chart:\s+/, '').replace(/\s*\([^()]*\)$/, ''));
       if (head.trim().split(' ').length >= 3) for (const k of titleNorm[head] || []) if (k !== c.uk) { members.add(k); titled.add(k); }
       // And a heading over one cited excerpt has the text it cites.
       const sec = c.col === 'answers' ? sectionOf(c) : null;

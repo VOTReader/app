@@ -146,3 +146,14 @@ are the engine's misses to fix with general rules.
   sheep"). A line one slip from a passage's name is now read as that name (`engine.js` nameSlip), so these two answer as
   "born again" and "lost sheep" always did: the passage's card, and the letter so titled the first text under it. The reader
   sees both at once. The rule: a title case passes under a named passage's card when its text is the first one there.
+
+## 2026-12-25: corpus 90, the studies as the site has them now
+
+- **tri e077, n046; hunt tit-25, tit-27, tit-28**, reworded. The site retitled these chapters ("The True Chronology Chart" is "The
+  True Chronology of The Messiah's Crucifixion and Resurrection", "Three Days and Three Nights in the Tomb" is "YahuShua Sleeps in
+  His Tomb For Three Days and Three Nights", "Anointing and Entry into Jerusalem" is "YahuShua Is Anointed by Mary") and reworded
+  e077's sentence. Each query is made from the new words the way it was made from the old.
+- **t422, rule change: a heading that is a text's own title** may have its kind before it ("Chart: The TRUE Chronology of..."). The
+  study's chapter now bears that title, and it leads.
+- **The 500's floor for its fresh rows is 93 (94).** One sealed row no longer leads. Its own text is the same in c89 and c90; the
+  110 texts c90 changes stand around it. Counted, not read.
