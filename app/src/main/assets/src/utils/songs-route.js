@@ -12,24 +12,33 @@
    reads as the hub rather than throwing.
 
    Frames:
-     { k: 'hub', q?, st? }   the hub; q = the Find box, st = the style chip
-     { k: 'list', v }        a list: 'col:<volKey>', 'saved', 'recent', 'new', 'kept' (on this phone, K1), 'letter:<volKey:letterId>',
-                             'sung:<volKey:letterId>' (only its verbatim songs),
-                             'set:<name>' | 'set:maker:<cr>' (the sorted sets, songs-sort; SongCatalog.songsInSet),
-                             'makers' (By maker); an older tab's 'shelf:<name>' opens the set of that name; sp?: 'words' | 'about' on 'col:' (the volume's chip);
-                             st?: the sound picked on a set's or a maker's page (song-sort.js GENRES)
-     { k: 'song', v }        one song (a family id) and its versions
+     { k: 'hub' }            Songs, its first page
+     { k: 'find', q? }       finding: the words typed
+     { k: 'list', v, … }     a list. v: 'set:<name>' a sorted set (SongCatalog.songsInSet), 'set:maker:<name>' one person,
+                             'snd:<sound>', 'col:<volKey>' a volume, 'top:new', the reader's own 'saved', 'liked', 'recent',
+                             'kept' (on this phone), 'letter:<volKey:letterId>' one letter's songs and 'sung:<…>' only those
+                             that sing its words; 'makers' is everybody. How it is narrowed rides beside it, so Back returns
+                             to it: st a sound, by a person ('?' nobody knows who), w whose words ('0' | '1' | '2'),
+                             vol a volume (or 'bible'), sp 'words' | 'about' of a volume
+     { k: 'song', v }        a link to one song, or an older build's song page: a version's id or a family's. The screen
+                             opens the list it is in with that song's page over it, and this frame goes
+     { k: 'down' }           Download songs
      { k: 'readings' }       the letters read with music
+   An older tab's frames still open: the hub with a sound is that sound's list, the hub with words is finding, 'shelf:<name>'
+   the set of that name, 'top:loved' (gone 12-24) all songs.
    ═══════════════════════════════════════════════════════════════════════ */
 
 export const SONGS_SCREEN = 'audio-library-songs';
 const PREFIX = 'songs:';
-const KINDS = ['hub', 'list', 'song', 'readings'];
+const KINDS = ['hub', 'find', 'list', 'song', 'down', 'readings'];
+/** What narrows a list, and what each may say. @type {Record<string, RegExp>} */
+const CUTS = { st: /^[a-z-]{2,24}$/, by: /./, w: /^[012]$/, vol: /^[a-z0-9-]{1,40}$/, sp: /^(words|about)$/ };
 /** Deeper than any real path (hub → list → song → another song …); the oldest
  *  frames above the root give way first. */
 const MAX_FRAMES = 12;
 
-/** @typedef {{ k: 'hub' | 'list' | 'song' | 'readings', v?: string, q?: string, st?: string, sp?: string }} SongsFrame */
+/** @typedef {{ k: 'hub' | 'find' | 'list' | 'song' | 'down' | 'readings', v?: string, q?: string, st?: string, sp?: string,
+ *   by?: string, w?: string, vol?: string }} SongsFrame */
 
 /** @param {unknown} v @returns {string} */
 const str = (v) => (typeof v === 'string' ? v.slice(0, 160) : '');
@@ -42,21 +51,15 @@ function frameOf(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const r = /** @type {any} */ (raw);
   if (KINDS.indexOf(r.k) < 0) return null;
-  if (r.k === 'hub') {
-    /** @type {SongsFrame} */
-    const f = { k: 'hub' };
-    if (str(r.q)) f.q = str(r.q);
-    if (str(r.st)) f.st = str(r.st);
-    return f;
-  }
-  if (r.k === 'readings') return { k: 'readings' };
-  const v = str(r.v).replace(/^shelf:/, 'set:');
+  const q = str(r.q);
+  if (r.k === 'hub' && str(r.st)) return { k: 'list', v: 'snd:' + str(r.st) };
+  if (r.k === 'find' || (r.k === 'hub' && q.trim())) return q ? { k: 'find', q } : { k: 'find' };
+  if (r.k === 'hub' || r.k === 'down' || r.k === 'readings') return { k: r.k };
+  const v = str(r.v).replace(/^shelf:/, 'set:').replace(/^top:(?!new$).*/, 'set:all').replace(/^new$/, 'top:new');
   if (!v) return null;
-  // songs-sort: a volume's chip (the Letter's words / about the Letter) rides its list frame, so Back returns to it.
   /** @type {SongsFrame} */
   const f = { k: r.k, v };
-  if (r.k === 'list' && (r.sp === 'words' || r.sp === 'about')) f.sp = r.sp;
-  if (r.k === 'list' && str(r.st)) f.st = str(r.st);
+  if (r.k === 'list') for (const cut of Object.keys(CUTS)) if (CUTS[cut].test(str(r[cut]))) /** @type {any} */ (f)[cut] = str(r[cut]);
   return f;
 }
 
@@ -116,11 +119,9 @@ export function replaceSongsTop(key, frame) {
 export function songsFrameOfKey(key) {
   // eslint-disable-next-line no-control-regex -- a key with a control character is refused
   if (typeof key !== 'string' || !key || key.length > 120 || /[\u0000-\u001f]/.test(key)) return null;
-  if (key.indexOf('col:') === 0) {
-    const [col, sp, more] = key.slice(4).split(':');
-    if (!/^[a-z0-9-]{1,40}$/.test(col) || more !== undefined || (sp !== undefined && sp !== 'words' && sp !== 'about')) return null;
-    return sp ? { k: 'list', v: 'col:' + col, sp } : { k: 'list', v: 'col:' + col };
-  }
-  if (/^maker:.+/.test(key) || /^[a-z]{3,20}$/.test(key)) return { k: 'list', v: 'set:' + key };
+  const col = /^(col:[a-z0-9-]{1,40})(:(words|about))?$/.exec(key);
+  if (col) return col[3] ? { k: 'list', v: col[1], sp: col[3] } : { k: 'list', v: col[1] };
+  if (/^snd:[a-z-]{2,24}$/.test(key)) return { k: 'list', v: key };
+  if (/^(maker:.+|[a-z]{3,20})$/.test(key)) return { k: 'list', v: 'set:' + key };
   return null;
 }

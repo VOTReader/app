@@ -1,0 +1,400 @@
+// @ts-nocheck -- a screen drawn whole, over the real catalog, keep and files modules.
+/* Songs, its pages (12-24): the first page, a list with its strip, how it narrows, finding, a reader's own, Download, and a
+   frame that names one song. The player and the store of kept songs are stand-ins; the catalog is a small one of its own. */
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import * as ReactDOM from 'react-dom';
+import { cleanup, fireEvent, render, screen, within, act } from '@testing-library/react';
+
+const { player, opened } = vi.hoisted(() => {
+  const st = { queue: [], qi: 0, status: 'idle' }, subs = new Set();
+  return {
+    opened: { n: 0 },
+    player: {
+      st, subs, subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); }, getVersion: () => 0, getShape: () => '', getState: () => st,
+      playSongs: vi.fn(() => true), holdSong: vi.fn(() => true), toggle: vi.fn(),
+      on(id, status = 'playing') { st.queue = id ? [{ key: 'song:' + id }] : []; st.status = id ? status : 'idle'; subs.forEach((cb) => cb()); },
+    },
+  };
+});
+vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player }));
+vi.mock('../components/player-open.js', () => ({ requestFullPlayer: () => { opened.n += 1; return true; }, onFullPlayerRequest: () => () => {} }));
+
+import { AudioSongsScreen, songsFrameTitle } from './AudioSongsScreen.jsx';
+import { SongKeep, formatSongBytes } from '../../utils/song-keep.js';
+import { SongFiles } from '../../utils/song-files.js';
+import { SongVotes } from '../../utils/song-votes.js';
+import { SongCatalog, adoptSongCatalog, _resetSongCatalogForTests } from '../../utils/song-catalog.js';
+import { songOfTheDay, songsOf } from '../../utils/song-places.js';
+import { NetStatus } from '../../utils/net-status.js';
+import { utilityNav } from '../components/RootNav.jsx';
+
+const id = (n) => ('000000000000' + n.toString(16)).slice(-12);
+const LETTER = { k: 'letter', id: 'one:first', c: 'h' }, SECOND = { k: 'letter', id: 'two:second', c: 'h' };
+const song = (n, f, t, cr, g, o = {}) => ({ id: id(n), f, t, cr, g, st: [g], v: g, d: 100, b: 1e6, sh: 1, lyr: 2, fs: '2026-01-01', bs: 'original', w: 'own', src: { k: 'none' }, ...o });
+const word = { bs: 'letter-words', w: 'only', k: 'letter', vs: true };
+const RAW = {
+  schema: 1, version: 't', generated: '2026-12-24T00:00:00Z', styles: { spanish: 'Spanish' },
+  songs: [
+    song(1, 'come', 'Come', 'Ann', 'folk', { ...word, src: LETTER }), song(2, 'come', 'Come (take 2)', 'Ann', 'rock', { ...word, src: LETTER }),
+    song(3, 'come', 'Come', 'Ben', 'rock', { ...word, src: LETTER, lang: 'es' }), song(4, 'come', 'Come', null, 'folk', { ...word, src: LETTER }),
+    song(5, 'hear', 'Hear', 'Ann', 'rock', { ...word, src: SECOND }), song(6, 'said', 'Said', 'Ben', 'ambient', { ...word, src: SECOND, dv: 'spoken' }),
+    song(7, 'verse', 'Verse', 'Ann', 'folk', { ...word, bs: 'bible-words', k: 'bible', src: { k: 'bible', id: 'psalms:23', c: 'h' } }),
+    song(8, 'mixed', 'Mixed', 'Ben', 'rock', { bs: 'letter-words', bs2: 'inspired', w: 'part', k: 'letter', src: SECOND }),
+    song(9, 'home-a', 'Home', 'Ann', 'rock', { fs: '2026-02-02' }), song(10, 'home-b', 'Home', 'Ann', 'folk', { fs: '2026-02-01' }),
+    song(11, 'about', 'About it', 'Cid', 'pop', { bs: 'letter-inspired', src: LETTER }),
+  ],
+  families: [['come', 'Come', 'one'], ['hear', 'Hear', 'two'], ['said', 'Said', 'two'], ['verse', 'Verse', 'bible'], ['mixed', 'Mixed', 'two'],
+    ['home-a', 'Home', 'originals'], ['home-b', 'Home', 'originals'], ['about', 'About it', 'one']].map(([i, t, col]) => ({ id: i, t, col, src: { k: 'none' } })),
+  readings: [],
+  zips: { words: { u: 'https://x.org/w.zip', b: 5e8, n: 2 }, originals: { b: 2e9, n: 2, p: [{ u: 'https://x.org/o1.zip', b: 1e9, n: 1 }, { u: 'https://x.org/o2.zip', b: 1e9, n: 1 }] }, 'maker:Ann': { u: 'https://x.org/a.zip', b: 3e8, n: 5 } },
+};
+
+let library, kept, hrefs;
+async function install(o = {}) {
+  kept = new Map((o.kept || []).map((x) => [x, { id: x, bytes: 1e6, keptAt: 1 }]));
+  globalThis.ScreenLayout = ({ children, utility, hideTabsBtn }) => <main><nav>{utilityNav(utility)}{hideTabsBtn ? null : 'tabs'}</nav>{children}</main>;
+  globalThis.ReactDOM = ReactDOM; globalThis.useModalRegistry = () => {}; globalThis.useFocusTrap = () => null;
+  globalThis.COL_BY_KEY = new Map([['one', { label: 'Volume One', arr: [{ id: 'first', title: 'The First' }] }], ['two', { label: 'Volume Two', arr: [{ id: 'other' }, { id: 'second', title: 'The Second' }] }]]);
+  globalThis.colLetterArr = (c) => c.arr;
+  if (!globalThis.indexedDB) globalThis.indexedDB = {};
+  globalThis.OfflineSongsStore = { all: async () => [...kept.values()], get: async (k) => kept.get(k) || null, put: async (r) => { kept.set(r.id, r); }, delete: async (k) => { kept.delete(k); } };
+  library = {
+    v: 0, subscribe: () => () => {}, getVersion: () => library.v, songSaved: () => o.saved || [], songRecent: () => o.recent || [], isSongSaved: (x) => (o.saved || []).includes(x),
+    toggleSongSaved: vi.fn(), songKept: () => o.listed || o.kept || [], setSongsKept: () => {}, songSets: () => o.sets || [], setSongSet: vi.fn(), removeSongSet: vi.fn(),
+  };
+  globalThis.AudioLibraryStore = library;
+  SongKeep._reset(); await SongKeep.ready();
+}
+const push = vi.fn(), replace = vi.fn(), back = vi.fn();
+const draw = (...route) => render(<AudioSongsScreen route={route} onPush={push} onReplaceTop={replace} onBack={back} />);
+const list = (v, o = {}) => draw({ k: 'hub' }, { k: 'list', v, ...o });
+const b = (name, at = screen) => at.getByRole('button', { name });
+const said = (el) => (el ? el.textContent : '').replace(/\u00a0/g, ' ');
+const titles = () => [...document.querySelectorAll('.sg-row-title, .sg-card-title')].map((e) => e.textContent);
+const headings = () => [...document.querySelectorAll('h2.ui-label')].map((e) => e.textContent);
+const line = (title) => [...document.querySelectorAll('.sg-row')].find((r) => r.querySelector('.sg-row-title').textContent === title).querySelectorAll('.sg-row-line');
+const lines = (title) => [...line(title)].map(said);
+
+beforeEach(async () => {
+  vi.clearAllMocks(); opened.n = 0; player.on(''); _resetSongCatalogForTests(); adoptSongCatalog(RAW); NetStatus._reset?.(); SongFiles._resetForTests();
+  hrefs = []; vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { hrefs.push(this.href); });
+  await install();
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+describe('the first page', () => {
+  it('leads with the Lord’s Word only: play it, open it, and a song sung by several, a cover and a name for each person', () => {
+    draw({ k: 'hub' });
+    fireEvent.click(b('Play The Lord’s Word only'));
+    expect(player.playSongs).toHaveBeenCalledWith({ ids: [1, 5, 6, 7].map(id), label: 'The Lord’s Word only', shuffle: false });
+    fireEvent.click(b('The Lord’s Word only'));
+    expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'set:only' });
+    const faces = within(screen.getByRole('group', { name: 'Who made Come' })).getAllByRole('button');
+    expect(faces.map((f) => f.querySelector('.sg-face-name').textContent + ', ' + f.querySelector('.sg-face-word').textContent)).toEqual(['Ann, 2 versions', 'Ben, Spanish', 'Name not known, Folk']);
+    fireEvent.click(faces[1]);
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [id(3)], label: 'Sung by several', startId: id(3) });
+    expect(opened.n).toBe(1);
+  });
+
+  it('a cover opens its list; a sound nobody made has none; every person has one', () => {
+    draw({ k: 'hub' });
+    for (const [name, v] of [['Spoken', 'set:spoken'], ['Folk', 'snd:folk'], ['Spanish', 'snd:spanish'], ['Cid', 'set:maker:Cid'], ['Name not known', 'set:noname'], ['About a Letter', 'set:about'], ['All songs', 'set:all'], ['New', 'top:new']]) {
+      fireEvent.click(b(name));
+      expect(push).toHaveBeenLastCalledWith({ k: 'list', v });
+    }
+    expect(screen.queryByRole('button', { name: 'Reggae' })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/loved|popular|playlists/i);
+  });
+
+  it('the star opens the reader’s own songs, the first list with something in it', async () => {
+    draw({ k: 'hub' });
+    fireEvent.click(b('Your songs'));
+    expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'saved' });
+    cleanup(); await install({ recent: [id(9)] }); draw({ k: 'hub' });
+    fireEvent.click(b('Your songs'));
+    expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'recent' });
+  });
+
+  it('another song of several stands there each day', () => {
+    const one = { ...RAW, songs: RAW.songs.concat(song(20, 'hear', 'Hear', 'Ben', 'pop', { ...word, src: SECOND })) };
+    adoptSongCatalog(one);
+    const on = (d) => songOfTheDay(new Date(2026, 11, d))[0].f;
+    expect([on(24), on(25), on(26)]).toEqual(['come', 'hear', 'come']);
+  });
+});
+
+describe('a list', () => {
+  it('its strip is its name and the way to the next; the arrow shows all of them', () => {
+    list('snd:folk');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Folk');
+    const strip = screen.getByRole('group', { name: 'Sounds' });
+    expect(within(strip).getAllByRole('button').map((x) => x.textContent)).toEqual(['Folk', 'Rock', 'Pop', 'Calm', 'Spanish']);
+    expect(b('Folk', within(strip)).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(b('Rock', within(strip)));
+    expect(replace).toHaveBeenLastCalledWith({ k: 'list', v: 'snd:rock' });
+    fireEvent.click(b('All: Sounds'));
+    fireEvent.click(b(/^Calm/, within(screen.getByRole('dialog', { name: 'Sounds' }))));
+    expect(replace).toHaveBeenLastCalledWith({ k: 'list', v: 'snd:ambient' });
+  });
+
+  it('the Word first, each part with its count; a row says who made it and where its words are from', () => {
+    list('snd:rock');
+    expect(headings()).toEqual(['The Lord’s Word only', 'Partly the Word', 'In the flock’s own words']);
+    expect(titles()).toEqual(['Come', 'Hear', 'Mixed', 'Home']);
+    expect(lines('Come')).toEqual(['Ann and Ben · 2 versions', 'Volume One · 1']);
+    expect(lines('Mixed')).toEqual(['Ben', 'With words from Volume Two · 2']);
+  });
+
+  it('a tap plays the song among its list and opens its page; the one that is on only opens', () => {
+    list('snd:rock');
+    fireEvent.click(b(/^Hear/));
+    expect(player.playSongs).toHaveBeenCalledWith({ ids: [2, 5, 8, 9].map(id), label: 'Rock', startId: id(5) });
+    expect(opened.n).toBe(1);
+    act(() => player.on(id(5)));
+    fireEvent.click(b(/^Hear/));
+    expect(player.playSongs).toHaveBeenCalledTimes(1);
+    expect(opened.n).toBe(2);
+    expect(b(/^Hear/).getAttribute('aria-current')).toBe('true');
+  });
+
+  it('narrows by person and by words, says how many each leaves, and plays what is left', () => {
+    list('snd:rock');
+    fireEvent.click(b('Everyone'));
+    const sheet = screen.getByRole('dialog', { name: 'Person' });
+    expect(within(sheet).getAllByRole('button').map((x) => x.textContent).filter((t) => /Ann|Ben|Every/.test(t))).toEqual(['Everyone', 'Ann3', 'Ben2']);
+    fireEvent.click(b(/^Ben/, within(sheet)));
+    expect(replace).toHaveBeenLastCalledWith({ k: 'list', v: 'snd:rock', by: 'Ben' });
+    cleanup(); list('snd:rock', { by: 'Ben' });
+    expect(titles()).toEqual(['Come', 'Mixed']);
+    fireEvent.click(b('Play all'));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [3, 8].map(id), label: 'Rock · Ben', shuffle: false });
+    fireEvent.click(b('Ben'));
+    fireEvent.click(b('Everyone', within(screen.getByRole('dialog'))));
+    expect(replace).toHaveBeenLastCalledWith({ k: 'list', v: 'snd:rock' });
+  });
+
+  it('the Word’s lists go through the volumes; a song several people made is their card', () => {
+    list('set:only');
+    expect(headings()).toEqual(['Volume One', 'Volume Two', 'Scripture']);
+    expect(titles()).toEqual(['Come', 'Hear', 'Said', 'Verse']);
+    expect(screen.getByRole('group', { name: 'Who made Come' })).toBeTruthy();
+    cleanup(); list('set:several');
+    expect(titles()).toEqual(['Come']);
+  });
+
+  it('a person’s page says where each song is from, not their name; two of one name say how they sound', () => {
+    list('set:maker:Ann');
+    expect(lines('Hear')).toEqual(['Volume Two · 2']);
+    expect([...document.querySelectorAll('.sg-row')].filter((r) => /Home/.test(r.textContent)).map((r) => r.querySelector('.is-quiet').textContent)).toEqual(['Rock', 'Folk']);
+    cleanup(); list('set:originals');
+    expect([...document.querySelectorAll('.is-quiet')].map((x) => x.textContent)).toEqual(['Rock', 'Folk']);
+  });
+
+  it('New goes by day, with nothing to download', () => {
+    list('top:new');
+    expect(headings().slice(0, 2).map((h) => h.replace(/, \d+/, ''))).toEqual(['February 2', 'February 1']);
+    expect(screen.queryByRole('button', { name: /^Download/ })).toBeNull();
+  });
+
+  it('every song is queued by its filter where a list by name would stop at 1,000, and stands in the order it plays', () => {
+    const many = Array.from({ length: 1100 }, (_, i) => song(100 + i, 'f' + i, 'Song ' + i, 'Dee', 'pop'));
+    adoptSongCatalog({ ...RAW, songs: many, families: many.map((s) => ({ id: s.f, t: s.t })) });
+    list('set:all');
+    fireEvent.click(b('Shuffle'));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ filter: {}, onePerFamily: true, label: 'All songs', shuffle: true });
+    expect(titles()[0]).toBe('Song 0');
+  });
+
+  it('one letter’s songs stand under its title', () => {
+    list('letter:one:first');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The First');
+    expect(titles()).toEqual(['Come', 'About it']);
+  });
+
+  it('shares by its link, and a song’s menu has Save', () => {
+    list('set:maker:Ann');
+    expect(b('Share Ann')).toBeTruthy();
+    fireEvent.click(b('More for Hear'));
+    fireEvent.click(b('Save', within(screen.getByRole('dialog', { name: 'Hear' }))));
+    expect(library.toggleSongSaved).toHaveBeenCalledWith(id(5));
+  });
+
+  it('without a signal what is not on the phone is dim and says so', async () => {
+    await install({ kept: [id(5)] });
+    act(() => { NetStatus.reportFailure(); });
+    list('snd:rock');
+    expect(b(/^Mixed/).disabled).toBe(true);
+    expect(line('Mixed')[0].textContent).toMatch(/^Not on this /);
+    expect(b(/^Hear/).disabled).toBe(false);
+  });
+});
+
+describe('a reader’s own songs', () => {
+  it('saved ones stand one by one, each under its own name', async () => {
+    await install({ saved: [id(2), id(9)] });
+    list('saved');
+    expect(titles()).toEqual(['Come (take 2)', 'Home']);
+    expect(within(screen.getByRole('group', { name: 'Your songs' })).getAllByRole('button').length).toBe(4);
+  });
+
+  it('an empty one says how it fills and leads to the songs', () => {
+    list('liked');
+    expect(screen.getByText('No liked songs yet')).toBeTruthy();
+    fireEvent.click(b('Browse the songs'));
+    expect(back).toHaveBeenCalled();
+    expect(SongVotes.likedIds()).toEqual([]);
+  });
+
+  it('on this phone: the playlists by name, how far each has got, Remove on every song, and all of it off again', async () => {
+    await install({ kept: [id(1), id(5)], sets: [{ k: 'words', all: false, grow: true, at: 1 }, { k: 'snd:folk', all: true, grow: true, at: 1 }] });
+    list('kept');
+    const rows = within(screen.getByRole('group', { name: 'Playlists' }));
+    expect(said(b(/^The Letters, sung/, rows))).toMatch(/All 2 · 2 MB/);
+    expect(b(/^Folk/, rows).textContent).toMatch(/1 of 4/);
+    fireEvent.click(b(/^Folk/, rows));
+    expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'snd:folk' });
+    expect(screen.getAllByRole('button', { name: /^Remove (Come|Hear) from this/ }).length).toBe(2);
+    fireEvent.click(b(/^Remove all from this/));
+    await act(async () => { fireEvent.click(b('Yes, remove all')); await new Promise((r) => setTimeout(r, 0)); });
+    expect(kept.size).toBe(0);
+  });
+
+  it('what a backup lists and is not here is offered again', async () => {
+    await install({ listed: [id(1), id(5)] });
+    list('kept');
+    expect(b(/^Download your 2 songs again/)).toBeTruthy();
+  });
+});
+
+describe('finding', () => {
+  it('people and lists by name, a song of just that name first, and the same name told apart', () => {
+    draw({ k: 'find', q: 'home' });
+    expect(titles()).toEqual(['Home', 'Home']);
+    expect([...document.querySelectorAll('.sg-row')].map((r) => r.querySelector('.is-quiet').textContent)).toEqual(['Rock', 'Folk']);
+    cleanup(); draw({ k: 'find', q: 'Volume Two' });
+    expect(within(screen.getByRole('group', { name: 'Lists' })).getAllByRole('button').map((x) => x.textContent)).toEqual([expect.stringMatching(/Volume Two\s*3 songs/)]);
+    cleanup(); draw({ k: 'find', q: 'zzz' });
+    expect(document.body.textContent).toMatch(/zzz/);
+  });
+
+  it('what is typed is kept in its frame, so Back from a list returns to it', () => {
+    vi.useFakeTimers();
+    draw({ k: 'hub' }, { k: 'find' });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find a song' }), { target: { value: 'ann' } });
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(replace).toHaveBeenLastCalledWith({ k: 'find', q: 'ann' });
+    fireEvent.click(b(/^Ann/, within(screen.getByRole('group', { name: 'People' }))));
+    expect(replace).toHaveBeenLastCalledWith({ k: 'find', q: 'ann' });
+    expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'set:maker:Ann' });
+  });
+});
+
+describe('taking songs along', () => {
+  it('a list’s size opens three ways; on the phone it is every version or one of each, and the playlist is remembered', () => {
+    const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true });
+    list('set:words');
+    fireEvent.click(b(/^Download, /));
+    const ask = screen.getByRole('dialog', { name: 'The Letters, sung' });
+    expect([...ask.querySelectorAll('.ui-row-title')].map((x) => x.textContent)).toEqual([expect.stringMatching(/^On this /), 'MP3 files', 'Everything, or another list']);
+    fireEvent.click(b(/^On this /, within(ask)));
+    fireEvent.click(b(/^One of each song/));
+    fireEvent.click(b(/^Download \d/));
+    expect(library.setSongSet).toHaveBeenCalledWith('words', { all: false, grow: true });
+    expect(keep).toHaveBeenCalledWith([1, 5].map(id), 'keep-set-words');
+  });
+
+  it('a sound has no files, so it offers none; a narrowed list is taken as it is and remembered as nothing', () => {
+    const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true });
+    list('snd:rock', { by: 'Ben' });
+    fireEvent.click(b(/^Download, /));
+    expect(screen.queryByRole('button', { name: /^MP3 files/ })).toBeNull();
+    fireEvent.click(b(/^On this /));
+    fireEvent.click(b(/^Download \d/));
+    expect(library.setSongSet).not.toHaveBeenCalled();
+    expect(keep).toHaveBeenCalledWith([3, 8].map(id), 'keep-list-Rock · Ben');
+  });
+
+  it('Download: everything first, or any lists, each with its size; the foot says what is picked', () => {
+    draw({ k: 'hub' }, { k: 'down' });
+    const foot = () => said(screen.getByRole('status'));
+    expect(b(/^Everything/).textContent).toMatch(/8 songs11 versions/);
+    expect(foot()).toMatch(/^Everything8 songs · /);
+    fireEvent.click(b(/^Folk/));
+    expect(b(/^Everything/).getAttribute('aria-pressed')).toBe('false');
+    expect(foot()).toMatch(/^Folk3 songs/);
+    fireEvent.click(b(/^Rock/));
+    expect(foot()).toMatch(/^Folk, Rock6 songs/);
+    const keep = vi.spyOn(SongKeep, 'keep').mockResolvedValue({ ok: true });
+    fireEvent.click(b('Download'));
+    fireEvent.click(b(/^Download \d/));
+    expect(library.setSongSet.mock.calls.map((c) => c[0])).toEqual(['snd:folk', 'snd:rock']);
+    expect(keep.mock.calls[0][0].length).toBe(9);
+  });
+
+  it('as MP3 files only the lists that have files stand there, and they go to the browser one after another', async () => {
+    draw({ k: 'hub' }, { k: 'down' });
+    fireEvent.click(screen.getByRole('radio', { name: /^MP3 files/ }));
+    expect([...document.querySelectorAll('.sg-tile-name')].map((x) => x.textContent)).toEqual(['Ann', 'Flock originals']);
+    expect(b(/^Everything/).textContent).toMatch(/4 songs/);
+    fireEvent.click(b('Download'));
+    const sheet = within(screen.getByRole('dialog', { name: 'MP3 files' }));
+    expect(sheet.getByText('4 songs · ' + formatSongBytes(2.5e9) + ' · 3 zip files')).toBeTruthy();
+    vi.useFakeTimers();
+    fireEvent.click(sheet.getByRole('button', { name: /^Download\u00a0· / }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+    expect(hrefs).toEqual(['https://x.org/w.zip', 'https://x.org/o1.zip', 'https://x.org/o2.zip']);
+    expect(sheet.getByRole('status').textContent).toMatch(/^All 3 files started/);
+  });
+});
+
+describe('a frame that names one song', () => {
+  it('a link opens the list it is in with that very version held on its page', () => {
+    draw({ k: 'hub' }, { k: 'song', v: id(3) });
+    expect(player.holdSong).toHaveBeenCalledWith(id(3), { ids: [3, 5].map(id), label: 'The Letters, sung' });
+    expect(opened.n).toBe(1);
+    expect(replace).toHaveBeenCalledWith({ k: 'list', v: 'set:words' });
+    expect(player.playSongs).not.toHaveBeenCalled();
+  });
+
+  it('an older tab’s song over its list goes back to that list', () => {
+    draw({ k: 'hub' }, { k: 'list', v: 'snd:rock' }, { k: 'song', v: 'hear' });
+    expect(player.holdSong).toHaveBeenCalledWith(id(5), { ids: [2, 5, 8, 9].map(id), label: 'Rock' });
+    expect(back).toHaveBeenCalled();
+  });
+
+  it('a song that is gone leaves its list alone', () => {
+    draw({ k: 'hub' }, { k: 'song', v: 'gone' });
+    expect(player.holdSong).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith({ k: 'list', v: 'set:all' });
+  });
+
+  it('the back pill names the page below', () => {
+    expect(['hub', 'find', 'down', 'readings'].map((k) => songsFrameTitle({ k }))).toEqual(['Songs', 'Find a song', 'Download songs', 'Letters read with music']);
+    expect(songsFrameTitle({ k: 'list', v: 'set:spoken' })).toBe('Spoken word');
+    expect(songsFrameTitle({ k: 'song', v: 'hear' })).toBe('Hear');
+  });
+});
+
+describe('a long list stays quick', () => {
+  it('a song starting or stopping draws its own row again and no other', () => {
+    list('snd:rock');
+    const nodes = [...document.querySelectorAll('.sg-row')];
+    act(() => player.on(id(9)));
+    expect([...document.querySelectorAll('.sg-row')]).toEqual(nodes);
+    expect(document.querySelectorAll('.sg-row.is-current').length).toBe(1);
+    expect(songsOf('snd:rock')).toBe(songsOf('snd:rock'));
+    expect(SongCatalog.loaded).toBe(true);
+  });
+});
+
+describe('while the songs are not in', () => {
+  it('asks for them, and with none anywhere offers to try again', async () => {
+    _resetSongCatalogForTests();
+    const fetch0 = globalThis.fetch; globalThis.fetch = vi.fn(() => Promise.reject(new TypeError('offline')));
+    draw({ k: 'hub' });
+    expect(screen.getByRole('status', { name: 'Loading songs' })).toBeTruthy();
+    await act(async () => { await SongCatalog.load(); });
+    expect(b('Try again')).toBeTruthy();
+    globalThis.fetch = fetch0;
+  });
+});

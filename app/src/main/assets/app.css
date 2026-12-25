@@ -2088,6 +2088,127 @@
       .reading-along:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       @media (max-width: 380px) { .reading-row .songs-row-len { display: none; } }
 
+      /* ── SONGS (12-24, design five: D:/Swarm/lanes/vot-overhaul/out/songs2). The covers lead: a page of them, and one page
+         for every list. Sizes of words are the reader's; covers, icons and gaps are px, so the words keep the width at large
+         text. Drawn by ui/components/SongRows.jsx and ui/screens/Songs*.jsx. ── */
+      /* a cover, and beside it the edges of up to two others: there is more than one version */
+      .sg-cv { position: relative; isolation: isolate; display: block; flex: none; aspect-ratio: 1; }
+      .sg-cv > .song-cover { position: relative; z-index: 2; display: flex; width: 100%; height: 100%; border: 0; border-radius: 10px; background: var(--surface-2); }
+      .sg-cv .song-cover img { transform: scale(1.06); }   /* many covers have a thin frame baked in */
+      .sg-edge { position: absolute; z-index: 1; top: 5%; bottom: 5%; right: -5px; width: 40%; overflow: hidden; border-radius: 9px; box-shadow: 0 0 0 1.5px var(--bg); }
+      .sg-edge + .sg-edge { z-index: 0; top: 10%; bottom: 10%; right: -10px; }
+      .sg-edge > .song-cover { width: 100%; height: 100%; border: 0; border-radius: 0; opacity: .72; }
+      .sg-edge + .sg-edge > .song-cover { opacity: .45; }
+      .sg-cv > .song-eq { z-index: 3; inset: 0; border-radius: 10px; }
+      :is(.sg-people .sg-cv, .is-people .sg-cv) > .song-cover { border-radius: 50%; }
+      /* a part of the page: its name leads to all of it, its button plays it */
+      .sg-part { display: flex; align-items: center; gap: 10px; min-height: var(--tap); margin: 28px 0 10px; }
+      .sg-part h2 { flex: 1; min-width: 0; margin: 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--fs-20); font-weight: 500; line-height: 1.2; }
+      .sg-part h2 button { min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .sg-part h2 .ui-i { width: 17px; height: 17px; margin-left: 7px; color: var(--accent); vertical-align: -2px; }
+      .sg-round { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--btn-line); border-radius: 50%; background: none; color: var(--accent); cursor: pointer; }
+      .sg-round::after { content: ''; position: absolute; inset: -4px; }
+      .sg-round .ui-i { width: 17px; height: 17px; }
+      .sg-find { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 16px; border: 1px solid var(--line); border-radius: var(--r-field); background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); text-align: left; cursor: pointer; }
+      .sg-find .ui-i { flex: none; width: 21px; height: 21px; color: var(--accent); }
+      .sg-find + .sg-part { margin-top: 14px; }
+      .sg-more { margin-top: 12px; }
+      .sg-made { margin: 20px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); text-align: center; text-wrap: balance; }
+      .sg-foot { margin-top: 30px; }
+      .sg-foot .ui-row { gap: 14px; padding: 12px 14px 12px 16px; }
+      .sg-foot .ui-row > .ui-i:first-child { flex: none; color: var(--accent); }
+      /* covers three across, or on a shelf that slides */
+      .sg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(96px, 26%), 1fr)); gap: 18px 12px; }
+      .sg-rail { display: flex; gap: 14px; margin: 0 calc(var(--gutter) * -1); padding: 2px var(--gutter) 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+      .sg-rail::-webkit-scrollbar, .sg-strip::-webkit-scrollbar, .sg-ways-row::-webkit-scrollbar { display: none; }
+      .sg-tile { display: block; align-self: start; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+      .sg-rail > .sg-tile { flex: none; width: 142px; }
+      .sg-tile-name { display: block; margin-top: 8px; font-family: var(--font-serif); font-size: var(--fs-16); font-weight: 500; line-height: 1.25; overflow-wrap: break-word; }
+      .sg-tile-line { display: block; margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: 1.3; overflow-wrap: anywhere; }
+      .sg-people > .sg-tile { text-align: center; }
+      .sg-people .sg-tile-name { font-size: var(--fs-15); font-weight: 400; }
+      .sg-rail.sg-people { gap: 12px; }
+      .sg-rail.sg-people > .sg-tile { width: 92px; }
+      .sg-rail.sg-people .sg-cv { width: 84px; margin: 0 auto; }
+      .sg-tile.is-current .sg-tile-name, .sg-face.is-current .sg-face-name, .sg-row.is-current .sg-row-title { color: var(--accent); }
+      .vot-large-text .sg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      /* one song, and a cover for everybody who made it */
+      .sg-card { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card); }
+      .sg-part + .sg-card { margin-top: 0; }
+      .sg-front > .sg-tiles { margin-top: 18px; }
+      .sg-part + .sg-tiles.sg-tiles { margin-top: 0; }
+      .sg-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; width: 100%; padding: 14px 16px 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+      .sg-card-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.25; }
+      .sg-card-n { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
+      .sg-faces { margin: 0; padding: 14px 16px 15px; }
+      .sg-face { flex: none; align-self: start; width: 94px; padding: 0 8px 0 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+      .sg-face-name, .sg-face-word { display: block; font-family: var(--font-ui); font-size: var(--fs-13); line-height: 1.28; overflow-wrap: break-word; }
+      .sg-face-name { margin-top: 8px; }
+      .sg-face-word { color: var(--text-2); }
+      .sg-face:disabled, .sg-row.is-unavailable .sg-row-main { opacity: .45; cursor: default; }
+      .vot-large-text .sg-face { width: 124px; }
+      /* a row: the cover flush in the card's left end */
+      .sg-rows { display: grid; gap: var(--apart); }
+      .sg-rows > * { content-visibility: auto; contain-intrinsic-size: auto 88px; overflow-clip-margin: 14px; }
+      .sg-rows > .sg-card { contain-intrinsic-size: auto 210px; }
+      .sg-row { display: flex; align-items: center; min-height: 88px; border: 1px solid var(--line); border-radius: var(--r-card); }
+      .sg-row.is-current { border-color: var(--accent-ring); }
+      .sg-row-main { flex: 1; min-width: 0; display: flex; align-items: center; align-self: stretch; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+      .sg-row .sg-cv { align-self: flex-start; width: 86px; }
+      .sg-row .sg-cv > .song-cover, .sg-row .sg-cv > .song-eq { border-radius: 11px 0 0 11px; }
+      .sg-row .sg-edge { top: 0; bottom: 0; right: -6px; border-radius: 0; box-shadow: none; border-left: 1.5px solid var(--bg); }
+      .sg-row .sg-edge + .sg-edge { right: -11px; }
+      .sg-row-text { flex: 1; min-width: 0; padding: 9px 2px 10px 18px; }
+      .sg-row-title, .sg-row-line { display: block; overflow-wrap: anywhere; }
+      .sg-row-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.24; text-wrap: pretty; }
+      .sg-row-line { margin-top: 3px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: 1.32; }
+      .sg-row-line + .sg-row-line { margin-top: 1px; }
+      .sg-row-line.is-quiet { color: var(--text-3); }
+      .sg-row > .song-keep-remove { margin-right: 4px; }
+      .sg-row > .ui-row-menu { margin: 0; }
+      .vot-large-text .sg-row .sg-cv { width: 64px; }
+      .vot-large-text .sg-row-text { padding-left: 18px; }
+      /* the strip of names in the bar */
+      .sg-strip { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 20px; align-self: stretch; margin: -6px 0; padding: 0 26px 0 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 30px), transparent); }
+      .sg-strip > button { flex: none; position: relative; padding: 0; border: 0; background: none; color: var(--text-3); font-family: var(--font-ui); font-size: var(--fsc-20, var(--fsc-22)); white-space: nowrap; cursor: pointer; }
+      .sg-strip > button[aria-current] { color: var(--text-1); font-weight: 500; }
+      .sg-strip > button[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 9px; height: 2px; border-radius: 2px; background: var(--accent); }
+      .top-nav > .sg-strip-all { margin-left: -4px; }
+      .sg-bar-find { flex: 1; min-width: 0; margin-right: 12px; }
+      .sg-bar-find .ui-field { min-height: var(--tap); }
+      /* a list: play it, take it along; what it is narrowed by */
+      .sg-acts { display: flex; gap: 10px; padding-top: 4px; }
+      .sg-acts > .ui-btn { flex: 1 1 auto; min-height: var(--tap); padding: 0 10px; white-space: nowrap; }
+      .sg-ways-row { display: flex; align-items: center; gap: 10px; margin: 8px calc(var(--gutter) * -1) 0; padding: 4px var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+      .sg-ways-row > .ui-tool { flex: none; min-height: 38px; font-size: var(--ts-value); color: var(--text-2); }
+      .sg-ways-row > .ui-tool.is-on { border-color: var(--accent-ring); color: var(--accent); }
+      .sg-share { flex: none; margin: 0 -8px 0 auto; color: var(--accent); }
+      .vot-large-text .sg-acts { flex-wrap: wrap; }
+      .sg-pick .ui-row.is-current .ui-row-title { color: var(--accent); }
+      .sg-places .sg-cv.ui-row-lead { width: 48px; height: 48px; border: 0; background: none; }
+      .sg-places .sg-cv > .song-cover { border-radius: 9px; }
+      /* Download: the same covers, to be ticked */
+      .sg-tick { position: absolute; z-index: 4; top: 7px; right: 7px; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid #ece6db; border-radius: 50%; background: rgba(0, 0, 0, .5); color: transparent; }
+      .sg-tick .ui-i { width: 15px; height: 15px; stroke-width: 2.4; }
+      .is-picked .sg-tick { border-color: #d6b35f; background: #000; color: #d6b35f; }
+      .sg-tile.is-picked .sg-cv > .song-cover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+      .sg-people .sg-tick { top: 0; right: 0; }
+      .sg-ways .ui-seg-item { flex: 1 1 0; }
+      .sg-way { display: block; padding: 7px 4px; text-align: center; line-height: 1.25; }
+      .sg-way > b { display: block; font-weight: 500; font-size: var(--ts-control); }
+      .sg-way > small { color: var(--text-2); font-size: var(--fs-13); font-weight: 400; }
+      .sg-every { display: flex; align-items: center; gap: 0; width: 100%; margin-top: var(--apart); padding: 12px 14px 12px 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+      .sg-every.is-picked { border-color: var(--accent); }
+      .sg-every > .sg-cv { width: 56px; }
+      .sg-every > .sg-tick { position: static; border-color: var(--btn-line); background: none; }
+      .sg-every.is-picked > .sg-tick { border-color: var(--accent); color: var(--accent); }
+      .sg-four { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 84px; }
+      .sg-four .sg-cv > .song-cover { border-radius: 5px; }
+      .sg-down > .sg-tiles { margin-top: 18px; }
+      :is(.sg-find, .sg-part h2 button, .sg-round, .sg-tile, .sg-card-head, .sg-face, .sg-row-main, .sg-strip > button, .sg-every):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      :is(.sg-strip > button, .sg-row-main, .sg-card-head):focus-visible { outline-offset: -3px; }
+      @media (hover: hover) { .sg-row:has(> .sg-row-main:hover), .sg-find:hover, .sg-every:hover { border-color: var(--btn-line); } }
+
       /* ── SONGS v2 (songs-modern, 2026-11-29): the art leads. One search and one line of style chips; a hero that
          shuffles everything; Your songs as tiles; the first playlists as cards; shelves and volumes as rails that
          scroll sideways; a list wears its covers and a washed-out backdrop of the first; a playlist's Keep, Download

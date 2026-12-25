@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop, SONGS_SCREEN } from './songs-route.js';
+import { decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop, songsFrameOfKey, SONGS_SCREEN } from './songs-route.js';
 
 describe('songs-route: the Songs stack in audioColKey', () => {
   it('reads anything that is not ours as the hub, never a throw', () => {
@@ -9,9 +9,22 @@ describe('songs-route: the Songs stack in audioColKey', () => {
   });
 
   it('round-trips hub, list, song and readings frames', () => {
-    const frames = [{ k: 'hub', q: 'love awaits', st: 'worship' }, { k: 'list', v: 'col:wtlb1' }, { k: 'list', v: 'set:only', st: 'folk' }, { k: 'song', v: 'come-love-awaits-you' }, { k: 'readings' }];
+    const frames = [{ k: 'hub' }, { k: 'find', q: 'love awaits' }, { k: 'list', v: 'col:wtlb1', sp: 'words' }, { k: 'list', v: 'set:only', st: 'folk', by: 'Yah’s Beats', vol: 'two' },
+      { k: 'list', v: 'snd:rock', by: '?', w: '1' }, { k: 'song', v: 'come-love-awaits-you' }, { k: 'down' }, { k: 'readings' }];
     expect(decodeSongsRoute(encodeSongsRoute(frames))).toEqual(frames);
     expect(SONGS_SCREEN).toBe('audio-library-songs');
+  });
+
+  it('opens what an older build left in a tab', () => {
+    const was = [{ k: 'hub', st: 'folk' }, { k: 'hub', q: 'love' }, { k: 'list', v: 'top:loved' }, { k: 'list', v: 'new' }, { k: 'list', v: 'shelf:bible' }, { k: 'list', v: 'makers' }];
+    expect(decodeSongsRoute('songs:' + JSON.stringify(was))).toEqual([{ k: 'list', v: 'snd:folk' }, { k: 'find', q: 'love' }, { k: 'list', v: 'set:all' }, { k: 'list', v: 'top:new' },
+      { k: 'list', v: 'set:bible' }, { k: 'list', v: 'makers' }]);
+  });
+
+  it('a playlist’s key opens its list: a set, a sound, a person, a volume and its part; anything else nothing', () => {
+    expect(['words', 'all', 'snd:hip-hop', 'maker:Yah’s Beats', 'col:one', 'col:one:about'].map(songsFrameOfKey)).toEqual([{ k: 'list', v: 'set:words' }, { k: 'list', v: 'set:all' },
+      { k: 'list', v: 'snd:hip-hop' }, { k: 'list', v: 'set:maker:Yah’s Beats' }, { k: 'list', v: 'col:one' }, { k: 'list', v: 'col:one', sp: 'about' }]);
+    expect(['', 'maker:', 'snd:', 'col:one:x', 'a\u0000b', 'Words!'].map(songsFrameOfKey)).toEqual([null, null, null, null, null, null]);
   });
 
   it('drops unreadable frames and bounds the strings', () => {
@@ -38,9 +51,9 @@ describe('songs-route: the Songs stack in audioColKey', () => {
     expect(popSongsFrame(key)).toBeNull();
   });
 
-  it('replaces the top frame (the hub keeping its Find box under a list)', () => {
-    const key = replaceSongsTop(encodeSongsRoute([{ k: 'hub' }]), { k: 'hub', q: 'love' });
-    expect(decodeSongsRoute(key)).toEqual([{ k: 'hub', q: 'love' }]);
+  it('replaces the top frame (the strip, a narrowed list, the words typed)', () => {
+    const key = replaceSongsTop(encodeSongsRoute([{ k: 'hub' }, { k: 'find' }]), { k: 'find', q: 'love' });
+    expect(decodeSongsRoute(key)).toEqual([{ k: 'hub' }, { k: 'find', q: 'love' }]);
   });
 
   it('keeps the bottom frame when a long walk overflows the stack', () => {

@@ -232,19 +232,15 @@ export function songwriterOf(track) {
   return (song && song.cr) || '';
 }
 
-/** Share, under Play on a playlist's page and a song's. @param {{ onClick: () => void }} props */
-export function SongsShare({ onClick }) {
-  return <button type="button" className="songs-tool songs-share-btn" onClick={onClick}><UiIcon name="share" /><span className="songs-tool-name">Share</span></button>;
-}
-
 /**
  * The song menu (listen.html au-songmenu): the song and its line, I like it | Not for me, then Play next, Add to the
  * end of Up next, Song page and lyrics, Open the letter, More by its songwriter, Share, Download. One menu, the same order on every song row. Save is the row's
  * star, not a menu line (listen item 3).
- * `by`: the songwriter whose page it opens over: that page is not offered again.
- * @param {{ song: any, title: string, by?: string, line?: string, onOpenPage?: () => void, onClose: () => void }} props
+ * `by`: the songwriter whose page it opens over: that page is not offered again. `save`: Saved is a line of its own (a
+ * list's rows wear no star).
+ * @param {{ song: any, title: string, by?: string, line?: string, save?: boolean, onOpenPage?: () => void, onClose: () => void }} props
  */
-export function SongMenuSheet({ song, title, by = '', line = '', onOpenPage, onClose }) {
+export function SongMenuSheet({ song, title, by = '', line = '', save = false, onOpenPage, onClose }) {
   const id = String(song.id);
   useStoreVersion(SongKeep);
   // With no signal a song that is not on the phone cannot play: it is not lined up either (its row's play is off).
@@ -256,7 +252,10 @@ export function SongMenuSheet({ song, title, by = '', line = '', onOpenPage, onC
   // The song's collection, not the row's line (a style list's row names its maker): "Letters from Timothy · 2:53".
   // Its shelf by its sorted basis; a song not sorted yet names none (hub 11-28).
   const sub = [SongCatalog.songShelfLabel(song) || (song.bs === 'unsorted' ? '' : line), songClock(song.d)].filter(Boolean).join(' · ');
+  const library = save ? audioLibraryStore() : null;
+  const saved = !!library && library.isSongSaved(id);
   const actions = [
+    ...(library ? [{ id: 'save', icon: saved ? 'x' : 'star', label: saved ? 'Remove from Saved' : 'Save', onSelect: () => { library.toggleSongSaved(id); } }] : []),
     ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []).map((m) => ({
       id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to Up next' : m.text, onSelect: m.onSelect,
     })),

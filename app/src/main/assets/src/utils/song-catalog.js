@@ -726,6 +726,11 @@ const MAKER = 'maker:';
  *  parts have theirs. */
 const WORD_ONLY = 'only';
 const ONLY_SETS = Object.freeze(['words', 'spoken', 'scripture']);
+/** The lists that cut across the sorted sets (Songs, 12-24): the Word-only songs two or more people have each made their
+ *  own way, every song, the recordings that came without a name, and one sound ('snd:rock'). Kept and shared by these
+ *  keys like the rest; none has a zip. */
+const CROSS_SETS = Object.freeze(['several', 'all', 'noname']);
+const SOUND = 'snd:';
 
 /** Is this basis the Word's own words, a Letter's or Scripture's? @param {string} b */
 const _isWord = (b) => b === 'letter-words' || b === 'bible-words';
@@ -754,6 +759,7 @@ export function songTier(song) {
 /** Is this a set this build knows: one of SONG_SETS, an older build's, or 'maker:<name>'? @param {unknown} name @returns {boolean} */
 export function isSongSet(name) {
   return typeof name === 'string' && (SONG_SETS.indexOf(name) >= 0 || name === WORD_ONLY || LEGACY_SETS.indexOf(name) >= 0
+    || CROSS_SETS.indexOf(name) >= 0 || /^snd:[a-z-]{2,24}$/.test(name)
     || (name.indexOf(MAKER) === 0 && name.length > MAKER.length && name.length <= 90));
 }
 
@@ -777,7 +783,10 @@ export function zipOf(key) {
 /** Is a song in set `name`? Its tier, its maker, or (an older build's 'bible') either Bible basis. @param {string} name @param {Song} s */
 function _inSet(name, s) {
   if (name.indexOf(MAKER) === 0) return s.cr === name.slice(MAKER.length);
-  if (name === WORD_ONLY) return ONLY_SETS.indexOf(songTier(s)) >= 0;
+  if (name === 'all') return true;
+  if (name === 'noname') return !s.cr;
+  if (name.indexOf(SOUND) === 0) return songSounds(s, name.slice(SOUND.length));
+  if (name === WORD_ONLY || name === 'several') return ONLY_SETS.indexOf(songTier(s)) >= 0;
   if (name === 'bible') return [basisOf(s), s.bs2].some((b) => b === 'bible-words' || b === 'bible-inspired');
   return songTier(s) === name;
 }
@@ -934,10 +943,13 @@ export function songsInSet(name) {
   /** @type {SongRows[]} */
   const rows = [];
   for (const fam of families()) {
-    const list = _vfeatFirst(fam, versionsOf(fam).filter((x) => _inSet(key, x)));
+    const own = versionsOf(fam).filter((x) => _inSet(key, x)), list = key === 'all' ? own : _vfeatFirst(fam, own);
+    if (key === 'several' && new Set(list.map((x) => x.cr).filter(Boolean)).size < 2) continue;
     if (list.length) rows.push(_rows(fam, list));
   }
-  return _flat(rows.sort(_byWord));
+  // Every song stands in the catalog's own order, the one a queue of all of them plays (songQueue). The Lord's Word only
+  // goes through the Letters in reading order, a Letter's sung and spoken songs together.
+  return _flat(key === 'all' ? rows : rows.sort(key === WORD_ONLY || key === 'several' ? _byLetter : _byWord));
 }
 
 /**

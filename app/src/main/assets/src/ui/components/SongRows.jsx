@@ -1,0 +1,208 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   SongRows — a song as it stands in a list, anywhere in the app (bundle-d)
+   ═══════════════════════════════════════════════════════════════════════
+   Songs and every list behind it, a letter's own songs, Saved and what is on the phone all draw a song with these
+   (utils/song-places.js says what a row holds):
+
+     SongRow          one song: its cover, large, with the edges of its other versions behind it; its name, who made it
+     SongPeopleCard   one song two or more people have each made their own way: a cover and a name for every one of them
+     SongRows         a list of both, with one menu and one ear on the player and the phone for all of them
+     openSong         what a tap does: it plays, in its list, and its page opens; the one that plays already only opens
+
+   A row draws from plain props and is memoized: a list can hold 1,300, and the player's clock ticks once a second. */
+
+import { deviceCopy } from '../../utils/device-word.js';
+import { AudioPlayer } from '../../utils/audio-player.js';
+import { SongKeep } from '../../utils/song-keep.js';
+import { personName, personWord, songPeople } from '../../utils/song-people.js';
+import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { requestFullPlayer } from './player-open.js';
+import { KeepIcon, useSongsOnline } from './SongKeepParts.jsx';
+import { SongCover, SongEq, SongMenuSheet, currentSongId, playerIsActive, songCountLabel } from './SongParts.jsx';
+import { UiIcon } from './UiIcon.jsx';
+import { whole } from './UiParts.jsx';
+
+/** @typedef {import('../../utils/song-catalog.js').Song} Song */
+/** @typedef {import('../../utils/song-places.js').SongLine} SongLine */
+
+/** The most songs a queue takes by name (audio-player/songs.js); every song there is goes by a filter. */
+const BY_NAME = 1000;
+
+/**
+ * What a list hands the player: one version of each song, `song` in its own song's place.
+ * @param {Song[]} leads @param {Song | null} song @param {string} label
+ */
+export function queueOf(leads, song, label) {
+  if (leads.length > BY_NAME) return { filter: {}, onePerFamily: true, label };
+  return { ids: leads.map((s) => (song && s.f && s.f === song.f ? song.id : s.id)), label };
+}
+
+/** A tap on a song: it plays, the rest of its list after it, and its page opens. @param {Song} song @param {Song[]} leads @param {string} label */
+export function openSong(song, leads, label) {
+  const st = AudioPlayer.getState();
+  if (currentSongId(st) !== song.id && !AudioPlayer.playSongs({ ...queueOf(leads, song, label), startId: song.id })) return;
+  requestFullPlayer();
+}
+
+/** Play a list from its top, or shuffled: no page opens, the bar has it. @param {Song[]} leads @param {string} label @param {boolean} [shuffle] */
+export function playList(leads, label, shuffle = false) {
+  AudioPlayer.playSongs({ ...queueOf(leads, null, label), shuffle });
+}
+
+/** The song the player holds and whether it sounds, without its clock: the lists hear the player through this. */
+function playerMark() {
+  const st = AudioPlayer.getState();
+  return currentSongId(st) + '|' + (playerIsActive(st) ? 'on' : '');
+}
+
+/** @returns {{ playingId: string, active: boolean }} the song on now; the screen draws again only when that changes */
+export function useSongNow() {
+  const mark = React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), playerMark);
+  const [playingId, on] = mark.split('|');
+  return { playingId, active: !!on };
+}
+
+/** A name that is one long word breaks where its own words do: "Escritura|Moderna", "Steadfast|Repetition|0776".
+ *  @param {{ children: string }} props */
+export function Name({ children }) {
+  const parts = children.split(/(?<=[a-z])(?=[A-Z\d])/);
+  return <>{parts.map((p, i) => <React.Fragment key={i}>{i ? <wbr /> : null}{p}</React.Fragment>)}</>;
+}
+
+/**
+ * A cover, and behind it the edges of up to two others: there is more than one version. `mark`: 1 it is on, 2 it sounds.
+ * @param {{ song: any, others?: any[], mark?: number, className?: string, children?: any }} props
+ */
+export function CoverStack({ song, others = [], mark = 0, className = '', children = null }) {
+  return (
+    <span className={'sg-cv' + (others.length ? ' has-more' : '') + (className ? ' ' + className : '')} aria-hidden="true">
+      <SongCover song={song} />
+      {others.map((s) => <span className="sg-edge" key={s.id}><SongCover song={s} /></span>)}
+      {mark ? <SongEq on={mark > 1} /> : null}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * One song. @param {{ key?: any, row: SongLine, mark?: number, keep?: string, off?: boolean, onOpen: (song: any, row: SongLine) => void,
+ *   onMenu?: (song: any, row: SongLine) => void, action?: any }} props  keep: where it stands with the phone (SongKeep.statusOf);
+ *   off: no signal and not on the phone; action: a button of the list's own (Remove)
+ */
+function SongRowPlain({ row, mark = 0, keep = '', off = false, onOpen, onMenu, action = null }) {
+  const { lead, title } = row;
+  const line = off ? deviceCopy('Not on this phone') : keep === 'keeping' ? 'Downloading…' : keep === 'failed' ? 'It didn’t download' : row.line;
+  const menu = onMenu ? () => onMenu(lead, row) : undefined;
+  return (
+    <div data-place={row.id} className={'sg-row' + (mark ? ' is-current' : '') + (off ? ' is-unavailable' : '')}
+      onContextMenu={menu ? (event) => { event.preventDefault(); menu(); } : undefined}>
+      <button type="button" className="sg-row-main" disabled={off} aria-current={mark ? 'true' : undefined} onClick={() => onOpen(lead, row)}>
+        <CoverStack song={lead} others={row.others} mark={mark} />
+        <span className="sg-row-text">
+          <span className="sg-row-title">{title}</span>
+          {line || keep === 'kept' ? <span className="sg-row-line">
+            {keep === 'kept' ? <span className="songs-row-kept" title={deviceCopy('On this phone')}><KeepIcon /><span className="sr-only">{deviceCopy('On this phone')}, </span></span> : null}
+            {whole(line)}
+          </span> : null}
+          {row.sub ? <span className="sg-row-line is-quiet">{whole(row.sub)}</span> : null}
+        </span>
+      </button>
+      {action ? action(lead) : null}
+      {menu ? (
+        <button type="button" className="ui-row-menu" aria-label={'More for ' + title} title={'More for ' + title} aria-haspopup="dialog" onClick={menu}><UiIcon name="more" /></button>
+      ) : null}
+    </div>
+  );
+}
+export const SongRow = React.memo(SongRowPlain);
+
+/**
+ * One song and everybody who made it: a cover each, and their name. A tap plays theirs.
+ * @param {{ key?: any, row: SongLine, playingId?: string, active?: boolean, offline?: boolean, onOpen: (song: any, row: SongLine) => void,
+ *   onMenu?: (song: any, row: SongLine) => void }} props
+ */
+function PeopleCardPlain({ row, playingId = '', active = false, offline = false, onOpen, onMenu }) {
+  const people = songPeople(row.list);
+  const canPlay = (/** @type {any} */ s) => !offline || SongKeep.isKept(s.id);
+  const first = row.list.find(canPlay) || null;
+  return (
+    <article data-place={row.id} className="sg-card">
+      <button type="button" className="sg-card-head" disabled={!first} onClick={() => first && onOpen(first, row)}>
+        <span className="sg-card-title">{row.title}</span>
+        <span className="sg-card-n">{songCountLabel(row.list.length, 'version', 'versions')}</span>
+      </button>
+      <div className="sg-rail sg-faces" role="group" aria-label={'Who made ' + row.title}>
+        {people.map((p) => {
+          const on = p.songs.find((s) => s.id === playingId), song = on || p.songs.find(canPlay);
+          return (
+            <button key={p.name} type="button" className={'sg-face' + (on ? ' is-current' : '')} disabled={!song} aria-current={on ? 'true' : undefined}
+              onClick={() => song && onOpen(song, row)} onContextMenu={song && onMenu ? (event) => { event.preventDefault(); onMenu(song, row); } : undefined}>
+              <CoverStack song={on || p.songs[0]} others={p.songs.filter((s) => s !== (on || p.songs[0])).slice(0, 2)} mark={on ? (active ? 2 : 1) : 0} />
+              <span className="sg-face-name"><Name>{personName(p)}</Name></span>
+              <span className="sg-face-word">{song ? personWord(p) : deviceCopy('Not on this phone')}</span>
+            </button>
+          );
+        })}
+      </div>
+    </article>
+  );
+}
+/** The face lit on a card: the version of its song that is on. @param {any} p */
+const faceOn = (p) => { const s = p.row.list.find((/** @type {any} */ x) => x.id === p.playingId); return s ? s.id + p.active : ''; };
+export const SongPeopleCard = React.memo(PeopleCardPlain, (a, b) => a.row === b.row && a.offline === b.offline && a.onOpen === b.onOpen
+  && a.onMenu === b.onMenu && faceOn(a) === faceOn(b));
+
+/** The newest `fn` behind one name that never changes, so a memoized row's tap acts on the list as it is now.
+ * @template {(...args: any[]) => any} F @param {F} fn @returns {F} */
+export function useLatestFn(fn) {
+  const ref = React.useRef(fn);
+  ref.current = fn;
+  return /** @type {F} */ (/** @type {unknown} */ (React.useCallback((/** @type {any[]} */ ...args) => ref.current(...args), [])));
+}
+
+/** The first rows are drawn at once, the rest as soon as the page stands: a list can hold 1,300. */
+const AT_ONCE = 40;
+
+/**
+ * Rows of songs. `leads`: what a tap plays the song among (the rows' own when not given). `parts`: where a heading stands.
+ * @param {{ rows: SongLine[], label: string, leads?: Song[], by?: string, single?: boolean, action?: any,
+ *   heading?: ((label: string, n: number) => any) | null }} props  by: the person whose list it is (the menu leaves them out);
+ *   single: each row is one recording, lit when that very one plays
+ */
+export function SongRows({ rows, label, leads, by = '', single = false, action = null, heading = null }) {
+  const { playingId, active } = useSongNow();
+  useStoreVersion(SongKeep);
+  const offline = !useSongsOnline();
+  const [all, setAll] = React.useState(rows.length <= AT_ONCE);
+  React.useEffect(() => { if (!all) React.startTransition(() => setAll(true)); }, [all]);
+  const [menu, setMenu] = React.useState(/** @type {any} */ (null));
+  const list = leads || rows.map((r) => r.lead);
+  const isOn = (/** @type {SongLine} */ row) => (single ? row.lead.id === playingId : row.list.some((s) => s.id === playingId));
+  // The row of the song that is on opens its page, whichever version of it plays; a face on a card is that very person's.
+  const open = useLatestFn((/** @type {any} */ song, /** @type {SongLine} */ row) => { if (!row.people && isOn(row)) requestFullPlayer(); else openSong(song, list, label); });
+  const more = useLatestFn((/** @type {any} */ song, /** @type {SongLine} */ row) => setMenu({ song, title: row.title }));
+  /** @type {any[]} */
+  const out = [];
+  /** @type {any[]} */
+  let part = [];
+  const shown = all ? rows : rows.slice(0, AT_ONCE);
+  shown.forEach((row, i) => {
+    const on = isOn(row);
+    const keep = SongKeep.statusOf(row.lead.id);
+    part.push(row.people
+      ? <SongPeopleCard key={row.id} row={row} playingId={playingId} active={active} offline={offline} onOpen={open} onMenu={more} />
+      : <SongRow key={row.id} row={row} mark={on ? (active ? 2 : 1) : 0} keep={keep} off={offline && keep !== 'kept' && !on} onOpen={open} onMenu={more} action={action} />);
+    const next = shown[i + 1];
+    if (next && next.label === row.label) return;
+    const n = rows.filter((r) => r.label === row.label).length;
+    if (heading) out.push(<React.Fragment key={'h' + row.id}>{heading(row.label, n)}</React.Fragment>);
+    out.push(<div key={row.id} className="sg-rows">{part}</div>);
+    part = [];
+  });
+  return (
+    <>
+      {out}
+      {menu ? <SongMenuSheet song={menu.song} title={menu.title} by={by} save onClose={() => setMenu(null)} /> : null}
+    </>
+  );
+}
