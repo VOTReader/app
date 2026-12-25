@@ -164,7 +164,7 @@ export function SongsDownload({ library }) {
         <span className="sg-row-text">
           <span className="sg-row-title">{name}</span>
           <span className="sg-row-line">{songCountLabel(n)}</span>
-          <span className="sg-row-line">{(mp3 || all === n ? '' : songCountLabel(all, 'version', 'versions') + ' · ') + size(b)}</span>
+          <span className="sg-row-line">{(mp3 || all === n ? '' : songCountLabel(all, 'version', 'versions') + '\u00a0· ') + size(b)}</span>
         </span>
         <span className="sg-tick"><UiIcon name="check" size="sm" /></span>
       </button>

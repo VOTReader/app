@@ -64,10 +64,16 @@ export function useSongNow() {
 }
 
 /** A name that is one long word breaks where its own words do: "Escritura|Moderna", "Steadfast|Repetition|0776".
- *  @param {{ children: string }} props */
-export function Name({ children }) {
+ *  `end`, a sign after it, stays on the line of its last word. @param {{ children: string, end?: any }} props */
+export function Name({ children, end = null }) {
   const parts = children.split(' ').map((w) => (w.length > 11 ? w.replace(/([a-z])(?=[A-Z\d])/g, '$1\n') : w)).join(' ').split('\n');
-  return <>{parts.map((p, i) => <React.Fragment key={i}>{i ? <wbr /> : null}{p}</React.Fragment>)}</>;
+  const tail = end ? parts.pop() || '' : '', cut = tail.lastIndexOf(' ') + 1;
+  return (
+    <>
+      {parts.map((p, i) => <React.Fragment key={i}>{i ? <wbr /> : null}{p}</React.Fragment>)}
+      {end ? <>{parts.length ? <wbr /> : null}{tail.slice(0, cut)}<span className="ui-nowrap">{tail.slice(cut)}{end}</span></> : null}
+    </>
+  );
 }
 
 /**

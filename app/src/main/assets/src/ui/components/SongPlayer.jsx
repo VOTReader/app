@@ -557,7 +557,7 @@ function VersionsSheet({ title, people, versions, now, line, first, isOff, onGo,
           const open = openPerson(p.name);
           return (
             <section key={p.name} className={p.songs.length > 1 ? 'is-full' : ''}>
-              {open ? <button type="button" className="sp-who" onClick={open}><span><Name>{personName(p)}</Name><UiIcon name="chev" size="sm" /></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
+              {open ? <button type="button" className="sp-who" onClick={open}><span><Name end={<UiIcon name="chev" size="sm" />}>{personName(p)}</Name></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
               <div className="sp-wall" role="radiogroup" aria-label={personName(p)}>
                 {p.songs.map((/** @type {Song} */ s) => (
                   <VersionTile key={s.id} song={s} name={versionWord(s) || songClock(s.d)} more={versionWord(s) ? songClock(s.d) : ''} on={s.id === now} off={isOff(s)} label={said(s)} onClick={() => { onGo(s); }} />
