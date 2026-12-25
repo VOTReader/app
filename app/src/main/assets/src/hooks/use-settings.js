@@ -126,6 +126,7 @@ export const RETIRED_SETTINGS = Object.freeze([
  */
 export function withoutRetired(s) {
   for (const key of RETIRED_SETTINGS) delete s[key];
+  if (s.bibleAudio === 'tsot-matthew') delete s.bibleAudio;   // the study's own recording, no voice of the Bible: the default again
   return s;
 }
 

@@ -110,8 +110,7 @@ describe('scrollKeyForTab', () => {
     expect(scrollKeyForTab({ screen: 'bible-study-index', studyId: 'purity' })).toBe('bible-study-index-purity');
     expect(scrollKeyForTab({ screen: 'scripture-genre', genreId: 'law' })).toBe('scripture-genre-law');
   });
-  it('hm-letter keys by entry; unknown screens fall back to the screen name (or home)', () => {
-    expect(scrollKeyForTab({ screen: 'hm-letter', letterId: 'woe' })).toBe('entry-woe');
+  it('unknown screens fall back to the screen name (or home)', () => {
     expect(scrollKeyForTab({ screen: 'settings' })).toBe('settings');
     expect(scrollKeyForTab({})).toBe('home');
   });

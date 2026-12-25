@@ -2,7 +2,7 @@
 /* NoteCard.test.jsx: the card every number and reference opens, and how it lives with the page behind it
    (hooks/use-note-place.js). jsdom has no layout: the glide and the look are walked on a screen. */
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
-import { render, fireEvent, cleanup, act } from '@testing-library/react';
+import { render, fireEvent, cleanup, act, waitFor } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -18,6 +18,8 @@ const VERSES = {
   'Acts 17:30': 'Truly, these times of ignorance God overlooked.',
   'Matthew 24:30': 'Then the sign of the Son of Man will appear in heaven.',
   'Genesis 5:12': 'Cainan lived seventy years.',
+  'Matthew 6:12 (The Scriptures of Truth)': 'And forgive us our trespasses.',
+  'Matthew 25:41; Jude 1:7': 'Matthew 25:41 (The Scriptures of Truth) — Depart from Me. | Jude 1:7 — as Sodom.',
 };
 const NOTES = {
   1: { type: 'scripture', ref: 'John 14:15-17' },
@@ -28,7 +30,9 @@ const NOTES = {
   6: { type: 'scripture', ref: 'Jude 1:3' },
   7: { type: 'scripture', ref: 'Matthew 24:30' },
   8: { type: 'scripture', ref: 'Genesis 5:12' },
-  9: { type: 'note', text: 'See: "Volume Five"', link: { collection: 'Volume Five' } },
+  9: { type: 'scripture', ref: 'Matthew 6:12 (The Scriptures of Truth)' },
+  10: { type: 'scripture', ref: 'Matthew 25:41; Jude 1:7' },
+  11: { type: 'note', text: 'See: "Volume Five"', link: { collection: 'Volume Five' } },
 };
 const CITES = new Function(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../data/verse-cites.js'), 'utf8') + ';return VERSE_CITES;')();
 const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
@@ -57,7 +61,7 @@ function Page({ onInAppLink = () => {}, onGoToRef = () => {}, start = null, onLi
   return (
     <div className="screen-scroll">
       <p onClick={onWords}>Words
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
         <a href="#x" className="a-link" onClick={(e) => { e.preventDefault(); onLink(); }}>a link</a>
         <span className="inline-scrip-ref" onClick={() => setItem({ ref: 'Acts 17:30' })}>Acts 17:30</span>
       </p>
@@ -95,6 +99,29 @@ describe('what the card shows', () => {
     expect(acts()).toEqual(['Compare']);
     fireEvent.click(doors[1]);
     expect(onGoToRef).toHaveBeenCalledWith({ type: 'bible', bookId: 'acts', chapter: 2, verse: 17 });
+  });
+  it('Matthew in the study\'s own words is named so, alone or beside another book (notes-15)', () => {
+    open(9);
+    expect($('.note-card-title').textContent).toBe('Matthew 6:12 The Scriptures of Truth');
+    cleanup();
+    open(10);
+    expect([...document.querySelectorAll('.note-card-passage')].map((d) => d.textContent)).toEqual(['Matthew 25:41The Scriptures of Truth', 'Jude 1:7']);
+    expect([...document.querySelectorAll('.note-card-words')].map((d) => d.getAttribute('data-copy-ref'))).toEqual(['Matthew 25:41 (The Scriptures of Truth)', 'Jude 1:7 (NKJV)']);
+  });
+  it('its Compare has the NKJV too, which the card itself does not show; a card in the NKJV does not repeat it (notes-15)', async () => {
+    window.__ALL_BOOKS = { 'matthew-plain': { id: 'matthew-plain', title: 'Matthew', chapters: [
+      { num: 6, sections: [{ verses: [{ n: 12, text: 'And forgive us our debts.' }] }] }, { num: 24, sections: [{ verses: [{ n: 30, text: 'The NKJV again.' }] }] }] } };
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }]);
+    Element.prototype.scrollTo = vi.fn();
+    try {
+      open(9); press('Compare');
+      await waitFor(() => expect(card().textContent).toContain('And forgive us our debts.'));
+      expect(card().textContent).toContain('And forgive us our trespasses.');
+      cleanup();
+      open(7); press('Compare');
+      await act(async () => { await new Promise((r) => { setTimeout(r, 20); }); });
+      expect(card().textContent).not.toContain('The NKJV again.');
+    } finally { delete window.__ALL_BOOKS; delete Element.prototype.scrollTo; vi.unstubAllGlobals(); }
   });
   it('the other letters that quote the verse, where the file is here as the card opens', async () => {
     const asked = vi.fn();
@@ -154,7 +181,7 @@ describe('what the card shows', () => {
   });
   it('a whole collection: its name once, and the door to its list', () => {
     const onInAppLink = vi.fn();
-    open(9, { onInAppLink });
+    open(11, { onInAppLink });
     expect($('.note-card-title').textContent).toBe('Volume Five');
     expect($('.note-card-body').textContent).toBe('');
     expect(acts()).toEqual(['Open the list']);
@@ -220,6 +247,21 @@ describe('the card and the page', () => {
   it('opened again without a tap (Back from a letter), it lights the number by its name', () => {
     render(<Page start={{ num: '2' }} />);
     expect(num(2).hasAttribute('data-note-open')).toBe(true);
+  });
+  it('opened again without a tap, it lights the study\'s row by its words, whatever stands before them or names the edition on the card', () => {
+    const lit = (ref) => {
+      const { unmount } = render(<div className="screen-scroll">
+        {['Matthew 6:12', 'wedding garment: Colossians\u00a03:9-10', '1 John 3:16'].map((t) => <button key={t} className="scripture-ref"><span>18:35</span><span>{t}</span></button>)}
+        <NoteCard id="t-note" item={{ ref }} footnotes={{}} lookup={() => '1. Words'} onClose={() => {}} />
+      </div>);
+      const rows = [...document.querySelectorAll('[data-note-open]')].map((e) => e.lastChild.textContent.replace(/\u00a0/g, ' '));
+      unmount();
+      return rows;
+    };
+    expect(lit('Matthew 6:12 (The Scriptures of Truth)')).toEqual(['Matthew 6:12']);
+    expect(lit('Colossians 3:9-10')).toEqual(['wedding garment: Colossians 3:9-10']);
+    expect(lit('1 John 3:16')).toEqual(['1 John 3:16']);
+    expect(lit('John 3:16')).toEqual([]);
   });
   it('a number whose note is missing opens nothing, for Escape and Back too', () => {
     render(<Page start={{ num: '99' }} />);

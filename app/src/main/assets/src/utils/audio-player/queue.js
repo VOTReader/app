@@ -2,7 +2,7 @@
 /* audio-player/queue — building queues: the play* entry points, the forward-only horizon, the site
    order a spent unit continues into (w-audio-continue), and the listener's queue edits. */
 
-import { AUDIO_RESUME_END_FRACTION, normalizeAudioRate, normalizeAudioTrack, songIdOfKey } from '../audio-track.js';
+import { AUDIO_RESUME_END_FRACTION, STUDY_BIBLE_VOL, normalizeAudioRate, normalizeAudioTrack, songIdOfKey } from '../audio-track.js';
 import { songById } from '../song-catalog.js';
 import {
   bibleChapterStart,
@@ -151,7 +151,8 @@ export function listenHere(opts) {
   const at = key.indexOf(':');
   if (at <= 0) return false;
   if (o.bookId) {
-    if (!_isBibleVol(key.slice(0, at)) || key.slice(at + 1) !== o.bookId) return false;
+    const vol = key.slice(0, at);
+    if (!_isBibleVol(vol) || key.slice(at + 1) !== o.bookId || (vol === STUDY_BIBLE_VOL) !== (o.volKey === STUDY_BIBLE_VOL)) return false;   // his Matthew and the Bible's are two texts
     const n = Math.floor(Number(o.chapterNum) || 0);
     return !n || _chapterOfTrack(cur) === n;
   }
@@ -422,7 +423,7 @@ export function playTrack(track) {
 /* ── the site order (w-audio-continue, 2026-09-11) ──────────────────────────
    A reader who pressed Listen once never touches the phone again: a spent collection continues
    into the next one in reading order (COLLECTIONS lists them in it, so Next and Listen agree — only entries WITH a
-   card; Hidden Manna has none and is never entered uninvited), a spent Bible book into the next
+   card), a spent Bible book into the next
    book of the same edition (BIBLE_AUDIO_BOOKS order); a carded collection with no recordings is
    passed over; the order ENDS at its last unit — no wrap. There is no switch on this: Pause is
    the off switch, and a setting nobody asked for is a setting to explain, test and maintain (the

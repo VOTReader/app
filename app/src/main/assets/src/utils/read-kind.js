@@ -3,7 +3,8 @@
    'chapter', a mix (or nothing) -> null. A read key is `${VERSION_ID}:${bid}:${cid}` (useMarkAsRead), and a
    collection's marks use its readKey as the bid; the Bible's use a book id, which no readKey equals. */
 /* The read marks a count shows. Settings > Reading progress counts only the books in its table and leaves out
-   Answers topics and Hidden Manna items (v1:answers:*, v1:hidden-manna:*; SettingsScreen, sweep v075). The Library's
+   Answers topics, and the marks a reader may still have on the one letter of Hidden Manna, which left the app on 2026-12-25
+   (v1:answers:*, v1:hidden-manna:*; SettingsScreen, sweep v075). The Library's
    Progress line and the Progress screen count the same marks, so one number is said everywhere. */
 const UNCOUNTED_READ_BIDS = ['answers', 'hidden-manna'];
 /** @param {Record<string, any> | null | undefined} readItems @returns {Record<string, any>} */

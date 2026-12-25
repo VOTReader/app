@@ -236,6 +236,21 @@ describe('ChapterView: a cited scripture opens on the note card', () => {
   /** the card's own registration (the chapter's find field registers too, idea 160) */
   const reg = () => modalCalls.filter((r) => r.id === 'study-note').pop();
 
+  it('a passage of Matthew stands in this book\'s words, says so, and opens here (notes-15)', () => {
+    globalThis.MATTHEW_NKJV = { 'Matthew 6:12': 'And forgive us our trespasses.' };
+    globalThis.splitCompoundRef = (ref) => [{ ref, index: 0, parsed: { rawBook: 'Matthew', chapter: 6, verse: 12 } }];
+    globalThis.findBook = () => 'matthew-plain';
+    try {
+      const onNavigateToLink = vi.fn();
+      renderCh({ onNavigateToLink, showStudy: true });
+      act(() => { globalThis.__panelProps.onScriptureClick({ cite: 'Matthew 6:12' }); });
+      expect(card().querySelector('.note-card-title').textContent).toBe('Matthew 6:12 The Scriptures of Truth');
+      expect(card().textContent).toContain('trespasses');
+      fireEvent.click([...document.querySelectorAll('.note-act')].find((b) => b.textContent === 'Read chapter'));
+      expect(onNavigateToLink.mock.calls[0][0]).toMatchObject({ bookId: 'matthew', chapter: 6, verse: 12 });
+    } finally { delete globalThis.splitCompoundRef; delete globalThis.findBook; }
+  });
+
   it('registers with the modal registry so Escape and Back reach it, but only while open', () => {
     renderCh({ showStudy: true });
     expect(reg() && reg().active).toBeFalsy();

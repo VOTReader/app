@@ -16,6 +16,9 @@
    over a reload too, so coming Back from a passage finds the list, and the
    page's length, as they were left; a place in the list is kept by its note
    (data-place, utils/scroll-place.js). Printed, every note is whole.
+
+   The letters' notes at the end of a chapter of the Matthew study fold the
+   same way (StudyPanels.jsx): FoldList and FoldRow are the list and its row.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
@@ -54,9 +57,10 @@ function cutLong(list) {
   words.filter((w) => w.scrollHeight > w.clientHeight + 1).forEach((w) => w.setAttribute('data-long', ''));
 }
 
-/** @param {{ num: string, fn: any, open: boolean, onToggle: (num: string, row: HTMLElement) => void } & Doors} props */
-function ListNote({ num, fn, open, onToggle, lookup, onRef, onSeeInText, onInAppLink, onGoToRef }) {
-  const note = useNoteParts({ fn, open, lookup, onRef, onInAppLink, onGoToRef });
+/** A note that folds: its number (`mark`; '' for none), its name, its words, and, open, what can be done with it (`more`).
+ *  `from`: the page its words are of, for a copy of them (data-copy-key, utils/passage-copy.js); a verse's words name their own.
+ *  @param {{ num: string, mark?: string, name: any, label: string, words: any, more: any, className?: string, from?: string, open: boolean, onToggle: (num: string, row: HTMLElement) => void }} props */
+export function FoldRow({ num, mark = num, name, label, words, more, className = '', from, open, onToggle }) {
   const onClick = (/** @type {any} */ e) => {
     const t = /** @type {Element} */ (e.target);
     if (open && !t.closest('.footnote-list-head')) return;
@@ -64,25 +68,45 @@ function ListNote({ num, fn, open, onToggle, lookup, onRef, onSeeInText, onInApp
     if (s && !s.isCollapsed && !t.closest('button')) return;
     onToggle(num, e.currentTarget);
   };
+  return (
+    <div data-fn-row={num} data-place={'footnote ' + num} data-open={open ? '' : undefined} data-copy-key={from} className={'footnote-list-item' + className} onClick={onClick}>
+      <div className="footnote-list-head">
+        <span className="footnote-list-num" aria-hidden="true">{mark}</span>
+        {name ? <div className="footnote-list-name" aria-hidden="true">{name}</div> : null}
+        <button type="button" className="footnote-list-fold" aria-expanded={open} aria-label={label}><UiIcon name="down" size="sm" /></button>
+      </div>
+      <div className="footnote-list-words"><div>{words}</div></div>
+      {open ? <div className="footnote-list-more">{more}</div> : null}
+    </div>
+  );
+}
 
+/** @param {{ num: string, fn: any, open: boolean, onToggle: (num: string, row: HTMLElement) => void } & Doors} props */
+function ListNote({ num, fn, open, onToggle, lookup, onRef, onSeeInText, onInAppLink, onGoToRef }) {
+  const note = useNoteParts({ fn, open, lookup, onRef, onInAppLink, onGoToRef });
+  const tag = note.title && note.tag && note.tag !== 'NKJV' ? note.tag : '';
   const acts = open && numberInText(num)
     ? [...note.acts, <NoteAct key="text" icon="to-top" label="In the text" name="See it in the text" onClick={() => onSeeInText(num)} />] : note.acts;
   return (
-    <div data-fn-row={num} data-place={'footnote ' + num} data-open={open ? '' : undefined} className={'footnote-list-item' + (note.title ? '' : ' is-plain')} onClick={onClick}>
-      <div className="footnote-list-head">
-        <span className="footnote-list-num" aria-hidden="true">{num}</span>
-        {note.title ? <span className="footnote-list-name" aria-hidden="true"><RefName name={note.title} />{note.tag && note.tag !== 'NKJV' ? <>{' '}<span className="note-card-tag">{note.tag}</span></> : null}</span> : null}
-        <button type="button" className="footnote-list-fold" aria-expanded={open} aria-label={'Footnote ' + num + (note.title ? ', ' + note.title : '') + (note.title && note.tag && note.tag !== 'NKJV' ? ', ' + note.tag : '')}><UiIcon name="down" size="sm" /></button>
-      </div>
-      <div className="footnote-list-words"><div>{note.words}</div></div>
-      {open ? <div className="footnote-list-more">{note.extra}<NoteCompare note={note} />{note.picks}{acts.length ? <div className="note-acts">{acts}</div> : null}</div> : null}
-    </div>
+    <FoldRow num={num} open={open} onToggle={onToggle} className={note.title ? '' : ' is-plain'}
+      name={note.title ? <><RefName name={note.title} />{tag ? <>{' '}<span className="note-card-tag">{tag}</span></> : null}</> : null}
+      label={'Footnote ' + num + (note.title ? ', ' + note.title : '') + (tag ? ', ' + tag : '')} words={note.words}
+      more={<>{note.extra}<NoteCompare note={note} />{note.picks}{acts.length ? <div className="note-acts">{acts}</div> : null}</>} />
   );
 }
 
 /** @param {{ page: string, footnotes: Record<string, any> } & Doors} props  page: the letter's or study's id */
 export function FootnoteListSection({ page, footnotes, ...doors }) {
   const nums = Object.keys(footnotes);
+  return (
+    <FoldList page={page} nums={nums} title={nums.length > 1 ? 'Footnotes' : 'Footnote'} noun="footnotes"
+      row={(num, open, onToggle) => <ListNote key={num} num={num} fn={footnotes[num]} open={open} onToggle={onToggle} {...doors} />} />
+  );
+}
+
+/** The list, whatever folds in it. `page` keeps what is open there; `row` draws one of `nums`; `noun` is what "Expand all" opens.
+ *  @param {{ page: string, nums: string[], title: string, noun: string, row: (num: string, open: boolean, onToggle: (num: string, row: HTMLElement) => void) => any }} props */
+export function FoldList({ page, nums, title, noun, row }) {
   const drawn = /** @type {any} */ (React.useContext(BgDrawContext));   // another tab's page, drawn for its picture
   const [open, setOpen] = React.useState(() => openOn(drawn ? (drawn.views || {})[LEFT_OPEN] : viewOf(LEFT_OPEN), page));
   const leave = (/** @type {Set<string>} */ next) => { keepOpen(page, next); setOpen(next); };
@@ -128,15 +152,15 @@ export function FootnoteListSection({ page, footnotes, ...doors }) {
   return (
     <div className="footnote-list" ref={listRef}>
       <div className="footnote-list-top">
-        <div className="footnote-list-header" role="heading" aria-level={2}>{nums.length > 1 ? 'Footnotes' : 'Footnote'}</div>
+        <div className="footnote-list-header" role="heading" aria-level={2}>{title}</div>
         {nums.length > 1 ? (
-          <button type="button" className="ui-link footnote-list-all" aria-label={all ? 'Collapse all footnotes' : 'Expand all footnotes'} onClick={() => leave(all ? NONE : new Set(nums))}>
+          <button type="button" className="ui-link footnote-list-all" aria-label={(all ? 'Collapse all ' : 'Expand all ') + noun} onClick={() => leave(all ? NONE : new Set(nums))}>
             <UiIcon name={all ? 'up' : 'down'} size="sm" />{all ? 'Collapse all' : 'Expand all'}
           </button>
         ) : null}
       </div>
       <div className="footnote-list-card">
-        {nums.map((num) => <ListNote key={num} num={num} fn={footnotes[num]} open={open.has(num)} onToggle={toggle} {...doors} />)}
+        {nums.map((num) => row(num, open.has(num), toggle))}
       </div>
     </div>
   );

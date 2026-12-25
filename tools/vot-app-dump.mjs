@@ -43,7 +43,6 @@ const FILES = [
   ['wtlb-two', 'wtlb-two.js'],
   ['the-blessed', 'the-blessed.js'],
   ['matthew', 'matthew.js'],
-  ['hidden-manna', 'hidden-manna.js'],
   ['bible-studies', 'bible-studies.js'],
 ];
 

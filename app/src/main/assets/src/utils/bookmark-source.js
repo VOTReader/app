@@ -35,6 +35,10 @@ export function _bookTitle(bookId) {
 /** 'the-wide-path' → 'The Wide Path': an id of no book or letter the app holds, for a reader. @param {string} id */
 const _named = (id) => id.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
 
+/** What the reader's own lists put behind a verse of the study Bible, whose words are not the Bible page's: "Matthew 5:8
+ *  (Study Bible)". No part of the label below: Copy and Share add the edition themselves (passage-copy.js). @param {string} hlKey */
+export const studyTag = (hlKey) => (/^study:[^:]+:\d+$/.test(hlKey) ? ' (Study Bible)' : '');
+
 /* ── Source label for a bookmark ─────────────────────────────── */
 export function _bookmarkSourceLabel(hlKey) {
   if (!hlKey) return 'Bookmark';

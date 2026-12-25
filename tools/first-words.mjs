@@ -13,7 +13,7 @@
  *
  * What is in a file: the very markup the app drew for that page (this tool drives the built app in headless Chrome
  * and copies it), up to the end of the reading: nothing written here, nothing cut out of the words. Controls that need
- * the app keep their room and are not shown. Hidden Manna is left out: it is in no list of ours.
+ * the app keep their room and are not shown.
  * A page this tool could not write is simply not there: the link then opens as it did, under the splash.
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -53,8 +53,7 @@ export function everyPage() {
   for (const e of entriesOf(globalsOf('holy-days.js').HOLY_DAYS)) keys.add(entryHlBase('holy-days', e.id) + ':0');
   for (const s of globalsOf('bible-studies.js').BIBLE_STUDIES) for (const c of s.chapters || []) keys.add('letter:' + c.id + ':0');
   for (let n = 1; n <= 28; n++) keys.add('study:matthew-' + n + ':1');   // the Matthew study's chapters (hl-keys.js studyHlKey)
-  const hidden = new Set(Object.values(globalsOf('hidden-manna.js')).flatMap(entriesOf).map((e) => e.id));
-  return [...keys].filter((k) => !hidden.has(k.split(':')[1]));
+  return [...keys];
 }
 
 /** In the page: open the passage, wait for its page, copy it. @param {string} key */

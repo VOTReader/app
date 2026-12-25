@@ -26,7 +26,7 @@ vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: () 
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const FILES = ['volume-one.js', 'volume-two.js', 'volume-three.js', 'volume-four.js', 'volume-five.js',
-  'volume-six.js', 'volume-seven.js', 'letters-flock.js', 'lords-rebuke.js', 'hidden-manna.js'];
+  'volume-six.js', 'volume-seven.js', 'letters-flock.js', 'lords-rebuke.js'];
 /** Every letter (an object with blocks) in a corpus file, loaded the way the app loads it. */
 function letters(file) {
   const ctx = { window: {} };

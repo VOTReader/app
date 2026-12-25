@@ -53,7 +53,7 @@ export function _verseRangeLabel(nums) {
  *
  * @param {string[]} keys
  * @param {string} kind
- * @returns {{ book: string, chap: string, title: string, key: string, verses: number[] }[]}
+ * @returns {{ book: string, chap: string, title: string, key: string, verses: number[], tag: string }[]}
  */
 function _chapterGroups(keys, kind) {
   const byChap = new Map();
@@ -79,7 +79,7 @@ function _chapterGroups(keys, kind) {
           const m = book.match(/^(.+)-(\d+)$/);
           return m ? (m[1].charAt(0).toUpperCase() + m[1].slice(1)) : book;
         })();
-      g = { book, chap, title, key: k, verses: [] };
+      g = { book, chap, title, key: k, verses: [], tag: kind === 'study' ? ' (Study Bible)' : '' };
       byChap.set(ck, g);
     }
     g.verses.push(verse);
@@ -94,12 +94,12 @@ function _chapterGroups(keys, kind) {
  * dropped here, and an empty range must not leave a dangling ":" (sweep v087).
  * Shared by noteSourceLabel and noteSourceSegments so the two never drift.
  *
- * @param {{ title: string, chap: string, verses: number[] }} g
+ * @param {{ title: string, chap: string, verses: number[], tag: string }} g
  * @returns {string}
  */
 function _chapterGroupLabel(g) {
   const range = _verseRangeLabel(g.verses.filter(Boolean));
-  return chapterName(g.title, g.chap + (range ? ':' + range : ''));
+  return chapterName(g.title, g.chap + (range ? ':' + range : '')) + g.tag;
 }
 
 /**

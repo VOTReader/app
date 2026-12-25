@@ -148,6 +148,16 @@ describe('listenHere — is this passage the recording in the player (U04.5)', (
     expect(AudioPlayer.listenHere({ volKey: 'bible-brm-kjv', bookId: 'jonah', chapterNum: 3 })).toBe(true);
   });
 
+  it('Matthew: his own recording and the Bible\'s are two texts, and neither page takes the other\'s for its own (matthew-1)', () => {
+    globalThis.BIBLE_AUDIO_BOOKS = [['matthew', 'Matthew']];
+    globalThis.BIBLE_AUDIO_MANIFEST = Object.fromEntries(['bible-brm-kjv', 'bible-tsot-matthew'].map((v) => [v + ':matthew', [['brm1_matthew_001', '', 'Chapter 1']]]));
+    const heard = () => ['bible-tsot-matthew', 'bible-brm-kjv', 'bible-web'].map((volKey) => AudioPlayer.listenHere({ volKey, bookId: 'matthew', chapterNum: 1 }));
+    AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'matthew', label: 'KJV', chapterNum: 1 });
+    expect(heard()).toEqual([false, true, true]);
+    AudioPlayer.playBibleBook({ volKey: 'bible-tsot-matthew', bookId: 'matthew', label: 'TSOT', chapterNum: 1 });
+    expect(heard()).toEqual([true, false, false]);
+  });
+
   it('a letter: any part of it, in any reader\'s voice; never another letter', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'A' }, collectionLabel: 'Volume One' });
     expect(AudioPlayer.listenHere({ volKey: 'vol1', letter: { id: 'letter-a' } })).toBe(true);

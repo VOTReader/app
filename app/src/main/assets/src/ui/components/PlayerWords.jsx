@@ -16,7 +16,8 @@
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { holdTranslation, isTranslationLoaded, loadTranslation, translateVerse } from '../../data/translations.js';
-import { resolveBibleAudio } from '../../utils/audio-track.js';
+import { STUDY_BIBLE_VOL, resolveBibleAudio } from '../../utils/audio-track.js';
+import { editionBookId } from '../../data/scripture-resolution.js';
 import { segmentsDomPieces } from '../../utils/segment-dom-text.js';
 import { formatBDomPieces, formatBOffsetMap } from '../../utils/format-b-dom-text.js';
 import { audioSyncStore, audioSyncSectionsStore, bibleSyncStore, loadAudioSync, loadBibleSync } from '../../utils/sync-loaders.js';
@@ -177,6 +178,9 @@ function bibleTextEdition(track) {
   return tr && tr !== 'nkjv' && tr.lastIndexOf('vot-', 0) !== 0 ? tr : '';
 }
 
+/** His own reading of Matthew: its words are the study's, not the Bible's Matthew. */
+const isStudyKey = (/** @type {string} */ key) => key.startsWith(STUDY_BIBLE_VOL + ':');
+
 /**
  * A Bible chapter's words, verse by verse, in the edition its recording reads (the NKJV base until that edition
  * loads); empty until the Bible lands.
@@ -185,7 +189,7 @@ function bibleTextEdition(track) {
 export function chapterParas(track, rows) {
   const g = /** @type {any} */ (globalThis);
   if (typeof g.resolveVerseText !== 'function') return [];
-  const bookId = track.key.slice(track.key.indexOf(':') + 1);
+  const type = isStudyKey(track.key) ? 'study' : 'bible', bookId = editionBookId(track.key.slice(track.key.indexOf(':') + 1));
   const chapter = AudioPlayer.bibleChapterOfTrack(track);
   const edition = bibleTextEdition(track);
   const rowOf = new Map((rows || []).map((r, i) => [r[1], i]));
@@ -195,7 +199,7 @@ export function chapterParas(track, rows) {
   for (let n = 1; ; n++) {
     let t = '';
     try {
-      t = g.resolveVerseText({ type: 'bible', bookId, chapter, verse: n }) || '';
+      t = g.resolveVerseText({ type, bookId, chapter, verse: n }) || '';
       if (t && edition) t = translateVerse(bookId, chapter, { n, text: t }, edition) || t;
     } catch (_e) { t = ''; }
     if (!t && n > last) return out;
@@ -231,7 +235,7 @@ export function PlayerWords({ track, time, title, onOpen }) {
   const edition = bible ? bibleTextEdition(track) : '';
   React.useEffect(() => {
     const g = /** @type {any} */ (globalThis);
-    const want = bible ? g.__loadBibleCorpus : key.startsWith('study:') ? g.loadBibleStudies : g.__loadVotCorpus;
+    const want = bible ? (isStudyKey(key) ? g.__loadMatthewCorpus : g.__loadBibleCorpus) : key.startsWith('study:') ? g.loadBibleStudies : g.__loadVotCorpus;
     if (key && !bible) void loadAudioSync();
     if (key && typeof want === 'function') Promise.resolve(want()).then(() => setLanded((n) => n + 1), () => {});
   }, [key, bible]);

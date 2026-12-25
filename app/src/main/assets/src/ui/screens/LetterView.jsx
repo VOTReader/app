@@ -77,8 +77,7 @@ export function LetterView(props) {
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
-  // Hidden Manna is on no list (it is reached through the Matthew study alone), so it makes no card.
-  const journal = { card: volKey === 'hm' ? null : { type: 'letter-card', volKey, letterId: letter.id }, from: { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null }, onNavigateToLink, onWriteInJournal };
+  const journal = { card: { type: 'letter-card', volKey, letterId: letter.id }, from: { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null }, onNavigateToLink, onWriteInJournal };
   const wrappedInAppLink = onInAppLink ? (link) => onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel }) : null;
   /* The one note open on this page: a footnote by its number, or a Bible reference (NoteCard.jsx). */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
@@ -355,7 +354,7 @@ export function LetterView(props) {
               "Volume Two". The position label alone is honest. */}
           {/* A long collection name (a study's 108-character title) holds one line with an
               ellipsis; the position after it always shows (studies pass, 2026-11-12). */}
-          <HeroPlace onOpen={heroCol && volKey !== 'hm' ? onHome : null} opens="Contents" className={studyMode ? 'is-study' : ''} col={heroCol} pos={heroPos} />
+          <HeroPlace onOpen={heroCol ? onHome : null} opens="Contents" className={studyMode ? 'is-study' : ''} col={heroCol} pos={heroPos} />
           <h1 className="hero-title">{named.name}</h1>
           {letter.subtitle && <div className="hero-subtitle">{letter.subtitle}</div>}
           {/* Streaming audio letter (2026-08-05). Presence + reader come from

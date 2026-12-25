@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-Fmuj0BqE2ZMle/XRlQnTEIrPc6eZuXipkz7nkGv/w0s=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-2gCJKw0eyFvwf+cUbJHeit1u8ESJ7fPsUeY+IAUhv2o=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-Fmuj0BqE2ZMle/XRlQnTEIrPc6eZuXipkz7nkGv/w0s=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-rq/pkYnoIqN0DPOYcIjv1sgkYI5c57C5gmH8xwM8Cbg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mH/EQl30zYjcw/uAKG/hEjWLIQmR6Lw08lvII3X9VWU=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -493,7 +493,7 @@
     var vot = window.__makeLazyLoader('vot', 'dist/bundle-a-vot.js', '__finishVotInit', [
       'LETTERS_V1', 'LETTERS', 'LETTERS_V3', 'LETTERS_V4', 'LETTERS_V5', 'LETTERS_V6', 'LETTERS_V7',
       'LETTERS_TIMOTHY', 'LETTERS_FLOCK', 'LETTERS_REBUKE',
-      'WTLB_ONE', 'WTLB_TWO', 'WTLB_SCRIPTURES', 'THE_BLESSED', 'HOLY_DAYS', 'HIDDEN_MANNA',
+      'WTLB_ONE', 'WTLB_TWO', 'WTLB_SCRIPTURES', 'THE_BLESSED', 'HOLY_DAYS',
       'AUDIO_MANIFEST']);
     window.__votCorpus = vot.corpus;
     window.__loadVotCorpus = vot.load;
@@ -738,13 +738,6 @@ window.__finishVotInit = function() {
     var pref = colPreface(col);
     if (pref) add(col.registryLabel, pref, col.letterScreen, col.volKey);
     add(col.registryLabel, letters, col.letterScreen, col.volKey);
-    if (col.volKey === 'hm') {
-      var list = Array.isArray(letters) ? letters : [];
-      for (var j = 0; j < list.length; j++) {
-        var l = list[j];
-        if (l && l.title && l.id) reg.set(l.title + "::" + l.title, { id: l.id, screen: col.letterScreen, volKey: col.volKey, activeReadKey: "vol:" + col.volKey });
-      }
-    }
   }
   var _bArr = colLetterArr(COL_BY_KEY.get('blessed'));
   if (_bArr.length > 0) {
@@ -765,6 +758,8 @@ window.__finishVotInit = function() {
 // Real population happens when __loadVotCorpus()'s on-load fires this again.
 window.__finishVotInit();
 
+// Letters of Timothy's that are in no list of his, and so not in the app: four notes of his Matthew name them. Search
+// passes those notes over, and the site sync never brings the pages in.
 const HIDDEN_MANNA_TITLES = new Set([
 "The Promise",
 "I Have Purged; Behold, I Shall Wipe Away and Restore",

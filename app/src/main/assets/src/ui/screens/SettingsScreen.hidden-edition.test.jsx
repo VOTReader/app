@@ -40,13 +40,13 @@ async function optionLabels() {
 afterEach(() => { cleanup(); teardownSettingsGlobals(); });
 
 describe('Bible Audio picker — every offered edition, and never a hidden one', () => {
-  it('the REAL registry: five editions and Off today, tsot-matthew among them (mirrored 2026-09-13)', async () => {
+  it('the REAL registry: four voices of the Bible and Off; the Study Bible\'s own recording is none of them (matthew-3)', async () => {
     setupSettingsGlobals({ BIBLE_AUDIO_EDITIONS });
     renderSettings({ bibleAudio: 'brm-kjv' });
     const labels = await optionLabels();
-    expect(labels).toContain(BIBLE_AUDIO_EDITIONS['tsot-matthew'].label);
+    expect(labels).not.toContain(BIBLE_AUDIO_EDITIONS['tsot-matthew'].label);
     expect(Object.keys(BIBLE_AUDIO_EDITIONS)).toHaveLength(5);
-    expect(labels).toHaveLength(5 + 1);                            // none hidden today, plus Off
+    expect(labels).toHaveLength(4 + 1);                            // none hidden today, plus Off
     expect(labels[labels.length - 1]).toBe('Off');
   });
 

@@ -12,8 +12,8 @@
    - Journal: entries, streak, words written (journal text blocks) and
      voice-memo minutes (JournalMediaStore durations)
    - Listening, Your library (notes / marks / bookmarks / links), and
-     the most-annotated books & letters (AnnotationStore, Hidden Manna
-     filtered by progress-stats — never surfaces here)
+     the most-annotated books & letters (AnnotationStore; a letter that left
+     the app is passed over by progress-stats)
    Each section is label / value rows on hairlines; no boxes.
 
    History-derived rows honor historyEnabled=false. The reading table
@@ -145,7 +145,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   }, []);
 
   // ── Aggregate ─────────────────────────────────────────────────────────
-  // The marks Settings > Reading progress counts (no Answers topics, no Hidden Manna): one number on every screen (C3).
+  // The marks Settings > Reading progress counts (no Answers topics): one number on every screen (C3).
   const counted = React.useMemo(() => countedReads(readItems), [readItems]);
   const totalRead = Object.keys(counted).length;
   const anyRead = readItems ? Object.keys(readItems).length > 0 : false;

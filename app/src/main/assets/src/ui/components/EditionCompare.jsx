@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
    Under a note card's verse, once its "Compare" is pressed, and in the
    sheet of a verse chosen on the page (VerseSheet, `nkjv`: with the NKJV
-   among them, since no verse stands above it): the same reference in every
+   among them, since no verse stands above it, or one in the study's words): the same reference in every
    other edition on this device, the reader's own first, each under its short
    name (those with the same words, letter for letter, under one), then every
    edition that is not here yet, by its whole name: a tap brings that one and

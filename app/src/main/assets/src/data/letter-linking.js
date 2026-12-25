@@ -2,7 +2,6 @@
    letter-linking: from a collection's name and a letter's title to the letter
    ===================================================================
    - resolveVotLetter: what a cross-reference (link, "from" line, Matthew note) opens
-   - isHiddenManna: the notes Hidden Manna owns, shown nowhere but in the Matthew study
    Which page comes before or after a letter is not kept with the letters: it is worked out from
    the order they stand in (utils/reading-order.js).
    =================================================================== */
@@ -16,7 +15,4 @@ export function resolveVotLetter(vol, letter) {
   return VOT_LETTER_REGISTRY.get(key) || null;
 }
 
-export function isHiddenManna(n) {
-  return !!n && HIDDEN_MANNA_TITLES.has((n.letter || "").trim());
-}
 

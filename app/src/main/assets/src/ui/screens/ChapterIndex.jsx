@@ -23,8 +23,10 @@ import { showReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 import { Headings } from '../components/Headings.jsx';
 import { ChapterSheet } from '../components/ChapterPicker.jsx';
+import { StudyIntroduction } from '../components/StudyIntroduction.jsx';
+import { LetterWebLinks } from '../components/LetterSongs.jsx';
 
-export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, noteWeights = null }) {
+export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, study = false, onInAppLink = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // A chapter holding a bookmark (the whole chapter or any verse in it) says so in its facts (owner report
   // 2026-08-09). Indicator only; the reading view's header button manages the bookmark.
@@ -56,11 +58,10 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
   // "N min", or "N% read · M min left" for a chapter part read (the one shared chip, keyed as the tracker records).
   const _wpm = readingChipWpm();
   const minChip = (ch) => readingMinChip(ch, progressKeyFor ? progressKeyFor(ch.num) : null, _wpm);
-  // Half-baked 8 (main aac60f2b9): on the Matthew study the fact is a plain count ("12 notes"), from the chapter's
-  // own votNotes; a chapter with none shows nothing. `noteWeights` now only marks the study index (the ratio it
-  // carried read as jargon). The minute chip counts verses only, by design.
+  // Half-baked 8 (main aac60f2b9): on the study Bible (`study`) the fact is a plain count ("12 notes"), of all the notes
+  // the chapter shows: the verses of other books and the letters. The minute chip counts verses only, by design.
   const noteChip = (ch) => {
-    const n = noteWeights && Array.isArray(ch.votNotes) ? ch.votNotes.length : 0;
+    const n = study ? (ch.scriptures || []).length + (ch.votNotes || []).length : 0;
     if (!(n > 0)) return null;
     return <span className="idx-note-chip ui-nowrap">{n} {n === 1 ? 'note' : 'notes'}</span>;
   };
@@ -103,6 +104,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
               on; a book the edition's manifest does not carry hides it. */}
           {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, bibleAudio.bookId || book.id) ? <HeroListen {...bibleHero(bibleAudio, { ...book, id: bibleAudio.bookId || book.id })} /> : null}
         </ContentsHero>
+        {study && book.preface ? <StudyIntroduction preface={book.preface} onInAppLink={onInAppLink} /> : null}
         {next ? (
           <NextCard step={step.k} title={<Headings text={titleOf(next) || 'Chapter ' + next.num} />}
             meta={facts([where(next), minChip(next)])} onClick={() => onSelect(next.num)} />
@@ -114,6 +116,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
               current={ch.num === currentChapter} onClick={() => onSelect(ch.num)} />
           ))}
         </ListGroup>
+        {study ? <LetterWebLinks letter={book} /> : null}
         {picking ? <ChapterSheet only bookId={book.id} chapter={currentChapter} onPick={(_id, n) => onSelect(n)} onClose={() => setPicking(false)} /> : null}
       </div>
     </ScreenLayout>

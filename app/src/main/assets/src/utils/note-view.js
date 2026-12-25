@@ -23,6 +23,8 @@ import { segmentsLaidText } from './segment-dom-text.js';
 const EDITION_TAG = /\s*\(([A-Z][A-Z0-9]{1,5}(?:-R)?(?: & [A-Z][A-Z0-9]{1,5})*)\)$/;
 /** The NKJV's words with one of them put right, as the website names it. */
 const CORRECTED = '(corrected version)';
+/** Matthew in the words of the study itself: its notes quote their own book, not the NKJV (ChapterView, data/matthew-nkjv.js). */
+export const STUDY_TEXT = '(The Scriptures of Truth)';
 
 /**
  * A reference as a heading: its name, and the edition its words are from. The corpora bake NKJV verses, so a
@@ -35,6 +37,7 @@ export function refHeading(ref) {
   const m = EDITION_TAG.exec(r);
   if (m) return { name: r.slice(0, m.index).trim(), edition: m[1] };
   if (r.endsWith(CORRECTED)) return { name: r.slice(0, -CORRECTED.length).trim(), edition: 'NKJV ' + CORRECTED };
+  if (r.endsWith(STUDY_TEXT)) return { name: r.slice(0, -STUDY_TEXT.length).trim(), edition: STUDY_TEXT.slice(1, -1) };
   return { name: r, edition: /\)$/.test(r) ? '' : 'NKJV' };
 }
 

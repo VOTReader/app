@@ -1508,9 +1508,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                    (BIBLE_AUDIO_EDITIONS, published as a global for this
                    classic-globals screen, and bibleAudioOffered beside it —
                    an edition whose assets are not on the release is offered
-                   at no door, this one included). 'Off' is appended locally. */
+                   at no door, this one included); the Study Bible's own recording
+                   is no voice of the Bible. 'Off' is appended locally. */
                 ...Object.entries(/** @type {any} */ (globalThis).BIBLE_AUDIO_EDITIONS || {})
-                  .filter(([, ed]) => /** @type {any} */ (globalThis).bibleAudioOffered(ed))
+                  .filter(([id, ed]) => id !== 'tsot-matthew' && /** @type {any} */ (globalThis).bibleAudioOffered(ed))
                   .map(([id, ed]) => {
                   /* The label leads with the translation; the line is the registry's own description, where one says more
                      (mt1). Never `translation`: it holds internal marks beside real codes ("vot-matthew"), and one

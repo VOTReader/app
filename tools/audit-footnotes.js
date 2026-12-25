@@ -18,7 +18,7 @@
      whiteFallback — multi-verse range but split collapsed to one block → all WHITE ❌
 
    COVERAGE (corrected 2026-09-04, data-corpus-7): the FILES table below — the
-   seven volumes, lords-rebuke, letters-timothy, letters-flock, hidden-manna,
+   seven volumes, lords-rebuke, letters-timothy, letters-flock,
    holy-days and the Bible studies' chapters — plus the flat dicts in DICT_SOURCES. holy-days.js was in NEITHER
    list, so its 21 values (18 of them in the two Passover entries) went
    unchecked; it is mixed-format, so the walk reads `nkjv` or `scriptures`.
@@ -51,7 +51,6 @@ const FILES = [
   { file: 'lords-rebuke.js',    arrayVar: 'LETTERS_REBUKE',  prefaceVar: 'LETTERS_REBUKE_PREFACE' },
   { file: 'letters-timothy.js', arrayVar: 'LETTERS_TIMOTHY', prefaceVar: 'LETTERS_TIMOTHY_PREFACE' },
   { file: 'letters-flock.js',   arrayVar: 'LETTERS_FLOCK',   prefaceVar: 'LETTERS_FLOCK_PREFACE' },
-  { file: 'hidden-manna.js',    arrayVar: 'HIDDEN_MANNA',    prefaceVar: null },
   // Holy Days is a MIXED-format collection — each entry inherits Format A or
   // Format B from its `type`, so an entry carries `nkjv` or `scriptures` and
   // the walk below reads either. Its 21 values were unchecked until 2026-09-04

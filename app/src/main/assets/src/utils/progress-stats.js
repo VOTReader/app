@@ -305,23 +305,11 @@ export function fillPct(read, total, words) {
 }
 
 /**
- * True when the id belongs to Hidden Manna — the one collection that
- * must never surface in a public list (owner policy). Registry-driven:
- * membership in COL_BY_KEY.get('hm')'s letter array, not a label match.
- *
- * @param {string} id
- * @returns {boolean}
- */
-function _isHiddenMannaId(id) {
-  return colLetterArr(COL_BY_KEY.get('hm')).some((e) => e && e.id === id);
-}
-
-/**
  * Resolve one AnnotationStore hlKey to the source DOCUMENT it marks —
  * the grouping unit for the "Most Annotated" list. Titles resolve the
  * same way noteSourceLabel does (via _bookTitle / findEntryContext).
  * Returns null for keys that must stay out of the list: journal blocks,
- * Hidden Manna, and letter/entry ids the loaded corpora can't resolve.
+ * and letter/entry ids the loaded corpora can't resolve.
  *
  * @param {string} hlKey
  * @returns {{ key: string, label: string, collection: string } | null}
@@ -342,7 +330,7 @@ export function annotationSourceForKey(hlKey) {
   }
   if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
     const id = p[1];
-    if (!id || _isHiddenMannaId(id)) return null;
+    if (!id) return null;
     const ctx = (typeof findEntryContext === 'function') ? findEntryContext(id, kind) : null;
     if (!ctx || !ctx.title) return null;
     return { key: kind + ':' + id, label: ctx.title, collection: ctx.collection || '' };

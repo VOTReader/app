@@ -45,7 +45,6 @@ const GLOBALS = {
   THE_BLESSED: [{ id: 'blessed-1', num: 1, title: 'The Blessed One', paragraphs: [{ text: 'Blessed are they that mourn.' }] }],
   HOLY_DAYS: [{ id: 'hd-1', num: 1, title: 'Passover', paragraphs: [{ text: 'Remember the passover forever.' }] }],
   ANSWERS: [{ id: 'regarding-pride', num: 105, title: 'Regarding Pride', paragraphs: [{ text: 'The pride of man {{ref:Proverbs 16:18}} goes before destruction.' }, { text: '~ [From “Pride” ~ Words To Live By: Part One]' }, { text: 'Humble yourselves.\n**The Truth: Regarding Humility**\n• **_Also see:_** _"Regarding the Holidays of Men"_\n\u{1F4D6} Also See: Grace AND The Law (Bible/Letter Study)\nFor I tell you the truth: walk humbly.' }] }],
-  HIDDEN_MANNA: [{ id: 'woe-dallas', num: 1, title: 'Woe to Dallas', blocks: [{ segments: [{ v: 'Woe to the great city.' }] }] }],
   // PRODUCTION SHAPE (2026-09-22): a study chapter carries `id` + `blocks` (para
   // segments with `v`), never `content`. The old `content: [{ text }]` fixture
   // was a shape bible-studies.js never had, so every study doc's body was EMPTY
@@ -155,19 +154,6 @@ describe('buildDocs (narrow index scope)', () => {
 
     expect(docs.some((d) => d.kind === 'blessed' && d.title === 'The Blessed One')).toBe(true);
     expect(docs.some((d) => d.kind === 'holy-day' && d.title === 'Passover')).toBe(true);
-  });
-
-  // search-1: Hidden Manna is reachable ONLY through the Matthew study chain
-  // (CLAUDE.md owner policy). The builder used to fold it in like any other
-  // letter collection, so its full title + body sat in the public index and
-  // surfaced under a "Hidden Manna" heading in Search's default All view --
-  // the chips hid it, which is exactly why the leak went unnoticed. The
-  // fixture global stays DEFINED on purpose: the assertion is that the builder
-  // ignores HIDDEN_MANNA when it is present, not that the corpus is absent.
-  it('never indexes Hidden Manna, even with the corpus loaded', () => {
-    expect(docs.every((d) => d.volumeId !== 'hidden-manna')).toBe(true);
-    expect(docs.some((d) => (d.text || '').includes('Woe to the great city'))).toBe(false);
-    expect(docs.some((d) => d.title === 'Woe to Dallas')).toBe(false);
   });
 
   it('emits one bible-study doc per chapter with a combined title + body', () => {

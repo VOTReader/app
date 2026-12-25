@@ -77,7 +77,7 @@ describe('noteSourceLabel', () => {
 
   it('a study key carries its chapter FUSED into the id and still labels correctly', () => {
     const note = { keys: ['study:matthew-22:37', 'study:matthew-22:38'] };
-    expect(noteSourceLabel(note)).toBe('Matthew 22:37-38');
+    expect(noteSourceLabel(note)).toBe('Matthew 22:37-38 (Study Bible)');
   });
 
   it('verse 0 is dropped from the range (filter(Boolean)) — a whole-chapter key labels bare', () => {
@@ -89,9 +89,9 @@ describe('noteSourceLabel', () => {
   it('a study chapter-panel key ("panel-s0") labels the bare chapter, no dangling colon (sweep v087)', () => {
     // parseInt('panel-s0') is NaN, which filter(Boolean) drops — the row read
     // "Matthew 22:" before.
-    expect(noteSourceLabel({ keys: ['study:matthew-22:panel-s0'] })).toBe('Matthew 22');
+    expect(noteSourceLabel({ keys: ['study:matthew-22:panel-s0'] })).toBe('Matthew 22 (Study Bible)');
     // A panel key alongside a verse key still labels the verse.
-    expect(noteSourceLabel({ keys: ['study:matthew-22:panel-s0', 'study:matthew-22:37'] })).toBe('Matthew 22:37');
+    expect(noteSourceLabel({ keys: ['study:matthew-22:panel-s0', 'study:matthew-22:37'] })).toBe('Matthew 22:37 (Study Bible)');
   });
 
   it('a letter note resolves its title through findEntryContext', () => {
@@ -219,7 +219,7 @@ describe('noteSourceSegments', () => {
   it('a study note splits the fused book-chapter the same way noteSourceNav does', () => {
     const segs = noteSourceSegments({ keys: ['study:matthew-22:37', 'study:matthew-22:38'] });
     expect(segs).toEqual([{
-      label: 'Matthew 22:37-38',
+      label: 'Matthew 22:37-38 (Study Bible)',
       nav: { type: 'study', key: 'study:matthew-22:37', bookId: 'matthew', chapter: 22, verse: 37, verseEnd: 38 },
     }]);
   });
@@ -235,7 +235,7 @@ describe('noteSourceSegments', () => {
     const note = { keys: ['study:matthew-22:panel-s0'] };
     const segs = noteSourceSegments(note);
     expect(segs).toEqual([{
-      label: 'Matthew 22',
+      label: 'Matthew 22 (Study Bible)',
       nav: { type: 'study', key: 'study:matthew-22:panel-s0', bookId: 'matthew', chapter: 22 },
     }]);
     // The tap target's label and the row label stay the same string.

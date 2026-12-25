@@ -4,18 +4,52 @@
    Annotation (2026-08-09, owner directive — all study prose markable):
    NON-interactive rows (commentary cites, un-tappable letter notes) carry
    the imperative-path trio (data-hl-key + data-hl-dom + StaticSubtree), so
-   their prose highlights like any letter block. Tappable rows stay
-   navigation chrome — their tap target IS the row, and their excerpt text
-   is annotatable at the letter it opens. `hlKeyBase` comes from the owning
-   chapter; absent (legacy callers) the panels render exactly as before. */
+   their prose highlights like any letter block. A letter's note folds as a
+   footnote does (FootnoteListSection: the whole of it, then "Read letter",
+   12-25; until then it was cut at two lines and a tap left for the letter);
+   its words are annotatable at the letter it opens, and a copy of them names
+   that letter, never the chapter of Matthew they stand under (pageOf). `hlKeyBase` comes from the owning
+   chapter; absent (legacy callers) the panels render exactly as before.
+
+   The parts of a letter's note (its head, its letter, its words) are drawn
+   here for both views, the chapter's end and the text (InlineNotes). */
 
 import { renderCommentaryCite } from './ModeToggle.jsx';
+import { FoldList, FoldRow } from './FootnoteListSection.jsx';
+import { NoteAct, openWord } from './NoteParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
+
+/** One note from the letters: where it belongs, the book's own word for the place ("wedding garment:"), the volume, the
+ *  letter's name, and its words, with Timothy's remark on them under them: [head, words]. `p` is the class of the view that draws it.
+ *  @param {any} n @param {string} p @param {any} canTap */
+export function votNoteParts(n, p, canTap) {
+  const vol = votNoteVolLabel(n);
+  return [
+    <React.Fragment key="head">
+      <div className={p + '-header'}>
+        <span className={p + '-ref'}>{n.ref}</span>
+        {n.word && <> <span>{n.word}</span> </>}
+        {vol && <span className={p + '-vol'}>{vol}</span>}
+        {canTap && <UiIcon name="chev" size="sm" className={p + '-chevron'} />}
+      </div>
+      <div className={p + '-letter'}>{n.letter}</div>
+    </React.Fragment>,
+    [n.excerpt, n.remark].map((t, i) => t && <div key={i} className={p + '-excerpt'}>{t}</div>),
+  ];
+}
+
+/** The page a letter's note is of, as a copy names it: "letter:the-wide-path". None where Timothy's remark stands with
+ *  the letter's words: a copy then names the study's notes. @param {any} n */
+function pageOf(n) {
+  const at = n.remark ? null : resolveVotLetter(n.vol, n.letter);
+  return at ? (/-entry$/.test(at.screen) ? 'wtlb:' : 'letter:') + at.id : undefined;
+}
 
 export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase }) {
   const hasScriptures = scriptures && scriptures.length > 0;
   const hasVot = votNotes && votNotes.length > 0;
   if (!hasScriptures && !hasVot) return null;
+  const opens = (/** @type {any} */ n) => !!onVotLetterClick && !!resolveVotLetter(n.vol, n.letter);
   const ann = (suffix) => hlKeyBase ? { 'data-hl-key': hlKeyBase + '-' + suffix, 'data-hl-dom': true } : {};
   return (
     <div className="study-panels">
@@ -28,7 +62,7 @@ export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLette
               return hasVerse ? (
                 <button key={i} className="scripture-ref" onClick={() => onScriptureClick && onScriptureClick(s)}>
                   <span className="scripture-ref-tag">{s.ref}</span>
-                  <span className="scripture-ref-text">{s.cite}</span>
+                  <span className="scripture-ref-text">{s.word ? s.word + ' ' + s.cite.replace(/ /g, '\u00a0') : s.cite}</span>
                   <UiIcon name="chev" size="sm" className="scripture-ref-chevron" />
                 </button>
               ) : (
@@ -45,39 +79,17 @@ export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLette
       )}
 
       {hasVot && (
-        <div className="study-panel-group">
-          <div className="study-panel-group-title ui-label">From the Volumes of Truth</div>
-          <div className="vot-notes ui-group">
-            {votNotes.map((n, i) => {
-              const canTap = onVotLetterClick && !!resolveVotLetter(n.vol, n.letter);
-              const volLabel = votNoteVolLabel(n);
-              const hm = isHiddenManna(n);
-              const badge = hm ? (
-                <span className="vot-note-hm" title={"Hidden Manna — The Word of The Lord Spoken to Timothy"}>Hidden Manna</span>
-              ) : canTap ? (
-                <UiIcon name="chev" size="sm" className="vot-note-chevron" />
-              ) : null;
-              const inner = (
-                <>
-                  <div className="vot-note-header">
-                    <span className="vot-note-ref">{n.ref}</span>
-                    {volLabel && <span className="vot-note-vol">{volLabel}</span>}
-                    {badge}
-                  </div>
-                  <div className="vot-note-letter">{n.letter}</div>
-                  {n.excerpt && <div className="vot-note-excerpt">{n.excerpt}</div>}
-                </>
-              );
-
-              return canTap ? (
-                <button key={i} className="vot-note vot-note-tappable" onClick={() => onVotLetterClick(n.vol, n.letter, n.excerpt)}>{inner}</button>
-              ) : (
-                <div key={hlKeyBase ? hlKeyBase + '-v' + i : i} className="vot-note" {...ann('v' + i)}>
-                  <StaticSubtree>{inner}</StaticSubtree>
-                </div>
-              );
-            })}
-          </div>
+        <div className="study-panel-group" data-copy-key={hlKeyBase}>
+          {/* the letters may land after the page: the notes fold from then on, a new list, which measures them */}
+          <FoldList key={+votNotes.some(opens)} page={hlKeyBase || ''} nums={votNotes.map((/** @type {any} */ _n, /** @type {number} */ i) => 'v' + i)} title="From the Volumes of Truth" noun="notes" row={(num, open, onToggle) => {
+            const n = votNotes[num.slice(1)], canTap = opens(n), key = hlKeyBase + '-' + num;
+            const go = () => onVotLetterClick(n.vol, n.letter, n.excerpt), fold = canTap && n.excerpt;
+            const parts = votNoteParts(n, 'vot-note', canTap && !fold);
+            if (fold) return <FoldRow key={key} num={num} mark="" className=" is-letter" name={parts[0]} label={[n.ref, n.word, votNoteVolLabel(n), n.letter].filter(Boolean).join(', ')} from={pageOf(n)} words={parts[1]} open={open} onToggle={onToggle}
+              more={<div className="note-acts"><NoteAct icon="note" label={openWord({ collection: n.vol })} onClick={go} /></div>} />;
+            return <div key={key} className="ui-group">{canTap ? <button className="vot-note vot-note-tappable" onClick={go}>{parts}</button>
+              : <div className="vot-note" {...ann(num)}><StaticSubtree>{parts}</StaticSubtree></div>}</div>;
+          }} />
         </div>
       )}
     </div>

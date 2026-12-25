@@ -13,7 +13,6 @@
 
    What it reads: COLLECTIONS and READING_CHAIN (data/scripture-resolution.js), each collection's own array and preface,
    BIBLE_STUDIES, and Answers in the site's reading order (utils/answers-site.js: its array holds the Main Page last).
-   Hidden Manna is never read here: NOT_IN_READING_ORDER says why.
 
    Run: node tools/gen-reading-index.mjs            writes the file when it changed
         node tools/gen-reading-index.mjs --check    exit 1 when the committed file is stale */

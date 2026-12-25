@@ -195,7 +195,7 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
    recordings and the videos are one kit list group, "On the website"; every row opens a web page (the out arrow). */
 export function LetterWebLinks({ letter }) {
   const online = useSongsOnline();
-  const audio = online && !!(letter.audioUrl || letter.soundcloudUrl);
+  const audio = online && !!(letter.audioUrl || letter.soundcloudUrl || letter.recordings);
   // C2-C [C5]: the channel row rides only with a video of this letter; alone it is not one.
   const video = letter.videos?.length > 0 || !!letter.videoVoiceUrl || !!letter.videoMusicUrl;
   if (!audio && !video) return null;

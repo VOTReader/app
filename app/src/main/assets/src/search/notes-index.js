@@ -27,19 +27,8 @@ function noteVerse(ref, chNum) {
   return m ? { ch: Number(m[1]), v: Number(m[2]) } : { ch: chNum, v: 0 };
 }
 
-/**
- * Every Hidden Manna letter title: index.html's HIDDEN_MANNA_TITLES (what the Study Bible badges by) and the titles in
- * hidden-manna.js, so a letter added to either is kept out of search.
- * @returns {Set<string>}
- */
-function hiddenMannaTitles() {
-  /** @type {Set<string>} */ const out = new Set();
-  if (typeof HIDDEN_MANNA_TITLES !== 'undefined' && HIDDEN_MANNA_TITLES) for (const t of HIDDEN_MANNA_TITLES) out.add(String(t).trim());
-  if (typeof HIDDEN_MANNA !== 'undefined' && Array.isArray(HIDDEN_MANNA)) {
-    for (const l of HIDDEN_MANNA) if (l && l.title) out.add(String(l.title).trim());
-  }
-  return out;
-}
+/** Every Hidden Manna letter's title (index.html): the Study Bible's notes that name one are kept out of search. @returns {Set<string>} */
+const hiddenMannaTitles = () => (typeof HIDDEN_MANNA_TITLES !== 'undefined' && HIDDEN_MANNA_TITLES) || new Set();
 
 /**
  * The study notes, chapter summaries and section headings of the loaded corpora, one doc each, in the main index's

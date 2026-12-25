@@ -106,7 +106,7 @@ const COLLECTION_FILES = {
   seven: 'volume-seven.js', timothy: 'letters-timothy.js',
   flock: 'letters-flock.js', rebuke: 'lords-rebuke.js',
   wtlb1: 'wtlb-one.js', wtlb2: 'wtlb-two.js', blessed: 'the-blessed.js',
-  holydays: 'holy-days.js', hm: 'hidden-manna.js',
+  holydays: 'holy-days.js',
 };
 const collections = new Map();               // volKey -> { col, letters }
 const letterOrder = new Map();               // "volKey/id" -> reading position in its collection
@@ -136,11 +136,9 @@ for (const col of COLLECTIONS) {
 }
 /**
  * Mirror the app's own votNote resolution (index.html __finishVotInit +
- * data/letter-linking.js resolveVotLetter), including its two special cases,
+ * data/letter-linking.js resolveVotLetter), including its special case,
  * so this generator's edge count matches what a reader can actually tap:
  *
- *   · Hidden Manna registers `title::title`, because the Study Bible PDF
- *     cites those letters with no volume (they are not in a published one).
  *   · The one note that points at The Blessed as an ALBUM rather than an
  *     entry is registered under its `null::<title>` key, aimed at the
  *     collection's introduction.
@@ -170,17 +168,13 @@ const resolveScreen = (screen) => (COLLECTIONS.find((c) => c.letterScreen === sc
 const { value: MATTHEW } = loadGlobal('matthew.js', 'MATTHEW');
 const { value: BIBLE_STUDIES } = loadGlobal('bible-studies.js', 'BIBLE_STUDIES');
 
-// Hidden Manna is reachable only through the Matthew study chain, never from
-// a public index (CLAUDE.md): the Web's "Cited in the Volumes" is one, so its
-// letters are left out here, not filtered later.
 const cites = extractCites({
   collections, studies: BIBLE_STUDIES, matthew: MATTHEW, table,
-  refParts: parseAppRefAll, resolveLetter, resolveCollection, resolveScreen, skip: new Set(['hm']),
+  refParts: parseAppRefAll, resolveLetter, resolveCollection, resolveScreen,
 });
 const c = cites.counts;
 console.log(`sites: ${cites.sites.length} (votNote ${c.votNote}, footnote ${c.footnote}, ` +
-  `study ${c.study} incl. ${c.studyPlain} plain source lines, wtlb ${c.wtlb}; ` +
-  `${c.skipped} Hidden Manna notes left out)`);
+  `study ${c.study} incl. ${c.studyPlain} plain source lines, wtlb ${c.wtlb})`);
 console.log(`votNote quotes located: ${c.quoteWhole} whole + ${c.quoteHead} by their opening words` +
   (c.quoteMissing ? `, ${c.quoteMissing} not found (${c.quoteTwin} open where the letter cites the verse ` +
     'itself, the rest at the letter\'s first block)' : ''));

@@ -12,7 +12,7 @@
  * 404.html does the same for a name with no file here (a link sent by a newer build than the site has).
  *
  * The names are the app's own (utils/reading-order.js), the words the corpus's: nothing is written here, and no
- * sentence is cut. Hidden Manna is in no reading order, so it has no file. Search engines are asked to leave these
+ * sentence is cut. Search engines are asked to leave these
  * files out: the Letters' own website is where they should lead.
  * Pure Node, a second or two. It must work for a link to work, so a failure stops the deploy.
  */
@@ -60,7 +60,7 @@ export function openingWords(entry) {
 
 /** Every page of the reading order a link may name, first block's key each. @returns {LinkPage[]} */
 export function readingPages() {
-  const cols = [...COL_BY_KEY.values()].filter((c) => c.volKey !== 'hm');
+  const cols = [...COL_BY_KEY.values()];
   const data = loadGlobals([...cols.flatMap((c) => [c.globalName, c.prefaceGlobal]).filter(Boolean), 'BOOKS', 'MATTHEW', 'MATTHEW_PLAIN', 'BIBLE_STUDIES']);
   /** @type {Map<string, any>} */ const entries = new Map();
   for (const c of cols) for (const e of [].concat(data[c.prefaceGlobal] || [], data[c.globalName])) entries.set(c.volKey + ':' + /** @type {any} */ (e).id, e);

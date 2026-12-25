@@ -5,7 +5,7 @@
    and a reader to The Lord's Rebuke. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { loadGlobals } from '../../../../../../tools/gen-reading-index.mjs';
-import { COLLECTIONS, NOT_IN_READING_ORDER, READING_CHAIN, findEntryContext } from './scripture-resolution.js';
+import { COLLECTIONS, READING_CHAIN, findEntryContext } from './scripture-resolution.js';
 
 const NAMES = COLLECTIONS.flatMap((c) => [c.globalName, c.prefaceGlobal]).filter(Boolean);
 /** @type {Record<string, any>} */
@@ -18,9 +18,9 @@ describe('the registry', () => {
     expect(READING_CHAIN).toEqual(['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'flock', 'timothy', 'holydays']);
   });
 
-  it('has no collection outside the order but Answers, which the order puts last, and the ones named with a reason', () => {
+  it('has no collection outside the order but Answers, which the order puts last', () => {
     const rest = COLLECTIONS.map((c) => c.volKey).filter((k) => !READING_CHAIN.includes(k));
-    expect(rest.filter((k) => !(k in NOT_IN_READING_ORDER))).toEqual(['answers']);
+    expect(rest).toEqual(['answers']);
   });
 
   it('finds an id two collections share in the one that always had it', () => {

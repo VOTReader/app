@@ -1286,10 +1286,8 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
      every chapter 404ed live) was offered nowhere — ONE registry flag, ONE
      predicate (utils/audio-track.hide.test.js owns the registry half). The
      Voice sheet's rows are the door that would tap straight into the 404.
-     2026-09-13: the mirror landed and the flag line is deleted; same fixture,
-     inverted: all three recorded voices get a row, so the flag's return
-     reddens this case. */
-  it('offers a row for every recorded voice of the book — tsot-matthew back among them (mirrored 2026-09-13)', () => {
+     2026-12-25: the Study Bible's recording reads Timothy's corrected text, so it is no voice of the Bible's Matthew. */
+  it('offers a row for every recorded voice of the book, and none for the Study Bible\'s own recording (matthew-4)', () => {
     globalThis.BIBLE_AUDIO_BOOKS = [['matthew', 'Matthew']];
     globalThis.BIBLE_AUDIO_MANIFEST = {
       'bible-brm-kjv:matthew': [['brm2_matthew_001', '', 'Chapter 1']],
@@ -1299,14 +1297,7 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     drive(() => AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'matthew', label: 'KJV · Biblical Restoration Ministries' }));
     openSheet();
     openVoice();
-    expect(voiceNames()).toContain('Matthew · TSOT');
-    expect(voiceNames()).toEqual(['KJV · Biblical Restoration', 'NKJV · Dramatized', 'Matthew · TSOT']);
-    const keep = vi.fn();
-    window.__setBibleAudioEdition = keep;
-    fireEvent.click(screen.getByText('Matthew · TSOT'));
-    expect(AudioPlayer.getState().queue[0].key).toBe('bible-tsot-matthew:matthew');
-    expect(keep, 'one book, not the voice of the other 65').not.toHaveBeenCalled();
-    delete window.__setBibleAudioEdition;
+    expect(voiceNames()).toEqual(['KJV · Biblical Restoration', 'NKJV · Dramatized']);
   });
 
   it('the Study Bible has one voice, its own: Voice names it and offers no other (Timothy, 2026-12-24)', () => {

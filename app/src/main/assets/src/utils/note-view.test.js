@@ -11,6 +11,9 @@ describe('refHeading', () => {
   it('the NKJV with a word put right is named so', () => {
     expect(refHeading('John 16:13-15 (corrected version)')).toEqual({ name: 'John 16:13-15', edition: 'NKJV (corrected version)' });
   });
+  it('a passage of Matthew in the study\'s own words says so (notes-15)', () => {
+    expect(refHeading('Matthew 6:12 (The Scriptures of Truth)')).toEqual({ name: 'Matthew 6:12', edition: 'The Scriptures of Truth' });
+  });
   it('some other bracket is part of the reference, and claims no edition', () => {
     expect(refHeading('Matthew 1:23 ("God with us")')).toEqual({ name: 'Matthew 1:23 ("God with us")', edition: '' });
   });

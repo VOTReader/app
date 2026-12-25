@@ -226,6 +226,19 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     expect(props.onOpen.mock.calls[0][0]).toBeTruthy();
   });
 
+  // matthew-10: the Matthew study sets letters beside a verse they do not cite, and the panel said "cites" of them
+  it('a letter the study set beside the verse is its study note, never "cites"', () => {
+    const { panel } = mount({ detail: found({ kind: 'verse', verse: vid('matthew-plain', 24, 30) }) });
+    const toggle = panel.querySelector('.sw-sec-cited .sw-sec-toggle');
+    expect(toggle.getAttribute('aria-label')).toMatch(/^In the Volumes · \d+$/);
+    fireEvent.click(toggle);
+    const more = panel.querySelector('.sw-sec-cited .sw-more');
+    if (more) fireEvent.click(more);
+    const notes = [...panel.querySelectorAll('.sw-cite')].map((c) => c.querySelector('.sw-cite-source').textContent).filter((t) => /study note/.test(t));
+    expect(notes.length).toBeGreaterThan(3);
+    expect(notes.filter((t) => /cites/.test(t))).toEqual([]);
+  });
+
   // where lines crowd, the tap reads the nearest and says what else it could have been
   it('the other threads as near the tap are listed under the verses, each lighting its own; choosing one keeps the rest at hand', () => {
     const also = [...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids].filter((i) => i !== ARC).slice(0, 2).map(arcOf);

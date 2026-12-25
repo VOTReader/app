@@ -13,7 +13,7 @@
        decoupling is pinned here.
 */
 
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { utilityNav } from '../components/RootNav.jsx';
 import * as ReactDOM from 'react-dom';
 import { render, cleanup, fireEvent } from '@testing-library/react';
@@ -21,6 +21,8 @@ import { ChapterIndex } from './ChapterIndex.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import * as routes from '../screen-routes.jsx';
 import { countItemWords, readingMinutes } from '../../utils/word-count.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
+import { setReadingHost } from '../../utils/reading-list.js';
 
 const GLOBALS = ['ScreenLayout', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'countItemWords', 'readingMinutes', 'ReadingStatsStore'];
@@ -206,20 +208,20 @@ describe('ChapterIndex — commentary-weight chip', () => {
     expect(noteChips()).toEqual([]);
   });
 
-  it('states a plain count of notes per chapter, and nothing for a chapter with none', () => {
+  it('counts every note the chapter shows, other books\' verses and letters; nothing for a chapter with none (matthew-18)', () => {
     setupGlobals();
     const withNotes = { ...BOOK, chapters: [
-      { num: 1, title: 'One', votNotes: [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}] },
+      { num: 1, title: 'One', votNotes: [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}], scriptures: [{}, {}] },
       { num: 2, title: 'Two', votNotes: [] },
       { num: 3, title: 'Three', votNotes: [{}] },
     ] };
-    renderIndex({ book: withNotes, noteWeights: { 1: 0.49, 2: 0, 3: 8.43 } });
-    expect(noteChips()).toEqual(['12 notes', '1 note']);
+    renderIndex({ book: withNotes, study: true });
+    expect(noteChips()).toEqual(['14 notes', '1 note']);
   });
 
   it('draws no badge when the chapters carry no note list, and no caption about ratios', () => {
     setupGlobals();
-    renderIndex({ noteWeights: { 1: 2.14 } });
+    renderIndex({ study: true });
     expect(noteChips()).toEqual([]);
     expect(document.querySelector('.idx-note-legend')).toBeNull();
     expect(document.body.textContent).not.toMatch(/×/);
@@ -230,7 +232,7 @@ describe('ChapterIndex — commentary-weight chip', () => {
     globalThis.countItemWords = countItemWords;
     globalThis.readingMinutes = readingMinutes;
     const WORDY = { ...BOOK, chapters: [{ num: 1, title: 'One', votNotes: [{}, {}, {}], sections: [{ verses: [{ n: 1, text: Array.from({ length: 460 }, () => 'w').join(' ') }] }] }] };
-    renderIndex({ book: WORDY, noteWeights: { 1: 3.58 } });
+    renderIndex({ book: WORDY, study: true });
     const card = document.querySelector('.ui-group .sty-row');
     expect(card.querySelector('.idx-min-chip').textContent).toBe('2 min');
     expect(card.querySelector('.idx-note-chip').textContent).toBe('3 notes');
@@ -241,20 +243,37 @@ describe('ChapterIndex — commentary-weight chip', () => {
     globalThis.countItemWords = countItemWords;
     globalThis.readingMinutes = readingMinutes;
     const WORDY = { ...BOOK, chapters: [{ num: 1, title: 'One', votNotes: [{}, {}, {}], sections: [{ verses: [{ n: 1, text: Array.from({ length: 460 }, () => 'w').join(' ') }] }] }] };
-    renderIndex({ book: WORDY, noteWeights: { 1: 3.58 } });
+    renderIndex({ book: WORDY, study: true });
     const card = document.querySelector('.ui-group .sty-row');
     expect(card.textContent).toContain('2 min\u00a0· 3 notes');
     expect(card.textContent).not.toMatch(/ · /);
   });
 });
 
-describe('MATTHEW_NOTE_RATIO — the measured table', () => {
-  it('covers all 28 chapters and reproduces the two extremes [29a] recorded', async () => {
-    const { MATTHEW_NOTE_RATIO } = await import('../../utils/matthew-note-weight.js');
-    expect(Object.keys(MATTHEW_NOTE_RATIO)).toHaveLength(28);
-    expect(MATTHEW_NOTE_RATIO[2]).toBe(0);        // no votNotes at all
-    expect(MATTHEW_NOTE_RATIO[24]).toBe(8.43);    // the heaviest chapter
-    for (let n = 1; n <= 28; n++) expect(typeof MATTHEW_NOTE_RATIO[n]).toBe('number');
+describe('ChapterIndex — the study Bible\'s opening pages and its recordings (matthew-5, -22)', () => {
+  const STUDY = { ...BOOK, preface: { title: 'The Volumes of Truth New Testament Study Bible', blocks: [
+    { type: 'para', segments: [{ t: 'text', v: 'This is a revised version of the Book of Matthew.' }] }, { type: 'heading', level: 2, text: 'YahuShua' }] },
+  recordings: [{ label: 'Chapters 1-28 Audio (Soundcloud)', url: 'https://soundcloud.com/x' }] };
+  beforeEach(() => {
+    setupGlobals();
+    let tab = { id: 't1' };
+    setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
+  });
+  afterEach(() => { setReadingHost(null); _forgetViewsForTests(); });
+  it('stand first: whose text this is, then all of it where it stands, and Back finds it open', () => {
+    const { unmount } = renderIndex({ book: STUDY, study: true });
+    const row = document.querySelector('.std-intro .ui-row');
+    expect(row.textContent).toContain('Study BibleThis is a revised version');
+    expect(document.querySelector('.std-intro-words')).toBeNull();
+    fireEvent.click(row);
+    expect(document.querySelector('.std-intro-words').textContent).toContain('YahuShua');
+    unmount(); renderIndex({ book: STUDY, study: true });
+    expect(document.querySelector('.std-intro-words')).not.toBeNull();
+    expect(document.querySelector('a[href="https://soundcloud.com/x"]')).not.toBeNull();
+  });
+  it('a book of the Bible has neither', () => {
+    renderIndex({ book: STUDY });
+    expect(document.querySelector('.std-intro, a[href="https://soundcloud.com/x"]')).toBeNull();
   });
 });
 

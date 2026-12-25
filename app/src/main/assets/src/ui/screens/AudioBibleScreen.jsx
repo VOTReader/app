@@ -49,7 +49,7 @@ export function AudioBibleScreen({ onBack, backLabel = 'Back to Listen', onOpenE
     return (
       <ListRow key={edition.volKey} noLead className="listen-edition" title={editionName(edition)} meta={editionReading(edition)}
         mark={{ label: along ? 'Read-along' : 'Listening only' }} onClick={() => onOpenEdition(edition.volKey)} chevron
-        ariaLabel={edition.label + (along ? ', read-along' : ', listening only')} />
+        ariaLabel={editionName(edition) + edition.label.slice(edition.label.indexOf(' · ')) + (along ? ', read-along' : ', listening only')} />
     );
   };
 

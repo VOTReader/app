@@ -202,26 +202,25 @@ export function verseModel(g, verse, { density, translation, corpus, verseEnd })
 /**
  * The passages a letter cites, once each, in the order it cites them. A passage is a verse-to-verseEnd
  * pair, the same key describe.js letterOf counts as `passages`, so the list's header and the live
- * region agree; its place in this list is its id, in the panel and on the web.
+ * region agree; its place in this list is its id, in the panel and on the web. `note`: the letter does
+ * not cite it; the Matthew study set the letter beside that verse.
  * @param {any} g @param {string} letterKey
- * @returns {{ verse: number, verseEnd: number }[]}
+ * @returns {{ verse: number, verseEnd: number, note: boolean }[]}
  */
 export function letterPassages(g, letterKey) {
-  const seen = new Set();
-  const out = [];
-  for (const { verse, verseEnd } of letterCiteSites(g, letterKey)) {
-    const key = verse + '-' + verseEnd;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ verse, verseEnd });
+  const seen = new Map();
+  for (const { verse, verseEnd, kind } of letterCiteSites(g, letterKey)) {
+    const key = verse + '-' + verseEnd, was = seen.get(key), note = kind === 'votNote';
+    if (was) was.note = was.note && note;
+    else seen.set(key, { verse, verseEnd, note });
   }
-  return out;
+  return [...seen.values()];
 }
 
 /** Those passages as the panel lists them, each whole, in its text now.
  * @param {any} g @param {string} letterKey @param {string} [translation] */
 export function letterRows(g, letterKey, translation) {
-  return letterPassages(g, letterKey).map(({ verse, verseEnd }) => ({ verse, verseEnd,
+  return letterPassages(g, letterKey).map(({ verse, verseEnd, note }) => ({ verse, verseEnd, note,
     label: passageLabel(g, verse, verseEnd), text: passageText(g, verse, verseEnd, translation),
     endpoint: verseEndpoint(refOfVerse(g, verse)) }));
 }

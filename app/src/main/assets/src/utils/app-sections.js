@@ -64,7 +64,7 @@ export const SECTIONS = Object.freeze({
   'vot-one-letter': FULL, 'vot-letter': FULL, 'vot-three-letter': FULL, 'vot-four-letter': FULL, 'vot-five-letter': FULL,
   'vot-six-letter': FULL, 'vot-seven-letter': FULL, 'vot-timothy-letter': FULL, 'vot-flock-letter': FULL,
   'vot-rebuke-letter': FULL, 'wtlb-one-entry': FULL, 'wtlb-two-entry': FULL, 'blessed-entry': FULL, 'holy-days-entry': FULL,
-  'bible-ch': FULL, 'matthew-ch': FULL, 'bible-study-chapter': FULL, 'answers-entry': FULL, 'hm-letter': FULL,
+  'bible-ch': FULL, 'matthew-ch': FULL, 'bible-study-chapter': FULL, 'answers-entry': FULL,
   'garden-door': FULL, 'plan-end': FULL, 'garden-view': FULL, 'scripture-web': FULL, 'journal-viewer': FULL, 'journal-editor': FULL,
 });
 

@@ -30,6 +30,12 @@ describe('latestMade -- the newest thing in each of the reader\'s own lists', ()
     });
   });
 
+  it('a verse of the study is told from the Bible\'s (matthew-24)', () => {
+    globalThis.AnnotationStore = store({ 'study:matthew-5:8': [{ kind: 'highlight', color: 'yellow', created: 3 }] });
+    globalThis.NoteStore = store({ a: { keys: ['study:matthew-5:9'], created: 1 } });
+    expect([latestMade().highlights.name, latestMade().notes.name]).toEqual([expect.stringMatching(/5:8 \(Study Bible\)$/), expect.stringMatching(/5:9 \(Study Bible\)$/)]);
+  });
+
   it('never shows a letter\'s bare id: until its title has loaded the row says nothing', () => {
     globalThis.NoteStore = store({ a: { keys: ['letter:my-word-is-fire:1'], created: 1 } });
     globalThis.BookmarkStore = store([{ hlKey: 'letter:my-word-is-fire:1', label: '', created: 1 }]);

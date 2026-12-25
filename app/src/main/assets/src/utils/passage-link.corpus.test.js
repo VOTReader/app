@@ -36,7 +36,7 @@ function idsOf(value) {
 
 // LetterView keys a block letter:<id>:<n>; WtlbEntryView keys it wtlb:<id>:<n>.
 const VOLUME_FILES = readdirSync(DATA).filter((f) => /^volume-[a-z]+\.js$/.test(f));
-const LETTER_FILES = [...VOLUME_FILES, 'letters-flock.js', 'letters-timothy.js', 'lords-rebuke.js', 'hidden-manna.js'];
+const LETTER_FILES = [...VOLUME_FILES, 'letters-flock.js', 'letters-timothy.js', 'lords-rebuke.js'];
 const WTLB_FILES = ['wtlb-one.js', 'wtlb-two.js', 'the-blessed.js', 'answers.js'];
 
 function corpusKeys() {

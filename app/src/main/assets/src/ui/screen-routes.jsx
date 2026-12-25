@@ -54,10 +54,10 @@ import { removeHistoryRow } from '../utils/history-undo.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
 import { setAutoDownloads } from '../utils/auto-download.js';
+import { MATTHEW_STUDY } from '../utils/reading-order.js';
 import { STUDY_BIBLE_VOL, bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
 import { textKeyOf } from './components/AudioShelf.jsx';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
-import { MATTHEW_NOTE_RATIO } from '../utils/matthew-note-weight.js';
 import { AnswersHome, resetAnswersLanding, openAnswersLandingFromSearch, openAnswersLandingWith } from './screens/AnswersHome.jsx';
 import { answersFromSearch, setAnswersFromSearch } from '../utils/answers-from-search.js';
 import { openDownloadsAt } from './screens/AudioOfflineScreen.jsx';
@@ -214,7 +214,6 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @property {{ current: any; }} prophecyCardStatesRef
  * @property {() => void} saveProphecyCardStates
  * @property {{ current: { chapterNum: number; }; }} fromMatthewChRef
- * @property {import('../hooks/use-tabs.js').TabSetter<'fromMatthewCh'>} setFromMatthewCh
  * @property {import('../hooks/use-tabs.js').TabSetter<'fromWtlb'>} setFromWtlb
  * @property {import('../hooks/use-tabs.js').Tab['fromWtlb']} fromWtlb
  * @property {import('../hooks/use-tabs.js').Tab['fromSurprise']} fromSurprise
@@ -248,7 +247,7 @@ export const INDEX_ROUTES = Object.freeze([
 
 /** heart-6 (audit 2026-11-23): the reading routes that draw LetterView and WtlbEntryView, each named once as
     [route, volKey, label] and built by buildScreenRoutes. An explicit list, never COLLECTIONS filtered by kind:
-    hm-letter (Hidden Manna) and answers-entry are letter-like by kind and draw views of their own.
+    answers-entry is letter-like by kind and draws a view of its own.
     C2-C [C2]: vot-letter (Volume Two) once named no volume and rode LetterView's `volumeLabel || "Volume Two"`
     fallback; every row here names its label, so that fallback stays honest. */
 export const LETTER_VIEW_ROUTES = Object.freeze([
@@ -324,8 +323,8 @@ export function buildScreenRoutes({
   setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,
   // ── Reading position ──
   prophecyCardStatesRef, saveProphecyCardStates,
-  // ── Matthew-Hidden-Manna tap-through tracking (for hm-letter back nav) ──
-  fromMatthewChRef, setFromMatthewCh,
+  // ── The Matthew chapter whose card opened this letter ──
+  fromMatthewChRef,
   // ── App-state needed by built-in helpers (sharedViewProps / _navToChapter) ──
   setFromWtlb,
   // ── Back to results from a search hit (search200 UX B1) ──
@@ -650,8 +649,7 @@ export function buildScreenRoutes({
   //     and its Loading… surface. The study id therefore comes from the
   //     key: every shipped chapter id is `<study.id>-ch<n>`, pinned over
   //     the live corpus and manifest by screen-routes.studyaudio.test.jsx.
-  //   - Hidden Manna (no index) has no destination; a range compilation (key
-  //     null) opens the letter under the clock once its timings have landed
+  //   - A range compilation (key null) opens the letter under the clock once its timings have landed
   //     (2026-09-20) — hasTextDestination gates every tap on the same rule.
   // Pure navigation: the AudioPlayer singleton is never touched, so playback
   // continues across the jump.
@@ -744,9 +742,10 @@ export function buildScreenRoutes({
   // Same bridge shape for the desk's Voice chips: switching Bible edition
   // there has to move settings.bibleAudio too, or every Listen pill elsewhere
   // would keep offering the edition the listener just left. Guarded on the
-  // registry so an unknown id can never be persisted, and on bibleAudioOffered
-  // so a hidden one cannot be either (no chip offers it; a tool could).
-  if (!bgDraw) window.__setBibleAudioEdition = (id) => { if (bibleAudioOffered(bibleAudioEdition(id))) updateSetting('bibleAudio', id); };
+  // registry so an unknown id can never be persisted, on bibleAudioOffered so a
+  // hidden one cannot be either (no chip offers it; a tool could), and against the
+  // Study Bible's own recording, which is no voice of the Bible (one book, his text).
+  if (!bgDraw) window.__setBibleAudioEdition = (id) => { if (id !== 'tsot-matthew' && bibleAudioOffered(bibleAudioEdition(id))) updateSetting('bibleAudio', id); };
   /** Another page of the app, whose Back comes back to `origin`, and from there to where that came from. */
   const _goFrom = (/** @type {any} */ origin, /** @type {any} */ to) => { setNavOrigin({ ...origin, returnOrigin: navOrigin || null }); setScreen(to); };
   // Entering a Listening Library sub-screen chains the origin so backing out
@@ -838,8 +837,7 @@ export function buildScreenRoutes({
   // The doors into the Scripture Web (the navigation stream, w3): the reader's menus open the web at
   // a place (CONTRACTS.md section 8's start: { verse }, { book, chapter? }, { letterKey }, or
   // 'this-letter' for the page's own letter, entry or study chapter; opts.check asks whether
-  // there is a door here without going: Hidden Manna has none, being reached only through the
-  // Matthew study chain). The page becomes the way
+  // there is a door here without going). The page becomes the way
   // back (the web's Back is goNavOrigin), and the start rides navHandoff 'webStart' into the route
   // below, which hands it to the screen while the web is up; anywhere else it is spent, so the web
   // opened later from the Library opens where it was. Reassigned every build, like __openSongs.
@@ -856,7 +854,7 @@ export function buildScreenRoutes({
     if (start === 'this-letter') {
       to = screen === 'bible-study-chapter' && studyId && studyChapterId
         ? { letterKey: 'study:' + studyId + '/' + studyChapterId }
-        : activeVolKey && activeVolKey !== 'hm' && activeLetter && activeLetter.id ? { letterKey: activeVolKey + '/' + activeLetter.id } : null;
+        : activeVolKey && activeLetter && activeLetter.id ? { letterKey: activeVolKey + '/' + activeLetter.id } : null;
     }
     if (!to || typeof to !== 'object') return false;
     // a letter is a door only once the web's panel has letter mode (PANEL_MODES): before that the
@@ -873,8 +871,8 @@ export function buildScreenRoutes({
   if (!bgDraw && screen === 'home') setAnswersFromSearch(null);
 
   // Q8.3: VOT corpus is lazy-loaded as bundle-a-vot.js. Until it arrives,
-  // every VOT route (indexes + letter views + WTLB entries + Holy Days +
-  // Hidden Manna) gets routed through this wrapper which triggers the
+  // every VOT route (indexes + letter views + WTLB entries + Holy Days)
+  // gets routed through this wrapper which triggers the
   // loader and renders a centered placeholder. App() subscribes to
   // __votCorpus so the wrapper re-evaluates when the corpus lands.
   const _votReady = !!window.__votCorpus?.loaded;
@@ -1562,8 +1560,8 @@ export function buildScreenRoutes({
         onBack={goNavOrigin}
         backLabel="Back to Listen"
         onOpenStudy={(studyId) => {
-          // A study opens the same recordings screen a collection does, as 'study:<id>'.
-          setAudioColKey('study:' + studyId);
+          // A study opens the same recordings screen a collection does, as 'study:<id>'; Matthew's is a Bible edition's.
+          setAudioColKey(studyId === MATTHEW_STUDY ? STUDY_BIBLE_VOL : 'study:' + studyId);
           _goFrom({ screen: 'audio-library-studies' }, 'audio-library-collection');
         }}
         onReadStudy={(studyId) => {
@@ -1645,10 +1643,9 @@ export function buildScreenRoutes({
           currentChapter={chapterIndexCurrentChapter('matthew', lastReadChapters)}
           isRead={(num) => isRead('matthew', num)}
           progressKeyFor={(num) => getReadKey('matthew', num)}
-          // C2-C [C7] / BACKLOG [29a]: the commentary-weight chip. Only the
-          // Matthew STUDY index gets it — bible-idx renders the same
-          // component over books that carry no votNotes at all.
-          noteWeights={MATTHEW_NOTE_RATIO}
+          // The study's own: how many notes a chapter has, the book's introduction, and its recordings on the website.
+          study
+          onInAppLink={sharedViewProps.onInAppLink}
           markAsReadEnabled={settings.markAsRead}
           // Fix list 25: the reader's Chapter Titles and Restored Names reach this index as they reach bible-idx.
           restoredNames={settings.restoredNames}
@@ -1902,25 +1899,6 @@ export function buildScreenRoutes({
       return <WtlbEntryView {...sharedViewProps} {...ansRead} onMarkRead={onMarkRead} entry={ansEntry} partLabel="Answers" onNavToChapter={_navToChapter}
         footnotesMode={false} fontScale={settings.fontScale} answers={_answersTopicNav(ANSWERS, ansEntry.title, ansRead.onNavigate)} />;
     })),
-
-    'hm-letter': () => {
-      if (!_votReady) return _wrapVot(null); // see 'holy-days-entry'
-      const hmEntry = actL('hm');
-      if (!hmEntry) return _deadLetter('hm');   // navigation-tabs-4
-      // Returning home from HM goes back to the Matthew chapter that led here.
-      const goHomeFromHM = () => {
-        if (fromMatthewChRef.current) {
-          setFromMatthewCh(null);
-          setScreen('matthew-ch');
-        } else {
-          goHome();
-        }
-      };
-      // The ‹ names where it goes: Hidden Manna has no index (its letter is reached from a Matthew card), so
-      // "Back to Hidden Manna", the label every letter's ‹ takes from its collection, named nowhere (2026-11-04).
-      const hmBack = { onBack: goHomeFromHM, label: fromMatthewChRef.current ? 'Matthew ' + fromMatthewChRef.current.chapterNum : 'Read' };
-      return <LetterView {...sharedViewProps} {...colReadNavProps('hm')} letter={hmEntry} volumeLabel="Hidden Manna" onHome={goHomeFromHM} navBack={hmBack} />;
-    },
 
     // The Garden's one page in the reading order; the pictures open over it, and Back returns here (goGardenBack).
     'garden-door': () => (

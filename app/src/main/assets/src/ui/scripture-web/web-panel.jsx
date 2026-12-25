@@ -48,9 +48,9 @@ import {
   connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, endsOf, goToVerseLabel,
 } from '../../utils/scripture-web/describe.js';
 import {
-  verseText, connectionModel, verseModel, threadsFrom, letterRows, myThreadModel, chapterCited,
+  verseText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
 } from '../../utils/scripture-web/panel-model.js';
-import { windowCorpus, letterKeyOf } from '../../utils/scripture-web/vot-citations.js';
+import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
@@ -76,23 +76,6 @@ let corpus = null;
 function corpusNow() {
   if (!corpus) corpus = windowCorpus(typeof window !== 'undefined' ? window : globalThis);
   return corpus;
-}
-
-/** The letter keys the graph's citations carry, once per graph: a "Verses it cites" link only for a
- * letter letter mode can open. @type {WeakMap<object, Set<string>>} */
-const LETTER_KEYS = new WeakMap();
-/** @param {any} g */
-function letterKeys(g) {
-  let s = LETTER_KEYS.get(g);
-  if (!s) {
-    s = new Set();
-    for (const e of (g && Array.isArray(g.votEdges) ? g.votEdges : [])) {
-      const k = e && (e.key || letterKeyOf(e));
-      if (k) s.add(k);
-    }
-    LETTER_KEYS.set(g, s);
-  }
-  return s;
 }
 
 /**
@@ -309,39 +292,46 @@ function Quote({ text, title, children }) {
   );
 }
 
+/** A letter the Matthew study set beside the verse, which does not cite it. */
+const isNote = (/** @type {any} */ c) => c.kinds.every((/** @type {string} */ k) => k === 'votNote');
+/** What a letter's verses are called: "Verses it cites" only where it cites them all. @param {{ note: boolean }[]} rows */
+const versesTitle = (rows) => (rows.some((r) => r.note) ? 'Its verses' : 'Verses it cites');
+
 /** CITED IN THE VOLUMES · n (omitted at 0): each citing passage with its letter, collection, quote and
  * "Open letter ›" at the citing paragraph (B4). `showCites` names the passage each one cites;
- * `onRetry`, when the Bible Studies failed to load, loads them again (their quotes read them). */
+ * `onRetry`, when the Bible Studies failed to load, loads them again (their quotes read them).
+ * With a study note among them it is only "In the Volumes", and that one says "study note". */
 function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRetry = null }) {
   const [all, setAll] = useKept('all', false);
   if (!cited.length) return null;
-  const keys = letterKeys(g);
   const shown = all ? cited : cited.slice(0, CITED_SHOWN);
+  const words = cited.some(isNote) ? 'In the Volumes' : 'Cited in the Volumes';
   return (
     // WA5 (w-cited): CITED IN THE VOLUMES, "n places" at its right; each passage a card with worded buttons
-    <Section title={<SplitTitle words="Cited in the Volumes" note={plural(cited.length, 'place', 'places')} />}
-      label={'Cited in the Volumes · ' + cited.length} collapsible startOpen={startOpen} className="sw-sec-cited sw-sec-books">
+    <Section title={<SplitTitle words={words} note={plural(cited.length, 'place', 'places')} />}
+      label={words + ' · ' + cited.length} collapsible startOpen={startOpen} className="sw-sec-cited sw-sec-books">
       <ul className="sw-cites">
         {shown.map((c) => {
+          const note = isNote(c), on = showCites(c), rows = letterPassages(g, c.letterKey);
           const links = (
             <React.Fragment>
               {c.endpoint ? (
                 <button type="button" className="sw-act" onClick={() => onOpen(c.endpoint)}
-                  aria-label={'Open ' + c.title + ' where it cites ' + c.cites}>
+                  aria-label={'Open ' + c.title + (note ? ' for ' : ' where it cites ') + c.cites}>
                   {c.collection === 'studies' ? <StudyIcon /> : <BookIcon />}{c.collection === 'studies' ? 'Open study' : 'Open letter'}
                 </button>
               ) : null}
-              {keys.has(c.letterKey) ? (
+              {rows.length ? (
                 <button type="button" className="sw-act"
                   onClick={() => openPanel({ mode: 'letter', letterKey: c.letterKey }, { back: true })}
-                  aria-label={'The verses ' + c.title + ' cites'}><ListIcon />Verses it cites</button>
+                  aria-label={'The verses of ' + c.title}><ListIcon />{versesTitle(rows)}</button>
               ) : null}
             </React.Fragment>
           );
           return (
             <li className="sw-cite" key={c.key}>
               <div className="sw-cite-title">{c.title}</div>
-              <div className="sw-cite-source">{metaItems(c.collectionName + (showCites(c) ? ' · cites ' + c.cites : ''))}</div>
+              <div className="sw-cite-source">{metaItems(c.collectionName + (note ? ' · study note' + (on ? ' on ' + c.cites : '') : on ? ' · cites ' + c.cites : ''))}</div>
               {c.excerpt ? <Quote text={c.excerpt} title={c.title}>{links}</Quote> : <div className="sw-acts">{links}</div>}
             </li>
           );
@@ -690,10 +680,10 @@ export function WebPanel(props) {
         ) : null}
         {ownLinks}
         <section className="sw-sec sw-vlist">
-          <div className="sw-vlist-head"><h3 className="sw-vlist-title">Verses it cites · {model.rows.length.toLocaleString()}</h3></div>
+          <div className="sw-vlist-head"><h3 className="sw-vlist-title">{versesTitle(model.rows)} · {model.rows.length.toLocaleString()}</h3></div>
           <ul className="sw-vrs">
             {model.rows.map((/** @type {any} */ r, /** @type {number} */ i) => (
-              <VerseRow key={i} title={r.label} text={r.text} open={i === pathStop} note={noteOf({ otherVerse: r.verse })}
+              <VerseRow key={i} title={r.label} text={r.text} open={i === pathStop} note={[r.note ? 'study note' : '', noteOf({ otherVerse: r.verse })].filter(Boolean).join(' · ')}
                 onToggle={() => onStop(i === pathStop ? -1 : i)}>
                 <VerseActs label={r.label} onGo={() => openPanel({ mode: 'verse', verse: r.verse, verseEnd: r.verseEnd }, { back: true })}
                   onOpen={() => onOpen(r.endpoint)} />

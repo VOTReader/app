@@ -77,13 +77,11 @@ describe('_validateTabState — 13 coercion rules', () => {
     });
   });
 
-  // ── Rule 4: hm-letter (Hidden Manna) requires letterId ───────────
-  describe('Rule 4: hm-letter + no letterId → home', () => {
-    it('coerces hm-letter without letterId to home', () => {
+  // ── Rule 4: hm-letter: the letter it showed left the app (corpus 90) ───────────
+  describe('Rule 4: a tab left open on hm-letter → home', () => {
+    it('opens home, with or without its letter', () => {
       expect(validate({ screen: 'hm-letter' }).screen).toBe('home');
-    });
-    it('passes hm-letter + letterId through', () => {
-      expect(validate({ screen: 'hm-letter', letterId: 'woe-to-dallas' }).screen).toBe('hm-letter');
+      expect(validate({ screen: 'hm-letter', letterId: 'woe-to-dallas' }).screen).toBe('home');
     });
   });
 

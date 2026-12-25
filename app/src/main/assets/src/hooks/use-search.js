@@ -351,7 +351,7 @@ export function useSearch({
     } else {
       const _scCol = COL_BY_LETTER_SC.get(screen) || COL_BY_INDEX_SC.get(screen);
       // A collection search never indexes offers no scope: kept to it, every search found nothing (sweep W34).
-      if (_scCol && _scCol.indexed !== false) ctx = { kind: 'volume', volumeId: _scCol.searchVolId, label: _scCol.label };
+      if (_scCol) ctx = { kind: 'volume', volumeId: _scCol.searchVolId, label: _scCol.label };
     }
     // Where the reader was (WA3, s-inpage): a letter or a chapter, for Search's "Find … in this letter" row.
     // Only from a reading screen: an index keeps the tab's last letter or chapter, which he is not reading.

@@ -28,7 +28,7 @@ const FILES = {
   one: 'volume-one', two: 'volume-two', three: 'volume-three', four: 'volume-four', five: 'volume-five',
   six: 'volume-six', seven: 'volume-seven', timothy: 'letters-timothy', flock: 'letters-flock',
   rebuke: 'lords-rebuke', wtlb1: 'wtlb-one', wtlb2: 'wtlb-two', blessed: 'the-blessed',
-  holydays: 'holy-days', answers: 'answers', hm: 'hidden-manna',
+  holydays: 'holy-days', answers: 'answers',
 };
 const corpus = {};
 for (const f of [...Object.values(FILES), 'bible-studies']) runInNewContext(readFileSync(join(HERE, '..', 'data', f + '.js'), 'utf8'), corpus);

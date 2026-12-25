@@ -80,7 +80,7 @@ describe('a lazy load that failed offline (h1104-19)', () => {
     window.__finishVotInit = () => {};
     for (const g of ['LETTERS_V1', 'LETTERS', 'LETTERS_V3', 'LETTERS_V4', 'LETTERS_V5', 'LETTERS_V6', 'LETTERS_V7',
       'LETTERS_TIMOTHY', 'LETTERS_FLOCK', 'LETTERS_REBUKE', 'WTLB_ONE', 'WTLB_TWO', 'WTLB_SCRIPTURES', 'THE_BLESSED',
-      'HOLY_DAYS', 'HIDDEN_MANNA', 'AUDIO_MANIFEST']) window[g] = {};
+      'HOLY_DAYS', 'AUDIO_MANIFEST']) window[g] = {};
     const s = injected();
     s[s.length - 1].dispatchEvent(new Event('load'));
     expect(window.__votCorpus.loaded).toBe(true);
@@ -88,7 +88,7 @@ describe('a lazy load that failed offline (h1104-19)', () => {
     expect(injected(), 'a loaded corpus is never fetched again').toHaveLength(2);
     for (const g of ['__finishVotInit', 'LETTERS_V1', 'LETTERS', 'LETTERS_V3', 'LETTERS_V4', 'LETTERS_V5', 'LETTERS_V6', 'LETTERS_V7',
       'LETTERS_TIMOTHY', 'LETTERS_FLOCK', 'LETTERS_REBUKE', 'WTLB_ONE', 'WTLB_TWO', 'WTLB_SCRIPTURES', 'THE_BLESSED',
-      'HOLY_DAYS', 'HIDDEN_MANNA', 'AUDIO_MANIFEST']) delete window[g];
+      'HOLY_DAYS', 'AUDIO_MANIFEST']) delete window[g];
   });
 
   /* refuter, round 1: an update that took over while a note is open sets __votSwTookOver and holds its reload

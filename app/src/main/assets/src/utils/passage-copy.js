@@ -212,9 +212,7 @@ function isTranslatedBook(id) {
 /** What a copy of these blocks ends with, and where they live on the site.
     A numbered letter is cited with its collection and number, "Volume One,
     Letter 1: Chosen by God" (U07.4); any other letter-family entry by its
-    title and its collection, "Embracing The Gift (Regarding The Holy Days)";
-    Hidden Manna keeps its title alone: it is reached only through the Matthew
-    study chain and is never named as a collection in the open.
+    title and its collection, "Embracing The Gift (Regarding The Holy Days)".
     @param {string[]} keys  the copied blocks' keys, in reading order
     @returns {Origin} */
 function passageOrigin(keys) {
@@ -247,7 +245,7 @@ function passageOrigin(keys) {
   if (!ctx || !ctx.title) return none;
   if (ctx.screen === 'answers-entry') return answersOrigin(ctx, keys);
   const num = ctx.kind === 'letter' && ctx.entry && Number.isInteger(ctx.entry.num) && ctx.entry.num > 0 ? ctx.entry.num : 0;
-  const reference = !ctx.collection || ctx.screen === 'hm-letter' ? ctx.title
+  const reference = !ctx.collection ? ctx.title
     : num ? ctx.collection + ', Letter ' + num + ': ' + ctx.title
       : ctx.title + ' (' + ctx.collection + ')';
   return { reference, target: siteTarget(ctx), ...letterParts(ctx.title, reference, ctx.entry) };
@@ -306,6 +304,18 @@ export function sheetReference(ref) {
   return /\([A-Za-z][A-Za-z0-9& -]*\)$/.test(r) ? r : r + ' (NKJV)';
 }
 
+/** The element that says where a range's words are from: the one they all stand in. A triple-click ends at the first letter
+    of the text after its paragraph, which is none of its words: they are then those of the one it starts in.
+    @param {Range} range @returns {Element | null} */
+function hostOf(range) {
+  const over = (/** @type {Node} */ node) => {
+    const el = node.nodeType === 1 ? /** @type {Element} */ (node) : node.parentElement;
+    return el ? el.closest('[data-copy-ref], [data-copy-key]') : null;
+  };
+  const own = over(range.startContainer), clip = own && clipTo(range, own);
+  return clip && clip.toString().trim() === range.toString().trim() ? own : over(range.commonAncestorContainer);
+}
+
 /** What a page or a sheet declares for its words outside any verse block:
     data-copy-ref (a literal: a sheet's "John 3:16 (NKJV)") or data-copy-key
     (named, and placed on the site, like a passage: "letter:the-wide-path" is
@@ -314,9 +324,7 @@ export function sheetReference(ref) {
     @param {Range} range
     @returns {Origin | null} */
 function declaredOrigin(range) {
-  const node = range.commonAncestorContainer;
-  const el = node.nodeType === 1 ? /** @type {Element} */ (node) : node.parentElement;
-  const host = el && el.closest ? el.closest('[data-copy-ref], [data-copy-key]') : null;
+  const host = hostOf(range);
   if (!host || host.closest(OFF_PAGE)) return null;
   const literal = host.getAttribute('data-copy-ref');
   if (literal) {
@@ -346,9 +354,7 @@ function sourceOf(origin, siteLink, key) {
 
 /** The data-copy-key a range's words are declared under, or ''. @param {Range} range */
 function hostKey(range) {
-  const node = range.commonAncestorContainer;
-  const el = node && node.nodeType === 1 ? /** @type {Element} */ (node) : node && node.parentElement;
-  const host = el && el.closest ? el.closest('[data-copy-key]') : null;
+  const said = hostOf(range), host = said && said.closest('[data-copy-key]');
   return host ? host.getAttribute('data-copy-key') || '' : '';
 }
 
@@ -375,8 +381,7 @@ export function passageSourceFor(keys, quote) {
 /** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation
     entry's section, an Answers topic's own page; '' where the site has none, as for the Bible), which "Copy website
     link" copies (cp2), and the whole page as something to share: the app's link opens it at its first block. The
-    page is the one whose data-copy-key is not a swipe preview's. null on a screen that is no reading page. A Hidden
-    Manna page is not offered to share: it is reached through its study alone.
+    page is the one whose data-copy-key is not a swipe preview's. null on a screen that is no reading page.
     @param {ParentNode} [root]
     @returns {{ link: string, reference: string, source: import('./share-ending.js').PassageSource | null } | null} */
 export function pageOnScreen(root = document) {
@@ -385,11 +390,9 @@ export function pageOnScreen(root = document) {
   const origin = key ? passageOrigin([key]) : null;
   if (!host || !origin || (!origin.reference && !origin.target)) return null;
   const link = origin.target ? siteUrl(origin.target) || '' : '';
-  const [kind, id] = key.split(':');
-  const ctx = kind !== 'bible' && kind !== 'study' && typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null;
   const first = host.querySelector('[data-hl-key]');
   return { link, reference: origin.reference,
-    source: ctx && ctx.screen === 'hm-letter' ? null : sourceOf(origin, link, first ? first.getAttribute('data-hl-key') : null) };
+    source: sourceOf(origin, link, first ? first.getAttribute('data-hl-key') : null) };
 }
 
 /** Does the boundary at `offset` in `node` fall inside a word ("Bel|oved")?
@@ -437,7 +440,7 @@ function quoteLines(clips) {
     page keeps them apart with a margin, which plain text has not got. */
 const CITE = '.wtlb-cite, .inline-scrip-ref';
 /** The verses a study note is on ("5:22, 29, 30"), on a line of their own over its words (StudyPanels, InlineNotes). */
-const NOTE_REF = '.scripture-ref-tag, .inline-note-tag';
+const NOTE_REF = '.scripture-ref-tag, .inline-note-tag, .vot-note-ref, .inline-vot-ref';
 
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
     a line per line break of the text, per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number

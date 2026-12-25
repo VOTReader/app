@@ -18,7 +18,6 @@ export function getScrollKey(scr, bid, cnum, lid, sid, scid, jid, gid, byLetter)
   if (scr === "bible-study-index") return scr + '-' + (sid || '');
   if (scr === GENRE_SCREEN_NAME) return scr + '-' + (gid || '');
   if (scr === "bible-study-chapter") return 'study-' + (sid || '') + '-' + (scid || '');
-  if (scr === "hm-letter") return 'entry-' + lid;
   // Journal viewer/editor keys are PER-ENTRY: with the bare screen name,
   // every entry shared ONE slot, so opening entry B force-restored entry A's
   // offset — a nonsense position the 90-frame restore loop then re-applied

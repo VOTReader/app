@@ -8,7 +8,7 @@
    resolvers make a name of its id, and a row then says nothing.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { _bookmarkSourceLabel } from './bookmark-source.js';
+import { _bookmarkSourceLabel, studyTag } from './bookmark-source.js';
 import { noteSourceLabel } from './note-source.js';
 import { isCountedMark } from './mark-kinds.js';
 import { psalmName } from './chapter-name.js';
@@ -47,7 +47,7 @@ export function latestMade() {
 
   return {
     notes: note ? said(named(noteSourceLabel(note), (note.keys || [])[0]), stamp(note)) : null,
-    highlights: mark ? said(named(_bookmarkSourceLabel(markKey), markKey), made(mark)) : null,
+    highlights: mark ? said(named(_bookmarkSourceLabel(markKey) + studyTag(markKey), markKey), made(mark)) : null,
     bookmarks: bkm ? said(psalmName(bkm.label).trim() || named(_bookmarkSourceLabel(bkm.hlKey), bkm.hlKey), stamp(bkm)) : null,
     journal: entry ? said(entryTitle || 'Untitled', made(entry)) : null,
     links: link && ends[0] && ends[1] ? said(ends.join(' and '), stamp(link)) : null,

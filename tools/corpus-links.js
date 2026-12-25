@@ -54,11 +54,9 @@
                      letter): a note that misses renders as a plain row.
      matthew-cite    a Matthew scripture row whose cite is a reference → a
                      MATTHEW_NKJV key (StudyPanels: else untappable commentary).
-     hidden-manna    each Hidden Manna letter is reached from the Matthew study
-                     chain, nothing else links to it, its collection stays out
-                     of every public index, index.html's
-                     HIDDEN_MANNA_TITLES names every Hidden Manna letter,
-                     and no public collection holds a letter it names.
+     hidden-manna    no collection holds a letter index.html's
+                     HIDDEN_MANNA_TITLES names, and nothing links to one: the
+                     notes of the Matthew study that name them are plain rows.
      verse-range     every reference at a link site (footnote refs, cites, dict
                      keys, Matthew anchors) parses with the app's own parser:
                      ASCII hyphen, an ascending range, and the book, chapter
@@ -80,7 +78,7 @@ import { runInNewContext } from 'node:vm';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  COLLECTIONS, COL_BY_LETTER_SC, READING_CHAIN,
+  COLLECTIONS, COL_BY_LETTER_SC,
   parseRefStr, splitCompoundRef, findBook, lookupVersesFromBooks,
 } from '../app/src/main/assets/src/data/scripture-resolution.js';
 import { parseRefRange } from '../app/src/main/assets/src/utils/scripture-parse.js';
@@ -106,7 +104,6 @@ export const COLLECTION_FILES = Object.freeze({
   LETTERS_V7: 'volume-seven.js', LETTERS_TIMOTHY: 'letters-timothy.js', LETTERS_FLOCK: 'letters-flock.js',
   LETTERS_REBUKE: 'lords-rebuke.js', WTLB_ONE: 'wtlb-one.js', WTLB_TWO: 'wtlb-two.js',
   THE_BLESSED: 'the-blessed.js', HOLY_DAYS: 'holy-days.js', ANSWERS: 'answers.js',
-  HIDDEN_MANNA: 'hidden-manna.js',
 });
 
 /** The other corpus globals the walk reads, and their files. */
@@ -171,8 +168,7 @@ export function finishVotInitSource(html) {
 
 /**
  * VOT_LETTER_REGISTRY, built as index.html builds it: every collection's
- * preface and items keyed "<registryLabel>::<title>", Hidden Manna also
- * "<title>::<title>", The Blessed's introduction under BLESSED_INTRO_KEY, each
+ * preface and items keyed "<registryLabel>::<title>", The Blessed's introduction under BLESSED_INTRO_KEY, each
  * study "<title>::<title>" (its first chapter). `dupes` lists keys two items
  * share: the registry keeps the last, so a link can never reach the first.
  * @param {Record<string, any>} g corpus globals
@@ -195,11 +191,6 @@ export function buildRegistry(g) {
     };
     if (pref) [].concat(pref).forEach(add);
     [].concat(letters).forEach(add);
-    if (col.volKey === 'hm') {
-      for (const l of [].concat(letters)) {
-        if (l && l.title && l.id) set(l.title + '::' + l.title, { id: l.id, title: l.title, screen: col.letterScreen, volKey: col.volKey, col, item: l });
-      }
-    }
   }
   const blessed = g.THE_BLESSED;
   const intro = Array.isArray(blessed) ? blessed.find((e) => e && e.id === 'introduction') : null;
@@ -573,7 +564,7 @@ export function checkCorpusLinks(corpus) {
       }
     };
     for (const o of owners) walkLinks(o.owner, o.file, o.id, [], null);
-    if (g.MATTHEW && g.MATTHEW.preface) walkLinks(g.MATTHEW.preface, 'matthew.js', 'preface', [], 'latent: the Matthew preface is not rendered today');
+    if (g.MATTHEW && g.MATTHEW.preface) walkLinks(g.MATTHEW.preface, 'matthew.js', 'preface', [], null);
     // Answers sidecar links ({kind:'letter'}, attr.inApp): act.letter maps the
     // collection words through _attrCollectionLabel first (WtlbEntryView).
     for (const [tid, m] of Object.entries(g.ANSWERS_META || {})) {
@@ -584,15 +575,12 @@ export function checkCorpusLinks(corpus) {
           : n.inApp && typeof n.inApp.title === 'string' ? { collection: n.inApp.collection, title: n.inApp.title } : null;
         if (L) {
           checked['letter-link']++;
-          checked['hidden-manna']++;
           const collection = attrCollectionLabel(L.collection) || L.collection;
           const where = `answers-meta.js ${tid} ¶${path[1]} ${n.kind === 'letter' ? 'letter link' : 'attribution'}`;
           const hit = resolveIn(reg, collection, L.title);
           if (!hit) {
             const should = suggest(reg, collection, L.title);
             brk({ kind: 'letter-link', where, target: `${L.collection}::${L.title}`, why: whyUnresolved(collection) + ', so the tap does nothing', ...(should ? { should } : {}) });
-          } else if (hit.volKey === 'hm') {
-            brk({ kind: 'hidden-manna', where, target: `${L.collection}::${L.title}`, why: 'a public link to Hidden Manna, which only the Matthew study chain may reach' });
           }
           return;
         }
@@ -831,9 +819,7 @@ export function checkCorpusLinks(corpus) {
 
     // ── Matthew Study Bible: notes, cites, anchors, and Hidden Manna ──
     const M = g.MATTHEW;
-    const hmCol = COLLECTIONS.find((c) => c.volKey === 'hm');
-    const hmLetters = hmCol ? itemsOf(g, hmCol) : [];
-    const hmReached = new Set();
+    const hidden = new Set(corpus.hiddenMannaTitles || []);
     const anchor = (ref, ch, where, verses) => {
       checked['verse-range']++;
       const why = anchorProblem(ref, ch.num, verses);
@@ -847,12 +833,11 @@ export function checkCorpusLinks(corpus) {
         anchor(n.ref, ch, where, verses);
         const hit = resolveIn(reg, n.vol, n.letter);
         if (!hit) {
-          const hm = (corpus.hiddenMannaTitles || []).includes(String(n.letter || '').trim());
-          const should = hm ? null : suggest(reg, n.vol, n.letter);
-          brk({ kind: 'matthew-note', where, target: `${n.vol}::${n.letter}`, why: hm ? 'a Hidden Manna letter hidden-manna.js does not carry: the note shows the badge and has no tap' : 'no such letter, so the note renders as a plain row', ...(should ? { should } : {}) });
+          if (hidden.has(String(n.letter || '').trim())) { checked['hidden-manna']++; continue; }   // its letter is not in the app: a plain row, as printed
+          const should = suggest(reg, n.vol, n.letter);
+          brk({ kind: 'matthew-note', where, target: `${n.vol}::${n.letter}`, why: 'no such letter, so the note renders as a plain row', ...(should ? { should } : {}) });
           continue;
         }
-        if (hit.volKey === 'hm') hmReached.add(hit.item);
         if (n.excerpt) checkExcerpt(n.excerpt, hit, where, `${n.vol}::${n.letter}`, n.letter);
       }
       for (const s of ch.scriptures || []) {
@@ -871,45 +856,12 @@ export function checkCorpusLinks(corpus) {
         checkRange(cite, 'matthew.js', where);
       }
     }
-    // Hidden Manna: reached from the Matthew chain, and from nowhere public.
-    for (const l of hmLetters) {
-      checked['hidden-manna']++;
-      if (!hmReached.has(l)) brk({ kind: 'hidden-manna', where: `hidden-manna.js ${l.id}`, target: l.title, why: 'no Matthew Study Bible note reaches it, so no reader can' });
-      if (!corpus.hiddenMannaTitles || !corpus.hiddenMannaTitles.includes(l.title)) {
-        brk({ kind: 'hidden-manna', where: 'index.html HIDDEN_MANNA_TITLES', target: l.title, why: 'a Hidden Manna letter its Matthew notes would not badge' });
-      }
-    }
-    checked['hidden-manna']++;
-    if (hmCol && (hmCol.indexed !== false || hmCol.cardId || hmCol.indexScreen || hmCol.surpriseType || READING_CHAIN.includes(hmCol.volKey))) {
-      brk({ kind: 'hidden-manna', where: 'scripture-resolution.js COLLECTIONS', target: 'Hidden Manna', why: 'indexed, or given a home card, an index, a surprise entry or a place in the reading chain' });
-    }
     // A page the site keeps with no contents page naming it is Hidden Manna, not a letter an index forgot: one stood in
     // Volume Seven as Letter 67 from 2026-09-20 to 12-25 (Timothy had taken it out of the volume on 2022-09-26).
     for (const o of owners) {
-      if (!o.col || o.col.volKey === 'hm' || !o.owner) continue;
+      if (!o.col || !o.owner) continue;
       checked['hidden-manna']++;
-      if ((corpus.hiddenMannaTitles || []).includes(String(o.owner.title || '').trim())) brk({ kind: 'hidden-manna', where: `${o.file} ${o.id}`, target: o.owner.title, why: 'a Hidden Manna letter in a public collection' });
-    }
-    const hmKeys = new Set([...reg].filter(([, v]) => v.volKey === 'hm').map(([k]) => k));
-    const leak = (where, key) => brk({ kind: 'hidden-manna', where, target: key, why: 'a public link to Hidden Manna, which only the Matthew study chain may reach' });
-    for (const o of owners.concat(M && M.preface ? [{ file: 'matthew.js', id: 'preface', owner: M.preface, col: null, fmt: 'study' }] : [])) {
-      if (o.col && o.col.volKey === 'hm') continue;
-      (function walkHm(n) {
-        if (!n || typeof n !== 'object') return;
-        if (Array.isArray(n)) { n.forEach(walkHm); return; }
-        if (typeof n.collection === 'string' && typeof n.letterTitle === 'string') {
-          checked['hidden-manna']++;
-          if (hmKeys.has(n.collection + '::' + n.letterTitle) || n.collection === (hmCol && hmCol.registryLabel)) leak(`${o.file} ${o.id}`, `${n.collection}::${n.letterTitle}`);
-        }
-        if (n.t === 'letter-link' && hmCol && n.screen === hmCol.letterScreen) { checked['hidden-manna']++; leak(`${o.file} ${o.id}`, `${n.screen}/${n.letterId}`); }
-        for (const k of Object.keys(n)) if (k !== 'nkjv' && k !== 'scriptures') walkHm(n[k]);
-      })(o.owner);
-      for (const para of (o.owner && o.owner.paragraphs) || []) {
-        for (const seg of splitFormatBInline(String((para && para.text) || ''))) {
-          const m = seg && ATTR_SEG_RE.exec(seg);
-          if (m && attrCollectionLabel(m[2]) === (hmCol && hmCol.registryLabel)) { checked['hidden-manna']++; leak(`${o.file} ${o.id}`, `${m[2]}::${m[1]}`); }
-        }
-      }
+      if (hidden.has(String(o.owner.title || '').trim())) brk({ kind: 'hidden-manna', where: `${o.file} ${o.id}`, target: o.owner.title, why: 'a Hidden Manna letter in a public collection' });
     }
   }
 }

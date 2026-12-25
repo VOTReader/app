@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useNavigateToLink } from './use-navigate-to-link.js';
+import { _bookmarkSourceEndpoint } from '../utils/bookmark-source.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { _resetToasts } from '../utils/toast.js';
 import { WAIT_TOAST_ID } from '../utils/wait-notice.js';
@@ -94,6 +95,16 @@ describe('useNavigateToLink — a letter link before the letters load (s03.2)', 
     act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'lamb-ch4', key: 'letter:lamb-ch4:2', screen: null }); });
     await flush(); await flush();
     expect(toast().textContent).toContain('Couldn’t load the letters');
+  });
+
+  it('a mark or a bookmark on a letter that left the app says so, and the reader stays where he is (matthew-15)', async () => {
+    window.__loadVotCorpus = vi.fn(() => Promise.resolve());
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink(_bookmarkSourceEndpoint('letter:woe-to-dallas:3')); });
+    await flush();
+    expect(toast().textContent).toBe('That place is no longer in the app.');
+    expect(p.setScreen).not.toHaveBeenCalled();
   });
 
   it('says so when the letters cannot load', async () => {

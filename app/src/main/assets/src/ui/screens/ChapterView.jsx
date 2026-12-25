@@ -17,6 +17,7 @@ import { studyLinkEndpoint } from '../../utils/study-links.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
+import { STUDY_TEXT } from '../../utils/note-view.js';
 import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { VerseNotesMark, notesOnVerse, useOpenVerseNotes } from '../components/VerseNotes.jsx';
 import { usePageActive } from '../pager/page-context.js';
@@ -36,10 +37,11 @@ export function ChapterView(props) {
      the read-along's lead-in (ReadAlongHighlight, 2026-09-22). */
   /* The passage open from the study's notes (NoteCard.jsx). */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
-  const openCite = (/** @type {{ cite: string }} */ s) => setNote({ ref: s.cite });
+  /* A passage of Matthew itself stands in the words of this book, and says so. */
+  const openCite = (/** @type {{ cite: string }} */ { cite }) => setNote({ ref: MATTHEW_NKJV[cite] && /^Matthew [^;]*$/.test(cite) ? cite + ' ' + STUDY_TEXT : cite });
   useNoteReopen(book.id + '-' + chapter.num, inert, setNote);
   /* A reference opened from a note's commentary ("(Matthew 11:14)") need not be among the study's own passages. */
-  const lookupVerse = (/** @type {string} */ ref) => MATTHEW_NKJV[ref] || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null) || null;
+  const lookupVerse = (/** @type {string} */ ref) => MATTHEW_NKJV[ref.replace(' ' + STUDY_TEXT, '')] || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null) || null;
   const [highlightedVerses, setHighlightedVerses] = React.useState([]);   // the landed verses, 4 s: where a read-along starts
   const unmark = React.useRef(() => {});   // takes the landing's line down (markPlace)
   /* "At the end": the verses whose notes are open under them (VerseNotes.jsx). */
@@ -57,7 +59,8 @@ export function ChapterView(props) {
   // A passage opened from its card: navigateToLink owns the verse's flash, the "Back to …" pill and Android Back.
   const goToScriptureRef = onNavigateToLink ? (endpoint) => {
     setNote(null);
-    onNavigateToLink(endpoint, {
+    // a passage of Matthew was read in this book's words: it opens here, not in the Bible's
+    onNavigateToLink(endpoint.bookId === 'matthew-plain' ? { ...endpoint, bookId: 'matthew' } : endpoint, {
       sourceLetterTitle: chapterRef(chapter.num),
       sourceVolumeLabel: 'Study Bible',
       sourceNote: note,
@@ -241,9 +244,10 @@ export function ChapterView(props) {
             <div className="study-panel-group study-further">
               <div className="study-panel-group-title ui-label">Further study</div>
               <div className="study-links ui-group">
-                {/* A page the app has opens here, with the way back; any other opens on the web (utils/study-links.js). */}
+                {/* A page the app has opens here, with the way back; any other opens on the web (utils/study-links.js). A row
+                    of the book's last page names its study (`study`): the site's address for it is no name of ours. */}
                 {chapter.links.map((link, i) => {
-                  const at = goToScriptureRef ? studyLinkEndpoint(link.url) : null;
+                  const at = goToScriptureRef ? link.study ? { screen: 'bible-study-index', studyId: link.study } : studyLinkEndpoint(link.url) : null;
                   return <ListLink key={i} title={link.label} href={link.url} onClick={at ? () => goToScriptureRef(at) : undefined} className="study-link" />;
                 })}
               </div>

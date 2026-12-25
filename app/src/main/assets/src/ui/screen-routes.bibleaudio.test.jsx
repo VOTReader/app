@@ -169,15 +169,14 @@ describe('window.__setBibleAudioEdition — the desk→settings bridge persists 
     delete window.__setBibleAudioEdition;
   });
 
-  it('persists every offered edition — tsot-matthew again among them (mirrored 2026-09-13) — and still never an unknown id', () => {
+  it('persists an offered edition, never an unknown id, and never the Study Bible\'s own recording: it is no voice of the Bible', () => {
     makeRoutes('genesis', 'brm-kjv');
     const { updateSetting } = makeRoutes.last;
     window.__setBibleAudioEdition('wop-nkjv');                     // CONTROL: the bridge is live
     expect(updateSetting).toHaveBeenCalledWith('bibleAudio', 'wop-nkjv');
     updateSetting.mockClear();
     window.__setBibleAudioEdition('tsot-matthew');
-    expect(updateSetting).toHaveBeenCalledWith('bibleAudio', 'tsot-matthew');
-    updateSetting.mockClear();
+    expect(updateSetting).not.toHaveBeenCalled();
     window.__setBibleAudioEdition('no-such-edition');
     expect(updateSetting).not.toHaveBeenCalled();
   });

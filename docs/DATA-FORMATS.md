@@ -5,7 +5,7 @@
 > after every batch edit) stay in CLAUDE.md, "Permanent rules". `npm run validate:data`
 > (`tools/validate-schemas.js --strict`) is the executable form of these shapes.
 
-## Format A: Rich JSON-style (Volumes 1-7, Lord's Rebuke, Letters to Flock, Letters from Timothy, Hidden Manna)
+## Format A: Rich JSON-style (Volumes 1-7, Lord's Rebuke, Letters to Flock, Letters from Timothy)
 
 ```js
 {
@@ -154,6 +154,18 @@ the page is a paragraph here. Until c87 every break was in the data twice. site-
 }
 ```
 
+### The Matthew Study Bible (matthew.js, matthew-nkjv.js)
+
+As its PDF prints it: the wording, the order of the notes and their quotation marks are the book's. Beside Format C's fields:
+
+- `preface` `{ title, blocks }`: the book's two opening pages, letter blocks as in Format A, unfolded on the contents page.
+- `recordings` `[{ label, url }]`: the recordings outside the app, "On the website" on the contents page.
+- A chapter's `votNotes` `[{ ref, vol, letter, excerpt }]`, `scriptures` `[{ ref, cite }]` and `links` `[{ label, url }]`. Where the book
+  has them: `word` the word of the verse a note stands on ("wedding garment:"), `remark` Timothy's own words under a quotation,
+  `study` the id of the app's study a link opens. A `votNotes` row whose letter is not in the app is text and opens nothing.
+- `MATTHEW_NKJV`: the words each `cite` opens, under exactly that key, verse numbers as `"19. text 20. text"`. A passage of Matthew has
+  the study's own words and ends in `(The Scriptures of Truth)`, in the key or, in a compound, in its part's label; all others are the NKJV.
+
 ### Where a poem's lines begin (lines-<edition>.json)
 
 A verse is one string, so its printed lines are kept beside it, never in it: `lines-nkjv.json` (with the restored-name
@@ -222,10 +234,9 @@ Counted from the data files (the arrays, by evaluation; 2026-09-25, n8-04): an "
 | WTLB Part One | 148 + intro | ✅ |
 | WTLB Part Two | 203 (incl. intro) | ✅ |
 | The Blessed | 7 sections + intro | ✅ |
-| Hidden Manna | 1 ("Woe to Dallas") | ✅ by design (not publicly indexed) |
 | Holy Days | 16 ghost entries (cross-pulled) | ✅ |
 | Bible Studies | 7 + Matthew Study Bible (separate file) | partial (see HISTORY §14.5/14.7) |
 
 **Holy Days = ghost album.** Curated cross-references from across other volumes. Each entry has a `sourceLabel` (e.g. "Volume Two"). Audited once for structure/nav; defer content sync until after source sweeps are stable.
 
-**Hidden Manna**: only reachable via Matthew study chain. Do NOT add to public index, search, or home tile.
+**Hidden Manna** (letters Timothy keeps on the website with no page naming them) is not in the app (Corbin, 2026-12-25). `HIDDEN_MANNA_TITLES` in `index.html` lists the titles: the site sync brings none of them in, and `tools/corpus-links.js` refuses one in any collection. The note at Matthew 23:32 names one of them, as the printed book does; it opens nothing.

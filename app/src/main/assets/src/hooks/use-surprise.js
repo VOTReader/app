@@ -105,9 +105,7 @@ export function useSurprise({
     ];
     // Every COLLECTION whose surpriseType is set contributes its preface (if
     // any) + all its letters/entries to the pool. Holy Days IS now included
-    // (surpriseType: 'holydays'); Hidden Manna stays out (surpriseType: null)
-    // per the CLAUDE.md rule that it's reachable only via the Matthew study
-    // chain. "Return to the Garden" is a separate garden-view screen, not in
+    // (surpriseType: 'holydays'). "Return to the Garden" is a separate garden-view screen, not in
     // COLLECTIONS at all, so it's naturally excluded.
     for (const col of COLLECTIONS) {
       if (!col.surpriseType) continue;

@@ -222,7 +222,7 @@ describe('buildNoteDocs keeps Hidden Manna out (owner policy)', () => {
       { ref: '23:32, 36', vol: 'Woe to Dallas', letter: 'Woe to Dallas', excerpt: 'Fill up then, the measure of the sin of your fathers!' },
       { ref: '23:33', vol: 'Volume Two', letter: 'Concerning the Meek', excerpt: 'Serpents, brood of vipers.' },
     ] }] },
-    HIDDEN_MANNA: [{ id: 'woe-to-dallas', title: 'Woe to Dallas', blocks: [] }],
+    HIDDEN_MANNA_TITLES: new Set(['Woe to Dallas']),   // index.html
   };
   let prevData;
   beforeAll(() => {
@@ -239,18 +239,5 @@ describe('buildNoteDocs keeps Hidden Manna out (owner policy)', () => {
     const notes = buildNoteDocs().filter((d) => d.kind === 'study-note');
     expect(notes.some((d) => /measure of the sin/.test(d.text))).toBe(false);
     expect(notes.some((d) => /brood of vipers/.test(d.text))).toBe(true);
-  });
-
-  it('also honours index.html\'s HIDDEN_MANNA_TITLES when hidden-manna.js is not loaded', () => {
-    const g = /** @type {any} */ (globalThis);
-    delete g.HIDDEN_MANNA;
-    g.HIDDEN_MANNA_TITLES = new Set(['Woe to Dallas']);
-    try {
-      const notes = buildNoteDocs().filter((d) => d.kind === 'study-note');
-      expect(notes.map((d) => d.text).join(' ')).not.toMatch(/measure of the sin/);
-    } finally {
-      delete g.HIDDEN_MANNA_TITLES;
-      g.HIDDEN_MANNA = G.HIDDEN_MANNA;
-    }
   });
 });

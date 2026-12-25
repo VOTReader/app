@@ -154,6 +154,13 @@ describe('the uncovered sides: quoting, fallbacks, no settings, no words', () =>
     expect(quotedPassage('He said "yes" today')).toBe('"He said "yes" today"');
   });
 
+  it('quotedPassage: a verse whose own quotation goes on past it, or began before it, gets no second mark beside the first (matthew-19)', () => {
+    expect(quotedPassage('"Blessed are the poor in spirit.')).toBe('"Blessed are the poor in spirit."');
+    expect(quotedPassage('Therefore you shall be perfect."')).toBe('"Therefore you shall be perfect."');
+    expect(quotedPassage('“Blessed are the poor in spirit.')).toBe('“Blessed are the poor in spirit.”');
+    expect(quotedPassage('you shall be perfect.”')).toBe('“you shall be perfect.”');
+  });
+
   it('with no settings store, a throwing store, or a store with no settings, the defaults stand', () => {
     const src = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16-18', translation: 'NKJV', title: '', citation: '', siteLink: '', appLink: app('john-3', 'bible:john:3:16') };
     delete g.StateStore;

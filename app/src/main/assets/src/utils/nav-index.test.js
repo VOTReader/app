@@ -208,17 +208,6 @@ describe('buildNavIndex — the rest of the corpus shapes', () => {
     expect(items.filter((i) => i.kind === 'bible-chapter').map((i) => i.bookId)).toEqual(['judah']);
   });
 
-  it('skips the Hidden Manna collection (volKey hm)', () => {
-    stubCorpora();
-    g.COLLECTIONS = [
-      { volKey: 'hm', kind: 'letter', label: 'Hidden Manna', letterScreen: 'hm' },
-      { volKey: 'one', kind: 'letter', label: 'Volume One', letterScreen: 'vot-one-letter' },
-    ];
-    const items = buildNavIndex();
-    expect(items.some((i) => i.collection === 'Hidden Manna')).toBe(false);
-    expect(items.some((i) => i.collection === 'Volume One')).toBe(true);
-  });
-
   it('maps a non-registry kind to letter, with no volume number for a volKey-less volume', () => {
     stubCorpora();
     g.COLLECTIONS = [{ volKey: 'timothy', kind: 'essay', label: 'Timothy', letterScreen: 'tim' }];

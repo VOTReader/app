@@ -7,7 +7,7 @@
  * it had no new picture for, letterboxed, through an invert filter. Every earlier walk started from an empty app.
  *
  * This walk seeds that phone: open tabs of every page kind (letter, Bible chapter, Matthew chapter, study, Words To
- * Live By, an Answers topic, Hidden Manna, Home, History, Library, Settings) with the old build's JPEG rows in the
+ * Live By, an Answers topic, Home, History, Library, Settings) with the old build's JPEG rows in the
  * picture store, then opens the Tabs screen and checks:
  *   U1  no card draws an <img> or a CSS filter of its own, in either theme (the page copy's own images and
  *       filters are the page);
@@ -179,7 +179,6 @@ export async function runUpgrade(o = {}) {
         ['study', mk({ screen: 'bible-study-chapter', studyId: st && st.id, studyChapterId: stCh && stCh.id })],
         ['wtlb', mk({ screen: 'wtlb-one-entry', letterId: arr('WTLB_ONE')[1] && arr('WTLB_ONE')[1].id })],
         ['answers', mk({ screen: 'answers-entry', letterId: ans && ans.id })],
-        ['hm', mk({ screen: 'hm-letter', letterId: arr('HIDDEN_MANNA')[0] && arr('HIDDEN_MANNA')[0].id })],
         ['history', mk({ screen: 'history' })],
         ['library', mk({ screen: 'library' })],
         ['settings', mk({ screen: 'settings' })],

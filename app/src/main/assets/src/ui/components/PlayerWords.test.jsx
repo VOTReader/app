@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { PlayerWords, unitParas } from './PlayerWords.jsx';
+import { PlayerWords, chapterParas, unitParas } from './PlayerWords.jsx';
 
 // The KJV's words for the Bible card's tests; any other edition or verse answers the NKJV base it is handed.
 const { KJV } = vi.hoisted(() => ({ KJV: { 'john|1|1': 'In the beginning was the Word,', 'john|1|2': 'The same was in the beginning with God.' } }));
@@ -270,6 +270,16 @@ describe('PlayerWords: a Bible chapter', () => {
     rerender(<PlayerWords track={current()} time={20} title="John 1" onOpen={() => {}} />);
     expect(lit()).toBe('The same was in the beginning with God.');      // verse 3 unproven: 2 holds
     expect(screen.getByRole('button', { name: 'Open the chapter — John 1; playback continues' }).textContent).toBe('Open the chapter');
+  });
+});
+
+describe('PlayerWords: Matthew, which the app holds twice (matthew-2)', () => {
+  it('his recording shows the study\'s words, the others the Bible\'s', () => {
+    globalThis.resolveVerseText = ({ type, bookId, verse }) => (verse > 1 ? '' : type === 'study' ? 'his words' : bookId === 'matthew-plain' ? 'the Bible' : '');
+    const words = (volKey) => JSON.stringify(chapterParas({ key: volKey + ':matthew', partLabel: 'Chapter 1' }, []));
+    expect(words('bible-tsot-matthew')).toContain('his words');
+    for (const v of ['bible-brm-kjv', 'bible-wop-nkjv', 'bible-web']) expect(words(v), v).toContain('the Bible');
+    delete globalThis.resolveVerseText;
   });
 });
 

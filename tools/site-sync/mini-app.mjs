@@ -75,7 +75,6 @@ export function miniApp(root) {
   list('bible-studies.js', 'BIBLE_STUDIES', [{ id: 'lanterns', title: 'A Study of Lanterns', chapters: [{ id: 'one', title: 'Lanterns', blocks: [{ type: 'para', segments: [{ t: 't', v: 'A lantern was lit at dusk, and another at dawn, and a third at noon.' }] }] }] }]);
   pages['MediaWiki:Sidebar'] = '* Navigate\n' + [...SHELVES.map((s) => s.index), 'Bible/Letter Studies'].map((t) => '** ' + t + ' | ' + t + '\n').join('');
 
-  list('hidden-manna.js', 'HIDDEN_MANNA', [{ id: 'kept-out', title: KEPT_OUT, blocks: [] }]);
   list('answers.js', 'ANSWERS', []);
   list('answers-meta.js', 'ANSWERS_META', {});
   list('books.js', 'BOOKS', [{ id: 'genesis', title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'A made-up verse.' }, { n: 2, text: 'And a second.' }] }] }]);

@@ -7,13 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { bgRouteDeps, canDrawInBackground, bgReading, BG_READERS } from './TabStage.jsx';
 
 beforeAll(() => {
-  /** @type {any} */ (globalThis).READING_SCREENS = new Set(['bible-ch', 'vot-one-letter', 'hm-letter', 'answers-entry', 'garden-view']);
+  /** @type {any} */ (globalThis).READING_SCREENS = new Set(['bible-ch', 'vot-one-letter', 'answers-entry', 'garden-view']);
   /** @type {any} */ (globalThis).COL_BY_LETTER_SC = new Map();
 });
 
 describe('canDrawInBackground', () => {
   it('draws the reading screens and the plain lists, never a screen with app-wide side effects', () => {
-    for (const t of [{ screen: 'bible-ch', bookId: 'john', chapterNum: 3 }, { screen: 'vot-one-letter', letterId: 'chosen-by-god' }, { screen: 'hm-letter', letterId: 'x' }, { screen: 'answers-entry', letterId: 'answers-main-page' },
+    for (const t of [{ screen: 'bible-ch', bookId: 'john', chapterNum: 3 }, { screen: 'vot-one-letter', letterId: 'chosen-by-god' }, { screen: 'answers-entry', letterId: 'answers-main-page' },
       { screen: 'home' }, { screen: 'history' }, { screen: 'library' }]) expect(canDrawInBackground(t), t.screen).toBe(true);
     for (const s of ['settings', 'search', 'journal-editor', 'about', 'scripture-web', 'garden-view', 'audio-library']) expect(canDrawInBackground({ screen: s })).toBe(false);
     expect(bgReading('garden-view')).toBe(false);
@@ -82,7 +82,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
     'navigateToLink', 'openGardenFromHome', 'openInAppLetter', 'openLinkSidebar', 'prophecyCardStatesRef', 'pushFromLetter', 'readHistory',
     'readItems', 'retryStudies', 'saveProphecyCardStates', 'screen', 'searchContext', 'searchLanding', 'searchOrigin',
     'searchQuery', 'searchScope', 'selectBibleCh', 'selectMatthewCh', 'selectStudy', 'selectStudyChapter',
-    'setActiveReadKey', 'setAudioColKey', 'setBookId', 'setChapterNum', 'setFromMatthewCh', 'setFromSearch',
+    'setActiveReadKey', 'setAudioColKey', 'setBookId', 'setChapterNum', 'setFromSearch',
     'setFromSearchIndex', 'setFromStudies', 'setFromSurprise', 'setFromWtlb', 'setGardenPage', 'setGenreId',
     'setHeadingsFocusHidden', 'setLastReadChapters', 'setLastReadForVol', 'setLetterId', 'setMode', 'setNavOrigin',
     'setNoteSheetTarget', 'setNotebookPickerTarget', 'setScreen', 'setSearchQuery', 'setSearchScope', 'setShowStudy',

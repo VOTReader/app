@@ -71,7 +71,7 @@
       'parseRefStr', 'findBook', '_allBooks', '_matthew', '_studies',
       'lookupVersesFromBooks', 'findEntryContext', 'srchGroupKey', 'bookCategory',
       'loadTranslation', 'loadBibleStudies', 'translateVerse',
-      'resolveVotLetter', 'isHiddenManna'
+      'resolveVotLetter'
     ],
     renderers: [
       'applyDOMHighlights', 'applyNoteIcons', 'applyActiveNoteState',

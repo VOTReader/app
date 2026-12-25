@@ -30,7 +30,7 @@ vi.mock('../utils/keep-line.js', async (real) => ({ .../** @type {any} */ (await
 // The hook reads GARDEN_DEFAULT_TIER as a bare window global (bundle-d).
 /** @type {any} */ (globalThis).GARDEN_DEFAULT_TIER = 2;
 
-import { useSettings, defaultFlipsFor, legacyChromeFor, RETIRED_SETTINGS } from './use-settings.js';
+import { useSettings, defaultFlipsFor, legacyChromeFor, RETIRED_SETTINGS, withoutRetired } from './use-settings.js';
 
 /** Render the hook with props, defaulting to a fresh first launch. */
 function mount({ savedSettings = null, theme = 'dark' } = {}) {
@@ -162,6 +162,10 @@ describe('useSettings — retired keys leave the profile', () => {
     const { result } = mount({ savedSettings: { [key]: true, translation: 'kjv' } });
     expect(key in result.current.settings).toBe(false);
     expect(result.current.settings.translation).toBe('kjv');
+  });
+
+  it('the Study Bible\'s own recording, once kept as the voice of the Bible, gives way to the default (matthew-3)', () => {
+    expect([withoutRetired({ bibleAudio: 'tsot-matthew' }), withoutRetired({ bibleAudio: 'wop-nkjv' })]).toEqual([{}, { bibleAudio: 'wop-nkjv' }]);
   });
 
   it('a first launch saves no retired key (haptic was a default nothing read)', () => {

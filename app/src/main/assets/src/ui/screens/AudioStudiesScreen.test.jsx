@@ -20,6 +20,7 @@ const { player } = vi.hoisted(() => {
     sectionsFor: vi.fn(() => null),
     readerLabel: () => 'Read by Benjamin',
     playCollection: vi.fn(),
+    playBibleBook: vi.fn(),
     playTrack: vi.fn(),
     toggle: vi.fn(),
   };
@@ -140,6 +141,18 @@ describe('the Studies screen (listen.html au-studies)', () => {
     expect(onOpenStudy).toHaveBeenCalledWith('lamb-of-god');
     fireEvent.click(screen.getByRole('button', { name: 'Play ' + STUDIES[2].title }));
     expect(player.playCollection).toHaveBeenCalledWith({ volKey: 'study', items: STUDIES[2].chapters, collectionLabel: STUDIES[2].title });
+  });
+
+  it('the Matthew Study Bible is among them: 28 chapters, all recorded, played as his own reading (matthew-13)', () => {
+    globalThis.AUDIO_MANIFEST = { ...MANIFEST, 'bible-tsot-matthew:matthew': [['m1', 'B', 'Chapter 1']] };
+    const onOpenStudy = vi.fn();
+    render(<AudioStudiesScreen onBack={noop} onOpenStudy={onOpenStudy} onReadStudy={noop} />);
+    const row = screen.getByText('28 chapters · all recorded').closest('.ui-row') || document.body;
+    expect(row.textContent).toContain('Matthew');
+    fireEvent.click(screen.getByRole('button', { name: /^Open .*Matthew/ }));
+    expect(onOpenStudy).toHaveBeenCalledWith('matthew-study');
+    fireEvent.click(screen.getByRole('button', { name: /^Play .*Matthew/ }));
+    expect(player.playBibleBook).toHaveBeenCalledWith(expect.objectContaining({ volKey: 'bible-tsot-matthew', bookId: 'matthew' }));
   });
 
   // Codex's critique of the built screen (2026-09-23), items 1, 2 and 5: a study with no recording opens to READ.

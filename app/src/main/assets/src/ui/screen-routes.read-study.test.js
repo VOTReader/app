@@ -54,6 +54,7 @@ beforeEach(() => {
   G.ScreenLayout = ({ children, utility }) => React.createElement('main', null, utility ? React.createElement('h1', null, utility.title) : null, children);
   G.AudioPlayer = {
     subscribe: () => () => {},
+    hasAudio: () => false,
     getShape: () => '0|',
     getState: () => ({ status: 'idle', queue: [], qi: 0 }),
   };

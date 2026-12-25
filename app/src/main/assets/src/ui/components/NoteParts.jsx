@@ -7,7 +7,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { sheetReference } from '../../utils/passage-copy.js';
-import { refHeading, passagesOf } from '../../utils/note-view.js';
+import { refHeading, passagesOf, STUDY_TEXT } from '../../utils/note-view.js';
 import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../../utils/note-links.js';
 import { webDoorsOf } from '../../utils/web-doors.js';
 import { ensureVerseCites, lettersOf } from '../../utils/scripture-web/verse-cites.js';
@@ -38,7 +38,7 @@ export function NoteAct({ icon, label, name, onClick, open, href }) {
 }
 
 /** The word on a linked page's door. @param {any} link */
-function openWord(link) {
+export function openWord(link) {
   if (link.answers || link.collection === 'Answers Only God Can Give') return 'Open topic';
   if (link.study) return 'Open study';
   const cols = typeof COLLECTIONS !== 'undefined' && Array.isArray(COLLECTIONS) ? COLLECTIONS : [];
@@ -99,11 +99,13 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
       {ref && !verse ? <p className="note-card-none">{!here ? 'Loading the Bible…' : noBible ? 'Couldn’t load the Bible. Check your connection, then try again.' : 'The words of this passage aren’t in the app.'}</p> : null}
       {passages.map((p, i) => {
         const door = many ? doorOf(p.label) : null;
+        const at = refHeading(p.label), own = at.name !== p.label;   // a passage in another edition than the rest names it
+        const name = <>{at.name}{own ? <span className="note-card-tag">{at.edition}</span> : null}</>;
         return (
-          <div key={i} className="note-card-words" data-copy-ref={sheetReference(many && p.label ? p.label + (heading && heading.edition ? ' (' + heading.edition + ')' : '') : ref)}>
+          <div key={i} className="note-card-words" data-copy-ref={sheetReference(many && p.label ? p.label + (heading && heading.edition && !own ? ' (' + heading.edition + ')' : '') : ref)}>
             {!many || !p.label ? null : door
-              ? <button type="button" className="note-card-passage" aria-label={'Read ' + p.label + ' in its chapter'} onClick={() => goToRef(door)}>{p.label}<UiIcon name="chev" size="sm" /></button>
-              : <span className="note-card-passage">{p.label}</span>}
+              ? <button type="button" className="note-card-passage" aria-label={'Read ' + p.label + ' in its chapter'} onClick={() => goToRef(door)}>{name}<UiIcon name="chev" size="sm" /></button>
+              : <span className="note-card-passage">{name}</span>}
             <VerseWithNumbers text={p.text} refStr={p.label || ref} />
           </div>
         );
@@ -117,7 +119,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
     </>
   );
   const parts = {
-    ref, words, panel, acts: /** @type {any[]} */ ([]), picks: /** @type {any} */ (null), extra: /** @type {any} */ (null),
+    ref, words, panel, nkjv: (ref + verse).includes(STUDY_TEXT), acts: /** @type {any[]} */ ([]), picks: /** @type {any} */ (null), extra: /** @type {any} */ (null),
     title: heading ? heading.name : face.title, tag: heading ? heading.edition : face.tag, count: many ? passages.length : 0,
     closePanel: () => setPanel(''),
   };
@@ -155,5 +157,5 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
 
 /** The editions side by side, when "Compare" is on. @param {{ note: ReturnType<typeof useNoteParts> }} props */
 export function NoteCompare({ note }) {
-  return note.panel === 'compare' ? <EditionCompare cite={note.ref} /> : null;
+  return note.panel === 'compare' ? <EditionCompare cite={note.ref} nkjv={note.nkjv} /> : null;
 }

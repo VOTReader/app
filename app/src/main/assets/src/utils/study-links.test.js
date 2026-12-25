@@ -35,7 +35,7 @@ describe('studyNamedIn', () => {
 describe('studyLinkEndpoint', () => {
   it('opens every further-study link of all 28 chapters in the app', () => {
     expect(links.length).toBeGreaterThan(100);
-    expect(links.filter((l) => !studyLinkEndpoint(l.url)).map((l) => l.url)).toEqual([]);
+    expect(links.filter((l) => !l.study && !studyLinkEndpoint(l.url)).map((l) => l.url)).toEqual([]);
   });
 
   it('the letters, the study and the lists it names exist under those names', () => {

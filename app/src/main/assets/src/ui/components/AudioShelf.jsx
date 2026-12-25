@@ -123,7 +123,7 @@ export function relativePlayedAt(stamp) {
  * A text destination exists for a VOT collection track whose collection
  * declares a letter screen, and (since the 2026-08-09 desk-title jump) for
  * any Bible-edition track — those open the playing book's chapter in the
- * reader. Hidden Manna's absent index and range compilations (key null)
+ * reader. Range compilations (key null)
  * still have none — without this test the Text icon / desk title renders a
  * tap that silently does nothing. A study recording (study:<chapterId>) is
  * the study chapter LetterView renders in studyMode — screen-routes'

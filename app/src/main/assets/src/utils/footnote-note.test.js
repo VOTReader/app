@@ -109,7 +109,7 @@ function globalsOf(file) {
   runInNewContext(readFileSync(resolve(DATA, file), 'utf8'), ctx);
   return ctx;
 }
-const FILES = readdirSync(DATA).filter((f) => /^(volume-[a-z]+|letters-[a-z]+|lords-rebuke|holy-days|bible-studies|wtlb-[a-z]+|the-blessed|hidden-manna)\.js$/.test(f));
+const FILES = readdirSync(DATA).filter((f) => /^(volume-[a-z]+|letters-[a-z]+|lords-rebuke|holy-days|bible-studies|wtlb-[a-z]+|the-blessed)\.js$/.test(f));
 function noteFootnotes() {
   const out = [];
   const walk = (v) => {

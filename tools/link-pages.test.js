@@ -8,7 +8,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readingPages, songPages, placePages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
 import { everyPage } from './first-words.mjs';
-import { loadGlobals } from './gen-reading-index.mjs';
 import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
 
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets');
@@ -25,7 +24,7 @@ function sent(html, address, agent = 'Mozilla/5.0 (Linux; Android 15)') {
 }
 
 describe('the pages', () => {
-  it('every page a link may name has one, and only those: Hidden Manna is in no file', () => {
+  it('every page a link may name has one, and only those', () => {
     const paths = pages.map((p) => p.path);
     expect(new Set(paths).size).toBe(paths.length);
     expect(pages.filter((p) => p.ask.startsWith('?p=bible:'))).toHaveLength(1189);
@@ -34,9 +33,6 @@ describe('the pages', () => {
     expect(paths.filter((p) => ['404', 'first', 'index', ...files].includes(p)), 'a file of the site by that name').toEqual([]);
     const need = everyPage().map((k) => passageLinkFor(k).slice(PUBLIC_APP_URL.length).split('?')[0]);
     expect(pages.filter((p) => !p.ask.startsWith('?p=bible:')).map((p) => p.path).sort()).toEqual([...new Set(need)].sort());
-    const hidden = [].concat(loadGlobals(['HIDDEN_MANNA']).HIDDEN_MANNA).map((e) => e.id);
-    expect(hidden.length).toBeGreaterThan(0);
-    expect(pages.filter((p) => hidden.includes(p.ask.split(':')[1])).map((p) => p.path)).toEqual([]);
   });
 
   it('says the page’s name, where it is from and how it opens, and nothing of its own', () => {

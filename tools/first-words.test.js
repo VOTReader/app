@@ -39,15 +39,10 @@ afterEach(() => { if (window.__votOpening) window.__votOpening.close(); delete w
 
 describe('the pages written', () => {
   const pages = everyPage();
-  it('every letter, entry and study a link may name, once each; Hidden Manna is not among them', () => {
+  it('every letter, entry and study a link may name, once each', () => {
     expect(pages.length).toBeGreaterThan(800);
     expect(new Set(pages.map(pageOf)).size).toBe(pages.length);
     expect(pages.filter((k) => publicPassageKey(k) !== k)).toEqual([]);
-    const ctx = {};
-    new Function('ctx', fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/src/data/hidden-manna.js'), 'utf8') + '\n;ctx.v = HIDDEN_MANNA;')(ctx);
-    const hidden = [].concat(ctx.v).map((e) => e.id);
-    expect(hidden.length).toBeGreaterThan(0);
-    expect(pages.filter((k) => hidden.includes(k.split(':')[1]))).toEqual([]);
   });
 
   it('index.html asks for exactly the file the tool writes', async () => {

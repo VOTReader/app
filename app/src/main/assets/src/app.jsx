@@ -642,7 +642,7 @@ function App() {
     backHint, backAt, tapThroughBack, goToLetterFromMatthew,
     setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,
     prophecyCardStatesRef, saveProphecyCardStates,
-    fromMatthewChRef, setFromMatthewCh,
+    fromMatthewChRef,
     setFromWtlb, fromWtlb, fromSurprise, backActive, fromLetterRef, searchLanding, fromSearchIndex, setFromSearchIndex, // search200 UX B1 + Track D: the reader's back to results
     gardenPage, setGardenPage,
   }; const ROUTES = buildScreenRoutes(_routeDeps);

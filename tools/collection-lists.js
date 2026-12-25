@@ -38,7 +38,7 @@ const NAMES = {
   label: (c) => c.label, registryLabel: (c) => c.registryLabel, file: (c) => (COLLECTION_FILES[c.globalName] || '').replace(/\.js$/, ''),
 };
 
-/** The collections a list has to name: the ones with a card on the Volumes page. Answers and Hidden Manna are special everywhere. */
+/** The collections a list has to name: the ones with a card on the Volumes page. Answers is special everywhere. */
 export const PUBLIC = COLLECTIONS.filter((c) => READING_CHAIN.includes(c.volKey));
 const VOLUMES = new Set(['one', 'two', 'three', 'four', 'five', 'six', 'seven']);
 

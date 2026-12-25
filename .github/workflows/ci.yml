@@ -187,7 +187,7 @@ jobs:
         # validateFootnoteMarkers covers the no-marker case; this is the unique
         # signal for the dup + label-suffixed-key cases. Runs with the data gates.
         # COVERAGE, corrected 2026-09-04 (data-corpus-7): the seven volumes,
-        # lords-rebuke, letters-timothy, letters-flock, hidden-manna AND
+        # lords-rebuke, letters-timothy, letters-flock AND
         # holy-days (mixed-format, so `nkjv` or `scriptures` — its 21 values were
         # unchecked before), plus the wtlb-scriptures / the-blessed /
         # matthew-nkjv dicts. NOT the Matthew Study Bible's per-chapter

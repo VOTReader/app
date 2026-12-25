@@ -31,7 +31,7 @@ const CORPUS_GLOBALS = [
   'BOOKS', 'LETTERS_V1', 'LETTERS', 'LETTERS_V3', 'LETTERS_V4', 'LETTERS_V5',
   'LETTERS_V6', 'LETTERS_V7', 'LETTERS_TIMOTHY', 'LETTERS_FLOCK',
   'LETTERS_FLOCK_PREFACE', 'LETTERS_REBUKE', 'LETTERS_REBUKE_PREFACE',
-  'WTLB_ONE', 'WTLB_TWO', 'THE_BLESSED', 'HOLY_DAYS', 'HIDDEN_MANNA', '_matthew', '_studies',
+  'WTLB_ONE', 'WTLB_TWO', 'THE_BLESSED', 'HOLY_DAYS', '_matthew', '_studies',
   'findEntryContext', 'BIBLE_BOOK_LIST',
 ];
 
@@ -52,7 +52,6 @@ function seedCorpora() {
   globalThis.LETTERS_REBUKE = [{ id: 'r1' }];
   globalThis.LETTERS_REBUKE_PREFACE = { id: 'r0' };
   globalThis.WTLB_ONE = [{ id: 'w1' }, { id: 'w2' }, { id: 'w3' }];
-  globalThis.HIDDEN_MANNA = [{ id: 'woe-to-dallas' }];
   globalThis._matthew = () => ({ chapters: new Array(28).fill({}) });
   globalThis._studies = () => [
     { slug: 'st1', title: 'Study One', locked: false, chapters: [{}, {}] },
@@ -167,12 +166,6 @@ describe('annotationSourceForKey', () => {
     });
     // Unresolvable id (corpus not loaded) stays out of the list entirely.
     expect(annotationSourceForKey('letter:unknown-slug:0')).toBeNull();
-  });
-
-  it('NEVER surfaces Hidden Manna (owner policy)', () => {
-    seedCorpora();
-    globalThis.findEntryContext = () => ({ title: 'Woe to Dallas', collection: 'Hidden Manna' });
-    expect(annotationSourceForKey('letter:woe-to-dallas:2')).toBeNull();
   });
 
   it('skips journal keys and unknown kinds', () => {

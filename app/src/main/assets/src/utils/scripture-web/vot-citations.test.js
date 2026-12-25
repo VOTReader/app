@@ -403,12 +403,11 @@ describe('endpointFor: the navigateToLink endpoint that opens the paragraph', ()
 /* ── the reader's corpus ──────────────────────────────────────────────── */
 
 describe('CORPUS_GLOBALS / windowCorpus', () => {
-  it('names each public collection\'s globals as COLLECTIONS does, and never Hidden Manna', () => {
+  it('names each public collection\'s globals as COLLECTIONS does', () => {
     for (const col of COLLECTIONS) {
-      if (col.volKey === 'answers' || col.volKey === 'hm') continue;
+      if (col.volKey === 'answers') continue;
       expect(vc.CORPUS_GLOBALS[col.volKey], col.volKey).toEqual([col.globalName, col.prefaceGlobal]);
     }
-    expect(Object.keys(vc.CORPUS_GLOBALS)).not.toContain('hm');
   });
 
   it('finds letters, prefaces, entries and study chapters among the globals', () => {

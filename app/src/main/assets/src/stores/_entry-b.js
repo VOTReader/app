@@ -137,7 +137,7 @@ import {
   READING_CHAIN, colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET, _allBooks, _matthew, _studies, parseRefStr,
   splitCompoundRef, findBook, resolveVerseText, findEntryContext, lookupVersesFromBooks,
 } from '../data/scripture-resolution.js';
-import { resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
+import { resolveVotLetter } from '../data/letter-linking.js';
 import { votNoteVolLabel } from '../data/vot-note-label.js';
 
 // ── Journal UI (screens) ────────────────────────────────────────────────
@@ -261,7 +261,7 @@ Object.assign(window, {
   LETTER_SCREEN_SET, _allBooks, _matthew, _studies,
   parseRefStr, splitCompoundRef, findBook, resolveVerseText,
   findEntryContext, lookupVersesFromBooks,
-  resolveVotLetter, isHiddenManna,
+  resolveVotLetter,
   votNoteVolLabel,
 });
 

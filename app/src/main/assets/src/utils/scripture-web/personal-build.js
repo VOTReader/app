@@ -77,7 +77,6 @@ export function buildPersonal(graph) {
   }
   // The Bible studies are corpora too — their 781 curated threads need rail
   // segments to land on, keyed 'study-<id>' with chapters as the nodes.
-  // (Hidden Manna stays OFF the rail on purpose: not publicly indexed.)
   if (typeof BIBLE_STUDIES !== 'undefined' && Array.isArray(BIBLE_STUDIES)) {
     for (const st of BIBLE_STUDIES) {
       if (!st || !st.chapters) continue;

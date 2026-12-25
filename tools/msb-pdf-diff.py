@@ -45,9 +45,6 @@ TITLE_ALIASES = {
     "I Am Calling You Out! Part Two Come Out of the Churches of Men and I Will Receive You! Says The Lord":
         "I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord",
 }
-# Topic labels the PDF prints before a row ("22:11 wedding garment: ...").
-LABELS = ("wedding garment:",)
-
 # (chapter, address) -> why the app does not carry a link the PDF prints.
 KNOWN_LINKS = {
     (5, "thevolumesoftruth.com/the_blessed"):
@@ -121,18 +118,16 @@ def pdf_row(line):
     rest = re.sub(r"\((?:continued on the (?:next|following) page)\)", "", rest)
     rest = re.sub(r"See online:.*$", "", rest)  # its address may hold a space ("..._Out! Part_Two")
     rest = URLS.sub("", rest).strip()
-    for lab in LABELS:
-        if rest.lower().startswith(lab):
-            rest = rest[len(lab):].strip()
     for alias, title in TITLE_ALIASES.items():
         rest = rest.replace(alias, title)
     return ref, rest
 
 
 def app_row(n):
+    """A row as the PDF prints it: its own word for the place ("wedding garment:"), volume, letter; then the words and the remark."""
     vol, letter = n.get("vol"), n.get("letter") or ""
     head = letter if (not vol or vol.strip().lower() == letter.strip().lower()) else vol + ", " + letter
-    return head, n.get("excerpt") or ""
+    return (n.get("word") or "") + head, (n.get("excerpt") or "") + (n.get("remark") or "")
 
 
 def diff_vot(pdf, app):
@@ -146,8 +141,7 @@ def diff_vot(pdf, app):
                 for n in pending.get(cand_ch, []):
                     head, ex = app_row(n)
                     kh, ke = key(head), key(ex)
-                    # equal, or the PDF gives only the title (a "See online" row) and the app adds an excerpt
-                    if kr == kh + ke or (kr == kh and ke) or (kr.startswith(kh) and kr[len(kh):] == ke):
+                    if kr == kh + ke:
                         hit = (cand_ch, n)
                         break
                 if hit:
@@ -180,6 +174,7 @@ def diff_sot(pdf, app):
     for ch, c in pdf.items():
         p = URLS.sub("", " ".join(c["sot"]))
         items = app[ch].get("scriptures") or []
+        items = [{**x, "cite": (x.get("word") or "") + " " + x["cite"]} for x in items]
         a = " ".join(x["ref"] + " " + x["cite"] for x in items)
         # the app splits "11:13-14 Malachi 4:4-6 These verses..." into a cite and a note under one ref
         merged = " ".join(x["cite"] if i and x["ref"] == items[i - 1]["ref"] else x["ref"] + " " + x["cite"]
@@ -199,7 +194,12 @@ def diff_links(pdf, app):
         # a Volumes of Truth row's "See online" address is the letter, which the app opens in-app
         core = {norm(u) for u in URLS.findall(" ".join(c["online"] + c["sot"]))}
         every = core | {norm(u) for u in URLS.findall(" ".join(c["vot"]))}
-        a = {norm(x["url"]) for x in app[ch].get("links") or []}
+        # the last page names six studies without an address: such a row is held by its name
+        named = [x for x in app[ch].get("links") or [] if x.get("study")]
+        for x in named:
+            if key(x["label"]) not in key(" ".join(c["online"])):
+                problems.append(f"links ch{ch}: not named in the PDF: {x['label']!r}")
+        a = {norm(x["url"]) for x in app[ch].get("links") or [] if x not in named}
         missing = {u for u in core - a if (ch, u) not in KNOWN_LINKS}
         if missing:
             problems.append(f"links ch{ch}: in the PDF, not the app: {sorted(missing)}")

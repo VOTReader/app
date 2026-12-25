@@ -2292,19 +2292,21 @@
       .scripture-ref-note .scripture-ref-text { color: var(--text-2); font-family: var(--font-serif); font-style: italic; font-weight: 400; }
       .scripture-ref-chevron { flex: none; color: var(--accent); }   /* the kit chev (UiIcon), vot-ui */
       .study-panels .vot-note { display: block; width: 100%; margin: 0; padding: 14px var(--card-pad); border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; box-sizing: border-box; }
-      .study-panels .vot-note + .vot-note { border-top: 1px solid var(--hairline); }
       .vot-note-tappable { cursor: pointer; }
       .study-panels .vot-note-tappable:active { background: var(--pressed); }
       .vot-note-tappable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-      .vot-note-header { display: flex; align-items: baseline; flex-wrap: wrap; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-      .vot-note-ref { color: var(--accent); white-space: nowrap; }
-      .vot-note-ref:has(+ .vot-note-vol)::after { content: '\00a0\00b7\00a0'; }   /* at the line's end where the name goes under */
-      .vot-note-chevron { flex: none; margin-left: auto; align-self: center; color: var(--accent); }
+      .vot-note-header, .inline-vot-header { position: relative; padding-right: 28px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+      .vot-note-ref, .inline-vot-ref { color: var(--accent); }
+      :is(.vot-note-ref, .inline-vot-ref):has(+ :is(.vot-note-vol, .inline-vot-vol))::after { content: '\00a0\00b7  '; }   /* (the first space ends the escape) one running line: the volume's name goes on where the verses end, and breaks between its words */
+      .vot-note-chevron, .inline-vot-chevron { position: absolute; right: 0; top: 0; height: calc(var(--lh-meta) * 1em); color: var(--accent); }
       .vot-note-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
-      .vot-note-excerpt { margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
-      .vot-note-tappable .vot-note-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-      /* The Hidden Manna mark on a note that opens nothing: a quiet kit pill (studies pass 3). */
-      .vot-note-hm, .inline-vot-hm { margin-left: auto; align-self: center; flex-shrink: 0; padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
+      .vot-note-excerpt { white-space: pre-line; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
+      .footnote-list-item.is-letter { grid-template-columns: 0 minmax(0, 1fr) 24px; padding-inline: var(--card-pad); }
+      .is-letter .footnote-list-name { grid-column: 1 / -1; }   /* the letter's name goes on under the arrow, as wide as its words: at large text the longest words need it */
+      .is-letter .footnote-list-fold { height: calc(var(--ts-meta) * var(--lh-meta)); }
+      .is-letter .vot-note-header { padding: 0 28px 0 0; font-weight: 400; }
+      .is-letter .vot-note-excerpt { color: inherit; font-size: inherit; line-height: inherit; }
+      .is-letter .vot-note-excerpt:first-child { margin: 0; }
       /* ── end W2i readers (r-study2) ── */
 
       /* Further study (Matthew chapters): kit link rows in a ui-group (vot-ui letter-end), set off from the body. */
@@ -2351,14 +2353,10 @@
       .inline-note-plain { align-items: baseline; cursor: default; }
       .inline-note-plain:active { background: none; }
       .inline-note-plain .inline-note-cite { color: var(--text-2); font-family: var(--font-serif); font-style: italic; font-weight: 400; line-height: 1.5; }
-      .inline-note-chevron, .inline-vot-chevron { flex: none; color: var(--accent); }
+      .inline-note-chevron { flex: none; color: var(--accent); }
       .inline-vot-note { display: block; width: 100%; margin: 0; padding: 14px var(--card-pad); border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; box-sizing: border-box; }
-      .inline-vot-header { display: flex; align-items: center; flex-wrap: wrap; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-      .inline-vot-ref { color: var(--accent); white-space: nowrap; }
-      .inline-vot-ref:has(+ .inline-vot-vol)::after { content: '\00a0\00b7\00a0'; }
-      .inline-vot-chevron { margin-left: auto; }
       .inline-vot-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
-      .inline-vot-excerpt { margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.55; }
+      .inline-vot-excerpt { white-space: pre-line; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.55; }
       .inline-vot-note-tappable { cursor: pointer; }
       .inline-vot-note-tappable:active { background: var(--pressed); }
       .inline-vot-note-tappable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -2602,6 +2600,7 @@
     .vot-large-text .note-card-num, .vot-large-text .note-card-title { font-size:min(var(--ts-headline), 10vw); }   /* "Proverb / s 16:17": a book's name stays whole on a phone */
     .note-card-title.is-plain { color:var(--text-2); font-weight:500; }
     .note-card-tag { display:inline-block; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-weight:400; }
+    .note-card-passage .note-card-tag { margin-left:6px; }
     .ref-verses { white-space:nowrap; }
     .note-card-back, .note-card-x { display:flex; flex:none; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); padding:0; border:0; border-radius:50%; background:none; color:var(--text-2); cursor:pointer; }
     .note-card-back { margin:0 -8px 0 -14px; color:var(--accent); }
@@ -2713,7 +2712,7 @@
        of it and what can be done with it. --fold: the lines a long note shows ([data-long], FootnoteListSection.jsx). */
     .footnote-list { --fold:3; margin-top:var(--label-above); }
     .footnote-list-top { display:flex; align-items:center; justify-content:space-between; min-height:var(--tap); }
-    .footnote-list-header { font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; color:var(--label); }
+    .footnote-list-header { font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; color:var(--label); text-wrap:balance; }
     .footnote-list-card { display:grid; gap:var(--apart); }
     .footnote-list-item { display:grid; grid-template-columns:2em minmax(0, 1fr) 24px; overflow:clip; border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); padding:14px 16px 16px; font-size:var(--ts-control); line-height:1.55; scroll-margin-top:80px; -webkit-tap-highlight-color:transparent; }
     .footnote-list-item:not([data-open]), .footnote-list-head { cursor:pointer; }
@@ -3284,7 +3283,7 @@
     .root-sublist { background: none; }
     /* the boxes and tiles that rest on a sheet or in a card: a thin line round each */
     .navpick-context, .link-card-box, .ws2-font-preview, .ws4-rn-rules { border: 1px solid var(--hairline); }
-    :where(.np-chips button), :where(.np-grid button), :where(.np-custom), :where(.np-upnext-earlier), :where(.reading-along), :where(.vot-note-hm), :where(.inline-vot-hm), :where(.rd-tile), :where(.rd-pair-btn), :where(.sel-link-choice-btn), :where(.note-row-nb), :where(.more-menu-seg button), :where(.more-menu-step button), :where(.nb-picker-new-btn), :where(.rd-link-another), :where(.link-card-web), :where(.link-card-remove), :where(.ws3-pill), :where(.ws3-clear), :where(.tour-card .tour-btn:not(.primary)), :where(.ans-seg), :where(.ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
+    :where(.np-chips button), :where(.np-grid button), :where(.np-custom), :where(.np-upnext-earlier), :where(.reading-along), :where(.rd-tile), :where(.rd-pair-btn), :where(.sel-link-choice-btn), :where(.note-row-nb), :where(.more-menu-seg button), :where(.more-menu-step button), :where(.nb-picker-new-btn), :where(.rd-link-another), :where(.link-card-web), :where(.link-card-remove), :where(.ws3-pill), :where(.ws3-clear), :where(.tour-card .tour-btn:not(.primary)), :where(.ans-seg), :where(.ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
     /* a card on the page */
     .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-card { padding: var(--card-pad); }
@@ -4238,6 +4237,11 @@
     .book-cell:active { background: var(--pressed); }
     .book-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .sty .ui-row-title, .sty .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
+    /* the study Bible's introduction (StudyIntroduction.jsx): its words under the book's own title */
+    .std-intro { margin-top: var(--sp-4); }
+    .std-intro-words { padding: var(--sp-2) var(--card-pad) 0; }
+    .std-intro-words .letter-heading { margin: 2.2rem 0 0; text-align: center; }
+    .std-intro-words .letter-poetry { margin: 1.4rem auto; }
     .sty-sub { display: block; margin-top: 1px; color: var(--text-2); font-size: var(--fs-15); font-weight: 400; font-style: italic; }
     .ui-group > .sty-row.sty-row[aria-current=true] { border-color: var(--accent-ring); }   /* where the reader is */
     .sty-row.is-locked { opacity: 0.45; }   /* a collection that loaded empty: dimmed, no button (VolumesHome) */
@@ -5882,7 +5886,7 @@
     .ws3-link-row .ui-row-title { white-space: normal; overflow-wrap: anywhere; }   /* lw-ui-8: a link's address wraps whole ('thevolumesof…' at 1.8 / 360 px) */
     a.ui-row.is-link { color: inherit; text-decoration: none; }
     a.ui-row.is-link[target="_blank"]::after { content: none; }
-    .ui-row.is-link .ui-row-title { white-space: normal; overflow-wrap: break-word; }
+    .ui-row.is-link .ui-row-title { white-space: pre-line; overflow-wrap: break-word; }   /* a study's name over two lines, as Timothy's Matthew prints it */
     .related-section > .ui-group + .ui-label, .related-section > * + .letter-songs-card { margin-top: var(--label-above); }
     .related-more { display: flex; width: fit-content; margin: var(--apart) auto 0; }   /* Show all N topics, under the Related Topics cards */
     .ui-row.ws3-version { gap:var(--sp-3); padding-right:var(--card-pad); }

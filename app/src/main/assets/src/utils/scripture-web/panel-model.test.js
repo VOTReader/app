@@ -101,16 +101,18 @@ describe('the words (digest item 22)', () => {
 
   it('says one count of what a letter cites: the live region and the list header agree (w3 review)', () => {
     const keys = [...new Set(g.votEdges.map((e) => e.key || letterKeyOf(e)))];
-    let differed = 0;
+    let differed = 0, noted = 0;
     for (const key of keys) {
       const info = ds.describeFound({ kind: 'letter', letterKey: key }, { g, density: 'famous' });
       if (!info) continue;
-      const n = pm.letterRows(g, key).length;
+      const rows = pm.letterRows(g, key), n = rows.length, note = rows.some((r) => r.note);
+      if (note) noted++;
       if (info.verses.length !== n) differed++;
-      expect(ds.summaryOf(info), key).toBe(info.title + ', ' + ds.plural(n, 'verse', 'verses') + ' it cites.');
+      expect(ds.summaryOf(info), key).toBe(info.title + ', ' + ds.plural(n, 'verse', 'verses') + (note ? '.' : ' it cites.'));
     }
     // the review's case is real: counting distinct first verses undercounts the passages listed
     expect(differed).toBeGreaterThan(0);
+    expect(noted, 'the Matthew study sets letters beside verses they do not cite (matthew-10)').toBeGreaterThan(20);
   });
 });
 

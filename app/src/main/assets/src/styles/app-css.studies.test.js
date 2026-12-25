@@ -26,6 +26,13 @@ describe('app.css — the study screens', () => {
     expect(blocks('.study-figure.is-plate img').join(';')).toMatch(/mix-blend-mode:\s*multiply/);
   });
 
+  /* At 360 px and Text Size 2 the head stood 51 px in from its words and 39 names broke inside a word ("Remembran-ce"). */
+  it('a letter\'s folded note: the head is as wide as its words, at every text size', () => {
+    expect(blocks('.is-letter .footnote-list-name').join(';')).toMatch(/grid-column:\s*1 \/ -1/);
+    expect(blocks('.vot-large-text .footnote-list-item > .footnote-list-words').join(';')).toMatch(/grid-area:\s*2 \/ 1 \/ auto \/ -1/);
+    expect(blocks('.footnote-list-item.is-letter').join(';')).toMatch(/grid-template-columns:\s*0 .*padding-inline:\s*var\(--card-pad\)/);
+  });
+
   it('the study pictures take the card radius', () => {
     expect(blocks('.study-figure.is-picture img').join(';')).toMatch(/border-radius:\s*var\(--r-card\)/);
     expect(blocks('.study-figure.is-chart img').join(';')).toMatch(/border-radius:\s*var\(--r-card\)/);

@@ -12,8 +12,8 @@
    a note whose letter cannot be resolved renders as static text — no chevron,
    no button, no dead-end tap. */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import { StudyPanels } from './StudyPanels.jsx';
 import { InlineNotes } from './InlineNotes.jsx';
 import { InlineEcho } from './InlineEcho.jsx';
@@ -44,11 +44,6 @@ const NULL_VOL = {
 beforeEach(() => {
   // Components read these as free-var globals (window-attached in prod).
   g.votNoteVolLabel = votNoteVolLabel;
-  // The app's real classification: index.html's HIDDEN_MANNA_TITLES already
-  // names all three volume-less letters, but only "Woe to Dallas" was ever
-  // imported — so the other two carry the HM badge and stay untappable.
-  g.isHiddenManna = (n) => ['The Promise', 'I Have Purged; Behold, I Shall Wipe Away and Restore',
-    'Woe to Dallas'].includes((n && n.letter || '').trim());
   // Only the ordinary note resolves; the volume-less ones do not exist in the
   // corpus, which is exactly the live situation.
   g.resolveVotLetter = (vol, letter) => (letter === 'Humility and The Word of God'
@@ -103,17 +98,76 @@ describe.each([
 describe.each([
   ['StudyPanels', Panels],
   ['InlineNotes', Inline],
-])('%s — an un-imported Hidden Manna letter', (name, Comp) => {
-  it('shows the HM badge but offers no tap, since the letter is not here', () => {
-    // index.html's HIDDEN_MANNA_TITLES lists "The Promise" and "I Have
-    // Purged…" alongside "Woe to Dallas", but hidden-manna.js only carries the
-    // last. The badge marks what the note IS; tappability follows what the
-    // corpus actually holds, so there is no dead-end tap.
-    const { container } = render(
-      <Comp scriptures={[]} votNotes={[DUPLICATED]} onVotLetterClick={() => {}} />);
-    expect(container.querySelector('.vot-note-hm, .inline-vot-hm')).toBeTruthy();
-    expect(container.querySelector('button')).toBeNull();
-    expect(container.querySelector('.vot-note-chevron, .inline-vot-chevron')).toBeNull();
+])('%s — what the book prints on a row', (name, Comp) => {
+  const draw = (scriptures, votNotes) => render(<Comp scriptures={scriptures} votNotes={votNotes} onVotLetterClick={() => {}} />).container;
+  it('a letter Timothy keeps in no list has no badge of ours, and opens nothing (matthew-15)', () => {
+    const el = draw([], [DUPLICATED]);
+    expect(el.textContent).not.toMatch(/hidden manna/i);
+    expect(el.querySelector('.vot-note-chevron, .inline-vot-chevron')).toBeNull();
+  });
+  it('"wedding garment:" stands before the volume and before the verse (matthew-9)', () => {
+    g.MATTHEW_NKJV = { 'Colossians 3:9-10': '9. Do not lie' };
+    const el = draw([{ ref: '22:11', word: 'wedding garment:', cite: 'Colossians 3:9-10' }], [{ ...REAL_VOLUME, ref: '22:11', word: 'wedding garment:' }]);
+    delete g.MATTHEW_NKJV;
+    expect(el.querySelector('.vot-note-header, .inline-vot-header').textContent).toBe('22:11 wedding garment: Volume One');
+    expect(el.querySelector('.scripture-ref-text, .inline-note-cite').textContent).toBe('wedding garment: Colossians\u00a03:9-10');   // the book's name never stands apart from its numbers
+  });
+  it('Timothy\'s remark has a line of its own under the letter\'s words (matthew-21)', () => {
+    const el = draw([], [{ ...REAL_VOLUME, remark: '(a remark.)' }]);
+    expect([...el.querySelectorAll('.vot-note-excerpt, .inline-vot-excerpt')].map((e) => e.textContent)).toEqual([REAL_VOLUME.excerpt, '(a remark.)']);
+  });
+});
+
+/* matthew-7: until 12-25 every note here was cut at two lines, and a tap left the page for the letter. */
+describe('StudyPanels — the letters\' notes fold as footnotes do', () => {
+  const ONLINE = { ref: '7:1-5', vol: 'Volume One', letter: 'Humility and The Word of God' };   // "See online": no words
+  let pages = 0;
+  const panel = (key, go) => <Panels scriptures={[]} votNotes={[REAL_VOLUME, DUPLICATED, ONLINE]} onVotLetterClick={go} hlKeyBase={key} />;
+  const draw = () => {
+    const go = vi.fn(), r = render(panel('study:matthew-10-' + (pages += 1), go));
+    return { ...r, go, row: r.container.querySelector('.footnote-list-item') };
+  };
+  it('a tap opens the note where it stands; "Read letter" is the way to the letter, at its words', () => {
+    const { row, go } = draw();
+    fireEvent.click(row);
+    expect(go).not.toHaveBeenCalled();
+    expect(row.hasAttribute('data-open')).toBe(true);
+    expect(row.querySelector('.footnote-list-fold').getAttribute('aria-label')).toBe('10:1, Volume One, Humility and The Word of God');
+    fireEvent.click([...row.querySelectorAll('.note-act')].find((b) => b.textContent === 'Read letter'));
+    expect(go).toHaveBeenCalledWith('Volume One', REAL_VOLUME.letter, REAL_VOLUME.excerpt);
+  });
+  it('a note without words opens its letter at once; one whose letter is not here is text, under the key its marks hang on', () => {
+    const { container, go } = draw();
+    const plain = [...container.querySelectorAll('.ui-group > .vot-note')];
+    expect(plain.map((e) => e.tagName)).toEqual(['DIV', 'BUTTON']);
+    expect(plain[0].getAttribute('data-hl-key')).toMatch(/-v1$/);
+    fireEvent.click(plain[1]);
+    expect(go).toHaveBeenCalledWith('Volume One', ONLINE.letter, undefined);
+  });
+  it('a screen reader hears all that the head shows: the verses, the book\'s word, the volume, the letter', () => {
+    const { container } = render(<Panels scriptures={[]} votNotes={[{ ...REAL_VOLUME, ref: '22:11', word: 'wedding garment:' }]} onVotLetterClick={() => {}} />);
+    expect(container.querySelector('.footnote-list-name').getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('.footnote-list-fold').getAttribute('aria-label')).toBe('22:11, wedding garment:, Volume One, Humility and The Word of God');
+  });
+  it('a copy of a note\'s words names their letter or entry, never Matthew; Timothy\'s remark beside them, the study\'s notes', () => {
+    const real = g.resolveVotLetter;
+    g.resolveVotLetter = (vol, letter) => (letter === 'Solace' ? { id: 'solace', screen: 'wtlb-two-entry', volKey: 'wtlb2' } : real(vol, letter));
+    const { container } = render(<Panels scriptures={[]} onVotLetterClick={() => {}} hlKeyBase="study:matthew-16:panel"
+      votNotes={[REAL_VOLUME, { ...REAL_VOLUME, vol: 'Words To Live By: Part Two', letter: 'Solace' }, { ...REAL_VOLUME, remark: '(a remark.)' }]} />);
+    g.resolveVotLetter = real;
+    expect([...container.querySelectorAll('.vot-note-excerpt')].slice(0, 3).map((e) => e.closest('[data-copy-key]').getAttribute('data-copy-key')))
+      .toEqual(['letter:humility', 'wtlb:solace', 'study:matthew-16:panel']);
+  });
+  it('the letters landing after the page make the notes fold, and measure them', () => {
+    const real = g.resolveVotLetter;
+    const tall = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+    g.resolveVotLetter = () => null;
+    const { container, rerender } = render(panel('study:matthew-10-late', () => {}));
+    expect(container.querySelector('.footnote-list-item')).toBeNull();
+    g.resolveVotLetter = real;
+    rerender(panel('study:matthew-10-late', () => {}));
+    expect(container.querySelector('.footnote-list-words').hasAttribute('data-long')).toBe(true);
+    tall.mockRestore();
   });
 });
 

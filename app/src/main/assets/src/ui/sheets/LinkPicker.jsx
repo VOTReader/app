@@ -11,8 +11,7 @@
               every verse + letter body, so a remembered PHRASE finds its
               place. A no-title-match empty state offers a one-tap jump to
               Full text. Content docs map to nav items via
-              contentDocToNavItem; Hidden Manna can never surface (it has
-              no nav item, and the mapper returns null).
+              contentDocToNavItem.
               Full text carries the CORPUS chips — All / Scriptures /
               Volumes, SearchScreen's own control (.srch-corpus-row) and
               vocabulary, riding the same engine `corpus` option. Without

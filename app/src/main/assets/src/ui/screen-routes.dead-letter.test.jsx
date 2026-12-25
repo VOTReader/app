@@ -39,7 +39,6 @@ const DEAD_LETTER_ROUTES = [
   ['wtlb-two-entry', 'wtlb2'],
   ['blessed-entry', 'blessed'],
   ['holy-days-entry', 'holydays'],
-  ['hm-letter', 'hm'],
 ];
 
 beforeEach(() => {

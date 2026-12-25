@@ -25,7 +25,6 @@ const STUBS = {
   'lords-rebuke.js': 'var LETTERS_REBUKE = []; var LETTERS_REBUKE_PREFACE = null;',
   'letters-timothy.js': 'var LETTERS_TIMOTHY = []; var LETTERS_TIMOTHY_PREFACE = null;',
   'letters-flock.js': 'var LETTERS_FLOCK = []; var LETTERS_FLOCK_PREFACE = null;',
-  'hidden-manna.js': 'var HIDDEN_MANNA = [];',
   'holy-days.js': 'var HOLY_DAYS = [];',
   'bible-studies.js': 'var BIBLE_STUDIES = [];',
   'wtlb-scriptures.js': 'var WTLB_SCRIPTURES = {};',

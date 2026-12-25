@@ -2,7 +2,7 @@
  * VOTReader data schema validators (Formats A-E + cross-reference)
  *
  * Validates every structured data shape under src/data/:
- *   A  letters         volumes 1-7, Lord's Rebuke, Flock, Timothy, Hidden Manna
+ *   A  letters         volumes 1-7, Lord's Rebuke, Flock, Timothy
  *   B  WTLB / Blessed  simple paragraph entries
  *   C  Bible books     books.js, matthew-plain.js, books-restored.js (chrome)
  *   D  Bible Studies   bible-studies.js
@@ -1304,7 +1304,7 @@ export function validateStudyBible(study, opts = {}) {
     }
     // annotation layers — all optional. votNotes.vol is nullable (non-volume sources).
     validateAnnotationArray(ch.scriptures, 'scriptures', { ref: 'string', cite: 'string' }, cp, errors);
-    validateAnnotationArray(ch.votNotes, 'votNotes', { ref: 'string', vol: 'string?', letter: 'string', excerpt: 'string' }, cp, errors);
+    validateAnnotationArray(ch.votNotes, 'votNotes', { ref: 'string', vol: 'string?', letter: 'string', excerpt: 'string?', word: 'string?', remark: 'string?' }, cp, errors);
     validateAnnotationArray(ch.links, 'links', { label: 'string', url: 'string' }, cp, errors);
   }
 
@@ -2069,7 +2069,6 @@ const FORMAT_A_FILES = [
   { file: 'lords-rebuke.js',    arrayVar: 'LETTERS_REBUKE',  prefaceVar: 'LETTERS_REBUKE_PREFACE' },
   { file: 'letters-timothy.js', arrayVar: 'LETTERS_TIMOTHY', prefaceVar: 'LETTERS_TIMOTHY_PREFACE' },
   { file: 'letters-flock.js',   arrayVar: 'LETTERS_FLOCK',   prefaceVar: 'LETTERS_FLOCK_PREFACE' },
-  { file: 'hidden-manna.js',    arrayVar: 'HIDDEN_MANNA',    prefaceVar: null },
 ];
 
 /** @type {Array<{file: string, arrayVar: string, scripturesFile?: string, scripturesVar?: string}>} */

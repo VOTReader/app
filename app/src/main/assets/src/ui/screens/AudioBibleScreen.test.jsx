@@ -43,6 +43,12 @@ describe('AudioBibleScreen (listen.html au-bible)', () => {
     expect(screen.getByRole('button', { name: /Gospel of John.*, listening only/ })).toBeTruthy();
   });
 
+  it('says the name each row shows: Matthew, whatever the player calls its recording', () => {
+    render(<AudioBibleScreen onBack={() => {}} onOpenEdition={() => {}} />);
+    expect([...document.querySelectorAll('button.listen-edition')].map((b) => b.getAttribute('aria-label').startsWith(b.querySelector('.ui-row-title').textContent + ' · '))).toEqual([true, true, true, true, true]);
+    expect(screen.getByRole('button', { name: 'Matthew · The Scriptures of Truth (read by Benjamin), read-along' })).toBeTruthy();
+  });
+
   it('names each edition by its short name and its reading in words', () => {
     const E = AT.BIBLE_AUDIO_EDITIONS;
     expect(editionName(E['brm-kjv'])).toBe('KJV');

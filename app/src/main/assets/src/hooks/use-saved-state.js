@@ -85,7 +85,7 @@ export function _validateTabState(s) {
   if ((s.screen === "matthew-ch" || s.screen === "bible-ch") && s.chapterNum == null) s.screen = "home";
   if (/^vot-(one|three|four|five|six|seven|timothy|flock|rebuke)-letter$/.test(s.screen) && !s.letterId) s.screen = "home";
   if (s.screen === "vot-letter" && !s.letterId) s.screen = "home";
-  if (s.screen === "hm-letter" && !s.letterId) s.screen = "home";
+  if (s.screen === "hm-letter") s.screen = "home";   // the letter it showed left the app (corpus 90)
   if (/^(wtlb-one-entry|wtlb-two-entry|blessed-entry|holy-days-entry|answers-entry)$/.test(s.screen) && !s.letterId) s.screen = "home";
   // The retired Answers screens (the nine subjects, the A–Z screen) reopen where their topics live
   // now: a subject on its site group's shelf or the landing, A–Z on the landing (answers-retired.js).

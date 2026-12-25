@@ -25,7 +25,6 @@ export function makeLinker(corpus, redirects = {}) {
   /** @type {Map<string, Map<string, any>>} compilation page -> section anchor -> row */ const sections = new Map();
   const alias = new Map(Object.entries(SITE_ALIASES).map(([app, site]) => [app, site]));
   for (const [key, row] of reg) {
-    if (row.volKey === 'hm') { deny.add(plain(row.title)); continue; }
     if (row.former) { if (!pages.has(plain(row.former))) pages.set(plain(row.former), { collection: row.col.registryLabel, letterTitle: row.title, item: row.item }); continue; }
     const collection = key.slice(0, key.lastIndexOf('::' + row.title));
     if (collection === 'null') continue;

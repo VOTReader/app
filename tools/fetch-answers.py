@@ -862,8 +862,6 @@ class Matcher:
         self.cols = cols  # [{volKey,label,registryLabel,kind,entries:[{id,title}]}]
         self.by_norm = {}
         for c in cols:
-            if c['volKey'] == 'hm':
-                continue  # Hidden Manna is never linked publicly (owner policy)
             for e in c['entries']:
                 for t in [e['title'], *e.get('formerTitles', [])]:      # (the site may still link a renamed letter by its old name)
                     self.by_norm.setdefault(norm_title(t), []).append((c, e))

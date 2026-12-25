@@ -79,13 +79,22 @@ function liveSettings() {
 }
 
 /** cp4: words as a quotation, in ASCII double quotes; words that are already one quotation are not quoted twice.
+    Nor does a verse get a second mark where its own quotation goes on past it (Matthew 5:3 opens one that 7:27
+    closes) or began before it (5:48); the mark across from a curly one is curly.
     @param {string} body */
 export function quotedPassage(body) {
-  const b = String(body || '').trim();
-  if (!b) return '';
-  const marks = b.match(/["“”]/g) || [];
-  if (marks.length === 2 && /^["“]/.test(b) && /["”]$/.test(b)) return b;
-  return '"' + b + '"';
+  const b = String(body || '').trim(), marks = [...b.matchAll(/["“”]/g)];
+  if (!b || (marks.length === 2 && /^["“][^]*["”]$/.test(b))) return b;
+  /** @type {number[]} the marks still open */
+  const open = [];
+  let loose = -1;   // the last mark that closes what was not opened here
+  marks.forEach(({ 0: m, index: at }, i) => {
+    if (m === '“' || (m === '"' && /^$|[\s([–—'‘]/.test(b.charAt(at - 1)) && /\S/.test(b.charAt(at + 1)))) open.push(i);
+    else if (open.length) open.pop();
+    else loose = i;
+  });
+  const on = open[0] === 0 && marks[0].index === 0, off = loose >= 0 && marks[loose].index === b.length - 1;
+  return (on ? '' : off && b.endsWith('”') ? '“' : '"') + b + (off ? '' : on && b[0] === '“' ? '”' : '"');
 }
 
 /** The link to add: the chosen one, else the other, else ''. The whole address, https:// included: Discord makes a

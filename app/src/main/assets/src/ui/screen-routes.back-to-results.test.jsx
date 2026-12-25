@@ -427,14 +427,14 @@ describe('search route: Reading plans row, and a page named', () => {
 });
 
 /* heart-6: the thirteen LetterView / WtlbEntryView routes come from one explicit list, never from COLLECTIONS by
-   kind (that would turn hm-letter and answers-entry, which draw views of their own, into LetterViews). */
+   kind (that would turn answers-entry, which draws a view of its own, into a LetterView). */
 describe('the letter and entry routes come from an explicit list (heart-6)', () => {
   it('names the ten letter routes and the three entry routes, and nothing letter-like by kind', () => {
     expect(LETTER_VIEW_ROUTES.map((r) => r[0])).toEqual(['vot-one-letter', 'vot-letter', 'vot-three-letter', 'vot-four-letter',
       'vot-five-letter', 'vot-six-letter', 'vot-seven-letter', 'vot-timothy-letter', 'vot-flock-letter', 'vot-rebuke-letter']);
     expect(ENTRY_VIEW_ROUTES.map((r) => r[0])).toEqual(['wtlb-one-entry', 'wtlb-two-entry', 'blessed-entry']);
     const all = [...LETTER_VIEW_ROUTES, ...ENTRY_VIEW_ROUTES].map((r) => r[0]);
-    for (const own of ['hm-letter', 'answers-entry', 'holy-days-entry']) expect(all).not.toContain(own);
+    for (const own of ['answers-entry', 'holy-days-entry']) expect(all).not.toContain(own);
   });
 
   it('each route draws its view with its own volume and label', () => {

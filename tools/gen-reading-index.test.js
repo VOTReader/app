@@ -21,13 +21,6 @@ describe('gen-reading-index', () => {
     expect(g.BIBLE_STUDIES.length).toBeGreaterThan(0);
   });
 
-  it('never reads or holds Hidden Manna', () => {
-    expect(NAMES).not.toContain('HIDDEN_MANNA');
-    const hm = loadGlobals(['HIDDEN_MANNA']).HIDDEN_MANNA;
-    const text = readFileSync(OUT_FILE, 'utf8');
-    expect(hm.filter((l) => text.includes(l.id) || text.includes(l.title)).length).toBe(0);
-  });
-
   it('the build runs it first, and the commit hook stages what it writes', () => {
     const build = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).scripts.build;
     expect(build.startsWith('node tools/gen-reading-index.mjs && ')).toBe(true);

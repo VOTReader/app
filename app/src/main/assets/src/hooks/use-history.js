@@ -45,56 +45,31 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { HistoryStore } from '../stores/history-store.js';
-import { COL_BY_KEY, colLetterArr } from '../data/scripture-resolution.js';
 
 /**
- * hm1: a Hidden Manna visit, which no list may show (CLAUDE.md: reachable only
- * through the Matthew study chain). Visits are no longer recorded
- * (use-nav-history-tracking.js); ones stored before that are filtered here, on
- * read, never deleted. Hidden Manna is the one collection with no index screen,
- * so its visits carry `volumeScreen: null`; an older entry without the field is
- * matched by the Hidden Manna letter ids once that corpus has loaded.
+ * hm1: a visit to Hidden Manna, which no list may show. Its one letter left the app on 2026-12-25 (corpus 90); the visits
+ * a reader has stored are passed over here, on read, never deleted. It had no index screen, so they carry
+ * `volumeScreen: null`; the oldest carry no such field, and are known by the letter's id.
  * @param {any} e
  * @returns {boolean}
  */
 export function isHiddenMannaVisit(e) {
-  if (!e || e.type !== 'letter') return false;
-  const hm = COL_BY_KEY.get('hm');
-  if (!hm) return false;
-  if (e.volumeScreen != null) return false;
-  if (e.volumeScreen === null && !hm.indexScreen) return true;
-  return colLetterArr(hm).some((x) => x && x.id === e.letterId);
+  return !!e && e.type === 'letter' && (e.volumeScreen === null || e.volumeScreen === undefined && e.letterId === 'woe-to-dallas');
 }
 
 // Stable subscribe + getSnapshot for useSyncExternalStore so React
 // doesn't think the source changed each render. Defined at module
 // scope; both call HistoryStore's methods on HistoryStore itself.
-// The filtered list is rebuilt only when the store hands out a new array
-// (or the corpus version moves, W43), so the snapshot stays referentially
-// stable between changes.
-// W43: an older Hidden Manna entry is known only by the letter ids the VOT corpus
-// brings, so the snapshot is also keyed on that corpus's version (index.html's lazy
-// loader, window.__votCorpus), and the hook listens to it: a list built before the
-// corpus landed is rebuilt when it does, even while History is showing.
-/** @returns {any} */
-const _votCorpus = () => (typeof window !== 'undefined' && /** @type {any} */ (window).__votCorpus) || null;
+// The filtered list is rebuilt only when the store hands out a new array, so
+// the snapshot stays referentially stable between changes.
 /** @param {() => void} cb @returns {() => void} */
-const _subscribeHistory = (cb) => {
-  const offStore = HistoryStore.subscribe(cb);
-  const corpus = _votCorpus();
-  const offCorpus = corpus && typeof corpus.subscribe === 'function' ? corpus.subscribe(cb) : null;
-  return () => { offStore(); if (typeof offCorpus === 'function') offCorpus(); };
-};
+const _subscribeHistory = (cb) => HistoryStore.subscribe(cb);
 /** @type {any} */ let _snapSource = null;
-/** @type {any} */ let _snapCorpus = null;
 /** @type {HistoryEntry[]} */ let _snapList = [];
 const _getHistorySnapshot = () => {
   const src = HistoryStore.list();
-  const corpus = _votCorpus();
-  const corpusVersion = corpus && typeof corpus.getVersion === 'function' ? corpus.getVersion() : null;
-  if (src !== _snapSource || corpusVersion !== _snapCorpus) {
+  if (src !== _snapSource) {
     _snapSource = src;
-    _snapCorpus = corpusVersion;
     _snapList = Array.isArray(src) && src.some(isHiddenMannaVisit) ? src.filter((e) => !isHiddenMannaVisit(e)) : src;
   }
   return _snapList;

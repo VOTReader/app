@@ -81,7 +81,7 @@ afterEach(() => {
 /* ── COLLECTION REGISTRY ──────────────────────────────────────── */
 describe('COLLECTIONS registry', () => {
   it('every collection has the load-bearing keys, and a name of its own', () => {
-    expect(COLLECTIONS.length).toBeGreaterThanOrEqual(16);
+    expect(COLLECTIONS.length).toBeGreaterThanOrEqual(15);
     expect(new Set(COLLECTIONS.map((c) => c.volKey)).size).toBe(COLLECTIONS.length);
     for (const c of COLLECTIONS) {
       expect(typeof c.volKey).toBe('string');
@@ -98,17 +98,17 @@ describe('COLLECTIONS registry', () => {
     expect(COL_BY_KEY.get('one').label).toBe('Volume One');
     expect(COL_BY_KEY.get('holydays').kind).toBe('holy-days');
   });
-  it('COL_BY_CARD excludes the card-less Hidden Manna', () => {
+  it('COL_BY_CARD leaves out a collection without a card', () => {
     expect(COL_BY_CARD.has('volume-one')).toBe(true);
     expect(COL_BY_CARD.has(null)).toBe(false);
     expect([...COL_BY_CARD.values()].every(c => c.cardId)).toBe(true);
   });
   it('COL_BY_READ_KEY + COL_BY_SEARCH_ID resolve', () => {
-    expect(COL_BY_READ_KEY.get('hidden-manna').volKey).toBe('hm');
+    expect(COL_BY_READ_KEY.get('volume-two').volKey).toBe('two');
     expect(COL_BY_SEARCH_ID.get('v2').volKey).toBe('two');
   });
-  it('Hidden Manna, never indexed, is the one collection a search cannot be kept to (sweep W34)', () => {
-    expect(COLLECTIONS.filter(c => c.indexed === false).map(c => c.volKey)).toEqual(['hm']);
+  it('Hidden Manna is no collection of the app: its one letter left on 2026-12-25 (corpus 90)', () => {
+    expect(COLLECTIONS.filter((c) => c.volKey === 'hm' || /manna/i.test(c.label + c.readKey + c.globalName))).toEqual([]);
   });
   it('attaches short / shortFromOutside at module load', () => {
     expect(COL_BY_KEY.get('flock').short).toBe('Little Flock');
@@ -116,9 +116,8 @@ describe('COLLECTIONS registry', () => {
     expect(COL_BY_KEY.get('wtlb1').shortFromOutside).toBe('Words To Live By');
     expect(COL_BY_KEY.get('one').shortFromOutside).toBeNull();
   });
-  it('READING_CHAIN is every collection but Answers, which comes after the studies, and Hidden Manna', () => {
-    expect(READING_CHAIN).toEqual(COLLECTIONS.map((c) => c.volKey).filter((k) => k !== 'answers' && k !== 'hm'));
-    expect(READING_CHAIN).not.toContain('hm');
+  it('READING_CHAIN is every collection but Answers, which comes after the studies', () => {
+    expect(READING_CHAIN).toEqual(COLLECTIONS.map((c) => c.volKey).filter((k) => k !== 'answers'));
   });
   it('_NAV_ICONS gives every collection a 2-char badge', () => {
     expect(_NAV_ICONS.one).toBe('V1');

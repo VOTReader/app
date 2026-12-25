@@ -111,16 +111,16 @@ function voiceChoices(current) {
   if (split.volKey.lastIndexOf('bible-', 0) === 0) {
     // Only editions the registry OFFERS that actually ship this book — a chip
     // for a recording that does not exist would tap through to silence, and one
-    // for an edition whose assets are not on the release taps into a 404.
+    // for an edition whose assets are not on the release taps into a 404. The Study
+    // Bible's own recording reads his text, so it is no voice of the Bible's Matthew.
     const editions = Object.entries(BIBLE_AUDIO_EDITIONS)
-      .filter(([, edition]) => bibleAudioOffered(edition) && AudioPlayer.hasAudio(edition.volKey, split.id));
+      .filter(([, edition]) => edition.volKey !== STUDY_BIBLE_VOL && bibleAudioOffered(edition) && AudioPlayer.hasAudio(edition.volKey, split.id));
     if (editions.length < 2) return null;
     const active = editions.find(([, edition]) => edition.volKey === split.volKey);
     const chapterNum = chapterOfTrack(current);
-    // The Study Bible's recording holds one book: taken once, it is no voice for the others, and the reader's own stays.
-    const keep = (/** @type {string} */ id, /** @type {any} */ edition) => {
+    const keep = (/** @type {string} */ id) => {
       const setting = typeof window !== 'undefined' ? /** @type {any} */ (window).__setBibleAudioEdition : null;
-      if (typeof setting === 'function' && edition.volKey !== STUDY_BIBLE_VOL) setting(id);
+      if (typeof setting === 'function') setting(id);
     };
     return {
       kind: 'edition',
@@ -137,14 +137,14 @@ function voiceChoices(current) {
           // Every other Listen pill in the app reads settings.bibleAudio, so a
           // voice chosen here has to become THE voice — otherwise the next
           // chapter tapped in the reader would snap back to the old edition.
-          keep(id, edition);
+          keep(id);
           return true;
         },
         swap: () => {
           const switched = AudioPlayer.switchVoiceInPlace({ volKey: edition.volKey, label: edition.label });
           // 'refused' (offline, the phone does not have this edition): the notice has shown and nothing changed, so
           // the choice is not saved. Only a switch that was made saves it. The result passes through unchanged.
-          if (switched === true) keep(id, edition);
+          if (switched === true) keep(id);
           return switched;
         },
       })),

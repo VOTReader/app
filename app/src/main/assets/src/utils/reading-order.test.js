@@ -5,14 +5,13 @@
    It reads the data files as they are, never a number typed here, so a letter added to a file (or a collection added to
    the registry) is asked for by this test the moment it exists. When it fails, a page is in the app that no reader
    going straight through would ever see: run `npm run build` first (it rewrites data/reading-index.js); if it still
-   fails, the page's data is unsound (no id, a repeated id, a wrong num) and the message names it.
-   Hidden Manna is the one exception, by name: NOT_IN_READING_ORDER. */
+   fails, the page's data is unsound (no id, a repeated id, a wrong num) and the message names it. */
 import { describe, it, expect } from 'vitest';
 import {
   readingOrder, readingSections, orderFrom, nextPlace, prevPlace, indexOfPlace, sectionOf, placeKey, placeOfKey,
   placeOfNav, navOfPlace, placeName, readRefOf, textOfPlace, endName, MATTHEW_STUDY, GARDEN_DOOR,
 } from './reading-order.js';
-import { COLLECTIONS, COL_BY_LETTER_SC, READING_CHAIN, NOT_IN_READING_ORDER } from '../data/scripture-resolution.js';
+import { COLLECTIONS, COL_BY_LETTER_SC, READING_CHAIN } from '../data/scripture-resolution.js';
 import { READING_INDEX } from '../data/reading-index.js';
 import { GARDEN_TOTAL } from './garden.js';
 import { getScrollKey } from './scroll-key.js';
@@ -23,15 +22,13 @@ const order = readingOrder();
 const keys = order.map(placeKey);
 const has = new Set(keys);
 
-/** Every page the data files hold, as its key and the words that name it, except the collections named in NOT_IN_READING_ORDER.
-    The Garden is its door: the pictures behind it are asked for below. */
+/** Every page the data files hold, as its key and the words that name it. The Garden is its door: the pictures behind it are asked for below. */
 function everyPage() {
   const out = [];
   for (const [id, book] of Object.entries({ ...g.BOOKS, 'matthew-plain': g.MATTHEW_PLAIN })) {
     for (const c of book.chapters) out.push([id + ':' + c.num, (id === 'psalms' ? 'Psalm' : book.title) + ' ' + c.num]);
   }
   for (const col of COLLECTIONS) {
-    if (col.volKey in NOT_IN_READING_ORDER) continue;
     const preface = col.prefaceGlobal ? g[col.prefaceGlobal] : null;
     for (const l of (preface ? [preface] : []).concat(g[col.globalName])) out.push([col.readKey + ':' + l.id, l.title]);
   }
@@ -81,10 +78,7 @@ describe('the gate: nothing in the app is outside the order', () => {
     expect(order.filter((p) => !placeName(p).title || !placeName(p).collection).map(placeKey)).toEqual([]);
   });
 
-  it('Hidden Manna stays out, by name and with a reason, and so does everything in it', () => {
-    expect(Object.keys(NOT_IN_READING_ORDER)).toEqual(['hm']);
-    expect(NOT_IN_READING_ORDER.hm.length).toBeGreaterThan(20);
-    expect(keys.filter((k) => k.startsWith('hidden-manna:'))).toEqual([]);
+  it('a page of a collection the app does not have leads nowhere', () => {
     const page = { kind: 'letter', col: 'hm', id: 'any' };
     expect([nextPlace(page), prevPlace(page), indexOfPlace(page), placeName(page).title]).toEqual([null, null, -1, '']);
   });
@@ -103,9 +97,9 @@ describe('the order is the site\'s own, worked out from the registry', () => {
     expect(ids('bible').slice(-1)).toEqual(['revelation']);
   });
 
-  it('every collection in the registry is in the order or named as left out', () => {
+  it('every collection in the registry is in the order', () => {
     const inOrder = new Set(readingSections().map((s) => s.id));
-    expect(COLLECTIONS.map((c) => c.volKey).filter((k) => !inOrder.has(k) && !(k in NOT_IN_READING_ORDER))).toEqual([]);
+    expect(COLLECTIONS.map((c) => c.volKey).filter((k) => !inOrder.has(k))).toEqual([]);
   });
 
   it('Answers opens at its Main Page, though the data keeps it last', () => {

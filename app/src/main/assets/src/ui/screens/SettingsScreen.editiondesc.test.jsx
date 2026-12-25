@@ -13,7 +13,7 @@ const REAL_EDITIONS = {
   'brm-kjv': { label: 'KJV · Biblical Restoration Ministries', short: 'KJV · BRM', translation: 'kjv', volKey: 'bible-brm-kjv', assetPrefix: 'brm', books: 'all' },
   'wop-nkjv': { label: 'NKJV · The Word of Promise (Dramatized)', short: 'NKJV · Dramatized', translation: 'nkjv', volKey: 'bible-wop-nkjv', assetPrefix: 'wop', books: 'all' },
   'web-ebible': { label: 'WEB · World English Bible', short: 'WEB', translation: 'web', volKey: 'bible-web', assetPrefix: 'web', books: 'all' },
-  'tsot-matthew': { label: 'Matthew · The Scriptures of Truth (read by Benjamin)', short: 'Matthew · TSOT', translation: 'vot-matthew', volKey: 'bible-tsot-matthew', books: ['matthew'], description: 'Corrected Version by Timothy, with The Lord' },
+  'tsot-matthew': { label: 'TSOT · The Scriptures of Truth (read by Benjamin)', short: 'Matthew · TSOT', translation: 'vot-matthew', volKey: 'bible-tsot-matthew', books: ['matthew'], description: 'Corrected Version by Timothy, with The Lord' },
 };
 
 function mount(editions) {
@@ -40,13 +40,12 @@ const descOf = (list, label) => (list.find((o) => o.label === label) || {}).desc
 afterEach(() => { cleanup(); teardownSettingsGlobals(); });
 
 describe('the Bible voice picker never shows a reader an internal id', () => {
-  it('lists every edition of the registry and Off, with a line only where the registry has one', async () => {
+  it('lists the voices of the Bible and Off; the Study Bible\'s own recording is none of them (matthew-3)', async () => {
     mount(REAL_EDITIONS);
     expect(await options()).toEqual([
       { label: 'KJV · Biblical Restoration Ministries', desc: '' },
       { label: 'NKJV · The Word of Promise (Dramatized)', desc: '' },
       { label: 'WEB · World English Bible', desc: '' },
-      { label: 'Matthew · The Scriptures of Truth (read by Benjamin)', desc: 'Corrected Version by Timothy, with The Lord' },
       { label: 'Off', desc: 'No Listen button on Bible chapters' },
     ]);
   });

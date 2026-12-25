@@ -4,6 +4,7 @@
    Each chip row shows only when it can narrow the list; each row has a ⋯, which opens the mark's own sheet. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
+import { _bookmarkSourceEndpoint, _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { HighlightsScreen } from './HighlightsScreen.jsx';
 
@@ -45,6 +46,32 @@ describe('HighlightsScreen — filters only when they can filter (intuit-fix #25
     show();
     expect(document.querySelector('.hlx-kinds')).not.toBeNull();
     expect(document.querySelector('.hlx-colors')).toBeNull();
+  });
+});
+
+describe('HighlightsScreen — a verse of the study and the Bible\'s own (matthew-24)', () => {
+  it('are two verses, and the study\'s says so', () => {
+    globalThis._bookmarkSourceLabel = () => 'Matthew 5:8';
+    MARKS = { 'study:matthew-5:8': MARKS['bible:john:3:16'], 'bible:matthew-plain:5:8': MARKS['bible:psalms:23:1'] };
+    show();
+    expect(document.body.textContent.replace(/\u00a0/g, ' ').match(/Matthew 5:8( \(Study Bible\))?/g).sort()).toEqual(['Matthew 5:8', 'Matthew 5:8 (Study Bible)']);
+  });
+});
+
+describe('HighlightsScreen — a letter that left the app (matthew-15)', () => {
+  it('its marks stay in the list, by name and in their words, and a tap still asks for the place', () => {
+    globalThis._bookmarkSourceLabel = _bookmarkSourceLabel;
+    globalThis._bookmarkSourceEndpoint = _bookmarkSourceEndpoint;
+    MARKS = { 'letter:woe-to-dallas:3': MARKS['bible:john:3:16'] };
+    const onNavigateToSource = vi.fn();
+    try {
+      show({ onNavigateToSource });
+      const row = document.querySelector('.hlx-row');
+      expect(row.textContent).toContain('For God so loved the world');
+      expect(row.querySelector('.hlx-meta').textContent).toContain('Woe To Dallas');
+      fireEvent.click(row);
+      expect(onNavigateToSource.mock.calls[0][0]).toMatchObject({ key: 'letter:woe-to-dallas:3', letterId: 'woe-to-dallas', screen: null });
+    } finally { delete globalThis._bookmarkSourceEndpoint; }
   });
 });
 

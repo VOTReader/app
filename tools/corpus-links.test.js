@@ -3,8 +3,8 @@
 
    The walk reads every link the corpus carries (letter links, "Also read",
    Holy Days sources, Format B source lines, footnotes and inline cites with
-   their translation tags, the Matthew Study Bible's notes and cites, Hidden
-   Manna's reach, verse ranges, and whether quoted words are
+   their translation tags, the Matthew Study Bible's notes and cites, no
+   Hidden Manna in a list, verse ranges, and whether quoted words are
    in the letter a link opens) through the app's own lookups. The kinds and
    what each means are in the module's header.
 
@@ -55,16 +55,11 @@ const KNOWN_BREAKS = [
   //  fixed in the data the same day, CORPUS_VERSION c76; 39 -> 11.)
   // (excerpt 7, words quoted from a letter that does not hold them, all in the studies: fixed with corpus 90, whose text is the books' and the
   //  website's own; 11 -> 4.)
-  // ── matthew-note (3): Hidden Manna letters index.html names but hidden-manna.js
-  //    never imported; the notes show the badge and no tap.
-  { kind: 'matthew-note', where: 'matthew.js chapter 10 note 10:9', target: 'I Have Purged; Behold, I Shall Wipe Away and Restore::I Have Purged; Behold, I Shall Wipe Away and Restore' },
-  { kind: 'matthew-note', where: 'matthew.js chapter 10 note 10:19', target: 'I Have Purged; Behold, I Shall Wipe Away and Restore::I Have Purged; Behold, I Shall Wipe Away and Restore' },
-  { kind: 'matthew-note', where: 'matthew.js chapter 26 note 26:28', target: 'The Promise::The Promise' },
   // ── matthew-cite (1): a reference missing from MATTHEW_NKJV renders as untappable commentary.
   { kind: 'matthew-cite', where: 'matthew.js chapter 11 scripture 11:13-14', target: 'Malachi 4:4-6' },
 ];
 // The count the list started at. Lower it as entries go; never raise it.
-const KNOWN_CEILING = 4;
+const KNOWN_CEILING = 1;
 
 const keyOf = (b) => `${b.kind} | ${b.where} | ${b.target}`;
 /** a − b, as multisets of keys. */
@@ -105,7 +100,6 @@ function cleanCorpus() {
       WTLB_SCRIPTURES: { 'John 3:17': 'For God did not send His Son' },
       THE_BLESSED: [{ id: 'introduction', title: 'The Blessed: More Declarations of Blessedness From The Lord, Our God and Savior', paragraphs: [] }],
       HOLY_DAYS: [{ id: 'beta-copy', title: 'Beta', type: 'letter', sourceLabel: 'Volume One', blocks: [TEXT(BETA)], footnotes: {}, nkjv: {} }],
-      HIDDEN_MANNA: [{ id: 'hm', title: 'Hidden One', blocks: [TEXT('A word kept apart')], footnotes: {}, nkjv: {} }],
       ANSWERS: [{ id: 'topic', title: 'Topic', paragraphs: [{ align: 'justify', text: BETA }, { align: 'right', text: '~ [From “Beta” ~ Volume 1]' }] }],
       ANSWERS_META: { topic: { bareLinks: { 0: [{ kind: 'letter', collection: 'Volume 1', title: 'Beta', url: 'https://www.thevolumesoftruth.com/Beta' }] } } },
       BIBLE_STUDIES: [{
@@ -148,7 +142,7 @@ const DEFECTS = [
   ['bible-nav', (g) => { g.WTLB_ONE[0].paragraphs[0].text = g.WTLB_ONE[0].paragraphs[0].text.replace('{{nav:genesis:1}}', '{{nav:genesis:2}}'); }, '{{nav:genesis:2}}', undefined],
   ['matthew-note', (g) => { g.MATTHEW.chapters[0].votNotes[0].letter = 'Gamma'; }, 'Volume One::Gamma', undefined],
   ['matthew-cite', (g) => { g.MATTHEW.chapters[0].scriptures[0].cite = 'John 3:18'; }, 'John 3:18', undefined],
-  ['hidden-manna', (g) => { g.LETTERS_V1[0].footnotes[2].link = { collection: 'Hidden Manna', letterTitle: 'Hidden One' }; }, 'Hidden Manna::Hidden One', undefined],
+  ['letter-link', (g) => { g.LETTERS_V1[0].footnotes[2].link = { collection: 'Hidden Manna', letterTitle: 'Hidden One' }; }, 'Hidden Manna::Hidden One', undefined],
   ['hidden-manna', (g) => { g.LETTERS_V1.push({ id: 'left-page', title: 'Hidden One', blocks: [TEXT('A word kept apart')], footnotes: {}, nkjv: {} }); }, 'Hidden One', undefined],
   ['verse-range', (g) => { g.WTLB_ONE[0].paragraphs[0].text = g.WTLB_ONE[0].paragraphs[0].text.replace('{{ref:John 3:17}}', '{{ref:John 3:16–17}}'); }, 'John 3:16–17', 'John 3:16-17'],
 ];
@@ -191,10 +185,10 @@ describe('corpus-links on a small corpus: every kind catches its break', () => {
     expect(breaks[0].why).toMatch(/100% in the link's letter, 0% in letterId's/);
   });
 
-  it('an Answers sidecar link into Hidden Manna is a public link to it', () => {
+  it('an Answers sidecar link into Hidden Manna leads nowhere', () => {
     const corpus = cleanCorpus();
     corpus.globals.ANSWERS_META.topic.bareLinks[0].push({ kind: 'letter', collection: 'Hidden Manna', title: 'Hidden One' });
-    expect(checkCorpusLinks(corpus).breaks.map((b) => `${b.kind} → ${b.target}`)).toEqual(['hidden-manna → Hidden Manna::Hidden One']);
+    expect(checkCorpusLinks(corpus).breaks.map((b) => `${b.kind} → ${b.target}`)).toEqual(['letter-link → Hidden Manna::Hidden One']);
   });
 
   it('two items sharing a title in one collection are a break (the registry keeps only the last)', () => {
@@ -251,7 +245,7 @@ describe('corpus-links models the app', () => {
       ['ui/screens/LetterView.jsx', "(letter.nkjv && letter.nkjv[ref]) || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null)"],
       ['ui/screens/WtlbEntryView.jsx', 'return perEntry[ref] || dict[ref] || lookupVersesFromBooks(ref) || null;'],
       ['ui/components/StudyPanels.jsx', 'const hasVerse = !!MATTHEW_NKJV[s.cite];'],
-      ['ui/components/StudyPanels.jsx', 'const canTap = onVotLetterClick && !!resolveVotLetter(n.vol, n.letter);'],
+      ['ui/components/StudyPanels.jsx', '!!onVotLetterClick && !!resolveVotLetter(n.vol, n.letter);'],
       ['data/letter-linking.js', 'const key = (vol || "null") + "::" + letter;'],
     ];
     expect(pins.filter(([file, line]) => !read(file).includes(line)).map(([file, line]) => `${file}: ${line}`)).toEqual([]);
@@ -331,7 +325,7 @@ describe('every cross-reference in the corpus resolves', () => {
 
   it('the known list only shrinks', () => {
     expect(KNOWN_BREAKS.length).toBeLessThanOrEqual(KNOWN_CEILING);
-    expect(KNOWN_CEILING).toBeLessThanOrEqual(4);
+    expect(KNOWN_CEILING).toBeLessThanOrEqual(1);
     for (const b of KNOWN_BREAKS) expect(KINDS).toContain(b.kind);
   });
 });

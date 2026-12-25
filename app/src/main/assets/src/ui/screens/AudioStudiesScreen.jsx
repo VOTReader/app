@@ -16,14 +16,17 @@
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { useStoreVersionByName, usePlayerShape } from '../../hooks/use-store-version.js';
-import { readingSections } from '../../utils/reading-order.js';
+import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
+import { STUDY_BIBLE_VOL } from '../../utils/audio-track.js';
 
-/** @returns {Array<any>} the loaded studies in the order the Studies page has them, [] until bible-studies.js lands */
+/** @returns {Array<any>} the loaded studies in the order the Studies page has them, [] until bible-studies.js lands. The
+ *  Matthew Study Bible is among them once its recording, a Bible edition's, is known. */
 function studiesList() {
   if (typeof BIBLE_STUDIES === 'undefined' || !Array.isArray(BIBLE_STUDIES)) return [];
-  const order = readingSections().map((s) => s.id);
+  const sections = readingSections(), order = sections.map((s) => s.id);
   const at = (/** @type {any} */ s) => { const i = order.indexOf(s.id); return i < 0 ? order.length : i; };
-  return BIBLE_STUDIES.slice().sort((a, b) => at(a) - at(b));
+  const matthew = AudioPlayer.hasAudio(STUDY_BIBLE_VOL, 'matthew') ? sections.filter((s) => s.id === MATTHEW_STUDY) : [];
+  return BIBLE_STUDIES.concat(matthew.map((s) => ({ id: s.id, title: s.label, chapters: Array(s.count) }))).sort((a, b) => at(a) - at(b));
 }
 
 /**
@@ -34,7 +37,9 @@ function studiesList() {
  */
 function studyRecordedCount(study) {
   const manifest = typeof AUDIO_MANIFEST !== 'undefined' && AUDIO_MANIFEST ? AUDIO_MANIFEST : null;
-  if (!manifest || !study || !Array.isArray(study.chapters)) return 0;
+  if (!study || !Array.isArray(study.chapters)) return 0;
+  if (study.id === MATTHEW_STUDY) return study.chapters.length;
+  if (!manifest) return 0;
   return study.chapters.filter((chapter) => chapter && manifest['study:' + chapter.id]).length;
 }
 
@@ -122,12 +127,14 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpe
           <ListGroup label="With audio" aside={studiesWord(heard.length)}>
             {heard.map((study) => {
               const chapters = Array.isArray(study.chapters) ? study.chapters : [];
-              const here = !!currentKey && chapters.some((chapter) => chapter && currentKey === 'study:' + chapter.id);
+              const matthew = study.id === MATTHEW_STUDY;
+              const here = !!currentKey && (matthew ? currentKey === STUDY_BIBLE_VOL + ':matthew' : chapters.some((chapter) => chapter && currentKey === 'study:' + chapter.id));
               const playing = here && live;
               return (
                 <ListRow key={study.id} current={here}
                   lead={<RowPlay label={(playing ? 'Pause ' : 'Play ') + study.title} playing={playing}
-                    onClick={() => (here ? AudioPlayer.toggle() : AudioPlayer.playCollection({ volKey: 'study', items: chapters, collectionLabel: study.title }))} />}
+                    onClick={() => (here ? AudioPlayer.toggle() : matthew ? AudioPlayer.playBibleBook({ volKey: STUDY_BIBLE_VOL, bookId: 'matthew', label: BIBLE_AUDIO_EDITIONS['tsot-matthew'].label })
+                      : AudioPlayer.playCollection({ volKey: 'study', items: chapters, collectionLabel: study.title }))} />}
                   title={studyRowTitle(study)} meta={studyCountLine(study)} onClick={() => onOpenStudy(study.id)}
                   ariaLabel={'Open ' + study.title} chevron />
               );

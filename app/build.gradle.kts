@@ -202,7 +202,7 @@ android {
             "volume-five.js", "volume-six.js", "volume-seven.js",
             "letters-timothy.js", "letters-flock.js", "lords-rebuke.js",
             "wtlb-one.js", "wtlb-two.js", "wtlb-scriptures.js",
-            "the-blessed.js", "holy-days.js", "hidden-manna.js",
+            "the-blessed.js", "holy-days.js",
             // audio-manifest.js rides bundle-a-vot too (2026-09-01). audio-sync.js is in
             // the same position but stays loose on purpose: the c41 lazy-load needs it.
             "audio-manifest.js",

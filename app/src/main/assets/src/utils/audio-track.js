@@ -161,7 +161,7 @@ export const BIBLE_AUDIO_EDITIONS = Object.freeze({
     // expansion invented in cad47afb). The recording is the Matthew Study
     // Bible, Corrected Version, by Timothy with The Lord, read by Benjamin
     // (Drive: "18. TSOT New Testament (read by "Bejamin")", Drive's spelling).
-    label: 'Matthew · The Scriptures of Truth (read by Benjamin)',
+    label: 'TSOT · The Scriptures of Truth (read by Benjamin)',
     short: 'Matthew · TSOT',
     /** One line the Browse row and the Settings picker show under the label. */
     description: 'Corrected Version by Timothy, with The Lord',

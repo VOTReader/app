@@ -119,7 +119,6 @@ export function buildNavIndex() {
   };
 
   for (const col of COLLECTIONS) {
-    if (col.volKey === 'hm') continue;
     const navKind = NAV_KIND[col.kind] || 'letter';
     const isLetter = navKind === 'letter';
     const vn = VOL_NUM[col.volKey];
@@ -247,8 +246,7 @@ export function readLately(history) {
  *                       route to the study edition)
  *   letter/entry docs → the REAL nav item looked up by id (heading
  *                       disambiguates id collisions across collections);
- *                       Hidden Manna letters have no nav item → null →
- *                       excluded, preserving the never-index rule
+ *                       null for a letter that has none
  *   bible-study docs  → the study-chapter item (studyId + chapterNum)
  *
  * @param {any} doc

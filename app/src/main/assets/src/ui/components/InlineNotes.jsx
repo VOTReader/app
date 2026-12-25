@@ -14,6 +14,7 @@
    rest of the app had left. The words and what a tap opens are unchanged. */
 
 import { renderCommentaryCite } from './ModeToggle.jsx';
+import { votNoteParts } from './StudyPanels.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
 export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase }) {
@@ -26,7 +27,7 @@ export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLette
         return hasVerse ? (
           <button key={`s${i}`} className="inline-note-scripture" onClick={() => onScriptureClick && onScriptureClick(s)}>
             <span className="inline-note-tag">{s.ref}</span>
-            <span className="inline-note-cite">{s.cite}</span>
+            <span className="inline-note-cite">{s.word ? s.word + ' ' + s.cite.replace(/ /g, '\u00a0') : s.cite}</span>
             <UiIcon name="chev" size="sm" className="inline-note-chevron" />
           </button>
         ) : (
@@ -41,25 +42,7 @@ export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLette
       })}
       {votNotes.map((n, i) => {
         const canTap = onVotLetterClick && !!resolveVotLetter(n.vol, n.letter);
-        const volLabel = votNoteVolLabel(n);
-        const hm = isHiddenManna(n);
-        const badge = hm ? (
-          <span className="inline-vot-hm" title="Hidden Manna — The Word of The Lord Spoken to Timothy">Hidden Manna</span>
-        ) : canTap ? (
-          <UiIcon name="chev" size="sm" className="inline-vot-chevron" />
-        ) : null;
-        const inner = (
-          <>
-            <div className="inline-vot-header">
-              <span className="inline-vot-ref">{n.ref}</span>
-              {volLabel && <span className="inline-vot-vol">{volLabel}</span>}
-              {badge}
-            </div>
-            <div className="inline-vot-letter">{n.letter}</div>
-            {n.excerpt && <div className="inline-vot-excerpt">{n.excerpt}</div>}
-          </>
-        );
-
+        const inner = votNoteParts(n, 'inline-vot', canTap);
         return canTap ? (
           <button
             key={`v${i}`}

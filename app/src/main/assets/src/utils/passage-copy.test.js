@@ -22,7 +22,6 @@ beforeEach(() => {
   g.findEntryContext = (/** @type {string} */ id) => ({
     'the-wide-path': { title: 'The Wide Path', collection: 'Volume Two', screen: 'vot-letter' },
     'faith': { title: 'Faith', collection: 'Words To Live By: Part One', screen: 'wtlb-one-entry' },
-    'manna-1': { title: 'The Bread of Life', collection: 'Hidden Manna', screen: 'hm-letter' },
     'chosen-by-god': { kind: 'letter', title: 'Chosen by God', collection: 'Volume One', screen: 'vot-one-letter', entry: { id: 'chosen-by-god', num: 1 } },
     'v1-preface': { kind: 'letter', title: 'Preface', collection: 'Volume One', screen: 'vot-one-letter', entry: { id: 'v1-preface', num: 0 } },
   })[id] || null;
@@ -257,6 +256,24 @@ describe('passageCopy — letters and poems', () => {
     const p = document.createElement('div');
     p.innerHTML = '<span class="scripture-ref-tag">5:22, 29, 30</span><span class="scripture-ref-text">Regarding Gei-Hinnom</span>';
     expect(plainText(p)).toBe('5:22, 29, 30\nRegarding Gei-Hinnom');
+    p.innerHTML = '<div><span class="vot-note-ref">28:6-7</span><span class="vot-note-vol">Volume One</span></div><div>Wisdom</div>';
+    expect(plainText(p)).toBe('28:6-7\nVolume One\nWisdom');
+  });
+
+  /* The study's chapter, its panel of letters' notes, two notes in it (StudyPanels.jsx). */
+  it('words of a letter in the study\'s notes name the letter, not the chapter of Matthew over them', () => {
+    const page = document.createElement('div');
+    page.setAttribute('data-copy-key', 'study:matthew-28');
+    page.innerHTML = '<div data-copy-key="study:matthew-28:panel">'
+      + '<div data-copy-key="letter:the-wide-path"><div class="w">So then as The Messiah was crucified</div><button>Read letter</button></div>'
+      + '<div data-copy-key="letter:chosen-by-god"><div class="w">Thus says The Lord</div></div></div>';
+    document.body.appendChild(page);
+    const [one, two] = [...page.querySelectorAll('.w')].map((e) => /** @type {Text} */ (e.firstChild));
+    const from = (/** @type {Range} */ r) => { const c = /** @type {any} */ (passageCopy(r)); return [c.body, c.reference]; };
+    expect(from(range(one, 0, one, 7))).toEqual(['So then', 'The Wide Path (Volume Two)']);
+    // a triple-click ends at the first letter of the next note
+    expect(from(range(one, 0, two, 0))).toEqual(['So then as The Messiah was crucified', 'The Wide Path (Volume Two)']);
+    expect(from(range(one, 0, two, 4))).toEqual(['So then as The Messiah was crucified\nThus', 'Matthew 28 (study notes)']);
   });
 
   it('words copied from Compare: a space after each verse’s number, and the place and the Bible under them', () => {
@@ -280,15 +297,6 @@ describe('passageCopy — letters and poems', () => {
     c.innerHTML = '<div class="poem-line"><span class="verse-num">18</span>If anyone adds to these words,</div>';
     document.body.appendChild(c);
     expect(/** @type {any} */ (passageCopy(range(c, 0, c, c.childNodes.length))).text.split('\n')[0]).toBe('"18 If anyone adds to these words,"');
-  });
-
-  it('Hidden Manna is named by its title alone', () => {
-    const p = document.createElement('p');
-    p.setAttribute('data-hl-key', 'letter:manna-1:0');
-    p.textContent = 'I AM the Bread of Life.';
-    document.body.appendChild(p);
-    expect(/** @type {any} */ (passageCopy(range(p, 0, p, 1))).text)
-      .toBe('"I AM the Bread of Life."\n\nhttps://www.thevolumesoftruth.com/The_Bread_of_Life');
   });
 
   it('the reader\'s own journal: the words alone, and not public (the browser keeps its own copy)', () => {
@@ -810,9 +818,6 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     page.setAttribute('data-copy-key', 'bible:john:3');
     page.innerHTML = '<p data-hl-key="bible:john:3:1">There was a man</p>';
     expect(pageOnScreen()).toMatchObject({ link: '', source: { kind: 'scripture', title: 'John 3', appLink: 'https://votreader.github.io/app/john-3?p=bible:john:3:1' } });
-    // Hidden Manna is reached through its study alone: its page is not offered to share.
-    page.setAttribute('data-copy-key', 'letter:manna-1');
-    expect(/** @type {any} */ (pageOnScreen()).source).toBeNull();
     // A page that declares an empty key links nowhere.
     page.remove();
     const blank = document.createElement('div');

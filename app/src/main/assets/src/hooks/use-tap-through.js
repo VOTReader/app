@@ -134,8 +134,7 @@ export function useTapThrough({
     if (!dest) return; // defensive: unknown letter → no-op (no blackscreen)
     // destSnapshot: the "‹ Back to Matthew N" pill is single-shot like every other
     // (openInAppLetter below). Without one the entry was never pruned: the pill
-    // followed the reader onto every later letter, and after Hidden Manna's ‹
-    // (which returns to Matthew without popping) it stood on Matthew N itself.
+    // followed the reader onto every later letter.
     pushFromLetter({
       sourceScreen: 'matthew-ch',
       sourceBookId: 'matthew',

@@ -8,34 +8,8 @@ var MATTHEW = {
   "votEdition": true,
   "_dataVersion": "2026-10-20",
   "preface": {
-    "title": "Preface",
+    "title": "The Volumes of Truth New Testament Study Bible",
     "blocks": [
-      {
-        "type": "heading",
-        "level": 1,
-        "text": "THE VOLUMES OF TRUTH"
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "New Testament Study Bible"
-      },
-      {
-        "type": "heading",
-        "level": 3,
-        "text": "The Book of Matthew"
-      },
-      {
-        "type": "para",
-        "segments": [
-          { "t": "text", "v": "Copyright © 2025. All Rights Reserved." }
-        ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "✦"
-      },
       {
         "type": "para",
         "segments": [
@@ -45,28 +19,28 @@ var MATTHEW = {
       {
         "type": "heading",
         "level": 2,
-        "text": "YAHUSHUA"
+        "text": "YahuShua"
       },
       {
-        "type": "para",
-        "segments": [
-          { "t": "italic", "v": "\"Yah Is Salvation\"  •  \"God's Salvation\"  •  \"God Saves\"" }
+        "type": "poetry",
+        "lines": [
+          [{ "t": "text", "v": "\"Yah Is Salvation\"" }],
+          [{ "t": "text", "v": "\"God's Salvation\"" }],
+          [{ "t": "text", "v": "\"God Saves\"" }]
         ]
       },
       {
         "type": "poetry",
         "lines": [
-          [{ "t": "italic", "v": "Yah is my strength and song, and He has become my salvation." }],
-          [{ "t": "text", "v": "— Psalm 118:14" }]
+          [{ "t": "caps", "v": "Yah" }, { "t": "text", "v": " is my strength and song, and He " }, { "t": "caps", "v": "has become my salvation." }, { "t": "text", "v": " - Psalm 118:14" }]
         ]
       },
       {
         "type": "poetry",
         "lines": [
-          [{ "t": "italic", "v": "Behold, God is my salvation, I will trust and not be afraid;" }],
-          [{ "t": "italic", "v": "'For Yah, The Lord, is my strength and song;" }],
-          [{ "t": "italic", "v": "He also has become my salvation.'" }],
-          [{ "t": "text", "v": "— Isaiah 12:2" }]
+          [{ "t": "text", "v": "Behold, " }, { "t": "caps", "v": "God is my salvation" }, { "t": "text", "v": ", I will trust and not be afraid;" }],
+          [{ "t": "text", "v": "'For " }, { "t": "caps", "v": "Yah, The Lord," }, { "t": "text", "v": " is my strength and song;" }],
+          [{ "t": "text", "v": "He also " }, { "t": "caps", "v": "has become my salvation." }, { "t": "text", "v": "' - Isaiah 12:2" }]
         ]
       },
       {
@@ -76,15 +50,15 @@ var MATTHEW = {
         ]
       },
       {
-        "type": "para",
-        "segments": [
-          { "t": "italic", "v": "It is written:" }
+        "type": "poetry",
+        "lines": [
+          [{ "t": "text", "v": "It is written:" }]
         ]
       },
       {
         "type": "para",
         "segments": [
-          { "t": "italic", "v": "\"My Word in The Volumes of Truth is the rod by which the translations of men are to be tested, a light which shines upon the doctrines of men to expose them, revealing them to be blasphemies and heresies before God, all of which shall burn up in the Day, when the fire comes to test the quality of each man's work.\" " },
+          { "t": "text", "v": "\"My Word in The Volumes of Truth is the rod by which the translations of men are to be tested, a light which shines upon the doctrines of men to expose them, revealing them to be blasphemies and heresies before God, all of which shall burn up in the Day, when the fire comes to test the quality of each man’s work.\" " },
           { "t": "text", "v": "[The Volumes of Truth, Volume Seven, an excerpt from " },
           { "t": "letter-link", "label": "\"The Word of My Mouth\"", "link": { "collection": "Volume Seven", "letterTitle": "The Word of My Mouth" } },
           { "t": "text", "v": "]" }
@@ -93,7 +67,7 @@ var MATTHEW = {
       {
         "type": "para",
         "segments": [
-          { "t": "italic", "v": "\"For only I may add to My Word, yea, an unveiling of the Word's majesty, both subtle and brilliant, that you may have greater understanding. I alone shall take what man has made crooked, and set it straight once again. For I tell you the truth, the translations of men are greatly erred, which leads to an even greater misinterpretation of My Word by the churches of men, who seek not the Truth as it is but long for that which is malleable, embracing only that which yields to their own perverse desires and expectations.\" " },
+          { "t": "text", "v": "\"For only I may add to My Word, yea, an unveiling of the Word’s majesty, both subtle and brilliant, that you may have greater understanding. I alone shall take what man has made crooked, and set it straight once again. For I tell you the truth, the translations of men are greatly erred, which leads to an even greater misinterpretation of My Word by the churches of men, who seek not the Truth as it is but long for that which is malleable, embracing only that which yields to their own perverse desires and expectations.\" " },
           { "t": "text", "v": "[The Volumes of Truth, Volume Four, an excerpt from " },
           { "t": "letter-link", "label": "\"Mistranslation and Misinterpretation Leading to Great Obscurity Among Many Faces\"", "link": { "collection": "Volume Four", "letterTitle": "Mistranslation and Misinterpretation Leading to Great Obscurity among Many Faces" } },
           { "t": "text", "v": "]" }
@@ -102,53 +76,42 @@ var MATTHEW = {
       {
         "type": "para",
         "segments": [
-          { "t": "italic", "v": "\"Study to show yourself approved unto God, a workman that need not be ashamed, rightly dividing the Word of Truth.\" " },
+          { "t": "text", "v": "\"Study to show yourself approved unto God, a workman that need not be ashamed, rightly dividing the Word of Truth.\" " },
           { "t": "text", "v": "[2 Timothy 2:15]" }
         ]
       },
       {
-        "type": "heading",
-        "level": 2,
-        "text": "From \"The Word of My Mouth\""
-      },
-      {
-        "type": "para",
-        "segments": [
-          { "t": "italic", "v": "Behold, My words shall never pass away, for as I am so also is My Word. For it proceeds from Me, being manifest by He Who Is True, also being called The Word... Living... Always feeding His flock the Word which is written for their nourishment, which is to be received through that part of Himself which is also in Me, the Spirit called Holy, which speaks to the truth of who I am, glorifying Him who I sent to you who bears My name and reveals My glory in Himself, even as I am glorified through Him, His glory being the same I own. For We are One from the beginning, yet manifest as two in the earth, so those whom I have chosen may know Me and come to Me and receive life. For I am The Lord, and I do not change." }
+        "type": "poetry",
+        "lines": [
+          [{ "t": "text", "v": "From \"" }, { "t": "caps", "v": "The Word of My Mouth" }, { "t": "text", "v": "\"" }]
         ]
       },
       {
         "type": "para",
         "segments": [
-          { "t": "italic", "v": "Again, I say to you, that which proceeds from My mouth at present is foremost, and shall not be put second to My Word spoken aforetime. Neither is one a foundation for the other, as though the Word proceeding from My own mouth is in need of anything to uphold it; nor is any other witness required to prove My Word as My own, when I Myself have spoken it... MY WORD STANDS! Therefore, let My present Word be shown to be in full agreement with My former Word. For it is indeed in perfect agreement with My Word as it was, yet runs straight in comparison with that which men have made crooked." }
+          { "t": "text", "v": "Behold, My words shall never pass away, for as I am so also is My Word. For it proceeds from Me, being manifest by He Who Is True, also being called The Word... " },
+          { "t": "italic", "v": "Living" },
+          { "t": "text", "v": "... Always feeding His flock the Word which is written for their nourishment, which is to be received through that part of Himself which is also in Me, the Spirit called Holy, which speaks to the truth of who I am, glorifying Him who I sent to you who bears My name and reveals My glory in Himself, even as I am glorified through Him, His glory being the same I own. For We are One from the beginning, yet manifest as two in the earth, so those whom I have chosen may know Me and come to Me and receive life. For I am The Lord, and I do not change." }
         ]
       },
       {
         "type": "para",
         "segments": [
-          { "t": "italic", "v": "Therefore, if one professing faith be wise, He shall humble himself before Me, calling upon the name of The Holy One for knowledge, in where all understanding flows to the truly contrite and penitent, flowing in pure testimony, free from corruption. And by this only shall one be wise in the reading, comparing that which was given with that which is put forth once again, discerning The Source and The Author to be the same — One Word, One Book, One on-going Testament to My glory... By no means shall it be divided into three! Says The Lord." }
+          { "t": "text", "v": "Again, I say to you, that which proceeds from My mouth at present is foremost, and shall not be put second to My Word spoken aforetime. Neither is one a foundation for the other, as though the Word proceeding from My own mouth is in need of anything to uphold it; nor is any other witness required to prove My Word as My own, when I Myself have spoken it... MY WORD STANDS! Therefore, let My present Word be shown to be in full agreement with My former Word. For it is indeed in perfect agreement with My Word as it was, yet runs straight in comparison with that which men have made crooked." }
         ]
       },
       {
         "type": "para",
         "segments": [
-          { "t": "text", "v": "Excerpt source: " },
-          { "t": "letter-link", "label": "\"The Word of My Mouth\"", "link": { "collection": "Volume Seven", "letterTitle": "The Word of My Mouth" } },
-          { "t": "text", "v": " — Volume Seven" }
+          { "t": "text", "v": "Therefore, if one professing faith be wise, He shall humble himself before Me, calling upon the name of The Holy One for knowledge, in where all understanding flows to the truly contrite and penitent, flowing in pure testimony, free from corruption. And by this only shall one be wise in the reading, comparing that which was given with that which is put forth once again, discerning The Source and The Author to be the same–One Word, One Book, One on-going Testament to My glory... By no means shall it be divided into three! Says The Lord." }
         ]
-      },
-      {
-        "type": "heading",
-        "level": 2,
-        "text": "✦"
-      },
-      {
-        "type": "heading",
-        "level": 1,
-        "text": "The Gospel According to Matthew"
       }
     ]
   },
+  "recordings": [
+    { "label": "Chapters 1-28 Audio (Soundcloud)", "url": "https://soundcloud.com/the-volumes-of-truth/sets/tsot_matthew" },
+    { "label": "Chapters 1-28 Audio (Bandcamp)", "url": "https://thevolumesoftruth.bandcamp.com/album/the-scriptures-of-truth-the-book-of-matthew" }
+  ],
   "chapters": [
     {
       "num": 1,
@@ -232,11 +195,11 @@ var MATTHEW = {
         },
         {
           "n": 20,
-          "text": "But while he thought about these things, behold, an angel of The Lord appeared to him in a dream, saying, “Joseph, son of David, do not be afraid to take to you Mary your wife, for that which is conceived in her is of the Holy Spirit."
+          "text": "But while he thought about these things, behold, an angel of The Lord appeared to him in a dream, saying, \"Joseph, son of David, do not be afraid to take to you Mary your wife, for that which is conceived in her is of the Holy Spirit."
         },
         {
           "n": 21,
-          "text": "And she will bring forth a Son, and you shall call His name YAHUSHUA, for He will save His people from their sins.”"
+          "text": "And she will bring forth a Son, and you shall call His name YAHUSHUA, for He will save His people from their sins.\""
         },
         {
           "n": 22,
@@ -244,7 +207,7 @@ var MATTHEW = {
         },
         {
           "n": 23,
-          "text": "“Behold, the virgin shall be with child, and bear a Son, and they shall call His name Immanu El,” which is translated, “God with us.”"
+          "text": "\"Behold, the virgin shall be with child, and bear a Son, and they shall call His name Immanu El,\" which is translated, \"God with us.\""
         },
         {
           "n": 24,
@@ -312,7 +275,7 @@ var MATTHEW = {
         },
         {
           "n": 2,
-          "text": "saying, “Where is He who has been born King of the Jews? For we have seen His star in the East and have come to worship Him.”"
+          "text": "saying, \"Where is He who has been born King of the Jews? For we have seen His star in the East and have come to worship Him.\""
         },
         {
           "n": 3,
@@ -324,11 +287,11 @@ var MATTHEW = {
         },
         {
           "n": 5,
-          "text": "So they said to him, “In Bethlehem of Judea, for thus it is written by the prophet:"
+          "text": "So they said to him, \"In Bethlehem of Judea, for thus it is written by the prophet:"
         },
         {
           "n": 6,
-          "text": "‘But you, Bethlehem, in the land of Judah, are not the least among the rulers of Judah. For out of you shall come a Ruler who will shepherd My people Israel.’”"
+          "text": "'But you, Bethlehem, in the land of Judah, are not the least among the rulers of Judah. For out of you shall come a Ruler who will shepherd My people Israel.'\""
         },
         {
           "n": 7,
@@ -336,7 +299,7 @@ var MATTHEW = {
         },
         {
           "n": 8,
-          "text": "And he sent them to Bethlehem and said, “Go and search carefully for the young Child, and when you have found Him, bring back word to me, that I may come and worship Him also.”"
+          "text": "And he sent them to Bethlehem and said, \"Go and search carefully for the young Child, and when you have found Him, bring back word to me, that I may come and worship Him also.\""
         },
         {
           "n": 9,
@@ -356,7 +319,7 @@ var MATTHEW = {
         },
         {
           "n": 13,
-          "text": "Now when they had departed, behold, an angel of The Lord appeared to Joseph in a dream, saying, “Arise, take the young Child and His mother, flee to Egypt, and stay there until I bring you word; for Herod will seek the young Child to destroy Him.”"
+          "text": "Now when they had departed, behold, an angel of The Lord appeared to Joseph in a dream, saying, \"Arise, take the young Child and His mother, flee to Egypt, and stay there until I bring you word; for Herod will seek the young Child to destroy Him.\""
         },
         {
           "n": 14,
@@ -364,7 +327,7 @@ var MATTHEW = {
         },
         {
           "n": 15,
-          "text": "and was there until the death of Herod, that it might be fulfilled which was spoken by The Lord through the prophet, saying, “Out of Egypt I called My Son.”"
+          "text": "and was there until the death of Herod, that it might be fulfilled which was spoken by The Lord through the prophet, saying, \"Out of Egypt I called My Son.\""
         },
         {
           "n": 16,
@@ -376,7 +339,7 @@ var MATTHEW = {
         },
         {
           "n": 18,
-          "text": "“A voice was heard in Ramah, lamentation, weeping, and great mourning, Rachel weeping for her children, refusing to be comforted, because they are no more.”"
+          "text": "\"A voice was heard in Ramah, lamentation, weeping, and great mourning, Rachel weeping for her children, refusing to be comforted, because they are no more.\""
         },
         {
           "n": 19,
@@ -384,7 +347,7 @@ var MATTHEW = {
         },
         {
           "n": 20,
-          "text": "saying, “Arise, take the young Child and His mother, and go to the land of Israel, for those who sought the young Child’s life are dead.”"
+          "text": "saying, \"Arise, take the young Child and His mother, and go to the land of Israel, for those who sought the young Child's life are dead.\""
         },
         {
           "n": 21,
@@ -396,7 +359,7 @@ var MATTHEW = {
         },
         {
           "n": 23,
-          "text": "And he came and dwelt in a city called Nazareth, that it might be fulfilled which was spoken by the prophets, “He shall be called a Nazarene.”"
+          "text": "And he came and dwelt in a city called Nazareth, that it might be fulfilled which was spoken by the prophets, \"He shall be called a Nazarene.\""
         }
       ],
       "scriptures": [
@@ -439,15 +402,15 @@ var MATTHEW = {
         },
         {
           "n": 2,
-          "text": "and saying, “Repent, for the Kingdom of Heaven is at hand!”"
+          "text": "and saying, \"Repent, for the Kingdom of Heaven is at hand!\""
         },
         {
           "n": 3,
-          "text": "For this is he who was spoken of by the prophet Isaiah, saying: “The voice of one crying in the wilderness: ‘Prepare the way of The Lord; make His paths straight.’”"
+          "text": "For this is he who was spoken of by the prophet Isaiah, saying: \"The voice of one crying in the wilderness: 'Prepare the way of The Lord; make His paths straight.'\""
         },
         {
           "n": 4,
-          "text": "Now John himself was clothed in camel’s hair, with a leather belt around his waist, and his food was locusts and wild honey."
+          "text": "Now John himself was clothed in camel's hair, with a leather belt around his waist, and his food was locusts and wild honey."
         },
         {
           "n": 5,
@@ -459,7 +422,7 @@ var MATTHEW = {
         },
         {
           "n": 7,
-          "text": "But when he saw many of the Pharisees and Sadducees coming to his baptism, he said to them, “Brood of vipers! Who warned you to flee from the wrath to come?"
+          "text": "But when he saw many of the Pharisees and Sadducees coming to his baptism, he said to them, \"Brood of vipers! Who warned you to flee from the wrath to come?"
         },
         {
           "n": 8,
@@ -467,7 +430,7 @@ var MATTHEW = {
         },
         {
           "n": 9,
-          "text": "and do not think to say to yourselves, ‘We have Abraham as our father.’ For I say to you that God is able to raise up children to Abraham from these stones."
+          "text": "and do not think to say to yourselves, 'We have Abraham as our father.' For I say to you that God is able to raise up children to Abraham from these stones."
         },
         {
           "n": 10,
@@ -479,7 +442,7 @@ var MATTHEW = {
         },
         {
           "n": 12,
-          "text": "His winnowing fan is in His hand, and He will thoroughly clean out His threshing floor, and gather His wheat into the barn; but He will burn up the chaff with unquenchable fire.”"
+          "text": "His winnowing fan is in His hand, and He will thoroughly clean out His threshing floor, and gather His wheat into the barn; but He will burn up the chaff with unquenchable fire.\""
         },
         {
           "n": 13,
@@ -487,11 +450,11 @@ var MATTHEW = {
         },
         {
           "n": 14,
-          "text": "And John tried to prevent Him, saying, “I need to be baptized by You, and are You coming to me?”"
+          "text": "And John tried to prevent Him, saying, \"I need to be baptized by You, and are You coming to me?\""
         },
         {
           "n": 15,
-          "text": "But YahuShua answered and said to him, “Permit it to be so now, for thus it is fitting for us to fulfill all righteousness.” Then he allowed Him."
+          "text": "But YahuShua answered and said to him, \"Permit it to be so now, for thus it is fitting for us to fulfill all righteousness.\" Then he allowed Him."
         },
         {
           "n": 16,
@@ -499,7 +462,7 @@ var MATTHEW = {
         },
         {
           "n": 17,
-          "text": "And suddenly a voice came from Heaven, saying, “This is My beloved Son, in whom I am well pleased.”"
+          "text": "And suddenly a voice came from Heaven, saying, \"This is My beloved Son, in whom I am well pleased.\""
         }
       ],
       "scriptures": [
@@ -525,7 +488,7 @@ var MATTHEW = {
           "ref": "3:1-3",
           "vol": "Volume Two",
           "letter": "The Lord Comes Nigh; Make the Way Straight for His Return",
-          "excerpt": "Behold, ahead of The Messiah did I send John the Baptist, the voice of one crying out in the wilderness. In John’s hand I had placed the trumpet, and he made the path straight in preparation of The One coming after him, by whom all must be saved."
+          "excerpt": "Behold, ahead of The Messiah did I send John the Baptist, the voice of one crying out in the wilderness. In John's hand I had placed the trumpet, and he made the path straight in preparation of The One coming after him, by whom all must be saved."
         },
         {
           "ref": "3:8",
@@ -615,11 +578,11 @@ var MATTHEW = {
         },
         {
           "n": 3,
-          "text": "Now when the tempter came to Him, he said, “If You are The Son of God, command that these stones become bread.”"
+          "text": "Now when the tempter came to Him, he said, \"If You are The Son of God, command that these stones become bread.\""
         },
         {
           "n": 4,
-          "text": "But He answered and said, “It is written: ‘Man shall not live by bread alone, but by every word that proceeds from the mouth of God.’”"
+          "text": "But He answered and said, \"It is written: 'Man shall not live by bread alone, but by every word that proceeds from the mouth of God.'\""
         },
         {
           "n": 5,
@@ -627,11 +590,11 @@ var MATTHEW = {
         },
         {
           "n": 6,
-          "text": "and said to Him, “If You are The Son of God, throw Yourself down. For it is written: ‘He shall give His angels charge over you,’ and, ‘In their hands they shall bear you up, lest you dash your foot against a stone.’”"
+          "text": "and said to Him, \"If You are The Son of God, throw Yourself down. For it is written: 'He shall give His angels charge over you,' and, 'In their hands they shall bear you up, lest you dash your foot against a stone.'\""
         },
         {
           "n": 7,
-          "text": "YahuShua said to him, “It is written again: ‘You shall not tempt The Lord your God.’”"
+          "text": "YahuShua said to him, \"It is written again: 'You shall not tempt The Lord your God.'\""
         },
         {
           "n": 8,
@@ -639,11 +602,11 @@ var MATTHEW = {
         },
         {
           "n": 9,
-          "text": "And he said to Him, “All these things I will give You if You will fall down and worship me.”"
+          "text": "And he said to Him, \"All these things I will give You if You will fall down and worship me.\""
         },
         {
           "n": 10,
-          "text": "Then YahuShua said to him, “Away with you, Satan! For it is written: ‘You shall worship The Lord your God, and Him only you shall serve.’”"
+          "text": "Then YahuShua said to him, \"Away with you, Satan! For it is written: 'You shall worship The Lord your God, and Him only you shall serve.'\""
         },
         {
           "n": 11,
@@ -663,15 +626,15 @@ var MATTHEW = {
         },
         {
           "n": 15,
-          "text": "“The land of Zebulun and the land of Naphtali, by the way of the sea, beyond the Jordan, Galilee of the Gentiles:"
+          "text": "\"The land of Zebulun and the land of Naphtali, by the way of the sea, beyond the Jordan, Galilee of the Gentiles:"
         },
         {
           "n": 16,
-          "text": "The people who sat in darkness have seen a great light, and upon those who sat in the region and shadow of death Light has dawned.”"
+          "text": "The people who sat in darkness have seen a great light, and upon those who sat in the region and shadow of death Light has dawned.\""
         },
         {
           "n": 17,
-          "text": "From that time YahuShua began to preach and to say, “Repent, for the Kingdom of Heaven has drawn near.”"
+          "text": "From that time YahuShua began to preach and to say, \"Repent, for the Kingdom of Heaven has drawn near.\""
         },
         {
           "n": 18,
@@ -679,7 +642,7 @@ var MATTHEW = {
         },
         {
           "n": 19,
-          "text": "Then He said to them, “Follow Me, and I will make you fishers of men.”"
+          "text": "Then He said to them, \"Follow Me, and I will make you fishers of men.\""
         },
         {
           "n": 20,
@@ -1050,8 +1013,7 @@ var MATTHEW = {
         {
           "ref": "5:1-11",
           "vol": null,
-          "letter": "The Blessed: More Declarations of Blessedness From The Lord, Our God and Savior",
-          "excerpt": "Everything which comes from the mouth of The Lord your God is a blessing for all! A song for all those who have ears to hear and a vision to all who have eyes to see My splendor."
+          "letter": "The Blessed: More Declarations of Blessedness From The Lord, Our God and Savior"
         },
         {
           "ref": "5:1-12",
@@ -1224,7 +1186,7 @@ var MATTHEW = {
       ],
       "links": [
         {
-          "label": "The False Doctrine of Hell and Eternal Torment Exposed Bible/Letter Study",
+          "label": "Regarding Gei-Hinnom (\"hellfire, hell\")\nThe False Doctrine of Hell and Eternal Torment Exposed Bible/Letter Study",
           "url": "https://rb.gy/wz75yb"
         },
         {
@@ -1645,14 +1607,13 @@ var MATTHEW = {
         {
           "ref": "7:1-5",
           "vol": "Volume One",
-          "letter": "Judge Not Others, For That By Which You Judge Is How You Shall Be Judged",
-          "excerpt": "O you hypocrites, listen to the voice of The Lord your Redeemer, and repent, says The Lord. For your iniquity is shown upon your vesture, as a garment which has been ripped in two. Shall you judge others by that which you are also guilty?"
+          "letter": "Judge Not Others, For That By Which You Judge Is How You Shall Be Judged"
         },
         {
           "ref": "7:1-5, 12",
           "vol": "Words To Live By: Part Two",
           "letter": "Labor of Love",
-          "excerpt": "Beloved ones, treat those of My body as you wish to be treated. Consider not what tomorrow may bring, nor dwell on that which has passed; embrace them as they are in this moment. For the one who stands in front of you is the person they are today. For who they were yesterday has passed away, and the person they will become tomorrow is not yet revealed. For you know not what tomorrow will bring, nor do you truly know that which has passed. You know neither the heart nor the mind, nor are you able to search the thoughts or look upon the innermost intentions. Therefore, treat all My beloved as you would treat Me. Embrace your brothers and sisters in Messiah as you would embrace Me, walking with Me as I am and not as you would have Me be. For it is written: According to the judgment with which you judge shall you be judged, and with the measure you use shall it be measured back to you. Yet the servant who walks with Me moment by moment, treating their brother or sister as they wish to be treated, shall walk free, unhindered, their every reasonable service becoming a labor of love, says The Lord."
+          "excerpt": "Beloved ones, treat those of My body as you wish to be treated. Consider not what tomorrow may bring, nor dwell on that which has passed; embrace them as they are in this moment. For the one who stands in front of you is the person they are today. For who they were yesterday has passed away, and the person they will become tomorrow is not yet revealed. For you know not what tomorrow will bring, nor do you truly know that which has passed. You know neither the heart nor the mind, nor are you able to search the thoughts or look upon the innermost intentions.\nTherefore, treat all My beloved as you would treat Me. Embrace your brothers and sisters in Messiah as you would embrace Me, walking with Me as I am and not as you would have Me be. For it is written: According to the judgment with which you judge shall you be judged, and with the measure you use shall it be measured back to you. Yet the servant who walks with Me moment by moment, treating their brother or sister as they wish to be treated, shall walk free, unhindered, their every reasonable service becoming a labor of love, says The Lord."
         },
         {
           "ref": "7:6",
@@ -1718,19 +1679,19 @@ var MATTHEW = {
           "ref": "7:19-20",
           "vol": "Volume Two",
           "letter": "Transgression",
-          "excerpt": "Therefore hear My words, all you proud blasphemers, all you modern pharisees who pervert the Truth, for thus says The Lord: How long shall you desecrate the name of The Messiah, and set yourselves up as an authority?! Behold, as vines of wickedness you bring forth only bitter fruit, propagating corrupt doctrine and perverse tradition among the people like a plague, doctrines and traditions I hate! YAHUSHUA, whom you call Jesus and Christ, is The True Vine! And only those who bear fruit in accordance with His likeness are His branches. And I shall surely prune every branch which grows from Him, that it may bear even more fruit. Yet you say, 'Here I am, I also grow from The Vine!' You are all liars, a malignancy growing where you should not, dry branches meet to be broken off and cast into the fire!"
+          "excerpt": "Therefore hear My words, all you proud blasphemers, all you modern pharisees who pervert the Truth, for thus says The Lord: How long shall you desecrate the name of The Messiah, and set yourselves up as an authority?! Behold, as vines of wickedness you bring forth only bitter fruit, propagating corrupt doctrine and perverse tradition among the people like a plague, doctrines and traditions I hate!\nYAHUSHUA, whom you call Jesus and Christ, is The True Vine! And only those who bear fruit in accordance with His likeness are His branches. And I shall surely prune every branch which grows from Him, that it may bear even more fruit. Yet you say, 'Here I am, I also grow from The Vine!' You are all liars, a malignancy growing where you should not, dry branches meet to be broken off and cast into the fire!"
         },
         {
           "ref": "7:21-23",
           "vol": "Volume Seven",
           "letter": "Thus Says The Lord, by The Spirit of Truth: Obey The Commandments",
-          "excerpt": "Therefore, this is how you shall know the children of God: They keep The Commandments and have the Testimony of YahuShua The Messiah, who is called Jesus and Christ. For if one comes and has the Testimony, yet seeks not to keep The Commandments of God, he is a liar and shall be found as such in the Day of The Lord. And if one comes, saying, 'Keep The Commandments,' yet has not the Testimony of YahuShua The Messiah, this one also shall be found a liar. For it is written: If anyone builds on this foundation with gold, silver, precious stones, wood, hay or straw, each one’s work will be made clear, for the Day will surely declare it. For it will be revealed by fire, and the fire will test the quality of each one’s work, to reveal of what sort it truly is. And if anyone’s work endures, he will receive a reward. Yet if anyone’s work is burned up, he will suffer great loss. It is written also, and remains standing: Many will say to Me in that day, 'Lord, Lord, have we not prophesied in Your name, cast out demons in Your name, and done many wonders in Your name?' Yet I will declare to them, 'I never knew you; depart from Me, you who practice lawlessness!'"
+          "excerpt": "Therefore, this is how you shall know the children of God: They keep The Commandments and have the Testimony of YahuShua The Messiah, who is called Jesus and Christ. For if one comes and has the Testimony, yet seeks not to keep The Commandments of God, he is a liar and shall be found as such in the Day of The Lord. And if one comes, saying, 'Keep The Commandments,' yet has not the Testimony of YahuShua The Messiah, this one also shall be found a liar.\nFor it is written: If anyone builds on this foundation with gold, silver, precious stones, wood, hay or straw, each one’s work will be made clear, for the Day will surely declare it. For it will be revealed by fire, and the fire will test the quality of each one’s work, to reveal of what sort it truly is. And if anyone’s work endures, he will receive a reward. Yet if anyone’s work is burned up, he will suffer great loss.\nIt is written also, and remains standing: Many will say to Me in that day, 'Lord, Lord, have we not prophesied in Your name, cast out demons in Your name, and done many wonders in Your name?' Yet I will declare to them, 'I never knew you; depart from Me, you who practice lawlessness!'"
         },
         {
           "ref": "7:21-23",
           "vol": "Volume Seven",
           "letter": "I Can Wait No Longer",
-          "excerpt": "Churches of men, I had given you time to reveal your faith by works, to show yourselves worthy of Me, that I live in you and that you know Me, yet what is this I see?! –A stiff arm and an outstretched neck, a face full of haughty and high looks, a mouth teaching blasphemies and lies in MY name! Thus I shall surely leave you desolate, all your lampstands removed and taken, all your candlesticks put out and toppled!–You are estranged! I do not know you!"
+          "excerpt": "Churches of men, I had given you time to reveal your faith by works, to show yourselves worthy of Me, that I live in you and that you know Me, yet what is this I see?!–A stiff arm and an outstretched neck, a face full of haughty and high looks, a mouth teaching blasphemies and lies in MY name! Thus I shall surely leave you desolate, all your lampstands removed and taken, all your candlesticks put out and toppled!–You are estranged! I do not know you!"
         },
         {
           "ref": "7:21-23",
@@ -1742,13 +1703,13 @@ var MATTHEW = {
           "ref": "7:21-23",
           "vol": "Volume Seven",
           "letter": "To All Those Who Speak Against the Word of The Lord Given to Timothy",
-          "excerpt": "Sons and daughters of men, did you think I would stay silent?! My prophets speak, My watchmen blow the trumpet, and My servants prepare My way before Me. Yet you cover your ears and hide your faces, saying within yourselves, 'I already hear and will not heed any trumpet, other than that which I have made or was put in my hand by man and not God. For I alone am righteous, and these with me know God’s will, and WE shall teach others. And we will by no means listen to these sent. We shall stone them in word and by deed, and cast ALL their cords from us, saying, 'You shall no more speak in The Lord’s name!''' Yet I ask you, WHO have you reproached and blasphemed?! Against WHOM have you raised your voice and haughtily lifted up your eyes?! IT IS I, EVEN I, THE HOLY ONE OF ISRAEL AGAINST WHOM YOU SPEAK! Therefore it is fulfilled, and shall come to pass: Many who call of themselves Christian shall come forth in the day of their humiliation, saying, 'Lord, Lord, have we not prophesied in Your name, cast out demons in Your name, and done many wonderful works in Your name?' And I will declare to them, 'I never knew you.' For if you truly knew Me, and I lived in you, then you would recognize those I send and the Word given them. Yet you forbear, resting always upon beds of false doctrine, the doctrines of men! Therefore you shall not be gathered, for I do not see of Myself in you."
+          "excerpt": "Sons and daughters of men, did you think I would stay silent?! My prophets speak, My watchmen blow the trumpet, and My servants prepare My way before Me. Yet you cover your ears and hide your faces, saying within yourselves, 'I already hear and will not heed any trumpet, other than that which I have made or was put in my hand by man and not God. For I alone am righteous, and these with me know God’s will, and WE shall teach others. And we will by no means listen to these sent. We shall stone them in word and by deed, and cast ALL their cords from us, saying, 'You shall no more speak in The Lord’s name!'''\nYet I ask you, WHO have you reproached and blasphemed?! Against WHOM have you raised your voice and haughtily lifted up your eyes?! IT IS I, EVEN I, THE HOLY ONE OF ISRAEL AGAINST WHOM YOU SPEAK!\nTherefore it is fulfilled, and shall come to pass: Many who call of themselves Christian shall come forth in the day of their humiliation, saying, 'Lord, Lord, have we not prophesied in Your name, cast out demons in Your name, and done many wonderful works in Your name?' And I will declare to them, 'I never knew you.' For if you truly knew Me, and I lived in you, then you would recognize those I send and the Word given them. Yet you forbear, resting always upon beds of false doctrine, the doctrines of men! Therefore you shall not be gathered, for I do not see of Myself in you."
         },
         {
           "ref": "7:23",
           "vol": "Volume Seven",
           "letter": "Depart from Me",
-          "excerpt": "Thus says The Lord: My people have forsaken Me! The churches of men have departed from Me! They have gone astray, they have been drawn far asunder, polluting My name without ceasing! Behold, even those among the Called of Israel have turned from Me and cover their ears! Therefore must I also forsake them when the trumpet sounds, turning My face from them when the shout is made... Thus says The Lord whose name is one, to His people who are not His people; thus is the witness which I declare against you, which I speak by Myself, of Myself, in My own name: I never knew you! Depart from Me! Depart, all you workers of hypocrisy and lawlessness! Depart into the furnace, into refinement and death, the Great and Terrible Day of The Lord!"
+          "excerpt": "Thus says The Lord: My people have forsaken Me! The churches of men have departed from Me! They have gone astray, they have been drawn far asunder, polluting My name without ceasing! Behold, even those among the Called of Israel have turned from Me and cover their ears! Therefore must I also forsake them when the trumpet sounds, turning My face from them when the shout is made...\nThus says The Lord whose name is one, to His people who are not His people; thus is the witness which I declare against you, which I speak by Myself, of Myself, in My own name: I never knew you! Depart from Me! Depart, all you workers of hypocrisy and lawlessness! Depart into the furnace, into refinement and death, the Great and Terrible Day of The Lord!"
         },
         {
           "ref": "7:23",
@@ -1884,7 +1845,7 @@ var MATTHEW = {
         },
         {
           "n": 16,
-          "text": "When evening had come, they brought to Him many who were demonpossessed. And He cast out the spirits with a word, and healed all who were sick,"
+          "text": "When evening had come, they brought to Him many who were demon-possessed. And He cast out the spirits with a word, and healed all who were sick,"
         },
         {
           "n": 17,
@@ -1992,7 +1953,7 @@ var MATTHEW = {
           "ref": "8:12",
           "vol": "Volume Seven",
           "letter": "The Lord Has Spoken and Will Not Repent; Heed His Words and Give Him Glory",
-          "excerpt": "Thus all those who say they know Me, then turn and strike Me upon the mouth, never knew Me. And all who call of themselves Christian and Jew, who do not cease from fighting against Me, shall surely be rebuked and chastened. For I correct and discipline all those I love, even as I have done with you. Yet understand this also: All who refuse to give heed to My words, and cast stones at My prophets by every contemptuous word and deed, in open and in secret, shall by no means escape the Day of The Lord. Shall I reward them based solely upon their proclamation of faith in My name?! Shall the Jew who rejects Messiah be gathered, simply because he is an adherent of Judaism or a descendant of Israel? Shall the Christian escape because they have repented in My name, though they make no effort to make their repentance full? Shall any, who pollute My name and pervert My Word in Scripture, be delivered?! I search the hearts and minds, even to the innermost, and I know whether or not you have been truly converted in your hearts, O faithless generation!"
+          "excerpt": "Thus all those who say they know Me, then turn and strike Me upon the mouth, never knew Me. And all who call of themselves Christian and Jew, who do not cease from fighting against Me, shall surely be rebuked and chastened. For I correct and discipline all those I love, even as I have done with you.\nYet understand this also: All who refuse to give heed to My words, and cast stones at My prophets by every contemptuous word and deed, in open and in secret, shall by no means escape the Day of The Lord. Shall I reward them based solely upon their proclamation of faith in My name?! Shall the Jew who rejects Messiah be gathered, simply because he is an adherent of Judaism or a descendant of Israel? Shall the Christian escape because they have repented in My name, though they make no effort to make their repentance full? Shall any, who pollute My name and pervert My Word in Scripture, be delivered?! I search the hearts and minds, even to the innermost, and I know whether or not you have been truly converted in your hearts, O faithless generation!"
         },
         {
           "ref": "8:16",
@@ -2162,7 +2123,7 @@ var MATTHEW = {
         },
         {
           "n": 32,
-          "text": "As they went out, behold, they brought to Him a man, mute and demonpossessed."
+          "text": "As they went out, behold, they brought to Him a man, mute and demon-possessed."
         },
         {
           "n": 33,
@@ -2240,7 +2201,7 @@ var MATTHEW = {
           "ref": "9:37-38",
           "vol": "Volume Four",
           "letter": "Workers in the Field of The Lord’s Harvest",
-          "excerpt": "Thus says The Lord: Behold, I have sent into My vineyard husbandmen, and one who is to be as a chief husbandman. And all those who are sent are of the same. Even all who seek Me in sincerity and in truth shall serve in like manner. Behold, The Lord over the harvest has sent out a call to every tribe, tongue, people and nation, calling them out, that they might come and work in His field. Yet the laborers are few. For though many labor, few heed the call."
+          "excerpt": "Thus says The Lord: Behold, I have sent into My vineyard husbandmen, and one who is to be as a chief husbandman. And all those who are sent are of the same. Even all who seek Me in sincerity and in truth shall serve in like manner.\nBehold, The Lord over the harvest has sent out a call to every tribe, tongue, people and nation, calling them out, that they might come and work in His field. Yet the laborers are few. For though many labor, few heed the call."
         },
         {
           "ref": "9:38",
@@ -2402,7 +2363,7 @@ var MATTHEW = {
         },
         {
           "n": 35,
-          "text": "For I have come to 'set a man against his father, a daughter against her mother, and a daughter-in-law against her mother-inlaw,'"
+          "text": "For I have come to 'set a man against his father, a daughter against her mother, and a daughter-in-law against her mother-in-law,'"
         },
         {
           "n": 36,
@@ -2554,13 +2515,13 @@ var MATTHEW = {
           "ref": "10:32-36",
           "vol": "Volume Four",
           "letter": "Be Instant In and Out of Season",
-          "excerpt": "My sons and daughters, what is trust with abandonment? What is obedience without expectation? Is not your reasonable service love without condition? Yet I tell you the truth, trust is more than letting go. For it remains standing that it must also be shown in your obedience and by your example, and by your willingness to never deny My name, no matter the time or the season. Beloved, place your loved ones in My hands, as I have said, for at no time were they forsaken. For I am the gate for all My sheep, and they also will hear My voice in the day they are humbled, the day their hearts crack and their pride crumbles. And oh what a cry shall be heard, oh what wailing shall come forth. Yet are you not also My hands and My feet, My voice, a testimony and a lamentation bearing witness of Me? Therefore, again I say to you, do not deny My name to please others or because of fear. Make no effort to keep the peace for their sakes. Rather as it is written: Proclaim My words; be instant in and out of season; reprove, rebuke and exhort, with all long-suffering, according to that which I have shown you. For one who truly loves Me speaks about Me, and remains faithful at all times and in every season. And one who places Me above all else has shown their loved ones who is first, and what faithfulness truly is. For there is no true love apart from Me, nor can one remain faithful unless they have received of Me. Therefore to speak of Me in the company of others is to love them. And to deny Me in the company of others is to hate them, whereby you have also revealed that your comfort is of more importance than The Truth, and keeping the peace more important than their lives, says The Lord."
+          "excerpt": "My sons and daughters, what is trust with abandonment? What is obedience without expectation? Is not your reasonable service love without condition? Yet I tell you the truth, trust is more than letting go. For it remains standing that it must also be shown in your obedience and by your example, and by your willingness to never deny My name, no matter the time or the season.\nBeloved, place your loved ones in My hands, as I have said, for at no time were they forsaken. For I am the gate for all My sheep, and they also will hear My voice in the day they are humbled, the day their hearts crack and their pride crumbles. And oh what a cry shall be heard, oh what wailing shall come forth.\nYet are you not also My hands and My feet, My voice, a testimony and a lamentation bearing witness of Me? Therefore, again I say to you, do not deny My name to please others or because of fear. Make no effort to keep the peace for their sakes. Rather as it is written: Proclaim My words; be instant in and out of season; reprove, rebuke and exhort, with all long-suffering, according to that which I have shown you. For one who truly loves Me speaks about Me, and remains faithful at all times and in every season. And one who places Me above all else has shown their loved ones who is first, and what faithfulness truly is. For there is no true love apart from Me, nor can one remain faithful unless they have received of Me.\nTherefore to speak of Me in the company of others is to love them. And to deny Me in the company of others is to hate them, whereby you have also revealed that your comfort is of more importance than The Truth, and keeping the peace more important than their lives, says The Lord."
         },
         {
           "ref": "10:32-39",
           "vol": "Volume Four",
           "letter": "Who Is First",
-          "excerpt": "Therefore gird up your loins like men, and serve Me in sincerity and in truth, or serve Me not. For it is far better to do nothing, than to deny Me by concealed works and dark speeches. Nor shall you attempt to justify yourselves by false and erred parables, which you did not receive from Me. For you deal not with children, nor with those who feign ignorance, but with those of your own household, of which you were to be the head. Thus you are to blame. For by your actions you have added to their quandary, when instead you should have quickly set all these crooked paths straight. For it is written: Whoever confesses Me before men, him I will also confess before My Father who is in Heaven. But whoever denies Me before men, him I will also deny before My Father who is in Heaven. Do not think that I came to bring peace on earth; I did not come to bring peace but a sword. For I have come to set a man against his father, a daughter against her mother, and a daughter-in-law against her mother-inlaw; and a man’s enemies will be those of his own household. For he who loves father or mother, more than Me, is not worthy of Me. And he who loves son or daughter, more than Me, is not worthy of Me. And he who does not take his cross and follow after Me is not worthy of Me. He who finds his life will lose it, and he who loses his life for My sake will find it."
+          "excerpt": "Therefore gird up your loins like men, and serve Me in sincerity and in truth, or serve Me not. For it is far better to do nothing, than to deny Me by concealed works and dark speeches. Nor shall you attempt to justify yourselves by false and erred parables, which you did not receive from Me. For you deal not with children, nor with those who feign ignorance, but with those of your own household, of which you were to be the head. Thus you are to blame. For by your actions you have added to their quandary, when instead you should have quickly set all these crooked paths straight.\nFor it is written: Whoever confesses Me before men, him I will also confess before My Father who is in Heaven. But whoever denies Me before men, him I will also deny before My Father who is in Heaven. Do not think that I came to bring peace on earth; I did not come to bring peace but a sword. For I have come to set a man against his father, a daughter against her mother, and a daughter-in-law against her mother-in-law; and a man’s enemies will be those of his own household. For he who loves father or mother, more than Me, is not worthy of Me. And he who loves son or daughter, more than Me, is not worthy of Me. And he who does not take his cross and follow after Me is not worthy of Me. He who finds his life will lose it, and he who loses his life for My sake will find it."
         },
         {
           "ref": "10:34",
@@ -2584,13 +2545,13 @@ var MATTHEW = {
           "ref": "10:34-38",
           "vol": "Volume Five",
           "letter": "Tear Down Every Whitewashed Wall of Abomination",
-          "excerpt": "Thus says The Lord: Purification of faith starts with the temple in which I dwell, and ends with the house in which My servants dwell... My sons, you fear a war which is waged already, a battle that has already come. And though I have said that I require peace in the houses of My servants, there can be no peace while abominations stand. Therefore, if peace is taken from a house in the name of righteousness, to rectify that which has polluted My name and My glory, this is acceptable with Me. For you have shown yourselves worthy of Me. Or have you forgotten the sword I bring? Yet My words are only for those who believe, for those willing to set all these crooked paths straight, those who love Me more than these, says The Lord."
+          "excerpt": "Thus says The Lord: Purification of faith starts with the temple in which I dwell, and ends with the house in which My servants dwell...\nMy sons, you fear a war which is waged already, a battle that has already come. And though I have said that I require peace in the houses of My servants, there can be no peace while abominations stand. Therefore, if peace is taken from a house in the name of righteousness, to rectify that which has polluted My name and My glory, this is acceptable with Me. For you have shown yourselves worthy of Me. Or have you forgotten the sword I bring? Yet My words are only for those who believe, for those willing to set all these crooked paths straight, those who love Me more than these, says The Lord."
         },
         {
           "ref": "10:37-38",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Make Your Decision",
-          "excerpt": "Those who do not take up their cross and follow Me are not fit to be My disciples, for they have shown themselves unworthy of Me. And how shall one who loves his father or mother, or son or daughter, more than Me, escape? For they too have shown themselves unworthy of Me... Therefore, gird up your loins and become the man of God you aspire to be; stand firm for My cause and do not waver; draw very close and receive of Me. For indeed My grace is sufficient for all those who trust in Me, says The Lord."
+          "excerpt": "Those who do not take up their cross and follow Me are not fit to be My disciples, for they have shown themselves unworthy of Me. And how shall one who loves his father or mother, or son or daughter, more than Me, escape? For they too have shown themselves unworthy of Me...\nTherefore, gird up your loins and become the man of God you aspire to be; stand firm for My cause and do not waver; draw very close and receive of Me. For indeed My grace is sufficient for all those who trust in Me, says The Lord."
         },
         {
           "ref": "10:37-39",
@@ -2602,13 +2563,13 @@ var MATTHEW = {
           "ref": "10:37-39",
           "vol": "Volume Three",
           "letter": "Blessed Are Those Who Overcome for My Name’s Sake",
-          "excerpt": "Therefore, My son, take up your cross and follow Me as I am, and not as you or the churches of men would have Me be. For as it is written: Whoever loves their mother, father, sister, brother, child or close friend, more than Me, is not worthy of Me. And he who does not take up his cross and follow after Me is not worthy of Me. For he who holds onto his life in this world will lose it, yet he who gives up his life for My sake will find it... So then, do I call you to serve Me? I do, if you are willing to serve Me in all righteousness, without compromise."
+          "excerpt": "Therefore, My son, take up your cross and follow Me as I am, and not as you or the churches of men would have Me be. For as it is written: Whoever loves their mother, father, sister, brother, child or close friend, more than Me, is not worthy of Me. And he who does not take up his cross and follow after Me is not worthy of Me. For he who holds onto his life in this world will lose it, yet he who gives up his life for My sake will find it...\nSo then, do I call you to serve Me? I do, if you are willing to serve Me in all righteousness, without compromise."
         },
         {
           "ref": "10:38-39",
           "vol": "Volume Two",
           "letter": "Living Sacrifices",
-          "excerpt": "For I tell you the truth, to walk where The Son of God walks, you must become like Me; crucifying your lives of old, separating yourselves from the bitter enmity which is of this world and the churches of men, living sacrifices who seek to please The Father in all their ways. For it is written: If anyone desires to come after Me, let him deny himself and take up his cross, and follow Me. For whoever desires to save his life will lose it, but whoever loses his life for My sake will find it. For what profit is it to a man if he gains the whole world, and loses his own soul? Or what will a man give in exchange for his soul? Therefore, those who strive to hold onto their life in this world will lose it, having already become dead men’s bones in a wasteland of many sorrows, leading and following others on the wide path to destruction. Beloved, what are all these things of this world compared with your life? What is their worth? And what of all these works of man? Are they not passing away? Again I ask you, what is their value? I tell you the truth, whoever loves anything in this world, more than Me, is not worthy of Me. For I am The Only Way, The Only Truth and The Only Life. There is nothing apart from Me."
+          "excerpt": "For I tell you the truth, to walk where The Son of God walks, you must become like Me; crucifying your lives of old, separating yourselves from the bitter enmity which is of this world and the churches of men, living sacrifices who seek to please The Father in all their ways.\nFor it is written: If anyone desires to come after Me, let him deny himself and take up his cross, and follow Me. For whoever desires to save his life will lose it, but whoever loses his life for My sake will find it. For what profit is it to a man if he gains the whole world, and loses his own soul? Or what will a man give in exchange for his soul? Therefore, those who strive to hold onto their life in this world will lose it, having already become dead men’s bones in a wasteland of many sorrows, leading and following others on the wide path to destruction.\nBeloved, what are all these things of this world compared with your life? What is their worth? And what of all these works of man? Are they not passing away? Again I ask you, what is their value? I tell you the truth, whoever loves anything in this world, more than Me, is not worthy of Me. For I am The Only Way, The Only Truth and The Only Life. There is nothing apart from Me."
         },
         {
           "ref": "10:39, 42",
@@ -2886,7 +2847,7 @@ var MATTHEW = {
           "ref": "11:28-30",
           "vol": "Volume Five",
           "letter": "I AM HE",
-          "excerpt": "My sons and daughters, from the beginning, I AM WHO I AM and shall be. Even to the end, I AM HE. From everlasting to everlasting, I AM. In this shall you find rest and know peace, says The Lord. Therefore no longer bind yourselves to what you see, nor concern yourselves with the things of this world and its evil ways. Free yourselves by the knowledge I have given you, by the understanding that I AM WHO I AM, freedom in the knowing I AM HE. Beloved ones, I have defeated the world, I have overcome your sins; death is put to death because of Me. Behold, I am risen, death is turned backward–only life is and shall be."
+          "excerpt": "My sons and daughters, from the beginning, I AM WHO I AM and shall be. Even to the end, I AM HE. From everlasting to everlasting, I AM. In this shall you find rest and know peace, says The Lord.\nTherefore no longer bind yourselves to what you see, nor concern yourselves with the things of this world and its evil ways. Free yourselves by the knowledge I have given you, by the understanding that I AM WHO I AM, freedom in the knowing I AM HE. Beloved ones, I have defeated the world, I have overcome your sins; death is put to death because of Me. Behold, I am risen, death is turned backward–only life is and shall be."
         }
       ],
       "links": [
@@ -3240,7 +3201,7 @@ var MATTHEW = {
           "ref": "12:43-45",
           "vol": "Volume Three",
           "letter": "Follow Me",
-          "excerpt": "Indeed many of you have asked of Me forgiveness, and I have washed you in My own blood; are you not then married to Me? How is it then that you still play the harlot, returning to those things which are not lawful, taking pleasure in those things I hate? Thus as it is written, I will surely correct and discipline all those I love. For I do not change. Therefore I have called forth the watchmen, My prophets, of whom you shall know by their fruits and by their sword (the fruits of which the devil can not duplicate–imitate, yes; duplicate, no). Therefore, woe to those who do not embrace their words and ignore their correction. For it would have been better for you if you had never met them, nor heard them, and remained in ignorance. Yet you have heard them. Thus you are bound by their words, a cord which can not be cut."
+          "excerpt": "Indeed many of you have asked of Me forgiveness, and I have washed you in My own blood; are you not then married to Me? How is it then that you still play the harlot, returning to those things which are not lawful, taking pleasure in those things I hate? Thus as it is written, I will surely correct and discipline all those I love. For I do not change.\nTherefore I have called forth the watchmen, My prophets, of whom you shall know by their fruits and by their sword (the fruits of which the devil can not duplicate–imitate, yes; duplicate, no). Therefore, woe to those who do not embrace their words and ignore their correction. For it would have been better for you if you had never met them, nor heard them, and remained in ignorance. Yet you have heard them. Thus you are bound by their words, a cord which can not be cut."
         }
       ],
       "links": [
@@ -3540,7 +3501,7 @@ var MATTHEW = {
           "ref": "13:5-7, 20-22, 25, 30, 38-42",
           "vol": "Volume Three",
           "letter": "The Sower Has Sown, Yet the Seeds Have Fallen Among Thorns and Stony Places",
-          "excerpt": "Thus says The Lord: What is done is done, yet need not be. For many remain lost in confusion, hearing the Word of My mouth, yet denying the power thereof. Therefore, woe to the nay-sayers! Woe, I say to you! For you have failed to discern; indeed, you refuse to understand. For you can not bear to hear the Truth Absolute, nor will you accept Me as I truly am. For you long for that which is malleable, embracing only that which yields to your own perverse desires and expectations. Behold, the Spirit of Truth has departed from you; My hand is removed. Thus you remain lost in the deceptions of this world and the churches of men, leaning always upon your own preconceived notions of what you think the truth is and should be, reconciling within yourself that you know the will of God and the meaning of the Word, as you twist the Scriptures to your own shame. I do not know you! Such arrogant, high-minded children who call of themselves Christian! False servants who cease not from polluting My name and My glory, stomping upon the new faith sprouting in others, persecuting and slandering all those I send! And so it is fulfilled: In stony places has the Word of God been sown, springing forth quickly in the hearts of those whose ears yet hear and whose eyes yet see, yet when the heat of persecution comes, oh how quickly they fall away. Therefore, woe to the nay-sayers; woe to all who lead My people astray! For I am come forth to reap, to gather My own, and to punish those who sow seeds of dissension and falsehood in My Garden, says The Lord."
+          "excerpt": "Thus says The Lord: What is done is done, yet need not be. For many remain lost in confusion, hearing the Word of My mouth, yet denying the power thereof.\nTherefore, woe to the nay-sayers! Woe, I say to you! For you have failed to discern; indeed, you refuse to understand. For you can not bear to hear the Truth Absolute, nor will you accept Me as I truly am. For you long for that which is malleable, embracing only that which yields to your own perverse desires and expectations. Behold, the Spirit of Truth has departed from you; My hand is removed.\nThus you remain lost in the deceptions of this world and the churches of men, leaning always upon your own preconceived notions of what you think the truth is and should be, reconciling within yourself that you know the will of God and the meaning of the Word, as you twist the Scriptures to your own shame. I do not know you! Such arrogant, high-minded children who call of themselves Christian! False servants who cease not from polluting My name and My glory, stomping upon the new faith sprouting in others, persecuting and slandering all those I send!\nAnd so it is fulfilled: In stony places has the Word of God been sown, springing forth quickly in the hearts of those whose ears yet hear and whose eyes yet see, yet when the heat of persecution comes, oh how quickly they fall away. Therefore, woe to the nay-sayers; woe to all who lead My people astray! For I am come forth to reap, to gather My own, and to punish those who sow seeds of dissension and falsehood in My Garden, says The Lord."
         },
         {
           "ref": "13:7, 22",
@@ -3588,13 +3549,13 @@ var MATTHEW = {
           "ref": "13:13-15",
           "vol": "Volume Seven",
           "letter": "The Voice of The Almighty God",
-          "excerpt": "For I will, and it is done; I speak, and it is heard. Yea, My voice resounds in all the earth, yet few have ears to hear. And though My voice is made known, even in all the world, still the people refuse to hear; indeed, they hate the sound of My voice! Yet you, Timothy, have embraced My voice, and your ears I have opened. Thus when I speak, you hear and also write and blow the Trumpet; so also is My voice carried upon the four winds of heaven, broadcast in every corner, entering into every ear. Yet as it is written: The heart of this people has waxed gross, their ears are dull of hearing and their eyes they have shut, lest at any time they should see with their eyes and hear with their ears and understand with their heart and be fully converted, and I should heal them."
+          "excerpt": "For I will, and it is done; I speak, and it is heard. Yea, My voice resounds in all the earth, yet few have ears to hear. And though My voice is made known, even in all the world, still the people refuse to hear; indeed, they hate the sound of My voice!\nYet you, Timothy, have embraced My voice, and your ears I have opened. Thus when I speak, you hear and also write and blow the Trumpet; so also is My voice carried upon the four winds of heaven, broadcast in every corner, entering into every ear.\nYet as it is written: The heart of this people has waxed gross, their ears are dull of hearing and their eyes they have shut, lest at any time they should see with their eyes and hear with their ears and understand with their heart and be fully converted, and I should heal them."
         },
         {
           "ref": "13:13-17, 43",
           "vol": "Volume One",
           "letter": "Run from the Forest and Loose All That Binds You",
-          "excerpt": "For Salvation had come and has remained in the midst of you, even from the beginning, freely offered to all people since the time of Immanu El on earth. Yet the people refuse to see, nor will they listen; their eyes are blinded, their ears deaf. For the nations have no love for the Truth, for they barter for falsehoods and set up their exchange upon lies. They are lost, wandering aimlessly in a forest without hope, amongst many tall trees of abomination, with darkness and deceit on every side. Yet those who have received eyes to see, see the way ahead clearly and without obstruction, and follow it. And those who have received ears to hear, hear the Truth and obey it. For the way of the upright is well lit, it is not at all hidden, though the men of this world cease not from trying to cover it. Yet the more they strive to push it down, hide it by force and cover it over, the greater will it shine forth, bursting forth from its hold, filling the entire earth, devouring all darkness in its path and transforming all things in its wake! Behold, the time has come! The Day is very near! The Thief shall enter the house and steal away all who are not tied down, fastened, or shackled to the house. And all those in whom He sees of Himself shall surely be gone from this place! Says The Lord."
+          "excerpt": "For Salvation had come and has remained in the midst of you, even from the beginning, freely offered to all people since the time of Immanu El on earth. Yet the people refuse to see, nor will they listen; their eyes are blinded, their ears deaf. For the nations have no love for the Truth, for they barter for falsehoods and set up their exchange upon lies. They are lost, wandering aimlessly in a forest without hope, amongst many tall trees of abomination, with darkness and deceit on every side.\nYet those who have received eyes to see, see the way ahead clearly and without obstruction, and follow it. And those who have received ears to hear, hear the Truth and obey it. For the way of the upright is well lit, it is not at all hidden, though the men of this world cease not from trying to cover it. Yet the more they strive to push it down, hide it by force and cover it over, the greater will it shine forth, bursting forth from its hold, filling the entire earth, devouring all darkness in its path and transforming all things in its wake!\nBehold, the time has come! The Day is very near! The Thief shall enter the house and steal away all who are not tied down, fastened, or shackled to the house. And all those in whom He sees of Himself shall surely be gone from this place! Says The Lord."
         },
         {
           "ref": "13:16",
@@ -3612,7 +3573,7 @@ var MATTHEW = {
           "ref": "13:23",
           "vol": "Volume Four",
           "letter": "Awaken... Partake of The Living Bread",
-          "excerpt": "Thus says The Lord YahuShua: There are none here who have come into perfection, a finishing of that which I Myself have planted within you and watered. Therefore, understand the Word of My mouth and that which is set before you, even upon each of your plates: I have bore you, even twice have you come forth; first by water and blood in the flesh, and a second time in the Spirit, yea even a third time when you shall come into glory. And behold, that which is first sown in your hearts is The Living Word. And that which grows from Me bears fruit, according to the food and drink I provide, the written Word. Therefore both are necessary, yet one must be first."
+          "excerpt": "Thus says The Lord YahuShua: There are none here who have come into perfection, a finishing of that which I Myself have planted within you and watered.\nTherefore, understand the Word of My mouth and that which is set before you, even upon each of your plates: I have bore you, even twice have you come forth; first by water and blood in the flesh, and a second time in the Spirit, yea even a third time when you shall come into glory. And behold, that which is first sown in your hearts is The Living Word. And that which grows from Me bears fruit, according to the food and drink I provide, the written Word. Therefore both are necessary, yet one must be first."
         },
         {
           "ref": "13:23",
@@ -3654,7 +3615,7 @@ var MATTHEW = {
           "ref": "13:30, 40-42, 49-50",
           "vol": "Volume Seven",
           "letter": "Depart from Me",
-          "excerpt": "Thus says The Lord whose name is one, to His people who are not His people; thus is the witness which I declare against you, which I speak by Myself, of Myself, in My own name: I never knew you! Depart from Me! Depart, all you workers of hypocrisy and lawlessness! Depart into the furnace, into refinement and death, the Great and Terrible Day of The Lord! For the lake of My burning heart is a consuming fire, and in the heat of My jealousy I shall purify My people seven times, until only that which bears My likeness remains–the refined lifted up, the wicked consumed, destruction of every kind of evil!"
+          "excerpt": "Thus says The Lord whose name is one, to His people who are not His people; thus is the witness which I declare against you, which I speak by Myself, of Myself, in My own name: I never knew you! Depart from Me! Depart, all you workers of hypocrisy and lawlessness! Depart into the furnace, into refinement and death, the Great and Terrible Day of The Lord!\nFor the lake of My burning heart is a consuming fire, and in the heat of My jealousy I shall purify My people seven times, until only that which bears My likeness remains–the refined lifted up, the wicked consumed, destruction of every kind of evil!"
         },
         {
           "ref": "13:30, 40-43, 49-50",
@@ -3928,13 +3889,13 @@ var MATTHEW = {
           "ref": "14:31",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "A Stone of Stumbling",
-          "excerpt": "Doubt is your enemy, doubt is a stone of stumbling at your feet. For I tell you the truth, one whose faith has come to completion, having received the full revelation of who I am, will not sin. For only the face of The Holy One is before their eyes. Beloved ones, only One is without sin, The Son of Man. Yet the desire to sin is still within you, and now also The Truth, and so the battle rages. Therefore, beware. For doubt leads to disobedience, and to disobey God is sin, and the penalty of sin is death."
+          "excerpt": "Doubt is your enemy, doubt is a stone of stumbling at your feet. For I tell you the truth, one whose faith has come to completion, having received the full revelation of who I am, will not sin. For only the face of The Holy One is before their eyes.\nBeloved ones, only One is without sin, The Son of Man. Yet the desire to sin is still within you, and now also The Truth, and so the battle rages. Therefore, beware. For doubt leads to disobedience, and to disobey God is sin, and the penalty of sin is death."
         },
         {
           "ref": "14:31",
           "vol": "Volume Five",
           "letter": "In Spirit and in Truth",
-          "excerpt": "Yet My servants are wise. They fear The Lord, and wait upon Me with all patience and faith, doubting nothing, humble servants who study My Word, knowing I am The Author and The Finisher thereof. When they wake and when they lie down, I am there; I am their life, and they are My joy, says The Lord. Therefore when My servants come to an impasse in My Word, according to their own understanding, what is their reaction? They continue on, without hindrance or doubt. For their relationship with The Author is intimate, their trust without reservation."
+          "excerpt": "Yet My servants are wise. They fear The Lord, and wait upon Me with all patience and faith, doubting nothing, humble servants who study My Word, knowing I am The Author and The Finisher thereof. When they wake and when they lie down, I am there; I am their life, and they are My joy, says The Lord.\nTherefore when My servants come to an impasse in My Word, according to their own understanding, what is their reaction? They continue on, without hindrance or doubt. For their relationship with The Author is intimate, their trust without reservation."
         },
         {
           "ref": "14:31",
@@ -4260,7 +4221,7 @@ var MATTHEW = {
           "ref": "15:14",
           "vol": "Volume Seven",
           "letter": "My Word Has Gone Forth, Yet Who Has Embraced It?... Who Has Cupped Their Ears to Listen?! Says The Lord",
-          "excerpt": "Indeed, there is nothing new under the sun. For as My people refused Me in all times past, with a stiff arm and an outstretched neck, with their foreheads hardened and their hearts calloused, so it is even to this day. For those who dwell in the churches of men are rebellious, and the devout of Israel remain blind, an insolent and deceived people, a most stubborn and high-minded generation!– Houses full of blind guides who speak to the deaf, endeavoring to teach the dumb the songs of men, says The Lord."
+          "excerpt": "Indeed, there is nothing new under the sun. For as My people refused Me in all times past, with a stiff arm and an outstretched neck, with their foreheads hardened and their hearts calloused, so it is even to this day. For those who dwell in the churches of men are rebellious, and the devout of Israel remain blind, an insolent and deceived people, a most stubborn and high-minded generation!–Houses full of blind guides who speak to the deaf, endeavoring to teach the dumb the songs of men, says The Lord."
         },
         {
           "ref": "15:14",
@@ -4326,7 +4287,7 @@ var MATTHEW = {
     },
     {
       "num": 16,
-      "title": "The Leaven of the Pharisees · Peter's Confession of the Messiah · Take Up Your Cross",
+      "title": "The Leaven of the Pharisees · Peter's Confession of The Messiah · Take Up Your Cross",
       "verses": [
         {
           "n": 1,
@@ -4486,7 +4447,8 @@ var MATTHEW = {
           "ref": "16:6, 11-12",
           "vol": "Volume Two",
           "letter": "Do This in Remembrance of Me",
-          "excerpt": "For those without the gate retain their sin, for they hold fast to malice and have not yet departed from wickedness. Yet the hearts of the first election are filled with compassion and a sincere desire to walk in My ways, having called upon My name in sincerity and in truth, as they bring forth new works meet for repentance. For where there are righteous works, there are also those who seek to spoil them for the sake of pride and envy. And where there is pure knowledge, there are also those who defile it among *women. Take heed, therefore, and remember My teaching: Beware of the leaven of the Pharisees and the Sadducees. For their like still exists today; only their names and vesture have changed. (\"Women\" in this context refers to the churches of men.)"
+          "excerpt": "For those without the gate retain their sin, for they hold fast to malice and have not yet departed from wickedness. Yet the hearts of the first election are filled with compassion and a sincere desire to walk in My ways, having called upon My name in sincerity and in truth, as they bring forth new works meet for repentance. For where there are righteous works, there are also those who seek to spoil them for the sake of pride and envy. And where there is pure knowledge, there are also those who defile it among *women. Take heed, therefore, and remember My teaching: Beware of the leaven of the Pharisees and the Sadducees. For their like still exists today; only their names and vesture have changed.",
+          "remark": "(\"Women\" in this context refers to the churches of men.)"
         },
         {
           "ref": "16:6, 11-12",
@@ -4510,13 +4472,13 @@ var MATTHEW = {
           "ref": "16:13, 15-16, 27",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "The Son of Man Who Is in Heaven Also Came from Heaven, and Sits at the Right Hand of Power",
-          "excerpt": "Thus says The Lord YahuShua: I am in The Father, and The Father is in Me; The Father and The Son are One. Therefore no man who has died has ever risen, nor ascended to Heaven, nor sat down at the right hand of Power, save The Son of Man only. Neither has anyone ascended or descended, in the manner of The Holy One. For there is only One who came down from Heaven, who also went up to Heaven, The Messiah. And no man has, nor ever shall, come on the clouds of heaven with power and great glory, as The Son of God. I AM THE LORD."
+          "excerpt": "Thus says The Lord YahuShua: I am in The Father, and The Father is in Me; The Father and The Son are One. Therefore no man who has died has ever risen, nor ascended to Heaven, nor sat down at the right hand of Power, save The Son of Man only. Neither has anyone ascended or descended, in the manner of The Holy One.\nFor there is only One who came down from Heaven, who also went up to Heaven, The Messiah. And no man has, nor ever shall, come on the clouds of heaven with power and great glory, as The Son of God. I AM THE LORD."
         },
         {
           "ref": "16:13, 16",
           "vol": "Volume One",
           "letter": "Judge Not Others, For That By Which You Judge Is How You Shall Be Judged",
-          "excerpt": "O you hypocrites, listen to the voice of The Lord your Redeemer, and repent, says The Lord. For your iniquity is shown upon your vesture, as a garment which has been ripped in two. Shall you judge others by that which you are also guilty? There is one Judge, to whom God has committed all authority, and One only–The Son of Man... Thus says The Lord: Sin is sin. All sin is sin. All have sinned and fall short of the Glory of God. Shall then sin judge sin? No. Only The One who is without sin shall be your judge; and behold, He is also The Son of Man."
+          "excerpt": "O you hypocrites, listen to the voice of The Lord your Redeemer, and repent, says The Lord. For your iniquity is shown upon your vesture, as a garment which has been ripped in two. Shall you judge others by that which you are also guilty? There is one Judge, to whom God has committed all authority, and One only–The Son of Man...\nThus says The Lord: Sin is sin. All sin is sin. All have sinned and fall short of the Glory of God. Shall then sin judge sin? No. Only The One who is without sin shall be your judge; and behold, He is also The Son of Man."
         },
         {
           "ref": "16:13, 16",
@@ -4539,8 +4501,7 @@ var MATTHEW = {
         {
           "ref": "16:15-17",
           "vol": "Letters from Timothy",
-          "letter": "YahuShua HaMashiach Is King",
-          "excerpt": "YahuShua is The Gift; in Him is life. All others lead only to darkness and death, a fleeing away from The True Light, which is YahuShua The Messiah. He is the fulfillment of prophecy, The Word through which salvation comes."
+          "letter": "YahuShua HaMashiach Is King"
         },
         {
           "ref": "16:18",
@@ -4557,8 +4518,7 @@ var MATTHEW = {
         {
           "ref": "16:18",
           "vol": "Volume Two",
-          "letter": "One Truth, One Church, One Body... No Walls",
-          "excerpt": "Again I say to you, My church has no walls, and is called by no other name except the name The Father has given Me. Its members are of one mind and one spirit, of one love, one flock with one Shepherd, a people set apart who keep The Commandments of The Father and remain faithful to The Son."
+          "letter": "One Truth, One Church, One Body... No Walls"
         },
         {
           "ref": "16:19",
@@ -4588,7 +4548,7 @@ var MATTHEW = {
           "ref": "16:24-26",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Watchmen",
-          "excerpt": "My sons, My way is not easy. And those sent to prepare My way before Me shall indeed be persecuted and slandered, hated by all nations because of Me; yes, even by those who say they are My people, yet are not My people, for they refuse to accept Me as I truly am. Yet the power of My strength shall be fulfilled in My servant’s weakness, in accordance with their love and faithfulness, and by their willingness to lay down their life, that they might receive of My life... A man in desperate thirst who refuses every cup from men, yet gladly drinks from Mine; a man whose hunger has brought forth within him a great void, which can not be filled by any earthly bread, a man who strives to live by every word that proceeds from the mouth of God; a man who carries Me within him, bearing the scars of My Passion in his heart, always."
+          "excerpt": "My sons, My way is not easy. And those sent to prepare My way before Me shall indeed be persecuted and slandered, hated by all nations because of Me; yes, even by those who say they are My people, yet are not My people, for they refuse to accept Me as I truly am.\nYet the power of My strength shall be fulfilled in My servant’s weakness, in accordance with their love and faithfulness, and by their willingness to lay down their life, that they might receive of My life... A man in desperate thirst who refuses every cup from men, yet gladly drinks from Mine; a man whose hunger has brought forth within him a great void, which can not be filled by any earthly bread, a man who strives to live by every word that proceeds from the mouth of God; a man who carries Me within him, bearing the scars of My Passion in his heart, always."
         },
         {
           "ref": "16:24-28",
@@ -4600,19 +4560,19 @@ var MATTHEW = {
           "ref": "16:24-27",
           "vol": "Volume Two",
           "letter": "Living Sacrifices",
-          "excerpt": "For I tell you the truth, to walk where The Son of God walks, you must become like Me–crucifying your lives of old, separating yourselves from the bitter enmity which is of this world and the churches of men, living sacrifices who seek to please The Father in all their ways. For it is written: If anyone desires to come after Me, let him deny himself and take up his cross, and follow Me. For whoever desires to save his life will lose it, but whoever loses his life for My sake will find it. For what profit is it to a man if he gains the whole world, and loses his own soul? Or what will a man give in exchange for his soul? Therefore those who strive to hold onto their life in this world will lose it, having already become dead men’s bones in a wasteland of many sorrows, leading and following others on the wide path to destruction."
+          "excerpt": "For I tell you the truth, to walk where The Son of God walks, you must become like Me–crucifying your lives of old, separating yourselves from the bitter enmity which is of this world and the churches of men, living sacrifices who seek to please The Father in all their ways.\nFor it is written: If anyone desires to come after Me, let him deny himself and take up his cross, and follow Me. For whoever desires to save his life will lose it, but whoever loses his life for My sake will find it. For what profit is it to a man if he gains the whole world, and loses his own soul? Or what will a man give in exchange for his soul? Therefore those who strive to hold onto their life in this world will lose it, having already become dead men’s bones in a wasteland of many sorrows, leading and following others on the wide path to destruction."
         },
         {
           "ref": "16:24-27",
           "vol": "Volume Four",
           "letter": "Obey God",
-          "excerpt": "For I tell you the truth, anyone who refuses, disagrees with, or speaks against My Letters or My prophet has rejected Me in favor of their own way. Pride has ensnared them, and arrogance has become their close friend. Behold, they have embraced the world and its evil ways, and seek not the approval of their Father in Heaven, but of men. And all who seek the approval of men must walk through the valley with them, and all who remain friends of the world have made themselves enemies of God, as it is written. Therefore all lovers of the world shall surely be left in it; they shall not escape! For assuredly, I say to you, this world shall be shaken and the glory of men shall be broken down! And in like manner shall all those left in the world be humbled, severely abased–many broken and uplifted, and many more broken and condemned, says The Lord. Therefore concerning these holidays of men, which I hate: Let all those who have received the love of the Truth depart from them; let the division be made clear. And let those who say they know Me, yet make no effort to pick up their cross and follow Me, bear the weight of their burden in the Day of The Lord."
+          "excerpt": "For I tell you the truth, anyone who refuses, disagrees with, or speaks against My Letters or My prophet has rejected Me in favor of their own way. Pride has ensnared them, and arrogance has become their close friend. Behold, they have embraced the world and its evil ways, and seek not the approval of their Father in Heaven, but of men. And all who seek the approval of men must walk through the valley with them, and all who remain friends of the world have made themselves enemies of God, as it is written.\nTherefore all lovers of the world shall surely be left in it; they shall not escape! For assuredly, I say to you, this world shall be shaken and the glory of men shall be broken down! And in like manner shall all those left in the world be humbled, severely abased–many broken and uplifted, and many more broken and condemned, says The Lord.\nTherefore concerning these holidays of men, which I hate: Let all those who have received the love of the Truth depart from them; let the division be made clear. And let those who say they know Me, yet make no effort to pick up their cross and follow Me, bear the weight of their burden in the Day of The Lord."
         },
         {
           "ref": "16:24-27",
           "vol": "Volume Five",
           "letter": "Pride Goes Before a Fall",
-          "excerpt": "Therefore hear and understand, beloved: The moment pride enters a man, the moment he stands in front of Me, to look elsewhere, is the same moment My hand is removed. For I have shown you, My servants, what is good and that which I require: That you should do justly, love mercy, and walk humbly with your God. Yet how can one behold My face while looking elsewhere, seeking glory for themselves? And how can one who has stepped in front of Me walk in My footsteps? Beloved, how shall one who runs away from Me, to tread another path, take My hand? And so they must first be greatly humbled, they must fall hard upon the ground, until the revelation of their error comes full circle, until they are truly ready to give up their life for My sake, says The Lord."
+          "excerpt": "Therefore hear and understand, beloved: The moment pride enters a man, the moment he stands in front of Me, to look elsewhere, is the same moment My hand is removed. For I have shown you, My servants, what is good and that which I require: That you should do justly, love mercy, and walk humbly with your God.\nYet how can one behold My face while looking elsewhere, seeking glory for themselves? And how can one who has stepped in front of Me walk in My footsteps? Beloved, how shall one who runs away from Me, to tread another path, take My hand? And so they must first be greatly humbled, they must fall hard upon the ground, until the revelation of their error comes full circle, until they are truly ready to give up their life for My sake, says The Lord."
         },
         {
           "ref": "16:25-27",
@@ -4842,7 +4802,7 @@ var MATTHEW = {
           "ref": "17:10-13",
           "vol": "Volume Two",
           "letter": "The Lord Comes Nigh; Make the Way Straight for His Return",
-          "excerpt": "Again, I am sending The Holy One to you. Therefore incline your ears and listen, that you may receive true knowledge. For as it was at the first, so shall it be at the last, for I do not change. Behold, ahead of The Messiah did I send John the Baptist, the voice of one crying out in the wilderness. In John’s hand I had placed the trumpet; and he made the path straight in preparation of The One coming after him, by whom all must be saved. John indeed baptized with water and with the Word given him. And now I am sending 144,000, in the spirit of John and in the power of Elijah, to baptize with the Word of God and fire. For I have placed My words in their mouths, and the Trumpet rests securely in their hands. Therefore trust these I have sent and am sending, for they are My witnesses; they hear My voice and prepare My way before Me."
+          "excerpt": "Again, I am sending The Holy One to you. Therefore incline your ears and listen, that you may receive true knowledge. For as it was at the first, so shall it be at the last, for I do not change.\nBehold, ahead of The Messiah did I send John the Baptist, the voice of one crying out in the wilderness. In John’s hand I had placed the trumpet; and he made the path straight in preparation of The One coming after him, by whom all must be saved. John indeed baptized with water and with the Word given him. And now I am sending 144,000, in the spirit of John and in the power of Elijah, to baptize with the Word of God and fire. For I have placed My words in their mouths, and the Trumpet rests securely in their hands. Therefore trust these I have sent and am sending, for they are My witnesses; they hear My voice and prepare My way before Me."
         },
         {
           "ref": "17:10-13",
@@ -4854,13 +4814,13 @@ var MATTHEW = {
           "ref": "17:10-13",
           "vol": "A Testament Against The World: The Lord's Rebuke",
           "letter": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL",
-          "excerpt": "Therefore, it is no longer sufficient that I send only one prophet or a single witness. For the foreheads of this modern generation are as hard as adamant stone, multitudes of dead and dying people with countenances set hard against The Lord and His anointed. Thus I shall not send just one, nor am I sending thirty or sixty, or even one hundred men to this obstinate people, but 144,000! For the sake of mercy I am sending them, and for a trumpet and alarm against the cities, the special offering who shall not suffer at the hands of men, nor be given up to the slaughter. For The Lord their God shall dwell in them and amongst them, with a portion far greater than the prophet Elijah of old. Therefore, woe to all who refuse My messengers and shut their ears to My prophets! Woe to all the inhabitants of the earth, who walk contrary to the Way I have set before them! For who can escape the righteous anger of God?! Who can sidestep the Way of The Lord?!"
+          "excerpt": "Therefore, it is no longer sufficient that I send only one prophet or a single witness. For the foreheads of this modern generation are as hard as adamant stone, multitudes of dead and dying people with countenances set hard against The Lord and His anointed.\nThus I shall not send just one, nor am I sending thirty or sixty, or even one hundred men to this obstinate people, but 144,000! For the sake of mercy I am sending them, and for a trumpet and alarm against the cities, the special offering who shall not suffer at the hands of men, nor be given up to the slaughter. For The Lord their God shall dwell in them and amongst them, with a portion far greater than the prophet Elijah of old. Therefore, woe to all who refuse My messengers and shut their ears to My prophets! Woe to all the inhabitants of the earth, who walk contrary to the Way I have set before them! For who can escape the righteous anger of God?! Who can sidestep the Way of The Lord?!"
         },
         {
           "ref": "17:19-20",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Slothful Servants",
-          "excerpt": "Know you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying, 'Beloved, come and walk with Me this far.' Yet you answered, 'How far?! I have said, 'Do this.' Yet what have you done? How is it you stand up, yet begrudgingly? Where is your joy in service? Where is the sound of My name put forth in power, with steadfast belief and unwavering trust? Beloved, serve Me as I have loved you, and do so rejoicing as you go, for I am with you and I shall surely provide all you need, even as I have done from the beginning, says The Lord."
+          "excerpt": "Know you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying, 'Beloved, come and walk with Me this far.' Yet you answered, 'How far?! I have said, 'Do this.' Yet what have you done? How is it you stand up, yet begrudgingly? Where is your joy in service? Where is the sound of My name put forth in power, with steadfast belief and unwavering trust?\nBeloved, serve Me as I have loved you, and do so rejoicing as you go, for I am with you and I shall surely provide all you need, even as I have done from the beginning, says The Lord."
         }
       ],
       "links": [
@@ -5078,7 +5038,7 @@ var MATTHEW = {
           "ref": "18:1-4, 14",
           "vol": "Volume One",
           "letter": "To Whom Does The Kingdom of Heaven Belong",
-          "excerpt": "Thus says The Lord God: Let the truth be known regarding the innocent, My most precious gifts, My beloved little ones. When one of these little ones pass from your sight, grieve not, for they have returned home. Rather grieve for yourselves. For a precious gemstone has been taken; behold, a treasure which has no equal has been hidden before its time. For the Kingdom of Heaven belongs to all such as these. Thus these who have come forth from The Kingdom, who remain without blemish, whose lives were cut short, return to Him from whom they came. For the little ones need not sleep in death. For the penalty of sin is death, yet they remain in their innocence. And oh how blessed are the pure in heart, for they shall surely behold My face."
+          "excerpt": "Thus says The Lord God: Let the truth be known regarding the innocent, My most precious gifts, My beloved little ones.\nWhen one of these little ones pass from your sight, grieve not, for they have returned home. Rather grieve for yourselves. For a precious gemstone has been taken; behold, a treasure which has no equal has been hidden before its time. For the Kingdom of Heaven belongs to all such as these.\nThus these who have come forth from The Kingdom, who remain without blemish, whose lives were cut short, return to Him from whom they came. For the little ones need not sleep in death. For the penalty of sin is death, yet they remain in their innocence. And oh how blessed are the pure in heart, for they shall surely behold My face."
         },
         {
           "ref": "18:1-4, 14",
@@ -5096,13 +5056,13 @@ var MATTHEW = {
           "ref": "18:6-7",
           "vol": "Volume Three",
           "letter": "The Truth Absolute",
-          "excerpt": "The works of men are evil, even from their youth. Thus the little children shall be My inheritance, and the babes My jewels. For the innocent come forth as lights shining out of darkness, gifts born from the womb. They are precious; to be cherished is every child in their youth. For the innocent are of more value than gold and silver, prized above precious stones. Therefore, woe to this world and all who dwell in it! WOE TO ALL WHO AFFLICT MY LITTLE ONES! SAYS THE LORD. For I shall strike the earth in My wrath and punish the wicked! I shall strike the earth, and bring swift discipline upon all who lead My people from The Truth!"
+          "excerpt": "The works of men are evil, even from their youth. Thus the little children shall be My inheritance, and the babes My jewels. For the innocent come forth as lights shining out of darkness, gifts born from the womb. They are precious; to be cherished is every child in their youth. For the innocent are of more value than gold and silver, prized above precious stones.\nTherefore, woe to this world and all who dwell in it! WOE TO ALL WHO AFFLICT MY LITTLE ONES! SAYS THE LORD. For I shall strike the earth in My wrath and punish the wicked! I shall strike the earth, and bring swift discipline upon all who lead My people from The Truth!"
         },
         {
           "ref": "18:6-7",
           "vol": "Volume Four",
           "letter": "The Innocent Are Mine",
-          "excerpt": "WOE TO THOSE WHO LEAD MY LAMBS ASTRAY! WOE, I SAY TO THEM! Woe to all who feed lies to the little ones and cause them to sin! For as it is written: It would be better for them if a millstone were hung around their neck, and they were drowned in the depths of the sea, than to suffer My wrath over these little ones! Therefore woe to those who uphold perverse and bitter doctrine; your discipline shall be most severe! Woe to those who pollute My name, in word and by deed; for you have brought shame upon your own heads, and disgrace to all your houses which you call by My name! Woe to all who take advantage of the ignorant and pollute the minds of the innocent! WOE TO ALL WHO HARM MY LITTLE ONES! For I shall stretch out My hand against you; indeed, a double portion of wrath is reserved for you! Behold, I shall stretch out My hand and bring harm upon the wicked, and strike those who slaughter the innocent, until I have destroyed them in all the earth! For My wrath remains upon all who have taken part, upon all who voice their agreement! And yes double, even double again, upon all who murder My precious gifts! Declares The Lord."
+          "excerpt": "WOE TO THOSE WHO LEAD MY LAMBS ASTRAY! WOE, I SAY TO THEM! Woe to all who feed lies to the little ones and cause them to sin! For as it is written: It would be better for them if a millstone were hung around their neck, and they were drowned in the depths of the sea, than to suffer My wrath over these little ones!\nTherefore woe to those who uphold perverse and bitter doctrine; your discipline shall be most severe! Woe to those who pollute My name, in word and by deed; for you have brought shame upon your own heads, and disgrace to all your houses which you call by My name! Woe to all who take advantage of the ignorant and pollute the minds of the innocent! WOE TO ALL WHO HARM MY LITTLE ONES! For I shall stretch out My hand against you; indeed, a double portion of wrath is reserved for you!\nBehold, I shall stretch out My hand and bring harm upon the wicked, and strike those who slaughter the innocent, until I have destroyed them in all the earth! For My wrath remains upon all who have taken part, upon all who voice their agreement! And yes double, even double again, upon all who murder My precious gifts! Declares The Lord."
         },
         {
           "ref": "18:6-7",
@@ -5150,7 +5110,7 @@ var MATTHEW = {
           "ref": "18:11-12",
           "vol": "Volume Seven",
           "letter": "Lost Sheep",
-          "excerpt": "Thus says The Lord your Redeemer, He who weeps for you; behold, with many tears I speak to you: Oh My beloved lost sheep, you have wandered far from Me, you have gone astray! Why, beloved?! Why have you forsaken Me?! You were to be My treasure! Oh how I weep for you; yes, I weep for you, beloved! Turn aside and return to Me, for I call to you still!... Yet here I am, beloved! Look up, My children, and give Me glory! Repent in dust and ashes, wail and lament loudly! CRY OUT! For there is but One Salvation, only one name under Heaven by which you must be saved, One God and One Savior, only One who can fulfill your heart’s innermost desire–I am He, beloved! I AM HE! YahuShua is My name!"
+          "excerpt": "Thus says The Lord your Redeemer, He who weeps for you; behold, with many tears I speak to you: Oh My beloved lost sheep, you have wandered far from Me, you have gone astray! Why, beloved?! Why have you forsaken Me?! You were to be My treasure! Oh how I weep for you; yes, I weep for you, beloved! Turn aside and return to Me, for I call to you still!...\nYet here I am, beloved! Look up, My children, and give Me glory! Repent in dust and ashes, wail and lament loudly! CRY OUT! For there is but One Salvation, only one name under Heaven by which you must be saved, One God and One Savior, only One who can fulfill your heart’s innermost desire–I am He, beloved! I AM HE! YahuShua is My name!"
         },
         {
           "ref": "18:11-12",
@@ -5440,7 +5400,7 @@ var MATTHEW = {
           "ref": "19:14",
           "vol": "Volume One",
           "letter": "To Whom Does The Kingdom of Heaven Belong",
-          "excerpt": "Thus says The Lord God: Let the truth be known regarding the innocent, My most precious gifts, My beloved little ones. When one of these little ones pass from your sight, grieve not, for they have returned home. Rather grieve for yourselves. For a precious gemstone has been taken; behold, a treasure which has no equal has been hidden before its time. For the Kingdom of Heaven belongs to all such as these... I tell you the truth, all upon the earth who have gained maturity have become so very poor and desolate. For once you were wealthy, rich beyond words, for then you knew the Kingdom of Heaven as a child. Yet now you are grown, your light quickly fading, as the ways of this world pull you down to the pit. Therefore return to Me, humble and penitent; come to Me as a child. For by no other means shall you pass through, says The Lord."
+          "excerpt": "Thus says The Lord God: Let the truth be known regarding the innocent, My most precious gifts, My beloved little ones.\nWhen one of these little ones pass from your sight, grieve not, for they have returned home. Rather grieve for yourselves. For a precious gemstone has been taken; behold, a treasure which has no equal has been hidden before its time. For the Kingdom of Heaven belongs to all such as these...\nI tell you the truth, all upon the earth who have gained maturity have become so very poor and desolate. For once you were wealthy, rich beyond words, for then you knew the Kingdom of Heaven as a child. Yet now you are grown, your light quickly fading, as the ways of this world pull you down to the pit. Therefore return to Me, humble and penitent; come to Me as a child. For by no other means shall you pass through, says The Lord."
         },
         {
           "ref": "19:14",
@@ -5464,31 +5424,31 @@ var MATTHEW = {
           "ref": "19:17-19",
           "vol": "Volume One",
           "letter": "Purify Your Faith",
-          "excerpt": "For I tell you the truth, you have surely separated yourselves from Me; according to every Commandment you break, according to every jot and tittle you have endeavored to change, are you far removed. For you have become a wholly vain and ignorant people, a people who want no part with Me as I truly am, a wayward flock who ceases not from taking the name of The Lord in vain. Therefore, purify your faith! Be cleansed of all this iniquity, turn away from all this impropriety! Keep The Commandments of God as they are written, and not as you would have them be; remain in My love! For The One alone, whom you shall call Father, is in Heaven; and there is but One Mediator between God and man, and His name is YahuShua HaMashiach!"
+          "excerpt": "For I tell you the truth, you have surely separated yourselves from Me; according to every Commandment you break, according to every jot and tittle you have endeavored to change, are you far removed. For you have become a wholly vain and ignorant people, a people who want no part with Me as I truly am, a wayward flock who ceases not from taking the name of The Lord in vain.\nTherefore, purify your faith! Be cleansed of all this iniquity, turn away from all this impropriety! Keep The Commandments of God as they are written, and not as you would have them be; remain in My love! For The One alone, whom you shall call Father, is in Heaven; and there is but One Mediator between God and man, and His name is YahuShua HaMashiach!"
         },
         {
           "ref": "19:17-19",
           "vol": "Volume Four",
           "letter": "Obey God",
-          "excerpt": "Therefore, concerning the question of breaking one Commandment in favor of another, the answer is this: I AM FIRST, of which The Commandments also testify. For those who truly love Me seek to obey My voice, and those who obey My voice have also fulfilled The Moral Law. For I am, and have always been the goal at which the Torah aims. And all those in whose heart I am foremost serve Me without constraint, seeking always to place Me first, above all else. For these walk in My ways, doing those same things I did. They do not add to the Word which I have commanded them, nor do they take away from it. Behold, they keep The Commandments of God, as He commanded them and as they are written, and not as the churches of men would have them be... Again I say to you, who you choose defines what you do. And whosoever chooses another and not Me in truth has chosen themselves, and has done according to their own will. Yet to disobey God is sin. Therefore call on My name and make your repentance full, by departing from those things which are not lawful, standing apart from those things I hate, and you shall surely be delivered, says The Lord."
+          "excerpt": "Therefore, concerning the question of breaking one Commandment in favor of another, the answer is this: I AM FIRST, of which The Commandments also testify. For those who truly love Me seek to obey My voice, and those who obey My voice have also fulfilled The Moral Law. For I am, and have always been the goal at which the Torah aims.\nAnd all those in whose heart I am foremost serve Me without constraint, seeking always to place Me first, above all else. For these walk in My ways, doing those same things I did. They do not add to the Word which I have commanded them, nor do they take away from it. Behold, they keep The Commandments of God, as He commanded them and as they are written, and not as the churches of men would have them be...\nAgain I say to you, who you choose defines what you do. And whosoever chooses another and not Me in truth has chosen themselves, and has done according to their own will. Yet to disobey God is sin. Therefore call on My name and make your repentance full, by departing from those things which are not lawful, standing apart from those things I hate, and you shall surely be delivered, says The Lord."
         },
         {
           "ref": "19:17-19",
           "vol": "Volume Two",
           "letter": "Do Not Be Tempted by the World, For Its Ways Lead Only to Blasphemy and Sin",
-          "excerpt": "Yet those who love Me obey My commands and give heed to the leading of My spirit, for the two are in agreement. It is written: God is love. And if I am love, then obey Me as I have loved you; remember My decrees and obey My Commandments... Beloved ones, the Scriptures are not malleable; The Commandments do not change! For The Truth is absolute, forever standing on a hill, bright and shining, immovable, unbreakable!–The Everlasting Stone which has become The Head of the Corner, The Great Mountain which fills the whole earth! Says The Lord."
+          "excerpt": "Yet those who love Me obey My commands and give heed to the leading of My spirit, for the two are in agreement. It is written: God is love. And if I am love, then obey Me as I have loved you; remember My decrees and obey My Commandments...\nBeloved ones, the Scriptures are not malleable; The Commandments do not change! For The Truth is absolute, forever standing on a hill, bright and shining, immovable, unbreakable!–The Everlasting Stone which has become The Head of the Corner, The Great Mountain which fills the whole earth! Says The Lord."
         },
         {
           "ref": "19:17-19",
           "vol": "Volume Four",
           "letter": "Hold Fast and Do Not Waver",
-          "excerpt": "Beloved, receive My words and also do them, obey all My commands, for I am with you. For those who love Me obey My voice and walk in My ways. They recognize those I send and the Word given them. Yes, these are they who keep The Commandments of God and testify of My glory without ceasing, and their testimony is true. Thus at the appointed time I will surely gather them to Myself, some before and many more after, for I know My own. Beloved, I know when each will come to Me, I know every trial and tribulation. Therefore, again I say to you, call on My name in this time of darkness, in this time of great calamity and fear. Hold fast through all these tears, endure in these times of trouble. Fear not, for I have overcome the world; I hold the keys of death and Sheol, and The Book of Life is held securely in My right hand. No one can steal you from My love; no one can pluck you from My hand; no one can break off what I have grafted in. For that which I revealed to My servant is true: I know you as you are and as you will be, with Me where I am, says The Lord YahuShua."
+          "excerpt": "Beloved, receive My words and also do them, obey all My commands, for I am with you. For those who love Me obey My voice and walk in My ways. They recognize those I send and the Word given them. Yes, these are they who keep The Commandments of God and testify of My glory without ceasing, and their testimony is true.\nThus at the appointed time I will surely gather them to Myself, some before and many more after, for I know My own. Beloved, I know when each will come to Me, I know every trial and tribulation. Therefore, again I say to you, call on My name in this time of darkness, in this time of great calamity and fear. Hold fast through all these tears, endure in these times of trouble.\nFear not, for I have overcome the world; I hold the keys of death and Sheol, and The Book of Life is held securely in My right hand. No one can steal you from My love; no one can pluck you from My hand; no one can break off what I have grafted in. For that which I revealed to My servant is true: I know you as you are and as you will be, with Me where I am, says The Lord YahuShua."
         },
         {
           "ref": "19:17-21",
           "vol": "Volume Three",
           "letter": "Abide in the Doctrine of The Messiah",
-          "excerpt": "Thus says The Lord: I have spoken, yet those of hardened hearts refuse to harken to My voice. I have written it with parchment and ink through My prophets, behold, I have etched My words in stone with My own finger, yet who has received My message? Who has obeyed My Word, as it is written? I tell you the truth, only those fully converted in their innermost parts have accepted My message, and only those who truly love Me obey My Word. For they remain in My love and delight in My Commandments, knowing I AM WHO I AM... Beloved ones, to abide in the doctrine of The Messiah is not mere proclamation or belief. To abide in His doctrine is to LIVE by His words, a shining example of righteousness, striving always to make your love perfect through obedience, that those close to you, even to the passerby, may see your good works and glorify your Father in Heaven. For it is written: One does not live on bread and water alone, but by every word that comes from the mouth of God. So then do not just give voice and preach, but ABIDE in the doctrine of The Messiah; by example shall you lead them, says The Lord."
+          "excerpt": "Thus says The Lord: I have spoken, yet those of hardened hearts refuse to harken to My voice. I have written it with parchment and ink through My prophets, behold, I have etched My words in stone with My own finger, yet who has received My message? Who has obeyed My Word, as it is written? I tell you the truth, only those fully converted in their innermost parts have accepted My message, and only those who truly love Me obey My Word. For they remain in My love and delight in My Commandments, knowing I AM WHO I AM...\nBeloved ones, to abide in the doctrine of The Messiah is not mere proclamation or belief. To abide in His doctrine is to LIVE by His words, a shining example of righteousness, striving always to make your love perfect through obedience, that those close to you, even to the passerby, may see your good works and glorify your Father in Heaven. For it is written: One does not live on bread and water alone, but by every word that comes from the mouth of God. So then do not just give voice and preach, but ABIDE in the doctrine of The Messiah; by example shall you lead them, says The Lord."
         },
         {
           "ref": "19:19, 21",
@@ -5500,25 +5460,25 @@ var MATTHEW = {
           "ref": "19:21",
           "vol": "Volume Six",
           "letter": "Reasonable Service",
-          "excerpt": "Thus says The Lord: Blessed is that servant of Mine who seeks out the poor, whose heart is eager to help the needy, for they know My ways and seek to please Me. Blessed also is My servant who gives out of the abundance they have received, for they walk in My ways. Yet most blessed is My servant who gives from their lack, for they do justly, love mercy, and walk humbly with their God; indeed, they have understood. Yet woe to those who ignore the poor and draw back their hand from the needy, while they sit at ease in their abundance. For destitution is coming, and shall be born out of great desolation, in the day I take away their abundance and leave their houses desolate. Woe also to those who say they are My servants, yet refuse to help those in need, for only tears and sorrow await them. And woe to those who fail to give even the smallest amount, claiming they are in lack, for they have no trust, having learned nothing from the poor widow. Little flock, have you learned nothing from My Word? Have you so quickly forgotten My Letters, in where I have taught you the way in which you should walk? Indeed, who you choose defines what you do, as I have already told you. And who are the poor and the needy? How have you treated them, while entreating Me?"
+          "excerpt": "Thus says The Lord: Blessed is that servant of Mine who seeks out the poor, whose heart is eager to help the needy, for they know My ways and seek to please Me. Blessed also is My servant who gives out of the abundance they have received, for they walk in My ways. Yet most blessed is My servant who gives from their lack, for they do justly, love mercy, and walk humbly with their God; indeed, they have understood.\nYet woe to those who ignore the poor and draw back their hand from the needy, while they sit at ease in their abundance. For destitution is coming, and shall be born out of great desolation, in the day I take away their abundance and leave their houses desolate. Woe also to those who say they are My servants, yet refuse to help those in need, for only tears and sorrow await them. And woe to those who fail to give even the smallest amount, claiming they are in lack, for they have no trust, having learned nothing from the poor widow.\nLittle flock, have you learned nothing from My Word? Have you so quickly forgotten My Letters, in where I have taught you the way in which you should walk? Indeed, who you choose defines what you do, as I have already told you. And who are the poor and the needy? How have you treated them, while entreating Me?"
         },
         {
           "ref": "19:21",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Trust Comes by Service and Sacrifice",
-          "excerpt": "Yet because you are dull of hearing, and your hearts remain calloused and hard, I tell you plainly, you live in kings’ houses! And to those of you who yet resist My words, I say this: Are not all your needs met, as though you dwell in the court? What lack have you, save that which remains wanting in your heart? For I tell you the truth, ALL who forsake the poor and the needy and the fatherless and the widow do not know Me, and have no place with Me at My supper, until they become as those they have forsaken. For by no other means will they learn true compassion."
+          "excerpt": "Yet because you are dull of hearing, and your hearts remain calloused and hard, I tell you plainly, you live in kings’ houses! And to those of you who yet resist My words, I say this: Are not all your needs met, as though you dwell in the court? What lack have you, save that which remains wanting in your heart?\nFor I tell you the truth, ALL who forsake the poor and the needy and the fatherless and the widow do not know Me, and have no place with Me at My supper, until they become as those they have forsaken. For by no other means will they learn true compassion."
         },
         {
           "ref": "19:21",
           "vol": "Words To Live By: Part One",
           "letter": "Walking Together in The Father’s Joy",
-          "excerpt": "Blessed is the man who gives out of the abundance of his heart. For one such as this gives, knowing in his heart that all he has is Mine and all I have is his, given and received according to the knowledge of My will for those who believe. For this man knows what it is to be My servant. He is bound by nothing, a man who walks free in all the earth, blessing the name of The Lord his God with enduring trust. Therefore those who give out of obligation know not the joy of The Lord, nor of the freedom which comes by service, helping others in My name. Yet the servant whose heart leaps with joy at the thought of washing the feet of the poor, who also eagerly seeks out the afflicted, to give them comfort, knows that whatsoever they do for another they have also done for Me. For these know Me, and I live in them. And together we shall walk, choosing the good and refusing the evil, until we walk together anew in My kingdom, says The Lord."
+          "excerpt": "Blessed is the man who gives out of the abundance of his heart. For one such as this gives, knowing in his heart that all he has is Mine and all I have is his, given and received according to the knowledge of My will for those who believe. For this man knows what it is to be My servant. He is bound by nothing, a man who walks free in all the earth, blessing the name of The Lord his God with enduring trust.\nTherefore those who give out of obligation know not the joy of The Lord, nor of the freedom which comes by service, helping others in My name. Yet the servant whose heart leaps with joy at the thought of washing the feet of the poor, who also eagerly seeks out the afflicted, to give them comfort, knows that whatsoever they do for another they have also done for Me. For these know Me, and I live in them. And together we shall walk, choosing the good and refusing the evil, until we walk together anew in My kingdom, says The Lord."
         },
         {
           "ref": "19:21",
           "vol": "Words To Live By: Part One",
           "letter": "Charity",
-          "excerpt": "Comfort the sick, lift up the downtrodden, and visit those in prison; clothe the naked, shelter the homeless, and above all feed the hungry; do so in My name. For in Me shall all find comfort, exaltation, companionship, warm coverings and sanctuary from the storm; even food and drink for their soul shall they receive in Me. For all these things are the very definition and purpose of love. Thus as I am, so also were you created–Understand Love. For in My love were you created, to receive and to give; and in the giving does one also receive. Therefore, love one another as I have loved you, says The Lord your Redeemer."
+          "excerpt": "Comfort the sick, lift up the downtrodden, and visit those in prison; clothe the naked, shelter the homeless, and above all feed the hungry; do so in My name. For in Me shall all find comfort, exaltation, companionship, warm coverings and sanctuary from the storm; even food and drink for their soul shall they receive in Me. For all these things are the very definition and purpose of love.\nThus as I am, so also were you created–Understand Love. For in My love were you created, to receive and to give; and in the giving does one also receive. Therefore, love one another as I have loved you, says The Lord your Redeemer."
         },
         {
           "ref": "19:25-26",
@@ -5530,7 +5490,7 @@ var MATTHEW = {
           "ref": "19:25-26",
           "vol": "Words To Live By: Part Two",
           "letter": "The Victory",
-          "excerpt": "All those who repent in My name, with sincere remorse in their hearts, are saved. For I am The One who makes it possible for them to do so. And though some have fallen asleep in death, and others are slain, even by their own hand, I ask you, shall death have the last word?–BY NO MEANS! For I shall raise them up at the Last Day! For I have granted them the victory, even as I am The Victory, being The Firstfruits from death; even as those given Me shall likewise be first when the shout is made, says The Lord."
+          "excerpt": "All those who repent in My name, with sincere remorse in their hearts, are saved. For I am The One who makes it possible for them to do so.\nAnd though some have fallen asleep in death, and others are slain, even by their own hand, I ask you, shall death have the last word?–BY NO MEANS! For I shall raise them up at the Last Day! For I have granted them the victory, even as I am The Victory, being The Firstfruits from death; even as those given Me shall likewise be first when the shout is made, says The Lord."
         },
         {
           "ref": "19:25-26",
@@ -5560,7 +5520,7 @@ var MATTHEW = {
           "ref": "19:29",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Obedience",
-          "excerpt": "Beloved ones, did you think you could change the hearts of the afflicted by human power? Human power is of no use at all. I soften the hearts of the seekers, pierce the hearts of the insolent, and harden the hearts of the wicked... So then how shall you change even one thought or action of those you love by keeping their company? How shall you teach the blind? What words will the deaf hear? Can you heal the tongues of the dumb? Beloved, I shall teach them. And if they forbear, I will rebuke them, I Myself shall abase them. Therefore, as it is written: Do not be unequally yoked together with unbelievers. For what fellowship does righteousness have with lawlessness? And what communion does light have with darkness? And what accord does The Messiah have with belial? Or what part does a believer have with an unbeliever? Beloved, kick not your foot against the stones, for you will only limp away wounded by the effort; you shall go where I send you, says The Lord."
+          "excerpt": "Beloved ones, did you think you could change the hearts of the afflicted by human power? Human power is of no use at all. I soften the hearts of the seekers, pierce the hearts of the insolent, and harden the hearts of the wicked...\nSo then how shall you change even one thought or action of those you love by keeping their company? How shall you teach the blind? What words will the deaf hear? Can you heal the tongues of the dumb? Beloved, I shall teach them. And if they forbear, I will rebuke them, I Myself shall abase them.\nTherefore, as it is written: Do not be unequally yoked together with unbelievers. For what fellowship does righteousness have with lawlessness? And what communion does light have with darkness? And what accord does The Messiah have with belial? Or what part does a believer have with an unbeliever? Beloved, kick not your foot against the stones, for you will only limp away wounded by the effort; you shall go where I send you, says The Lord."
         },
         {
           "ref": "19:30",
@@ -5578,7 +5538,7 @@ var MATTHEW = {
           "ref": "19:30",
           "vol": "Volume Seven",
           "letter": "The Prophets Are Sent Out, True and False; the High-Minded Abased, the Lowly Uplifted... The Great and Terrible Day of The Lord Is Near, and Who Shall Stand",
-          "excerpt": "Thus those who were full shall be left empty, so they may be truly filled up, and those who were thought of as first shall be last. Yet those who were forsaken as last shall be first partakers of The Glory. And those without knowledge shall be given great knowledge, for Love has saved them. Yet those who had attained great knowledge shall be brought down to shame, so they too may be glorified in My presence, for Love has saved them."
+          "excerpt": "Thus those who were full shall be left empty, so they may be truly filled up, and those who were thought of as first shall be last. Yet those who were forsaken as last shall be first partakers of The Glory.\nAnd those without knowledge shall be given great knowledge, for Love has saved them. Yet those who had attained great knowledge shall be brought down to shame, so they too may be glorified in My presence, for Love has saved them."
         },
         {
           "ref": "19:30",
@@ -5774,7 +5734,7 @@ var MATTHEW = {
           "ref": "20:1-16",
           "vol": "Volume Four",
           "letter": "Workers in the Field of The Lord’s Harvest",
-          "excerpt": "Thus says The Lord: Behold, I have sent into My vineyard husbandmen, and one who is to be as a chief husbandman. And all those who are sent are of the same. Even all who seek Me in sincerity and in truth shall serve in like manner. Behold, The Lord over the harvest has sent out a call to every tribe, tongue, people and nation, calling them out, that they might come and work in His field. Yet the laborers are few. For though many labor, few heed the call. They serve another master, seeking always after the praises of men... Therefore all who harbor evil thoughts shall be sent away, and many shall be left desolate. Indeed all flocks shall be tested, every congregation sifted, no matter their number–whether great or small, bond or free, rich or poor. There shall be weeping and gnashing of teeth. Again, I say to you, the first harvest shall be lowly, of the lowly; and the second plenteous, of the refined and penitent. For many are called, yet few are chosen."
+          "excerpt": "Thus says The Lord: Behold, I have sent into My vineyard husbandmen, and one who is to be as a chief husbandman. And all those who are sent are of the same. Even all who seek Me in sincerity and in truth shall serve in like manner.\nBehold, The Lord over the harvest has sent out a call to every tribe, tongue, people and nation, calling them out, that they might come and work in His field. Yet the laborers are few. For though many labor, few heed the call. They serve another master, seeking always after the praises of men...\nTherefore all who harbor evil thoughts shall be sent away, and many shall be left desolate. Indeed all flocks shall be tested, every congregation sifted, no matter their number–whether great or small, bond or free, rich or poor. There shall be weeping and gnashing of teeth. Again, I say to you, the first harvest shall be lowly, of the lowly; and the second plenteous, of the refined and penitent. For many are called, yet few are chosen."
         },
         {
           "ref": "20:16",
@@ -5816,7 +5776,7 @@ var MATTHEW = {
           "ref": "20:18-19",
           "vol": "Volume Four",
           "letter": "From Betrayal to Victory",
-          "excerpt": "For thus says The Lord: Before you in the Scriptures of Truth you see the man called Judas, who by receiving the bribe betrayed The Son of Man. Yet afterward, out of extreme remorse, he took the money (the price for which I had been weighed) and cast it down at the feet of the guilty... And though Judas was indeed lost according to the flesh, he was not lost according to the spirit. For he repented in sincerity and in truth, confessing his sin with extreme remorse. And though he died before Me, his sins I bore also, crucifying them upon the tree."
+          "excerpt": "For thus says The Lord: Before you in the Scriptures of Truth you see the man called Judas, who by receiving the bribe betrayed The Son of Man. Yet afterward, out of extreme remorse, he took the money (the price for which I had been weighed) and cast it down at the feet of the guilty...\nAnd though Judas was indeed lost according to the flesh, he was not lost according to the spirit. For he repented in sincerity and in truth, confessing his sin with extreme remorse. And though he died before Me, his sins I bore also, crucifying them upon the tree."
         },
         {
           "ref": "20:18-19",
@@ -5828,7 +5788,7 @@ var MATTHEW = {
           "ref": "20:18-19",
           "vol": "Volume One",
           "letter": "Wisdom Regarding Those Who Killed The Messiah, Who Is Called Christ",
-          "excerpt": "Thus says The Lord: Those who say the Jews killed The Messiah speak rightly. For I know all the works of men, and in that day did I harden their hearts to accomplish My purpose. For in the days of Abraham, even unto Moses, did I establish My people as the chosen to give sacrifice for the cleansing of sin. Behold, I gave unto them My Only Begotten Son, The Lamb without spot or blemish, that all written by the prophets should be fulfilled in The Son of Man. Yet to those who cry, 'But the Romans crucified The Christ, not the Jews,' I say this: You lack understanding, and do not know that which was foretold by the prophets and written in the Scriptures of Truth. For the Romans did indeed crucify Him, and His blood is on their hands, even as it was on the hammer which drove the nails... So then as The Messiah was crucified, and died, and is risen, so too must you crucify your life of old. Who you were must perish, along with your sinful ways, then shall you truly be born again, revived and restored in The Image of God."
+          "excerpt": "Thus says The Lord: Those who say the Jews killed The Messiah speak rightly. For I know all the works of men, and in that day did I harden their hearts to accomplish My purpose. For in the days of Abraham, even unto Moses, did I establish My people as the chosen to give sacrifice for the cleansing of sin. Behold, I gave unto them My Only Begotten Son, The Lamb without spot or blemish, that all written by the prophets should be fulfilled in The Son of Man.\nYet to those who cry, 'But the Romans crucified The Christ, not the Jews,' I say this: You lack understanding, and do not know that which was foretold by the prophets and written in the Scriptures of Truth. For the Romans did indeed crucify Him, and His blood is on their hands, even as it was on the hammer which drove the nails...\nSo then as The Messiah was crucified, and died, and is risen, so too must you crucify your life of old. Who you were must perish, along with your sinful ways, then shall you truly be born again, revived and restored in The Image of God."
         },
         {
           "ref": "20:18-19",
@@ -6222,7 +6182,7 @@ var MATTHEW = {
           "ref": "21:12-13, 34-36, 41",
           "vol": "Volume Two",
           "letter": "To the Church Who Dwells in the Midst Of and Sits Upon Seven Hills",
-          "excerpt": "Yet you, O church of harlots, are worse still! For with what can I compare you, and who are you like? You are a whole congregation of sly and deceitful snakes, a vicious den of vipers from which a great hissing has come forth against The Lord and His anointed, a den of thieves who cease not from robbing Me, captive children whose fathers persecuted and murdered those sent to them! Throughout your generations, you have been murderers! From the beginning, you were scoundrels! Even to this day you persecute My messengers, and stone those sent to you in word and by deed, that you might continue to poison your own people! Behold, your heresies have no end! SHALL I NOT PUNISH YOU FOR THESE THINGS?! SHALL I NOT AVENGE MYSELF UPON A CHURCH SUCH AS THIS?!"
+          "excerpt": "Yet you, O church of harlots, are worse still! For with what can I compare you, and who are you like? You are a whole congregation of sly and deceitful snakes, a vicious den of vipers from which a great hissing has come forth against The Lord and His anointed, a den of thieves who cease not from robbing Me, captive children whose fathers persecuted and murdered those sent to them!\nThroughout your generations, you have been murderers! From the beginning, you were scoundrels! Even to this day you persecute My messengers, and stone those sent to you in word and by deed, that you might continue to poison your own people! Behold, your heresies have no end! SHALL I NOT PUNISH YOU FOR THESE THINGS?! SHALL I NOT AVENGE MYSELF UPON A CHURCH SUCH AS THIS?!"
         },
         {
           "ref": "21:14",
@@ -6275,14 +6235,13 @@ var MATTHEW = {
         {
           "ref": "21:28-31",
           "vol": "Volume Six",
-          "letter": "Without Condition",
-          "excerpt": "My sons, listen closely as I speak to you this parable: There were three men who devoted their lives to God, three men who sought to serve The Lord their God in righteousness."
+          "letter": "Without Condition"
         },
         {
           "ref": "21:28-32",
           "vol": "Words To Live By: Part One",
           "letter": "The Broken and the Proud",
-          "excerpt": "The broken sinner who repents, I know. Yet the prideful man who considers himself righteous, I do not know. Indeed, he shall be found a liar in the Day of Reckoning. For there is none righteous, no not one, save The Son of Man only. Therefore I ask you, shall the broken sinner be justified in his need, in his fervent desire? He shall indeed be justified in My sight! For I shall clothe him with righteousness and cover him with grace. In his times of weakness My strength shall sustain him, and in My love shall he be made whole. Behold, by My life is he healed! Yet the proud resist Me, and the arrogant want no part with Me as I truly am. For they have clothed themselves with the glory of men, a quickly fading flower. Their comfort is in their riches, and their solace is in their accomplishments, which shall leave them soiled and bruised in the day of their calamity, says The Lord."
+          "excerpt": "The broken sinner who repents, I know. Yet the prideful man who considers himself righteous, I do not know. Indeed, he shall be found a liar in the Day of Reckoning. For there is none righteous, no not one, save The Son of Man only.\nTherefore I ask you, shall the broken sinner be justified in his need, in his fervent desire? He shall indeed be justified in My sight! For I shall clothe him with righteousness and cover him with grace. In his times of weakness My strength shall sustain him, and in My love shall he be made whole. Behold, by My life is he healed! Yet the proud resist Me, and the arrogant want no part with Me as I truly am. For they have clothed themselves with the glory of men, a quickly fading flower. Their comfort is in their riches, and their solace is in their accomplishments, which shall leave them soiled and bruised in the day of their calamity, says The Lord."
         },
         {
           "ref": "21:28-32",
@@ -6324,7 +6283,7 @@ var MATTHEW = {
           "ref": "21:34-41",
           "vol": "A Testament Against The World: The Lord's Rebuke",
           "letter": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL",
-          "excerpt": "Shall you continue to persecute those sent to you, provoking Me to anger?!... Oh yes, you have persecuted Me days without end! For you have loathed My messengers and spit upon My servants! You have slandered My bride and lifted up your heel against My elect! Shall I not then bring charges against YOU, even against you, O churches of men?! Shall I not judge your courts, and recompense your deeds upon your own heads?! Shall I not correct My people, and bring upon them swift discipline?! Shall I not rain down judgment and pour out justice upon this wicked generation?! Lo, the decree has went forth, the sentence has been declared, and behold, I shall institute the punishment without delay! For you have all dealt unjustly with Me! Says The Lord God... Behold, their forefathers call out to them from the grave; their wicked cause continues! In the faces of their descendants it is clearly seen, and upon their lips the blasphemy of their forefathers is clearly heard, even to this day! And so they persecute Me in their deceitful courts, and place Me on trial because of My words! Lo, they deny The Truth and put The Author of Life to an open shame! Says The Lord."
+          "excerpt": "Shall you continue to persecute those sent to you, provoking Me to anger?!...\nOh yes, you have persecuted Me days without end! For you have loathed My messengers and spit upon My servants! You have slandered My bride and lifted up your heel against My elect! Shall I not then bring charges against YOU, even against you, O churches of men?! Shall I not judge your courts, and recompense your deeds upon your own heads?! Shall I not correct My people, and bring upon them swift discipline?! Shall I not rain down judgment and pour out justice upon this wicked generation?! Lo, the decree has went forth, the sentence has been declared, and behold, I shall institute the punishment without delay! For you have all dealt unjustly with Me! Says The Lord God...\nBehold, their forefathers call out to them from the grave; their wicked cause continues! In the faces of their descendants it is clearly seen, and upon their lips the blasphemy of their forefathers is clearly heard, even to this day! And so they persecute Me in their deceitful courts, and place Me on trial because of My words! Lo, they deny The Truth and put The Author of Life to an open shame! Says The Lord."
         },
         {
           "ref": "21:35-39",
@@ -6574,6 +6533,7 @@ var MATTHEW = {
       "scriptures": [
         {
           "ref": "22:11",
+          "word": "wedding garment:",
           "cite": "Colossians 3:9-10"
         },
         {
@@ -6636,19 +6596,19 @@ var MATTHEW = {
           "ref": "22:1-14",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "The Time Has Passed",
-          "excerpt": "Thus says The Lord: Have I not provided a bounty? Have I not poured out and sent forth the call? Therefore let those who have come out abide in Me until the time, and eat also of this bread. For I shall be with them, yes, even I Myself shall be with them, close at hand, and they shall fellowship with Me in the secret place... Yet let those who reject Me and My Word, even this blessing which I have given to this generation, walk through dry places. For I have left them desolate. And so they must walk, they must tread the path they have chosen, until the time be changed, until they are broken without hand. I AM THE LORD."
+          "excerpt": "Thus says The Lord: Have I not provided a bounty? Have I not poured out and sent forth the call? Therefore let those who have come out abide in Me until the time, and eat also of this bread. For I shall be with them, yes, even I Myself shall be with them, close at hand, and they shall fellowship with Me in the secret place...\nYet let those who reject Me and My Word, even this blessing which I have given to this generation, walk through dry places. For I have left them desolate. And so they must walk, they must tread the path they have chosen, until the time be changed, until they are broken without hand. I AM THE LORD."
         },
         {
           "ref": "22:1-14",
           "vol": "Volume Two",
           "letter": "Heed the Call",
-          "excerpt": "Thus says The Lord: The time approaches quickly, and is already here, when My servant shall speak as never before. And those who have ears to hear will listen and come out. Yet those who hate the sound of this Trumpet will turn and fight against Me. For Timothy shall wield My words like a sword, and many shall be pierced and struck through–some to hope and salvation, and many more to refinement and tears; and still others to condemnation, all those who refuse to repent, those who hold fast in their rebellion to the end. For My words are fire, singeing the forehead of the arrogant, setting the countenance of the prideful ablaze, twin daggers piercing the heart of every hearer. Therefore hear the Word of The Lord, and heed the call. For it is a call to repentance, a shout and a witness, a proclamation of Truth, a trumpet of alarm and war, a declaration of judgment, a strong rebuke, says The Lord."
+          "excerpt": "Thus says The Lord: The time approaches quickly, and is already here, when My servant shall speak as never before. And those who have ears to hear will listen and come out. Yet those who hate the sound of this Trumpet will turn and fight against Me.\nFor Timothy shall wield My words like a sword, and many shall be pierced and struck through–some to hope and salvation, and many more to refinement and tears; and still others to condemnation, all those who refuse to repent, those who hold fast in their rebellion to the end. For My words are fire, singeing the forehead of the arrogant, setting the countenance of the prideful ablaze, twin daggers piercing the heart of every hearer. Therefore hear the Word of The Lord, and heed the call. For it is a call to repentance, a shout and a witness, a proclamation of Truth, a trumpet of alarm and war, a declaration of judgment, a strong rebuke, says The Lord."
         },
         {
           "ref": "22:1-14",
           "vol": "Volume Seven",
           "letter": "I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord",
-          "excerpt": "I have indeed drawn the line and set the standard; I have indeed placed it in the midst of all people, says The Lord. And no one shall by any means pass over after the number has been fulfilled, when the first election is established. For in the days of Noah, there were many mockers and many who pushed out the lip, jeering and laughing, until the day Noah entered the ark and the door was shut. So shall it be with this wicked generation. The door shall be shut, and many shall be left standing outside, without a covering, with no shelter to protect them from the hard rains which are about to descend. For lo, I tell you a mystery which shall soon be made known: Those who come out before the time, who obey My voice, will pass to one side, and those who refuse to the other; one on this side, and many more to the other. And those who pass over to this side, joining those who remain on this side, shall be plucked up and hidden; yet some shall be replanted and serve. While those who refuse My voice, even to rebel against Me, shall remain on their own part, on the other side of the line which The Lord has drawn, left to endure the plight of their error. By this is the inner court and the outer court measured. And all found on the outer court shall surely die. For they are left outside, with no way in, though they falsely perceive themselves to be on the inside, with their backs set against the walls, placing all their faith in a house doomed to destruction, soon to be torn down. Yet those who come out from among them shall enter the inner court, though they are seen as outcasts and labeled falsely as heretics by their peers. Yet these shall surely live, escaping all these things which I am about to do, which I shall surely bring upon all the inhabitants of the earth. For indeed many are called, yet few are chosen, says The Lord. Even so, amen."
+          "excerpt": "I have indeed drawn the line and set the standard; I have indeed placed it in the midst of all people, says The Lord. And no one shall by any means pass over after the number has been fulfilled, when the first election is established.\nFor in the days of Noah, there were many mockers and many who pushed out the lip, jeering and laughing, until the day Noah entered the ark and the door was shut. So shall it be with this wicked generation. The door shall be shut, and many shall be left standing outside, without a covering, with no shelter to protect them from the hard rains which are about to descend.\nFor lo, I tell you a mystery which shall soon be made known: Those who come out before the time, who obey My voice, will pass to one side, and those who refuse to the other; one on this side, and many more to the other. And those who pass over to this side, joining those who remain on this side, shall be plucked up and hidden; yet some shall be replanted and serve. While those who refuse My voice, even to rebel against Me, shall remain on their own part, on the other side of the line which The Lord has drawn, left to endure the plight of their error.\nBy this is the inner court and the outer court measured. And all found on the outer court shall surely die. For they are left outside, with no way in, though they falsely perceive themselves to be on the inside, with their backs set against the walls, placing all their faith in a house doomed to destruction, soon to be torn down. Yet those who come out from among them shall enter the inner court, though they are seen as outcasts and labeled falsely as heretics by their peers. Yet these shall surely live, escaping all these things which I am about to do, which I shall surely bring upon all the inhabitants of the earth. For indeed many are called, yet few are chosen, says The Lord. Even so, amen."
         },
         {
           "ref": "22:1-14",
@@ -6659,8 +6619,7 @@ var MATTHEW = {
         {
           "ref": "22:1-14",
           "vol": "Volume Two",
-          "letter": "It Is Time... Prepare to Meet Your God",
-          "excerpt": "My people have turned from Me, they have altogether forsaken The Lord their God, foolish children married to a world awash in vanity and sin. Therefore, the time has come. Behold, the time has come for My name to resound in all the earth, for all who dwell upon the earth to be humbled, to be broken without hand."
+          "letter": "It Is Time... Prepare to Meet Your God"
         },
         {
           "ref": "22:3, 5",
@@ -6706,12 +6665,14 @@ var MATTHEW = {
         },
         {
           "ref": "22:11",
+          "word": "wedding garment:",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Adorn Yourself with The Word of God",
           "excerpt": "Adorn yourself with The Word of God. Yea, put on Messiah and walk in His ways, striving always to bear His likeness."
         },
         {
           "ref": "22:11",
+          "word": "wedding garment:",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "True Repentance",
           "excerpt": "My son, does not conviction also bring about revelation in those in whom My spirit dwells? And when it is finished, does it not also lead to repentance, producing new and righteous works?... A deep desire to be set free in My love, followed by a sincere unyielding commitment to make your love perfect through obedience; the shedding of the skin of this world, the crucifying of your old man with his sinful ways, the putting on of the new man who is renewed in the knowledge of The Holy One, conforming to the image of Him who created him. For this, My son, is true repentance, says The Lord."
@@ -6930,7 +6891,7 @@ var MATTHEW = {
         },
         {
           "n": 23,
-          "text": "\"Woe to you, scribes and Pharisees, hypocrites! For you pay tithe of mint and anise and cumin, and have neglected the weightier matters of the law– justice and mercy and faith. These you ought to have done, without leaving the others undone."
+          "text": "\"Woe to you, scribes and Pharisees, hypocrites! For you pay tithe of mint and anise and cumin, and have neglected the weightier matters of the law–justice and mercy and faith. These you ought to have done, without leaving the others undone."
         },
         {
           "n": 24,
@@ -6970,7 +6931,7 @@ var MATTHEW = {
         },
         {
           "n": 33,
-          "text": "Serpents, brood of vipers! How can you escape the condemnation of GeiHinnom?"
+          "text": "Serpents, brood of vipers! How can you escape the condemnation of Gei-Hinnom?"
         },
         {
           "n": 34,
@@ -7039,20 +7000,17 @@ var MATTHEW = {
         {
           "ref": "23:1-36",
           "vol": "A Testament Against The World: The Lord's Rebuke",
-          "letter": "Far Removed",
-          "excerpt": "Shall you trust in the works of your own hands, O sons of men? How long shall you be wise in your own eyes? I have looked upon you, O perverse and most deceitful generation! I have seen the rebellion within your hearts and how your minds betray you."
+          "letter": "Far Removed"
         },
         {
           "ref": "23:1-36",
           "vol": "A Testament Against The World: The Lord's Rebuke",
-          "letter": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL",
-          "excerpt": "Peoples of the earth, your atrocities have kindled a great fire within Me! I am enraged as I look upon all these murdered innocent! Multitudes worship false gods and their own creations rather than their Creator—the cup of the wrath of My fury is come to the full."
+          "letter": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL"
         },
         {
           "ref": "23:1-36",
           "vol": "Volume Seven",
-          "letter": "I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord",
-          "excerpt": "Prepare your hearts, My people, yea cup your ears and listen, all you who call of yourselves Christian. I am calling you out—to come out from amongst them and to be separate; that you no longer be given to the fornications of the churches of men."
+          "letter": "I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord"
         },
         {
           "ref": "23:1-4, 13-28",
@@ -7064,7 +7022,7 @@ var MATTHEW = {
           "ref": "23:1-3, 13-34",
           "vol": "Volume Seven",
           "letter": "My Word Has Gone Forth, Yet Who Has Embraced It?... Who Has Cupped Their Ears to Listen?! Says The Lord",
-          "excerpt": "Is this not how it has always been, even toward every prophet which was sent, even to YahuShua, whom you call Jesus, who was and is and shall always be The Prophet and Deliverer, The Mashiach? For the people to whom the prophets were sent did indeed have a form of godliness, yet denied the power thereof, saying within themselves, even one to the other, 'We believe the Torah, yet we will reject these sent to us. Yes, we shall stone them in word and by deed, and cast all their cords from us,' though it was I Myself who had sent to them the prophets, even The Messiah who is called Christ. Indeed, there is nothing new under the sun. For as My people refused Me in all times past, with a stiff arm and an outstretched neck, with their foreheads hardened and their hearts calloused, so it is even to this day. For those who dwell in the churches of men are rebellious, and the devout of Israel remain blind, an insolent and deceived people, a most stubborn and high-minded generation!–Houses full of blind guides who speak to the deaf, endeavoring to teach the dumb the songs of men... Says The Lord."
+          "excerpt": "Is this not how it has always been, even toward every prophet which was sent, even to YahuShua, whom you call Jesus, who was and is and shall always be The Prophet and Deliverer, The Mashiach?\nFor the people to whom the prophets were sent did indeed have a form of godliness, yet denied the power thereof, saying within themselves, even one to the other, 'We believe the Torah, yet we will reject these sent to us. Yes, we shall stone them in word and by deed, and cast all their cords from us,' though it was I Myself who had sent to them the prophets, even The Messiah who is called Christ.\nIndeed, there is nothing new under the sun. For as My people refused Me in all times past, with a stiff arm and an outstretched neck, with their foreheads hardened and their hearts calloused, so it is even to this day. For those who dwell in the churches of men are rebellious, and the devout of Israel remain blind, an insolent and deceived people, a most stubborn and high-minded generation!–Houses full of blind guides who speak to the deaf, endeavoring to teach the dumb the songs of men... Says The Lord."
         },
         {
           "ref": "23:8",
@@ -7076,7 +7034,7 @@ var MATTHEW = {
           "ref": "23:8, 10",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Given to Teach",
-          "excerpt": "Thus says The Lord to His servant: My son, the teacher who has received of Me teaches not only by speaking, but by listening and by example, walking in My ways. And when those with sincere hearts come inquiring of Me, then shall those who I have called to teach do so, according to how I Myself lead them. And to the rest of My disciples, I say this: If you have grown wise in the Word by the reading, and have also received the love of the Truth, you also may help the sincere seeker by sharing that which is written in the Scriptures and Volumes of Truth, according to how My spirit leads you. For I am The Only Master, having never ceased from being your Teacher, and lo, I am with you always, even to the end of this age."
+          "excerpt": "Thus says The Lord to His servant: My son, the teacher who has received of Me teaches not only by speaking, but by listening and by example, walking in My ways. And when those with sincere hearts come inquiring of Me, then shall those who I have called to teach do so, according to how I Myself lead them.\nAnd to the rest of My disciples, I say this: If you have grown wise in the Word by the reading, and have also received the love of the Truth, you also may help the sincere seeker by sharing that which is written in the Scriptures and Volumes of Truth, according to how My spirit leads you. For I am The Only Master, having never ceased from being your Teacher, and lo, I am with you always, even to the end of this age."
         },
         {
           "ref": "23:8-10",
@@ -7106,7 +7064,7 @@ var MATTHEW = {
           "ref": "23:12-28, 36",
           "vol": "Volume Seven",
           "letter": "Churches of Men, Hear The Word of The Lord",
-          "excerpt": "Thus says The Lord: My anger is kindled against you, O churches of men! My discipline is prepared and made ready and shall be most severe, on account of all this blasphemy I have heard from your lips, and because of all these heresies of which you have readily accepted from all these haughty scholars, teachers, pastors, preachers, ministers and priests, who have set themselves up as an authority, who as the Pharisees of old have lifted up their heel against Me!.. Indeed, from the beginning I have set up prophets and exalted My servants in accordance with My will, yet who among these did I not first abase? Can any man be humbled without first being brought low? And who among you, who wears a crown, shall not have it struck from his head? Shall not his pompous robes and fine apparel also be stripped from him, even in the sight of many witnesses? For there is but One who wears the crown, only One who shares it with the worthy."
+          "excerpt": "Thus says The Lord: My anger is kindled against you, O churches of men! My discipline is prepared and made ready and shall be most severe, on account of all this blasphemy I have heard from your lips, and because of all these heresies of which you have readily accepted from all these haughty scholars, teachers, pastors, preachers, ministers and priests, who have set themselves up as an authority, who as the Pharisees of old have lifted up their heel against Me!..\nIndeed, from the beginning I have set up prophets and exalted My servants in accordance with My will, yet who among these did I not first abase? Can any man be humbled without first being brought low? And who among you, who wears a crown, shall not have it struck from his head? Shall not his pompous robes and fine apparel also be stripped from him, even in the sight of many witnesses? For there is but One who wears the crown, only One who shares it with the worthy."
         },
         {
           "ref": "23:13-28",
@@ -7118,7 +7076,7 @@ var MATTHEW = {
           "ref": "23:13-28",
           "vol": "Volume Seven",
           "letter": "I Can Wait No Longer",
-          "excerpt": "And what of all these houses called by My name, all these arrogant assemblies, these numerous denominations amongst the churches of men? Have any of these brought forth an offering worthy of acceptance, an offering of tears in sincere repentance, laying themselves upon the altar? Who among all these has offered up prayers and supplications for the afflicted? Who has come before Me on behalf of the unborn? WHERE IS THE OUTCRY?! My eyes have not seen it, neither have My ears heard it! Nor have I seen any amongst all these churches of excess strip themselves of all their fine apparel, that they may clothe another! Nor have they bent down the knee, nor offered the hand to even one of these I sent to them asking! Evil and wicked generation, brood of vipers, I have sent to you many witnesses! Even the poor and needy testify on My behalf, yet you remain unmoved! BLIND AND DEAF CHILDREN! SLOTHFUL SERVANTS!"
+          "excerpt": "And what of all these houses called by My name, all these arrogant assemblies, these numerous denominations amongst the churches of men? Have any of these brought forth an offering worthy of acceptance, an offering of tears in sincere repentance, laying themselves upon the altar? Who among all these has offered up prayers and supplications for the afflicted? Who has come before Me on behalf of the unborn? WHERE IS THE OUTCRY?!\nMy eyes have not seen it, neither have My ears heard it! Nor have I seen any amongst all these churches of excess strip themselves of all their fine apparel, that they may clothe another! Nor have they bent down the knee, nor offered the hand to even one of these I sent to them asking! Evil and wicked generation, brood of vipers, I have sent to you many witnesses! Even the poor and needy testify on My behalf, yet you remain unmoved! BLIND AND DEAF CHILDREN! SLOTHFUL SERVANTS!"
         },
         {
           "ref": "23:13-28",
@@ -7136,25 +7094,25 @@ var MATTHEW = {
           "ref": "23:13-28",
           "vol": "Volume Three",
           "letter": "The Mountains Shall Crumble and Fall Upon the Desolate",
-          "excerpt": "YOU HAVE CAUSED MY PEOPLE TO SIN! YOU HAVE ALTOGETHER TURNED THEM ASIDE FROM THE TRUTH! For you have preached to them another messiah, a false christ, passed down to you by your forefathers, an idol arrayed in purple and scarlet, which even now you mold to your own likeness, according to your own perverse desires and arrogant assumptions!–Blind guides! Foolish children!... Beloved, wash yourselves, make yourselves clean, and come out from among them! Be separate from all these commandments of men, from all these false doctrines and filthy traditions, and I will receive you!"
+          "excerpt": "YOU HAVE CAUSED MY PEOPLE TO SIN! YOU HAVE ALTOGETHER TURNED THEM ASIDE FROM THE TRUTH! For you have preached to them another messiah, a false christ, passed down to you by your forefathers, an idol arrayed in purple and scarlet, which even now you mold to your own likeness, according to your own perverse desires and arrogant assumptions!–Blind guides! Foolish children!...\nBeloved, wash yourselves, make yourselves clean, and come out from among them! Be separate from all these commandments of men, from all these false doctrines and filthy traditions, and I will receive you!"
         },
         {
           "ref": "23:13-28, 33, 36",
           "vol": "Volume Three",
           "letter": "Chosen Vessels",
-          "excerpt": "Thus says The Lord: There are many who count themselves worthy, as vessels of honor. Yet they are corrupt, having been filled with all manner of falsehood, bitter doctrine and perverse tradition; men in authority who know not The Truth, nor do I reside within them; modern pharisees who in My name feed the masses spoiled food, scraps from which even the dogs turn away, doctrines and traditions I hate, works which shall be burned up in the Day... Yet what of all these other vessels filled with all manner of bitter and foul doctrine? Shall I pour the pure water into these, mixing the pure with the polluted and the clean with the corrupt? Surely not. For they have sat long and unmoving, their contents stagnant and rank, fermenting. Thus when vessels such as these fill the cups of the thirsty, My people become ill, even drunk by the contents. For none are able to perceive the Truth as it really is, nor will they accept it when it comes. They have all become intoxicated, they are all drunk! They are intoxicated with the doctrines of men, they are drunk with the ways of this world! They are corrupt, their works abominable! There is none righteous, no, not one! Therefore every vessel of dishonor shall be broken, all contents purged in the heat of the Great and Terrible Day of The Lord!"
+          "excerpt": "Thus says The Lord: There are many who count themselves worthy, as vessels of honor. Yet they are corrupt, having been filled with all manner of falsehood, bitter doctrine and perverse tradition; men in authority who know not The Truth, nor do I reside within them; modern pharisees who in My name feed the masses spoiled food, scraps from which even the dogs turn away, doctrines and traditions I hate, works which shall be burned up in the Day...\nYet what of all these other vessels filled with all manner of bitter and foul doctrine? Shall I pour the pure water into these, mixing the pure with the polluted and the clean with the corrupt? Surely not. For they have sat long and unmoving, their contents stagnant and rank, fermenting. Thus when vessels such as these fill the cups of the thirsty, My people become ill, even drunk by the contents. For none are able to perceive the Truth as it really is, nor will they accept it when it comes.\nThey have all become intoxicated, they are all drunk! They are intoxicated with the doctrines of men, they are drunk with the ways of this world! They are corrupt, their works abominable! There is none righteous, no, not one! Therefore every vessel of dishonor shall be broken, all contents purged in the heat of the Great and Terrible Day of The Lord!"
         },
         {
           "ref": "23:13-28, 33, 36",
           "vol": "Volume Five",
           "letter": "Deplorable Traditions",
-          "excerpt": "Thus says The Lord to the churches of men: Your worship is in vain! Your offerings are not accepted! Behold, even your prayers are an abomination! For you do always turn your ear away from hearing The Holy Law, and have not ceased from practicing those things I hate! Modern Pharisees! Arrogant children!... Thus I call all those who desire to serve Me in truth and righteousness, to tear down every whitewashed wall of abomination! For this is not a light matter with Me, but carries great weight, filling the cup of My indignation throughout your generations! And behold, I shall surely pour out, until My wrath is satisfied and My anger has abated, until the whole breadth of the whole earth is cleansed in the heat of My fury! Says The Lord."
+          "excerpt": "Thus says The Lord to the churches of men: Your worship is in vain! Your offerings are not accepted! Behold, even your prayers are an abomination! For you do always turn your ear away from hearing The Holy Law, and have not ceased from practicing those things I hate! Modern Pharisees! Arrogant children!...\nThus I call all those who desire to serve Me in truth and righteousness, to tear down every whitewashed wall of abomination! For this is not a light matter with Me, but carries great weight, filling the cup of My indignation throughout your generations! And behold, I shall surely pour out, until My wrath is satisfied and My anger has abated, until the whole breadth of the whole earth is cleansed in the heat of My fury! Says The Lord."
         },
         {
           "ref": "23:13-28, 34-36",
           "vol": "Volume Seven",
           "letter": "BLOOD",
-          "excerpt": "Therefore, thus declares The Lord to the generation of His wrath: From the blood of righteous Abel to the blood of every unborn child, even to every person murdered in innocent blood from the beginning unto this day, have I laid upon this generation! For I had spoken, yet you would not hear! It was written, yet you rejected My Word! I poured out My spirit, yet you refused to drink! And now, even as in all times past, you come against My servants, the prophets! Behold, even the churches of men join in your error and remain on your part! For they have not discerned, neither will they receive correction, blind leaders of the blind who cast their lot with this world and the deceiver!"
+          "excerpt": "Therefore, thus declares The Lord to the generation of His wrath: From the blood of righteous Abel to the blood of every unborn child, even to every person murdered in innocent blood from the beginning unto this day, have I laid upon this generation!\nFor I had spoken, yet you would not hear! It was written, yet you rejected My Word! I poured out My spirit, yet you refused to drink! And now, even as in all times past, you come against My servants, the prophets! Behold, even the churches of men join in your error and remain on your part! For they have not discerned, neither will they receive correction, blind leaders of the blind who cast their lot with this world and the deceiver!"
         },
         {
           "ref": "23:15",
@@ -7214,7 +7172,7 @@ var MATTHEW = {
           "ref": "23:34-37",
           "vol": "Volume Six",
           "letter": "A Heavy Stone, a Bitter Burden",
-          "excerpt": "Jerusalem, O Jerusalem, why have you forsaken Me?! Even to this day, O Israel, you have not ceased from walking in the ways of your forefathers, stoning My prophets in word and by deed, seeking always to kill or imprison those sent to you. Have I not gathered you with a mighty hand from among the nations, restoring you to your own land, even granting you great increase? Yet you do not embrace Me, for you yet push out the hand against My Holy One; you refuse to drink from His cup. How long shall you seek to murder your King?! How long will you deny The Way I have set before you?! How long shall you blaspheme The Truth, which I sent into the world to testify?! YOU HAVE FORSAKEN LIFE! You refuse the blood I poured out for you! O Jerusalem, Jerusalem, how long will you let His blood drip from your fingers?!"
+          "excerpt": "Jerusalem, O Jerusalem, why have you forsaken Me?! Even to this day, O Israel, you have not ceased from walking in the ways of your forefathers, stoning My prophets in word and by deed, seeking always to kill or imprison those sent to you. Have I not gathered you with a mighty hand from among the nations, restoring you to your own land, even granting you great increase? Yet you do not embrace Me, for you yet push out the hand against My Holy One; you refuse to drink from His cup.\nHow long shall you seek to murder your King?! How long will you deny The Way I have set before you?! How long shall you blaspheme The Truth, which I sent into the world to testify?! YOU HAVE FORSAKEN LIFE! You refuse the blood I poured out for you! O Jerusalem, Jerusalem, how long will you let His blood drip from your fingers?!"
         },
         {
           "ref": "23:38",
@@ -7288,7 +7246,7 @@ var MATTHEW = {
     },
     {
       "num": 24,
-      "title": "The Great Tribulation · The Coming of the Son of Man · No One Knows the Day or Hour",
+      "title": "The Great Tribulation · The Coming of The Son of Man · No One Knows the Day or Hour",
       "verses": [
         {
           "n": 1,
@@ -7554,7 +7512,7 @@ var MATTHEW = {
           "ref": "24:3-30",
           "vol": "Volume One",
           "letter": "The Signs of the Coming of The Son of Man",
-          "excerpt": "Thus says The Lord: Many great signs have been given to this generation, yet all have went greatly ignored by the multitude. Yet those who are Mine have clearly seen. For those who truly know Me rejoice in the Truth and embrace My correction, and strive always to walk in My ways, glorifying My name without ceasing. For they shine like the sun at noonday, even in the height of summer. Yet understand this, these signs are but the first of many, and shall continue, increasing by measure until the time be fulfilled. Then shall The Son of Man appear, clothed in the brightness of His glory, a brilliance which has no equal; even the blind shall see!"
+          "excerpt": "Thus says The Lord: Many great signs have been given to this generation, yet all have went greatly ignored by the multitude. Yet those who are Mine have clearly seen. For those who truly know Me rejoice in the Truth and embrace My correction, and strive always to walk in My ways, glorifying My name without ceasing. For they shine like the sun at noonday, even in the height of summer.\nYet understand this, these signs are but the first of many, and shall continue, increasing by measure until the time be fulfilled. Then shall The Son of Man appear, clothed in the brightness of His glory, a brilliance which has no equal; even the blind shall see!"
         },
         {
           "ref": "24:3-31",
@@ -7608,7 +7566,7 @@ var MATTHEW = {
           "ref": "24:7-8, 13, 42-44, 48-49",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Stand Fast",
-          "excerpt": "Thus says The Lord: Calamities shall increase, reaching far and wide, and many ten thousands shall fall; multitudes shall lie down in death, and all shall fear. Behold, a great wailing shall be heard from one end of the earth to the other, and many will turn against Me. Even amongst all these scattered flocks shall there be many who turn away and mock My promises. And thus that which is written shall be fulfilled. Behold, even some among this little flock shall fall away, saying within themselves, 'Where is the promise of His coming?' Yet you, My sons, don’t you fall away–hold fast. Set your feet solidly upon The Rock, fix your eyes upon The King, set your shoulders straight and stand fast in battle array. For The Holy One is coming down, on a day which no one knows, and at an hour you do not expect. Therefore prepare and make ready–it is time."
+          "excerpt": "Thus says The Lord: Calamities shall increase, reaching far and wide, and many ten thousands shall fall; multitudes shall lie down in death, and all shall fear. Behold, a great wailing shall be heard from one end of the earth to the other, and many will turn against Me. Even amongst all these scattered flocks shall there be many who turn away and mock My promises. And thus that which is written shall be fulfilled.\nBehold, even some among this little flock shall fall away, saying within themselves, 'Where is the promise of His coming?' Yet you, My sons, don’t you fall away–hold fast. Set your feet solidly upon The Rock, fix your eyes upon The King, set your shoulders straight and stand fast in battle array. For The Holy One is coming down, on a day which no one knows, and at an hour you do not expect. Therefore prepare and make ready–it is time."
         },
         {
           "ref": "24:7-9",
@@ -7632,7 +7590,7 @@ var MATTHEW = {
           "ref": "24:8, 13",
           "vol": "Volume Four",
           "letter": "Hold Fast and Do Not Waver",
-          "excerpt": "Thus at the appointed time I will surely gather them to Myself, some before and many more after, for I know My own. Beloved, I know when each will come to Me, I know every trial and tribulation. Therefore, again I say to you, call on My name in this time of darkness, in this time of great calamity and fear. Hold fast through all these tears, endure in these times of trouble. Fear not, for I have overcome the world; I hold the keys of death and Sheol, and The Book of Life is held securely in My right hand. No one can steal you from My love; no one can pluck you from My hand; no one can break off what I have grafted in. For that which I revealed to My servant is true: I know you as you are and as you will be, with Me where I am, says The Lord YahuShua."
+          "excerpt": "Thus at the appointed time I will surely gather them to Myself, some before and many more after, for I know My own. Beloved, I know when each will come to Me, I know every trial and tribulation. Therefore, again I say to you, call on My name in this time of darkness, in this time of great calamity and fear. Hold fast through all these tears, endure in these times of trouble.\nFear not, for I have overcome the world; I hold the keys of death and Sheol, and The Book of Life is held securely in My right hand. No one can steal you from My love; no one can pluck you from My hand; no one can break off what I have grafted in. For that which I revealed to My servant is true: I know you as you are and as you will be, with Me where I am, says The Lord YahuShua."
         },
         {
           "ref": "24:8, 13, 31",
@@ -7704,13 +7662,13 @@ var MATTHEW = {
           "ref": "24:9-11",
           "vol": "Volume Seven",
           "letter": "The Prophets Are Sent Out, True and False; the High-Minded Abased, the Lowly Uplifted... The Great and Terrible Day of The Lord Is Near, and Who Shall Stand",
-          "excerpt": "Therefore I am sending out many in My own name, in the spirit and power of Elijah, to prepare My way before Me. Yet you shall persecute them, and they shall be despised by all nations. Behold, a great hissing shall arise even among My own people, and many mocking voices shall come forth from among those who call of themselves Christian and Jew. Even from among the devout of Israel shall many step forward to stone them in word and by deed, for they do always walk in the ways of their forefathers... Beware, for the evil one shall attempt the same. Yet believe not these prophets, nor listen to their subtle and dark speeches. Neither believe your eyes, though you behold their false signs and wonders–trickery, dark sentences, the power of the pit, deceptions clothed in falsehoods with a veneer of light and truth."
+          "excerpt": "Therefore I am sending out many in My own name, in the spirit and power of Elijah, to prepare My way before Me. Yet you shall persecute them, and they shall be despised by all nations. Behold, a great hissing shall arise even among My own people, and many mocking voices shall come forth from among those who call of themselves Christian and Jew. Even from among the devout of Israel shall many step forward to stone them in word and by deed, for they do always walk in the ways of their forefathers...\nBeware, for the evil one shall attempt the same. Yet believe not these prophets, nor listen to their subtle and dark speeches. Neither believe your eyes, though you behold their false signs and wonders–trickery, dark sentences, the power of the pit, deceptions clothed in falsehoods with a veneer of light and truth."
         },
         {
           "ref": "24:11",
           "vol": "Volume Seven",
           "letter": "The Diviners Divine False Visions, the Prophets Prophesy Lies, and Every Dreamer Shares Deceptive Dreams Brought Forth from Their Own Imagination",
-          "excerpt": "Thus says The Lord to all diviners, false prophets and dreamers of dreams, even to all who speak falsely in My name, sharing false visions of hell and torment: You shall by no means escape the Day of The Lord’s Anger when it comes! For you have caused My people to err, you have led them astray with lies, by many dark speeches! By your false visions have you caused them to stumble into darkness!... Is it a small thing to Me, that My sheep are led into the wilderness by all these self-appointed shepherds, by all these false prophets and diviners, all these so-called dreamers of dreams, leaving them lost and without understanding, with no lamp to guide them?!... Yet the self-appointed shepherds shall fall, left to starve for a whole season, the dreamers of dreams shall be put to shame, and the breath of every diviner taken; the false prophets shall all lie down in the grave! Yes, every false prophet and diviner who continues to speak lies in My name shall surely die! They shall not be lifted up, nor shall they pollute My name or attempt to steal from My glory, anymore! For fierce is My anger against them, and thus shall I pour out My indignation upon them! Says The Lord of Hosts."
+          "excerpt": "Thus says The Lord to all diviners, false prophets and dreamers of dreams, even to all who speak falsely in My name, sharing false visions of hell and torment: You shall by no means escape the Day of The Lord’s Anger when it comes! For you have caused My people to err, you have led them astray with lies, by many dark speeches! By your false visions have you caused them to stumble into darkness!...\nIs it a small thing to Me, that My sheep are led into the wilderness by all these self-appointed shepherds, by all these false prophets and diviners, all these so-called dreamers of dreams, leaving them lost and without understanding, with no lamp to guide them?!...\nYet the self-appointed shepherds shall fall, left to starve for a whole season, the dreamers of dreams shall be put to shame, and the breath of every diviner taken; the false prophets shall all lie down in the grave! Yes, every false prophet and diviner who continues to speak lies in My name shall surely die! They shall not be lifted up, nor shall they pollute My name or attempt to steal from My glory, anymore! For fierce is My anger against them, and thus shall I pour out My indignation upon them! Says The Lord of Hosts."
         },
         {
           "ref": "24:11",
@@ -7722,7 +7680,7 @@ var MATTHEW = {
           "ref": "24:11-12",
           "vol": "A Testament Against The World: The Lord's Rebuke",
           "letter": "Far Removed",
-          "excerpt": "For by your harlotries have you set the stage for the deceiver, while each one of you claps the hands and offers up praises to your soothsayers!–False prophets and teachers whose words seem oh so wise in your eyes, whose voices are smooth, soothing your itching ears; prepared speeches, soft songs, lulling you to sleep as you rest comfortably in your padded chairs, slowly fading into all this darkness in which you are so easily ensnared, thick darkness from which you will not escape, says The Lord... Therefore depart from Me, all you workers of lawlessness, all you hard-hearted people who reject Me and My words and push out the hand against My rebuke! Depart from Me, all you blind guides who have failed to recognize Me! DEPART! For with you I am sorely displeased! Says The Lord God... Lo, with open palms they greedily receive false testimony, as they give ear to every false prophet and teacher who comes to them speaking lies and pleasant things, saying, 'Peace, peace'–Yet there is no peace!"
+          "excerpt": "For by your harlotries have you set the stage for the deceiver, while each one of you claps the hands and offers up praises to your soothsayers!–False prophets and teachers whose words seem oh so wise in your eyes, whose voices are smooth, soothing your itching ears; prepared speeches, soft songs, lulling you to sleep as you rest comfortably in your padded chairs, slowly fading into all this darkness in which you are so easily ensnared, thick darkness from which you will not escape, says The Lord...\nTherefore depart from Me, all you workers of lawlessness, all you hard-hearted people who reject Me and My words and push out the hand against My rebuke! Depart from Me, all you blind guides who have failed to recognize Me! DEPART! For with you I am sorely displeased! Says The Lord God...\nLo, with open palms they greedily receive false testimony, as they give ear to every false prophet and teacher who comes to them speaking lies and pleasant things, saying, 'Peace, peace'–Yet there is no peace!"
         },
         {
           "ref": "24:12",
@@ -7770,7 +7728,7 @@ var MATTHEW = {
           "ref": "24:13, 29",
           "vol": "Volume Six",
           "letter": "Fulfilled",
-          "excerpt": "Thus says The Lord: Behold, the time has come. It is time for great things to be shown in the heavens above and upon the earth beneath, for the flood gates to be opened and the storehouses emptied, for all that is hidden to be uncovered and that which slumbers to be awakened. For it is written: It shall come to pass in the last days, says The Lord, that I will pour out My spirit on all flesh, and your sons and your daughters shall prophesy, your old men shall dream dreams, your young men shall see visions. Also on My menservants and on My maidservants, I will pour out My spirit in those days. And I will show wonders in the heavens above and in the earth beneath, blood and fire and pillars of smoke. The sun shall be turned into darkness and the moon into blood, at the coming of the Great and Terrible Day of The Lord. And it shall come to pass that whoever calls on the name of The Lord shall be saved. For in Mount Zion and in Jerusalem there shall be deliverance, among the remnant whom The Lord shall call. I tell you the truth, this Scripture is fulfilled, even now, as you read these words, and is also to come."
+          "excerpt": "Thus says The Lord: Behold, the time has come. It is time for great things to be shown in the heavens above and upon the earth beneath, for the flood gates to be opened and the storehouses emptied, for all that is hidden to be uncovered and that which slumbers to be awakened.\nFor it is written: It shall come to pass in the last days, says The Lord, that I will pour out My spirit on all flesh, and your sons and your daughters shall prophesy, your old men shall dream dreams, your young men shall see visions. Also on My menservants and on My maidservants, I will pour out My spirit in those days. And I will show wonders in the heavens above and in the earth beneath, blood and fire and pillars of smoke. The sun shall be turned into darkness and the moon into blood, at the coming of the Great and Terrible Day of The Lord. And it shall come to pass that whoever calls on the name of The Lord shall be saved. For in Mount Zion and in Jerusalem there shall be deliverance, among the remnant whom The Lord shall call. I tell you the truth, this Scripture is fulfilled, even now, as you read these words, and is also to come."
         },
         {
           "ref": "24:21",
@@ -7872,7 +7830,7 @@ var MATTHEW = {
           "ref": "24:30, 42",
           "vol": "Volume Two",
           "letter": "Ensign",
-          "excerpt": "Thus says The Lord: Behold, the time draws near, when they will not see The Thief come; when the judgments of God shall fall from Heaven, even upon the face of the whole earth; when the sign shall appear and the heavens shall be set ablaze with brilliant light. For as The Son of Man was lifted up on a tree in the sight of men, so in like manner shall the sign of The Son of Man be. For that which was the beginning and the end shall also be the end which brings forth the new beginning. Behold, I shall do a new and wondrous thing! I shall lift up a standard and bring forth a sign, in the sight of all nations! I shall pierce the heavens and bathe the earth in glorious light, and every eye shall see! Yes, even those hidden in caves and shelters shall see and come forth; behold, even the blind shall see! For on that day I shall divide the heavens, and divide them again, and all silence shall flee away! HEAR THE SOUND OF SCORCHING FIRMAMENT! BE AWESTRUCK IN ASTONISHMENT AT THE MULTITUDE OF THUNDER, AND BE HORRIBLY AFRAID! For as the sparks of a crackling fire, so shall the sign of The Son of Man be, plus ten thousand million-fold! Says The Lord. Look up therefore, and keep watch, for He is coming quickly; yes, The Word who became flesh, Immanu El. Thus as it is written, so shall it be: He is coming on the clouds and every eye shall see Him, even those who pierced Him, and all the tribes of the earth shall mourn because of Him. Even so, amen."
+          "excerpt": "Thus says The Lord: Behold, the time draws near, when they will not see The Thief come; when the judgments of God shall fall from Heaven, even upon the face of the whole earth; when the sign shall appear and the heavens shall be set ablaze with brilliant light. For as The Son of Man was lifted up on a tree in the sight of men, so in like manner shall the sign of The Son of Man be. For that which was the beginning and the end shall also be the end which brings forth the new beginning.\nBehold, I shall do a new and wondrous thing! I shall lift up a standard and bring forth a sign, in the sight of all nations! I shall pierce the heavens and bathe the earth in glorious light, and every eye shall see! Yes, even those hidden in caves and shelters shall see and come forth; behold, even the blind shall see! For on that day I shall divide the heavens, and divide them again, and all silence shall flee away! HEAR THE SOUND OF SCORCHING FIRMAMENT! BE AWESTRUCK IN ASTONISHMENT AT THE MULTITUDE OF THUNDER, AND BE HORRIBLY AFRAID! For as the sparks of a crackling fire, so shall the sign of The Son of Man be, plus ten thousand million-fold! Says The Lord.\nLook up therefore, and keep watch, for He is coming quickly; yes, The Word who became flesh, Immanu El. Thus as it is written, so shall it be: He is coming on the clouds and every eye shall see Him, even those who pierced Him, and all the tribes of the earth shall mourn because of Him. Even so, amen."
         },
         {
           "ref": "24:31",
@@ -7908,7 +7866,7 @@ var MATTHEW = {
           "ref": "24:31",
           "vol": "Volume Seven",
           "letter": "I Am Calling You Out! (Part 1)",
-          "excerpt": "For I am coming quickly, and I will surely call out, and the first of many shall be gone from this place... Behold, I shall reveal My glory and the power of My strength, and the Word of The Lord shall speak! Desolations shall continue until the Consummation, and the hidden treasure shall appear out of the ground when I arise and shake the earth mightily! For as the shaking of an olive tree, or grape gleanings after the harvest, so shall I gather the remnant in the day of grief and bitter sorrow."
+          "excerpt": "For I am coming quickly, and I will surely call out, and the first of many shall be gone from this place...\nBehold, I shall reveal My glory and the power of My strength, and the Word of The Lord shall speak! Desolations shall continue until the Consummation, and the hidden treasure shall appear out of the ground when I arise and shake the earth mightily! For as the shaking of an olive tree, or grape gleanings after the harvest, so shall I gather the remnant in the day of grief and bitter sorrow."
         },
         {
           "ref": "24:31",
@@ -7920,7 +7878,7 @@ var MATTHEW = {
           "ref": "24:32-34, 42-44",
           "vol": "Volume One",
           "letter": "Watch",
-          "excerpt": "Thus says The Lord, your Redeemer: I am indeed coming down to shake the heavens and the earth, to move all from its place–to bring forth that which was hidden and to reveal that which was misplaced, to open that which was shut and to shut that which was opened. Therefore prepare, My people, for the time has come; yes, today is the day of salvation! Go forth, beloved ones, and set all these crooked paths straight; regain the line, prepare and watch. For the leaves of the fig tree are upon its branches; summer is near! Again I say, watch! For The One who ascended is about to descend... Therefore watch and also listen, and be spared, for I am about to give a shout. For all that is written in the Book of The Lord, both the former and the latter, comes to pass through Me."
+          "excerpt": "Thus says The Lord, your Redeemer: I am indeed coming down to shake the heavens and the earth, to move all from its place–to bring forth that which was hidden and to reveal that which was misplaced, to open that which was shut and to shut that which was opened.\nTherefore prepare, My people, for the time has come; yes, today is the day of salvation! Go forth, beloved ones, and set all these crooked paths straight; regain the line, prepare and watch. For the leaves of the fig tree are upon its branches; summer is near! Again I say, watch! For The One who ascended is about to descend... Therefore watch and also listen, and be spared, for I am about to give a shout. For all that is written in the Book of The Lord, both the former and the latter, comes to pass through Me."
         },
         {
           "ref": "24:35",
@@ -8034,7 +7992,7 @@ var MATTHEW = {
           "ref": "24:40-41",
           "vol": "Volume Three",
           "letter": "The Last Trump",
-          "excerpt": "Behold, before the sixth seal is broken, I shall deal to the hardhearted a glancing blow: One shall be taken, and the other left. For the innocent shall be taken, and the upright in heart shall be hidden, as many as receive My words and also do them. Behold, even those asleep in Messiah shall come forth, and they too shall be gone from this place, for I know My own."
+          "excerpt": "Behold, before the sixth seal is broken, I shall deal to the hard-hearted a glancing blow: One shall be taken, and the other left. For the innocent shall be taken, and the upright in heart shall be hidden, as many as receive My words and also do them. Behold, even those asleep in Messiah shall come forth, and they too shall be gone from this place, for I know My own."
         },
         {
           "ref": "24:42-44",
@@ -8070,7 +8028,7 @@ var MATTHEW = {
           "ref": "24:45-46",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Witnesses for My Name and My Glory, Trumpeters of My Coming",
-          "excerpt": "Therefore I ask you, who is a wise and prudent servant? Is he not the one who seeks out My will with prayer and fasting, one who waits upon The Lord in all patience and faith, with all trust? Yet I tell you the truth, you are not My servants only, you are also My friends, sons, some of whom I shall send in the Day. Therefore you shall study My words, to know them, striving each day to walk in them, as you prepare My way before Me. Therefore awaken your hearts and pay attention, be prepared. Be attentive and eager to follow My leading, giving heed to My spirit, hear and so do. Be vigilant, My sons, and always be ready to proclaim My words, at all times and in every season, at every venue. Reprove, rebuke and exhort, convict this generation of its evil ways. Be as adamant stones, immovable, yet also willing to teach, answering all who bring forth sincere questions of faith. I AM THE LORD."
+          "excerpt": "Therefore I ask you, who is a wise and prudent servant? Is he not the one who seeks out My will with prayer and fasting, one who waits upon The Lord in all patience and faith, with all trust? Yet I tell you the truth, you are not My servants only, you are also My friends, sons, some of whom I shall send in the Day. Therefore you shall study My words, to know them, striving each day to walk in them, as you prepare My way before Me.\nTherefore awaken your hearts and pay attention, be prepared. Be attentive and eager to follow My leading, giving heed to My spirit, hear and so do. Be vigilant, My sons, and always be ready to proclaim My words, at all times and in every season, at every venue. Reprove, rebuke and exhort, convict this generation of its evil ways. Be as adamant stones, immovable, yet also willing to teach, answering all who bring forth sincere questions of faith. I AM THE LORD."
         },
         {
           "ref": "24:45-51",
@@ -8082,7 +8040,7 @@ var MATTHEW = {
           "ref": "24:45-51",
           "vol": "Volume Four",
           "letter": "Workers in the Field of The Lord’s Harvest",
-          "excerpt": "And behold, they have grown fat, they are swelled with pride; they have enlarged themselves and acquired much gain. Yet what they produce remains altogether wanting, bitter wine, fit for neither man nor beast, but only to be cast out. Thus they hate the smaller vineyards and the laborers thereof. For in the small vineyards the early and latter rains are abundant and are received in due season, the quality of the wine produced greater, its value beyond compare... Therefore all who harbor evil thoughts shall be sent away, and many shall be left desolate. Indeed all flocks shall be tested, every congregation sifted, no matter their number–whether great or small, bond or free, rich or poor. There shall be weeping and gnashing of teeth."
+          "excerpt": "And behold, they have grown fat, they are swelled with pride; they have enlarged themselves and acquired much gain. Yet what they produce remains altogether wanting, bitter wine, fit for neither man nor beast, but only to be cast out. Thus they hate the smaller vineyards and the laborers thereof. For in the small vineyards the early and latter rains are abundant and are received in due season, the quality of the wine produced greater, its value beyond compare...\nTherefore all who harbor evil thoughts shall be sent away, and many shall be left desolate. Indeed all flocks shall be tested, every congregation sifted, no matter their number–whether great or small, bond or free, rich or poor. There shall be weeping and gnashing of teeth."
         },
         {
           "ref": "24:45-51",
@@ -8094,7 +8052,7 @@ var MATTHEW = {
           "ref": "24:48-49",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Slothful Servants",
-          "excerpt": "Thus says The Lord to His servants: Have I not called to each one of you, saying, 'Serve Me'? Yet you hesitate. Behold, I have spoken to you on many occasions, even placing it upon your hearts, yet you procrastinate, sitting upon your hands, saying within yourselves, 'Tomorrow I will serve God; later I will pick up the trumpet.' Thus you are no watchmen. Yet for this reason, I have called you out. Know you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying, 'Beloved, come and walk with Me this far.' Yet you answered, 'How far?!' I have said, 'Do this.' Yet what have you done? How is it you stand up, yet begrudgingly? Where is your joy in service? Where is the sound of My name put forth in power, with steadfast belief and unwavering trust?"
+          "excerpt": "Thus says The Lord to His servants: Have I not called to each one of you, saying, 'Serve Me'? Yet you hesitate. Behold, I have spoken to you on many occasions, even placing it upon your hearts, yet you procrastinate, sitting upon your hands, saying within yourselves, 'Tomorrow I will serve God; later I will pick up the trumpet.' Thus you are no watchmen. Yet for this reason, I have called you out.\nKnow you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying, 'Beloved, come and walk with Me this far.' Yet you answered, 'How far?!' I have said, 'Do this.' Yet what have you done? How is it you stand up, yet begrudgingly? Where is your joy in service? Where is the sound of My name put forth in power, with steadfast belief and unwavering trust?"
         },
         {
           "ref": "24:48-49",
@@ -8414,19 +8372,19 @@ var MATTHEW = {
           "ref": "25:1-10",
           "vol": "A Testament Against The World: The Lord's Rebuke",
           "letter": "Gnashing Children",
-          "excerpt": "Therefore, O ignorant and vain peoples, flee from all these arrogant pastors and prideful teachers, blind guides who closely adhere to every form of doctrine and tradition of men, while forsaking Me and My Word! Escape all these chains and come out from among them, and seek to buy new oil from those who sell the pure oil. They will not withhold, for I have sent them; they will gladly pour out. Yea, they have received an abundance of oil from the storehouses by which you may surely relight your lamps, if you so choose to receive them."
+          "excerpt": "Therefore, O ignorant and vain peoples, flee from all these arrogant pastors and prideful teachers, blind guides who closely adhere to every form of doctrine and tradition of men, while forsaking Me and My Word!\nEscape all these chains and come out from among them, and seek to buy new oil from those who sell the pure oil. They will not withhold, for I have sent them; they will gladly pour out. Yea, they have received an abundance of oil from the storehouses by which you may surely relight your lamps, if you so choose to receive them."
         },
         {
           "ref": "25:1-10",
           "vol": "Volume Seven",
           "letter": "Woe to the Megachurches of Men",
-          "excerpt": "Thus says The Lord: The light has gone out of the churches of men, and My hand is removed. Therefore what remains, and what spirit dwells there?– Deceptions clothed in falsehoods, whitewashed and covered over in purple and scarlet, doctrines of demons! Therefore prepare, all you who remain in My love, for the time is at hand; the Trumpet is blowing and the warning is sent down... And those among the churches slumber also, with all these self-appointed prophets, pastors and preachers lulling them to sleep, though the storm rages."
+          "excerpt": "Thus says The Lord: The light has gone out of the churches of men, and My hand is removed. Therefore what remains, and what spirit dwells there?–Deceptions clothed in falsehoods, whitewashed and covered over in purple and scarlet, doctrines of demons! Therefore prepare, all you who remain in My love, for the time is at hand; the Trumpet is blowing and the warning is sent down...\nAnd those among the churches slumber also, with all these self-appointed prophets, pastors and preachers lulling them to sleep, though the storm rages."
         },
         {
           "ref": "25:1-12",
           "vol": "Volume Three",
           "letter": "Awake, All You Churches of Men",
-          "excerpt": "Thus says The Lord, to all those who call of themselves Christian: Beloved, do I live in you? Do you even know My name? For I tell you the truth, you all slumber, you have all fallen asleep. In beds filled with man’s conceit, overlain with purple and scarlet, you have lain down and remain at ease... Churches of men, hold your lamps up, so I may see your faces. Shine your lamps on your houses, that I may behold your good works, all these grand works you boast of in My name, saying, ‘Lord, Lord, have we not prophesied in Your name, cast out demons in Your name, and done many wonderful works in Your name?’ Yet most assuredly, I say to you, I do not know you! Your lamps have gone out, and you have nothing at all with which to relight them. Neither are you willing to go out and receive from those I send, for you do always offend. Thus you shall remain in your darkened houses, folding your hands to sleep, until destitution overtakes you and scarcity drives you out. For I have purposed disaster upon every house of worship, until every church is torn down and every denomination is left in ruins. Therefore come out from among them, and embrace The True Light and receive of the pure oil, says The Lord."
+          "excerpt": "Thus says The Lord, to all those who call of themselves Christian: Beloved, do I live in you? Do you even know My name? For I tell you the truth, you all slumber, you have all fallen asleep. In beds filled with man’s conceit, overlain with purple and scarlet, you have lain down and remain at ease...\nChurches of men, hold your lamps up, so I may see your faces. Shine your lamps on your houses, that I may behold your good works, all these grand works you boast of in My name, saying, ‘Lord, Lord, have we not prophesied in Your name, cast out demons in Your name, and done many wonderful works in Your name?’ Yet most assuredly, I say to you, I do not know you! Your lamps have gone out, and you have nothing at all with which to relight them. Neither are you willing to go out and receive from those I send, for you do always offend. Thus you shall remain in your darkened houses, folding your hands to sleep, until destitution overtakes you and scarcity drives you out. For I have purposed disaster upon every house of worship, until every church is torn down and every denomination is left in ruins. Therefore come out from among them, and embrace The True Light and receive of the pure oil, says The Lord."
         },
         {
           "ref": "25:1-12",
@@ -8438,13 +8396,13 @@ var MATTHEW = {
           "ref": "25:1-13",
           "vol": "Volume Seven",
           "letter": "The Lord Gives; Behold, The Lord Also Takes Away",
-          "excerpt": "Therefore, thus says The Lord to the churches of men: The day is indeed coming, of which you are unaware, and the hour for which you are unprepared approaches quickly. For you are no watchmen. For I shall surely leave you desolate, in darkness and bitter weeping; I shall devastate all your lavish houses, until every harlot is made to sit upon the ground. Therefore I tell you plainly, night has indeed fallen and thick darkness is about to come in, wherein the lukewarm shall be spit out and the blind shall be left to walk through dry places, the deaf will be made to dwell in darkness and the forgetful hearer shall be confounded, and the widow shall wail upon her bed. For I shall surely leave you desolate, says The Lord."
+          "excerpt": "Therefore, thus says The Lord to the churches of men: The day is indeed coming, of which you are unaware, and the hour for which you are unprepared approaches quickly. For you are no watchmen. For I shall surely leave you desolate, in darkness and bitter weeping; I shall devastate all your lavish houses, until every harlot is made to sit upon the ground.\nTherefore I tell you plainly, night has indeed fallen and thick darkness is about to come in, wherein the lukewarm shall be spit out and the blind shall be left to walk through dry places, the deaf will be made to dwell in darkness and the forgetful hearer shall be confounded, and the widow shall wail upon her bed. For I shall surely leave you desolate, says The Lord."
         },
         {
           "ref": "25:1-13",
           "vol": "Volume Four",
           "letter": "I Search the Hearts and Minds",
-          "excerpt": "I know My own. Thus I am coming for those who are Mine, all those in whom I see of Myself and for the little ones who remain in their innocence, for all who remain blameless. For those who have received of Me look always to The Blessed Hope, their hearts filled with joyful expectation. For they have been awakened to the Truth, and long to know Me as I truly am. Yet there are many who say they love Me, yet do not walk in My ways. For they do always resist the Truth, persecuting and slandering all those I send. Thus these shall suffer great loss, yet they too shall be delivered, yet so as through fire, as it is written. For those who hold fast to the veil refuse to discern, nor will they receive correction. They have altogether gone astray and remain at ease in their slumber. Indeed their own arrogance has deceived them, and on account of their pride they are held captive, bound with cords of man-made doctrine, ensnared by filthy tradition, walking always in the commandments of men. Thus they must be left to refinement, a great humbling in the Day of The Lord. Yet even amongst the churches of men there is a hidden treasure, a select few who shall escape, a humble penitent people whose hearts speak true, in spite of their error."
+          "excerpt": "I know My own. Thus I am coming for those who are Mine, all those in whom I see of Myself and for the little ones who remain in their innocence, for all who remain blameless. For those who have received of Me look always to The Blessed Hope, their hearts filled with joyful expectation. For they have been awakened to the Truth, and long to know Me as I truly am.\nYet there are many who say they love Me, yet do not walk in My ways. For they do always resist the Truth, persecuting and slandering all those I send. Thus these shall suffer great loss, yet they too shall be delivered, yet so as through fire, as it is written.\nFor those who hold fast to the veil refuse to discern, nor will they receive correction. They have altogether gone astray and remain at ease in their slumber. Indeed their own arrogance has deceived them, and on account of their pride they are held captive, bound with cords of man-made doctrine, ensnared by filthy tradition, walking always in the commandments of men. Thus they must be left to refinement, a great humbling in the Day of The Lord. Yet even amongst the churches of men there is a hidden treasure, a select few who shall escape, a humble penitent people whose hearts speak true, in spite of their error."
         },
         {
           "ref": "25:1-13",
@@ -8492,7 +8450,7 @@ var MATTHEW = {
           "ref": "25:13",
           "vol": "A Testament Against The World: The Lord's Rebuke",
           "letter": "Enemies of The Lord, Come Forth",
-          "excerpt": "Make ready and prepare, for I have declared neither the day nor the hour. Yet the season is made plain, and the days of revelation are upon you... My Word lies not! The Shepherd is sent down and gathers together His sheep; He beckons to every lamb, drawing them close. And in a day you do not expect, and at an hour you can not predict, He shall pass through the gate and His sheep with Him, and every lamb. I AM THE LORD."
+          "excerpt": "Make ready and prepare, for I have declared neither the day nor the hour. Yet the season is made plain, and the days of revelation are upon you...\nMy Word lies not! The Shepherd is sent down and gathers together His sheep; He beckons to every lamb, drawing them close. And in a day you do not expect, and at an hour you can not predict, He shall pass through the gate and His sheep with Him, and every lamb. I AM THE LORD."
         },
         {
           "ref": "25:13",
@@ -8522,13 +8480,13 @@ var MATTHEW = {
           "ref": "25:14-19, 24-27",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Slothful Servants",
-          "excerpt": "Thus says The Lord to His servants: Have I not called to each one of you, saying, 'Serve Me'? Yet you hesitate. Behold, I have spoken to you on many occasions, even placing it upon your hearts, yet you procrastinate, sitting upon your hands, saying within yourselves, 'Tomorrow I will serve God; later I will pick up the trumpet.' Thus you are no watchmen. Yet for this reason, I have called you out. Know you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying, 'Beloved, come and walk with Me this far.' Yet you answered, 'How far?!' I have said, 'Do this.' Yet what have you done? How is it you stand up, yet begrudgingly? Where is your joy in service? Where is the sound of My name put forth in power, with steadfast belief and unwavering trust? Beloved, serve Me as I have loved you, and do so rejoicing as you go, for I am with you. And I shall surely provide all you need, even as I have done from the beginning, says The Lord."
+          "excerpt": "Thus says The Lord to His servants: Have I not called to each one of you, saying, 'Serve Me'? Yet you hesitate. Behold, I have spoken to you on many occasions, even placing it upon your hearts, yet you procrastinate, sitting upon your hands, saying within yourselves, 'Tomorrow I will serve God; later I will pick up the trumpet.' Thus you are no watchmen. Yet for this reason, I have called you out.\nKnow you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying, 'Beloved, come and walk with Me this far.' Yet you answered, 'How far?!' I have said, 'Do this.' Yet what have you done? How is it you stand up, yet begrudgingly? Where is your joy in service? Where is the sound of My name put forth in power, with steadfast belief and unwavering trust? Beloved, serve Me as I have loved you, and do so rejoicing as you go, for I am with you. And I shall surely provide all you need, even as I have done from the beginning, says The Lord."
         },
         {
           "ref": "25:14-30",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "The Way of The Lord Is Equal",
-          "excerpt": "Thus says The Lord: Little flock, how is it you say within yourselves the way of The Lord is not equal? How is it you feel as though upon this servant I have poured a bounty, yet you remain desolate?... Little flock, My ways are equal, yet the ways of My people remain unequal. For I have indeed poured out My life for you, yet each one must decide how deeply they drink. Do you not see? My blessings are equal for all who receive of My blessings, and My grace sufficient for all who trust in Me. Thus among those who come to Me, one is not favored over another, nor is My love bestowed by measure. Rather it is you who receive by measure, resisting on account of all these deceitful weights, trust which remains altogether lacking. Therefore do not confuse My love with the calling I have purposed for another, nor compare the gifts of the Spirit with The Blessing. For those I have called to serve shall indeed be given gifts, each in accordance with their faith and My will. And those who receive the greater gifts shall also bear the greater burden, even in the heat of the Day. Therefore, again I say to you, The Lord’s ways are indeed equal, yet the ways of men remain unequal. Yet those who grab hold of their First Love with all their heart, with all their mind, with all their strength and with all their soul, shall never go hungry, nor shall they thirst anymore; nor shall the heat of the noonday sun do them any harm. Yea, even all their tears shall be wiped away in the house of The Lord."
+          "excerpt": "Thus says The Lord: Little flock, how is it you say within yourselves the way of The Lord is not equal? How is it you feel as though upon this servant I have poured a bounty, yet you remain desolate?...\nLittle flock, My ways are equal, yet the ways of My people remain unequal. For I have indeed poured out My life for you, yet each one must decide how deeply they drink. Do you not see? My blessings are equal for all who receive of My blessings, and My grace sufficient for all who trust in Me. Thus among those who come to Me, one is not favored over another, nor is My love bestowed by measure. Rather it is you who receive by measure, resisting on account of all these deceitful weights, trust which remains altogether lacking.\nTherefore do not confuse My love with the calling I have purposed for another, nor compare the gifts of the Spirit with The Blessing. For those I have called to serve shall indeed be given gifts, each in accordance with their faith and My will. And those who receive the greater gifts shall also bear the greater burden, even in the heat of the Day.\nTherefore, again I say to you, The Lord’s ways are indeed equal, yet the ways of men remain unequal. Yet those who grab hold of their First Love with all their heart, with all their mind, with all their strength and with all their soul, shall never go hungry, nor shall they thirst anymore; nor shall the heat of the noonday sun do them any harm. Yea, even all their tears shall be wiped away in the house of The Lord."
         },
         {
           "ref": "25:18, 24-25",
@@ -8552,7 +8510,7 @@ var MATTHEW = {
           "ref": "25:24-30",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "The Heart of the Matter",
-          "excerpt": "And what of you, beloved? You have indeed entered in, yet who among you has mourned or stopped to consider? For I tell you the truth, you also push out the hand as you refuse to be broken, you also deny Me in favor of your own way. Behold, pretense and hypocrisy abound, yes, even among you, little flock. For each of you look outwardly, as you lean upon the perceived faith and knowledge of others. You accept little and eat even less, refusing accountability. And when you partake of My words, you read them as one afar off, as one who hears yet only slightly, straining to listen only when it suits you, partaking of My Word as one devours a piece of fruit. How then shall I heal you? How then shall you shed the skin of this world and be set free? Little flock, how is it you exalt yourselves above the churches, though your eyes remain dim and your ears dull, seeing and hearing yet only in part? Have you forgotten the line by which those who have the Word of God in their midst are tried, and the time of testing which was to come and is now here? Beloved ones, the time has passed for the churches of men. Will you also come running at the last moment, only to find the door is shut to you also? The Day of The Lord is here! Yet not one of you trembles, not one has rushed out to warn their neighbor. Even among your beloved, of whom you say you love, you have yet to speak to the heart of the matter."
+          "excerpt": "And what of you, beloved? You have indeed entered in, yet who among you has mourned or stopped to consider? For I tell you the truth, you also push out the hand as you refuse to be broken, you also deny Me in favor of your own way.\nBehold, pretense and hypocrisy abound, yes, even among you, little flock. For each of you look outwardly, as you lean upon the perceived faith and knowledge of others. You accept little and eat even less, refusing accountability. And when you partake of My words, you read them as one afar off, as one who hears yet only slightly, straining to listen only when it suits you, partaking of My Word as one devours a piece of fruit. How then shall I heal you? How then shall you shed the skin of this world and be set free?\nLittle flock, how is it you exalt yourselves above the churches, though your eyes remain dim and your ears dull, seeing and hearing yet only in part? Have you forgotten the line by which those who have the Word of God in their midst are tried, and the time of testing which was to come and is now here?\nBeloved ones, the time has passed for the churches of men. Will you also come running at the last moment, only to find the door is shut to you also? The Day of The Lord is here! Yet not one of you trembles, not one has rushed out to warn their neighbor. Even among your beloved, of whom you say you love, you have yet to speak to the heart of the matter."
         },
         {
           "ref": "25:29",
@@ -8600,7 +8558,7 @@ var MATTHEW = {
           "ref": "25:34-45",
           "vol": "Words To Live By: Part Two",
           "letter": "Serve Me As I Have Loved You",
-          "excerpt": "From this field I have called a select few, to be My examples; not according to their own righteousness, nor by their own strength or intellect, but according to My Word and by My spirit which dwells within them. These have forsaken everything for the sake of their Shepherd. They follow Me wheresoever I go. They listen to My voice and heed the call, and will by no means follow another. Therefore, you also shall strive to be My examples; beloved ones, serve Me as I have loved you. And remember, whatsoever you do for another, you have done it for Me. And whatsoever you do to another, whether in goodness or in malice, you have done it also to Me, says The Lord."
+          "excerpt": "From this field I have called a select few, to be My examples; not according to their own righteousness, nor by their own strength or intellect, but according to My Word and by My spirit which dwells within them. These have forsaken everything for the sake of their Shepherd. They follow Me wheresoever I go. They listen to My voice and heed the call, and will by no means follow another.\nTherefore, you also shall strive to be My examples; beloved ones, serve Me as I have loved you. And remember, whatsoever you do for another, you have done it for Me. And whatsoever you do to another, whether in goodness or in malice, you have done it also to Me, says The Lord."
         },
         {
           "ref": "25:41, 46",
@@ -8612,7 +8570,7 @@ var MATTHEW = {
           "ref": "25:41-46",
           "vol": "A Testament Against The World: The Lord's Rebuke",
           "letter": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL",
-          "excerpt": "For My fire is unquenchable, consuming wrath from The Almighty! For The God of Recompense is come down, and all shall know Me!–The Glory of The Invisible God revealed, the might of The Holy One put on open display! Behold, the wicked and evil of heart shall perish at My own hand, the ungodly and the defiled shall be destroyed together; they shall be consumed! For all those who refuse Me shall die in their uncleanness! All those who willingly forsake Me shall be cast into eternal darkness, into the void of lifeless nothingness, forever! For these did not seek out My Salvation which came down in the flesh; they wanted no part with Him who was sent, they refused to accept Me as I truly am."
+          "excerpt": "For My fire is unquenchable, consuming wrath from The Almighty! For The God of Recompense is come down, and all shall know Me!–The Glory of The Invisible God revealed, the might of The Holy One put on open display!\nBehold, the wicked and evil of heart shall perish at My own hand, the ungodly and the defiled shall be destroyed together; they shall be consumed! For all those who refuse Me shall die in their uncleanness! All those who willingly forsake Me shall be cast into eternal darkness, into the void of lifeless nothingness, forever! For these did not seek out My Salvation which came down in the flesh; they wanted no part with Him who was sent, they refused to accept Me as I truly am."
         },
         {
           "ref": "25:45",
@@ -8689,7 +8647,7 @@ var MATTHEW = {
           "url": "https://answersonlygodcangive.com/Regarding_the_Second_Death"
         },
         {
-          "label": "The False Doctrine of Hell and Eternal Torment Exposed",
+          "label": "The State of the Dead and the Fate of the Wicked:\nThe False Doctrine of Hell and Eternal Torment Exposed",
           "url": "https://thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked"
         }
       ]
@@ -9082,7 +9040,7 @@ var MATTHEW = {
           "ref": "26:2, 17, 26-28",
           "vol": "Volume Two",
           "letter": "I Am The Passover and The Lamb, The New Covenant with Men",
-          "excerpt": "Thus says The Messiah who is called Christ, The Holy One of Israel: I am The Lamb of God without spot or blemish, the blood which was shed and placed upon the doorposts, delivering My people from the power of sin, which is death. I am The Passover. For as it is written in The Law, all things must be purified with blood, and without the shedding of blood there can be no remission. Thus no one goes to The Father, unless they receive of Me. Unless they eat My flesh and drink My blood, they have no life in them. For whosoever eats My flesh and drinks My blood has everlasting life, and I will raise them up at the Last Day. For My flesh is food indeed, and My blood is drink indeed. Thus all who eat My flesh and drink My blood live in Me, and I in them. I am The Living Bread which came down from Heaven! If anyone eats this bread, he will live forever! And the bread that I gave was My flesh, which was given for the life of the world. This I have already told you. Therefore keep the Passover in remembrance of Me and My Passion, according to The New Covenant... Therefore rejoice, My people, for your Redeemer lives! Death has passed over you! Therefore eat, drink, and give thanks in remembrance of Me, and I shall also remember you in the day I gather My own. Then shall you truly know Me, just as I have always known you, even from the foundation of the world... Says He who is, and was, and is to come, YahuShua, The Salvation of God."
+          "excerpt": "Thus says The Messiah who is called Christ, The Holy One of Israel: I am The Lamb of God without spot or blemish, the blood which was shed and placed upon the doorposts, delivering My people from the power of sin, which is death. I am The Passover.\nFor as it is written in The Law, all things must be purified with blood, and without the shedding of blood there can be no remission. Thus no one goes to The Father, unless they receive of Me. Unless they eat My flesh and drink My blood, they have no life in them. For whosoever eats My flesh and drinks My blood has everlasting life, and I will raise them up at the Last Day. For My flesh is food indeed, and My blood is drink indeed. Thus all who eat My flesh and drink My blood live in Me, and I in them.\nI am The Living Bread which came down from Heaven! If anyone eats this bread, he will live forever! And the bread that I gave was My flesh, which was given for the life of the world. This I have already told you. Therefore keep the Passover in remembrance of Me and My Passion, according to The New Covenant...\nTherefore rejoice, My people, for your Redeemer lives! Death has passed over you! Therefore eat, drink, and give thanks in remembrance of Me, and I shall also remember you in the day I gather My own. Then shall you truly know Me, just as I have always known you, even from the foundation of the world... Says He who is, and was, and is to come, YahuShua, The Salvation of God."
         },
         {
           "ref": "26:14-16, 25, 46-49",
@@ -9106,13 +9064,13 @@ var MATTHEW = {
           "ref": "26:26-28",
           "vol": "Volume Seven",
           "letter": "Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed",
-          "excerpt": "Know and understand, that salvation gained is assured. For it is not by gain you have received it. Rather it is by grace, The Gift of The Father ransomed through the blood of The Son... Yet understand this, all you haughty scholars and prideful teachers, even all you who call of yourselves Christian who make arrogant assertions without knowledge, you lack trust and have no understanding! Nor do you know your God, nor that covenant written in My own blood, which is The New and Everlasting Covenant. For I died; behold, I am risen! I am alive forevermore! Amen! And as I live, so shall the penitent man live. Even if he should turn and stumble, his salvation is in no wise lost to him. For he has an Advocate with The Father, One who stands in his place, having already paid the full price for his transgression; behold, his sin is remembered no more, cast into a dark sea of forgetfulness!... So then that atoned for by My blood is far-reaching, even across all boundaries, life and death, time and space... Therefore, understand Glory and the power of the cross, by which I have sprinkled all nations, all peoples and all men: Only one’s complete rejection of this Truth, in the hating of My name, keeps them from Salvation and Life, of which I offer them in rivers of living water mixed with My own blood, which is poured out from My side, of which all must drink, even to the eating of My flesh to have life, life without end."
+          "excerpt": "Know and understand, that salvation gained is assured. For it is not by gain you have received it. Rather it is by grace, The Gift of The Father ransomed through the blood of The Son...\nYet understand this, all you haughty scholars and prideful teachers, even all you who call of yourselves Christian who make arrogant assertions without knowledge, you lack trust and have no understanding! Nor do you know your God, nor that covenant written in My own blood, which is The New and Everlasting Covenant. For I died; behold, I am risen! I am alive forevermore! Amen! And as I live, so shall the penitent man live. Even if he should turn and stumble, his salvation is in no wise lost to him. For he has an Advocate with The Father, One who stands in his place, having already paid the full price for his transgression; behold, his sin is remembered no more, cast into a dark sea of forgetfulness!...\nSo then that atoned for by My blood is far-reaching, even across all boundaries, life and death, time and space...\nTherefore, understand Glory and the power of the cross, by which I have sprinkled all nations, all peoples and all men: Only one’s complete rejection of this Truth, in the hating of My name, keeps them from Salvation and Life, of which I offer them in rivers of living water mixed with My own blood, which is poured out from My side, of which all must drink, even to the eating of My flesh to have life, life without end."
         },
         {
           "ref": "26:26-28",
           "vol": "Volume Seven",
           "letter": "A Day of Thick Clouds and Darkness, Bitter Sorrows... The Day of Deliverance and Judgment, The Day of The Lord",
-          "excerpt": "Receive of Me and partake of My supper; receive of this bread I have broken for you, drink of this wine I have poured out for you!... Therefore thus says The Lord, yes I, The Everlasting who is from everlasting to everlasting; I AM: Repent, and give Me glory! Embrace and kiss The Holy One of Israel! His name is YahuShua HaMashiach, King of kings, Lord of lords, My Son in whom I am well pleased. Listen to Him! Eat of His body and drink of His blood!"
+          "excerpt": "Receive of Me and partake of My supper; receive of this bread I have broken for you, drink of this wine I have poured out for you!...\nTherefore thus says The Lord, yes I, The Everlasting who is from everlasting to everlasting; I AM: Repent, and give Me glory! Embrace and kiss The Holy One of Israel! His name is YahuShua HaMashiach, King of kings, Lord of lords, My Son in whom I am well pleased. Listen to Him! Eat of His body and drink of His blood!"
         },
         {
           "ref": "26:28",
@@ -9124,19 +9082,19 @@ var MATTHEW = {
           "ref": "26:28",
           "vol": "The Promise",
           "letter": "The Promise",
-          "excerpt": "Your sins are forgiven you–today’s, yesterday’s, and yes, even those sins of tomorrow are forgiven those of a sincere and penitent heart. For by the blood of My Only Begotten Son are you made clean. By His shed blood are you made worthy, by His suffering are you purged, and by His stripes are you healed."
+          "excerpt": "Your sins are forgiven you–today's, yesterday's, and yes, even those sins of tomorrow are forgiven those of a sincere and penitent heart. For by the blood of My Only Begotten Son are you made clean. By His shed blood are you made worthy, by His suffering are you purged, and by His stripes are you healed."
         },
         {
           "ref": "26:28",
           "vol": "Volume Two",
           "letter": "All Have Been Purchased... Yet Few Have Accepted, Few Are Chosen",
-          "excerpt": "All men are defiled, having fallen into all manner of diverse temptations; there is none righteous in all the earth, no, not one. Yet all who repent, in sincerity and in truth, are cleansed in the blood of The Lamb, which is pure and holy... As for your body and mind, yes, you did become defiled by sin, of this you were guilty, as are all who have gained maturity. Yet I have taken your sins from you and remember your iniquities no more. Therefore, I ask you, what defilement remains? For what The Lord has cleansed, in the blood of The Lamb, is a new creation–virgin."
+          "excerpt": "All men are defiled, having fallen into all manner of diverse temptations; there is none righteous in all the earth, no, not one. Yet all who repent, in sincerity and in truth, are cleansed in the blood of The Lamb, which is pure and holy...\nAs for your body and mind, yes, you did become defiled by sin, of this you were guilty, as are all who have gained maturity. Yet I have taken your sins from you and remember your iniquities no more. Therefore, I ask you, what defilement remains? For what The Lord has cleansed, in the blood of The Lamb, is a new creation–virgin."
         },
         {
           "ref": "26:28, 33",
           "vol": "Volume Three",
           "letter": "Blessed Are Those Who Overcome for My Name’s Sake",
-          "excerpt": "There is none righteous in all the world, no, not one. All have sinned and fall short of the Glory of God. Behold, even Timothy, a man who I have given to hear My voice, does continually stumble. Yet when he is weak, he becomes strong. For My grace is sufficient for him, and My strength is made perfect in his weakness. For he does not cease from coming to Me, laying himself at My feet in repentance, taking full responsibility for his actions, remorseful over those things which yet cause him to stumble, being fully tempted as all men... Yet if one comes to Me and asks of Me forgiveness, even a continual washing in My own blood, he shall surely have it; even if he comes to Me seven times, or seventy times seven times, he shall be forgiven."
+          "excerpt": "There is none righteous in all the world, no, not one. All have sinned and fall short of the Glory of God. Behold, even Timothy, a man who I have given to hear My voice, does continually stumble. Yet when he is weak, he becomes strong. For My grace is sufficient for him, and My strength is made perfect in his weakness. For he does not cease from coming to Me, laying himself at My feet in repentance, taking full responsibility for his actions, remorseful over those things which yet cause him to stumble, being fully tempted as all men...\nYet if one comes to Me and asks of Me forgiveness, even a continual washing in My own blood, he shall surely have it; even if he comes to Me seven times, or seventy times seven times, he shall be forgiven."
         },
         {
           "ref": "26:28, 33",
@@ -9588,13 +9546,12 @@ var MATTHEW = {
           "ref": "27:22-50",
           "vol": "Volume Three",
           "letter": "I AM RISEN",
-          "excerpt": "Thus says The Everlasting who would be man, Immanu El: I was born into the world of the virgin, the chosen vessel by which the salvation of man would come; growing, living as all men, yet remaining unspotted from the world, blameless... Born to die, suffering as no man could endure, the healing of many in the blood of sprinkling, death; My spirit committed to The Father, all things accomplished, the cup of The Father consumed... The grain of wheat, The Holy Seed, has fallen and died, planted in the heart of the earth for three days and three nights. For I gave My life as a ransom for many, even unto death."
+          "excerpt": "Thus says The Everlasting who would be man, Immanu El: I was born into the world of the virgin, the chosen vessel by which the salvation of man would come; growing, living as all men, yet remaining unspotted from the world, blameless...\nBorn to die, suffering as no man could endure, the healing of many in the blood of sprinkling, death; My spirit committed to The Father, all things accomplished, the cup of The Father consumed...\nThe grain of wheat, The Holy Seed, has fallen and died, planted in the heart of the earth for three days and three nights. For I gave My life as a ransom for many, even unto death."
         },
         {
           "ref": "27:22-50",
           "vol": "Volume One",
-          "letter": "Wisdom Regarding Those Who Killed The Messiah, Who Is Called Christ",
-          "excerpt": "Those who say the Jews killed The Messiah speak rightly. For I know all the works of men, and in that day did I harden their hearts to accomplish My purpose. For in the days of Abraham, even unto Moses, did I establish My people as the chosen to give sacrifice for the cleansing of sin."
+          "letter": "Wisdom Regarding Those Who Killed The Messiah, Who Is Called Christ"
         },
         {
           "ref": "27:22-50",
@@ -9622,6 +9579,12 @@ var MATTHEW = {
         },
         {
           "ref": "27:26-50",
+          "vol": "Volume Seven",
+          "letter": "To the Nation Once Called of Itself “Under God”",
+          "excerpt": "Therefore hear the Word of The Lord, O mighty and perverse nation, for thus says The Lord: I AM AGAINST YOU! Yes, I am against you, O nation of harlots! For I had made you strong and gave you blessings beyond compare, yet you turn your face from Me, and blaspheme the name of The One who bought you in His own blood!–Beaten, scourged and mocked, crucified, pierced for your transgressions!"
+        },
+        {
+          "ref": "27:26-50",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "The Heart of the Matter",
           "excerpt": "I was poured out, mocked, beaten and scourged, pierced, yet who has come forward to kiss My wounds?"
@@ -9637,12 +9600,6 @@ var MATTHEW = {
           "vol": "A Testament Against The World: The Lord's Rebuke",
           "letter": "Blood Pours Down",
           "excerpt": "As the nations come together and bind My hands and My feet, My tears run down. As they bruise Me and spit in My eyes, while mocking Me, My tears run down. As they pierce My side, My blood and tears run down together! As My own people drive in the nails still, I am risen up from My place with My arms spread apart, waiting to receive them! My blood runs down, the tears run down... OH MY PEOPLE, WHY HAVE YOU FORSAKEN ME?!"
-        },
-        {
-          "ref": "27:26-50",
-          "vol": "Volume Seven",
-          "letter": "To the Nation Once Called of Itself “Under God”",
-          "excerpt": "Therefore hear the Word of The Lord, O mighty and perverse nation, for thus says The Lord: I AM AGAINST YOU! Yes, I am against you, O nation of harlots! For I had made you strong and gave you blessings beyond compare, yet you turn your face from Me, and blaspheme the name of The One who bought you in His own blood!–Beaten, scourged and mocked, crucified, pierced for your transgressions!"
         },
         {
           "ref": "27:26-51",
@@ -9814,7 +9771,7 @@ var MATTHEW = {
           "ref": "28:19-20",
           "vol": "Letters to The Lord's Little Flock",
           "letter": "Given to Teach",
-          "excerpt": "Thus says The Lord to His servant: My son, the teacher who has received of Me teaches not only by speaking, but by listening and by example, walking in My ways. And when those with sincere hearts come inquiring of Me, then shall those who I have called to teach do so, according to how I Myself lead them. And to the rest of My disciples, I say this: If you have grown wise in the Word by the reading, and have also received the love of the Truth, you also may help the sincere seeker by sharing that which is written in the Scriptures and Volumes of Truth, according to how My spirit leads you. For I am The Only Master, having never ceased from being your Teacher, and lo, I am with you always, even to the end of this age."
+          "excerpt": "Thus says The Lord to His servant: My son, the teacher who has received of Me teaches not only by speaking, but by listening and by example, walking in My ways. And when those with sincere hearts come inquiring of Me, then shall those who I have called to teach do so, according to how I Myself lead them.\nAnd to the rest of My disciples, I say this: If you have grown wise in the Word by the reading, and have also received the love of the Truth, you also may help the sincere seeker by sharing that which is written in the Scriptures and Volumes of Truth, according to how My spirit leads you. For I am The Only Master, having never ceased from being your Teacher, and lo, I am with you always, even to the end of this age."
         },
         {
           "ref": "28:20",
@@ -9832,7 +9789,7 @@ var MATTHEW = {
           "ref": "28:20",
           "vol": "Volume Two",
           "letter": "The Holy Spirit",
-          "excerpt": "For those who believe in The Son, and also seek to obey Him, receive of My spirit. For it is My hand upon you, guiding you in the way in which you should walk, My voice speaking softly from within, reminding you of that which I have taught you, restoring you to righteousness and life... Pray to your Father in Heaven, in The Son’s name, and through the Spirit we shall be one. For all My servants move, speak and hear Me through My spirit, and only through The Son shall My children come to know Me as I truly am. And oh how blessed are those who know Him, for they love Him and obey His voice, having truly received of Him, even of His spirit, the Spirit of God."
+          "excerpt": "For those who believe in The Son, and also seek to obey Him, receive of My spirit. For it is My hand upon you, guiding you in the way in which you should walk, My voice speaking softly from within, reminding you of that which I have taught you, restoring you to righteousness and life...\nPray to your Father in Heaven, in The Son’s name, and through the Spirit we shall be one. For all My servants move, speak and hear Me through My spirit, and only through The Son shall My children come to know Me as I truly am. And oh how blessed are those who know Him, for they love Him and obey His voice, having truly received of Him, even of His spirit, the Spirit of God."
         }
       ],
       "links": [
@@ -9845,8 +9802,38 @@ var MATTHEW = {
           "url": "https://answersonlygodcangive.com/The_Messiah"
         },
         {
-          "label": "Additional Bible/Letter Studies available at",
+          "label": "Additional Bible/Letter Studies",
           "url": "https://thevolumesoftruth.com/Bible/Letter_Studies"
+        },
+        {
+          "label": "YahuShua More Than a Man:\nYahuShua Is The Fulfillment of All Messianic Prophecy",
+          "url": "https://www.thevolumesoftruth.com/YAHUSHUA_More_Than_a_Man:_YahuShua_Is_The_Fulfillment_of_All_Messianic_Prophecy_(Extensive_Bible/Letter_Study)",
+          "study": "more-than-a-man"
+        },
+        {
+          "label": "YahuShua The Messiah, The Lamb of God:\nThe TRUE Chronology of The Messiah’s Crucifixion and Resurrection",
+          "url": "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",
+          "study": "lamb-of-god"
+        },
+        {
+          "label": "The State of the Dead and The Fate of the Wicked:\nThe False Doctrine of Hell and Eternal Torment Exposed",
+          "url": "https://www.thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked:_The_False_Doctrine_of_Hell_and_Eternal_Torment_Exposed",
+          "study": "state-of-the-dead"
+        },
+        {
+          "label": "Grace AND The Law",
+          "url": "https://www.thevolumesoftruth.com/Grace_AND_The_Law_(Bible/Letter_Study)",
+          "study": "grace-and-the-law"
+        },
+        {
+          "label": "The False Doctrine of “the trinity” Exposed:\nThe Holy Spirit Is Not a Person",
+          "url": "https://www.thevolumesoftruth.com/The_False_Doctrine_of_%E2%80%9CThe_Trinity%E2%80%9D_Exposed_-_The_Holy_Spirit_is_Not_a_Person",
+          "study": "trinity-exposed"
+        },
+        {
+          "label": "Purity and The Word of God",
+          "url": "https://www.thevolumesoftruth.com/Purity_-_Bible/Letter_Study",
+          "study": "purity"
         }
       ]
     }

@@ -22,13 +22,12 @@
 
    Five rows are affected: 5:1-11, 10:9, 10:19, 23:32/36, 26:28.
 
-   Of the letters those rows cite, only "Woe to Dallas" is in the app (as
-   Hidden Manna). "I Am The Lord, I Have Purged; Behold, I Shall Wipe Away and
-   Restore" and "The Promise" exist upstream but have never been imported, so
-   their notes render as static text — reference, title and excerpt, with no
-   chevron. That is correct: `resolveVotLetter` returns null for them and
-   every render path already gates tappability on it, so there is no dead-end
-   tap. They are simply not yet reachable.
+   None of the letters the last four name is in the app, so their notes are
+   text as the book prints them: reference, title and words, nothing to tap
+   (`resolveVotLetter` returns null for them, and every view asks it first).
+   Timothy lists none of the three on his website; "Woe to Dallas" was in the
+   app until 2026-12-25 (Corbin: "that means it's hidden manna, not to be in
+   our app").
    ═══════════════════════════════════════════════════════════════ */
 
 /**

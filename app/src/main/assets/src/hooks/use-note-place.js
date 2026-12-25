@@ -27,6 +27,7 @@
 
 import { scrollBehavior } from '../utils/reduced-motion.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { STUDY_TEXT } from '../utils/note-view.js';
 
 /** What opens a note. */
 const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture';
@@ -58,11 +59,13 @@ export function numberInText(num) {
  *  the screen, or null. @param {string | undefined} ref @returns {HTMLElement | null} */
 function refInText(ref) {
   if (!ref) return null;
+  const name = ref.replace(' ' + STUDY_TEXT, '');   // the card's own word for the edition: the page does not say it
   const mid = window.innerHeight / 2;
   const far = (/** @type {Element} */ el) => Math.abs(el.getBoundingClientRect().top - mid);
-  const says = (/** @type {Element} */ el) => {   // "(John 3:16)", or the study's row "5:27Exodus 20:14"; not "1 John 3:16"
-    const t = (el.textContent || '').replace(/[\s)]+$/, '');
-    return t.endsWith(ref) && t.charAt(t.length - ref.length - 1) !== ' ';
+  // "(John 3:16)", or the study's rows "5:27Exodus 20:14" and "22:11wedding garment: Colossians 3:9-10"; not "1 John 3:16"
+  const says = (/** @type {Element} */ el) => {
+    const t = (el.textContent || '').replace(/\u00a0/g, ' ').replace(/[\s)]+$/, '');
+    return t.endsWith(name) && /(^|[^ ]|: )$/.test(t.slice(0, -name.length));
   };
   const same = [...(pageScroller() || document).querySelectorAll(OPENERS)].filter(says);
   return /** @type {HTMLElement | null} */ (same.sort((a, b) => far(a) - far(b))[0] || null);

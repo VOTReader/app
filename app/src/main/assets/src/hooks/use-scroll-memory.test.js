@@ -1589,10 +1589,7 @@ describe('useScrollMemory — every screen keys its own place (item 12)', () => 
     expect(el.scrollTop).toBe(322);
   });
 
-  it('Hidden Manna, journal and Answers screens key per entry/shelf, nulls included', () => {
-    tab.scrollPositions['entry-m1'] = { y: 331 };
-    renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'hm-letter', letterId: 'm1' }) });
-    expect(el.scrollTop).toBe(331);
+  it('journal and Answers screens key per entry/shelf, nulls included', () => {
     tab.scrollPositions['journal-viewer-'] = { y: 332 };
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'journal-viewer', journalEntryId: null, letterId: null }) });
     expect(el.scrollTop).toBe(332);

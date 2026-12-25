@@ -63,7 +63,7 @@ The one-line index of every landed phase (with commit hashes) heads **HISTORY.md
 - Run regex `sed`/`grep -E` at file scope to "patch" footnotes
 - Add a CSS bandaid for white verse numbers — fix the data or renderer instead
 - Author new Letters that don't exist on the live website
-- Use Hidden Manna entries in any public index, search, or home tile (Hidden Manna is reachable only via the Matthew study chain)
+- Bring in a Hidden Manna letter (`HIDDEN_MANNA_TITLES` in `index.html`; Corbin 2026-12-25: "not to be in our app")
 - Add `metaAddendum` fields to letters that don't have an "Also read" on the live site
 - Change Volume Two's format (it's the gold standard)
 - Mix numbered footnote bubbles with inline `(Ref)` cites in the same letter

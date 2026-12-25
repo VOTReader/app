@@ -37,7 +37,7 @@ const DATA = 'app/src/main/assets/src/data/';
 export const LOCK = 'tools/block-ids.lock.json';
 
 /** The data files whose blocks readers mark (check-mark-anchors.mjs's list). */
-export const KEYED = /^app\/src\/main\/assets\/src\/data\/(volume-[a-z]+|lords-rebuke|letters-[a-z]+|wtlb-(one|two|scriptures)|the-blessed|holy-days|answers|bible-studies|hidden-manna)\.js$/;
+export const KEYED = /^app\/src\/main\/assets\/src\/data\/(volume-[a-z]+|lords-rebuke|letters-[a-z]+|wtlb-(one|two|scriptures)|the-blessed|holy-days|answers|bible-studies)\.js$/;
 
 /**
  * @typedef {{ node: any, bid: number | null, bidNode: any, content: string }} Item

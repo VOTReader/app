@@ -51,9 +51,8 @@ export const CITE_KINDS = ['footnote', 'votNote', 'wtlb', 'study'];
 
 /** Every collection the web may name: all of COLLECTIONS but Answers, which it does not cite from. */
 const CITED = COLLECTIONS.filter((c) => c.volKey !== 'answers');
-/** Collection order for sorting and naming: reading order, then the Bible Studies, then Hidden Manna (never surfaced
- *  publicly, kept last). */
-export const COLLECTION_ORDER = [...READING_CHAIN, 'studies', 'hm'];
+/** Collection order for sorting and naming: reading order, then the Bible Studies. */
+export const COLLECTION_ORDER = [...READING_CHAIN, 'studies'];
 /** What a reader calls each collection. @type {Record<string, string>} */
 export const COLLECTION_NAMES = { ...Object.fromEntries(CITED.map((c) => [c.volKey, c.label])), studies: 'Bible Studies' };
 /** The reader screen each letter collection opens on. @type {Record<string, string>} */
@@ -698,10 +697,10 @@ export function endpointFor(c) {
 /* ── the reader's corpus ───────────────────────────────────────────────── */
 
 /**
- * Each public collection's globals: [letters, preface]. Hidden Manna is not here: it is never cited publicly.
+ * Each public collection's globals: [letters, preface].
  * @type {Record<string, [string, string|null]>}
  */
-export const CORPUS_GLOBALS = Object.fromEntries(CITED.filter((c) => c.volKey !== 'hm').map((c) => [c.volKey, [c.globalName, c.prefaceGlobal]]));
+export const CORPUS_GLOBALS = Object.fromEntries(CITED.map((c) => [c.volKey, [c.globalName, c.prefaceGlobal]]));
 
 /** @type {WeakMap<object, Map<string, any>>} */
 const BY_ID = new WeakMap();

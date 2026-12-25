@@ -183,32 +183,28 @@ describe('useSurprise — pool filtering', () => {
     expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:holydays', expect.any(Function));
   });
 
-  it('Hidden Manna stays excluded (surpriseType: null is honored)', () => {
-    // Policy: Hidden Manna is reachable only via the Matthew study chain.
-    // The COLLECTIONS row keeps surpriseType: null so the dice never lands
-    // on it. Verify by including an HM-shaped row and confirming the pool
-    // does NOT route to its letterScreen.
+  it('a collection with surpriseType: null stays out of the pool', () => {
     window.COLLECTIONS = [
       { volKey: 'two', surpriseType: 'letter', letterScreen: 'vot-letter' },
-      { volKey: 'hm', surpriseType: null, letterScreen: 'hm-letter' },
+      { volKey: 'none', surpriseType: null, letterScreen: 'none-letter' },
     ];
     window.COL_BY_KEY = new Map([
       ['two', { volKey: 'two', letterScreen: 'vot-letter' }],
-      ['hm', { volKey: 'hm', letterScreen: 'hm-letter' }],
+      ['none', { volKey: 'none', letterScreen: 'none-letter' }],
     ]);
     window.colLetterArr = (col) => {
       if (col?.volKey === 'two') return [{ id: 'wide' }];
-      if (col?.volKey === 'hm') return [{ id: 'woe-to-dallas' }];
+      if (col?.volKey === 'none') return [{ id: 'left-out' }];
       return [];
     };
-    // Pool is still 5 (HM filtered out): matthew × 2, bible × 1, study × 1, two-wide.
+    // Pool is still 5 (the last filtered out): matthew × 2, bible × 1, study × 1, two-wide.
     const props = baseProps();
     const { result } = renderHook(() => useSurprise(props));
-    setRandomIndex(4, 5);  // last entry must be 'wide', NOT 'woe-to-dallas'
+    setRandomIndex(4, 5);  // last entry must be 'wide', NOT 'left-out'
     act(() => { result.current.handleSurprise(); });
     expect(props.setLetterId).toHaveBeenCalledWith('wide');
     expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
-    expect(props.setScreen).not.toHaveBeenCalledWith('hm-letter');
+    expect(props.setScreen).not.toHaveBeenCalledWith('none-letter');
   });
 
   it('col-letter branch is a no-op when COL_BY_KEY misses (defensive)', () => {

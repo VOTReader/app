@@ -31,8 +31,6 @@
    Every volume/letter-collection/entry-collection is defined here
    once; all navigation, back-routing, search, last-read tracking,
    and data loading derive from this table.
-   indexed: false = search never indexes it (Hidden Manna, owner policy), so a search
-   opened there offers no "In <collection>" scope (sweep W34).
 ═══════════════════════════════════════════════════════════════ */
 export const COLLECTIONS = [
   { volKey: 'one',     cardId: 'volume-one',        readKey: 'volume-one',      globalName: 'LETTERS_V1',      prefaceGlobal: 'LETTERS_V1_PREFACE',      letterScreen: 'vot-one-letter',     indexScreen: 'vot-one-index',     label: 'Volume One',                                              registryLabel: 'Volume One',                                              searchVolId: 'v1',            kind: 'letter',     surpriseType: 'vot-one' },
@@ -50,7 +48,6 @@ export const COLLECTIONS = [
   { volKey: 'timothy', cardId: 'letters-timothy',   readKey: 'letters-timothy', globalName: 'LETTERS_TIMOTHY', prefaceGlobal: 'LETTERS_TIMOTHY_PREFACE', letterScreen: 'vot-timothy-letter', indexScreen: 'vot-timothy-index', label: 'Letters from Timothy',                                    registryLabel: 'Letters from Timothy',                                    searchVolId: 'timothy',       kind: 'letter',     surpriseType: 'vot-timothy' },
   { volKey: 'holydays',cardId: 'holy-days',         readKey: 'holy-days',       globalName: 'HOLY_DAYS',       prefaceGlobal: null,                       letterScreen: 'holy-days-entry',    indexScreen: 'holy-days-index',   label: 'Regarding The Holy Days',                                 registryLabel: 'Regarding The Holy Days',                                 searchVolId: 'holydays',      kind: 'holy-days',  surpriseType: 'holydays' },
   { volKey: 'answers', cardId: null,                readKey: 'answers',         globalName: 'ANSWERS',         prefaceGlobal: null,                       letterScreen: 'answers-entry',      indexScreen: 'answers-home',      label: 'Answers Only God Can Give',                               registryLabel: 'Answers Only God Can Give',                               searchVolId: 'answers',       kind: 'wtlb',       surpriseType: null },
-  { volKey: 'hm',      cardId: null,                readKey: 'hidden-manna',    globalName: 'HIDDEN_MANNA',    prefaceGlobal: null,                       letterScreen: 'hm-letter',          indexScreen: null,                label: 'Hidden Manna',                                            registryLabel: 'Hidden Manna',                                            searchVolId: 'hidden-manna',  kind: 'letter',     surpriseType: null, indexed: false }
 ];
 
 export const COL_BY_KEY       = new Map(COLLECTIONS.map(c => [c.volKey, c]));
@@ -59,7 +56,7 @@ export const COL_BY_LETTER_SC = new Map(COLLECTIONS.map(c => [c.letterScreen, c]
 export const COL_BY_INDEX_SC  = new Map(COLLECTIONS.filter(c => c.indexScreen).map(c => [c.indexScreen, c]));
 export const COL_BY_SEARCH_ID = new Map(COLLECTIONS.filter(c => c.searchVolId).map(c => [c.searchVolId, c]));
 export const COL_BY_READ_KEY  = new Map(COLLECTIONS.filter(c => c.readKey).map(c => [c.readKey, c]));
-export const _NAV_ICONS = {one:'V1',two:'V2',three:'V3',four:'V4',five:'V5',six:'V6',seven:'V7',timothy:'LT',flock:'LF',rebuke:'LR',wtlb1:'W1',wtlb2:'W2',blessed:'TB',holydays:'HD',answers:'AN',hm:'HM'};
+export const _NAV_ICONS = {one:'V1',two:'V2',three:'V3',four:'V4',five:'V5',six:'V6',seven:'V7',timothy:'LT',flock:'LF',rebuke:'LR',wtlb1:'W1',wtlb2:'W2',blessed:'TB',holydays:'HD',answers:'AN'};
 
 /* Boundary-card short labels (default to .label when same). Used by the
    reading order (utils/reading-order.js endName) to say where a card leads
@@ -79,10 +76,6 @@ export const READING_CHAIN = COLLECTIONS.filter((c) => c.cardId).map((c) => c.vo
 /** Those whose letters are their own, in the same order: The Holy Days gathers letters that stand in the others, so a song
  *  or a playlist of a letter belongs to the collection it came from. */
 export const OWN_LETTER_COLS = READING_CHAIN.filter((k) => k !== 'holydays');
-/** The collections the reading order never holds, each with its reason (utils/reading-order.js). */
-export const NOT_IN_READING_ORDER = Object.freeze({
-  hm: 'Hidden Manna is reached only from the Matthew study, never from a list, a search or a Next button (owner policy)',
-});
 export function _isWtlbFamily(col) { return !!col && (col.kind === 'wtlb' || col.kind === 'blessed'); }
 export function _boundaryShort(sourceCol, targetCol) {
   if (targetCol.shortFromOutside && _isWtlbFamily(sourceCol) !== _isWtlbFamily(targetCol)) return targetCol.shortFromOutside;

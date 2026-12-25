@@ -22,8 +22,6 @@
      offline they are a wall. They stand behind the door, full screen, each
      with its own neighbours: Back or out past the first is the door, out past
      the last is the page after the door.
-     Hidden Manna is in no order: it is reached only from the Matthew study
-     (NOT_IN_READING_ORDER in data/scripture-resolution.js).
 
    A PLACE is one page a reader can be on (D:/Swarm/lanes/vot-overhaul/CONTRACT.md):
      { kind: 'bible',  bookId, chapter }       Matthew in the Bible is 'matthew-plain'
@@ -178,7 +176,7 @@ export function sectionOf(place) {
   return built().sections.find((s) => i >= s.at && i < s.at + s.count) || null;
 }
 
-/** Where a page stands in the order, or -1 (Hidden Manna, a picture of the Garden, a plan's own page, a page that is gone). @param {Place | null} place */
+/** Where a page stands in the order, or -1 (a picture of the Garden, a plan's own page, a page that is gone). @param {Place | null} place */
 export function indexOfPlace(place) {
   const k = placeKey(place);
   const i = k ? built().at.get(k) : undefined;
