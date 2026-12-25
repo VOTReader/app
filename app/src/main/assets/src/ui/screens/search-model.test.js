@@ -51,6 +51,18 @@ describe('search-model', () => {
     } finally { g.resolveVerseText = prev; }
   });
 
+  it('refWords: whose words the card quotes, the NKJV\u2019s where the edition has no such verse', () => {
+    const g = /** @type {any} */ (globalThis);
+    const had = [g.TRANSLATION_OPTIONS, g.BIBLE_BSB];
+    const at = (/** @type {number} */ a, /** @type {number} */ z) => M.refWords({ kind: 'ref-bible', bookId: 'mark', chapter: 9, verseStart: a, verseEnd: z }, 'bsb');
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'bsb', label: 'BSB' }];
+    g.BIBLE_BSB = { mark: { 9: [42, 43, 45, 47].map((n) => ({ n, text: 'verse ' + n })) } };
+    try {
+      expect([at(43, 43), at(44, 44), at(43, 45)]).toEqual(['BSB', 'NKJV', 'BSB; 44 NKJV']);
+      expect(at(41, 48)).toBe('BSB; 41 NKJV');   // of the three it quotes
+    } finally { [g.TRANSLATION_OPTIONS, g.BIBLE_BSB] = had; }
+  });
+
   it('searchMemo: one key per query and setting, not per tab', () => {
     expect(M.searchMemo('love', {})).toBe(['love', 'nkjv', true, true, ''].join('\u0001'));
     expect(M.searchMemo('love', { searchCorpus: 'volumes' })).toBe(M.searchMemo('love', {}));

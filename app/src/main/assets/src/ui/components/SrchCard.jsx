@@ -2,7 +2,7 @@
    SrchCard — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { translationLabel, translateVerse, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
+import { translationLabel, wordsOf, translateVerse, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
 import { kjvVisitEdition } from '../../utils/kjv-visit.js';
 import { chapterName, psalmName } from '../../utils/chapter-name.js';
 import { recall, remember, docKey } from './srch-memory.js';
@@ -337,7 +337,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const { named, headline, locLine } = cardHeads(doc);
   const story = doc.kind === 'passage';   // a Bible story found whole (search/passages.js): it quotes its opening, where it opens
   const isVerse = doc.kind === 'verse' || story;
-  const edition = kjv ? translationLabel(kjv.edition) : doc.translation && doc.translation !== 'nkjv' ? translationLabel(doc.translation) : '';
+  const edition = kjv ? translationLabel(kjv.edition) : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.verseNum, doc.translation) : '';
   const metaLine = [edition, isVerse && doc.heading ? cutAtWord(doc.heading, 40) : '', locLine, entry.dated || '', entry.known || ''].filter(Boolean).join(' · ');
   const own = cardBody(doc);
   const titled = own.titled;

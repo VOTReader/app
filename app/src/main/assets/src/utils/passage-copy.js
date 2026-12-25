@@ -90,7 +90,7 @@ import { quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange } from './reading-range.js';
 import { tongueOf } from './book-category.js';
-import { isLentVerse, readersBible } from '../data/translations.js';
+import { isLentVerse, readersBible, wordsOf } from '../data/translations.js';
 import { placeInMended } from './verse-was.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 
@@ -140,14 +140,11 @@ export function translationTag(key, lastKey = key) {
   const p = String(key || '').split(':');
   if (p[0] !== 'bible' || !p[1] || !isTranslatedBook(p[1])) return '';
   if (typeof StateStore === 'undefined' || !StateStore) return '';
-  const last = lastKey.split(':'), code = pageEdition(key), lent = [];
-  const to = last[2] === p[2] ? Number(last[3]) : 0;
-  for (let n = Number(p[3]); n <= to; n++) if (isLentVerse(p[1], p[2], n, code)) lent.push(n);
-  if (lent.length && lent.length > to - Number(p[3])) return ' (NKJV)';
+  const last = lastKey.split(':'), code = pageEdition(key);
   const opts = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : [];
   const found = opts.find((o) => o.id === code);
   const name = code === 'orig' ? tongueOf(p[1]) : found ? citedLabel(found.label) : 'NKJV';   // "John 3:16 (Greek)"
-  return ' (' + name + (lent.length ? '; ' + lent.join(', ') + ' NKJV' : '') + ')';
+  return ' (' + wordsOf(name, p[1], p[2], Number(p[3]), last[2] === p[2] ? Number(last[3]) : 0, code) + ')';
 }
 
 /** The edition a verse's words are from: the page's, or the NKJV where that one has no such verse. @param {string} key */

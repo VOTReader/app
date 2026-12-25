@@ -9,13 +9,22 @@
 import { kjvEncode } from '../../search/tokenize.js';
 import { applyCorrections } from '../../search/query-parse.js';
 import { verseText } from '../../utils/scripture-web/panel-model.js';
-import { editionBookId } from '../../data/translations.js';
+import { editionBookId, translationLabel, wordsOf } from '../../data/translations.js';
 import { sideOf, withPassage } from '../../search/page-order.js';
 import { countOf } from '../../utils/download-tree.js';
 import { chapterName } from '../../utils/chapter-name.js';
 
 /** A verse reference card quotes at most this many verses of its range. */
 const REF_QUOTE_VERSES = 3;
+/** The last verse a reference card quotes, 0 for one that quotes none. @param {any} p */
+function lastQuoted(p) {
+  if (!p || !/^(?:ref-bible|named-passage)$/.test(p.kind) || !p.verseStart || p.chapterEnd) return 0;
+  // (a story found by its name opens on its first verse)
+  const most = p.kind === 'named-passage' && p.verseEnd - p.verseStart >= REF_QUOTE_VERSES ? 1 : REF_QUOTE_VERSES;
+  return Math.min(p.verseEnd || p.verseStart, p.verseStart + most - 1);
+}
+/** Whose words they are: the edition, or the NKJV where it has no such verse. @param {any} p @param {string} translation */
+export const refWords = (p, translation) => wordsOf(translationLabel(translation), editionBookId(p.bookId), p.chapter, p.verseStart, lastQuoted(p), translation);
 /**
  * The words a Bible reference card quotes (search200 bugcheck #2): the verse, or a range's first verses, in the
  * reader's edition; '' for a chapter, a range across chapters, or a Bible not yet loaded.
@@ -23,10 +32,8 @@ const REF_QUOTE_VERSES = 3;
  * @param {string} translation
  */
 export function refQuote(p, translation) {
-  if (!p || !/^(?:ref-bible|named-passage)$/.test(p.kind) || !p.verseStart || p.chapterEnd) return '';
-  // (a story found by its name opens on its first verse)
-  const most = p.kind === 'named-passage' && p.verseEnd - p.verseStart >= REF_QUOTE_VERSES ? 1 : REF_QUOTE_VERSES;
-  const last = Math.min(p.verseEnd || p.verseStart, p.verseStart + most - 1);
+  const last = lastQuoted(p);
+  if (!last) return '';
   const said = [];
   for (let v = p.verseStart; v <= last; v++) {
     // a parsed Matthew is the study edition's id; its verses are the plain Matthew's (search walk item 2)

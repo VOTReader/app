@@ -363,6 +363,17 @@ export function editionVerse(bookId, chNum, n, code, dataOf, nkjvText) {
  */
 export const isLentVerse = (bookId, chNum, n, code) => code !== 'nkjv' && isTranslationLoaded(code) && editionVerse(bookId, chNum, n, code, undefined, '-') === null;
 
+/**
+ * Whose words a verse or a run of them is in: the edition's `name`, "NKJV" where it carries none of them, "BSB; 44 NKJV".
+ * @param {string} name @param {string} bookId @param {number|string} chNum @param {number} from @param {number} to @param {string} code
+ */
+export function wordsOf(name, bookId, chNum, from, to, code) {
+  const lent = [];
+  for (let n = from; n <= to; n++) if (isLentVerse(bookId, chNum, n, code)) lent.push(n);
+  if (!lent.length) return name;
+  return lent.length > to - from ? 'NKJV' : name + '; ' + lent.join(', ') + ' NKJV';
+}
+
 // ── Translation display labels ──────────────────────────────────────────
 // The chrome that names the active Bible version (the home "Scriptures of
 // Truth" card, the Scriptures hero eyebrow) must reflect settings.translation,

@@ -774,7 +774,7 @@ describe('a place typed', () => {
     window.resolveVerseText = () => 'And behold, I am coming quickly';
     window.translateVerse = (b, c, v, t) => (t === 'kjv' ? 'And, behold, I come quickly' : v.text);
     g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }, { id: 'kjv', label: 'KJV', desc: 'King James Version 1769' }];
-    g.BIBLE_KJV = {};
+    g.BIBLE_KJV = { revelation: { 22: [{ n: 12, text: 'And, behold, I come quickly' }] } };
     const shown = g.SrchCard, said = [];
     g.SrchCard = (/** @type {any} */ p) => { if (p.isDirect) said.push(p.entry.__trans); return shown(p); };
     try {

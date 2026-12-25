@@ -36,7 +36,7 @@ import { seenTexts, seenOf, liftSeen } from '../../search/seen.js';
 import { passageKey } from '../../search/ref-parser.js';
 import { readWhen } from './LibraryScreen.jsx';
 import {
-  refQuote, placeLine, placeMissing, expandSnippetTerms, isStopTerm, typedStopWords, markStopWords, letterRefCards, searchMemo, matchCountLabel,
+  refQuote, refWords, placeLine, placeMissing, expandSnippetTerms, isStopTerm, typedStopWords, markStopWords, letterRefCards, searchMemo, matchCountLabel,
   groupInSiteOrder, correctedQuery, hereTab, tabsOf, kindsOf, shortPlace, editionAsked,
 } from './search-model.js';
 
@@ -560,7 +560,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const lbl = placeLabel(p);
       const quote = refQuote(p, shown);
       out.push({ __direct: true, __corpus: curCorpus, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote,
-        __trans: [quote || shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
+        __trans: [quote ? refWords(p, shown) : shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
         ref: visit ? { ...p, edition: visit } : p });
     } else if (p.kind === 'ref-letter') {
       const lr = letterRefCards(p, /** @type {any} */ (window).VotSearchData, window);
