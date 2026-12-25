@@ -75,6 +75,8 @@ const HL_REL = 'vot-find-related';
 const HL_PASSAGE = 'vot-find-passage';
 /** Text in these is not the unit's words: footnote numbers, controls, icons. */
 const SKIP = '.fn-ref, sup, button, svg, [aria-hidden="true"], script, style';
+/** A study's headings and its cards' names: words of the unit, though no highlight can be put on them. */
+const NAMES = '.study-heading, .prophecy-group-label, .prophecy-card-sublabel';
 const PLACE_LEN = 120;
 const LETTER = /\p{L}/u;
 
@@ -83,7 +85,7 @@ const LETTER = /\p{L}/u;
  * `flat` joins the text nodes in document order (a block element, a line
  * break and a hidden run break it with one space), `segs` maps flat offsets
  * back to text nodes. With `keyPrefix`, only the blocks whose data-hl-key
- * starts with it are read (the outermost ones; a hidden one is skipped).
+ * starts with it are read (the outermost ones; a hidden one is skipped), and NAMES.
  * @param {Element | null} root
  * @param {string} [keyPrefix]
  * @param {Element | null} [before]  what stands before the unit's blocks and is read with them (a letter's introduction)
@@ -127,8 +129,8 @@ export function readUnitText(root, keyPrefix, before) {
     return false;
   };
   if (before) { walk(before); sep(); }
-  for (const b of root.querySelectorAll('[data-hl-key]')) {
-    if (!(b.getAttribute('data-hl-key') || '').startsWith(keyPrefix)) continue;
+  for (const b of root.querySelectorAll('[data-hl-key], ' + NAMES)) {
+    if (!b.matches(NAMES) && !(b.getAttribute('data-hl-key') || '').startsWith(keyPrefix)) continue;
     const outer = b.parentElement && b.parentElement.closest('[data-hl-key]');
     if (outer && root.contains(outer)) continue;
     if (hidden(b)) continue;
@@ -224,8 +226,10 @@ export function placeIn(places, at, len) {
 
 /** The longest stretch marked as the passage landed on. */
 const PASSAGE_MAX = 240;
-/** The sentence at `at`, as a range: what a landing that holds none of the words found is marked by. */
+/** The sentence at `at`, or a heading or a card's name whole, as a range: what a landing that holds none of the words found is marked by. */
 function passageAt(/** @type {string} */ flat, /** @type {Array<{ node: Text, start: number, end: number }>} */ segs, /** @type {number} */ at) {
+  const on = segs.find((g) => at < g.end);
+  if (on && on.node.parentElement && on.node.parentElement.closest(NAMES)) return rangeFor(segs, at, on.end);
   const stop = Math.min(flat.length, at + PASSAGE_MAX);
   let end = at;
   while (end < stop && !/[.!?…]/.test(flat[end])) end++;
@@ -595,7 +599,8 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
           setCur(curRef.current);
           mark(placesRef.current, curRef.current, asideRef.current, passageRef.current);
         }
-        const place = placesRef.current[curRef.current];
+        // (or the passage it was found by, where the page has not landed on it itself: a card of a study)
+        const place = placesRef.current[curRef.current] || (passageRef.current && { ranges: [passageRef.current] });
         if (place && !inView(root, place)) reveal(root, place);
       } else if (tries > 40) {
         clearInterval(settle);   // it never came to rest: leave it where it is

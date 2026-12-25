@@ -93,6 +93,17 @@ describe('readUnitText with a key prefix — the unit’s own blocks only', () =
   });
 });
 
+describe('a study\u2019s headings and its cards\u2019 names (12-25)', () => {
+  const page = () => { const root = document.createElement('div');
+    root.innerHTML = '<h2 class="study-heading">The Sign of Jonah</h2><div class="prophecy-group-label">Silent Before His Accusers</div><button>14 of 25</button><p data-hl-key="s:1">He opened not His mouth.</p>';
+    return root; };
+  it('are read with the keyed blocks, so a result for one is found on the page', () => {
+    const { flat } = readUnitText(page(), 's:');
+    expect(flat.trim()).toBe('The Sign of Jonah Silent Before His Accusers He opened not His mouth.');
+    expect(locate(flat, 'Silent Before His Accusers. The Messiah Would Be')).toBe(flat.indexOf('Silent'));
+  });
+});
+
 describe('placeIn — the place the landing\u2019s own words hold', () => {
   it('the place whose span holds the landing, even when it does not start there (review of b3841d3e)', () => {
     // a card grouped its places around its snippet: the tapped one starts at 100, inside this list's first place (0-105)
@@ -175,12 +186,19 @@ describe('FindInUnit', () => {
   /* THE TAP STAYS WHERE THE CARD SAID (2026-12-23). A passage found by its meaning may hold none of the typed words. The pill
      took the nearest place that does as the one landed on and scrolled there: "what happens when we die" opened Death and
      Awakening at the right sentence, and a second later the page went 1,900 px down to the word "when". */
-  it('a landing on a passage holding none of the words: no place is current, the page does not move, the passage is marked', () => {
+  it('a landing on a passage holding none of the words: no place is current, the passage is marked, and brought into view where the page is elsewhere', () => {
     vi.useFakeTimers();
     try {
-      render(<Host anchor={anchor('and the word went on. and the word went on. and')} />);
+      // (the page is on it already: nothing moves)
+      /** @type {any} */ (Range.prototype).getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 50, width: 50, height: 0 });
+      const there = render(<Host anchor={anchor('and the word went on. and the word went on. and')} />);
       act(() => { vi.advanceTimersByTime(3000); });
       expect(Element.prototype.scrollTo).not.toHaveBeenCalled();
+      there.unmount();
+      /** @type {any} */ (Range.prototype).getBoundingClientRect = () => ({ top: 900, bottom: 920, left: 0, right: 50, width: 50, height: 20 });
+      render(<Host anchor={anchor('and the word went on. and the word went on. and')} />);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(1);
       expect(pill().textContent).toBe('flood3 placesDone');
       expect(marked('vot-find-current')).toEqual([]);
       expect(marked('vot-find-passage')).toEqual(['and the word went on.']);
