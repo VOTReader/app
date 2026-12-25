@@ -1477,9 +1477,8 @@ describe('service-worker — Songs of the Letters routes (2026-09-24)', () => {
         return url === CAT ? catalogResp() : { ok: true, redirected: false, body: url };
       }, async (c) => {
         for (const u of [thumb(A), big(A), lyric(A), thumb(HID), big(HID), lyric(HID), thumb(GONE), lyric(GONE)]) await c.put(u, { body: 'kept' });
-        await c.put('https://app.test/songs/votes.json', { body: 'votes' });
       }, { type: 'cellular' });
-      for (const u of [thumb(A), big(A), lyric(A), 'https://app.test/songs/votes.json']) expect(await cache.match(u), u).toBeTruthy();
+      for (const u of [thumb(A), big(A), lyric(A), CAT]) expect(await cache.match(u), u).toBeTruthy();
       for (const u of [thumb(HID), big(HID), lyric(HID), thumb(GONE), lyric(GONE)]) expect(await cache.match(u), u).toBeFalsy();
     });
 

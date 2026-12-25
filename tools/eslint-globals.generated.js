@@ -6,7 +6,7 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 490 distinct identifiers.
+// Total: 480 distinct identifiers.
 
 export const projectGlobals = {
   ANSWERS: "readonly",
@@ -143,7 +143,6 @@ export const projectGlobals = {
   JournalStore: "readonly",
   JournalViewerScreen: "readonly",
   JrnExpandable: "readonly",
-  KeptIcon: "readonly",
   LETTERS: "readonly",
   LETTERS_FLOCK: "readonly",
   LETTERS_FLOCK_PREFACE: "readonly",
@@ -238,11 +237,7 @@ export const projectGlobals = {
   SettingsScreen: "readonly",
   SheetHandle: "readonly",
   SongCatalog: "readonly",
-  SongCover: "readonly",
-  SongEq: "readonly",
   SongKeep: "readonly",
-  SongKeepAction: "readonly",
-  SongListRow: "readonly",
   SongPlayButton: "readonly",
   SongVotes: "readonly",
   SrchCard: "readonly",
@@ -341,10 +336,8 @@ export const projectGlobals = {
   countReadFor: "readonly",
   countTextWords: "readonly",
   createPressDrag: "readonly",
-  currentSongId: "readonly",
   describeBackupKinds: "readonly",
   describeTab: "readonly",
-  familyIsPlaying: "readonly",
   fetchServerBuildVersion: "readonly",
   findBook: "readonly",
   findEntryContext: "readonly",
@@ -424,8 +417,6 @@ export const projectGlobals = {
   snapRangeToWords: "readonly",
   snapSelectionRange: "readonly",
   songClock: "readonly",
-  songCountLabel: "readonly",
-  songLetterOf: "readonly",
   songsFrameTitle: "readonly",
   splitCompoundRef: "readonly",
   srchGroupKey: "readonly",
@@ -479,7 +470,6 @@ export const projectGlobals = {
   useSharedPassageLink: "readonly",
   useSharedSongsLink: "readonly",
   useSheetOrchestration: "readonly",
-  useSongKeep: "readonly",
   useStorageInfo: "readonly",
   useSurprise: "readonly",
   useTabActions: "readonly",

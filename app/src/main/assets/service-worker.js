@@ -53,7 +53,7 @@ const CORPUS_VERSION = 'c86'; // c85->c86 (2026-12-24): every verse of every Bib
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '873eba09827a';
+const WORKER_FINGERPRINT = '2a5e36d17687';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -1599,11 +1599,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirstCatalog(event));
     return;
   }
-  // sy4-3: the song tallies beside it, network-first the same way (no cover warm-up: no song list in it).
-  if (url.pathname === '/songs/votes.json') {
-    event.respondWith(networkFirstCatalog(event, false));
-    return;
-  }
   // platform-8: a cover is named by its song id and never changes, so a kept one answers alone; a lyric is text a
   // correction can reach, so it stays stale-while-revalidate (the audit measured those asks as mostly 304s).
   if (url.pathname.startsWith('/songs/thumbs/')) {
@@ -1776,13 +1771,13 @@ function markedCopy(cached) {
   }
 }
 
-async function networkFirstCatalog(event, warm = true) {
+async function networkFirstCatalog(event) {
   const request = event.request;
   const cache = await caches.open(SONGS_CACHE);
   const network = fetch(request).then(async (response) => {
     if (response && response.ok && !response.redirected) {
       try { await cache.put(request, response.clone()); } catch (_e) { /* quota: still serve */ }
-      if (warm && typeof event.waitUntil === 'function') {
+      if (typeof event.waitUntil === 'function') {
         event.waitUntil(pruneSongFiles(response.clone()).catch(() => {}));
         event.waitUntil(warmSongThumbs(response.clone()));
       }

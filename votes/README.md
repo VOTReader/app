@@ -22,8 +22,9 @@ needs real agreement, plus All-time loved and New; no play counts; votes send wh
 - CORS: `https://votreader.github.io` and the APK's `https://appassets.androidplatform.net` only.
 - No logs or analytics of its own (`[observability] enabled = false`).
 
-The tallies reach the app through `D:\FlockSync\songs_publish.py`, which reads `/v1/tallies` on each run and writes
-`votes.json` beside `catalog.json` on votreader.github.io/songs.
+`D:\FlockSync\songs_publish.py` reads `/v1/tallies` on each run and writes `votes.json` beside `catalog.json` on
+votreader.github.io/songs. Since 2026-12-24 the app shows no list of what is loved or popular and no longer asks for it;
+builds from before that still do.
 
 Operate (from this folder; wrangler is logged in on Corbin's PC):
 

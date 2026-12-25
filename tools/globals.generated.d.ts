@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 490 distinct identifiers.
+// Total: 480 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -141,7 +141,6 @@ declare const JournalRecordingSheet: any;
 declare const JournalStatsStore: any;
 declare const JournalViewerScreen: any;
 declare const JrnExpandable: any;
-declare const KeptIcon: any;
 declare const LETTERS: any;
 declare const LETTERS_FLOCK: any;
 declare const LETTERS_FLOCK_PREFACE: any;
@@ -232,11 +231,7 @@ declare const SettingsRow: any;
 declare const SettingsScreen: any;
 declare const SheetHandle: any;
 declare const SongCatalog: any;
-declare const SongCover: any;
-declare const SongEq: any;
 declare const SongKeep: any;
-declare const SongKeepAction: any;
-declare const SongListRow: any;
 declare const SongPlayButton: any;
 declare const SongVotes: any;
 declare const SrchCard: any;
@@ -335,10 +330,8 @@ declare const countItemWords: any;
 declare const countReadFor: any;
 declare const countTextWords: any;
 declare const createPressDrag: any;
-declare const currentSongId: any;
 declare const describeBackupKinds: any;
 declare const describeTab: any;
-declare const familyIsPlaying: any;
 declare const fetchServerBuildVersion: any;
 declare const findBook: any;
 declare const findEntryContext: any;
@@ -418,8 +411,6 @@ declare const showToast: any;
 declare const snapRangeToWords: any;
 declare const snapSelectionRange: any;
 declare const songClock: any;
-declare const songCountLabel: any;
-declare const songLetterOf: any;
 declare const songsFrameTitle: any;
 declare const splitCompoundRef: any;
 declare const srchGroupKey: any;
@@ -439,7 +430,6 @@ declare const trackSearchText: any;
 declare const translateVerse: any;
 declare const typedWords: any;
 declare const useAudioPositions: any;
-declare const useSongKeep: any;
 declare const useVerses: any;
 declare const v3AndroidImportEntries: any;
 declare const validateImportEnvelope: any;
@@ -594,7 +584,6 @@ interface Window {
   JournalStore: any;
   JournalViewerScreen: any;
   JrnExpandable: any;
-  KeptIcon: any;
   LETTERS: any;
   LETTERS_FLOCK: any;
   LETTERS_FLOCK_PREFACE: any;
@@ -689,11 +678,7 @@ interface Window {
   SettingsScreen: any;
   SheetHandle: any;
   SongCatalog: any;
-  SongCover: any;
-  SongEq: any;
   SongKeep: any;
-  SongKeepAction: any;
-  SongListRow: any;
   SongPlayButton: any;
   SongVotes: any;
   SrchCard: any;
@@ -871,10 +856,8 @@ interface Window {
   countReadFor: any;
   countTextWords: any;
   createPressDrag: any;
-  currentSongId: any;
   describeBackupKinds: any;
   describeTab: any;
-  familyIsPlaying: any;
   fetchServerBuildVersion: any;
   findBook: any;
   findEntryContext: any;
@@ -955,8 +938,6 @@ interface Window {
   snapRangeToWords: any;
   snapSelectionRange: any;
   songClock: any;
-  songCountLabel: any;
-  songLetterOf: any;
   songsFrameTitle: any;
   splitCompoundRef: any;
   srchGroupKey: any;
@@ -1010,7 +991,6 @@ interface Window {
   useSharedPassageLink: any;
   useSharedSongsLink: any;
   useSheetOrchestration: any;
-  useSongKeep: any;
   useStorageInfo: any;
   useSurprise: any;
   useTabActions: any;

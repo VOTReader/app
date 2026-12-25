@@ -99,14 +99,3 @@ describe('Background Sync sends the waiting votes (sy4-3)', () => {
     expect(names).not.toContain('votreader');
   });
 });
-
-describe('votes.json is network-first like the catalog', () => {
-  it('the worker answers /songs/votes.json itself, with the network answer when there is one', async () => {
-    const fresh = { ok: true, status: 200, redirected: false, clone: () => ({}) };
-    const h = bootSW(async () => fresh);
-    let res = null;
-    h.fetch({ request: { url: 'https://app.test/songs/votes.json', method: 'GET', mode: 'cors' }, respondWith: (p) => { res = p; }, waitUntil: () => {} });
-    expect(res).not.toBe(null);
-    expect(await res).toBe(fresh);
-  });
-});
