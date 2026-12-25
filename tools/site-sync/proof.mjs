@@ -10,8 +10,8 @@
  *   verse-italic a poem's lines are drawn in italics
  *   closing      the last line ("Says The Lord, / The One who sees") may stand on one line
  *   header       the header's lines are fields; "And For ..." joins the line before it as ", and For ..."
- *   volume-two   Volume Two keeps its own older layout (paragraphs, poems, styles, straight or curly quotes): its words
- *                and marks are held to the page, its breaks and styles are not
+ *   volume-two   Volume Two keeps its own older layout: a line of the page may start a paragraph, a paragraph after a poem may be
+ *                its next stanza, and quotes may be straight or curly. Every other break is held to the page, and every style
  */
 import { blockTokens, formatBTokens, headerLines, pageSections, pageTokens, PARA, STANZA, LINE } from './tokens.mjs';
 import { align, differences, read } from './diff.mjs';
@@ -97,11 +97,11 @@ export function proveLetter(e, html, opt = {}) {
   const pairs = align(mine, page);
   for (const [x, y] of pairs) {
     const s = mine[x], t = page[y], bi = s.fn !== undefined ? s.at.b : /** @type {any[]} */ (s.ats)[0].b, b = e.blocks[bi];
+    if (opt.v2 && ((t.brk === LINE && s.brk === PARA) || (t.brk === PARA && s.brk === STANZA))) t.brk = s.brk;   // volume-two
     if (t.brk === LINE && !b.lines) t.brk = 0;                                      // one-line
     if (t.brk === STANZA && !b.lines) t.brk = PARA;
     if (b.type === 'closing' && t.brk === LINE) t.brk = 0;
     if (t.st && verse.has(bi)) t.st = t.st.replace(/t/g, 'i');                      // verse-italic, closing
-    if (opt.v2) { t.brk = s.brk; if (t.st) t.st = s.st; }
   }
   for (const d of differences(mine, page, { pairs })) {
     if (opt.v2 && d.kind === 'words' && plainQuotes(d.app).replace(/\s/g, '') === plainQuotes(d.site).replace(/[\s]| [/¶] /g, '')) continue;

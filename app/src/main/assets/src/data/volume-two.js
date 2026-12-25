@@ -523,7 +523,7 @@ var LETTERS = [
         { t: "text", v: "Behold, I shall do a new and wondrous thing! I shall lift up a standard and bring forth a sign, in the sight of all nations! I shall pierce the heavens and bathe the earth in glorious light, and every eye shall see! Yes, even those hidden in caves and shelters shall see and come forth; behold, even the blind shall see! For on that day I shall divide the heavens, and divide them again, and all silence shall flee away!" },
       ]},
       { type: "para", segments: [
-        { t: "bold-italic", v: "HEAR THE SOUND OF SCORCHING FIRMAMENT! BE AWESTRUCK IN ASTONISHMENT AT THE MULTITUDE OF THUNDER, AND BE HORRIBLY AFRAID!" },
+        { t: "text", v: "HEAR THE SOUND OF SCORCHING FIRMAMENT! BE AWESTRUCK IN ASTONISHMENT AT THE MULTITUDE OF THUNDER, AND BE HORRIBLY AFRAID!" },
         { t: "text", v: " For as the sparks of a crackling fire, so shall the sign of The Son of Man be, plus ten thousand million-fold! Says The Lord." },
       ]},
       { type: "poetry", lines: [
@@ -757,12 +757,12 @@ var LETTERS = [
         { t: "text", v: "Indeed, the cup of My indignation overflows, on account of all you have done and are about to do, says The Lord. And still I sent to you many in My own name, that you might be saved from yourself. Yet you rejected them all, beating some and killing others, casting them out in your pompous rage. You will not turn, and so The Father has declared your end." },
       ]},
       { type: "poetry", lines: [
-        [{ t: "bold-italic", v: "WOE TO THE CHURCH CALLED MOTHER!" }],
-        [{ t: "bold-italic", v: "WOE TO YOU AND YOUR APPOINTED LEADERS!" }],
-        [{ t: "bold-italic", v: "WOE TO YOU AND ALL YOUR \u201cHOLY FATHERS\u201d!" }, { t: "fn", v: "9" }, { t: "text", v: "..." }],
+        [{ t: "text", v: "WOE TO THE CHURCH CALLED MOTHER!" }],
+        [{ t: "text", v: "WOE TO YOU AND YOUR APPOINTED LEADERS!" }],
+        [{ t: "text", v: "WOE TO YOU AND ALL YOUR \u201cHOLY FATHERS\u201d!" }, { t: "fn", v: "9" }, { t: "text", v: "..." }],
         [{ t: "stanza-break" }],
-        [{ t: "bold-italic", v: "WOE TO THE CHURCH CALLED ROMAN AND CATHOLIC!" }],
-        [{ t: "bold-italic", v: "WOE TO THE CHURCH FULL OF DEAD MEN\u2019S BONES!" }, { t: "fn", v: "10" }, { t: "text", v: "..." }],
+        [{ t: "text", v: "WOE TO THE CHURCH CALLED ROMAN AND CATHOLIC!" }],
+        [{ t: "text", v: "WOE TO THE CHURCH FULL OF DEAD MEN\u2019S BONES!" }, { t: "fn", v: "10" }, { t: "text", v: "..." }],
         [{ t: "stanza-break" }],
         [{ t: "text", v: "For I have prepared a great fire, and behold, it is already kindled," }],
         [{ t: "text", v: "And you, along with all who cleave to you, shall surely be cast into it!" }, { t: "fn", v: "11" }, { t: "text", v: "..." }],
@@ -948,7 +948,7 @@ var LETTERS = [
         { t: "fn", v: "1" },
       ]},
       { type: "para", segments: [
-        { t: "bold-italic", v: "[The Lord answered]" },
+        { t: "italic", v: "[The Lord answered]" },
         { t: "text", v: " My son, why ask of Me such things? Rather, consider the marks you have taken. Are you clean? Where does your allegiance lie? Is it given to the things of men and to the lusts of this world? Or does it belong to God, longing always to know the deep things of Messiah, whom you call Christ? Therefore, seek first your own salvation; dwell not on outward things of evil. For evil has lost its grip on the redeemed." },
       ]},
       { type: "para", segments: [
@@ -1248,15 +1248,15 @@ var LETTERS = [
     nkjv: {},
     blocks: [
       { type: "para", segments: [
-        { t: "caps", v: "WOE TO THOSE WHO HARM THE LITTLE ONES! WOE TO THOSE WHO SLAUGHTER MY GIFTS! AND WOE TO ALL WHO STAND IN AGREEMENT!" },
+        { t: "text", v: "WOE TO THOSE WHO HARM THE LITTLE ONES! WOE TO THOSE WHO SLAUGHTER MY GIFTS! AND WOE TO ALL WHO STAND IN AGREEMENT!" },
         { t: "text", v: " Says The Lord. For they are and were created, sculpted delicately in fragile flesh, attached to The Vine before their very conception. For it is the fool who says in her heart, " },
         { t: "italic", v: "“There is no God,”" },
         { t: "text", v: " believing she answers only to herself, as she testifies aloud, saying, " },
         { t: "italic", v: "“It is my body, my choice.”" },
         { t: "text", v: " " },
-        { t: "caps", v: "YOU CHOOSE DEATH!" },
+        { t: "text", v: "YOU CHOOSE DEATH!" },
         { t: "text", v: " Says The Lord. For the child within you is Mine, even as you are Mine also; your body is not your own! " },
-        { t: "caps", v: "ALL BELONG TO THE LORD, ALL ANSWER TO ME!" },
+        { t: "text", v: "ALL BELONG TO THE LORD, ALL ANSWER TO ME!" },
       ]},
       { type: "para", segments: [
         { t: "bold-italic", v: "Therefore, thus says The Lord:" },
@@ -1266,16 +1266,16 @@ var LETTERS = [
         [{ t: "italic", v: "Fierce is My anger, hot is My countenance!" }],
         [{ t: "italic", v: "My little ones perish in all the earth!" }],
         [{ t: "stanza-break" }],
-        [{ t: "caps", v: "WHOLE GENERATIONS SLAUGHTERED!" }],
-        [{ t: "caps", v: "MULTITUDES OF CHILDREN MURDERED" }],
-        [{ t: "caps", v: "DAY AND NIGHT, WITHOUT CEASING!..." }],
+        [{ t: "text", v: "WHOLE GENERATIONS SLAUGHTERED!" }],
+        [{ t: "text", v: "MULTITUDES OF CHILDREN MURDERED" }],
+        [{ t: "text", v: "DAY AND NIGHT, WITHOUT CEASING!..." }],
         [{ t: "stanza-break" }],
         [{ t: "italic", v: "Therefore have I brought forth and appointed" }],
         [{ t: "italic", v: "Many days of sorrow for THIS generation!..." }],
         [{ t: "stanza-break" }],
-        [{ t: "caps", v: "JUDGMENT!..." }],
+        [{ t: "text", v: "JUDGMENT!..." }],
         [{ t: "stanza-break" }],
-        [{ t: "caps", v: "THE GREAT AND TERRIBLE DAY OF THE LORD!" }],
+        [{ t: "text", v: "THE GREAT AND TERRIBLE DAY OF THE LORD!" }],
       ]},
     ],
   },
@@ -1329,7 +1329,7 @@ var LETTERS = [
       { type: "para", segments: [
         { t: "bold-italic", v: "Therefore hear the Word of My mouth and humble yourselves, O sons and daughters of men, that you may see with new eyes and restored vision:" },
         { t: "text", v: " If you kill for the sake of justice, though you yourselves remain unjust, have you not transgressed twice in your spirit? Yea three times, you have sinned against The Lord your God. For man knows not the justice of God, nor can he comprehend the judgment of The Most High. " },
-        { t: "caps", v: "YOU SLOTHFUL AND MOST WICKED GENERATION, YOU ARE ALL MURDERERS!" },
+        { t: "text", v: "YOU SLOTHFUL AND MOST WICKED GENERATION, YOU ARE ALL MURDERERS!" },
         { t: "text", v: " Even to murder the murderer is murder! You do always transgress! You know nothing of the power of God, nor of My mercy revealed in The Messiah, whom you call Christ, nor are you able to search the hearts of men!" },
       ]},
       { type: "para", segments: [
@@ -1362,11 +1362,11 @@ var LETTERS = [
       ]},
       { type: "para", segments: [
         { t: "text", v: "Behold, the sins of this generation reach unto heaven, a murderous and most wicked people, a great multitude who stand in agreement, a whole generation seeking the penalty of death as they shake their fists at Heaven! Yes, by your own admission you are guilty! Behold, according to your own laws, YOU should be put to death, YOU are the ones who should be sitting in the chair! " },
-        { t: "caps", v: "HYPOCRITES!" },
+        { t: "text", v: "HYPOCRITES!" },
         { t: "text", v: " You have destroyed yourselves!" },
       ]},
       { type: "para", segments: [
-        { t: "caps", v: "FOOLISH GENERATION, YOUR LIFE IS NOT YOUR OWN!" },
+        { t: "text", v: "FOOLISH GENERATION, YOUR LIFE IS NOT YOUR OWN!" },
         { t: "text", v: " Apart from Me, there is no wisdom! Apart from The Holy One, there is no life! Apart from The Vine, there are no branches! Behold, the leaves wither and the fruit has been cast down, for the people have no favor with God. Thus every dry branch must be broken off and cast into the fire, all corrupt fruit must be left and tread down. For the temple of God has lost its form; its comeliness has departed, every chamber is empty. For the heart of man is void, his countenance unyielding. Thus the pride of man has become a chasm, both deep and wide, says The Lord." },
       ]},
       { type: "para", segments: [
@@ -1566,7 +1566,7 @@ var LETTERS = [
       ]},
       { type: "para", segments: [
         { t: "text", v: "Therefore, again I say to you, humble yourselves! For pride has blinded your eyes and arrogance has stopped your ears! " },
-        { t: "caps", v: "REPENT!" },
+        { t: "text", v: "REPENT!" },
         { t: "text", v: " And pray double for those YOU have led from the Truth! For you preach and teach in the name of another messiah, a false christ who looks nothing like Me, a molded image which you have shaped to fit your own corrupt doctrines and perverse traditions, polluting My name and My glory as you continue to twist and segregate the Scriptures to your own hurt! Says The Lord." },
       ]},
       { type: "poetry", lines: [
@@ -1644,7 +1644,7 @@ var LETTERS = [
       { type: "para", segments: [
         { t: "bold-italic", v: "Thus says The Lord of Heaven and Earth:" },
         { t: "text", v: " In these things of sin, which are altogether an abomination before The Lord, " },
-        { t: "caps", v: "TAKE NO PART!" },
+        { t: "text", v: "TAKE NO PART!" },
         { t: "fn", v: "1" },
         { t: "text", v: " Make no compromise, nor attempt to go roundabout; be completely separate." },
         { t: "fn", v: "2" },
@@ -1749,18 +1749,18 @@ var LETTERS = [
       ]},
       { type: "para", segments: [
         { t: "text", v: "Yet satan has indeed appeared to men, sending them strong delusions, preying upon that which already dwells within them; even imitating Mary, the mother of The Messiah, deceiving those who remain ignorant of the Truth, leading a multitude away into false worship and idolatry. So then satan only imitates the truth, for there is no truth in him. When he tells a lie, he is only doing what comes natural to him, because he is a liar and the father of all lies. Thus he does indeed wear many disguises, and delights in leading My people astray. For by clever words and dark speeches he bears false witness, leading multitudes away into faiths which are dead \u2014 " },
-        { t: "caps", v: "FALSE RELIGIONS! DETESTABLE PRACTICES! ABOMINATIONS!" },
+        { t: "text", v: "FALSE RELIGIONS! DETESTABLE PRACTICES! ABOMINATIONS!" },
       ]},
       { type: "para", segments: [
         { t: "text", v: "YahuShua HaMashiach is The Gift, He is The Only Way; there is salvation in no other, nor any other name under Heaven by which you must be saved. Thus " },
-        { t: "caps", v: "ALL" },
+        { t: "text", v: "ALL" },
         { t: "text", v: " religions of this world are an abomination in the eyes of The Most High God! Every one of them pollutes the land and spreads forth like a plague! Behold, even those who bear My name have become like them! Not one worships Me in spirit or in truth, all have gone astray! Corrupt workers, arrogant assemblies, you worship yourselves!" },
       ]},
       { type: "para", segments: [
         { t: "text", v: "Yes even you, O churches of men, have corrupted the Word of Truth, and do not cease from polluting My name! You misuse My name and abuse My Word, subverting the people through false doctrine and filthy tradition! You encourage them to forsake My Commandments and ignore My every decree! In the name of The Holy One, you cause My people to sin! By permission, " },
-        { t: "caps", v: "UNDER GRACE," },
+        { t: "text", v: "UNDER GRACE," },
         { t: "text", v: " you encourage them to transgress The Commandments of God, teaching and preaching to them another messiah, adding to and taking away from My Word to uphold your own way, and all for the sake of unjust gain! Shall I not discipline you for these things?! Shall I not bring down My hand hard upon you?! Shall I not come forth swiftly and wipe " },
-        { t: "caps", v: "ALL" },
+        { t: "text", v: "ALL" },
         { t: "text", v: " religions from the face of the earth?!" },
       ]},
       { type: "para", segments: [
@@ -1912,7 +1912,7 @@ var LETTERS = [
         [{ t: "text", v: "Did you think I would not set the time and declare the season?!..." }],
         [{ t: "stanza-break" }],
         [{ t: "italic", v: "For I am a jealous God and great in power," }],
-        [{ t: "caps", v: "AND I DO NOT CHANGE!" }, { t: "fn", v: "9" }],
+        [{ t: "text", v: "AND I DO NOT CHANGE!" }, { t: "fn", v: "9" }],
       ]},
       { type: "para", segments: [
         { t: "bold-italic", v: "Thus I shall speak plainly, for you are a most rebellious and hard-hearted people, a most foolish and deceived generation:" },
@@ -1926,14 +1926,14 @@ var LETTERS = [
       ]},
       { type: "para", segments: [
         { t: "text", v: "Churches of men, stop your vain babbling, for you do always twist the Scriptures of Truth! " },
-        { t: "caps", v: "BE SILENT BEFORE YOUR GOD!" },
+        { t: "text", v: "BE SILENT BEFORE YOUR GOD!" },
         { t: "text", v: " For your traditions are heresy, and your holidays are proof! Purge all this blasphemy from your lips, therefore, step back from your corrupt teachings, and take an account! " },
-        { t: "caps", v: "HUMBLE YOURSELVES!" },
+        { t: "text", v: "HUMBLE YOURSELVES!" },
         { t: "text", v: " For I am indeed calling you out!" },
       ]},
       { type: "para", segments: [
         { t: "text", v: "Know you not, that you have all become as the pagan and the heathen, by which all your holidays have their origins?! " },
-        { t: "caps", v: "ABOMINATION!" },
+        { t: "text", v: "ABOMINATION!" },
         { t: "text", v: " This world has seduced you, and the harlot has led you into temptation! She shall be stripped naked and left desolate in the day of her calamity, broken because of her iniquities, put to death because of her denial of the Truth, crushed beneath the feet of The Holy One of Israel!" },
       ]},
       { type: "para", segments: [
@@ -2062,7 +2062,7 @@ var LETTERS = [
       { type: "para", segments: [
         { t: "bold-italic", v: "Thus says The Lord:" },
         { t: "text", v: " Listen, all you churches of men! Shall I, even I, torment My beloved?! " },
-        { t: "caps", v: "SATAN IS THE TORMENTOR!" },
+        { t: "text", v: "SATAN IS THE TORMENTOR!" },
         { t: "text", v: " Thus by your own mouths, you have unwittingly called your God, satan! Repent therefore, mend your ways and your doings! Stop profaning My name and desecrating the Glory of My majesty, for you have surely blasphemed The Spirit of Truth!" },
       ]},
       { type: "para", segments: [
@@ -2159,14 +2159,14 @@ var LETTERS = [
       ]},
       { type: "para", segments: [
         { t: "text", v: "Yet you have not sung, nor have I heard you cry out in the name of The Holy One of Israel, nor have you given thanks in His holy name! " },
-        { t: "caps", v: "YOU REFUSE TO DRINK FROM MY CUP!" },
+        { t: "text", v: "YOU REFUSE TO DRINK FROM MY CUP!" },
         { t: "text", v: " Instead you pollute it, you defile it, as you pour it upon the ground; coming before Me in the name of those who went before you, of whom you have not known, offering up supplications in the name of the dead; having altogether become as the pagan and the heathen, as those who worshiped the queen of heaven, teaching as doctrine abomination, laying one transgression upon another throughout your generations! Shall I not then require it at your hand?!" },
       ]},
       { type: "para", segments: [
         { t: "text", v: "And yet your pomp reaches higher than the mountains, and your false piety extends to the ends of the earth! " },
-        { t: "caps", v: "WOE TO YOU!" },
+        { t: "text", v: "WOE TO YOU!" },
         { t: "text", v: " Woe to your sons and daughters! Woe to every disciple who follows you and drinks from the cups of your fornications, taking part in your abominations! " },
-        { t: "caps", v: "WOE TO ALL PEOPLE, WHO HIDE IN THE BOSOM OF THE PRINCE OF DARKNESS!" },
+        { t: "text", v: "WOE TO ALL PEOPLE, WHO HIDE IN THE BOSOM OF THE PRINCE OF DARKNESS!" },
       ]},
       { type: "para", segments: [
         { t: "bold-italic", v: "Thus says The Lord God, who is and was and is to come, The Almighty:" },
@@ -2195,11 +2195,11 @@ var LETTERS = [
         [{ t: "text", v: "That you might continue to poison your own people!" }],
         [{ t: "text", v: "Behold, your heresies have no end!..." }],
         [{ t: "stanza-break" }],
-        [{ t: "caps", v: "SHALL I NOT PUNISH YOU" }],
-        [{ t: "caps", v: "FOR THESE THINGS?!..." }],
+        [{ t: "text", v: "SHALL I NOT PUNISH YOU" }],
+        [{ t: "text", v: "FOR THESE THINGS?!..." }],
         [{ t: "stanza-break" }],
-        [{ t: "caps", v: "SHALL I NOT AVENGE MYSELF" }],
-        [{ t: "caps", v: "UPON A CHURCH SUCH AS THIS?!" }],
+        [{ t: "text", v: "SHALL I NOT AVENGE MYSELF" }],
+        [{ t: "text", v: "UPON A CHURCH SUCH AS THIS?!" }],
       ]},
       { type: "para", segments: [
         { t: "text", v: "Yet you say, " },
@@ -2208,9 +2208,9 @@ var LETTERS = [
       { type: "para", segments: [
         { t: "bold-italic", v: "Therefore, thus declares The Sovereign Lord who reigns from Heaven:" },
         { t: "text", v: " Because you have not shut your mouth from speaking blasphemies, and have not drawn back your hand from all your abominations, to both practice them and to teach them, and because you have endeavored to change The Commandments of The Lord, even to set yourselves up as the standard, declaring your own glory before men, " },
-        { t: "caps", v: "AND BECAUSE YOU HAVE POLLUTED THE HOLY COVENANT BY YOUR EVERY WORD AND DEED," },
+        { t: "text", v: "AND BECAUSE YOU HAVE POLLUTED THE HOLY COVENANT BY YOUR EVERY WORD AND DEED," },
         { t: "text", v: " so also shall I open My mouth against you, so also shall I stretch out My hand against you, until you are utterly consumed! Declares The Lord. Therefore take up a lamentation on the desolate heights, bring forth a bitter weeping in all the earth! " },
-        { t: "caps", v: "FOR THE LORD HAS REJECTED AND FORSAKEN THE GENERATION OF HIS WRATH!" },
+        { t: "text", v: "FOR THE LORD HAS REJECTED AND FORSAKEN THE GENERATION OF HIS WRATH!" },
       ]},
       { type: "para", segments: [
         { t: "text", v: "O unholy church of men, I take no pleasure in you. You are an abhorrence to Me, your faith is dead, and the fruit of your doings brings forth death, says The Lord. For you do not give heed to My words, nor do you obey My Commandments; My every statute you have torn asunder. You do always reject My Word; from My ways you are far removed." },
@@ -2234,7 +2234,7 @@ var LETTERS = [
       ]},
       { type: "para", segments: [
         { t: "text", v: "For the people come to you, to you and your appointed \u201cfathers\u201d, seeking forgiveness, which I said you shall not do. Your appointed fathers are guilty; they remain in their sins! Nor can praying in the name of Mary, using vain repetition, save you, which I said you shall not do. " },
-        { t: "caps", v: "THE SONS OF MEN CAN NOT FORGIVE SINS! MARY IS NOT THE WAY!" },
+        { t: "text", v: "THE SONS OF MEN CAN NOT FORGIVE SINS! MARY IS NOT THE WAY!" },
       ]},
       { type: "para", segments: [
         { t: "text", v: "Mary was My beloved servant and vessel, who also was in need of redemption by Him who created her and through whom she was made. Mary sleeps, she is dead, and her sepulcher remains with you to this day." },
@@ -2246,7 +2246,7 @@ var LETTERS = [
       ]},
       { type: "para", segments: [
         { t: "text", v: "I tell you the truth, all have sinned, all have fallen short of glory. There is none righteous, no, not one. Shall you then pray to the vessel, or to The Maker who formed it? And shall you hold the handmaiden of The Lord in high regard, and make for yourselves graven images, though I said this you shall not do? Therefore I tell you plainly, by your own hands you have transgressed The Commandment, and by your own fingers you have sinned against The Lord your God! " },
-        { t: "caps", v: "YEA, BY ALL YOUR DOINGS, YOU HAVE SURELY FORSAKEN AND BETRAYED THE SON OF THE LIVING GOD!" },
+        { t: "text", v: "YEA, BY ALL YOUR DOINGS, YOU HAVE SURELY FORSAKEN AND BETRAYED THE SON OF THE LIVING GOD!" },
       ]},
       { type: "para", segments: [
         { t: "text", v: "Behold, even your consciences are defiled, and upon your knees you commit idolatry without ceasing! Did Mary suffer for your iniquities? Did Mary bear your sins on the tree? Was Mary crucified for you? Was Mary raised from the dead, and by her life do you now live? Can anyone in need of redemption redeem another?! Only He, who is completely blameless, may redeem those who have fallen. Therefore if one commits themselves to a faith which is dead, then with the dead they must sleep, having denied The Truth and The Life sent to them, crucified and raised, The Lord your Righteousness, The Only Way." },
@@ -2256,15 +2256,15 @@ var LETTERS = [
         { t: "text", v: " Stop worshiping the dead! Worship Me by Him who alone is holy, being altogether as The Father, the very same as God. For before the foundation of the world, I AM, with The Christ forever seated at My right hand; The Father and The Son are One. By Him do all things consist, and through Him all was made, even all these worlds." },
       ]},
       { type: "poetry", lines: [
-        [{ t: "caps", v: "HYPOCRITES! WOE TO YOU!..." }],
+        [{ t: "text", v: "HYPOCRITES! WOE TO YOU!..." }],
         [{ t: "stanza-break" }],
         [{ t: "text", v: "Woe to you who testify falsely on My behalf!" }],
         [{ t: "text", v: "Woe to you who teach as doctrine the commandments of men!" }],
         [{ t: "text", v: "Woe to you who pervert the Way of The Lord" }],
         [{ t: "text", v: "Among the people, and profane My holy things!..." }],
         [{ t: "stanza-break" }],
-        [{ t: "caps", v: "I DO NOT KNOW YOU, NOR DO YOU" }],
-        [{ t: "caps", v: "HAVE ANY PART WITH ME AT ALL!..." }],
+        [{ t: "text", v: "I DO NOT KNOW YOU, NOR DO YOU" }],
+        [{ t: "text", v: "HAVE ANY PART WITH ME AT ALL!..." }],
         [{ t: "stanza-break" }],
         [{ t: "italic", v: "For the Way of The Lord is set apart and holy, My Law is holy," }],
         [{ t: "italic", v: "And My Commandments, holy, just and good..." }],
@@ -2276,9 +2276,9 @@ var LETTERS = [
       ]},
       { type: "para", segments: [
         { t: "text", v: "Therefore I will indeed draw near to you for " },
-        { t: "caps", v: "JUDGMENT," },
+        { t: "text", v: "JUDGMENT," },
         { t: "text", v: " I will indeed stretch out My hand against you for " },
-        { t: "caps", v: "RECOMPENSE," },
+        { t: "text", v: "RECOMPENSE," },
         { t: "text", v: " and you shall be torn in pieces! For you have robbed Me, says The Lord, and have not ceased from perverting My way amongst the people! Behold, you continue to pollute My name in all the earth, even to this day!" },
       ]},
       { type: "para", segments: [

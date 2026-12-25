@@ -86,6 +86,15 @@ describe('the proof reads the page the site renders', () => {
     + '<p><br /><span>This is who I am - <em>the Trumpet Call.</em> Keep watch.<sup id="cite_ref-1" class="reference"><a href="#cite_note-1">&#91;1&#93;</a></sup> Amen.</span></p><p><em>Come,</em><br /><em>All of you.</em></p>'
     + '<ol class="references"><li id="cite_note-1"><span class="mw-cite-backlink"><a href="#cite_ref-1">↑</a></span> <span class="reference-text"><em>See: <a href="https://www.thevolumesoftruth.com/Devotion">"Devotion"</a></em></span></li></ol>';
   const e = entryOf('A Letter', OLD, { link });
+  it('Volume Two: a line may start a paragraph there; a style, or a paragraph run into the next, is found', () => {
+    const page = html.replace(' Keep watch.', '<br />Keep watch.'), [first, ...rest] = e.blocks, at = first.segments.findIndex((s) => s.v.includes('Keep watch.'));
+    const two = { ...e, blocks: [{ ...first, segments: first.segments.slice(0, at) }, { ...first, segments: first.segments.slice(at).map((s, i) => (i ? s : { ...s, v: s.v.trimStart() })) }, ...rest] };
+    expect(proveLetter(two, page, { v2: true })).toEqual([]);
+    expect(proveLetter(two, page).map((d) => d.kind)).toEqual(['break']);
+    expect(proveLetter(two, html, { v2: true }).map((d) => d.kind)).toEqual(['break']);
+    const bold = { ...two, blocks: two.blocks.map((b, i) => (i !== 1 ? b : { ...b, segments: b.segments.map((s, j) => (j ? s : { ...s, t: 'caps' })) })) };
+    expect(proveLetter(bold, page, { v2: true }).map((d) => d.kind)).toEqual(['style']);
+  });
   it('finds nothing where nothing differs, and one character where one does', () => {
     expect(proveLetter(e, html)).toEqual([]);
     expect(proveLetter(e, html.replace('Amen.', 'Amen')).map((d) => d.kind)).toEqual(['words']);
