@@ -1991,7 +1991,7 @@
       .sg-find + .sg-part { margin-top: 14px; }
       .sg-more { margin-top: 12px; }
       .sg-made { margin: 20px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); text-align: center; text-wrap: balance; }
-      .sg-note { margin: 10px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
+      .sg-note { margin: 12px 2px 12px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
       .sg-foot { margin-top: 30px; }
       .sg-foot .ui-row { gap: 14px; padding: 12px 14px 12px 16px; }
       .sg-foot .ui-row-title { font-size: var(--ts-body); }
