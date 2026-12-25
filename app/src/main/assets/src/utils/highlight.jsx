@@ -12,7 +12,7 @@ import { markPlace } from './landing-mark.js';
 
 /**
  * Normalize text for highlight-matching: smart quotes → ASCII, en/em dash
- * → hyphen, lowercase. Used by both splitWithHighlight (in-component) and
+ * → hyphen, a line break → space, lowercase. Used by both splitWithHighlight (in-component) and
  * highlightExcerptInDom (post-render). Stringifies any input.
  *
  * @param {unknown} s
@@ -23,6 +23,7 @@ export function normalizeForHighlight(s) {
   replace(/[‘’]/g, "'").
   replace(/[“”]/g, '"').
   replace(/[–—]/g, "-").
+  replace(/\n/g, " ").
   toLowerCase();
 }
 

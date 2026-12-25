@@ -165,6 +165,18 @@ describe('passageCopy — letters and poems', () => {
     expect(/** @type {any} */ (passageCopy(range(q, 0, q, q.childNodes.length))).reference).toBe('Preface (Volume One)');
   });
 
+  it('a letter\'s own lines go out as lines, an empty one as an empty line, and the page is quoted by one line\'s words', () => {
+    const p = document.createElement('p');
+    p.className = 'letter-para';
+    p.setAttribute('data-hl-key', 'letter:chosen-by-god:0');
+    p.innerHTML = 'I am The I AM.<span class="fn-ref">1</span>\nI am The Lord <em>Your God.\n</em><br>Yet you who call.';
+    document.body.appendChild(p);
+    const out = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length)));
+    expect(out.body).toBe('I am The I AM.\nI am The Lord Your God.\n\nYet you who call.');
+    const { link } = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length), { quote: true }));
+    expect(decodeURIComponent(link)).not.toMatch(/AM\. I am|God\. Yet/);
+  });
+
   it('<br> soft breaks (WTLB) are line breaks, not glued words', () => {
     const p = document.createElement('p');
     p.setAttribute('data-hl-key', 'wtlb:faith:2');

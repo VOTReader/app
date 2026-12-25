@@ -71,6 +71,17 @@ with `segments`, set apart above the letter; 3 in Volume Two), `heading` (a `tex
 the letter body (`LetterView.jsx`, class `section-intro-quote`). It is read-tracked (`data-read-seg`) and counted by
 `countItemWords`, but not annotatable. Only Volume Seven uses it today.
 **Inline `t` types:** `text`, `italic`, `bold-italic`, `caps`, `fn`, `stanza-break`, `letter-link`
+**A line break in a paragraph** (the website's `<br />`) is one `\n` in the text, where the space between the two words
+would stand: `"I am The I AM.\nI am The Lord Your God."`. Where the style changes at the break it stands in front of the new
+line's words: `{ "t": "italic", "v": "\nNext line" }`; before a footnote's mark or a letter's link it ends the words before it.
+The page draws it (`.letter-para`, `white-space: pre-line`); search, a one-line preview and anything else that reads the text
+in a row takes it for a space (`segmentsReadText`; `segmentsLaidText` keeps the lines). One character for one space: a
+reader's marks and the read-along's words count along the text and stay on their words. A `closing` line's `text` breaks the
+same way (`"Says The Lord, The One who sees,\nThe One who knows."`). An **empty line** starts a new
+`para`. In eleven paragraphs of before December 2026 it stands inside one, as `\n` and then `{ "t": "stanza-break" }`, because
+a new paragraph would have taken the marks behind it away from their words. A letter's poem has its lines in `lines`, not `\n`.
+`node tools/site-sync/sync.mjs prove` holds every line of every letter against the website's page (Volume Two's own layout
+stands as it is).
 
 ## Format B: Simple paragraph (WTLB One, WTLB Two, The Blessed)
 

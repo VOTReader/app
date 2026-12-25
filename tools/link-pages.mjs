@@ -35,8 +35,8 @@ const ENOUGH = 140;
 /** @typedef {{ path: string, ask: string, title: string, text: string, image?: string, size?: number[] }} LinkPage
  *   path: its name after /app/ · ask: what a link that lost its own asks for, the page's top · image: a file of the app, or a whole address and its size */
 
-/** The date and the lines under it that stand over a letter, where the corpus keeps them in the text (Answers). */
-const HEAD_LINES = /^\d+\/\d+\/\d+\s[^.!?]*$/;
+/** The date and the lines under it that stand over a letter, where the corpus keeps them in the text (Answers; Atonement, by its year). */
+const HEAD_LINES = /^(\d+\/\d+\/\d+|\d{4})\s[^.!?]*$/;
 
 /** The opening words of a page, whole sentences; its date, its headings and the lines under them are not words of it.
  *  @param {any} entry @returns {string} */

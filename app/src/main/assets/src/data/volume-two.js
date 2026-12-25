@@ -272,7 +272,7 @@ var LETTERS = [
         [{ t: "text", v: "Just as I have always known you," }],
         [{ t: "text", v: "Even from the foundation of the world..." }],
       ]},
-      { type: "closing-fn", segments: [{ t: "italic", v: "Says He who is, and was, and is to come," }, { t: "fn", v: "12" }, { t: "italic", v: "YahuShua, The Salvation of God." }] },
+      { type: "closing-fn", segments: [{ t: "italic", v: "Says He who is, and was, and is to come," }, { t: "fn", v: "12" }, { t: "italic", v: "\nYahuShua, The Salvation of God." }] },
     ],
   },
 
@@ -2298,7 +2298,7 @@ var LETTERS = [
         [{ t: "italic", v: "In His very footsteps," }],
         [{ t: "italic", v: "And you shall surely live and not die..." }],
       ]},
-      { type: "closing", text: "Says The Lord whose dominion is everlasting And whose authority is absolute, The Only Lord God of Hosts, The I AM." },
+      { type: "closing", text: "Says The Lord whose dominion is everlasting\nAnd whose authority is absolute,\nThe Only Lord God of Hosts, The I AM." },
     ],
   },
 

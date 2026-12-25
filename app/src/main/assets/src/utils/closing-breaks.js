@@ -4,7 +4,7 @@
    endsOnClosing: a Format B paragraph (Answers) whose last line is such a closing.
 
    addendumHeadLines: a dated addendum header set inside a letter. A letter that carries a later word after its closing ("Says The Lord.") stores that word's
-   header as an ordinary paragraph whose line breaks were lost in the import:
+   header as an ordinary paragraph, its lines parted by "\n" (by a space until 2026-12-25):
      [italic "10/7/04"] [bold-italic "From The Lord, Our God and Savior"]
      [italic "The Word of The Lord Spoken to Timothy For Timothy and His Wife, ... Addendum to “Christmas”"]
    (V1 L3 Christmas, V4 Obey God). The published page breaks it like a letter's own header:
@@ -22,7 +22,7 @@ const DATE = /^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*$/;
 const PLAIN = new Set(['italic', 'bold-italic', 'text']);
 // Where a run of header text starts a new published line. "For" only right after "Spoken to
 // Timothy": "For Timothy and His Wife, and For All Those ..." stays one line.
-const BREAK = /(?<=Spoken to Timothy,? )(?=For )|(?<=\S )(?=Addendum to )|(?<=\S )(?=The Word of The Lord Spoken)/;
+const BREAK = /(?<=Spoken to Timothy,?\s)(?=For )|(?<=\S\s)(?=Addendum to )|(?<=\S\s)(?=The Word of The Lord Spoken)/;
 
 /** The line kinds, in the letter header's own order (LetterView's .letter-meta). */
 function kindOf(text, index) {

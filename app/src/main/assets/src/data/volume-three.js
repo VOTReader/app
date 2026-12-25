@@ -28,7 +28,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "All is wickedness, deceptions clothed in falsehoods, presented to the masses under the guise of so-called truth and enlightenment, the wide path leading to destruction. For those who embrace such things cast stumbling stones at their own feet, and those who teach such things teach doctrines of demons, and shall surely fall into the pit. Beware. For these teachings are of the spirit called antichrist; propagated by those sent out by the evil one to disguise and pervert the Truth amongst the people, to deceive the whole world (and if it were possible, even the elect); cunning ones who seek only to steal, kill and destroy, to the devouring of whole nations. For the thoughts and desires of the people are perverse. They practice abomination, and do not retain God in their thoughts. They are consumed by lust, easily devoured by their own evil thoughts and desires."
+            "v": "All is wickedness, deceptions clothed in falsehoods, presented to the masses under the guise of so-called truth and enlightenment, the wide path leading to destruction. For those who embrace such things cast stumbling stones at their own feet, and those who teach such things teach doctrines of demons, and shall surely fall into the pit.\nBeware. For these teachings are of the spirit called antichrist; propagated by those sent out by the evil one to disguise and pervert the Truth amongst the people, to deceive the whole world (and if it were possible, even the elect); cunning ones who seek only to steal, kill and destroy, to the devouring of whole nations. For the thoughts and desires of the people are perverse. They practice abomination, and do not retain God in their thoughts. They are consumed by lust, easily devoured by their own evil thoughts and desires."
           }
         ]
       },
@@ -123,7 +123,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "For I tell you the truth, what they call god is nothing!—Dead works, useless faith, all in all a leading away from The Truth; lies upon lies, deception hidden within deception, both great and subtle, vanity and vexation of spirit; falsehoods passed down from one generation to the next, deceptions built upon the ever-shifting sands of religion, philosophy and science, masquerading as truth! For the evil one does indeed wear many disguises by which he ensnares the people, clever contrivances both subtle and obvious; stones of stumbling, rocks of offense, abominations hidden under the guise of peace and enlightenment, full of self and self-indulgence—DELUSION! Yet the fulfillment they seek through meditation and enlightenment leads only to spiritual starvation and bitter thirst, as they wander aimlessly through a vast desert of lies wherein all dead men’s bones are found, hidden within the mirage of inner peace."
+            "v": "For I tell you the truth, what they call god is nothing!—Dead works, useless faith, all in all a leading away from The Truth; lies upon lies, deception hidden within deception, both great and subtle, vanity and vexation of spirit; falsehoods passed down from one generation to the next, deceptions built upon the ever-shifting sands of religion, philosophy and science, masquerading as truth!\nFor the evil one does indeed wear many disguises by which he ensnares the people, clever contrivances both subtle and obvious; stones of stumbling, rocks of offense, abominations hidden under the guise of peace and enlightenment, full of self and self-indulgence—DELUSION! Yet the fulfillment they seek through meditation and enlightenment leads only to spiritual starvation and bitter thirst, as they wander aimlessly through a vast desert of lies wherein all dead men’s bones are found, hidden within the mirage of inner peace."
           }
         ]
       },
@@ -249,7 +249,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore, woe to the nay-sayers! Woe, I say to you! For you have failed to discern; indeed, you refuse to understand. For you can not bear to hear the Truth Absolute, nor will you accept Me as I truly am. For you long for that which is malleable, embracing only that which yields to your own perverse desires and expectations. Behold, the Spirit of Truth has departed from you; My hand is removed. Thus you remain lost in the deceptions of this world and the churches of men, leaning always upon your own preconceived notions of what you think the truth is and should be, reconciling within yourself that you know the will of God and the meaning of The Word, as you twist the Scriptures to your own shame. I do not know you! Such arrogant, high-minded children who call of themselves Christian! False servants who cease not from polluting My name and My glory, stomping upon the new faith sprouting in others, persecuting and slandering all those I send! And so it is fulfilled:"
+            "v": "Therefore, woe to the nay-sayers! Woe, I say to you! For you have failed to discern; indeed, you refuse to understand. For you can not bear to hear the Truth Absolute, nor will you accept Me as I truly am. For you long for that which is malleable, embracing only that which yields to your own perverse desires and expectations. Behold, the Spirit of Truth has departed from you; My hand is removed.\nThus you remain lost in the deceptions of this world and the churches of men, leaning always upon your own preconceived notions of what you think the truth is and should be, reconciling within yourself that you know the will of God and the meaning of The Word, as you twist the Scriptures to your own shame. I do not know you! Such arrogant, high-minded children who call of themselves Christian! False servants who cease not from polluting My name and My glory, stomping upon the new faith sprouting in others, persecuting and slandering all those I send!\nAnd so it is fulfilled:"
           },
           {
             "t": "italic",
@@ -530,7 +530,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "I have trumpeted to you, yet you cover your ears. I shall show great signs and wonders, the likes of which have never been seen (indeed many signs are made plain already), yet you shall cover your eyes. Indeed you refuse to repent, neither will you humble yourselves and consider. For your hearts are hard, your countenances unyielding, a vile people who despise The Truth! Therefore judgment is coming quickly, and shall fall hard upon the desolate, the high-minded and the hypocrite—ALL shall be broken; some broken and uplifted, and many broken and condemned. Behold, before the sixth seal is broken, I shall deal to the hard-hearted a glancing blow: One shall be taken, and the other left. For the innocent shall be taken, and the upright in heart shall be hidden, as many as receive My words and also do them. Behold, even those asleep in Messiah shall come forth, and they too shall be gone from this place, for I know My own..."
+            "v": "I have trumpeted to you, yet you cover your ears. I shall show great signs and wonders, the likes of which have never been seen (indeed many signs are made plain already), yet you shall cover your eyes. Indeed you refuse to repent, neither will you humble yourselves and consider. For your hearts are hard, your countenances unyielding, a vile people who despise The Truth!\nTherefore judgment is coming quickly, and shall fall hard upon the desolate, the high-minded and the hypocrite—ALL shall be broken; some broken and uplifted, and many broken and condemned. Behold, before the sixth seal is broken, I shall deal to the hard-hearted a glancing blow: One shall be taken, and the other left. For the innocent shall be taken, and the upright in heart shall be hidden, as many as receive My words and also do them. Behold, even those asleep in Messiah shall come forth, and they too shall be gone from this place, for I know My own..."
           },
           {
             "t": "italic",
@@ -547,7 +547,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Travesty, great travesty is coming and is already here; even the abomination which causes desolation shall be revealed. Atrocities and war shall increase, perversions of every kind shall reach unto new heights in wickedness, as injustice upon injustice is perpetrated in every land, to the rending of the hearts of all people. Thus I have declared the Day"
+            "v": "Travesty, great travesty is coming and is already here; even the abomination which causes desolation shall be revealed. Atrocities and war shall increase, perversions of every kind shall reach unto new heights in wickedness, as injustice upon injustice is perpetrated in every land, to the rending of the hearts of all people.\nThus I have declared the Day"
           },
           {
             "t": "fn",
@@ -741,7 +741,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, even you, O churches of men, have been seduced! For you do not cease from committing fornication with the harlot! Indeed you have embraced many lovers, lying down in beds of false doctrine, covering yourselves with the filth of the pagan and the heathen, committing many acts of adultery by your traditions, as you continue to indulge in those things which I hate! YOU HAVE CAUSED MY PEOPLE TO SIN! YOU HAVE ALTOGETHER TURNED THEM ASIDE FROM THE TRUTH! For you have preached to them another messiah, a false christ, passed down to you by your forefathers, an idol arrayed in purple and scarlet, which even now you mold to your own likeness, according to your own perverse desires and arrogant assumptions!—Blind guides! Foolish children! YOU ALL SLEEP! Yea, you fold your hands to rest, that you may remain at ease in your slumber! Awake! Free yourselves from the deluge of lies, from this great flood of sin! AWAKE! And go and wash yourselves in the pool of Siloam, yea, immerse yourselves in The Healing Pool of God, which was sent. Beloved, wash yourselves, make yourselves clean, and come out from among them! Be separate from all these commandments of men, from all these false doctrines and filthy traditions, and I will receive you! Yet you refuse Me, nor will you come out. For you want no part with Me as I truly am. Thus you remain under judgment, and the shadow of death covers you. Behold, My own people sin against Me, for they are"
+            "v": "Behold, even you, O churches of men, have been seduced! For you do not cease from committing fornication with the harlot! Indeed you have embraced many lovers, lying down in beds of false doctrine, covering yourselves with the filth of the pagan and the heathen, committing many acts of adultery by your traditions, as you continue to indulge in those things which I hate!\nYOU HAVE CAUSED MY PEOPLE TO SIN! YOU HAVE ALTOGETHER TURNED THEM ASIDE FROM THE TRUTH! For you have preached to them another messiah, a false christ, passed down to you by your forefathers, an idol arrayed in purple and scarlet, which even now you mold to your own likeness, according to your own perverse desires and arrogant assumptions!—Blind guides! Foolish children!\nYOU ALL SLEEP! Yea, you fold your hands to rest, that you may remain at ease in your slumber! Awake! Free yourselves from the deluge of lies, from this great flood of sin! AWAKE! And go and wash yourselves in the pool of Siloam, yea, immerse yourselves in The Healing Pool of God, which was sent. Beloved, wash yourselves, make yourselves clean, and come out from among them! Be separate from all these commandments of men, from all these false doctrines and filthy traditions, and I will receive you!\nYet you refuse Me, nor will you come out. For you want no part with Me as I truly am. Thus you remain under judgment, and the shadow of death covers you. Behold, My own people sin against Me, for they are"
           },
           {
             "t": "italic",
@@ -771,7 +771,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "I am The Only Way by which you shall enter, having ripped the curtain in two; I am The Open Door by which all My beloved shall pass through. Yet you refuse to come to Me, nor will you accept Me as I truly am. How then shall you enter? How then shall you pass through? Behold, I had sent to you My apostles, that you might learn of My ways. I had sent to you My prophets, that you might hear the Word of My mouth and receive of My correction. Indeed throughout your generations, I sent to you many servants, as lambs amongst wolves, yet you persecuted and slandered them all. And still I send more, behold, even a multitude as The Father wills, yet as in all times past you will stone them in word and by deed. Therefore, woe! Woe to the arrogant scoffer and the high-minded hypocrite! Woe to all who take the name of The Lord in vain! All your works shall come to an abrupt end, and that which you spew at My chosen shall return atop your own head! For My prophets are sent and prepare My way before Me, sounding the alarm, trumpeting My strong rebuke. Behold, they shall call all people to repent and warn every nation; yes, they shall give a shout and blow the Trumpet. And whether you will hear or whether you will forbear, they shall surely sing. For it has been appointed to My witnesses to sing a new song, of which only they know and shall be revealed. And behold, they shall sing with a loud voice in concert, to every tribe, tongue, people and nation. And whether the multitudes will hear or forbear, My servants shall surely sing. For the song must be sung and is sung already."
+            "v": "I am The Only Way by which you shall enter, having ripped the curtain in two; I am The Open Door by which all My beloved shall pass through. Yet you refuse to come to Me, nor will you accept Me as I truly am. How then shall you enter? How then shall you pass through?\nBehold, I had sent to you My apostles, that you might learn of My ways. I had sent to you My prophets, that you might hear the Word of My mouth and receive of My correction. Indeed throughout your generations, I sent to you many servants, as lambs amongst wolves, yet you persecuted and slandered them all. And still I send more, behold, even a multitude as The Father wills, yet as in all times past you will stone them in word and by deed.\nTherefore, woe! Woe to the arrogant scoffer and the high-minded hypocrite! Woe to all who take the name of The Lord in vain! All your works shall come to an abrupt end, and that which you spew at My chosen shall return atop your own head! For My prophets are sent and prepare My way before Me, sounding the alarm, trumpeting My strong rebuke.\nBehold, they shall call all people to repent and warn every nation; yes, they shall give a shout and blow the Trumpet. And whether you will hear or whether you will forbear, they shall surely sing. For it has been appointed to My witnesses to sing a new song, of which only they know and shall be revealed. And behold, they shall sing with a loud voice in concert, to every tribe, tongue, people and nation. And whether the multitudes will hear or forbear, My servants shall surely sing. For the song must be sung and is sung already."
           }
         ]
       },
@@ -784,7 +784,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Call upon the name of The Messiah, and listen to those I send. For the time of judgment is at hand, the Day of The Lord draws near. Peoples of the earth, do you not feel My quaking footsteps? Do you not feel the earth tremble? Behold, the mountains shall crumble and fall upon the desolate, every high place shall be broken down. Therefore as it is written:"
+            "v": "Call upon the name of The Messiah, and listen to those I send. For the time of judgment is at hand, the Day of The Lord draws near.\nPeoples of the earth, do you not feel My quaking footsteps? Do you not feel the earth tremble? Behold, the mountains shall crumble and fall upon the desolate, every high place shall be broken down. Therefore as it is written:"
           },
           {
             "t": "italic",
@@ -974,7 +974,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "italic",
-            "v": "Woe to every high mountain! Woe to every uplifted hill! Woe to all high places, to everything high and lofty! WOE TO ALL WHO SEEK TO EXALT THEMSELVES ABOVE THE MOST HIGH! Woe to the giants of this world and to the mighty oppressor! Woe to all who step on the fingers of the poor and steal from the needy! Woe to all who conspire together in secret, to do My people harm! And woe, even three times woe, to all who harm the little ones and those not yet born from the womb! WOE TO ALL WHO MURDER THE INNOCENT, AND TO ALL WHO STAND IN AGREEMENT! A double portion of wrath is reserved for you!"
+            "v": "\nWoe to every high mountain! Woe to every uplifted hill! Woe to all high places, to everything high and lofty! WOE TO ALL WHO SEEK TO EXALT THEMSELVES ABOVE THE MOST HIGH!\nWoe to the giants of this world and to the mighty oppressor! Woe to all who step on the fingers of the poor and steal from the needy! Woe to all who conspire together in secret, to do My people harm!\nAnd woe, even three times woe, to all who harm the little ones and those not yet born from the womb! WOE TO ALL WHO MURDER THE INNOCENT, AND TO ALL WHO STAND IN AGREEMENT! A double portion of wrath is reserved for you!"
           }
         ]
       },
@@ -1087,7 +1087,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Yet now the time has come for this generation to drink from another cup; behold, they shall taste of it to the fullest! For it is the chalice of My reckoning, and it shall consume them! Thus as I punished My enemies in all times past, so also shall I stretch out My hand against this most wicked generation. For I am The Lord, and I do not change."
+            "v": "\nYet now the time has come for this generation to drink from another cup; behold, they shall taste of it to the fullest! For it is the chalice of My reckoning, and it shall consume them! Thus as I punished My enemies in all times past, so also shall I stretch out My hand against this most wicked generation. For I am The Lord, and I do not change."
           }
         ]
       },
@@ -1376,7 +1376,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Yet do not listen to them, Timothy. Do not be turned aside, nor go after them; do not be moved. Give heed to none of their arrogant and dark speeches, listen to not one word that proceeds from their mouths. Be not turned to the right hand, nor to the left, but go straight forward, proclaiming My Word by all manner of speaking and devices. For those who glorify Me in The Messiah’s name, and obey My Commandments, are true; they are by no means false. For My spirit dwells within them, and I Myself have sent them. I AM THE LORD."
+            "v": "\nYet do not listen to them, Timothy. Do not be turned aside, nor go after them; do not be moved. Give heed to none of their arrogant and dark speeches, listen to not one word that proceeds from their mouths. Be not turned to the right hand, nor to the left, but go straight forward, proclaiming My Word by all manner of speaking and devices. For those who glorify Me in The Messiah’s name, and obey My Commandments, are true; they are by no means false. For My spirit dwells within them, and I Myself have sent them. I AM THE LORD."
           }
         ]
       }
@@ -1456,7 +1456,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Come and mount up your troops, and take flight. Call upon your agreement with those of the rising sun. Honor your covenant with the people of violence. Cast your devices and launch all your weapons of war. Come against My chosen people and the land promised to their forefathers, forever! COME! Says The Lord. Fulfill the evil desires of your wicked hearts. For you shall fall, and you shall not be found! Says The Lord of Hosts. You shall be a valley of dead and dry bones, buried in the land you came to destroy, for it shall consume you!—Food for the birds, dwelling place of the worm. Therefore come, I say! Come, and leave your spoil and your rotting flesh! For you shall surely stumble, you shall fall, and you shall not be found! And by your falling shall the name of The Lord be glorified in every land, even unto the ends of the earth! For this is but an awakening, and many shall behold it, the mighty and awesome power of The Lord! Behold, the earth shall be shaken, the clouds shall burst! I shall command pestilences to come upon you; they shall cleave to you and drink your blood, and you shall be driven mad. For you shall stumble, you shall fall, and you shall not be found! (Save a sixth part whose hearts I know; they shall return home and be spared.) For in your eagerness to spoil shall you become the spoil, and sustain My people seven days. Swiftly shall I destroy this great multitude who come out to fight against Me, who seek to destroy My people, Israel! For they shall be driven to the ground by fire, by hail, and by thick darkness! FOR STRONG IS THE LORD WHO DEFENDS ISRAEL!"
+            "v": "Come and mount up your troops, and take flight. Call upon your agreement with those of the rising sun. Honor your covenant with the people of violence. Cast your devices and launch all your weapons of war. Come against My chosen people and the land promised to their forefathers, forever! COME! Says The Lord. Fulfill the evil desires of your wicked hearts. For you shall fall, and you shall not be found! Says The Lord of Hosts. You shall be a valley of dead and dry bones, buried in the land you came to destroy, for it shall consume you!—Food for the birds, dwelling place of the worm.\nTherefore come, I say! Come, and leave your spoil and your rotting flesh! For you shall surely stumble, you shall fall, and you shall not be found! And by your falling shall the name of The Lord be glorified in every land, even unto the ends of the earth! For this is but an awakening, and many shall behold it, the mighty and awesome power of The Lord!\nBehold, the earth shall be shaken, the clouds shall burst! I shall command pestilences to come upon you; they shall cleave to you and drink your blood, and you shall be driven mad. For you shall stumble, you shall fall, and you shall not be found! (Save a sixth part whose hearts I know; they shall return home and be spared.) For in your eagerness to spoil shall you become the spoil, and sustain My people seven days.\nSwiftly shall I destroy this great multitude who come out to fight against Me, who seek to destroy My people, Israel! For they shall be driven to the ground by fire, by hail, and by thick darkness! FOR STRONG IS THE LORD WHO DEFENDS ISRAEL!"
           }
         ]
       },
@@ -1595,7 +1595,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet the churches of men forsake The Law, and the peoples of this world seek to tear down My Commandments! Thus they shall surely die! For transgression of The Law is sin, and the penalty of sin is death. Yet a New Covenant I have sent to you in YahuShua The Messiah, to save you from the penalty of that which you have forsaken. Therefore, you shall live because of Him and set your steps aright, according to that which He upholds and has magnified in Himself, He being the only One who is without sin, having kept every tittle of The Law—blameless. For it is written:"
+            "v": "Yet the churches of men forsake The Law, and the peoples of this world seek to tear down My Commandments! Thus they shall surely die! For transgression of The Law is sin, and the penalty of sin is death. Yet a New Covenant I have sent to you in YahuShua The Messiah, to save you from the penalty of that which you have forsaken. Therefore, you shall live because of Him and set your steps aright, according to that which He upholds and has magnified in Himself, He being the only One who is without sin, having kept every tittle of The Law—blameless.\nFor it is written:"
           },
           {
             "t": "italic",
@@ -1697,7 +1697,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "And you, O church called Roman and Catholic, how We mourn for you! For you have been judged, and shall be left utterly desolate in the Day of The Lord’s Anger! You say you speak for Me and have The Messiah’s authority, yet I tell you, you have trampled upon the grave of The Resurrected One, making His sacrifice of no effect! WOE TO ALL WHO BLASPHEME THE SPIRIT! Throughout your generations you have not ceased from transgressing The Law by your traditions! Even to this day you embrace every foul and contemptible doctrine, reveling in those things I hate! Behold, you pollute the name of The Messiah by all you say and do, as you lead the people astray! O unholy church of adulteries, mother of all fornications and lies, your destruction draws near! You have become Egypt! LET MY PEOPLE GO! Stop desecrating My Sabbaths! The seventh day is the Sabbath, which I had ordained from the beginning! Cease from your heresies, hold your tongue from your blasphemies, turn back from this wicked way you have chosen, AND REPENT, and I may yet have mercy upon you! For I am The Lord, and I DO NOT CHANGE! Therefore heed My words and bow down, O unholy church of men! Hear the Word of The Lord, and be broken in pieces! For The Holy One is coming quickly and will take from you His own; He shall snatch them from your very breast! And no more shall My children receive nourishment from you! No more shall they be held captive under the veil of your deceptions! The light shall be taken from you, and you shall be left all alone, utterly estranged, on account of your unending adulteries and for the multitude of your whoredoms, which you performed in MY NAME!"
+            "v": "And you, O church called Roman and Catholic, how We mourn for you! For you have been judged, and shall be left utterly desolate in the Day of The Lord’s Anger! You say you speak for Me and have The Messiah’s authority, yet I tell you, you have trampled upon the grave of The Resurrected One, making His sacrifice of no effect! WOE TO ALL WHO BLASPHEME THE SPIRIT! Throughout your generations you have not ceased from transgressing The Law by your traditions! Even to this day you embrace every foul and contemptible doctrine, reveling in those things I hate! Behold, you pollute the name of The Messiah by all you say and do, as you lead the people astray!\nO unholy church of adulteries, mother of all fornications and lies, your destruction draws near! You have become Egypt! LET MY PEOPLE GO! Stop desecrating My Sabbaths! The seventh day is the Sabbath, which I had ordained from the beginning! Cease from your heresies, hold your tongue from your blasphemies, turn back from this wicked way you have chosen, AND REPENT, and I may yet have mercy upon you! For I am The Lord, and I DO NOT CHANGE!\nTherefore heed My words and bow down, O unholy church of men! Hear the Word of The Lord, and be broken in pieces! For The Holy One is coming quickly and will take from you His own; He shall snatch them from your very breast! And no more shall My children receive nourishment from you! No more shall they be held captive under the veil of your deceptions! The light shall be taken from you, and you shall be left all alone, utterly estranged, on account of your unending adulteries and for the multitude of your whoredoms, which you performed in MY NAME!"
           }
         ]
       },
@@ -1979,7 +1979,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "All else is fantasy, great vexation of spirit. For the people are corrupt; by the deceits of their own hearts are they led away. My beloved are misled, they have all gone astray, a whole generation scattered upon the wind. For the ways of men are an abhorrence to Me, their every religion is an abomination. The sins of men are great, and their iniquity increases beyond measure. Behold, they make for themselves molded images, useless things, and by the mouths of wicked men every false way is upheld in vain. For the people have no knowledge, nor do they understand. They are perverse, a most wicked generation, a people who hold out their cup with both hands, that they might fill themselves with abomination. Behold, the broth of abominable things is in their vessels, yet they are eager to drink. They are foolish and can not discern. The works of men are evil, even from their youth. Thus the little children shall be My inheritance, and the babes My jewels. For the innocent come forth as lights shining out of darkness, gifts born from the womb. They are precious; to be cherished is every child in their youth. For the innocent are of more value than gold and silver, prized above precious stones. Therefore, woe to this world and all who dwell in it! WOE TO ALL WHO AFFLICT MY LITTLE ONES! SAYS THE LORD. For I shall strike the earth in My wrath and punish the wicked! I shall strike the earth, and bring swift discipline upon all who lead My people from The Truth! In My great anger, I shall strike them down and bring everlasting punishment upon the evil of heart, for death is reserved for the wicked!—A valley of dead and dry bones, darkness and blackness, a void of lifeless nothingness! Behold, I shall pour out in My anger and destroy in My fury! With eternal fire, I shall take vengeance upon all My enemies, until they are utterly consumed! For thus is the second death prepared for the wicked; thus is the second death, in which the evil of heart shall be consumed: Destruction and annihilation, blotted out!..."
+            "v": "All else is fantasy, great vexation of spirit. For the people are corrupt; by the deceits of their own hearts are they led away. My beloved are misled, they have all gone astray, a whole generation scattered upon the wind. For the ways of men are an abhorrence to Me, their every religion is an abomination. The sins of men are great, and their iniquity increases beyond measure.\nBehold, they make for themselves molded images, useless things, and by the mouths of wicked men every false way is upheld in vain. For the people have no knowledge, nor do they understand. They are perverse, a most wicked generation, a people who hold out their cup with both hands, that they might fill themselves with abomination. Behold, the broth of abominable things is in their vessels, yet they are eager to drink. They are foolish and can not discern.\nThe works of men are evil, even from their youth. Thus the little children shall be My inheritance, and the babes My jewels. For the innocent come forth as lights shining out of darkness, gifts born from the womb. They are precious; to be cherished is every child in their youth. For the innocent are of more value than gold and silver, prized above precious stones.\nTherefore, woe to this world and all who dwell in it! WOE TO ALL WHO AFFLICT MY LITTLE ONES! SAYS THE LORD. For I shall strike the earth in My wrath and punish the wicked! I shall strike the earth, and bring swift discipline upon all who lead My people from The Truth! In My great anger, I shall strike them down and bring everlasting punishment upon the evil of heart, for death is reserved for the wicked!—A valley of dead and dry bones, darkness and blackness, a void of lifeless nothingness!\nBehold, I shall pour out in My anger and destroy in My fury! With eternal fire, I shall take vengeance upon all My enemies, until they are utterly consumed! For thus is the second death prepared for the wicked; thus is the second death, in which the evil of heart shall be consumed: Destruction and annihilation, blotted out!..."
           },
           {
             "t": "italic",
@@ -2056,7 +2056,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Great patience and steadfast faith is required. For great and terrible things are coming, days which have no equal. For upon the earth, evil of every kind proliferates unfettered. Iniquity is upheld and righteousness is trampled underfoot. Damnable heresies are taught in the churches, and blasphemy is heard within the synagogues. Temples of false gods litter the face of the earth, and mosques pollute the land like a plague—abomination, blasphemies without end, lies upon lies fed to the masses as truth! Shall I not come forth and destroy?! Shall I not come out swiftly and take vengeance upon My enemies?! Shall I not bring swift destruction upon them, until not one stone is left upon another?! THE DAYS ARE EVIL! The light of the eye has darkened, iniquity fills the heart, and sins of every kind come forth from the people without respite! They do not relent, nor has one truly turned aside! For out of the abundance of the heart the mouth speaks, and those void of the Spirit can not discern. Therefore those with unclean lips prosper, and the desolate kiss them upon the mouth. For this is a most vile generation, a wholly ignorant and deceived people who can not discern, nor will they consider. For they hate the one who rebukes at the gate, and despise the one who speaks a message from God. Shall I not cause the earth to tremble for this?! Shall it not break apart under their feet?! For I shall open the mouth of sheol, and a great multitude shall fall into it. The nations shall mourn, and all those who remain shall be overcome with grief. For from the least, even to the greatest, they have all forsaken The Word of The Lord! Therefore, I call My beloved to choose starvation, to forsake all this worldly food. For only that which comes down from Heaven has life in it, and only those who eat of the manna which I shall give them shall be satisfied; yea, they shall be lifted up, high upon healing wings! For this world is awash in sin, every cup overflows with abomination, every way leads to death. Thus those who take pleasure in unrighteousness shall be cut off, and those who choose evil shall be condemned. And so it begins, the short season of him cast down, when evil reigns in all the earth."
+            "v": "Great patience and steadfast faith is required. For great and terrible things are coming, days which have no equal. For upon the earth, evil of every kind proliferates unfettered. Iniquity is upheld and righteousness is trampled underfoot. Damnable heresies are taught in the churches, and blasphemy is heard within the synagogues. Temples of false gods litter the face of the earth, and mosques pollute the land like a plague—abomination, blasphemies without end, lies upon lies fed to the masses as truth! Shall I not come forth and destroy?! Shall I not come out swiftly and take vengeance upon My enemies?! Shall I not bring swift destruction upon them, until not one stone is left upon another?!\nTHE DAYS ARE EVIL! The light of the eye has darkened, iniquity fills the heart, and sins of every kind come forth from the people without respite! They do not relent, nor has one truly turned aside! For out of the abundance of the heart the mouth speaks, and those void of the Spirit can not discern. Therefore those with unclean lips prosper, and the desolate kiss them upon the mouth.\nFor this is a most vile generation, a wholly ignorant and deceived people who can not discern, nor will they consider. For they hate the one who rebukes at the gate, and despise the one who speaks a message from God. Shall I not cause the earth to tremble for this?! Shall it not break apart under their feet?! For I shall open the mouth of sheol, and a great multitude shall fall into it. The nations shall mourn, and all those who remain shall be overcome with grief. For from the least, even to the greatest, they have all forsaken The Word of The Lord!\nTherefore, I call My beloved to choose starvation, to forsake all this worldly food. For only that which comes down from Heaven has life in it, and only those who eat of the manna which I shall give them shall be satisfied; yea, they shall be lifted up, high upon healing wings! For this world is awash in sin, every cup overflows with abomination, every way leads to death. Thus those who take pleasure in unrighteousness shall be cut off, and those who choose evil shall be condemned. And so it begins, the short season of him cast down, when evil reigns in all the earth."
           }
         ]
       },
@@ -2081,7 +2081,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Therefore, give heed to My words and understand. For as I had spoken to My friends in times past, so now do I also speak to you. For the time has come and is coming and is already here, when all signs and wonders shall be made manifest, when all prophecy shall be fulfilled. Rejoice, for your redemption draws near! And though the time of great sorrows has come in, hold fast, for these days shall be shortened..."
+            "v": "\nTherefore, give heed to My words and understand. For as I had spoken to My friends in times past, so now do I also speak to you. For the time has come and is coming and is already here, when all signs and wonders shall be made manifest, when all prophecy shall be fulfilled. Rejoice, for your redemption draws near! And though the time of great sorrows has come in, hold fast, for these days shall be shortened..."
           },
           {
             "t": "italic",
@@ -2287,7 +2287,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "For truth has perished among you; it has altogether been cut off from your mouth. Therefore are the pleasant fields left desolate, and the peaceful pastures laid waste, for there is no latter rain. For the heart of this generation has turned against Me. Their consciences are defiled as they embrace every evil thought and intention, a base people lost in their own bitterness, who turn justice into wormwood and cast righteousness to the ground."
+            "v": "For truth has perished among you; it has altogether been cut off from your mouth.\nTherefore are the pleasant fields left desolate, and the peaceful pastures laid waste, for there is no latter rain. For the heart of this generation has turned against Me. Their consciences are defiled as they embrace every evil thought and intention, a base people lost in their own bitterness, who turn justice into wormwood and cast righteousness to the ground."
           }
         ]
       },
@@ -2372,7 +2372,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Mankind shall be cast down! I shall throw down the kingdoms of men and bring terrible judgment upon the wicked! The oppressor shall be cut in pieces and the haughty broken, the high-minded abased and the hypocrite put to shame! Thus the prideful shall in no wise escape the Day of The Lord, and the insolent shall be left to wallow in the darkness of their own understanding. For all the children of disobedience must walk through the valley, to the shedding of many tears. For as it is written:"
+            "v": "Mankind shall be cast down! I shall throw down the kingdoms of men and bring terrible judgment upon the wicked! The oppressor shall be cut in pieces and the haughty broken, the high-minded abased and the hypocrite put to shame!\nThus the prideful shall in no wise escape the Day of The Lord, and the insolent shall be left to wallow in the darkness of their own understanding. For all the children of disobedience must walk through the valley, to the shedding of many tears. For as it is written:"
           },
           {
             "t": "italic",
@@ -2430,7 +2430,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "This world is stricken, a corrupt tree which bears only bitter fruit! You have done this, O peoples of the earth! You have done this, O men of power and wealth, all you people of excess! YOU HAVE DONE THIS! For the sake of greed, to fulfill your insatiable appetites and ever-increasing lusts, YOU HAVE DESTROYED THE GARDEN! Therefore cut down the tree and burn the branches! Break apart the stump and pull up the roots!..."
+            "v": "This world is stricken, a corrupt tree which bears only bitter fruit! You have done this, O peoples of the earth! You have done this, O men of power and wealth, all you people of excess! YOU HAVE DONE THIS! For the sake of greed, to fulfill your insatiable appetites and ever-increasing lusts, YOU HAVE DESTROYED THE GARDEN!\nTherefore cut down the tree and burn the branches! Break apart the stump and pull up the roots!..."
           },
           {
             "t": "bold-italic",
@@ -2553,7 +2553,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "As a lion springs forth suddenly from its hiding place and lays hold of the prey, so shall I break the neck of this generation and drag it away, until every last remnant of your wickedness is devoured! Behold, you shall be broken without hand, and the wickedness which dwells in the midst of you shall be torn in pieces!... And who among the nations shall deliver you from the mouth of The Lion?! For I am risen up in My anger, I am come forth in My fury! Therefore let every way crack and every foundation crumble; let the earth give way! Let the high places fall with a great crash, and let every false image perish before the great and awesome power of The Lord! See, your wealth has come to nothing, O peoples of the earth. For as it is written:"
+            "v": "As a lion springs forth suddenly from its hiding place and lays hold of the prey, so shall I break the neck of this generation and drag it away, until every last remnant of your wickedness is devoured! Behold, you shall be broken without hand, and the wickedness which dwells in the midst of you shall be torn in pieces!... And who among the nations shall deliver you from the mouth of The Lion?!\nFor I am risen up in My anger, I am come forth in My fury! Therefore let every way crack and every foundation crumble; let the earth give way! Let the high places fall with a great crash, and let every false image perish before the great and awesome power of The Lord!\nSee, your wealth has come to nothing, O peoples of the earth. For as it is written:"
           },
           {
             "t": "italic",
@@ -2565,7 +2565,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Thus all the treasure, which you have heaped up against the Day, shall bury you. Therefore kneel, kneel before The Lord of Hosts, humble yourselves before The King! Kiss The Son! For in YahuShua alone is your salvation, in Messiah alone is there deliverance in the Day of Wrath, your only escape. For He is The Lamb; behold, He is also The Lion!... Yet you will forsake Him in the name of another."
+            "v": "Thus all the treasure, which you have heaped up against the Day, shall bury you.\nTherefore kneel, kneel before The Lord of Hosts, humble yourselves before The King! Kiss The Son! For in YahuShua alone is your salvation, in Messiah alone is there deliverance in the Day of Wrath, your only escape. For He is The Lamb; behold, He is also The Lion!... Yet you will forsake Him in the name of another."
           }
         ]
       },
@@ -2772,7 +2772,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Be then separate from the ways of this world and the churches of men, and be for Me a strange and peculiar people who remain in My love, even as I kept The Father’s commands and remain in His love. And the seventh day, it is the consummation of the six gone before, a holy convocation, the cleansing completed, a rest from all works against temptation and the many snares of the evil one. For I am coming quickly, and I shall make a complete end of all iniquity, of all things which lead My people into sin. For I had come at the first to unleaven all men, to heal the hearts of all who receive of Me, to bring peace to the minds of all who believe in Me, to set the captives free—I am The Passover! And now I am returning to make a complete end of all leaven which fills this world; behold, in a week and in the Day shall I accomplish it. Then rest, peace, one thousand years. So then, My children, even all who gather together in My name, have understanding of the Plan of the Ages. In the sixth day, the leaven of sin entered the Garden; and on the seventh, God rested, and blessed the seventh day and sanctified it. Thus here is wisdom:"
+            "v": "Be then separate from the ways of this world and the churches of men, and be for Me a strange and peculiar people who remain in My love, even as I kept The Father’s commands and remain in His love.\nAnd the seventh day, it is the consummation of the six gone before, a holy convocation, the cleansing completed, a rest from all works against temptation and the many snares of the evil one. For I am coming quickly, and I shall make a complete end of all iniquity, of all things which lead My people into sin. For I had come at the first to unleaven all men, to heal the hearts of all who receive of Me, to bring peace to the minds of all who believe in Me, to set the captives free—I am The Passover! And now I am returning to make a complete end of all leaven which fills this world; behold, in a week and in the Day shall I accomplish it. Then rest, peace, one thousand years.\nSo then, My children, even all who gather together in My name, have understanding of the Plan of the Ages. In the sixth day, the leaven of sin entered the Garden; and on the seventh, God rested, and blessed the seventh day and sanctified it. Thus here is wisdom:"
           },
           {
             "t": "italic",
@@ -2805,7 +2805,7 @@ var LETTERS_V3 = [
       },
       {
         "type": "closing",
-        "text": "Says The Amen, The Firstborn from the dead, YahuShua HaMashiach, Lord and Savior of men."
+        "text": "Says The Amen, The Firstborn from the dead,\nYahuShua HaMashiach, Lord and Savior of men."
       }
     ],
     "footnotes": {},
@@ -3049,7 +3049,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "—I have come already and shall also return; I shall gather My elect and come on the clouds of heaven, with power and great glory. Yet you of this world do not believe. Beloved ones, how is it you do not understand My speech? Behold, I proclaim it through your own kindred and countrymen, in a familiar tongue, yet you can not bear to listen; indeed, you refuse to hear! For your hearts remain far from Me, married to a world of unbridled sin, caught up in a deluge of lies, false truths called science and religion which deny My name and steal from My glory! Beloved, I AM THE TRUTH, which was born into the world to testify! Yet you of this world will in no wise hear Me! Yes, even you who dwell in the churches of men reject Me, refusing to accept Me as I truly am! Woe to you, therefore! Woe, I say to you! Woe to all who reject My words and hold fast to the doctrines and traditions of men!"
+            "v": "—I have come already and shall also return; I shall gather My elect and come on the clouds of heaven, with power and great glory. Yet you of this world do not believe.\nBeloved ones, how is it you do not understand My speech? Behold, I proclaim it through your own kindred and countrymen, in a familiar tongue, yet you can not bear to listen; indeed, you refuse to hear! For your hearts remain far from Me, married to a world of unbridled sin, caught up in a deluge of lies, false truths called science and religion which deny My name and steal from My glory!\nBeloved, I AM THE TRUTH, which was born into the world to testify! Yet you of this world will in no wise hear Me! Yes, even you who dwell in the churches of men reject Me, refusing to accept Me as I truly am! Woe to you, therefore! Woe, I say to you! Woe to all who reject My words and hold fast to the doctrines and traditions of men!"
           }
         ]
       },
@@ -3062,7 +3062,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Beloved, do I live in you? Do you even know My name? For I tell you the truth, you all slumber, you have all fallen asleep. In beds filled with man’s conceit, overlain with purple and scarlet, you have lain down and remain at ease. Behold, upon false foundations of corrupt doctrine and filthy tradition, you build up high walls with untempered mortar—church after church, denomination after denomination, walking always in the commandments of men! YOU HAVE WROUGHT IN VAIN! For I tell you the truth, your every church shall come to nothing—every house devastated, all denominations brought to ruin! For I have not dwelt there!"
+            "v": "Beloved, do I live in you? Do you even know My name? For I tell you the truth, you all slumber, you have all fallen asleep. In beds filled with man’s conceit, overlain with purple and scarlet, you have lain down and remain at ease.\nBehold, upon false foundations of corrupt doctrine and filthy tradition, you build up high walls with untempered mortar—church after church, denomination after denomination, walking always in the commandments of men! YOU HAVE WROUGHT IN VAIN! For I tell you the truth, your every church shall come to nothing—every house devastated, all denominations brought to ruin! For I have not dwelt there!"
           }
         ]
       },
@@ -3173,7 +3173,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Your lamps have gone out, and you have nothing at all with which to relight them. Neither are you willing to go out and receive from those I send, for you do always offend. Thus you shall remain in your darkened houses, folding your hands to sleep, until destitution overtakes you and scarcity drives you out. For I have purposed disaster upon every house of worship, until every church is torn down and every denomination is left in ruins. Therefore come out from among them, and embrace The True Light and receive of the pure oil, says The Lord."
+            "v": "\nYour lamps have gone out, and you have nothing at all with which to relight them. Neither are you willing to go out and receive from those I send, for you do always offend. Thus you shall remain in your darkened houses, folding your hands to sleep, until destitution overtakes you and scarcity drives you out. For I have purposed disaster upon every house of worship, until every church is torn down and every denomination is left in ruins. Therefore come out from among them, and embrace The True Light and receive of the pure oil, says The Lord."
           }
         ]
       },
@@ -3182,7 +3182,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved, how long shall I wait for you? How long will you put Me last, as one who is made to wait in an outer room? How long shall you forget My Sabbaths and forsake My Holy Days? How long shall you pollute My name and forsake The Commandments of God, in the name of Grace?! Beloved, follow Me as I am, and not as you would have Me be! Walk in MY ways, and forsake all these commandments of men! For I dwell not in any church made by human hands..."
+            "v": "Beloved, how long shall I wait for you? How long will you put Me last, as one who is made to wait in an outer room? How long shall you forget My Sabbaths and forsake My Holy Days? How long shall you pollute My name and forsake The Commandments of God, in the name of Grace?!\nBeloved, follow Me as I am, and not as you would have Me be! Walk in MY ways, and forsake all these commandments of men! For I dwell not in any church made by human hands..."
           },
           {
             "t": "italic",
@@ -3190,7 +3190,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Therefore again, I call you to repent, to repent in sincerity and in truth; to return to your First Love, to walk in the first works; to embrace The Word of God anew and bring forth works worthy of repentance, that you may truly be born again. For there is only One Way, Only One Truth Absolute, Only One Life without end..."
+            "v": "\nTherefore again, I call you to repent, to repent in sincerity and in truth; to return to your First Love, to walk in the first works; to embrace The Word of God anew and bring forth works worthy of repentance, that you may truly be born again. For there is only One Way, Only One Truth Absolute, Only One Life without end..."
           },
           {
             "t": "italic",
@@ -3339,7 +3339,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "For you have not known Me, nor will you accept Me as I truly am, having segregated the Scriptures, both adding to and taking away to uphold your own way, polluting My name and My Glory, to the continual blaspheming of the Spirit. Thus you remain desolate, void of the Spirit, listening only to the sound of your own voices—LIES! A multitude of subtle deceptions, knowledge and commandments brought forth by MEN! Men of vanity who seek after human praise, saying,"
+            "v": "For you have not known Me, nor will you accept Me as I truly am, having segregated the Scriptures, both adding to and taking away to uphold your own way, polluting My name and My Glory, to the continual blaspheming of the Spirit.\nThus you remain desolate, void of the Spirit, listening only to the sound of your own voices—LIES! A multitude of subtle deceptions, knowledge and commandments brought forth by MEN! Men of vanity who seek after human praise, saying,"
           },
           {
             "t": "italic",
@@ -3347,7 +3347,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Hypocrites, shall you speak for The Most High and declare My Word before the people, though I have not sent you?! Modern pharisees, stop speaking, for you do always bear false witness! You proclaim another Messiah, of which your forefathers formed in their own image! DESECRATION! O arrogant church of men, you know nothing yet as you ought to know, nor have you any wisdom at all! For you remain trapped, grievously entangled, caught in your own snare! Put away your pride therefore, that you may see! Cast off all this bitter arrogance, that you may hear! For it is the humble, penitent man who shall know God. And to know The Son is to know The Father, for The Father and The Son are One..."
+            "v": "\nHypocrites, shall you speak for The Most High and declare My Word before the people, though I have not sent you?! Modern pharisees, stop speaking, for you do always bear false witness! You proclaim another Messiah, of which your forefathers formed in their own image! DESECRATION!\nO arrogant church of men, you know nothing yet as you ought to know, nor have you any wisdom at all! For you remain trapped, grievously entangled, caught in your own snare! Put away your pride therefore, that you may see! Cast off all this bitter arrogance, that you may hear! For it is the humble, penitent man who shall know God. And to know The Son is to know The Father, for The Father and The Son are One..."
           },
           {
             "t": "italic",
@@ -3537,7 +3537,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "So then what of all these smoking firebrands who surround you, who do always rebel against Me in word and by deed? Hypocrites! Shall My children profess to know Me with their lips, and then go and sin before My face in that selfsame hour?! They do continually transgress; neither do they abide in the doctrine of The Messiah. Beloved ones, to abide in the doctrine of The Messiah is not mere proclamation or belief. To abide in His doctrine is to LIVE by His words, a shining example of righteousness, striving always to make your love perfect through obedience, that those close to you, even to the passerby, may see your good works and glorify your Father in Heaven. For it is written:"
+            "v": "So then what of all these smoking firebrands who surround you, who do always rebel against Me in word and by deed? Hypocrites! Shall My children profess to know Me with their lips, and then go and sin before My face in that selfsame hour?! They do continually transgress; neither do they abide in the doctrine of The Messiah.\nBeloved ones, to abide in the doctrine of The Messiah is not mere proclamation or belief. To abide in His doctrine is to LIVE by His words, a shining example of righteousness, striving always to make your love perfect through obedience, that those close to you, even to the passerby, may see your good works and glorify your Father in Heaven. For it is written:"
           },
           {
             "t": "italic",
@@ -3644,7 +3644,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "How dare you kneel before Me in repentance, as a show before your brethren, adorning yourselves with pretense! You are not delivered! Your offerings are not accepted, neither will I hear your pleas. For you have surely taken the name of The Lord in vain! For not one of you strives to make your repentance full,"
+            "v": "\nHow dare you kneel before Me in repentance, as a show before your brethren, adorning yourselves with pretense! You are not delivered! Your offerings are not accepted, neither will I hear your pleas. For you have surely taken the name of The Lord in vain! For not one of you strives to make your repentance full,"
           },
           {
             "t": "fn",
@@ -3752,7 +3752,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Churches of men, know you not, to worship anything or anyone other than The Father through The Son is false worship?! Know you not, to love any image or material possession more than Me is idol worship?! And to uphold any tradition which stems from idolatry is idolatry?! YOU WORSHIP YOURSELVES! Churches of men, know you not, to speak of Me falsely or to call on My name in unbelief or for a pretense, or to associate My name or The Messiah’s with any doctrine or tradition which I have not decreed, is to take the name of The Lord in vain?! DESECRATION! ANTICHRIST! Churches of men, know you not, the seventh day of the week is the day you shall remember and keep holy, and do no works therein"
+            "v": "Churches of men, know you not, to worship anything or anyone other than The Father through The Son is false worship?! Know you not, to love any image or material possession more than Me is idol worship?! And to uphold any tradition which stems from idolatry is idolatry?! YOU WORSHIP YOURSELVES!\nChurches of men, know you not, to speak of Me falsely or to call on My name in unbelief or for a pretense, or to associate My name or The Messiah’s with any doctrine or tradition which I have not decreed, is to take the name of The Lord in vain?! DESECRATION! ANTICHRIST!\nChurches of men, know you not, the seventh day of the week is the day you shall remember and keep holy, and do no works therein"
           },
           {
             "t": "fn",
@@ -3784,7 +3784,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Nor have I commanded any other day, neither has the thought entered My mind! How long shall you cleave to the harlot?! How long shall you walk in her ways?! Churches of men, shall you continue to dishonor your father and mother, by all you say and do?! UNGRATEFUL HYPOCRITES! Shall you continue to commit murder?! For you hate the one who rebukes at the gate, and despise the one who speaks a message from God."
+            "v": "Nor have I commanded any other day, neither has the thought entered My mind! How long shall you cleave to the harlot?! How long shall you walk in her ways?!\nChurches of men, shall you continue to dishonor your father and mother, by all you say and do?! UNGRATEFUL HYPOCRITES! Shall you continue to commit murder?! For you hate the one who rebukes at the gate, and despise the one who speaks a message from God."
           },
           {
             "t": "fn",
@@ -3816,7 +3816,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "I AM THE LORD. Churches of men, shall you continue to commit adultery in your hearts without pause?! Know you not, to even look upon another with lust in your heart is adultery?!"
+            "v": "I AM THE LORD.\nChurches of men, shall you continue to commit adultery in your hearts without pause?! Know you not, to even look upon another with lust in your heart is adultery?!"
           },
           {
             "t": "fn",
@@ -4379,7 +4379,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "As I have commanded it, so shall it be done. As I have spoken it, so shall it come to pass. As I have purposed it, so shall it be accomplished. For My glory, all shall be fulfilled. Thus that which I have spoken by My prophets shall surely be. And though they stumble, they shall by no means fall, for they do continually humble themselves before Me. Therefore, blessed is the man who comes to Me ashamed of his trespasses, whose heart is full of grief on account of his sins, for I am faithful to forgive his sins. Indeed I shall lift him up, and set his feet upon hallowed ground."
+            "v": "As I have commanded it, so shall it be done. As I have spoken it, so shall it come to pass. As I have purposed it, so shall it be accomplished. For My glory, all shall be fulfilled.\nThus that which I have spoken by My prophets shall surely be. And though they stumble, they shall by no means fall, for they do continually humble themselves before Me. Therefore, blessed is the man who comes to Me ashamed of his trespasses, whose heart is full of grief on account of his sins, for I am faithful to forgive his sins. Indeed I shall lift him up, and set his feet upon hallowed ground."
           }
         ]
       },
@@ -4475,7 +4475,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "There are many who count themselves worthy, as vessels of honor. Yet they are corrupt, having been filled with all manner of falsehood, bitter doctrine and perverse tradition; men in authority who know not The Truth nor do I reside within them, modern pharisees who in My name feed the masses spoiled food, scraps from which even the dogs turn away, doctrines and traditions I hate, works which shall be burned up in the Day. Therefore I have gathered to Myself a special offering, of the number, empty vessels void of all doctrine taught within the churches of men. And though these have sinned in the body, as all men, they are fully immersed in the Spirit of Truth, enveloped in The Son’s sacrifice, cleansed in the blood of The Lamb..."
+            "v": "There are many who count themselves worthy, as vessels of honor. Yet they are corrupt, having been filled with all manner of falsehood, bitter doctrine and perverse tradition; men in authority who know not The Truth nor do I reside within them, modern pharisees who in My name feed the masses spoiled food, scraps from which even the dogs turn away, doctrines and traditions I hate, works which shall be burned up in the Day.\nTherefore I have gathered to Myself a special offering, of the number, empty vessels void of all doctrine taught within the churches of men. And though these have sinned in the body, as all men, they are fully immersed in the Spirit of Truth, enveloped in The Son’s sacrifice, cleansed in the blood of The Lamb..."
           },
           {
             "t": "italic",
@@ -4488,7 +4488,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet what of all these other vessels filled with all manner of bitter and foul doctrine? Shall I pour the pure water into these, mixing the pure with the polluted and the clean with the corrupt? Surely not. For they have sat long and unmoving, their contents stagnant and rank, fermenting. Thus when vessels such as these fill the cups of the thirsty, My people become ill, even drunk by the contents. For none are able to perceive the Truth as it really is, nor will they accept it when it comes. They have all become intoxicated, they are all drunk! They are intoxicated with the doctrines of men, they are drunk with the ways of this world! They are corrupt, their works abominable! There is none righteous, no, not one! Therefore every vessel of dishonor shall be broken, all contents purged in the heat of the Great and Terrible Day of The Lord!"
+            "v": "Yet what of all these other vessels filled with all manner of bitter and foul doctrine? Shall I pour the pure water into these, mixing the pure with the polluted and the clean with the corrupt? Surely not. For they have sat long and unmoving, their contents stagnant and rank, fermenting. Thus when vessels such as these fill the cups of the thirsty, My people become ill, even drunk by the contents. For none are able to perceive the Truth as it really is, nor will they accept it when it comes.\nThey have all become intoxicated, they are all drunk! They are intoxicated with the doctrines of men, they are drunk with the ways of this world! They are corrupt, their works abominable! There is none righteous, no, not one! Therefore every vessel of dishonor shall be broken, all contents purged in the heat of the Great and Terrible Day of The Lord!"
           }
         ]
       },
@@ -4747,7 +4747,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Therefore you know the answer to your question already, for all is written in the Scriptures of Truth. Shall one, who does that which is an abomination in the eyes of God, serve Me? He may not. For as it is written:"
+            "v": "\nTherefore you know the answer to your question already, for all is written in the Scriptures of Truth. Shall one, who does that which is an abomination in the eyes of God, serve Me? He may not. For as it is written:"
           },
           {
             "t": "italic",
@@ -4876,7 +4876,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "So then, do I call you to serve Me? I do, if you are willing to serve Me in all righteousness, without compromise. Do I then require that you be perfect? No. For there is none perfect, save The Holy One of Israel. Rather I require that you strive to be unto Me a servant of pure heart, of pure intention, a disciple who loves Me with all his heart, understanding and strength, and also loves his neighbor as himself."
+            "v": "\nSo then, do I call you to serve Me? I do, if you are willing to serve Me in all righteousness, without compromise. Do I then require that you be perfect? No. For there is none perfect, save The Holy One of Israel. Rather I require that you strive to be unto Me a servant of pure heart, of pure intention, a disciple who loves Me with all his heart, understanding and strength, and also loves his neighbor as himself."
           },
           {
             "t": "fn",
@@ -4925,7 +4925,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Therefore again I say to you, serve Me as I am, and not as you would have Me be. Yet turn away unto strange flesh, and I shall also turn away from you, leaving you in the midst of the earth, until you are truly ready to give up your life for My sake."
+            "v": "\nTherefore again I say to you, serve Me as I am, and not as you would have Me be. Yet turn away unto strange flesh, and I shall also turn away from you, leaving you in the midst of the earth, until you are truly ready to give up your life for My sake."
           },
           {
             "t": "fn",
@@ -5208,7 +5208,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Timothy, I have made you a watchman for the people. Therefore you shall hear the Word of My mouth, and warn them from Me. Yet their ears are dull, their countenances set and their hearts unyielding. For they are haughty and do always reject the Word of God. Indeed My words have become an object of scorn among them, and in My ways they find no delight. Therefore I shall increase in you seven-fold, and cause this Word to become as a blaring trumpet in the ears of this people, a thorn in the side of this nation which can not be removed, and you shall be perceived as an enemy to all men. Behold, I have set you apart for My glory; an empty vessel of dishonor, of which I have cleansed and filled unto great honor; a man who shall be hated and persecuted by those of this world, yet rejoiced over by angels. For even those who claim to be of My sheepfold shall come to hate you with a profound and bitter hatred, to the casting of many stones in word and by deed. For they have not known Me."
+            "v": "Timothy, I have made you a watchman for the people. Therefore you shall hear the Word of My mouth, and warn them from Me. Yet their ears are dull, their countenances set and their hearts unyielding. For they are haughty and do always reject the Word of God. Indeed My words have become an object of scorn among them, and in My ways they find no delight. Therefore I shall increase in you seven-fold, and cause this Word to become as a blaring trumpet in the ears of this people, a thorn in the side of this nation which can not be removed, and you shall be perceived as an enemy to all men.\nBehold, I have set you apart for My glory; an empty vessel of dishonor, of which I have cleansed and filled unto great honor; a man who shall be hated and persecuted by those of this world, yet rejoiced over by angels. For even those who claim to be of My sheepfold shall come to hate you with a profound and bitter hatred, to the casting of many stones in word and by deed. For they have not known Me."
           }
         ]
       },
@@ -5393,7 +5393,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "God is just in everything. And if The Father’s justice is not partial, then it shall surely come to pass in these latter days, that those who have placed themselves first shall be last, and those who were seen as last shall be first partakers of The Glory. For what shall I do and what shall I say, to all these who call of themselves Christian, to a people who invoke My Word in Scripture, yet in that selfsame hour disobey it? Shall I reward the arrogant for their disobedience and the prideful for their pomp? Shall any who teach as doctrine the commandments of men escape the Day of The Lord? For of My servants I require meekness and fear, rightly dividing the Word of Truth unto the edification of the people—not in justification of themselves, by themselves, to their own glory."
+            "v": "God is just in everything. And if The Father’s justice is not partial, then it shall surely come to pass in these latter days, that those who have placed themselves first shall be last, and those who were seen as last shall be first partakers of The Glory.\nFor what shall I do and what shall I say, to all these who call of themselves Christian, to a people who invoke My Word in Scripture, yet in that selfsame hour disobey it? Shall I reward the arrogant for their disobedience and the prideful for their pomp? Shall any who teach as doctrine the commandments of men escape the Day of The Lord? For of My servants I require meekness and fear, rightly dividing the Word of Truth unto the edification of the people—not in justification of themselves, by themselves, to their own glory."
           }
         ]
       },
@@ -5497,7 +5497,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore I have called forth the watchmen, My prophets, of whom you shall know by their fruits and by their sword (the fruits of which the devil can not duplicate—imitate, yes; duplicate, no). Therefore, woe to those who do not embrace their words and ignore their correction. For it would have been better for you if you had never met them, nor heard them, and remained in ignorance. Yet you have heard them. Thus you are bound by their words, a cord which can not be cut. Therefore woe to all those who come against them, for you have lifted up your heel against ME! Says The Lord. Indeed all who stone them in word or by deed shall not be gathered, nor shall they escape. For I shall leave them in the midst of the fire, left unto refinement in the Great and Terrible Day of The Lord. There shall be wailing and gnashing of teeth."
+            "v": "Therefore I have called forth the watchmen, My prophets, of whom you shall know by their fruits and by their sword (the fruits of which the devil can not duplicate—imitate, yes; duplicate, no). Therefore, woe to those who do not embrace their words and ignore their correction. For it would have been better for you if you had never met them, nor heard them, and remained in ignorance. Yet you have heard them. Thus you are bound by their words, a cord which can not be cut.\nTherefore woe to all those who come against them, for you have lifted up your heel against ME! Says The Lord. Indeed all who stone them in word or by deed shall not be gathered, nor shall they escape. For I shall leave them in the midst of the fire, left unto refinement in the Great and Terrible Day of The Lord. There shall be wailing and gnashing of teeth."
           }
         ]
       },
@@ -5933,7 +5933,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Thus all I have purposed to do shall be done, it shall surely come to pass, and you, yes you, O most wicked generation, shall be astonished, horribly afraid! For I shall confound the multitudes, and the people shall be dismayed! Therefore run and hide; conceal yourselves in the clefts of the rocks and hide your faces! For the power of The Lord shall surely be put on open display! For what is this generation to Me? Are you not a people exceedingly great in number, a people whose cities cover the face of the earth like the stars fill the heavens? And though you build and make for yourselves a name, I shall surely throw down! For before Me is a whole generation whose every inclination is evil continually, a most rebellious people who do not cease from fighting against Me! Says The Lord. Not since the days of Noah, when the wickedness of man was great in the earth, have I beheld a generation such as this!—A people who are wise in their own eyes, who parade their whoredoms openly, without restraint, a most vile people whose transgressions increase beyond measure, whose sin reaches unto heaven! Behold, they seek out evil to embrace it, and the grave that they might lie down in it, a so-called modern people who make for themselves laws, that they might practice abomination freely, even to the murdering of the innocent without fear of reprisal! Behold, they run from evil to evil, that they might provoke Me to anger! Yes, they run to and fro in all the earth, committing evil and practicing abomination, for their wickedness has no end! They oppress the poor, and the right of the needy they do not defend! The widows and the fatherless are cast aside, and the meek are trampled underfoot!"
+            "v": "\nThus all I have purposed to do shall be done, it shall surely come to pass, and you, yes you, O most wicked generation, shall be astonished, horribly afraid! For I shall confound the multitudes, and the people shall be dismayed! Therefore run and hide; conceal yourselves in the clefts of the rocks and hide your faces! For the power of The Lord shall surely be put on open display!\nFor what is this generation to Me? Are you not a people exceedingly great in number, a people whose cities cover the face of the earth like the stars fill the heavens? And though you build and make for yourselves a name, I shall surely throw down! For before Me is a whole generation whose every inclination is evil continually, a most rebellious people who do not cease from fighting against Me! Says The Lord.\nNot since the days of Noah, when the wickedness of man was great in the earth, have I beheld a generation such as this!—A people who are wise in their own eyes, who parade their whoredoms openly, without restraint, a most vile people whose transgressions increase beyond measure, whose sin reaches unto heaven! Behold, they seek out evil to embrace it, and the grave that they might lie down in it, a so-called modern people who make for themselves laws, that they might practice abomination freely, even to the murdering of the innocent without fear of reprisal!\nBehold, they run from evil to evil, that they might provoke Me to anger! Yes, they run to and fro in all the earth, committing evil and practicing abomination, for their wickedness has no end! They oppress the poor, and the right of the needy they do not defend! The widows and the fatherless are cast aside, and the meek are trampled underfoot!"
           }
         ]
       },
@@ -6023,7 +6023,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "And what is this I see among all these so-called people of faith, among all these multitudes who claim to be a people for My name? Behold, in MY NAME they commit abomination, provoking Me to anger! In MY NAME, they make great spectacles of themselves, as they twist the Scriptures for evil gain! In MY NAME, they teach as doctrine the commandments of men; lawlessness is widely accepted! THEY HAVE SURELY TAKEN THE NAME OF THE LORD IN VAIN! Therefore, I shall turn their glory into shame, I shall make of them a desolation and their people an object of scorn, and they shall bear the reproach of all nations! Behold, I shall break all these unruly branches, for they can in no wise be grafted in! For I am The Lord, and I do not change! Yet in My mercy, I set watchmen over them, saying,"
+            "v": "And what is this I see among all these so-called people of faith, among all these multitudes who claim to be a people for My name? Behold, in MY NAME they commit abomination, provoking Me to anger! In MY NAME, they make great spectacles of themselves, as they twist the Scriptures for evil gain! In MY NAME, they teach as doctrine the commandments of men; lawlessness is widely accepted! THEY HAVE SURELY TAKEN THE NAME OF THE LORD IN VAIN!\nTherefore, I shall turn their glory into shame, I shall make of them a desolation and their people an object of scorn, and they shall bear the reproach of all nations! Behold, I shall break all these unruly branches, for they can in no wise be grafted in! For I am The Lord, and I do not change!\nYet in My mercy, I set watchmen over them, saying,"
           },
           {
             "t": "italic",
@@ -6039,7 +6039,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Thus I shall continue to speak. I shall open My mouth in the former manner and speak to this most ungodly generation. Yes, I shall surely make My plans known and warn the people; I shall rebuke them sharply and declare all their wrongdoings, as in the days of old. For I do not change, says The Lord. Did I not speak in times past by the mouths of My servants, the prophets? And was I not also speaking to you, O foolish and deceived generation? Yet they would not give heed to My words, nor would they listen, and so all I had purposed to do to them was fulfilled."
+            "v": "Thus I shall continue to speak. I shall open My mouth in the former manner and speak to this most ungodly generation. Yes, I shall surely make My plans known and warn the people; I shall rebuke them sharply and declare all their wrongdoings, as in the days of old. For I do not change, says The Lord.\nDid I not speak in times past by the mouths of My servants, the prophets? And was I not also speaking to you, O foolish and deceived generation? Yet they would not give heed to My words, nor would they listen, and so all I had purposed to do to them was fulfilled."
           }
         ]
       },
@@ -6107,7 +6107,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "italic",
-            "v": "The Lord shall roar from Heaven and thunder from His Holy Mountain; He shall roar mightily against His people! He shall give a shout like the one who treads grapes, and rebuke the inhabitants of the earth! All the people shall hear Him; behold, the sound of His voice shall echo in all the earth! For The Lord has a controversy with the nations; He shall pass judgment on all mankind, and the wicked shall be handed over to the sword. Disaster shall go forth from nation to nation, and a great storm shall be raised up from the uttermost parts of the earth. On that day, the slain of The Lord shall be from one end of the earth to the other. Yet they shall not be lamented, nor gathered, nor buried, but lie as refuse upon the ground. Therefore wail, all you shepherds! Says The Lord. Wallow in the dust and cry aloud, all you leaders among men! For the Days of Brokenness have come upon you, and the Day of Slaughter is about to come in! For I will surely break you; like a clay pot you shall fall and shatter upon the ground! The shepherds shall be unable to flee, and the leaders shall have no escape! Behold, the wailing of the shepherds shall be great, and the cry of the leaders shall resound in every nation! For I shall plunder their pastures and all the peaceable dwellings shall be cut down! Says The Lord in His fierce anger."
+            "v": "The Lord shall roar from Heaven and thunder from His Holy Mountain; He shall roar mightily against His people! He shall give a shout like the one who treads grapes, and rebuke the inhabitants of the earth! All the people shall hear Him; behold, the sound of His voice shall echo in all the earth!\nFor The Lord has a controversy with the nations; He shall pass judgment on all mankind, and the wicked shall be handed over to the sword. Disaster shall go forth from nation to nation, and a great storm shall be raised up from the uttermost parts of the earth. On that day, the slain of The Lord shall be from one end of the earth to the other. Yet they shall not be lamented, nor gathered, nor buried, but lie as refuse upon the ground.\nTherefore wail, all you shepherds! Says The Lord. Wallow in the dust and cry aloud, all you leaders among men! For the Days of Brokenness have come upon you, and the Day of Slaughter is about to come in! For I will surely break you; like a clay pot you shall fall and shatter upon the ground!\nThe shepherds shall be unable to flee, and the leaders shall have no escape! Behold, the wailing of the shepherds shall be great, and the cry of the leaders shall resound in every nation! For I shall plunder their pastures and all the peaceable dwellings shall be cut down! Says The Lord in His fierce anger."
           }
         ]
       },
@@ -6289,7 +6289,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Timothy, why do you beseech The Lord your God in such a manner? Have I not given you your heart’s desire? Stop stifling the Spirit, and break free from doubt. For doubt is your enemy, a clever adversary, a false witness, the work of the evil one in an attempt to bar your way before Me. Therefore cast off the unfruitful works of the devil, and embrace that which I have given you, and you shall surely be established. Let not doubt nor fear rule over you any longer. You need only turn to Me and believe, for all I have spoken shall surely come to pass. And yet you ask of these things written in the book called Revelation, and of the 144,000. Why do you doubt? Have I not said,"
+            "v": "Timothy, why do you beseech The Lord your God in such a manner? Have I not given you your heart’s desire? Stop stifling the Spirit, and break free from doubt. For doubt is your enemy, a clever adversary, a false witness, the work of the evil one in an attempt to bar your way before Me. Therefore cast off the unfruitful works of the devil, and embrace that which I have given you, and you shall surely be established. Let not doubt nor fear rule over you any longer. You need only turn to Me and believe, for all I have spoken shall surely come to pass.\nAnd yet you ask of these things written in the book called Revelation, and of the 144,000. Why do you doubt? Have I not said,"
           },
           {
             "t": "italic",
@@ -6297,7 +6297,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Therefore listen, and also understand: I am no respecter of persons, for all in The Messiah are of one body. So then your appointment is not by lineage nor heritage, but of Messiah. And what of those of the line of Israel who reject The Messiah, shall they go for Me? Surely not. For they are broken off, until such time I choose to graft them in again. And if I choose one such as you, Timothy, whom I have plucked from among the Gentiles and grafted in, are you not then the same as those who remain in the olive tree? Again, only those in union with The Messiah shall go for Me. For if you are adopted into the family of Abraham, then of Abraham you are. If I have grafted you into the branch of Levi, then of the Levites you are and as a Levite you shall serve. And if you grow from The True Vine, and I Myself have pruned you, then you shall indeed bear much fruit in My name. Therefore let no man, nor any doctrine conceived within the churches of men, lead you astray. Do not be swayed, nor doubt, on account of all their lofty assertions, which they falsely call truth. For upon their heads is a veil held fast by the pride and arrogance of men, men in authority who teach and preach in My name, though I have not sent them. For they do always bear false witness, saying,"
+            "v": "Therefore listen, and also understand: I am no respecter of persons, for all in The Messiah are of one body. So then your appointment is not by lineage nor heritage, but of Messiah. And what of those of the line of Israel who reject The Messiah, shall they go for Me? Surely not. For they are broken off, until such time I choose to graft them in again. And if I choose one such as you, Timothy, whom I have plucked from among the Gentiles and grafted in, are you not then the same as those who remain in the olive tree?\nAgain, only those in union with The Messiah shall go for Me. For if you are adopted into the family of Abraham, then of Abraham you are. If I have grafted you into the branch of Levi, then of the Levites you are and as a Levite you shall serve. And if you grow from The True Vine, and I Myself have pruned you, then you shall indeed bear much fruit in My name.\nTherefore let no man, nor any doctrine conceived within the churches of men, lead you astray. Do not be swayed, nor doubt, on account of all their lofty assertions, which they falsely call truth. For upon their heads is a veil held fast by the pride and arrogance of men, men in authority who teach and preach in My name, though I have not sent them. For they do always bear false witness, saying,"
           },
           {
             "t": "italic",
@@ -6443,7 +6443,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "set apart from this world and from all that is sin. My son, you are being born again even now, from the first moment you came to Me in repentance, even to this day. For I am faithful. And yet you ask,"
+            "v": "set apart from this world and from all that is sin.\nMy son, you are being born again even now, from the first moment you came to Me in repentance, even to this day. For I am faithful. And yet you ask,"
           },
           {
             "t": "italic",
@@ -6558,7 +6558,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "My son, I died for the forgiveness of your sins—those of today, yesterday, and those sins of tomorrow. Yet man does continually stumble over his flesh, being tempted in a world filled with sin. And so he must continually come to Me, and even seventy times seven times shall I cleanse him and lift him up. And so to Timothy, I have spoken and said that he must be born again and again, until I present him to The Father clean. This is not rebirth in the Spirit again and again, but rather the process by which Timothy sheds the skin of this world, as he crucifies his old man with his sinful ways and puts on this new man I have given him, in Me and of Me. And so there is one rebirth in the Spirit (the moment one’s heart is irrevocably changed), but many rebirths of man’s spirit, because of his continual sin, fear, doubt and temptation. Therefore as it was with My servant, Sha’ul (also known as Paul), so likewise shall it be with My servants of this day:"
+            "v": "My son, I died for the forgiveness of your sins—those of today, yesterday, and those sins of tomorrow. Yet man does continually stumble over his flesh, being tempted in a world filled with sin. And so he must continually come to Me, and even seventy times seven times shall I cleanse him and lift him up. And so to Timothy, I have spoken and said that he must be born again and again, until I present him to The Father clean.\nThis is not rebirth in the Spirit again and again, but rather the process by which Timothy sheds the skin of this world, as he crucifies his old man with his sinful ways and puts on this new man I have given him, in Me and of Me. And so there is one rebirth in the Spirit (the moment one’s heart is irrevocably changed), but many rebirths of man’s spirit, because of his continual sin, fear, doubt and temptation. Therefore as it was with My servant, Sha’ul (also known as Paul), so likewise shall it be with My servants of this day:"
           },
           {
             "t": "italic",
@@ -6579,7 +6579,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "This is not rebirth in the Spirit, but rather a correction and a washing. For these have strayed off the path, though they claim to follow Me. And when one strays off the path and follows after the world, teaching in the churches of men doctrines of demons, I ask you, what father have they chosen and whose child have they become? And so with a firm hand, I will surely correct and discipline all those I love, so they may return to Me and become again children of God. For indeed, small is the gate and narrow is the way into Heaven. And no man who thinks himself righteous may enter, called Christian or otherwise. So then, My son, you are reborn in the Spirit and have embraced the new heart I have given you, but by no means is this birth complete. For you are indeed that fruit which is still ripening, as you have said. In this you have spoken well, by the wisdom I have given you. For as it is written:"
+            "v": "This is not rebirth in the Spirit, but rather a correction and a washing. For these have strayed off the path, though they claim to follow Me. And when one strays off the path and follows after the world, teaching in the churches of men doctrines of demons, I ask you, what father have they chosen and whose child have they become? And so with a firm hand, I will surely correct and discipline all those I love, so they may return to Me and become again children of God. For indeed, small is the gate and narrow is the way into Heaven. And no man who thinks himself righteous may enter, called Christian or otherwise.\nSo then, My son, you are reborn in the Spirit and have embraced the new heart I have given you, but by no means is this birth complete. For you are indeed that fruit which is still ripening, as you have said. In this you have spoken well, by the wisdom I have given you. For as it is written:"
           },
           {
             "t": "italic",
@@ -6750,7 +6750,14 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Many of you remain seated at My right hand, because of your faith and those good works which you have done in accordance with My will. So then call yourself no more “The United Church of God.” Rather call yourself “The United Church in YahuShua The Messiah, Under God.” My children, do you sit next to Me on My throne? Or is it My body in which you dwell? The Messiah is The Church, His name is YahuShua, and He is the body in which My children dwell. By Him and through Him are all things, and to Him shall My children flock. He is your Shepherd, and by His shed blood are you made sons and daughters of God. Yes, many of you are of His body and remain seated at His right hand. Therefore continue in the Way I have shown you, resting firmly in The Messiah, being an immovable stone for His name. Turn not to the right hand nor to the left, but continue straight forward, according to the Scriptures and that which I speak to you this day."
+            "v": "Many of you remain seated at My right hand, because of your faith and those good works which you have done in accordance with My will. So then call yourself no more “The United Church of God.” Rather call yourself “The United Church in YahuShua The Messiah, Under God.”\n"
+          },
+          {
+            "t": "stanza-break"
+          },
+          {
+            "t": "text",
+            "v": "My children, do you sit next to Me on My throne? Or is it My body in which you dwell? The Messiah is The Church, His name is YahuShua, and He is the body in which My children dwell. By Him and through Him are all things, and to Him shall My children flock. He is your Shepherd, and by His shed blood are you made sons and daughters of God.\nYes, many of you are of His body and remain seated at His right hand. Therefore continue in the Way I have shown you, resting firmly in The Messiah, being an immovable stone for His name. Turn not to the right hand nor to the left, but continue straight forward, according to the Scriptures and that which I speak to you this day."
           }
         ]
       },
@@ -6831,7 +6838,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet remember this, that you may be humbled in your service toward Me: No church named of men is the true church, not one. Rather each member individually, who believes in The Messiah and obeys His voice, in whom His spirit dwells, make up the True Church of His body—no walls, only spirit and truth. Therefore, O church of men, if you seek to strive on toward perfection, hear My words and forbear not. Take to heart all I have given you, and make it not a point of contention; nor pollute your good works with pride, nor use them as a measuring stick by which you count others unworthy. For I alone sit as judge, I alone correct and discipline all those I love. Rather take all I have given you, both in knowledge and understanding, and remain students. Do not cease from studying to show yourself approved unto God, a workman that need not be ashamed, rightly dividing the Word of Truth, as it is written."
+            "v": "Yet remember this, that you may be humbled in your service toward Me: No church named of men is the true church, not one. Rather each member individually, who believes in The Messiah and obeys His voice, in whom His spirit dwells, make up the True Church of His body—no walls, only spirit and truth.\nTherefore, O church of men, if you seek to strive on toward perfection, hear My words and forbear not. Take to heart all I have given you, and make it not a point of contention; nor pollute your good works with pride, nor use them as a measuring stick by which you count others unworthy. For I alone sit as judge, I alone correct and discipline all those I love.\nRather take all I have given you, both in knowledge and understanding, and remain students. Do not cease from studying to show yourself approved unto God, a workman that need not be ashamed, rightly dividing the Word of Truth, as it is written."
           },
           {
             "t": "fn",
@@ -6848,7 +6855,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Forbear not, nor reject My Word spoken to this generation, lest I leave you unto refinement also. For your robes have been made white, washed in the blood of The Lamb. Yet many of your daughters have gone their own way, returning to the ways of this world and the harlot, doing those things which are most unseemly in My sight—forsaking My Sabbaths and embracing those doctrines and traditions I hate, even all these holidays of men which I loathe in My zeal! Therefore be strong, yea, be very strong, and make every effort to turn them back again, lest they be torn in pieces when I stretch out My hand against the harlot and bring calamity upon the churches of men. Again, I say to you, strive toward perfection, yet do not think yourselves above reproach. Embrace My words, obey that which I have spoken to this generation, and you shall surely escape all these things which I am about to do. For as it was in the days of Lot, when I brought him out of the city, so likewise shall I deliver My people in the Day of Wrath. For those in whom The Messiah dwells must be taken out of the way. Then shall I judge the earth and strike the nations. For I do not change. Therefore give heed to My words and embrace My correction, that you may see with greater eyes. Or have you forgotten this truth:"
+            "v": "Forbear not, nor reject My Word spoken to this generation, lest I leave you unto refinement also. For your robes have been made white, washed in the blood of The Lamb. Yet many of your daughters have gone their own way, returning to the ways of this world and the harlot, doing those things which are most unseemly in My sight—forsaking My Sabbaths and embracing those doctrines and traditions I hate, even all these holidays of men which I loathe in My zeal! Therefore be strong, yea, be very strong, and make every effort to turn them back again, lest they be torn in pieces when I stretch out My hand against the harlot and bring calamity upon the churches of men.\nAgain, I say to you, strive toward perfection, yet do not think yourselves above reproach. Embrace My words, obey that which I have spoken to this generation, and you shall surely escape all these things which I am about to do. For as it was in the days of Lot, when I brought him out of the city, so likewise shall I deliver My people in the Day of Wrath. For those in whom The Messiah dwells must be taken out of the way. Then shall I judge the earth and strike the nations. For I do not change.\nTherefore give heed to My words and embrace My correction, that you may see with greater eyes. Or have you forgotten this truth:"
           },
           {
             "t": "italic",
@@ -6940,7 +6947,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Again I say to you, heed My words and embrace My correction; remain in My love. For you have indeed done many things well, according to My Word in the Scriptures. And only by these things for which you yet lack understanding have you erred. Therefore hear and understand the truth of baptism, of which you hold in such high regard, and be careful that you do not make it a rod or measuring stick by which you judge others; nor make baptism by water more than it was ordained to be, lest you make the cross of The Messiah of no effect. For like circumcision, so is baptism; neither is necessary for salvation. For you need only look to the thief on the cross, and have understanding. For one who had not known baptism by water was assured of salvation, though his sin was great, having confessed before The Messiah with a sincere and penitent heart. And in that same moment he was forgiven, and will enter into paradise at the Last Day, as Messiah had spoken it, saying,"
+            "v": "Again I say to you, heed My words and embrace My correction; remain in My love. For you have indeed done many things well, according to My Word in the Scriptures. And only by these things for which you yet lack understanding have you erred.\nTherefore hear and understand the truth of baptism, of which you hold in such high regard, and be careful that you do not make it a rod or measuring stick by which you judge others; nor make baptism by water more than it was ordained to be, lest you make the cross of The Messiah of no effect. For like circumcision, so is baptism; neither is necessary for salvation. For you need only look to the thief on the cross, and have understanding. For one who had not known baptism by water was assured of salvation, though his sin was great, having confessed before The Messiah with a sincere and penitent heart. And in that same moment he was forgiven, and will enter into paradise at the Last Day, as Messiah had spoken it, saying,"
           },
           {
             "t": "italic",
@@ -6965,7 +6972,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "italic",
-            "v": "Many will there be in My Kingdom who received no baptism by water. Rather they had been fully immersed in The Word of God, enveloped in The Son’s sacrifice and love, baptized in the Spirit of Truth. For most assuredly, I say to you, they have their reward. Therefore, do not cast stumbling blocks before the feet of those who love Me. Be one in Messiah, according to that which dwells inwardly in the heart. For true fellowship comes not by words spoken amongst a group of united people, nor by immersion in water. Rather it starts with the heart, and is found in the stillness of My spirit, where My peace mends the broken and My gentle caress gladdens the heart. For all those found at the feet of The Lord are covered with grace, and those who abide in My love are indeed of one accord. Beloved, where in The Commandments have I written all must be baptized by men to be saved? Baptism is indeed good, if it is a confession poured out from one’s heart in pure belief, an outward act of faith revealing one’s acceptance of their forgiveness in The Messiah. For the water of the earth can only cleanse that which is soiled on the skin. By no means can it cleanse that which is soiled in the spirit; this is reserved for the blood of The Lamb. Again I say to you, baptism by water is nothing, unless one is first washed by The Word, being baptized in the Spirit of Grace and Truth which is received in YahuShua HaMashiach, whom you call Jesus and Christ. For HE is The True Baptism, The Very Water of Life, in which all must be cleansed to receive everlasting life."
+            "v": "Many will there be in My Kingdom who received no baptism by water. Rather they had been fully immersed in The Word of God, enveloped in The Son’s sacrifice and love, baptized in the Spirit of Truth. For most assuredly, I say to you, they have their reward. Therefore, do not cast stumbling blocks before the feet of those who love Me. Be one in Messiah, according to that which dwells inwardly in the heart. For true fellowship comes not by words spoken amongst a group of united people, nor by immersion in water. Rather it starts with the heart, and is found in the stillness of My spirit, where My peace mends the broken and My gentle caress gladdens the heart. For all those found at the feet of The Lord are covered with grace, and those who abide in My love are indeed of one accord.\nBeloved, where in The Commandments have I written all must be baptized by men to be saved? Baptism is indeed good, if it is a confession poured out from one’s heart in pure belief, an outward act of faith revealing one’s acceptance of their forgiveness in The Messiah. For the water of the earth can only cleanse that which is soiled on the skin. By no means can it cleanse that which is soiled in the spirit; this is reserved for the blood of The Lamb. Again I say to you, baptism by water is nothing, unless one is first washed by The Word, being baptized in the Spirit of Grace and Truth which is received in YahuShua HaMashiach, whom you call Jesus and Christ. For HE is The True Baptism, The Very Water of Life, in which all must be cleansed to receive everlasting life."
           }
         ]
       },
@@ -7122,7 +7129,14 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "My children, keep the Passover. Keep it according to the New Covenant, in faith and love, and remember. Yet you who call of yourselves Christian do always dishonor Me. Behold, you pollute the glory of My sacrifice with filthy traditions and desecrate My resurrection with pagan practices, forsaking those things which you were to keep holy and remember, nor will you incline the ear. Churches of men, know you not that in these Seven (the Holy Days) is wisdom and understanding, the very mind of God?! Yet you choose vanities on top of vanities, embracing corrupt doctrine and pagan-laced tradition, placing your stamp of approval on them. For you are a most perverse and adulterous generation. Churches of men, I am not of this world, yet you are of this world. Thus only those who obey My voice trust in Me, and only those who embrace Me as I truly am are set apart. For I live in them and they follow Me. You claim you trust in Me and that I live in you, yet not one of you obeys My voice; indeed, you ignore My example and refuse to walk in My ways. For if I truly lived in you, then you would do as I did. Beloved, follow Me! Keep the Passover, honor the Holy Days, and remember the Sabbath. Only then will you begin to see, only then will you understand. For the Holy Days are revelation, every Sabbath a blessing, a sign between Me and you that you may know I am The Lord who sanctifies you."
+            "v": "My children, keep the Passover. Keep it according to the New Covenant, in faith and love, and remember.\n"
+          },
+          {
+            "t": "stanza-break"
+          },
+          {
+            "t": "text",
+            "v": "Yet you who call of yourselves Christian do always dishonor Me. Behold, you pollute the glory of My sacrifice with filthy traditions and desecrate My resurrection with pagan practices, forsaking those things which you were to keep holy and remember, nor will you incline the ear. Churches of men, know you not that in these Seven (the Holy Days) is wisdom and understanding, the very mind of God?! Yet you choose vanities on top of vanities, embracing corrupt doctrine and pagan-laced tradition, placing your stamp of approval on them. For you are a most perverse and adulterous generation.\nChurches of men, I am not of this world, yet you are of this world. Thus only those who obey My voice trust in Me, and only those who embrace Me as I truly am are set apart. For I live in them and they follow Me. You claim you trust in Me and that I live in you, yet not one of you obeys My voice; indeed, you ignore My example and refuse to walk in My ways. For if I truly lived in you, then you would do as I did.\nBeloved, follow Me! Keep the Passover, honor the Holy Days, and remember the Sabbath. Only then will you begin to see, only then will you understand. For the Holy Days are revelation, every Sabbath a blessing, a sign between Me and you that you may know I am The Lord who sanctifies you."
           }
         ]
       },

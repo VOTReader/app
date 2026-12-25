@@ -5,10 +5,10 @@
  * mistake in the converter shows here. Every difference is reported unless one of the house rules below names it, or it
  * stands in accepted.json with its reason. The house rules, all of them:
  *
- *   one-line     a single line break inside a paragraph is a space in the app; an empty line starts a new paragraph
+ *   empty-line   an empty line starts a new paragraph; in eleven old paragraphs it stands inside ({ t: 'stanza-break' }), because
+ *                a paragraph more would take the readers' marks behind it off their words
  *   mark-gap     a footnote's mark carries no space before it (the pill's margin is the gap)
- *   verse-italic a poem's lines are drawn in italics
- *   closing      the last line ("Says The Lord, / The One who sees") may stand on one line
+ *   verse-italic a poem's lines and the closing ("Says The Lord.") are drawn in italics
  *   header       the header's lines are fields; "And For ..." joins the line before it as ", and For ..."
  *   volume-two   Volume Two keeps its own older layout: a line of the page may start a paragraph, a paragraph after a poem may be
  *                its next stanza, and quotes may be straight or curly. Every other break is held to the page, and every style
@@ -98,10 +98,8 @@ export function proveLetter(e, html, opt = {}) {
   for (const [x, y] of pairs) {
     const s = mine[x], t = page[y], bi = s.fn !== undefined ? s.at.b : /** @type {any[]} */ (s.ats)[0].b, b = e.blocks[bi];
     if (opt.v2 && ((t.brk === LINE && s.brk === PARA) || (t.brk === PARA && s.brk === STANZA))) t.brk = s.brk;   // volume-two
-    if (t.brk === LINE && !b.lines) t.brk = 0;                                      // one-line
-    if (t.brk === STANZA && !b.lines) t.brk = PARA;
-    if (b.type === 'closing' && t.brk === LINE) t.brk = 0;
-    if (t.st && verse.has(bi)) t.st = t.st.replace(/t/g, 'i');                      // verse-italic, closing
+    if (t.brk === STANZA && !b.lines && s.brk !== STANZA) t.brk = PARA;               // empty-line
+    if (t.st && verse.has(bi)) t.st = t.st.replace(/t/g, 'i');                      // verse-italic
   }
   for (const d of differences(mine, page, { pairs })) {
     if (opt.v2 && d.kind === 'words' && plainQuotes(d.app).replace(/\s/g, '') === plainQuotes(d.site).replace(/[\s]| [/¶] /g, '')) continue;

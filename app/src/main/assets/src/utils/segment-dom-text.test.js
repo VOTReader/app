@@ -11,7 +11,7 @@
 
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { segmentsDomText, segmentRenderText, segmentsDomPieces, segmentsReadText, blockReadText } from './segment-dom-text.js';
+import { segmentsDomText, segmentRenderText, segmentsDomPieces, segmentsReadText, segmentsLaidText, blockReadText } from './segment-dom-text.js';
 import { renderTextWithScripRefs } from './render-text.jsx';
 import { Segments } from '../ui/components/Segments.jsx';
 
@@ -56,6 +56,12 @@ const CASES = {
     { t: 'text', v: 'line one' },
     { t: 'stanza-break' },
     { t: 'italic', v: 'line two' },
+  ],
+  'a line break stands for the space, at a seam too': [
+    { t: 'text', v: 'I am The I AM.\nI am The Lord.' },
+    { t: 'italic', v: '\nI am Immanu El.' },
+    { t: 'fn', v: '1' },
+    { t: 'text', v: '\nI am He.' },
   ],
   'bracketed opener takes the space': [
     { t: 'text', v: '[The Lord answered]' },
@@ -152,6 +158,20 @@ describe('segmentsReadText is the rendered text without its footnote numbers', (
       .toBe('the scepter of Your kingdom. - Psalm 45:6');
   });
 
+  it('a paragraph\'s line break and its empty line read as one space, and are kept where the text is laid out', () => {
+    const lines = CASES['a line break stands for the space, at a seam too'];
+    expect(segmentsReadText(lines)).toBe('I am The I AM. I am The Lord. I am Immanu El. I am He.');
+    expect(segmentsLaidText(lines)).toBe('I am The I AM.\nI am The Lord.\nI am Immanu El.\nI am He.');
+    // the text is as long as the one whose lines ran on, so no reader's mark moves
+    expect(segmentsDomText(lines)).toHaveLength(segmentsDomText(lines.map((s) => ({ ...s, v: s.v.replace(/^\n/, '').replace(/\n/g, ' ') }))).length);
+    const empty = [{ t: 'text', v: 'The end of it.\n' }, { t: 'stanza-break' }, { t: 'text', v: 'Yet you' }];
+    expect(segmentsDomText(empty)).toBe('The end of it.\nYet you');
+    expect(segmentsReadText(empty)).toBe('The end of it. Yet you');
+    expect(segmentsLaidText(empty)).toBe('The end of it.\n\nYet you');
+    const { container } = render(React.createElement('p', null, React.createElement(/** @type {any} */ (Segments), { segments: empty })));
+    expect(container.innerHTML).toBe('<p>The end of it.\n<br>Yet you</p>');
+  });
+
   it('an em dash is set tight against the next style, as the website sets it (site-sync 2026-12-22)', () => {
     const run = [{ t: 'text', v: 'the revelation of who I really am—' }, { t: 'italic', v: 'the Trumpet Call of God' }];
     expect(segmentsDomText(run)).toBe('the revelation of who I really am—the Trumpet Call of God');
@@ -168,6 +188,9 @@ describe('segmentsReadText is the rendered text without its footnote numbers', (
 
   it('blockReadText reads a closing line, which the letter renders verbatim (search audit 2026-09-27)', () => {
     expect(blockReadText({ type: 'closing', text: 'Says The Lord, The One who sees, The One who knows.' }))
+      .toBe('Says The Lord, The One who sees, The One who knows.');
+    // its own lines (2026-12-25) read as a space
+    expect(blockReadText({ type: 'closing', text: 'Says The Lord, The One who sees,\nThe One who knows.' }))
       .toBe('Says The Lord, The One who sees, The One who knows.');
   });
 });

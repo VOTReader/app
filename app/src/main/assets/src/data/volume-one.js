@@ -256,7 +256,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "So again, I say to you, do not do it! In no way make for yourself images of the dead. Do not buy or sell such things, nor decorate your house; carve no image, nor adorn yourself or your children with these symbols. Rather celebrate autumn and its splendor, and give thanks; offer up praises to The Lord your God, for all creation declares My name. Beloved, I created autumn so all may partake of My brushstrokes, and know I am God, and give Me glory. For My splendor is written in the leaves of the trees. It is carried upon the wind, as it moves through the tall grasses. It soars high above on the wings of eagles, yet remains as near as the fragile flower at your feet. Behold, everywhere you look, the hand of God is clearly seen."
+            "v": "\nSo again, I say to you, do not do it! In no way make for yourself images of the dead. Do not buy or sell such things, nor decorate your house; carve no image, nor adorn yourself or your children with these symbols. Rather celebrate autumn and its splendor, and give thanks; offer up praises to The Lord your God, for all creation declares My name.\nBeloved, I created autumn so all may partake of My brushstrokes, and know I am God, and give Me glory. For My splendor is written in the leaves of the trees. It is carried upon the wind, as it moves through the tall grasses. It soars high above on the wings of eagles, yet remains as near as the fragile flower at your feet. Behold, everywhere you look, the hand of God is clearly seen."
           }
         ]
       },
@@ -403,7 +403,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet woe to those who associate the name of The Son of God with pagan practices and idolatrous traditions! YOU HAVE SURELY TAKEN THE NAME OF THE LORD IN VAIN! Woe to all who celebrate this holiday called Christmas, for you do dishonor Me by all you say and do! For this season of so-called giving is detestable in My sight! ABOMINATION! IDOLATRY! Woe to all who ignore My warnings and break My Commandments! YOU ARE ALL SLAVES! You have made mammon your master, materialism has bound you in chains, for you want no part with Me as I truly am! Behold, from you My spirit is far removed, for you have surely made yourselves enemies of God! I tell you the truth, the day is coming and is already here, when the quality of each man’s work shall be tried and the faith of every self-proclaimed believer tested! For the Day of The Lord shall surely declare it! Know you not, that to imitate The Messiah is righteousness?! My people, you were to walk in His ways! Yet you have made of Him a mockery! How long shall you cleave to the harlot?! How long shall you walk in her ways?! My people, come out of her, and touch no more the unclean thing!"
+            "v": "Yet woe to those who associate the name of The Son of God with pagan practices and idolatrous traditions! YOU HAVE SURELY TAKEN THE NAME OF THE LORD IN VAIN! Woe to all who celebrate this holiday called Christmas, for you do dishonor Me by all you say and do! For this season of so-called giving is detestable in My sight! ABOMINATION! IDOLATRY!\nWoe to all who ignore My warnings and break My Commandments! YOU ARE ALL SLAVES! You have made mammon your master, materialism has bound you in chains, for you want no part with Me as I truly am! Behold, from you My spirit is far removed, for you have surely made yourselves enemies of God! I tell you the truth, the day is coming and is already here, when the quality of each man’s work shall be tried and the faith of every self-proclaimed believer tested! For the Day of The Lord shall surely declare it!\nKnow you not, that to imitate The Messiah is righteousness?! My people, you were to walk in His ways! Yet you have made of Him a mockery! How long shall you cleave to the harlot?! How long shall you walk in her ways?! My people, come out of her, and touch no more the unclean thing!"
           }
         ]
       },
@@ -463,7 +463,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "I know many in this world celebrate this holiday in ignorance of its origins, yet it is an abomination to Me, pagan practices and idolatrous traditions which I loathe in My zeal! Therefore, woe to those who willfully walk in ignorance! And woe, even three times woe, to those who knowingly place their stamp of approval on these things, doing so in The Messiah’s name; yours shall be a most bitter place, your discipline severe! Woe to all who knowingly lead others into rebellion against The Lord, for the mouth of Sheol is open and ready to receive you! Beloved ones, worship Me as I am and not as you would have Me be! Obey MY voice! Depart from every form of evil and tear down every whitewashed wall of abomination! CHURCHES OF MEN, STOP TWISTING THE SCRIPTURES TO UPHOLD YOUR OWN WAY! Be separate from this world, and no more endorse those things I hate! Again, I say, be separate and come out from among them, and repent! Return to Me, in spirit and in truth, and in the day I stretch out My hand against the inhabitants of the earth, you shall surely be gone from this place, says The Lord."
+            "v": "I know many in this world celebrate this holiday in ignorance of its origins, yet it is an abomination to Me, pagan practices and idolatrous traditions which I loathe in My zeal! Therefore, woe to those who willfully walk in ignorance! And woe, even three times woe, to those who knowingly place their stamp of approval on these things, doing so in The Messiah’s name; yours shall be a most bitter place, your discipline severe! Woe to all who knowingly lead others into rebellion against The Lord, for the mouth of Sheol is open and ready to receive you!\nBeloved ones, worship Me as I am and not as you would have Me be! Obey MY voice! Depart from every form of evil and tear down every whitewashed wall of abomination! CHURCHES OF MEN, STOP TWISTING THE SCRIPTURES TO UPHOLD YOUR OWN WAY! Be separate from this world, and no more endorse those things I hate! Again, I say, be separate and come out from among them, and repent! Return to Me, in spirit and in truth, and in the day I stretch out My hand against the inhabitants of the earth, you shall surely be gone from this place, says The Lord."
           }
         ]
       },
@@ -558,7 +558,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "italic",
-            "v": "The Word of The Lord Spoken to Timothy For Timothy and His Wife, and For All Those Who Have Ears to Hear Addendum to “Christmas”"
+            "v": "\nThe Word of The Lord Spoken to Timothy\nFor Timothy and His Wife, and For All Those Who Have Ears to Hear\nAddendum to “Christmas”"
           }
         ]
       },
@@ -654,7 +654,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Yet to those who cry,"
+            "v": "\nYet to those who cry,"
           },
           {
             "t": "italic",
@@ -869,7 +869,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore, as blades of grass are beset with dew in the cool of the night, even till the morning, so shall I beset you with My words; each word a glistening drop from Heaven, every letter a shining jewel. Through you shall I set all these crooked paths straight, preparing My way before Me. Indeed, I shall reveal Myself to many, and by this Word, which I shall cause you to write, shall they begin to see Me as I truly am. Yet take care, Timothy, lest your mind betray you, and you unwittingly take My words to yourself. For though I have indeed appointed you a prophet, setting you over nations and over kingdoms, to root out and to pull down, to destroy and to throw down, to build and to plant, never forget your station: You are a servant, of both God and man."
+            "v": "Therefore, as blades of grass are beset with dew in the cool of the night, even till the morning, so shall I beset you with My words; each word a glistening drop from Heaven, every letter a shining jewel. Through you shall I set all these crooked paths straight, preparing My way before Me. Indeed, I shall reveal Myself to many, and by this Word, which I shall cause you to write, shall they begin to see Me as I truly am.\nYet take care, Timothy, lest your mind betray you, and you unwittingly take My words to yourself. For though I have indeed appointed you a prophet, setting you over nations and over kingdoms, to root out and to pull down, to destroy and to throw down, to build and to plant, never forget your station: You are a servant, of both God and man."
           },
           {
             "t": "italic",
@@ -1041,7 +1041,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "italic",
-            "v": "The Word of The Lord Spoken to Timothy For His Wife, and For All Those Who Have Ears to Hear Addendum to “God Is The Fosterer and Protector of Those Tossed Away in Bitter Ignorance”"
+            "v": "\nThe Word of The Lord Spoken to Timothy\nFor His Wife, and For All Those Who Have Ears to Hear\nAddendum to “God Is The Fosterer and Protector of Those Tossed Away in Bitter Ignorance”"
           }
         ]
       },
@@ -1326,7 +1326,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Timothy, both your earthly father and his namesake are no more. For even your earthly father shall be given a new name, if he so chooses, in the Day of Reckoning. Therefore, from this day onward you shall be called Timothy, he who honors God. And all who walk this path with you should refer to you as such. For you shall number your steps before Me, seeking always to do that which is right and good in My eyes. I AM THE LORD. Yet those who withstand you and persecute you on account of My words, all these hypocrites who have come out to fight against you and slander your name, shall all be made to fall at your feet in the day I send you. Then they will know, I AM THE LORD, and I Myself have loved you. For in that day you shall go out and you shall come in, and bring glory to My name. Yet you ask,"
+            "v": "Timothy, both your earthly father and his namesake are no more. For even your earthly father shall be given a new name, if he so chooses, in the Day of Reckoning. Therefore, from this day onward you shall be called Timothy, he who honors God. And all who walk this path with you should refer to you as such. For you shall number your steps before Me, seeking always to do that which is right and good in My eyes. I AM THE LORD.\nYet those who withstand you and persecute you on account of My words, all these hypocrites who have come out to fight against you and slander your name, shall all be made to fall at your feet in the day I send you. Then they will know, I AM THE LORD, and I Myself have loved you. For in that day you shall go out and you shall come in, and bring glory to My name.\nYet you ask,"
           },
           {
             "t": "italic",
@@ -1495,7 +1495,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "I am The Lord Your God. I am Immanu El. I am The Lord Your Righteousness. I am The Anointed One. I am The Messiah. I am The Only God and Savior. I am The Holy One of Israel. I am The Glorious One on High. I am The Star Out of Jacob. I am The Everlasting Light of the World. I am The One Who Is and Was and Is to Come. I am The Almighty. I am The One Who Reigns Forever. I am The Kingdom. I am The Power. I am The Glory. I am The Only Lord of Hosts. I am The Source of Life. I am The Creator. I am The Maker of All Things. I am He by Whom All Things Consist. I am The Breath of Life. I am Eternal Life. I am The Passover. I am Your Sacrifice. I am The Lamb of God. I am Your Ransom. I am The Firstfruits of Those Who Have Fallen Asleep. I am The Firstborn from the Dead. I am He Who Died and Is Alive Forevermore. I am The Resurrection and The Life. I am He Who Ascended on High. I am He Who Led Captivity Captive. I am The Bestower of Gifts. I am Your Salvation. I am The Horn of Salvation. I am God’s Salvation, YahuShua. I am The Loving Mercy of God. I am The Gift. I am The Redeemer. I am The Mediator. I am Your Advocate. I am Your High Priest. I am The Keeper of My Saints. I am The Lover of Souls. I am The Song of Your Heart. I am Your Tears of Joy. I am The Nectar of Life. I am He Who Loved You Before the Foundation of the World. I am He Through Whom You Were Made. I am Your Father. I am Your Protector. I am Your Rearguard. I am Your Strength. I am The Guardian of Your Soul. I am The Author; I am also The Finisher. I am The Wisdom. I am The Word of God. I am The Answer You Search For. I am The Truth You Seek. I am The Only Truth, The Truth Absolute. I am The Faithful and True Witness. I am The Sower; I am also The Reaper. I am The Dayspring. I am The Water of Life; I am also Your Bread, The Very Manna from Heaven. I am The Savior. I am The Risen One. I am The Bright and Morning Star. I am The Fulfillment of The Law. I am The Goal at Which The Torah Aims. I am The Fulfillment of All Things. I am The Reward. I am Holy. I am The Mercy Seat; I am also Wrath and Justice. I am He Who Searches the Hearts and Minds. I am The Righteous Judge. I am The Son of Man. I am The Cornerstone. I am The Rock. I am The Tree; I am also The Branch. I am The Son of David. I am The Shepherd. I am The Gate for My Sheep. I am The Master. I am The Good Teacher. I am The Voice of Truth. I am The Day Star Who Arises in the Hearts of Men. I am Your Heart’s Desire. I am The Beloved. I am The Bridegroom. I am The Love That Never Fades. I am The Holy Presence. I am The Spirit. I am The Helper. I am The Counselor. I am The Inspiration. I am The Still Small Voice. I am The Hope. I am The Healer. I am The Sanctuary. I am The Firstborn Over All Creation. I am He Who Sits at The Right Hand of God. I am The Face of God. I am The Image of The Invisible God. I am The Son of God. I am The One Who Has the Seven-fold Spirit of God. I am The Holder of the Book of Life. I am The One Who Has the Key of David. I am He Who Opens Doors No One Can Shut. I am The One Who Holds the Keys of Death and Sheol. I am The Authority. I am The Mighty and Strong One. I am The Strong One of Jacob. I am The Lion of the Tribe of Judah. I am The Warrior of God Who Needs No Weapon. I am The One with the Double-Edged Sword in His Mouth. I am He Who Sits on the White Horse. I am He Who Is Coming on the Clouds. I am He Who Will Shine from the East unto the West. I am He Who Holds the Seven Stars in His Right Hand. I am He Whose Eyes Are Like Flames of Fire. I am He Who Wears the Golden Sash. I am He Who Holds the Iron Scepter. I am King of Kings. I am Lord of Lords. I am The First and The Last. I am Lord Over Heaven and Earth. I am The In All, Be All, of Existence. I am The Meaning of Life. I am The True Vine. I am The Fountain of Living Waters. I am The Restoration of All Things. I am The Prince of Peace. I am The Amen."
+            "v": "I am The Lord Your God.\nI am Immanu El.\nI am The Lord Your Righteousness.\nI am The Anointed One.\nI am The Messiah.\nI am The Only God and Savior.\nI am The Holy One of Israel.\nI am The Glorious One on High.\nI am The Star Out of Jacob.\nI am The Everlasting Light of the World.\nI am The One Who Is and Was and Is to Come.\nI am The Almighty.\nI am The One Who Reigns Forever.\nI am The Kingdom.\nI am The Power.\nI am The Glory.\nI am The Only Lord of Hosts.\nI am The Source of Life.\nI am The Creator.\nI am The Maker of All Things.\nI am He by Whom All Things Consist.\nI am The Breath of Life.\nI am Eternal Life.\nI am The Passover.\nI am Your Sacrifice.\nI am The Lamb of God.\nI am Your Ransom.\nI am The Firstfruits of Those Who Have Fallen Asleep.\nI am The Firstborn from the Dead.\nI am He Who Died and Is Alive Forevermore.\nI am The Resurrection and The Life.\nI am He Who Ascended on High.\nI am He Who Led Captivity Captive.\nI am The Bestower of Gifts.\nI am Your Salvation.\nI am The Horn of Salvation.\nI am God’s Salvation, YahuShua.\nI am The Loving Mercy of God.\nI am The Gift.\nI am The Redeemer.\nI am The Mediator.\nI am Your Advocate.\nI am Your High Priest.\nI am The Keeper of My Saints.\nI am The Lover of Souls.\nI am The Song of Your Heart.\nI am Your Tears of Joy.\nI am The Nectar of Life.\nI am He Who Loved You Before the Foundation of the World.\nI am He Through Whom You Were Made.\nI am Your Father.\nI am Your Protector.\nI am Your Rearguard.\nI am Your Strength.\nI am The Guardian of Your Soul.\nI am The Author;\nI am also The Finisher.\nI am The Wisdom.\nI am The Word of God.\nI am The Answer You Search For.\nI am The Truth You Seek.\nI am The Only Truth, The Truth Absolute.\nI am The Faithful and True Witness.\nI am The Sower;\nI am also The Reaper.\nI am The Dayspring.\nI am The Water of Life;\nI am also Your Bread, The Very Manna from Heaven.\nI am The Savior.\nI am The Risen One.\nI am The Bright and Morning Star.\nI am The Fulfillment of The Law.\nI am The Goal at Which The Torah Aims.\nI am The Fulfillment of All Things.\nI am The Reward.\nI am Holy.\nI am The Mercy Seat;\nI am also Wrath and Justice.\nI am He Who Searches the Hearts and Minds.\nI am The Righteous Judge.\nI am The Son of Man.\nI am The Cornerstone.\nI am The Rock.\nI am The Tree;\nI am also The Branch.\nI am The Son of David.\nI am The Shepherd.\nI am The Gate for My Sheep.\nI am The Master.\nI am The Good Teacher.\nI am The Voice of Truth.\nI am The Day Star Who Arises in the Hearts of Men.\nI am Your Heart’s Desire.\nI am The Beloved.\nI am The Bridegroom.\nI am The Love That Never Fades.\nI am The Holy Presence.\nI am The Spirit.\nI am The Helper.\nI am The Counselor.\nI am The Inspiration.\nI am The Still Small Voice.\nI am The Hope.\nI am The Healer.\nI am The Sanctuary.\nI am The Firstborn Over All Creation.\nI am He Who Sits at The Right Hand of God.\nI am The Face of God.\nI am The Image of The Invisible God.\nI am The Son of God.\nI am The One Who Has the Seven-fold Spirit of God.\nI am The Holder of the Book of Life.\nI am The One Who Has the Key of David.\nI am He Who Opens Doors No One Can Shut.\nI am The One Who Holds the Keys of Death and Sheol.\nI am The Authority.\nI am The Mighty and Strong One.\nI am The Strong One of Jacob.\nI am The Lion of the Tribe of Judah.\nI am The Warrior of God Who Needs No Weapon.\nI am The One with the Double-Edged Sword in His Mouth.\nI am He Who Sits on the White Horse.\nI am He Who Is Coming on the Clouds.\nI am He Who Will Shine from the East unto the West.\nI am He Who Holds the Seven Stars in His Right Hand.\nI am He Whose Eyes Are Like Flames of Fire.\nI am He Who Wears the Golden Sash.\nI am He Who Holds the Iron Scepter.\nI am King of Kings.\nI am Lord of Lords.\nI am The First and The Last.\nI am Lord Over Heaven and Earth.\nI am The In All, Be All, of Existence.\nI am The Meaning of Life.\nI am The True Vine.\nI am The Fountain of Living Waters.\nI am The Restoration of All Things.\nI am The Prince of Peace.\nI am The Amen."
           }
         ]
       },
@@ -1504,7 +1504,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "I am The Way. I am The Truth. I am The Life."
+            "v": "I am The Way.\nI am The Truth.\nI am The Life."
           }
         ]
       },
@@ -1513,7 +1513,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "I am YahuShua HaMashiach. I am for you, and you for Me."
+            "v": "I am YahuShua HaMashiach.\nI am for you, and you for Me."
           }
         ]
       },
@@ -1718,7 +1718,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "For I tell you the truth, if there is life during death, as it is commonly taught amongst the people, then none truly die. And if all have the victory over death, then all are like The Messiah; thereby making The New Covenant useless and the resurrection of no effect. This teaching is false, denying both the sacrifice of The Messiah and the Word of God. For if none truly die, then The Messiah is no longer the firstfruits of those who have fallen asleep. And if He is not the first to be freed from death and the grave, then The Messiah did not die. And if The Messiah did not die, then the power of sin has the victory and the grave has become your final resting place, leaving you with no hope of salvation. Yet the Scriptures do not lie."
+            "v": "For I tell you the truth, if there is life during death, as it is commonly taught amongst the people, then none truly die. And if all have the victory over death, then all are like The Messiah; thereby making The New Covenant useless and the resurrection of no effect. This teaching is false, denying both the sacrifice of The Messiah and the Word of God. For if none truly die, then The Messiah is no longer the firstfruits of those who have fallen asleep. And if He is not the first to be freed from death and the grave, then The Messiah did not die. And if The Messiah did not die, then the power of sin has the victory and the grave has become your final resting place, leaving you with no hope of salvation.\nYet the Scriptures do not lie."
           },
           {
             "t": "italic",
@@ -1755,7 +1755,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "If as you say, there is no death and all continue on as living spirits, whether it be in Heaven or in hell or in some other place, then you also say there is no God and no Savior who was sent to save you from the penalty of sin, which is death. Where then does that leave you? You are lost, a people without hope, multitudes of deceived people waiting for their own inevitable destruction, a creation wrought in vain! Yet The Messiah did indeed pay the penalty for your sins, even unto death..."
+            "v": "If as you say, there is no death and all continue on as living spirits, whether it be in Heaven or in hell or in some other place, then you also say there is no God and no Savior who was sent to save you from the penalty of sin, which is death.\nWhere then does that leave you? You are lost, a people without hope, multitudes of deceived people waiting for their own inevitable destruction, a creation wrought in vain! Yet The Messiah did indeed pay the penalty for your sins, even unto death..."
           },
           {
             "t": "italic",
@@ -1931,7 +1931,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Most assuredly, I say to you, any and all rituals which are rooted in paganism are an abomination in the eyes of God! And all who place My name upon them, or do them by permission in My name, have surely taken the name of The Lord in vain! I know many say they celebrate this holiday in loving memory of My earthly birth, yet on this day I did not come into the world by way of water and blood. For that day and hour remains unknown to you, nor do you understand. For you cast off knowledge, and refuse to honor the appointed times which The Father commanded you to keep holy and remember."
+            "v": "Most assuredly, I say to you, any and all rituals which are rooted in paganism are an abomination in the eyes of God! And all who place My name upon them, or do them by permission in My name, have surely taken the name of The Lord in vain!\nI know many say they celebrate this holiday in loving memory of My earthly birth, yet on this day I did not come into the world by way of water and blood. For that day and hour remains unknown to you, nor do you understand. For you cast off knowledge, and refuse to honor the appointed times which The Father commanded you to keep holy and remember."
           },
           {
             "t": "fn",
@@ -2055,7 +2055,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Therefore, woe to all who celebrate this detestable holiday of men! Woe, I say to you! And three times woe, to all who do so in MY name! Hypocrites! Workers of idolatry! You are a perverse people who do always take the name of The Lord in vain! Yet I hear you saying,"
+            "v": "\nTherefore, woe to all who celebrate this detestable holiday of men! Woe, I say to you! And three times woe, to all who do so in MY name! Hypocrites! Workers of idolatry! You are a perverse people who do always take the name of The Lord in vain! Yet I hear you saying,"
           },
           {
             "t": "italic",
@@ -2100,7 +2100,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Therefore receive of Me, of all I offer, and be separate. For in following My ways do you give gifts to Me and to each other, even to all those around you, for the gifts I bring endure forever. Therefore, again I ask you, what matter these things of the world and men, which shall soon pass away? Yet you say,"
+            "v": "Therefore receive of Me, of all I offer, and be separate. For in following My ways do you give gifts to Me and to each other, even to all those around you, for the gifts I bring endure forever.\nTherefore, again I ask you, what matter these things of the world and men, which shall soon pass away? Yet you say,"
           },
           {
             "t": "italic",
@@ -2116,7 +2116,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "do not do it! Tear down all these whitewashed walls of abomination, and do only as The Word of God instructs! For the season of giving is each and every day, and the season of love is every day, every hour, every minute, every moment of your life lived in Me. So then, share My gifts and withhold not; lift up the poor in spirit and feed the hungry, help the needy and comfort the sick, doing so in My name. Yet do not do as the pagans do, for this is sin. Be completely separate and shun these perverse holidays of men; stop breaking My Commandments! You wish to celebrate My name and My earthly birth, do so; yea, bring glory to My name by your obedience, set apart. You wish to enjoy festivals with your family, do so; I have given you seven."
+            "v": "do not do it! Tear down all these whitewashed walls of abomination, and do only as The Word of God instructs! For the season of giving is each and every day, and the season of love is every day, every hour, every minute, every moment of your life lived in Me. So then, share My gifts and withhold not; lift up the poor in spirit and feed the hungry, help the needy and comfort the sick, doing so in My name. Yet do not do as the pagans do, for this is sin. Be completely separate and shun these perverse holidays of men; stop breaking My Commandments!\nYou wish to celebrate My name and My earthly birth, do so; yea, bring glory to My name by your obedience, set apart. You wish to enjoy festivals with your family, do so; I have given you seven."
           },
           {
             "t": "fn",
@@ -2296,7 +2296,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "Thus I shall speak to you, Timothy, and you shall write My words, and you together with your wife shall place them in My Book. For I have called you to be a prophet, as in the days of old; and you, Beloved, shall be his scribe. Thus you shall receive of the Truth and blow this Trumpet, you shall dream dreams and prophesy. For you are two of one flesh. Therefore as one you shall serve Me, and together you shall accomplish My will. As Baruch served Jeremiah,"
+            "v": "Thus I shall speak to you, Timothy, and you shall write My words, and you together with your wife shall place them in My Book. For I have called you to be a prophet, as in the days of old; and you, Beloved, shall be his scribe. Thus you shall receive of the Truth and blow this Trumpet, you shall dream dreams and prophesy. For you are two of one flesh. Therefore as one you shall serve Me, and together you shall accomplish My will.\nAs Baruch served Jeremiah,"
           },
           {
             "t": "fn",
@@ -2324,7 +2324,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Therefore, Beloved, listen to your husband with all attentiveness and humility, for he is the head. You together are of one body, yet Timothy is the head. For he is your husband, and he speaks for Me..."
+            "v": "\nTherefore, Beloved, listen to your husband with all attentiveness and humility, for he is the head. You together are of one body, yet Timothy is the head. For he is your husband, and he speaks for Me..."
           },
           {
             "t": "italic",
@@ -2504,7 +2504,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Yet have no part with them, nor give them a platform from which to proliferate their sinful ways; remain separate. For they do rebel against their God. Their argument is with Me, though it may seem as though you have become the object of their scorn. For they do always fight against Me, in an effort to justify their sins. For I have written The Law in the hearts of all men; all are able to discern right from wrong. Thus they choose to rebel; they remain in their sins."
+            "v": "\nYet have no part with them, nor give them a platform from which to proliferate their sinful ways; remain separate. For they do rebel against their God. Their argument is with Me, though it may seem as though you have become the object of their scorn. For they do always fight against Me, in an effort to justify their sins. For I have written The Law in the hearts of all men; all are able to discern right from wrong. Thus they choose to rebel; they remain in their sins."
           }
         ]
       },
@@ -2764,7 +2764,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Do you not understand that I have saved you? No, not by your own works, but by My life, which I willingly gave up for you. Therefore, turn to Me wholly and in truth. And no more let the doctrines of men in the churches steal from your trust; nor let their traditions pollute your faith anymore. Be set apart from the ways of this world, and depart from the churches of men. For I alone am your faith, I alone am your completion. Therefore listen, and you will also know, for by the Spirit of God are all things revealed to the chosen. Search your heart, My son, and you will find Me; embrace My words, and you will begin to know Me. For indeed, there are many gifts of the Spirit which I bestow upon all those who love Me, many gifts given to those who are willing to give up everything and follow Me. Thus Timothy is just one among many who hear My voice, one voice in a great chorus growing ever louder, of the number I am sending. Yet to him did I say,"
+            "v": "\nDo you not understand that I have saved you? No, not by your own works, but by My life, which I willingly gave up for you. Therefore, turn to Me wholly and in truth. And no more let the doctrines of men in the churches steal from your trust; nor let their traditions pollute your faith anymore. Be set apart from the ways of this world, and depart from the churches of men. For I alone am your faith, I alone am your completion. Therefore listen, and you will also know, for by the Spirit of God are all things revealed to the chosen. Search your heart, My son, and you will find Me; embrace My words, and you will begin to know Me.\nFor indeed, there are many gifts of the Spirit which I bestow upon all those who love Me, many gifts given to those who are willing to give up everything and follow Me. Thus Timothy is just one among many who hear My voice, one voice in a great chorus growing ever louder, of the number I am sending. Yet to him did I say,"
           },
           {
             "t": "italic",
@@ -2772,7 +2772,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "also commanding him to share that which the Spirit causes him to understand. For the latter is that which My people call inspired of God or inspired in the Spirit; and the former, that which the prophets hear, the voice of The Living God. Therefore listen to Timothy, for he speaks for Me, he hears My voice. Behold, he has sat in My presence and strives to obey all I ask of him. Do not say then, nor conceive any notion within your heart, that he may be deceived by the devil. Or have you never read these Scriptures:"
+            "v": "also commanding him to share that which the Spirit causes him to understand. For the latter is that which My people call inspired of God or inspired in the Spirit; and the former, that which the prophets hear, the voice of The Living God.\nTherefore listen to Timothy, for he speaks for Me, he hears My voice. Behold, he has sat in My presence and strives to obey all I ask of him. Do not say then, nor conceive any notion within your heart, that he may be deceived by the devil. Or have you never read these Scriptures:"
           },
           {
             "t": "italic",
@@ -2855,7 +2855,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "And was I speaking only of the false prophets, or of the true also? Is it not also implied that I speak of their message? And what of all these self-appointed scholars, teachers, pastors, preachers, ministers and priests, who have set themselves up as an authority? What fruit do they bear according to the Scriptures? Come out from among them! No longer embrace their corrupt doctrines, nor take part in their filthy traditions! Stand apart from those who mix the holy with the profane, depart from that which is covered in purple and scarlet, and no more practice that which is an abomination in the eyes of God!"
+            "v": "And was I speaking only of the false prophets, or of the true also? Is it not also implied that I speak of their message? And what of all these self-appointed scholars, teachers, pastors, preachers, ministers and priests, who have set themselves up as an authority? What fruit do they bear according to the Scriptures?\nCome out from among them! No longer embrace their corrupt doctrines, nor take part in their filthy traditions! Stand apart from those who mix the holy with the profane, depart from that which is covered in purple and scarlet, and no more practice that which is an abomination in the eyes of God!"
           },
           {
             "t": "fn",
@@ -2863,7 +2863,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "For it is the humble, penitent man who hears God, one who is willing to give up his life in this world for My sake. Therefore take My words to heart, and understand: Any man who shares My Word with others is My servant. And any man who hears My voice, in whose hand I have placed the Trumpet, is My prophet. Even all those I send are My apostles. And any who heed these words, and also do them, shall be called a friend of God."
+            "v": "For it is the humble, penitent man who hears God, one who is willing to give up his life in this world for My sake.\nTherefore take My words to heart, and understand: Any man who shares My Word with others is My servant. And any man who hears My voice, in whose hand I have placed the Trumpet, is My prophet. Even all those I send are My apostles. And any who heed these words, and also do them, shall be called a friend of God."
           }
         ]
       },
@@ -2880,7 +2880,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Behold, it is also a strong correction for all those who have taken to themselves MY name and MY Word, to pollute it, a plumb line for this wicked generation. For this Word is a waving banner, an ensign to all nations!—"
+            "v": "\nBehold, it is also a strong correction for all those who have taken to themselves MY name and MY Word, to pollute it, a plumb line for this wicked generation. For this Word is a waving banner, an ensign to all nations!—"
           },
           {
             "t": "italic",
@@ -3030,7 +3030,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "For Salvation had come and has remained in the midst of you, even from the beginning, freely offered to all people since the time of Immanu El on earth. Yet the people refuse to see, nor will they listen; their eyes are blinded, their ears deaf. For the nations have no love for the Truth, for they barter for falsehoods and set up their exchange upon lies. They are lost, wandering aimlessly in a forest without hope, amongst many tall trees of abomination, with darkness and deceit on every side. Yet those who have received eyes to see, see the way ahead clearly and without obstruction, and follow it. And those who have received ears to hear, hear the Truth and obey it. For the way of the upright is well lit, it is not at all hidden, though the men of this world cease not from trying to cover it. Yet the more they strive to push it down, hide it by force and cover it over, the greater will it shine forth..."
+            "v": "For Salvation had come and has remained in the midst of you, even from the beginning, freely offered to all people since the time of Immanu El on earth. Yet the people refuse to see, nor will they listen; their eyes are blinded, their ears deaf. For the nations have no love for the Truth, for they barter for falsehoods and set up their exchange upon lies. They are lost, wandering aimlessly in a forest without hope, amongst many tall trees of abomination, with darkness and deceit on every side.\nYet those who have received eyes to see, see the way ahead clearly and without obstruction, and follow it. And those who have received ears to hear, hear the Truth and obey it. For the way of the upright is well lit, it is not at all hidden, though the men of this world cease not from trying to cover it. Yet the more they strive to push it down, hide it by force and cover it over, the greater will it shine forth..."
           },
           {
             "t": "italic",
@@ -3151,7 +3151,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "My son, I am The Answer you search for, I am The Truth you seek. Therefore, he who abides in Me shall reside in the presence of The Almighty, and shall be given knowledge and receive understanding. Thus those who remain void of the Spirit must continually seek Me, and they too shall find Me, for I have written all in My Book. Yet those who read the Word of The Lord must also believe it, or how shall they know Me? For those who truly know Me seek to"
+            "v": "My son, I am The Answer you search for, I am The Truth you seek. Therefore, he who abides in Me shall reside in the presence of The Almighty, and shall be given knowledge and receive understanding.\nThus those who remain void of the Spirit must continually seek Me, and they too shall find Me, for I have written all in My Book. Yet those who read the Word of The Lord must also believe it, or how shall they know Me? For those who truly know Me seek to"
           },
           {
             "t": "italic",
@@ -3237,7 +3237,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "nor lean upon man’s invention, for the things of this world deceive you. Beloved, turn away from those who teach as doctrine the commandments of men, and stand apart from all this modern ideology, for it is poison. Close your eyes to all these images on the screen, shut your ears to the noise of this world, and separate yourself from all these mocking voices. For the evil one is, at present, the lord of the air; indeed, every corrupt seed planted within the heart of man is of the evil one. From the beginning he was a liar, and from the beginning he planted seeds of wickedness in My garden, for it is written:"
+            "v": "nor lean upon man’s invention, for the things of this world deceive you. Beloved, turn away from those who teach as doctrine the commandments of men, and stand apart from all this modern ideology, for it is poison. Close your eyes to all these images on the screen, shut your ears to the noise of this world, and separate yourself from all these mocking voices. For the evil one is, at present, the lord of the air; indeed, every corrupt seed planted within the heart of man is of the evil one.\nFrom the beginning he was a liar, and from the beginning he planted seeds of wickedness in My garden, for it is written:"
           },
           {
             "t": "italic",
@@ -3249,7 +3249,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Therefore, embrace only that which is good and comes down from your Father in Heaven. For God is love, and that which He sends is Spirit and Truth. And by these things shall you be led, even as you in like manner lead those around you, if you so choose to obey My voice and walk in My ways. Yet remember this: Those who boast of their own works are prideful, and seek after the praises of men. Yet those who boast of The Lord’s works, for your sake, are humble, and seek to honor Me; in these pride is far removed. For those who give Me glory honor Me, and those who give thanks without ceasing offer up perfect praise. To the likes of these listen closely, for their desire is righteous and their love true. Behold, they seek The Kingdom of Heaven and My righteousness, and salvation has become their companion."
+            "v": "Therefore, embrace only that which is good and comes down from your Father in Heaven. For God is love, and that which He sends is Spirit and Truth. And by these things shall you be led, even as you in like manner lead those around you, if you so choose to obey My voice and walk in My ways.\nYet remember this: Those who boast of their own works are prideful, and seek after the praises of men. Yet those who boast of The Lord’s works, for your sake, are humble, and seek to honor Me; in these pride is far removed. For those who give Me glory honor Me, and those who give thanks without ceasing offer up perfect praise. To the likes of these listen closely, for their desire is righteous and their love true. Behold, they seek The Kingdom of Heaven and My righteousness, and salvation has become their companion."
           }
         ]
       },
@@ -3494,7 +3494,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "And still those who dwelt near the shore did not call upon My name in sincerity, nor in truth, nor did they repent of their evil deeds. Behold, three more times did I call the sea to rise up and come ashore, causing that which had lessened to regain strength and return once again. And still the people did not awake, their eyes remained shut, their hearts hard and unyielding. Indeed, the multitudes refuse to give Me glory! And oh how quickly they do always return to their sin, as they seek to fortify their rebellion against God. Therefore the seas shall become angry, the earth shall rumble and quake, and the waves shall continue to crash before the Great and Terrible Day of The Lord! Behold, even the powers of heaven shall be shaken,"
+            "v": "And still those who dwelt near the shore did not call upon My name in sincerity, nor in truth, nor did they repent of their evil deeds. Behold, three more times did I call the sea to rise up and come ashore, causing that which had lessened to regain strength and return once again. And still the people did not awake, their eyes remained shut, their hearts hard and unyielding.\nIndeed, the multitudes refuse to give Me glory! And oh how quickly they do always return to their sin, as they seek to fortify their rebellion against God. Therefore the seas shall become angry, the earth shall rumble and quake, and the waves shall continue to crash before the Great and Terrible Day of The Lord! Behold, even the powers of heaven shall be shaken,"
           },
           {
             "t": "italic",
@@ -3511,7 +3511,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet I tell you, there is a sign greater than these. For all creation obeys My voice; from the deepest depths to the highest peaks, to the rocks which lay upon the ground; from the multitudes of insects to the animals of the field and those which fly above; from the waters of the sea to every living creature which dwells within them, great and small; from the winds of heaven to the stars above, all creation obeys the voice of The Almighty. Yet with man it is not so. For the heart of man remains hard and unyielding, and oh how he sets his ways in stone. For in his arrogance, he refuses to listen to the Word of God, nor will he accept My correction. And because of his pride he remains unwilling to heed the call of The Most High. Yet I tell you the truth, that which is made of stone shall break! And that which refuses to be broken shall be crushed beneath the weight of The Cornerstone! Yet that which is laid atop it shall be broken and refashioned, made new. Thus a heart made new in The Lord is the greatest sign of all. For the whole earth is set under My authority, obeying My will without question. Whether upon the land or in the sea, or in the heavens above, all things obey the voice of The Living God, save man. For to him alone did I give the will to choose. And what is life without love? And what is love without the free will to choose love? I tell you the truth, a gift commanded is no gift at all! Yet a gift accepted is where you shall find life, love and salvation."
+            "v": "Yet I tell you, there is a sign greater than these. For all creation obeys My voice; from the deepest depths to the highest peaks, to the rocks which lay upon the ground; from the multitudes of insects to the animals of the field and those which fly above; from the waters of the sea to every living creature which dwells within them, great and small; from the winds of heaven to the stars above, all creation obeys the voice of The Almighty.\nYet with man it is not so. For the heart of man remains hard and unyielding, and oh how he sets his ways in stone. For in his arrogance, he refuses to listen to the Word of God, nor will he accept My correction. And because of his pride he remains unwilling to heed the call of The Most High. Yet I tell you the truth, that which is made of stone shall break! And that which refuses to be broken shall be crushed beneath the weight of The Cornerstone!\nYet that which is laid atop it shall be broken and refashioned, made new. Thus a heart made new in The Lord is the greatest sign of all. For the whole earth is set under My authority, obeying My will without question. Whether upon the land or in the sea, or in the heavens above, all things obey the voice of The Living God, save man. For to him alone did I give the will to choose. And what is life without love? And what is love without the free will to choose love? I tell you the truth, a gift commanded is no gift at all! Yet a gift accepted is where you shall find life, love and salvation."
           }
         ]
       },
@@ -3638,7 +3638,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Timothy, hear My words and write, receive My words and have understanding. For My words are truth, a gift for those who give heed, a blessing for those who walk in them, bringing peace to the hearts of all who believe. My son, I know your pain, I feel your anguish. Yet you need not shed tears over these little ones who were swept away, for they have returned home. They dwell in the bosom of their Father, once again. Therefore do not be troubled, be at peace. Trust in My will, though you do not yet fully understand."
+            "v": "Timothy, hear My words and write, receive My words and have understanding. For My words are truth, a gift for those who give heed, a blessing for those who walk in them, bringing peace to the hearts of all who believe.\nMy son, I know your pain, I feel your anguish. Yet you need not shed tears over these little ones who were swept away, for they have returned home. They dwell in the bosom of their Father, once again. Therefore do not be troubled, be at peace. Trust in My will, though you do not yet fully understand."
           }
         ]
       },
@@ -3747,7 +3747,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "They have closed their eyes to this life, yet they shall surely open them again; behold, all shall look upon the face of The Lord their Redeemer, The One who died yet is alive forevermore. Amen. Now look upon those left, look at these who have escaped disaster and death. Their hearts have begun to change, as they cry,"
+            "v": "They have closed their eyes to this life, yet they shall surely open them again; behold, all shall look upon the face of The Lord their Redeemer, The One who died yet is alive forevermore. Amen.\nNow look upon those left, look at these who have escaped disaster and death. Their hearts have begun to change, as they cry,"
           },
           {
             "t": "italic",
@@ -4174,7 +4174,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "I ask you, what is a child’s inheritance on earth and in Heaven, if the years of their life be few in number and they remain in their innocence? Assuredly, I say to you, they will inherit The Kingdom of Heaven, for The Father holds the pure of heart in the palm of His right hand. For like the firefly which alights upon the tall grass, so are these little ones, precious lights shining among men. Therefore, woe to those who catch them and shut them away! Woe to any who do them harm! AND WOE, EVEN THREE TIMES WOE, TO ALL WHO EXTINGUISH THEIR LIGHT!"
+            "v": "I ask you, what is a child’s inheritance on earth and in Heaven, if the years of their life be few in number and they remain in their innocence? Assuredly, I say to you, they will inherit The Kingdom of Heaven, for The Father holds the pure of heart in the palm of His right hand. For like the firefly which alights upon the tall grass, so are these little ones, precious lights shining among men.\nTherefore, woe to those who catch them and shut them away! Woe to any who do them harm! AND WOE, EVEN THREE TIMES WOE, TO ALL WHO EXTINGUISH THEIR LIGHT!"
           },
           {
             "t": "italic",
@@ -4458,7 +4458,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore, hear and understand: The Water of Life is not of the earth. Rather The Water of Life is that which flows from the body of Messiah. For in Him alone shall one know salvation and receive everlasting life. Therefore be baptized in the knowledge and wisdom of The Beloved. Listen to Him and walk in His ways, and you shall surely be accepted. Tell Me, is the water of the earth able to take away your sins, or cleanse you of your transgressions? Can a river lead you to salvation or a stream call you to repentance? In what waters have you heard The Word of God speak? Thus baptism by water can not save you."
+            "v": "Therefore, hear and understand: The Water of Life is not of the earth. Rather The Water of Life is that which flows from the body of Messiah. For in Him alone shall one know salvation and receive everlasting life. Therefore be baptized in the knowledge and wisdom of The Beloved. Listen to Him and walk in His ways, and you shall surely be accepted.\nTell Me, is the water of the earth able to take away your sins, or cleanse you of your transgressions? Can a river lead you to salvation or a stream call you to repentance? In what waters have you heard The Word of God speak? Thus baptism by water can not save you."
           }
         ]
       },
@@ -4607,7 +4607,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Behold all creation! Is it not beyond the comprehension of men? Can any man number the galaxies in the heavens or count the stars thereof? And what of the love of The Father, fulfilled through The Son? Is it not also beyond comprehension? Come together and reason, O sons of men. Look upon the works of My hands, and see with new eyes and restored vision, that you may behold the Truth. For all the works of man are here for but a moment, then quickly pass away. And that which remains, shall it not become fuel for the fire in the Day of The Lord’s Anger? And the knowledge of man, is it not foolishness in My eyes, coming to nothing before the light of My Glory? Therefore fear The Lord your God, and accept the truth of who I am. For the fear of The Lord is the beginning of wisdom, and the knowledge of The Holy One is understanding. For I am God alone."
+            "v": "Behold all creation! Is it not beyond the comprehension of men? Can any man number the galaxies in the heavens or count the stars thereof? And what of the love of The Father, fulfilled through The Son? Is it not also beyond comprehension?\nCome together and reason, O sons of men. Look upon the works of My hands, and see with new eyes and restored vision, that you may behold the Truth. For all the works of man are here for but a moment, then quickly pass away. And that which remains, shall it not become fuel for the fire in the Day of The Lord’s Anger? And the knowledge of man, is it not foolishness in My eyes, coming to nothing before the light of My Glory?\nTherefore fear The Lord your God, and accept the truth of who I am. For the fear of The Lord is the beginning of wisdom, and the knowledge of The Holy One is understanding. For I am God alone."
           }
         ]
       },
@@ -4620,7 +4620,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "If the mighty works of God are broken down into mere parables, and the Word of My power is counted only as figures of speech, or metaphors in need of interpretation, then you are lost, forever consumed by talk and confusion. Yet I say to you, let that which is a parable remain a parable; and let that which is a figure of speech be understood by those who have received the love of the Truth; and let that which is an account strike fear into the hearts of all men. For I do not change. Behold, My Word is truth! And that which requires understanding shall be given to those of a contrite heart and a humble spirit. For those who love Me obey My Commandments, and those who remember My Sabbaths honor Me and shall know Wisdom. Therefore, consider these things carefully. For I have indeed prepared a place for those who seek Me, for those who long to know Me as I truly am, a place for all those accepted in The Beloved, in whom My spirit dwells, The Kingdom without end."
+            "v": "If the mighty works of God are broken down into mere parables, and the Word of My power is counted only as figures of speech, or metaphors in need of interpretation, then you are lost, forever consumed by talk and confusion. Yet I say to you, let that which is a parable remain a parable; and let that which is a figure of speech be understood by those who have received the love of the Truth; and let that which is an account strike fear into the hearts of all men. For I do not change.\nBehold, My Word is truth! And that which requires understanding shall be given to those of a contrite heart and a humble spirit. For those who love Me obey My Commandments, and those who remember My Sabbaths honor Me and shall know Wisdom. Therefore, consider these things carefully. For I have indeed prepared a place for those who seek Me, for those who long to know Me as I truly am, a place for all those accepted in The Beloved, in whom My spirit dwells, The Kingdom without end."
           }
         ]
       },
@@ -4633,7 +4633,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Behold, I shall stir up the multitudes, and show wonders in the heavens above and in the earth beneath! There shall be blood and fire and pillars of smoke, and the foundations of the world shall be shaken! For I shall reveal My Glory; behold, every eye shall see! Then all the inhabitants of the earth will know, I AM THE LORD! For as it was in the days of My servant, Moses, when I stretched out My hand against Egypt, with many mighty signs and wonders, so shall it be in the Great and Terrible Day of The Lord! Yet understand this, O most arrogant generation, My judgment on Egypt was but a mere drop of rain, a single crack of thunder, compared with that which I have prepared for this sleeping generation!"
+            "v": "Behold, I shall stir up the multitudes, and show wonders in the heavens above and in the earth beneath! There shall be blood and fire and pillars of smoke, and the foundations of the world shall be shaken! For I shall reveal My Glory; behold, every eye shall see! Then all the inhabitants of the earth will know, I AM THE LORD! For as it was in the days of My servant, Moses, when I stretched out My hand against Egypt, with many mighty signs and wonders, so shall it be in the Great and Terrible Day of The Lord!\nYet understand this, O most arrogant generation, My judgment on Egypt was but a mere drop of rain, a single crack of thunder, compared with that which I have prepared for this sleeping generation!"
           }
         ]
       },
@@ -4803,7 +4803,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Timothy, lift up your head toward Heaven and embrace the prophet’s reward. For you have been chosen to stand up in the face of adversity and speak; to persevere through much persecution, to endure contemptible speech on every side, as you strike down all these abominations in My name. Fear not, for The Lord is your Shepherd; He will be your confidence and keep you safe from harm. Behold, in the day I send you, My presence shall overshadow you, with the glory of The Holy One of Israel shining through you in His strength. Yes, this work is indeed difficult, service wrought with much heartache and pain, evil on every side. For many shall come forth from their hiding places to bar your way, in an attempt to halt your steps and squelch your spirit, even to take away your life. Yet fear not, Timothy. For The Shepherd has complete authority, even over all these ravaging wolves..."
+            "v": "Timothy, lift up your head toward Heaven and embrace the prophet’s reward. For you have been chosen to stand up in the face of adversity and speak; to persevere through much persecution, to endure contemptible speech on every side, as you strike down all these abominations in My name. Fear not, for The Lord is your Shepherd; He will be your confidence and keep you safe from harm. Behold, in the day I send you, My presence shall overshadow you, with the glory of The Holy One of Israel shining through you in His strength.\nYes, this work is indeed difficult, service wrought with much heartache and pain, evil on every side. For many shall come forth from their hiding places to bar your way, in an attempt to halt your steps and squelch your spirit, even to take away your life. Yet fear not, Timothy. For The Shepherd has complete authority, even over all these ravaging wolves..."
           },
           {
             "t": "italic",
@@ -5048,7 +5048,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Therefore, this is what I command you: You shall be prepared for the Sabbath by sunset on the sixth day, ceasing from all your works as I have commanded you."
+            "v": "\nTherefore, this is what I command you: You shall be prepared for the Sabbath by sunset on the sixth day, ceasing from all your works as I have commanded you."
           },
           {
             "t": "italic",
@@ -5072,7 +5072,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Yet you, Timothy, shall work. In the midst of deep darkness you shall serve, and in you shall I shine bright, for I have set you up as a lampstand for My people. And in the day I send you, you shall become a beacon. Therefore, Timothy, cherish the Sabbath. Pray and give worship, offer up thanksgiving in My name. Be refreshed and washed in The Word, renewed in the presence of God. And when others draw near, speak to them also; yea, testify of My Passion on the Sabbath day. Share My Word and My love and blow this Trumpet, for My Kingdom comes. Yes even on the Sabbath, and in the Day of The Lord, shall you walk in the office for which you are called."
+            "v": "Yet you, Timothy, shall work. In the midst of deep darkness you shall serve, and in you shall I shine bright, for I have set you up as a lampstand for My people. And in the day I send you, you shall become a beacon.\nTherefore, Timothy, cherish the Sabbath. Pray and give worship, offer up thanksgiving in My name. Be refreshed and washed in The Word, renewed in the presence of God. And when others draw near, speak to them also; yea, testify of My Passion on the Sabbath day. Share My Word and My love and blow this Trumpet, for My Kingdom comes. Yes even on the Sabbath, and in the Day of The Lord, shall you walk in the office for which you are called."
           },
           {
             "t": "italic",
@@ -5266,7 +5266,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Therefore remember the Sabbath, and I shall remember you. Bless the Sabbath, and I shall bless you. Love one another, as I have loved you. Put away your works, look not to the cares of this world, and let go of your worries on the Sabbath day; spare yourselves the weight of all these troubles for just one day. Let all your thoughts dwell upon your God and Savior, and consider; yea, let your mind be filled with wonder and awe over the works of My hands."
+            "v": "\nTherefore remember the Sabbath, and I shall remember you. Bless the Sabbath, and I shall bless you. Love one another, as I have loved you. Put away your works, look not to the cares of this world, and let go of your worries on the Sabbath day; spare yourselves the weight of all these troubles for just one day. Let all your thoughts dwell upon your God and Savior, and consider; yea, let your mind be filled with wonder and awe over the works of My hands."
           },
           {
             "t": "italic",
@@ -5278,7 +5278,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "So then bear your cross six days, and let The Lord carry it on the seventh. Rejoice and be merry, for this is My will for you. Then when evening comes, and the sun dips below the horizon, you may once again return to that which you choose to take up, whether it be the plow or the shears. But see that you do not take up your hand in sin, and be wary of those who do. Be separate, and stand apart from those who forsake the Sabbath and push out the hand against My Holy Days"
+            "v": "\nSo then bear your cross six days, and let The Lord carry it on the seventh. Rejoice and be merry, for this is My will for you. Then when evening comes, and the sun dips below the horizon, you may once again return to that which you choose to take up, whether it be the plow or the shears. But see that you do not take up your hand in sin, and be wary of those who do. Be separate, and stand apart from those who forsake the Sabbath and push out the hand against My Holy Days"
           },
           {
             "t": "fn",
@@ -5544,7 +5544,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "You are lost, drowning in a deep sea of transgression, sinking in the ever-shifting sands of religion and science. You are stuck in the mire of your iniquities, slowly suffocating, as the fruit of your labor comes full circle to take away your life. For by your own works have you destroyed the garden, on account of your greed have you caused much suffering and death, bringing calamity upon your own heads! Thus because of your great iniquity I have drawn back My hand, and for the multitude of your transgressions the judgment of God has come upon you. Dead generation, foolish children, evil surrounds you on every side! Darkness closes in, yet you remain unmoved! Detestable birds gather and predators come forth to stalk you as prey, yet you see no cause for alarm! Therefore as I live, says The Lord, My flock has become the prey and My children have made themselves meet for the slaughter! For the peoples of the earth have forsaken Me, days without end; they have altogether gone astray! My created ones have removed themselves far from Me, and My own beloved have not returned to Me, but do always seek their own way! And of the shepherds, they did not go out to search for My flock, but have fed themselves! They did not feed My flock, BUT HAVE FED THEMSELVES!"
+            "v": "You are lost, drowning in a deep sea of transgression, sinking in the ever-shifting sands of religion and science. You are stuck in the mire of your iniquities, slowly suffocating, as the fruit of your labor comes full circle to take away your life. For by your own works have you destroyed the garden, on account of your greed have you caused much suffering and death, bringing calamity upon your own heads! Thus because of your great iniquity I have drawn back My hand, and for the multitude of your transgressions the judgment of God has come upon you.\nDead generation, foolish children, evil surrounds you on every side! Darkness closes in, yet you remain unmoved! Detestable birds gather and predators come forth to stalk you as prey, yet you see no cause for alarm! Therefore as I live, says The Lord, My flock has become the prey and My children have made themselves meet for the slaughter! For the peoples of the earth have forsaken Me, days without end; they have altogether gone astray! My created ones have removed themselves far from Me, and My own beloved have not returned to Me, but do always seek their own way! And of the shepherds, they did not go out to search for My flock, but have fed themselves! They did not feed My flock, BUT HAVE FED THEMSELVES!"
           }
         ]
       },
@@ -5659,7 +5659,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Again I say, watch. For The One who ascended is about to descend..."
+            "v": "\nAgain I say, watch. For The One who ascended is about to descend..."
           },
           {
             "t": "italic",
@@ -5675,7 +5675,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "italic",
-            "v": "Therefore watch"
+            "v": "\nTherefore watch"
           },
           {
             "t": "fn",
@@ -5920,7 +5920,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "your prayers are not heard! Stop teaching detestable doctrine and contemptible tradition! For you have surely blasphemed My name, you have surely caused My people to sin! Day and night you set stones of stumbling at their feet! Year after year, you hew out great blocks of abomination upon which you build your churches, the weight of which you shall bear in the Day of The Lord’s Anger! Churches of men, be ignorant of My ways no longer. Cast from yourselves all these graven images, and no more bring your prayers before Me in this way. Nor pray to those who have fallen asleep;"
+            "v": "your prayers are not heard! Stop teaching detestable doctrine and contemptible tradition! For you have surely blasphemed My name, you have surely caused My people to sin! Day and night you set stones of stumbling at their feet! Year after year, you hew out great blocks of abomination upon which you build your churches, the weight of which you shall bear in the Day of The Lord’s Anger!\nChurches of men, be ignorant of My ways no longer. Cast from yourselves all these graven images, and no more bring your prayers before Me in this way. Nor pray to those who have fallen asleep;"
           },
           {
             "t": "italic",
@@ -6087,7 +6087,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "It is written:"
+            "v": "\nIt is written:"
           },
           {
             "t": "italic",
@@ -6274,7 +6274,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Why do you kick your foot against The Stone, and shake your fists at Heaven when faced with The Truth? You are like a lost traveler without a home, and like the beast of the field you have no shelter. Thus your wisdom is wind, and your every ambition a fool’s aspiration. Yet in My love, I laid for you an everlasting foundation upon which you were to stand. And in My mercy I constructed high walls, made with the finest stone, to protect you, even from yourselves, engraven stones touched by the finger of God."
+            "v": "Why do you kick your foot against The Stone, and shake your fists at Heaven when faced with The Truth? You are like a lost traveler without a home, and like the beast of the field you have no shelter. Thus your wisdom is wind, and your every ambition a fool’s aspiration.\nYet in My love, I laid for you an everlasting foundation upon which you were to stand. And in My mercy I constructed high walls, made with the finest stone, to protect you, even from yourselves, engraven stones touched by the finger of God."
           },
           {
             "t": "fn",
@@ -6427,7 +6427,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Therefore, I ask you, where will you run and where will you hide, when the bitter rains fall from Heaven and judgment ensues like a mighty flood? For I am coming down to extinguish every fiery dart of the evil one, to put an end to all things which cause My people to sin. For The Salvation of God has come already, and shall return to gather up the light; and behold, He is also coming in power and great glory,"
+            "v": "\nTherefore, I ask you, where will you run and where will you hide, when the bitter rains fall from Heaven and judgment ensues like a mighty flood? For I am coming down to extinguish every fiery dart of the evil one, to put an end to all things which cause My people to sin. For The Salvation of God has come already, and shall return to gather up the light; and behold, He is also coming in power and great glory,"
           },
           {
             "t": "fn",

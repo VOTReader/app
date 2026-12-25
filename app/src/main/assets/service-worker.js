@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-b400d54831';
-const CORPUS_VERSION = 'c87'; // c86->c87 (2026-12-25): the lines of Words To Live By and The Blessed stand together, as on the website. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CACHE_VERSION = 'v1.0.2-d3edc80533';
+const CORPUS_VERSION = 'c87'; // c86->c87 (2026-12-25): the lines of Words To Live By, The Blessed and the Letters stand where the website has them. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '0eb257b35454';
+const WORKER_FINGERPRINT = '2bf233e1b9b9';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -367,11 +367,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
-  './dist/app.min.css': '1b70b353571426a988e96a411072fd86622d76de5675265a1a7f1fcad2623415',
+  './dist/app.min.css': '89347e640d4ca7761b5854635e5ad7a56aa83742b1b6f2876f0a47ea68bdce2a',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '79a2a74efd1f9730a476ebdc0d6406fd9697e4ae229489119d40658b76cce865',
-  './dist/bundle-c.js': 'ac947160819eafac3a526857a1c08ba50ea620a6f5b0c144489fd4e664a9ea71',
-  './dist/bundle-d.js': '47408b0d970615fc116cbde1528469a62fadbb757d91638d46959e80f5c8fee4',
+  './dist/bundle-b.js': '315b6a88a59be14bc91b71dfe56011503810b0c92ba732874322c4a5653105cd',
+  './dist/bundle-c.js': 'be01f2a8b058268a4a867c307463c8bbc3dd21b497beaf59d2b4f3e035bc8558',
+  './dist/bundle-d.js': 'fb2dff44b12944a5f3c18eed8c83300a7f3693b7d94e6b073d91a078ac2c83f0',
   './dist/bundle-w.js': 'efcebe6a9e8d499b47079833f4f606d36b39d3b4cd491f7e7127a0327f261eec',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -406,7 +406,7 @@ const ASSET_REVISIONS = {
   './answers-holidays-vs-holy-days.jpg': '808b401358f38faf6d1667cb5097e70661b06076ecd53324100c7959bd06fe6e',
   './dist/bundle-a-bible.js': '8340c5542f3c374cde8d5a56b01300e65a3118224ed23bd8204d22837313ed54',
   './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
-  './dist/bundle-a-vot.js': 'a113922f374583258231579a4f0733218da2d2fe0af57eb314382c2e7170913a',
+  './dist/bundle-a-vot.js': '70ece4e1c930691651fc1a71e8afd3a6bbf54a7a4cd031cfc60cf0d989c20701',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',

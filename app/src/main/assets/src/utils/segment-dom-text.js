@@ -101,19 +101,29 @@ export function segmentsDomText(segments) {
  * both call in here. When the index pushed every segment's `v` instead, a
  * footnote's number sat in the body text ("…know them. 2 And was I…") and a
  * letter-link's label was missing. Dropping a footnote cannot glue its
- * neighbours: the collision guard runs over the run without it. A stanza
- * break reads as a space (the DOM draws it as a line break, which the flat
- * text has no other way to keep).
+ * neighbours: the collision guard runs over the run without it. A line break
+ * and a stanza break read as a space: this text is one line.
  * @param {Array<any>} segments
  * @returns {string}
  */
 export function segmentsReadText(segments) {
+  return segmentsLaidText(segments).replace(/ ?\n+/g, ' ');
+}
+
+/**
+ * The same words as they are laid out: a paragraph's own line breaks kept
+ * ("\n", two for an empty line), for a surface that draws them (a note card's
+ * passage).
+ * @param {Array<any>} segments
+ * @returns {string}
+ */
+export function segmentsLaidText(segments) {
   if (!segments || !segments.length) return '';
   const run = segments.filter((seg) => seg && seg.t !== 'fn');
   let out = '';
   for (let i = 0; i < run.length; i++) {
     const seg = run[i];
-    if (seg.t === RENDERS_NOTHING) { out += ' '; continue; }
+    if (seg.t === RENDERS_NOTHING) { out += out.endsWith('\n') ? '\n' : ' '; continue; }
     if (seg.t === 'letter-link') { out += String(seg.label == null ? '' : seg.label); continue; }
     out += String(segmentRenderText(run, i))
       .replace(/\{\{ref:([^}]+)\}\}/g, (_m, ref) => ref.trim());
@@ -135,6 +145,6 @@ export function blockReadText(block) {
   if (!block) return '';
   if (block.segments) return segmentsReadText(block.segments);
   if (block.lines) return block.lines.map((ln) => (Array.isArray(ln) ? segmentsReadText(ln) : '')).join(' ');
-  if (block.type === 'closing' && typeof block.text === 'string') return block.text;
+  if (block.type === 'closing' && typeof block.text === 'string') return block.text.replace(/ ?\n+/g, ' ');
   return '';
 }

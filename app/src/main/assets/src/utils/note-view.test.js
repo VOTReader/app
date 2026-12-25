@@ -53,6 +53,9 @@ describe('passageOf', () => {
   it('takes whole sentences round the words, exactly as they stand', () => {
     expect(passageOf(blocks, { start: 'says The Lord', end: 'Follow Me' })).toEqual(['Thus says The Lord: Hear Me. Follow Me and live.']);
   });
+  it('a paragraph keeps its lines, and is found over them', () => {
+    expect(passageOf([para('An opening. Hear Me now,\nand live: follow Me.\nAnother word.')], { start: 'Me now, and live', end: '' })).toEqual(['Hear Me now,\nand live: follow Me.']);
+  });
   it('finds nothing rather than guess', () => {
     expect(passageOf(blocks, { start: 'words that are not here', end: '' })).toEqual([]);
     expect(passageOf(null, { start: 'x', end: '' })).toEqual([]);

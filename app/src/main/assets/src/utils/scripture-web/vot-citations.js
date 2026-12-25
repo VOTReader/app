@@ -73,7 +73,7 @@ const REF_TOKEN = /\{\{ref:([^}]+)\}\}/g;
  * marker and inline {{ref:}} removed and the place each stood recorded.
  * Mirrors segmentsReadText (segment-dom-text.js): the collision guard runs
  * over the run without its footnote markers, a letter-link prints its label,
- * a stanza break reads as a space.
+ * a stanza break reads as a space (after a line break, as nothing more).
  * @param {Array<any>} segments
  * @param {{text:string, fn:Array<[string, number]>, refs:Array<[string, number]>}} acc
  */
@@ -90,9 +90,11 @@ function appendRun(segments, acc) {
   for (let i = 0; i < run.length; i++) {
     while (m < marks.length && marks[m][1] === i) acc.fn.push([marks[m++][0], acc.text.length]);
     const seg = run[i];
-    if (seg.t === 'stanza-break') { acc.text += ' '; continue; }
+    if (seg.t === 'stanza-break') { if (!i || !acc.text.endsWith('\n')) acc.text += ' '; continue; }
     if (seg.t === 'letter-link') { acc.text += String(seg.label == null ? '' : seg.label); continue; }
     const piece = String(segmentRenderText(run, i));
+    // a space before a mark, then a new line: one gap
+    if (piece[0] === '\n' && m && marks[m - 1][1] === i && / $/.test(acc.text)) acc.text = acc.text.slice(0, -1);
     let last = 0;
     for (const hit of piece.matchAll(REF_TOKEN)) {
       acc.text += piece.slice(last, hit.index);

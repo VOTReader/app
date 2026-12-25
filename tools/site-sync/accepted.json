@@ -29,26 +29,6 @@
    }
   ]
  },
- "Under God": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "no break before: My children, do you sit",
-    "site": "paragraph before: My children, do you sit",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
- "Keep The Passover": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "no break before: Yet you who call of",
-    "site": "paragraph before: Yet you who call of",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
  "Do Not Look Back; Escape to The Father’s House": {
   "same": [
    {
@@ -70,7 +50,7 @@
    {
     "kind": "break",
     "app": "paragraph before: Beloved, there is but One",
-    "site": "no break before: Beloved, there is but One",
+    "site": "line before: Beloved, there is but One",
     "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
    }
   ]
@@ -85,34 +65,6 @@
    }
   ]
  },
- "A Heavy Stone, a Bitter Burden": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "no break before: Even to this day, O",
-    "site": "paragraph before: Even to this day, O",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   },
-   {
-    "kind": "break",
-    "app": "no break before: Your enemies dwell at the",
-    "site": "paragraph before: Your enemies dwell at the",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   },
-   {
-    "kind": "break",
-    "app": "no break before: And when the day comes,",
-    "site": "paragraph before: And when the day comes,",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   },
-   {
-    "kind": "break",
-    "app": "no break before: Shall I leave Jacob to",
-    "site": "paragraph before: Shall I leave Jacob to",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
  "Recompense": {
   "byHand": "The page opens with the dream and its own header; the app keeps the dream as the letter's introduction."
  },
@@ -121,19 +73,19 @@
    {
     "kind": "break",
     "app": "paragraph before: Behold, your Savior does continually",
-    "site": "no break before: Behold, your Savior does continually",
+    "site": "line before: Behold, your Savior does continually",
     "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
    },
    {
     "kind": "break",
     "app": "paragraph before: Sons of men, of this",
-    "site": "no break before: Sons of men, of this",
+    "site": "line before: Sons of men, of this",
     "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
    },
    {
     "kind": "break",
     "app": "paragraph before: Behold, I had written it",
-    "site": "no break before: Behold, I had written it",
+    "site": "line before: Behold, I had written it",
     "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
    }
   ]
@@ -148,26 +100,6 @@
    }
   ]
  },
- "The World Shall Be Shaken": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "no break before: Behold, My countenance is changed,",
-    "site": "paragraph before: Behold, My countenance is changed,",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
- "Vengeance Is Mine, I Shall Repay": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "no break before: Yet I have not forgotten",
-    "site": "paragraph before: Yet I have not forgotten",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
  "Proclaim The Name of The Lord": {
   "same": [
    {
@@ -175,36 +107,6 @@
     "app": "“Yet understand this: In times past I overlooked the ignorance of the people. Yet now I command all people everywhere to repent in sincerity and in truth.[A] In like manner, I have overlooked the ignorance of those who call The Messiah by another name. Yet now I command all who have ears to hear, to call upon His name as it is, was, and has always been, and not as they presume it to be.[B] Indeed I am calling all tribes, tongues, peoples and nations to embrace Him as He truly is, and not as the churches of men would have Him be, says The Lord.” (From “Death and Deliverance”)\n\nA. Acts 17:30 — “Truly, these times of ignorance God overlooked, but now commands all men everywhere to repent,”\nB. Zephaniah 3:9 — “For then I will restore to the peoples a pure language, That they all may call on the name of the LORD, To serve Him with one accord.”",
     "site": "“Yet understand this: In times past I overlooked the ignorance of the people. Yet now I command all people everywhere to repent in sincerity and in truth.[A] In like manner, I have overlooked the ignorance of those who call The Messiah by another name. Yet now I command all who have ears to hear, to call upon His name as it is, was, and has always been, and not as they presume it to be.[B] Indeed I am calling all tribes, tongues, peoples and nations to embrace Him as He truly is, and not as the churches of men would have Him be, says The Lord.” (From “Death and Deliverance”) A. Acts 17:30 B. Zephaniah 3:9 > https://www.thevolumesoftruth.com/Death_and_Deliverance",
     "why": "The app prints the two verses the note names."
-   }
-  ]
- },
- "My Word Is Fire": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "no break before: For behold, at My strong",
-    "site": "paragraph before: For behold, at My strong",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
- "Gnashing Children": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "no break before: Here is wisdom: If I",
-    "site": "paragraph before: Here is wisdom: If I",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
-   }
-  ]
- },
- "The Generation of Wrath": {
-  "same": [
-   {
-    "kind": "break",
-    "app": "no break before: Behold, the bundles are tied",
-    "site": "paragraph before: Behold, the bundles are tied",
-    "why": "The app's paragraphs break elsewhere here and have since before readers marked them; the words are the same. A split would leave the marks in its second half without their paragraph."
    }
   ]
  },

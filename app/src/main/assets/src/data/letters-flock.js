@@ -144,7 +144,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Woe, I say to you; demons are not to be trifled with. There is but One, and One only, to whom complete authority over demons is given - YahuShua The Messiah, He who is called Jesus and Christ. For those who have not truly received of the Spirit are vulnerable to the wiles of the devil. And those who take it upon themselves to cast out demons are in grave danger, and will be easily overpowered by them."
+            "v": "Woe, I say to you; demons are not to be trifled with. There is but One, and One only, to whom complete authority over demons is given - YahuShua The Messiah, He who is called Jesus and Christ.\nFor those who have not truly received of the Spirit are vulnerable to the wiles of the devil. And those who take it upon themselves to cast out demons are in grave danger, and will be easily overpowered by them."
           },
           {
             "t": "fn",
@@ -264,7 +264,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Timothy, you shall not adorn yourself with jewelry of any kind, save the band of your union with your wife. Rather, adorn yourself with The Word of God. Yea, put on Messiah and walk in His ways, striving always to bear His likeness. And let your wife adorn herself in like manner. For she is beautiful as she is, as I have made her. Yet to you, Beloved, I say this: You may wear such symbols in remembrance of The Son’s sacrifice, in all humility and love, if they are worn close to the body, in private. For I tell you the truth, a symbol of faith worn in a modest fashion is not a graven image. Therefore have peace, for I know your heart."
+            "v": "Timothy, you shall not adorn yourself with jewelry of any kind, save the band of your union with your wife. Rather, adorn yourself with The Word of God. Yea, put on Messiah and walk in His ways, striving always to bear His likeness. And let your wife adorn herself in like manner. For she is beautiful as she is, as I have made her.\nYet to you, Beloved, I say this: You may wear such symbols in remembrance of The Son’s sacrifice, in all humility and love, if they are worn close to the body, in private. For I tell you the truth, a symbol of faith worn in a modest fashion is not a graven image. Therefore have peace, for I know your heart."
           }
         ]
       },
@@ -273,7 +273,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet woe to those who wear such symbols for the sake of vanity, or as a trophy or sign of their own goodness or beliefs. For by their actions they do always blaspheme, taking the name of The Lord in vain, though they have not opened their mouths to speak. And woe to those who dwell in the limelight, whose showmanship is likened unto a star. Woe to those who adorn themselves with all manner of sparkling ornaments, fine jewelry and expensive apparel, while also bearing symbols of the cross, for theirs is the greater sin. Thus under the guise of pretense and false glory is their true raiment hidden. For they do not know Me, neither do I live in them. For what do all these things have to do with Me? Is it not the humble, penitent man who gives Me glory in all his ways? For he seeks to honor Me, to please Me above all else. He wants no part in the ways of this world, neither does he seek glory for himself. By his actions he shines forth, seeking glory for The One alone who is God."
+            "v": "Yet woe to those who wear such symbols for the sake of vanity, or as a trophy or sign of their own goodness or beliefs. For by their actions they do always blaspheme, taking the name of The Lord in vain, though they have not opened their mouths to speak.\nAnd woe to those who dwell in the limelight, whose showmanship is likened unto a star. Woe to those who adorn themselves with all manner of sparkling ornaments, fine jewelry and expensive apparel, while also bearing symbols of the cross, for theirs is the greater sin.\nThus under the guise of pretense and false glory is their true raiment hidden. For they do not know Me, neither do I live in them.\nFor what do all these things have to do with Me? Is it not the humble, penitent man who gives Me glory in all his ways? For he seeks to honor Me, to please Me above all else. He wants no part in the ways of this world, neither does he seek glory for himself. By his actions he shines forth, seeking glory for The One alone who is God."
           }
         ]
       },
@@ -384,7 +384,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Dinosaurs did indeed exist and dwell upon the earth. For they, along with the plants and other animals of their day, were laid to rest as an earthen foundation for those who would come after. For I tell you the truth, all things were in the garden at the beginning, neither destroying nor given to destruction, until the day evil entered in, desecrating that which The Lord God had made. Therefore put your trust in no man, nor put your faith in men of science, for they do greatly err. Trust not their devices, nor give heed to their instruments. For all their lofty assertions are mere theories and hypotheses, retrospect, yet they account them as fact. And that which they put forth as proof is soon disproved in the light of new “evidence” or understanding, discovery after so-called discovery seen through tainted eyes, to the darkness of many faces. Indeed the knowledge of man is infinitesimal, when compared with the knowledge of God, coming to nothing before the light of My Glory. For only one proof stands forever, lasting from generation to generation - The Word of God. Therefore give heed, all you who know His name, and come to repentance. For the Day of The Lord approaches, and soon the end sign shall appear, and every eye shall see."
+            "v": "Dinosaurs did indeed exist and dwell upon the earth. For they, along with the plants and other animals of their day, were laid to rest as an earthen foundation for those who would come after. For I tell you the truth, all things were in the garden at the beginning, neither destroying nor given to destruction, until the day evil entered in, desecrating that which The Lord God had made.\nTherefore put your trust in no man, nor put your faith in men of science, for they do greatly err. Trust not their devices, nor give heed to their instruments. For all their lofty assertions are mere theories and hypotheses, retrospect, yet they account them as fact. And that which they put forth as proof is soon disproved in the light of new “evidence” or understanding, discovery after so-called discovery seen through tainted eyes, to the darkness of many faces.\nIndeed the knowledge of man is infinitesimal, when compared with the knowledge of God, coming to nothing before the light of My Glory. For only one proof stands forever, lasting from generation to generation - The Word of God. Therefore give heed, all you who know His name, and come to repentance. For the Day of The Lord approaches, and soon the end sign shall appear, and every eye shall see."
           }
         ]
       },
@@ -393,7 +393,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "What then shall you do, O men of science and learning? Shall you flee to the mountains and hide yourselves in the rocks? Shall you continue to bury your heads in the sand? Your words are wind, your devices dust, and your knowledge of no effect, when confronted with the Glory of God revealed in His Holy One. For He is The Truth Absolute, yes, He who was crucified for your transgressions. Yet you need not flee to the mountains, nor hide yourselves in the caves or among the rocks, but fear The Lord your God, and humble yourselves in the sight of The King. Call on His name, and I, yes I, The One True God, shall grant you a reprieve and restore your life, even unto life everlasting. For it is written:"
+            "v": "What then shall you do, O men of science and learning? Shall you flee to the mountains and hide yourselves in the rocks? Shall you continue to bury your heads in the sand? Your words are wind, your devices dust, and your knowledge of no effect, when confronted with the Glory of God revealed in His Holy One. For He is The Truth Absolute, yes, He who was crucified for your transgressions.\nYet you need not flee to the mountains, nor hide yourselves in the caves or among the rocks, but fear The Lord your God, and humble yourselves in the sight of The King. Call on His name, and I, yes I, The One True God, shall grant you a reprieve and restore your life, even unto life everlasting. For it is written:"
           },
           {
             "t": "italic",
@@ -532,7 +532,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "My spirit has been poured out on all nations, upon every man, woman and child. Who has received it? Who has heard My voice and received of Me, as I truly am? Behold, a child of light has received, and within her heart she has heard. Even at a very young age does she hunger and thirst for righteousness. And so I have placed within her knowledge, and My spirit speaks to her in her dreams."
+            "v": "My spirit has been poured out on all nations, upon every man, woman and child. Who has received it? Who has heard My voice and received of Me, as I truly am?\nBehold, a child of light has received, and within her heart she has heard. Even at a very young age does she hunger and thirst for righteousness. And so I have placed within her knowledge, and My spirit speaks to her in her dreams."
           }
         ]
       },
@@ -627,7 +627,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Timothy, the time is coming and is already here, when My people shall seek you out for nourishment and peace, that you might ease their troubled hearts. And in My name shall you feed them, and I Myself shall grant them peace. I AM THE LORD. Yet others shall also come forth to blaspheme, attempting to spoil that which I have given you. They will utterly fail. Yet in their defeat, some will come to know true repentance and pass from judgment into life."
+            "v": "Timothy, the time is coming and is already here, when My people shall seek you out for nourishment and peace, that you might ease their troubled hearts. And in My name shall you feed them, and I Myself shall grant them peace. I AM THE LORD.\nYet others shall also come forth to blaspheme, attempting to spoil that which I have given you. They will utterly fail. Yet in their defeat, some will come to know true repentance and pass from judgment into life."
           }
         ]
       },
@@ -734,7 +734,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Timothy, meet all those with countenances turned against you with love, understanding, patience and truth. For I am with you. Remember it is I they mock, it is My Word they oppose. And on account of their hardened hearts, they refuse to believe and do always stumble over doubt. For they have no understanding; indeed, the ways of The Lord are foreign to them. Thus when confronted with the Truth, they reject it, lest the foundation upon which they stand crack, and the status quo to which they have grown accustomed crumble. Thus you shall walk in My ways, Timothy, that by your example they may in time come to see. For you shall indeed be brought to the forefront, with all eyes fixed upon you. And in the day I send you, I shall dwell in you like a flame of fire; the light of My glory shall rest upon you, and from within you I shall shine bright. Watch and see, therefore. For the wonders of God shall be shown in the heavens above and upon the earth beneath. And behold, even through My servants, the prophets, shall My glory be revealed..."
+            "v": "Timothy, meet all those with countenances turned against you with love, understanding, patience and truth. For I am with you. Remember it is I they mock, it is My Word they oppose. And on account of their hardened hearts, they refuse to believe and do always stumble over doubt. For they have no understanding; indeed, the ways of The Lord are foreign to them. Thus when confronted with the Truth, they reject it, lest the foundation upon which they stand crack, and the status quo to which they have grown accustomed crumble.\nThus you shall walk in My ways, Timothy, that by your example they may in time come to see. For you shall indeed be brought to the forefront, with all eyes fixed upon you. And in the day I send you, I shall dwell in you like a flame of fire; the light of My glory shall rest upon you, and from within you I shall shine bright.\nWatch and see, therefore. For the wonders of God shall be shown in the heavens above and upon the earth beneath. And behold, even through My servants, the prophets, shall My glory be revealed..."
           },
           {
             "t": "italic",
@@ -797,7 +797,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "It is written:"
+            "v": "\nIt is written:"
           },
           {
             "t": "italic",
@@ -948,7 +948,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "It is the penitent man who shall know God, and penitent you must be; die to yourselves daily. Cast off the skin of this world and walk with Me as I am, and not as you would have Me be. Beloved ones, do you long to obey? Then obey. Do you wish to stay clean? Then stay clean. Doubt is your enemy, doubt is a stone of stumbling at your feet. For I tell you the truth, one whose faith has come to completion, having received the full revelation of who I am, will not sin. For only the face of The Holy One is before their eyes. Beloved ones, only One is without sin, The Son of Man. Yet the desire to sin is still within you, and now also The Truth, and so the battle rages. Therefore, beware. For doubt leads to disobedience, and to disobey God is sin, and the penalty of sin is death. Yet I have overcome death, having written your name in the Book of Life from the very foundation of the world. What is left then? Only the death of sin itself, and the passing away of death. Beloved, cast off your sins, depart quickly from temptation, and to the accuser turn a deaf ear. For I tell you the truth, evil has lost its grip on the redeemed..."
+            "v": "It is the penitent man who shall know God, and penitent you must be; die to yourselves daily. Cast off the skin of this world and walk with Me as I am, and not as you would have Me be.\nBeloved ones, do you long to obey? Then obey. Do you wish to stay clean? Then stay clean. Doubt is your enemy, doubt is a stone of stumbling at your feet. For I tell you the truth, one whose faith has come to completion, having received the full revelation of who I am, will not sin. For only the face of The Holy One is before their eyes.\nBeloved ones, only One is without sin, The Son of Man. Yet the desire to sin is still within you, and now also The Truth, and so the battle rages. Therefore, beware. For doubt leads to disobedience, and to disobey God is sin, and the penalty of sin is death. Yet I have overcome death, having written your name in the Book of Life from the very foundation of the world. What is left then? Only the death of sin itself, and the passing away of death.\nBeloved, cast off your sins, depart quickly from temptation, and to the accuser turn a deaf ear. For I tell you the truth, evil has lost its grip on the redeemed..."
           },
           {
             "t": "italic",
@@ -1011,7 +1011,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "That which you call the Old Testament was indeed written through My servants and prophets of old, and all who were wise gave heed, obeying the writing thereof. Yet even then that which would come to be written in the New Testament already existed, awaiting the day I would send out My apostles and prophets to proclaim the Good News. Was it the Old Testament? No. It was the New Testament, never before seen, heard or published. And now the time has come for Me to send out My apostles and prophets once again, to announce My coming and to set all these crooked paths straight"
+            "v": "That which you call the Old Testament was indeed written through My servants and prophets of old, and all who were wise gave heed, obeying the writing thereof. Yet even then that which would come to be written in the New Testament already existed, awaiting the day I would send out My apostles and prophets to proclaim the Good News. Was it the Old Testament? No. It was the New Testament, never before seen, heard or published.\nAnd now the time has come for Me to send out My apostles and prophets once again, to announce My coming and to set all these crooked paths straight"
           },
           {
             "t": "fn",
@@ -1027,7 +1027,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Does that which My messengers proclaim agree with the Bible? Yes. For the words in these Letters are My words; as are the words in your Bible My words, though they have been greatly misinterpreted and mistranslated by men. Therefore put no difference between them. For to reject any part of My Word is to reject the whole. I tell you the truth, the three books are one, one on-going testament to My glory."
+            "v": "\nDoes that which My messengers proclaim agree with the Bible? Yes. For the words in these Letters are My words; as are the words in your Bible My words, though they have been greatly misinterpreted and mistranslated by men. Therefore put no difference between them. For to reject any part of My Word is to reject the whole. I tell you the truth, the three books are one, one on-going testament to My glory."
           },
           {
             "t": "fn",
@@ -1035,7 +1035,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Thus much of what My servants proclaim, you have already heard. Yet they will also declare that which you have not heard (nor have you understood, because of man’s doctrine in you). Therefore, again I say to you, what My prophets of the end of this age write is indeed new to many, yet remains in perfect agreement with the prophets of old."
+            "v": "\nThus much of what My servants proclaim, you have already heard. Yet they will also declare that which you have not heard (nor have you understood, because of man’s doctrine in you). Therefore, again I say to you, what My prophets of the end of this age write is indeed new to many, yet remains in perfect agreement with the prophets of old."
           },
           {
             "t": "italic",
@@ -1263,7 +1263,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Timothy, hear the voice of The Lord your God and give heed, and obey all I command you. Give unto this strange people a testimony, an example, even in your own body every Sabbath, the seventh day of each week. No, not on the first, nor on the second, but on the seventh you shall take up a fast. You shall partake of no food or drink, save bread without leaven and purified water. This shall be for a testimony to My people, to those who are near and to those who remain afar off. For My watchmen shall eat no earthly bread, nor drink from any man-made fountain. They shall receive only that which comes down from their Father in Heaven."
+            "v": "Timothy, hear the voice of The Lord your God and give heed, and obey all I command you. Give unto this strange people a testimony, an example, even in your own body every Sabbath, the seventh day of each week. No, not on the first, nor on the second, but on the seventh you shall take up a fast.\nYou shall partake of no food or drink, save bread without leaven and purified water. This shall be for a testimony to My people, to those who are near and to those who remain afar off. For My watchmen shall eat no earthly bread, nor drink from any man-made fountain. They shall receive only that which comes down from their Father in Heaven."
           },
           {
             "t": "italic",
@@ -1382,7 +1382,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Likewise all those I have sanctified must also sanctify their own children, in My name. For they are Mine, and I have given them to you; even as you are The Father’s, and He has given you to Me. Therefore, I ask you, where are you and how is your house? It is in disarray, letting those who abide there chase after the world. Do you not know that this world is condemned, and"
+            "v": "Likewise all those I have sanctified must also sanctify their own children, in My name. For they are Mine, and I have given them to you; even as you are The Father’s, and He has given you to Me.\nTherefore, I ask you, where are you and how is your house? It is in disarray, letting those who abide there chase after the world. Do you not know that this world is condemned, and"
           },
           {
             "t": "italic",
@@ -1394,7 +1394,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "All children must obey their parents, and parents, you must cause them to obey. There is no quarrel. Would you say to Me,"
+            "v": "\nAll children must obey their parents, and parents, you must cause them to obey. There is no quarrel. Would you say to Me,"
           },
           {
             "t": "italic",
@@ -1596,7 +1596,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "I soften the hearts of the seekers, pierce the hearts of the insolent, and harden the hearts of the wicked. And what of you, Timothy? Have you saved even one of these thousands who have returned to Me? Did you author all these words? Did you give the newly redeemed understanding? Did you pour out your spirit upon them? Timothy, have peace, I know your heart, yet I will continue to make you an example to the people. Beloved ones, all of Timothy’s apparent success in the conversion of these thousands, and soon to be many ten thousands, is answered in one word:"
+            "v": "I soften the hearts of the seekers, pierce the hearts of the insolent, and harden the hearts of the wicked.\nAnd what of you, Timothy? Have you saved even one of these thousands who have returned to Me? Did you author all these words? Did you give the newly redeemed understanding? Did you pour out your spirit upon them? Timothy, have peace, I know your heart, yet I will continue to make you an example to the people.\nBeloved ones, all of Timothy’s apparent success in the conversion of these thousands, and soon to be many ten thousands, is answered in one word:"
           },
           {
             "t": "italic",
@@ -1612,7 +1612,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "So then how shall you change even one thought or action of those you love, by keeping their company? How shall you teach the blind? What words will the deaf hear? Can you heal the tongues of the dumb? Beloved, I shall teach them. And if they forbear, I will rebuke them, I Myself shall abase them. Therefore, as it is written:"
+            "v": "\nSo then how shall you change even one thought or action of those you love, by keeping their company? How shall you teach the blind? What words will the deaf hear? Can you heal the tongues of the dumb? Beloved, I shall teach them.\nAnd if they forbear, I will rebuke them, I Myself shall abase them. Therefore, as it is written:"
           },
           {
             "t": "italic",
@@ -1716,7 +1716,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "For I have indeed blessed you and your wife, and will yet bring upon you another blessing, in accordance with My will. For you have willingly eaten of that which is heavily seasoned with salt; even of its bitterness, you have fully accepted. Yet those against Me will not eat, nor will they partake of that which I have offered them. For they want no part with Me as I truly am, nor will they drink from My cup. Therefore you, My beloved servants, are the first of My little flock and have bore much fruit. Thus you will also bear the weight of this burden. And because you are the first, and have stood firm for My name’s sake, you shall also bear the brunt of persecution and slander from those who shall come forth to fight against Me. Indeed, you shall be accused by those of this world of subversion and hate, and labeled as false servants and heretics by those who claim to serve Me yet remain void of the Spirit, a continual hissing brought forth from this most wicked generation."
+            "v": "For I have indeed blessed you and your wife, and will yet bring upon you another blessing, in accordance with My will. For you have willingly eaten of that which is heavily seasoned with salt; even of its bitterness, you have fully accepted. Yet those against Me will not eat, nor will they partake of that which I have offered them. For they want no part with Me as I truly am, nor will they drink from My cup.\nTherefore you, My beloved servants, are the first of My little flock and have bore much fruit. Thus you will also bear the weight of this burden. And because you are the first, and have stood firm for My name’s sake, you shall also bear the brunt of persecution and slander from those who shall come forth to fight against Me. Indeed, you shall be accused by those of this world of subversion and hate, and labeled as false servants and heretics by those who claim to serve Me yet remain void of the Spirit, a continual hissing brought forth from this most wicked generation."
           }
         ]
       },
@@ -1725,7 +1725,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "So then, Timothy, My prophet, and you Beloved, My scribe, trust in My ways and do all I command you: Take now one tenth of an epha of cornmeal, and mix it with water. Season it with salt, add flax, and flavor it also with honey. Bake it into cakes, and eat one cake for each meal, and give thanks. Do this for seven days, as a cleansing and as a testament within your own bodies. For the yoke of bitterness is upon you, and your faith shall be tested, yet what I shall give you will be sweet in your mouth like honey. And once ingested, it shall cause a heaviness, a purging of impurities, to the allaying of every doubt. Also take up a fast from all that is impure and filled with sugar. For this is also a metaphor and a testament against the world. For the things of this world do indeed seem sweet at first, and are presented in a manner which seems nourishing, yet I tell you the truth, they are poison and lead only to death. For the thoughts of man are from below, earthly, fleshly; all his works are evil, a way heavy-laden with sin."
+            "v": "So then, Timothy, My prophet, and you Beloved, My scribe, trust in My ways and do all I command you: Take now one tenth of an epha of cornmeal, and mix it with water. Season it with salt, add flax, and flavor it also with honey. Bake it into cakes, and eat one cake for each meal, and give thanks.\nDo this for seven days, as a cleansing and as a testament within your own bodies. For the yoke of bitterness is upon you, and your faith shall be tested, yet what I shall give you will be sweet in your mouth like honey. And once ingested, it shall cause a heaviness, a purging of impurities, to the allaying of every doubt.\nAlso take up a fast from all that is impure and filled with sugar. For this is also a metaphor and a testament against the world. For the things of this world do indeed seem sweet at first, and are presented in a manner which seems nourishing, yet I tell you the truth, they are poison and lead only to death. For the thoughts of man are from below, earthly, fleshly; all his works are evil, a way heavy-laden with sin."
           }
         ]
       },
@@ -1791,7 +1791,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "So then, My beloved servants, hear and understand: As you, Timothy, must endure, so in like manner shall your wife endure, yet her time shall be cut short. Therefore to your wife, salt and honey, then The Blessing. And to you, My son, first salt and honey, then great bitterness and great glory before The Blessing comes. In this find wisdom. For all I have spoken shall surely come to pass, during the times and seasons which The Father has set within His own authority. And most assuredly, I say to you, the season is upon you."
+            "v": "So then, My beloved servants, hear and understand: As you, Timothy, must endure, so in like manner shall your wife endure, yet her time shall be cut short. Therefore to your wife, salt and honey, then The Blessing. And to you, My son, first salt and honey, then great bitterness and great glory before The Blessing comes.\nIn this find wisdom. For all I have spoken shall surely come to pass, during the times and seasons which The Father has set within His own authority. And most assuredly, I say to you, the season is upon you."
           }
         ]
       },
@@ -1906,7 +1906,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "My son, the teacher who has received of Me teaches not only by speaking, but by listening and by example, walking in My ways. And when those with sincere hearts come inquiring of Me, then shall those who I have called to teach do so, according to how I Myself lead them. And to the rest of My disciples, I say this: If you have grown wise in the Word by the reading, and have also received the love of the Truth, you also may help the sincere seeker by sharing that which is written in the Scriptures and Volumes of Truth, according to how My spirit leads you. For I am The Only Master, having never ceased from being your Teacher, and lo, I am with you always, even to the end of this age."
+            "v": "My son, the teacher who has received of Me teaches not only by speaking, but by listening and by example, walking in My ways. And when those with sincere hearts come inquiring of Me, then shall those who I have called to teach do so, according to how I Myself lead them.\nAnd to the rest of My disciples, I say this: If you have grown wise in the Word by the reading, and have also received the love of the Truth, you also may help the sincere seeker by sharing that which is written in the Scriptures and Volumes of Truth, according to how My spirit leads you. For I am The Only Master, having never ceased from being your Teacher, and lo, I am with you always, even to the end of this age."
           }
         ]
       },
@@ -2033,7 +2033,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "This Scripture is true. Yet I tell you the truth, the rod is discipline, and not that of physical punishment. O vain and ignorant people, stop perverting the Scriptures of Truth! Humble yourselves, that you may gain wisdom! A child’s disobedience is brought forth from a troubled heart and an unsettled spirit, wrought in ignorance. How then shall a beating correct the heart, or striking them with a rod bring about a right spirit?! Beloved, do not exasperate your children by bringing them into subjection by abuse. Rather take them by the hand, and lead them in the ways of The Lord, with love. For the love of a father is displayed in tenderness and kindness, and is also revealed through the correction and discipline of those he loves. Therefore, as it is written:"
+            "v": "This Scripture is true. Yet I tell you the truth, the rod is discipline, and not that of physical punishment.\nO vain and ignorant people, stop perverting the Scriptures of Truth! Humble yourselves, that you may gain wisdom! A child’s disobedience is brought forth from a troubled heart and an unsettled spirit, wrought in ignorance. How then shall a beating correct the heart, or striking them with a rod bring about a right spirit?!\nBeloved, do not exasperate your children by bringing them into subjection by abuse. Rather take them by the hand, and lead them in the ways of The Lord, with love. For the love of a father is displayed in tenderness and kindness, and is also revealed through the correction and discipline of those he loves. Therefore, as it is written:"
           },
           {
             "t": "italic",
@@ -2122,7 +2122,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Or let them stay silent, abiding in quiet reverence before The Lord. And to the rest, those who cease not from pushing out the lip against The Lord’s anointed, let them flee in terror at the coming of The Lord. Let them seek to hide themselves from the face of Him who sits on the throne. My servants, let them speak against you by the walls, both in open and in secret. For what is it to you? Against whom do they speak? Whose voice is it they withstand? Your own?"
+            "v": "Or let them stay silent, abiding in quiet reverence before The Lord. And to the rest, those who cease not from pushing out the lip against The Lord’s anointed, let them flee in terror at the coming of The Lord. Let them seek to hide themselves from the face of Him who sits on the throne.\nMy servants, let them speak against you by the walls, both in open and in secret. For what is it to you? Against whom do they speak? Whose voice is it they withstand? Your own?"
           },
           {
             "t": "italic",
@@ -2134,7 +2134,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Beloved, trust and obey. For how can one blow the trumpet while talking? And how shall one behold My form, while caught up in all these perverse disputings of the heart and mind, soon brought forth in speech, leading to even more ungodliness? My servants, give no occasion to the adversary, when it is within your power to do so; give the mocker no voice at all. For I tell you, by this you have surely blessed him. For as it is written,"
+            "v": "\nBeloved, trust and obey. For how can one blow the trumpet while talking? And how shall one behold My form, while caught up in all these perverse disputings of the heart and mind, soon brought forth in speech, leading to even more ungodliness? My servants, give no occasion to the adversary, when it is within your power to do so; give the mocker no voice at all. For I tell you, by this you have surely blessed him.\nFor as it is written,"
           },
           {
             "t": "italic",
@@ -2256,7 +2256,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Thus you are no watchmen. Yet for this reason, I have called you out. Know you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying,"
+            "v": "Thus you are no watchmen. Yet for this reason, I have called you out.\nKnow you not, that one in league with My watchman has by association become the same? Therefore I spoke to you, saying,"
           },
           {
             "t": "italic",
@@ -2382,7 +2382,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "I am in The Father, and The Father is in Me; The Father and The Son are One. Therefore no man who has died has ever risen, nor ascended to Heaven, nor sat down at the right hand of Power, save The Son of Man only. Neither has anyone ascended or descended, in the manner of The Holy One. For there is only One who came down from Heaven, who also went up to Heaven, The Messiah. And no man has, nor ever shall, come on the clouds of heaven with power and great glory, as The Son of God. I AM THE LORD."
+            "v": "I am in The Father, and The Father is in Me; The Father and The Son are One. Therefore no man who has died has ever risen, nor ascended to Heaven, nor sat down at the right hand of Power, save The Son of Man only. Neither has anyone ascended or descended, in the manner of The Holy One.\nFor there is only One who came down from Heaven, who also went up to Heaven, The Messiah. And no man has, nor ever shall, come on the clouds of heaven with power and great glory, as The Son of God. I AM THE LORD."
           }
         ]
       }
@@ -2424,7 +2424,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "My son, when you have truly made your decision, I Myself shall finish it. Look not to tomorrow, for today is the day. Today is when you must decide, even this very moment - it is time to overcome. Indeed you must be willing to give up your life for My sake, or how shall I send you? For as it is written:"
+            "v": "My son, when you have truly made your decision, I Myself shall finish it. Look not to tomorrow, for today is the day. Today is when you must decide, even this very moment - it is time to overcome.\nIndeed you must be willing to give up your life for My sake, or how shall I send you? For as it is written:"
           },
           {
             "t": "italic",
@@ -2444,7 +2444,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Yet understand this: As I have spoken it, so shall it be. For there is a day coming, when I shall come upon My chosen and overshadow My elect, a day when all My faithful ones shall fly away, the day My beloved are made new. And in that day, the prophet’s reward shall be yours also, if you too remain faithful."
+            "v": "\nYet understand this: As I have spoken it, so shall it be. For there is a day coming, when I shall come upon My chosen and overshadow My elect, a day when all My faithful ones shall fly away, the day My beloved are made new. And in that day, the prophet’s reward shall be yours also, if you too remain faithful."
           }
         ]
       },
@@ -2549,7 +2549,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Do not deny Me, neither in word or by deed. Do not keep silent, but testify to the glory of who I truly am. Again I say to you, do not deny Me for the sake of others or in an effort to keep the peace, for there is no peace. For I tell you the truth, pretense is unbecoming of a servant of The Lord. For pretense is a false witness, and to conceal a matter is akin to a lie. Therefore regarding those among you who choose to take part in this holiday of men, I say this: Let not one of you sin while doing so. Rather give thanks to The One True God, in the name of The Son. For by Him do all things consist, and through Him were all things made, even all these worlds. Yet wiser still is the one who draws close to Me and sees past this holiday’s veneer, for it is of men and the world. I have no part in it, nor is it in My honor. Be separate from the world therefore, be separate from the unfruitful works of men, as I have called you. Have no fellowship with the unbeliever, nor keep the company of those who push out the lip and make light of My words or persecute My servants. I AM THE LORD."
+            "v": "Do not deny Me, neither in word or by deed. Do not keep silent, but testify to the glory of who I truly am. Again I say to you, do not deny Me for the sake of others or in an effort to keep the peace, for there is no peace. For I tell you the truth, pretense is unbecoming of a servant of The Lord. For pretense is a false witness, and to conceal a matter is akin to a lie.\nTherefore regarding those among you who choose to take part in this holiday of men, I say this: Let not one of you sin while doing so. Rather give thanks to The One True God, in the name of The Son. For by Him do all things consist, and through Him were all things made, even all these worlds.\nYet wiser still is the one who draws close to Me and sees past this holiday’s veneer, for it is of men and the world. I have no part in it, nor is it in My honor. Be separate from the world therefore, be separate from the unfruitful works of men, as I have called you. Have no fellowship with the unbeliever, nor keep the company of those who push out the lip and make light of My words or persecute My servants. I AM THE LORD."
           }
         ]
       }
@@ -2596,7 +2596,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "You shall partake only of that which is molded by the hands of a believing bride in each household, doing so with love and great joy in remembrance of Me. For I am He who molded you, and yet molds you still, even as I had unleavened you from the beginning by My sacrifice, remembering you during My Passion. Therefore, take and eat of that which I have provided. Do not go roundabout, nor seek that which is created by the hands of men; accept no replacements. Rather trust in My ways and see with greater eyes, rejoicing in every act of devotion, for I AM HE. Yet for those of you who have no wife, or dwell with a spouse who remains unwilling, you shall prepare the bread with your own hands, and be set apart for these seven days of the feast."
+            "v": "You shall partake only of that which is molded by the hands of a believing bride in each household, doing so with love and great joy in remembrance of Me. For I am He who molded you, and yet molds you still, even as I had unleavened you from the beginning by My sacrifice, remembering you during My Passion.\nTherefore, take and eat of that which I have provided. Do not go roundabout, nor seek that which is created by the hands of men; accept no replacements. Rather trust in My ways and see with greater eyes, rejoicing in every act of devotion, for I AM HE.\nYet for those of you who have no wife, or dwell with a spouse who remains unwilling, you shall prepare the bread with your own hands, and be set apart for these seven days of the feast."
           }
         ]
       },
@@ -2605,7 +2605,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Thus concerning spouses who remain rebellious, I say this: Ask of them nothing, nor partake of anything they offer during My Holy Days. For they have shown themselves unworthy of Me. For though you are two of one flesh by marriage, a division in spirit has occurred. And as it is written:"
+            "v": "Thus concerning spouses who remain rebellious, I say this: Ask of them nothing, nor partake of anything they offer during My Holy Days. For they have shown themselves unworthy of Me.\nFor though you are two of one flesh by marriage, a division in spirit has occurred. And as it is written:"
           },
           {
             "t": "italic",
@@ -2751,7 +2751,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore I ask you, who is a wise and prudent servant? Is he not the one who seeks out My will with prayer and fasting, one who waits upon The Lord in all patience and faith, with all trust? Yet I tell you the truth, you are not My servants only, you are also My friends, sons, some of whom I shall send in the Day. Therefore you shall study My words, to know them, striving each day to walk in them, as you prepare My way before Me. Therefore awaken your hearts and pay attention, be prepared. Be attentive and eager to follow My leading, giving heed to My spirit - hear and so do. Be vigilant, My sons, and always be ready to proclaim My words, at all times and in every season, at every venue. Reprove, rebuke and exhort, convict this generation of its evil ways. Be as adamant stones, immovable, yet also willing to teach, answering all who bring forth sincere questions of faith. I AM THE LORD."
+            "v": "Therefore I ask you, who is a wise and prudent servant? Is he not the one who seeks out My will with prayer and fasting, one who waits upon The Lord in all patience and faith, with all trust? Yet I tell you the truth, you are not My servants only, you are also My friends, sons, some of whom I shall send in the Day. Therefore you shall study My words, to know them, striving each day to walk in them, as you prepare My way before Me.\nTherefore awaken your hearts and pay attention, be prepared. Be attentive and eager to follow My leading, giving heed to My spirit - hear and so do. Be vigilant, My sons, and always be ready to proclaim My words, at all times and in every season, at every venue. Reprove, rebuke and exhort, convict this generation of its evil ways. Be as adamant stones, immovable, yet also willing to teach, answering all who bring forth sincere questions of faith. I AM THE LORD."
           }
         ]
       }
@@ -2842,7 +2842,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "For there are many treasures round about, many who seek Me in dry places, many who have yet to be found. You will not find them all this day, neither shall you be led to each one. Rather it is I who shall call them out. I, Myself, shall breach the barrier, which surrounds their hearts; I alone shall cause them to see and take notice; behold, even I shall draw them to this Word, both those who will hear and those who will forbear. Therefore go with joy on your faces, and with eagerness in your hearts, and share My gifts. And when it is accomplished, then you may go and do as you please. Yet understand this: It is not My will that each one you meet leave contented or reveal their gratitude, only that the message be placed in their hands. For I am The Lord, and My Word always convicts."
+            "v": "For there are many treasures round about, many who seek Me in dry places, many who have yet to be found. You will not find them all this day, neither shall you be led to each one. Rather it is I who shall call them out. I, Myself, shall breach the barrier, which surrounds their hearts; I alone shall cause them to see and take notice; behold, even I shall draw them to this Word, both those who will hear and those who will forbear.\nTherefore go with joy on your faces, and with eagerness in your hearts, and share My gifts. And when it is accomplished, then you may go and do as you please. Yet understand this: It is not My will that each one you meet leave contented or reveal their gratitude, only that the message be placed in their hands. For I am The Lord, and My Word always convicts."
           }
         ]
       },
@@ -2948,7 +2948,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "My sons, go and be to them as a loathsome sore which can not be cast off or healed, an offensive odor in the nostrils of all who hate Me. Yes, go and make of yourselves a spectacle for My name’s sake - stir them up! Serve them the truth absolute and My strong rebuke. Serve them every word of My hot displeasure, and do not relent but continue on, until a great outcry has come forth against you, says The Lord. And when I call you to depart from one place, seek out another, leaving your blessing with those who have given heed, blessing them in My name, even all who have shed tears of repentance upon hearing the Word of The Lord. Yet turn away from those who hate Me, wiping off the dirt from the underside of your shoes as a testament against them."
+            "v": "My sons, go and be to them as a loathsome sore which can not be cast off or healed, an offensive odor in the nostrils of all who hate Me. Yes, go and make of yourselves a spectacle for My name’s sake - stir them up! Serve them the truth absolute and My strong rebuke. Serve them every word of My hot displeasure, and do not relent but continue on, until a great outcry has come forth against you, says The Lord.\nAnd when I call you to depart from one place, seek out another, leaving your blessing with those who have given heed, blessing them in My name, even all who have shed tears of repentance upon hearing the Word of The Lord.\nYet turn away from those who hate Me, wiping off the dirt from the underside of your shoes as a testament against them."
           },
           {
             "t": "italic",
@@ -3005,7 +3005,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Beloved, the time has come for you to go out and trumpet, to serve My correction to the churches of men, to put My words in the hands of the people. Thus you shall go to every church nearby, to your neighbors and to your countrymen, to all who reside within your reach. And when you approach a church, and see there a sign which says “No Soliciting,” you shall still go forth. For I AM THE LORD. And when you go into the cities and towns, and to all places where people congregate to buy and sell, and again see a sign which says “No Soliciting,” you shall not go forth, but you shall remain outside and hand My Word to the passerby. I AM THE LORD."
+            "v": "Beloved, the time has come for you to go out and trumpet, to serve My correction to the churches of men, to put My words in the hands of the people.\nThus you shall go to every church nearby, to your neighbors and to your countrymen, to all who reside within your reach. And when you approach a church, and see there a sign which says “No Soliciting,” you shall still go forth. For I AM THE LORD.\nAnd when you go into the cities and towns, and to all places where people congregate to buy and sell, and again see a sign which says “No Soliciting,” you shall not go forth, but you shall remain outside and hand My Word to the passerby. I AM THE LORD."
           }
         ]
       },
@@ -3105,7 +3105,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "You also must be tried, you also must be tested. For this Pentecost is and shall be, yet is not and shall be no longer. Therefore you shall indeed keep this day, which is set apart, holy. And you shall do so by service, honoring Me by doing that which I command you. For some this shall be a new beginning, and to others a falling away - a testing of your resolve, a trying of your trust, an exercise in obedience according to your faith. Yet remember this: No matter your decision, I know your hearts. And behold, some have fallen away already. Therefore, this is what you shall do on this Pentecost, even a week before the time: You shall go out and warn them from Me. You shall warn those in the churches of men, as many as you are able on this day. Yet the one to whom this Trumpet was given shall not go with you, nor shall he leave his house; neither he nor his wife shall go out. They shall remain separate and pray, making intercession for you and for those held captive in the churches of men. I AM THE LORD. Behold, I have set before you a stone of stumbling, over which many shall fall. I have called you into service, according to your faith. Indeed I have given you much, therefore much shall I require, and only a very few shall remain. And so that which was begun shall be finished - the first of two is ending, and the second is about to begin; even as three are accomplished, one is ending, and three wait upon the horizon, soon to be fulfilled."
+            "v": "You also must be tried, you also must be tested. For this Pentecost is and shall be, yet is not and shall be no longer. Therefore you shall indeed keep this day, which is set apart, holy. And you shall do so by service, honoring Me by doing that which I command you.\nFor some this shall be a new beginning, and to others a falling away - a testing of your resolve, a trying of your trust, an exercise in obedience according to your faith. Yet remember this: No matter your decision, I know your hearts. And behold, some have fallen away already.\nTherefore, this is what you shall do on this Pentecost, even a week before the time: You shall go out and warn them from Me. You shall warn those in the churches of men, as many as you are able on this day.\nYet the one to whom this Trumpet was given shall not go with you, nor shall he leave his house; neither he nor his wife shall go out. They shall remain separate and pray, making intercession for you and for those held captive in the churches of men. I AM THE LORD.\nBehold, I have set before you a stone of stumbling, over which many shall fall. I have called you into service, according to your faith. Indeed I have given you much, therefore much shall I require, and only a very few shall remain.\nAnd so that which was begun shall be finished - the first of two is ending, and the second is about to begin; even as three are accomplished, one is ending, and three wait upon the horizon, soon to be fulfilled."
           }
         ]
       },
@@ -3225,7 +3225,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Calamities shall increase, reaching far and wide, and many ten thousands shall fall; multitudes shall lie down in death, and all shall fear. Behold, a great wailing shall be heard from one end of the earth to the other, and many will turn against Me. Even amongst all these scattered flocks shall there be many who turn away and mock My promises. And thus that which is written shall be fulfilled. Behold, even some among this little flock shall fall away, saying within themselves,"
+            "v": "Calamities shall increase, reaching far and wide, and many ten thousands shall fall; multitudes shall lie down in death, and all shall fear. Behold, a great wailing shall be heard from one end of the earth to the other, and many will turn against Me. Even amongst all these scattered flocks shall there be many who turn away and mock My promises. And thus that which is written shall be fulfilled.\nBehold, even some among this little flock shall fall away, saying within themselves,"
           },
           {
             "t": "italic",
@@ -3381,7 +3381,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "My son, you are forgiven. And in true forgiveness, there is no remembrance of past offenses; behold, even your sins of tomorrow are washed away. Therefore fix your gaze upon Me, focus not on your sin; give temptation no power, and to the accuser turn a deaf ear. Beloved, turn aside and come to Me. Regain the line and together we shall walk, choosing the good and refusing the evil, until you also have forgotten your sin. Behold, it is separated from you as far as the east is from the west. Therefore do not revive your sins, let evil die, and let the man you were pass away."
+            "v": "My son, you are forgiven. And in true forgiveness, there is no remembrance of past offenses; behold, even your sins of tomorrow are washed away. Therefore fix your gaze upon Me, focus not on your sin; give temptation no power, and to the accuser turn a deaf ear.\nBeloved, turn aside and come to Me. Regain the line and together we shall walk, choosing the good and refusing the evil, until you also have forgotten your sin. Behold, it is separated from you as far as the east is from the west.\nTherefore do not revive your sins, let evil die, and let the man you were pass away."
           },
           {
             "t": "italic",
@@ -3510,7 +3510,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved ones, there are many sheep in this field, yet most have wandered and gone their own way. Behold, many rage as lions, and others bleat like goats, yet they are no lions nor are they goats. They are ill sheep, living in a pasture which is greatly polluted, the stink thereof bringing forth a thick fog of delusion and fear. Therefore, from this field I have called a select few, to be My examples; not according to their own righteousness, nor by their own strength or intellect, but according to My Word and by My spirit which dwells within them. These have forsaken everything for the sake of their Shepherd. They follow Me wheresoever I go. They listen to My voice and heed the call, and will by no means follow another."
+            "v": "Beloved ones, there are many sheep in this field, yet most have wandered and gone their own way. Behold, many rage as lions, and others bleat like goats, yet they are no lions nor are they goats. They are ill sheep, living in a pasture which is greatly polluted, the stink thereof bringing forth a thick fog of delusion and fear.\nTherefore, from this field I have called a select few, to be My examples; not according to their own righteousness, nor by their own strength or intellect, but according to My Word and by My spirit which dwells within them. These have forsaken everything for the sake of their Shepherd. They follow Me wheresoever I go. They listen to My voice and heed the call, and will by no means follow another."
           }
         ]
       },
@@ -3611,7 +3611,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "My son, I have called you to trumpet, to proclaim the Truth, to set all these crooked paths straight according to that which I have spoken to this generation; to be that example which also speaks to the truth of who I am, testifying by action according to the Spirit and The Word of Truth, to the bearing of much fruit in The Beloved. Yet by cleverness of words and witty speeches, which are void of the Spirit, have you caused offenses, as though My words were not enough. Indeed offenses shall come, let them come, yet they shall not come by My servant’s words, but by My Word alone. My son, I have called you out. And you shall indeed be as a watchman for My people, that you may aid My servant in the blowing of this Trumpet. Therefore this is the food, with which you shall feed them: My Word, and My Word alone, lest you be exalted in your own name. For by My Word alone shall the sleepers be awakened, and by My Word alone shall the rebellious be warned. Even some shall be brought forward because of this, and they shall blaspheme My words, that the hidden state of their heart may be exposed. I AM THE LORD. Thus My servants shall cause no offense at all, save that which comes by the trumpeting of this Word. And of those who come forward, who are offended in Me because of My words, take nothing to yourself, lest you disavow the promises which must be met, for which you are also called. Again I say to you, let no guile be found in your mouth. Let only the song of The Lamb be upon your lips, as you blow this Trumpet to all within your reach. And when one who claims to know Me comes and asks you for more, feed them from My plate. And when they take offense and seek to cast down My words, warn them from Me, then quickly turn away as you shake the dust off your feet. For they fight not against you, but against Me, says The Lord."
+            "v": "My son, I have called you to trumpet, to proclaim the Truth, to set all these crooked paths straight according to that which I have spoken to this generation; to be that example which also speaks to the truth of who I am, testifying by action according to the Spirit and The Word of Truth, to the bearing of much fruit in The Beloved. Yet by cleverness of words and witty speeches, which are void of the Spirit, have you caused offenses, as though My words were not enough. Indeed offenses shall come, let them come, yet they shall not come by My servant’s words, but by My Word alone.\nMy son, I have called you out. And you shall indeed be as a watchman for My people, that you may aid My servant in the blowing of this Trumpet. Therefore this is the food, with which you shall feed them: My Word, and My Word alone, lest you be exalted in your own name.\nFor by My Word alone shall the sleepers be awakened, and by My Word alone shall the rebellious be warned. Even some shall be brought forward because of this, and they shall blaspheme My words, that the hidden state of their heart may be exposed. I AM THE LORD.\nThus My servants shall cause no offense at all, save that which comes by the trumpeting of this Word. And of those who come forward, who are offended in Me because of My words, take nothing to yourself, lest you disavow the promises which must be met, for which you are also called.\nAgain I say to you, let no guile be found in your mouth. Let only the song of The Lamb be upon your lips, as you blow this Trumpet to all within your reach. And when one who claims to know Me comes and asks you for more, feed them from My plate. And when they take offense and seek to cast down My words, warn them from Me, then quickly turn away as you shake the dust off your feet. For they fight not against you, but against Me, says The Lord."
           }
         ]
       }
@@ -3782,7 +3782,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Beloved ones, hear My words. For I have indeed set you apart to do My will. Therefore you shall honor and celebrate this feast in My name. You shall do all I command you, even that which the world and other believers do not yet understand. This night, you shall blow the trumpet as the sun dips below the horizon, doing so with great sorrow in your hearts, because of that which this world has chosen in all their forsaking of Me; even as a lamentation over all this wickedness mankind has wrought in the earth, which shall come to a swift end at the setting of the sun upon this age of men. Then when morning comes, you shall once again sound the trumpet as the sun breaks the horizon, doing so with great joy in your hearts..."
+            "v": "Beloved ones, hear My words. For I have indeed set you apart to do My will. Therefore you shall honor and celebrate this feast in My name. You shall do all I command you, even that which the world and other believers do not yet understand.\nThis night, you shall blow the trumpet as the sun dips below the horizon, doing so with great sorrow in your hearts, because of that which this world has chosen in all their forsaking of Me; even as a lamentation over all this wickedness mankind has wrought in the earth, which shall come to a swift end at the setting of the sun upon this age of men. Then when morning comes, you shall once again sound the trumpet as the sun breaks the horizon, doing so with great joy in your hearts..."
           },
           {
             "t": "italic",
@@ -3833,7 +3833,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "italic",
-            "v": "Therefore, this is what I say to you:"
+            "v": "\nTherefore, this is what I say to you:"
           },
           {
             "t": "text",
@@ -3854,7 +3854,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": " And the line shall be declared, it shall be set, and no one shall pass over it. I tell you a mystery: Those who heed the call and come out will pass to one side, and those who refuse to the other - one on this side, and many more on the other. And those who pass over to those who remain on this side shall escape. Yet those who continue to reject My voice and rebel against Me shall remain, left to walk through the valley until death comes to claim them. I AM THE LORD."
+            "v": " And the line shall be declared, it shall be set, and no one shall pass over it.\nI tell you a mystery: Those who heed the call and come out will pass to one side, and those who refuse to the other - one on this side, and many more on the other. And those who pass over to those who remain on this side shall escape. Yet those who continue to reject My voice and rebel against Me shall remain, left to walk through the valley until death comes to claim them. I AM THE LORD."
           }
         ]
       },
@@ -4082,7 +4082,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "For what are their accusations to Me? - Wind. Refuse, fit to be thrown out or cast upon the dunghill. Therefore, let them have their self-perceived victory and sit at ease in their rebellion. Let them revel in their hubris, and walk boldly in their wickedness, until death comes to claim them. But let not My servants return evil for evil; rather let them pray. Again I say to you, let them alone. For the wicked do always open their mouths against Me; they cease not from speaking against My servants, with a froward mouth and a lying tongue. They fight against Me without cause, returning evil for good, and hatred for My love. Thus they remain in their sins, their guilt uncovered, as they continue to tread the wide path. For vanity is a rope, and pride builds the gallows; envy leads to hate, and jealousy brings forth evil thoughts. Therefore, I ask you, what part do you have with them? Says The Lord."
+            "v": "For what are their accusations to Me? - Wind. Refuse, fit to be thrown out or cast upon the dunghill.\nTherefore, let them have their self-perceived victory and sit at ease in their rebellion. Let them revel in their hubris, and walk boldly in their wickedness, until death comes to claim them. But let not My servants return evil for evil; rather let them pray.\nAgain I say to you, let them alone. For the wicked do always open their mouths against Me; they cease not from speaking against My servants, with a froward mouth and a lying tongue. They fight against Me without cause, returning evil for good, and hatred for My love.\nThus they remain in their sins, their guilt uncovered, as they continue to tread the wide path. For vanity is a rope, and pride builds the gallows; envy leads to hate, and jealousy brings forth evil thoughts. Therefore, I ask you, what part do you have with them? Says The Lord."
           }
         ]
       }
@@ -4125,7 +4125,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "abide in Me until the time, and eat also of this bread. For I shall be with them, yes, even I Myself shall be with them, close at hand, and they shall fellowship with Me in the secret place. They have all they need. Yet as for this table, the door is shut, that it may be for a testimony of that which is coming quickly and of that which I am about to do. Yet let those who reject Me and My Word, even this blessing which I have given to this generation, walk through dry places. For I have left them desolate. And so they must walk, they must tread the path they have chosen, until the time be changed, until they are broken without hand. I AM THE LORD."
+            "v": "abide in Me until the time, and eat also of this bread.\nFor I shall be with them, yes, even I Myself shall be with them, close at hand, and they shall fellowship with Me in the secret place. They have all they need. Yet as for this table, the door is shut, that it may be for a testimony of that which is coming quickly and of that which I am about to do.\nYet let those who reject Me and My Word, even this blessing which I have given to this generation, walk through dry places. For I have left them desolate. And so they must walk, they must tread the path they have chosen, until the time be changed, until they are broken without hand. I AM THE LORD."
           }
         ]
       },
@@ -4229,7 +4229,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Nor is there one in all the earth who is like Me. There are none like Me, beloved, nor has there ever been one whose love surpasses understanding, a love without end. For I had paid the ransom from the beginning, a dowry the likes of which has never been seen, a bride-price from The God of Heaven. Beloved, I stretched out My hands for you; I bore the weight of your sins, I carried your burdens! Therefore is My grace sufficient for you. Yet you must choose to stand up and walk in Me, relying on My strength in your times of weakness, by which My strength and your trust is made perfect. Have I not said,"
+            "v": "Nor is there one in all the earth who is like Me.\nThere are none like Me, beloved, nor has there ever been one whose love surpasses understanding, a love without end. For I had paid the ransom from the beginning, a dowry the likes of which has never been seen, a bride-price from The God of Heaven.\nBeloved, I stretched out My hands for you; I bore the weight of your sins, I carried your burdens! Therefore is My grace sufficient for you. Yet you must choose to stand up and walk in Me, relying on My strength in your times of weakness, by which My strength and your trust is made perfect.\nHave I not said,"
           },
           {
             "t": "italic",
@@ -4348,7 +4348,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Yet who among you has truly received? Who among you has made every effort to cast off his old nature and walk free? Who has come to Me naked that he may be clothed in My righteousness, that I might gird him with My strength? My sons, My way is not easy. And those sent to prepare My way before Me shall indeed be persecuted and slandered, hated by all nations because of Me; yes, even by those who say they are My people, yet are not My people, for they refuse to accept Me as I truly am. Yet the power of My strength shall be fulfilled in My servant’s weakness, in accordance with their love and faithfulness, and by their willingness to lay down their life, that they might receive of My life..."
+            "v": "Yet who among you has truly received? Who among you has made every effort to cast off his old nature and walk free? Who has come to Me naked that he may be clothed in My righteousness, that I might gird him with My strength?\nMy sons, My way is not easy. And those sent to prepare My way before Me shall indeed be persecuted and slandered, hated by all nations because of Me; yes, even by those who say they are My people, yet are not My people, for they refuse to accept Me as I truly am.\nYet the power of My strength shall be fulfilled in My servant’s weakness, in accordance with their love and faithfulness, and by their willingness to lay down their life, that they might receive of My life..."
           },
           {
             "t": "italic",
@@ -4414,7 +4414,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Or is your love limited and your compassion conditional? When will you open to Me and be healed? When will your hearts burst inside you, setting you free? Yet because you are dull of hearing, and your hearts remain calloused and hard, I tell you plainly, you live in kings’ houses! And to those of you who yet resist My words, I say this: Are not all your needs met, as though you dwell in the court? What lack have you, save that which remains wanting in your heart?"
+            "v": "Or is your love limited and your compassion conditional? When will you open to Me and be healed? When will your hearts burst inside you, setting you free?\nYet because you are dull of hearing, and your hearts remain calloused and hard, I tell you plainly, you live in kings’ houses! And to those of you who yet resist My words, I say this: Are not all your needs met, as though you dwell in the court? What lack have you, save that which remains wanting in your heart?"
           }
         ]
       },
@@ -4486,7 +4486,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved, to drink My blood is to receive of Me, to give up everything is to walk in Me, to suffer is to know Me, and to die for another is to know the depths of My love. Yet I do not ask you to die for another, only that you push through - that you shatter all this stained glass with which you surround yourselves; that you be broken in pieces and truly become My disciples; that you love one another, even all those I send to you..."
+            "v": "Beloved, to drink My blood is to receive of Me, to give up everything is to walk in Me, to suffer is to know Me, and to die for another is to know the depths of My love.\nYet I do not ask you to die for another, only that you push through - that you shatter all this stained glass with which you surround yourselves; that you be broken in pieces and truly become My disciples; that you love one another, even all those I send to you..."
           },
           {
             "t": "italic",
@@ -4559,7 +4559,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "One who has truly received of Me has tasted, and within them a great hunger builds. Yet the one who has not truly received does not hunger, nor do they thirst. For these partaking of My food involves effort, in where they quickly grow weary, as they slowly fade back into slumber; their newfound faith dying due to their lack, a need which remained covered, hidden under the guise of pretense, says The Lord."
+            "v": "One who has truly received of Me has tasted, and within them a great hunger builds.\nYet the one who has not truly received does not hunger, nor do they thirst. For these partaking of My food involves effort, in where they quickly grow weary, as they slowly fade back into slumber; their newfound faith dying due to their lack, a need which remained covered, hidden under the guise of pretense, says The Lord."
           }
         ]
       }
@@ -4604,7 +4604,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "I have mourned, yet who has offered to wipe My tears? I was poured out, mocked, beaten and scourged, pierced, yet who has come forward to kiss My wounds? Behold, My own people reject Me! And those who call of themselves Christian have hated both Me and My Word, refusing to walk in My ways, nor will they receive correction! Behold, even now they persecute Me, slandering all those I send - their hearts consumed with envy, their eyes blazing with contempt! Therefore what more shall be done, beloved? What more shall I speak? What more will they hear, if they reject that which has already been given?"
+            "v": "I have mourned, yet who has offered to wipe My tears? I was poured out, mocked, beaten and scourged, pierced, yet who has come forward to kiss My wounds?\nBehold, My own people reject Me! And those who call of themselves Christian have hated both Me and My Word, refusing to walk in My ways, nor will they receive correction! Behold, even now they persecute Me, slandering all those I send - their hearts consumed with envy, their eyes blazing with contempt!\nTherefore what more shall be done, beloved? What more shall I speak? What more will they hear, if they reject that which has already been given?"
           }
         ]
       },
@@ -4613,7 +4613,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "And what of you, beloved? You have indeed entered in, yet who among you has mourned or stopped to consider? For I tell you the truth, you also push out the hand as you refuse to be broken, you also deny Me in favor of your own way. Behold, pretense and hypocrisy abound, yes, even among you, little flock. For each of you look outwardly, as you lean upon the perceived faith and knowledge of others. You accept little and eat even less, refusing accountability. And when you partake of My words, you read them as one afar off, as one who hears yet only slightly, straining to listen only when it suits you, partaking of My Word as one devours a piece of fruit. How then shall I heal you? How then shall you shed the skin of this world and be set free? Little flock, how is it you exalt yourselves above the churches, though your eyes remain dim and your ears dull, seeing and hearing yet only in part? Have you forgotten the line, by which those who have the Word of God in their midst are tried,"
+            "v": "And what of you, beloved? You have indeed entered in, yet who among you has mourned or stopped to consider? For I tell you the truth, you also push out the hand as you refuse to be broken, you also deny Me in favor of your own way.\nBehold, pretense and hypocrisy abound, yes, even among you, little flock. For each of you look outwardly, as you lean upon the perceived faith and knowledge of others. You accept little and eat even less, refusing accountability. And when you partake of My words, you read them as one afar off, as one who hears yet only slightly, straining to listen only when it suits you, partaking of My Word as one devours a piece of fruit. How then shall I heal you? How then shall you shed the skin of this world and be set free?\nLittle flock, how is it you exalt yourselves above the churches, though your eyes remain dim and your ears dull, seeing and hearing yet only in part? Have you forgotten the line, by which those who have the Word of God in their midst are tried,"
           },
           {
             "t": "fn",
@@ -4621,7 +4621,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "and the time of testing which was to come and is now here? Beloved ones, the time has passed for the churches of men. Will you also come running at the last moment, only to find the door is shut to you also? The Day of The Lord is here! Yet not one of you trembles, not one has rushed out to warn their neighbor. Even among your beloved, of whom you say you love, you have yet to speak to the heart of the matter. Yet you say,"
+            "v": "and the time of testing which was to come and is now here?\nBeloved ones, the time has passed for the churches of men. Will you also come running at the last moment, only to find the door is shut to you also? The Day of The Lord is here! Yet not one of you trembles, not one has rushed out to warn their neighbor. Even among your beloved, of whom you say you love, you have yet to speak to the heart of the matter.\nYet you say,"
           },
           {
             "t": "italic",
@@ -4629,7 +4629,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Yet I tell you the truth, you have closed yourselves in, rebuilding every wall which I have torn down. Thus I am about to shut the door to this table, little flock; I must bring these banquets to a close. What then shall you do when there is no one left to feed you, no one upon which to lean? Yet there is a fellowship which remains most needful, a private place reserved for My people, a banquet which was prepared from the beginning, given freely to all who hunger and thirst. Yet who among you has truly desired to know it?"
+            "v": "Yet I tell you the truth, you have closed yourselves in, rebuilding every wall which I have torn down.\nThus I am about to shut the door to this table, little flock; I must bring these banquets to a close. What then shall you do when there is no one left to feed you, no one upon which to lean?\nYet there is a fellowship which remains most needful, a private place reserved for My people, a banquet which was prepared from the beginning, given freely to all who hunger and thirst. Yet who among you has truly desired to know it?"
           }
         ]
       },
@@ -4846,7 +4846,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved ones, all My sheep hear My voice. Yet each receives in proportion to their faith and in accordance with My will and purpose. For a willing, humble heart is open to Me, and one who is deeply in love with Me will hear My voice. Yet this is not equal, nor shall every servant hear My voice in the same way. For a prophet hears My voice, while another is moved deep within, while still others may only discern My leading, and this also is according to My will and purpose. Yet do not be at all surprised by this. For the Scriptures testify to the same, and I will surely do according to the counsel of My own will. And that which I do has a perfect work within the hearts of My beloved, coming to fruition in those who remain in My love, those meet for The Master’s use."
+            "v": "Beloved ones, all My sheep hear My voice. Yet each receives in proportion to their faith and in accordance with My will and purpose. For a willing, humble heart is open to Me, and one who is deeply in love with Me will hear My voice. Yet this is not equal, nor shall every servant hear My voice in the same way.\nFor a prophet hears My voice, while another is moved deep within, while still others may only discern My leading, and this also is according to My will and purpose. Yet do not be at all surprised by this. For the Scriptures testify to the same, and I will surely do according to the counsel of My own will. And that which I do has a perfect work within the hearts of My beloved, coming to fruition in those who remain in My love, those meet for The Master’s use."
           }
         ]
       },
@@ -4939,7 +4939,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "That which I commanded be written in a book was named according to the one who received it, so all may know to whom I have spoken, lest any lay claim to My words as though they were their own, polluting them, bringing upon themselves quick judgment and great recompense. And so it is to this day; I speak to whomever I choose, and it is noted that this is the one to whom I have spoken - Let not another lay claim! Beloved ones, human power is of no use at all. You are but vessels for My glory. And when one departs from this wisdom and falls away, My Word also grows quiet as My hand is removed. And I shall surely humble them, according to the length of time I dictate as needful. Yet if one turns and does not cease from fighting against Me, the very same shall have their name stricken from My Book. I AM THE LORD."
+            "v": "That which I commanded be written in a book was named according to the one who received it, so all may know to whom I have spoken, lest any lay claim to My words as though they were their own, polluting them, bringing upon themselves quick judgment and great recompense. And so it is to this day; I speak to whomever I choose, and it is noted that this is the one to whom I have spoken - Let not another lay claim!\nBeloved ones, human power is of no use at all. You are but vessels for My glory. And when one departs from this wisdom and falls away, My Word also grows quiet as My hand is removed. And I shall surely humble them, according to the length of time I dictate as needful. Yet if one turns and does not cease from fighting against Me, the very same shall have their name stricken from My Book. I AM THE LORD."
           }
         ]
       }
@@ -5098,7 +5098,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "I have brought you up as My own children. I have nourished you with good food, yes, with very fine food and satisfying drink. I have dwelt in the midst of you, and among you I have spoken plainly, revealing the truth of who I am. Behold, I have laid My heart open before your eyes, and into your ears I have spoken. As a harpist playing soft music, beautiful music, plucking each string with delicate fingers, I revealed the song of My heart to you. With precise strokes, in gentle tones of healing, with many notes of unending love and by soothing vibrations of peace, did the sound of My love speak. And I, even I, The Lord of Hosts, did not withhold from you. Yea, even the fierceness of My wrath was not hidden from you; neither did I conceal the weight of My sorrow. My judgments I have declared openly, and into the ears of My prophet did I reveal the full measure of My indignation. And still I am not known among you; I remain hidden from your eyes. Therefore consider the fear of The Lord, and gain wisdom; consider the knowledge of The Lord, that your understanding may be full; partake of the fullness of this tree, and consider the root thereof."
+            "v": "I have brought you up as My own children. I have nourished you with good food, yes, with very fine food and satisfying drink. I have dwelt in the midst of you, and among you I have spoken plainly, revealing the truth of who I am.\nBehold, I have laid My heart open before your eyes, and into your ears I have spoken. As a harpist playing soft music, beautiful music, plucking each string with delicate fingers, I revealed the song of My heart to you. With precise strokes, in gentle tones of healing, with many notes of unending love and by soothing vibrations of peace, did the sound of My love speak. And I, even I, The Lord of Hosts, did not withhold from you.\nYea, even the fierceness of My wrath was not hidden from you; neither did I conceal the weight of My sorrow. My judgments I have declared openly, and into the ears of My prophet did I reveal the full measure of My indignation. And still I am not known among you; I remain hidden from your eyes.\nTherefore consider the fear of The Lord, and gain wisdom; consider the knowledge of The Lord, that your understanding may be full; partake of the fullness of this tree, and consider the root thereof."
           }
         ]
       },
@@ -5201,7 +5201,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved, are you still without knowledge? Are you still without understanding? The humble receive of My gifts, and the pure in heart shall behold My face forever. Yet among you I see some who look elsewhere for fulfillment, running to and fro, seeking here a little and there a little, that you might ease your troubled hearts - This should not be! I see a flock who is always seeking after something new, as though you had itching ears. And when I grew quiet, and removed My mouthpiece from you, you immediately sought after another. Yes, you went out, and behold, another endeavored to speak on My behalf. Yet from the overflow of his heart was the message brought forth; I did not speak to him, nor did I command him to write. Thus you are not yet able to distinguish the voice of The Lord from your own, nor are you able to distinguish the voice of recollection from that which My prophets hear. Therefore, O faithless children, I have indeed stepped back from you, that you might strain to hear, that you might let go of your pride and fall down heavily, that you might break and be humbled, and remember. For I have called to you many times, yet you have not come to Me without condition. I have spoken a multitude of words, yet you retain no knowledge, nor have you given heed. I have served you food and drink from My own table, yet you are never satisfied."
+            "v": "Beloved, are you still without knowledge? Are you still without understanding? The humble receive of My gifts, and the pure in heart shall behold My face forever. Yet among you I see some who look elsewhere for fulfillment, running to and fro, seeking here a little and there a little, that you might ease your troubled hearts - This should not be!\nI see a flock who is always seeking after something new, as though you had itching ears. And when I grew quiet, and removed My mouthpiece from you, you immediately sought after another. Yes, you went out, and behold, another endeavored to speak on My behalf. Yet from the overflow of his heart was the message brought forth; I did not speak to him, nor did I command him to write. Thus you are not yet able to distinguish the voice of The Lord from your own, nor are you able to distinguish the voice of recollection from that which My prophets hear.\nTherefore, O faithless children, I have indeed stepped back from you, that you might strain to hear, that you might let go of your pride and fall down heavily, that you might break and be humbled, and remember.\nFor I have called to you many times, yet you have not come to Me without condition. I have spoken a multitude of words, yet you retain no knowledge, nor have you given heed. I have served you food and drink from My own table, yet you are never satisfied."
           }
         ]
       },
@@ -5294,7 +5294,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Little flock, how is it you say within yourselves the way of The Lord is not equal? How is it you feel as though upon this servant I have poured a bounty, yet you remain desolate? Beloved ones, by whose power were you called forth into existence? To whose joy were you created? By whose favor were you born into this world by way of water and blood? Therefore, again I say to you, who you choose is everything. For I do not withhold My love, yet on account of your flesh you do always step backward. Consider the woman who touched My robes and was made whole. Tell Me, how is it that she received and you do not? Was she so highly favored, that she should receive and you should not? Beloved, come close and walk beside Me, for you are indeed highly favored! And all who grab hold of Me shall surely share in all that is Mine. Little flock, My ways are equal, yet the ways of My people remain unequal. For I have indeed poured out My life for you, yet each one must decide how deeply they drink. Do you not see? My blessings are equal for all who receive of My blessings, and My grace sufficient for all who trust in Me. Thus among those who come to Me, one is not favored over another, nor is My love bestowed by measure. Rather it is you who receive by measure, resisting on account of all these deceitful weights, trust which remains altogether lacking. Therefore do not confuse My love with the calling I have purposed for another, nor compare the gifts of the Spirit with The Blessing. For those I have called to serve shall indeed be given gifts, each in accordance with their faith and My will. And those who receive the greater gifts shall also bear the greater burden, even in the heat of the Day."
+            "v": "Little flock, how is it you say within yourselves the way of The Lord is not equal? How is it you feel as though upon this servant I have poured a bounty, yet you remain desolate?\nBeloved ones, by whose power were you called forth into existence? To whose joy were you created? By whose favor were you born into this world by way of water and blood? Therefore, again I say to you, who you choose is everything. For I do not withhold My love, yet on account of your flesh you do always step backward.\nConsider the woman who touched My robes and was made whole. Tell Me, how is it that she received and you do not? Was she so highly favored, that she should receive and you should not? Beloved, come close and walk beside Me, for you are indeed highly favored! And all who grab hold of Me shall surely share in all that is Mine.\nLittle flock, My ways are equal, yet the ways of My people remain unequal. For I have indeed poured out My life for you, yet each one must decide how deeply they drink. Do you not see? My blessings are equal for all who receive of My blessings, and My grace sufficient for all who trust in Me.\nThus among those who come to Me, one is not favored over another, nor is My love bestowed by measure. Rather it is you who receive by measure, resisting on account of all these deceitful weights, trust which remains altogether lacking.\nTherefore do not confuse My love with the calling I have purposed for another, nor compare the gifts of the Spirit with The Blessing. For those I have called to serve shall indeed be given gifts, each in accordance with their faith and My will. And those who receive the greater gifts shall also bear the greater burden, even in the heat of the Day."
           }
         ]
       },
@@ -5413,7 +5413,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Beloved, you are to be a flock set apart, a rare bundle who has the Word of The Lord in their midst, a blameless people, servants who do what is right and good at all times and in every season, disciples who do not hide what they are doing. Neither shall you break the laws of your land, nor devise schemes to hide from your persecutors. Or do you yet lack faith, unwilling to endure for My name’s sake? Yet I tell you this, the days are evil. And the day is indeed coming quickly, when times and laws shall be changed, and evil shall reign for a short season. And in that day and at that time, you shall not obey the laws of your land, which I hate; nor shall you honor any appointed time or season, which causes you to sin against The Lord your God. I AM THE LORD."
+            "v": "Beloved, you are to be a flock set apart, a rare bundle who has the Word of The Lord in their midst, a blameless people, servants who do what is right and good at all times and in every season, disciples who do not hide what they are doing. Neither shall you break the laws of your land, nor devise schemes to hide from your persecutors. Or do you yet lack faith, unwilling to endure for My name’s sake?\nYet I tell you this, the days are evil. And the day is indeed coming quickly, when times and laws shall be changed, and evil shall reign for a short season. And in that day and at that time, you shall not obey the laws of your land, which I hate; nor shall you honor any appointed time or season, which causes you to sin against The Lord your God. I AM THE LORD."
           }
         ]
       }
@@ -5455,7 +5455,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Behold, I put forth My hand and offered you bread, I opened My mouth and breathed upon you blessings from above, offering you wisdom, with stern and loving counsel. Yet you do not embrace Me, resisting My voice, disobeying My commands, seeking always to go roundabout, though I Myself had spoken to you, saying,"
+            "v": "Behold, I put forth My hand and offered you bread, I opened My mouth and breathed upon you blessings from above, offering you wisdom, with stern and loving counsel.\nYet you do not embrace Me, resisting My voice, disobeying My commands, seeking always to go roundabout, though I Myself had spoken to you, saying,"
           },
           {
             "t": "italic",
@@ -5510,7 +5510,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "You have been faithful, and from your mouths you have testified of My glory. Yet I tell you, let judgment be no more upon your lips, and cause unforgiveness to pass from your hearts. When a brother or sister has gone astray, and done that which I said they shall not do, I ask you, what is that to you? Do they not answer to their own master? Judge not another’s servant, but to your own Master be true. Beloved, speak not one word concerning those who have hurt you, not one more word against those who have betrayed you. Forgive them, pray for them, and let them go their way. Beloved, love your enemies and pray for those who betray you, and double for those who fight against you, for they have lifted up their heel against Me. Let resentment pass from your heart, and no more let your tongue cause you to stumble on their account. For each is accountable for their own heart and that which flows from it, even to every idle word."
+            "v": "You have been faithful, and from your mouths you have testified of My glory. Yet I tell you, let judgment be no more upon your lips, and cause unforgiveness to pass from your hearts.\nWhen a brother or sister has gone astray, and done that which I said they shall not do, I ask you, what is that to you? Do they not answer to their own master? Judge not another’s servant, but to your own Master be true.\nBeloved, speak not one word concerning those who have hurt you, not one more word against those who have betrayed you. Forgive them, pray for them, and let them go their way.\nBeloved, love your enemies and pray for those who betray you, and double for those who fight against you, for they have lifted up their heel against Me. Let resentment pass from your heart, and no more let your tongue cause you to stumble on their account. For each is accountable for their own heart and that which flows from it, even to every idle word."
           }
         ]
       },
@@ -5792,7 +5792,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "My son, did I not say to you that it is time to set your house in order? How is it you have not understood My speech? For the outward appearance of a man means little, yet the inward man I know, and this is the house which must first be set in order. For what man is able to manage the affairs of his earthly household, when his spiritual house remains in disarray? And what temple is offered to The Lord without first being cleaned and swept? Yet you I have made, by My own hands were you created, even now you are as clay. Beloved son, you are that temple which is being cleaned and swept. How is it then you yet hold on to those things which are yours no longer? Why do you grasp at that which is being swept away?"
+            "v": "My son, did I not say to you that it is time to set your house in order? How is it you have not understood My speech? For the outward appearance of a man means little, yet the inward man I know, and this is the house which must first be set in order. For what man is able to manage the affairs of his earthly household, when his spiritual house remains in disarray? And what temple is offered to The Lord without first being cleaned and swept? Yet you I have made, by My own hands were you created, even now you are as clay.\nBeloved son, you are that temple which is being cleaned and swept. How is it then you yet hold on to those things which are yours no longer? Why do you grasp at that which is being swept away?"
           }
         ]
       },
@@ -5911,7 +5911,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Each of you seek your own will. You follow the counsels and dictates of your own hearts, always seeking but never finding, listening but failing to hear. Yet from the beginning I taught you, speaking to you of that which pleases Me, of that which is right and good in My eyes. Beloved ones, I do not stand divided against Myself. Neither shall I break faith with that which I have spoken, neither the former nor the latter. Therefore have your wanton desires come full circle; thus has your selfishness brought you to this place. For you have become as those who say,"
+            "v": "Each of you seek your own will. You follow the counsels and dictates of your own hearts, always seeking but never finding, listening but failing to hear. Yet from the beginning I taught you, speaking to you of that which pleases Me, of that which is right and good in My eyes.\nBeloved ones, I do not stand divided against Myself. Neither shall I break faith with that which I have spoken, neither the former nor the latter. Therefore have your wanton desires come full circle; thus has your selfishness brought you to this place. For you have become as those who say,"
           },
           {
             "t": "italic",
@@ -5919,7 +5919,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Yet The Word of God has spoken; the Scriptures do not lie, and My every Letter is Truth. Behold, I have put forth a great multitude of words to bless you, a great number of loving and stern speeches. I have called this generation to repent, and have given ample warning. And those who cupped their ears heard My voice, and those who received of Me wrote My words in their heart, sincerely seeking to do them, that they might honor Me and bring glory to My name. Yet many in this little flock have given the scoffer occasion to blaspheme, doing those things which I did not command - always running ahead or lagging behind, never content to walk beside Me, unwilling to accept Me as I truly am."
+            "v": "Yet The Word of God has spoken; the Scriptures do not lie, and My every Letter is Truth.\nBehold, I have put forth a great multitude of words to bless you, a great number of loving and stern speeches. I have called this generation to repent, and have given ample warning. And those who cupped their ears heard My voice, and those who received of Me wrote My words in their heart, sincerely seeking to do them, that they might honor Me and bring glory to My name.\nYet many in this little flock have given the scoffer occasion to blaspheme, doing those things which I did not command - always running ahead or lagging behind, never content to walk beside Me, unwilling to accept Me as I truly am."
           }
         ]
       },
@@ -5934,7 +5934,7 @@ var LETTERS_FLOCK = [
       },
       {
         "type": "closing",
-        "text": "For I AM THE LORD, And there is but One Escape..."
+        "text": "For I AM THE LORD,\nAnd there is but One Escape..."
       },
       {
         "type": "poetry",
@@ -6028,7 +6028,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "You shall meet on the Sabbath, at a time which is pleasing to all members, both near and far. The time spent together in My Word shall be kept holy, for I am holy. And where two or three are gathered together in My name, there I am in the midst of them. Therefore I have placed this opportunity before My sons, once again, that they might prepare their hearts and make ready, that they might come together and fellowship with Me in one accord. For I am indeed coming quickly."
+            "v": "You shall meet on the Sabbath, at a time which is pleasing to all members, both near and far. The time spent together in My Word shall be kept holy, for I am holy. And where two or three are gathered together in My name, there I am in the midst of them.\nTherefore I have placed this opportunity before My sons, once again, that they might prepare their hearts and make ready, that they might come together and fellowship with Me in one accord. For I am indeed coming quickly."
           }
         ]
       },
@@ -6112,7 +6112,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Thus those who say they know Me, yet do not embrace Me as I am, remain daunted. For their trust was not founded upon The Rock, but upon the shifting sands of human expectation and arrogant assumption, which led them into their own private interpretation of My Word, having also forgotten that no prophecy of Scripture is to be interpreted by an individual on his own. For no prophecy or Scripture has ever come about by the power of man’s will. Rather, as it is written:"
+            "v": "Thus those who say they know Me, yet do not embrace Me as I am, remain daunted. For their trust was not founded upon The Rock, but upon the shifting sands of human expectation and arrogant assumption, which led them into their own private interpretation of My Word, having also forgotten that no prophecy of Scripture is to be interpreted by an individual on his own.\nFor no prophecy or Scripture has ever come about by the power of man’s will. Rather, as it is written:"
           },
           {
             "t": "italic",
@@ -6124,7 +6124,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Thus I have allowed this fellowship to continue, that My glory may be revealed among you, that your trust may be established upon true knowledge and the revelation of who I am; not by searching here a little or there a little, that you might somehow confirm your own perverse expectations or arrogant assumptions, that you might somehow find a way to alleviate your troubled hearts, seeking in vain for that peace which is yours already, if you would only believe. My sons, do not come together in fellowship for the sake of regaining something you feel you have lost, or in an effort to heal this breach which you yourselves have created, or so your trust may once again be propped up by the perceived faith or knowledge of another. Rather come together in union, one with the other, in Me, that the glory of who I am may no longer be polluted among you, that My words may no longer be mistreated by you in an effort to fulfill your own selfish desires. Therefore, let My words be read aloud or played in your hearing, whether understanding is quick in coming or hidden from your eyes. Let My words be heard as they are - no more, no less."
+            "v": "\nThus I have allowed this fellowship to continue, that My glory may be revealed among you, that your trust may be established upon true knowledge and the revelation of who I am; not by searching here a little or there a little, that you might somehow confirm your own perverse expectations or arrogant assumptions, that you might somehow find a way to alleviate your troubled hearts, seeking in vain for that peace which is yours already, if you would only believe.\nMy sons, do not come together in fellowship for the sake of regaining something you feel you have lost, or in an effort to heal this breach which you yourselves have created, or so your trust may once again be propped up by the perceived faith or knowledge of another. Rather come together in union, one with the other, in Me, that the glory of who I am may no longer be polluted among you, that My words may no longer be mistreated by you in an effort to fulfill your own selfish desires.\nTherefore, let My words be read aloud or played in your hearing, whether understanding is quick in coming or hidden from your eyes. Let My words be heard as they are - no more, no less."
           }
         ]
       },
@@ -6381,7 +6381,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Yet those who come to leave their gift for their own sake, or for the sake of the onlooker, are not accepted."
+            "v": "\nYet those who come to leave their gift for their own sake, or for the sake of the onlooker, are not accepted."
           },
           {
             "t": "italic",
@@ -6393,7 +6393,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "And those who offer a gift for those in need, with no thought to whom it is truly offered, let them keep their gift and do with it as they please; it is not accepted. And those who give begrudgingly do not know Me. How is it that many of you must be prompted to do a good deed? Has goodness now become a burden to you? Or is the one in the mirror your only concern? Do not be fooled, but remember:"
+            "v": "And those who offer a gift for those in need, with no thought to whom it is truly offered, let them keep their gift and do with it as they please; it is not accepted. And those who give begrudgingly do not know Me.\nHow is it that many of you must be prompted to do a good deed? Has goodness now become a burden to you? Or is the one in the mirror your only concern? Do not be fooled, but remember:"
           },
           {
             "t": "italic",
@@ -6409,7 +6409,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Little flock, why do you hold on so tightly to that which is passing away, and grasp that which is not your own? Why do you cast off knowledge and depart from trust, choosing rather to embrace your own selfish expectations, which only cause you to stumble? I am very displeased. Yet I remain always The Good Teacher, who continually reminds His students of that which He has taught them before they lose sight of The Goal. I remain also The Faithful Shepherd, who calls to His sheep before they have wandered too far, The Wise and Loving Father who makes the sins of His beloved known early, while they are still able to step easily off the crooked path, says The Lord."
+            "v": "\nLittle flock, why do you hold on so tightly to that which is passing away, and grasp that which is not your own? Why do you cast off knowledge and depart from trust, choosing rather to embrace your own selfish expectations, which only cause you to stumble? I am very displeased. Yet I remain always The Good Teacher, who continually reminds His students of that which He has taught them before they lose sight of The Goal. I remain also The Faithful Shepherd, who calls to His sheep before they have wandered too far, The Wise and Loving Father who makes the sins of His beloved known early, while they are still able to step easily off the crooked path, says The Lord."
           }
         ]
       }
@@ -6465,7 +6465,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore, this is what I say to them: Draw back your hand from the page, and place your pen back on the table, remove your fingers from the keys, and make no effort to operate within the gift of prophecy. For upon you this gift is not bestowed, nor have I marked you with My signet. Beloved ones, search the Scriptures so you may know; read My Letters, that you may understand. For the cup of The Lord is a heavy burden, a bitter cup filled with tears and sorrow. Therefore, I ask you, are you able to drink it? I tell you the truth, you are not at all able. For you do not know what you seek, nor do you understand. For the weight of this burden is very heavy, a path heavy-laden with suffering and death, great tribulation. For as it is written:"
+            "v": "Therefore, this is what I say to them: Draw back your hand from the page, and place your pen back on the table, remove your fingers from the keys, and make no effort to operate within the gift of prophecy. For upon you this gift is not bestowed, nor have I marked you with My signet.\nBeloved ones, search the Scriptures so you may know; read My Letters, that you may understand. For the cup of The Lord is a heavy burden, a bitter cup filled with tears and sorrow. Therefore, I ask you, are you able to drink it? I tell you the truth, you are not at all able. For you do not know what you seek, nor do you understand.\nFor the weight of this burden is very heavy, a path heavy-laden with suffering and death, great tribulation. For as it is written:"
           },
           {
             "t": "italic",
@@ -6689,7 +6689,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "My son, is it not implied? Is it not self-evident in the eyes of those who have received understanding? For they are indeed equal. Thus ALL who knowingly celebrate these so-called holidays in the name of The Messiah, whom they call Jesus and Christ, while reveling in all their deplorable traditions, hate both Me and My Word, doing those things which I said they shall not do. Yea, from the beginning I said,"
+            "v": "My son, is it not implied? Is it not self-evident in the eyes of those who have received understanding? For they are indeed equal. Thus ALL who knowingly celebrate these so-called holidays in the name of The Messiah, whom they call Jesus and Christ, while reveling in all their deplorable traditions, hate both Me and My Word, doing those things which I said they shall not do.\nYea, from the beginning I said,"
           },
           {
             "t": "italic",
@@ -6701,7 +6701,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "For they worship another god and have fallen in love with another messiah - an impostor, an idol - of which they continually mold to meet their own perverse desires."
+            "v": "\nFor they worship another god and have fallen in love with another messiah - an impostor, an idol - of which they continually mold to meet their own perverse desires."
           },
           {
             "t": "fn",
@@ -6816,7 +6816,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore look to the heavens above, and upon the earth beneath, for the truth of the matter is self-evident. For all these worlds, which I have created, testify to the truth. From the crescent moon to the lunar eclipse, to every planet and star within your view, all testify to the same. Yet even the shadow at the feet of My servants is proof. And what of the departing ship as it dips below the horizon, or the tall towers as they rise from the earth on long approach? Do I need mention the lofty mountains, or the lone island in the midst of the sea? And how is it that those who dwell in Asia walk about in daylight, yet for you it is night? Therefore consider, for these are but a few of many examples, which remain self-evident. I AM THE LORD."
+            "v": "Therefore look to the heavens above, and upon the earth beneath, for the truth of the matter is self-evident. For all these worlds, which I have created, testify to the truth. From the crescent moon to the lunar eclipse, to every planet and star within your view, all testify to the same. Yet even the shadow at the feet of My servants is proof.\nAnd what of the departing ship as it dips below the horizon, or the tall towers as they rise from the earth on long approach? Do I need mention the lofty mountains, or the lone island in the midst of the sea? And how is it that those who dwell in Asia walk about in daylight, yet for you it is night? Therefore consider, for these are but a few of many examples, which remain self-evident. I AM THE LORD."
           }
         ]
       }
@@ -6848,7 +6848,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved ones, I have spoken a multitude of words in your hearing, I have given a shout and poured out My spirit. Behold, I have whispered into the ears of this generation, to every man, woman and child. Yet who gave heed? Who stood up and proclaimed My coming? Who among men stood firm for who I truly am?! Who bowed down and gave Me glory? Who among this great multitude fell on their faces in true repentance? Who among those, who say they are My people, sought to make their repentance full?! Yea, the little children gave heed, the hearts of the little ones skipped a beat; they, alone, embraced My voice. For they remember, and seek to return to the place from whence they came. Yet this foolish and most wicked generation despised Me in their zeal, and refused to give heed, plugging their ears when I called, turning their backs when I drew near! Thus I removed My Spirit from the people and drew back My hand from the multitude, and they were forsaken - That they might stumble, that they might fall, that they might reap all they have sown in their arrogance, suffocating on account of their greed, until they drown in the depths of their vanity, to their own shame."
+            "v": "Beloved ones, I have spoken a multitude of words in your hearing, I have given a shout and poured out My spirit. Behold, I have whispered into the ears of this generation, to every man, woman and child. Yet who gave heed? Who stood up and proclaimed My coming? Who among men stood firm for who I truly am?! Who bowed down and gave Me glory? Who among this great multitude fell on their faces in true repentance? Who among those, who say they are My people, sought to make their repentance full?!\nYea, the little children gave heed, the hearts of the little ones skipped a beat; they, alone, embraced My voice. For they remember, and seek to return to the place from whence they came. Yet this foolish and most wicked generation despised Me in their zeal, and refused to give heed, plugging their ears when I called, turning their backs when I drew near!\nThus I removed My Spirit from the people and drew back My hand from the multitude, and they were forsaken - That they might stumble, that they might fall, that they might reap all they have sown in their arrogance, suffocating on account of their greed, until they drown in the depths of their vanity, to their own shame."
           }
         ]
       },
@@ -6908,7 +6908,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "See, I have gathered you together in one place once again, according to My will and in accord with My servant's willingness to see to your further edification, to the nurturing of that which has sprouted within you, and according to the one among you who asked. Thus those of you who wish to see with new eyes and restored vision shall indeed see. And those of you who long to hear shall indeed hear. For it is time. It is time to ask, it is time to listen with all attentiveness... And know, that I AM HE—He who sees, yes He, who knows. For it is not My will that one of you be left, that not one of you falter before the time. Rather it is My will that you rise up in Me, even as I shall arise in you, that I may gather you to Myself, that you may be with Me where I am, always. Yet YOU must choose."
+            "v": "See, I have gathered you together in one place once again, according to My will and in accord with My servant's willingness to see to your further edification, to the nurturing of that which has sprouted within you, and according to the one among you who asked.\nThus those of you who wish to see with new eyes and restored vision shall indeed see. And those of you who long to hear shall indeed hear. For it is time. It is time to ask, it is time to listen with all attentiveness... And know, that I AM HE—He who sees, yes He, who knows. For it is not My will that one of you be left, that not one of you falter before the time. Rather it is My will that you rise up in Me, even as I shall arise in you, that I may gather you to Myself, that you may be with Me where I am, always. Yet YOU must choose."
           }
         ]
       },
@@ -7161,7 +7161,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet both the lukewarm and the committed rationalize their every decision, and weigh their obedience in the balances with deceptive weights; conceding when they should take a stand, proceeding when they should err on the side of devotion, even of caution—disobedience that weakens their commitment, preventing them from entering into a deeper and more profound covenant with Me. Yet the flesh is weak and the mind easily swayed by the perceived pressures of this world, as they shut their ears to the true leading of My spirit, the still small voice all but silent. Thus I tell you plainly, there are some here who assert they are true followers of The Way, yet continually betray their own hearts and break their every covenant with Me. Yes, even among this little flock, there are still some who forsake My Sabbaths, and others who abandon every good and upright stance for the sake of convenience or in an effort not to offend."
+            "v": "Yet both the lukewarm and the committed rationalize their every decision, and weigh their obedience in the balances with deceptive weights; conceding when they should take a stand, proceeding when they should err on the side of devotion, even of caution—disobedience that weakens their commitment, preventing them from entering into a deeper and more profound covenant with Me.\nYet the flesh is weak and the mind easily swayed by the perceived pressures of this world, as they shut their ears to the true leading of My spirit, the still small voice all but silent.\nThus I tell you plainly, there are some here who assert they are true followers of The Way, yet continually betray their own hearts and break their every covenant with Me. Yes, even among this little flock, there are still some who forsake My Sabbaths, and others who abandon every good and upright stance for the sake of convenience or in an effort not to offend."
           }
         ]
       },
@@ -7194,7 +7194,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "Discern! Search and discern. And if you remain unsure, ask. And if you still lack understanding or remain at an impasse, I ask you, is there not a prophet among you? Yet you remain hesitant for fear of an answer that will not be to your liking, a proclamation that flies in the face of your preconceived notions and self-affirmations of righteousness—a house of cards which you have built up by vanity, easily toppled by that which you know to be true in your heart already, ignoring it in an effort to relieve the short term pressures of this world; a world which seeks only to weaken your stance and chip away at your integrity, that you might betray your faith, rejoicing when you stumble, taking much pride in your fall."
+            "v": "\nDiscern! Search and discern. And if you remain unsure, ask. And if you still lack understanding or remain at an impasse, I ask you, is there not a prophet among you? Yet you remain hesitant for fear of an answer that will not be to your liking, a proclamation that flies in the face of your preconceived notions and self-affirmations of righteousness—a house of cards which you have built up by vanity, easily toppled by that which you know to be true in your heart already, ignoring it in an effort to relieve the short term pressures of this world; a world which seeks only to weaken your stance and chip away at your integrity, that you might betray your faith, rejoicing when you stumble, taking much pride in your fall."
           }
         ]
       },
@@ -7436,7 +7436,7 @@ var LETTERS_FLOCK = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet I AM THE LORD. From the foundation of the world, from time immemorial, from everlasting to everlasting, I AM HE!—Creator of all things, known and unknown, seen and unseen, things near and things distant. Yes, I am He who created all these worlds and those who dwell upon them, those of the earth and those not of the earth, each after their own kind according to the place they were brought forth. And so it is revealed, yet also remains hidden, cloaked in deception, to the darkness of many faces. For the disingenuous chatter, and those who scheme seek to gain advantage, even to discredit that which is and shall be. For the others do indeed watch, close at hand and from afar off, taking account, some for good and some for evil; even as the spiritual pass through the barriers, some to do good and others evil; yea, even as those bound in darkness must be set free for a short season. For the days are evil, and that which is written by My servants must come to pass, both the former and the latter."
+            "v": "Yet I AM THE LORD. From the foundation of the world, from time immemorial, from everlasting to everlasting, I AM HE!—Creator of all things, known and unknown, seen and unseen, things near and things distant. Yes, I am He who created all these worlds and those who dwell upon them, those of the earth and those not of the earth, each after their own kind according to the place they were brought forth. And so it is revealed, yet also remains hidden, cloaked in deception, to the darkness of many faces. For the disingenuous chatter, and those who scheme seek to gain advantage, even to discredit that which is and shall be.\nFor the others do indeed watch, close at hand and from afar off, taking account, some for good and some for evil; even as the spiritual pass through the barriers, some to do good and others evil; yea, even as those bound in darkness must be set free for a short season. For the days are evil, and that which is written by My servants must come to pass, both the former and the latter."
           }
         ]
       },
@@ -7611,7 +7611,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "the final division leading to a multitude of tears on earth and in Heaven. And when those who strive to obey My Word dwell with a spouse who does not, though they claim to believe, a similar division also occurs, the consequence of which is the same as those who do not believe. For I tell you the truth, one who knowingly disobeys one of My commands disobeys the whole, and one who does not strive to obey lacks belief, honoring Me with their lips though their love has begun to wane; as one who for a pretense appears to walk with Me, yet only in an effort to keep the peace, for fear of upsetting the status quo. They have forgotten how to follow Me, how to walk in My footsteps, or even beside Me as a close friend, but now walk at a distance, glancing My way only at certain times and during certain seasons, having loved another more than Me, even themselves."
+            "v": "the final division leading to a multitude of tears on earth and in Heaven. And when those who strive to obey My Word dwell with a spouse who does not, though they claim to believe, a similar division also occurs, the consequence of which is the same as those who do not believe.\nFor I tell you the truth, one who knowingly disobeys one of My commands disobeys the whole, and one who does not strive to obey lacks belief, honoring Me with their lips though their love has begun to wane; as one who for a pretense appears to walk with Me, yet only in an effort to keep the peace, for fear of upsetting the status quo.\nThey have forgotten how to follow Me, how to walk in My footsteps, or even beside Me as a close friend, but now walk at a distance, glancing My way only at certain times and during certain seasons, having loved another more than Me, even themselves."
           }
         ]
       },
@@ -7632,7 +7632,7 @@ var LETTERS_FLOCK = [
           },
           {
             "t": "text",
-            "v": "And regarding the children, keep them separate from the scoffer and unbeliever, as you are able. Make your case, and follow My leading, yet there is no need for bitter discourse. Keep the peace and remember the fruit of the Spirit, for the sake of your children, especially the young ones, for they are Mine. Yet of the older children, those who are of age and understand, they may choose for themselves, whether to embrace The Way or flee from it, until which time I bring them back again, the day they come running."
+            "v": "\nAnd regarding the children, keep them separate from the scoffer and unbeliever, as you are able. Make your case, and follow My leading, yet there is no need for bitter discourse. Keep the peace and remember the fruit of the Spirit, for the sake of your children, especially the young ones, for they are Mine. Yet of the older children, those who are of age and understand, they may choose for themselves, whether to embrace The Way or flee from it, until which time I bring them back again, the day they come running."
           }
         ]
       },

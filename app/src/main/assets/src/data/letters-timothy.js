@@ -170,7 +170,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "I saw great suffering of men, women and children, in several countries I did not recognize. I also saw many horrible things being done to Christians in those lands. Then I saw a giant sandaled foot, with its heel on Africa, about to step down on very tall figures. The other sandaled foot was over Israel, but not touching it or stepping down on it. I know the sandaled feet belonged to YahuShua, because I could also see the rest of Him. His height went all the way into the heavens, and He was wearing a white robe."
+            "v": "I saw great suffering of men, women and children, in several countries I did not recognize. I also saw many horrible things being done to Christians in those lands.\nThen I saw a giant sandaled foot, with its heel on Africa, about to step down on very tall figures. The other sandaled foot was over Israel, but not touching it or stepping down on it. I know the sandaled feet belonged to YahuShua, because I could also see the rest of Him. His height went all the way into the heavens, and He was wearing a white robe."
           }
         ]
       },
@@ -242,7 +242,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "6/22/05 The Interpretation of the Vision Given to Timothy For All Those Who Have Ears to Hear"
+            "v": "6/22/05 The Interpretation of the Vision Given to Timothy\nFor All Those Who Have Ears to Hear"
           }
         ]
       },
@@ -427,7 +427,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "7/10/05 Wisdom Given to Timothy For All Those Who Have Ears to Hear Addendum to “The True Baptism”"
+            "v": "7/10/05 Wisdom Given to Timothy\nFor All Those Who Have Ears to Hear\nAddendum to “The True Baptism”"
           }
         ]
       },
@@ -448,7 +448,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "For baptism by water was given to men as an outward testimony of one’s commitment to God, in The Messiah’s name, and also for union in fellowship within the body of Messiah. Therefore be wary of any doctrine which steals from the power of the cross, as though the sacrifice of The Messiah was not enough."
+            "v": "\nFor baptism by water was given to men as an outward testimony of one’s commitment to God, in The Messiah’s name, and also for union in fellowship within the body of Messiah. Therefore be wary of any doctrine which steals from the power of the cross, as though the sacrifice of The Messiah was not enough."
           }
         ]
       },
@@ -578,7 +578,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "1/18/06 An Exhortation from Timothy For All Those Who Have Ears to Hear"
+            "v": "1/18/06 An Exhortation from Timothy\nFor All Those Who Have Ears to Hear"
           }
         ]
       },
@@ -596,7 +596,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, He shouts to you from on high, His glory assaults you on every side; even within, look, He is there! For in you are all things written, within your very being, delicately etched there by The Right Hand of God. There is no escape from His glory! Apart from His Glory is only darkness and death; apart from Him all things cease to exist. For He alone causes all things to be."
+            "v": "Behold, He shouts to you from on high, His glory assaults you on every side; even within, look, He is there! For in you are all things written, within your very being, delicately etched there by The Right Hand of God.\nThere is no escape from His glory! Apart from His Glory is only darkness and death; apart from Him all things cease to exist. For He alone causes all things to be."
           }
         ]
       },
@@ -774,7 +774,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "2/6/06 Wisdom Given to Timothy For All Those Who Have Ears to Hear"
+            "v": "2/6/06 Wisdom Given to Timothy\nFor All Those Who Have Ears to Hear"
           }
         ]
       },
@@ -795,7 +795,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "Behold, He is the fulfillment of all things, The Only Messiah and Lord, fulfilling all written and spoken of Him from the beginning - the very same as God, begotten as The Son, Immanu El. He is also The Word, which is and was and is to come, The Word of God Almighty. For by The Word are you saved, and by this same Word shall the wicked be destroyed. For they have rejected The Author of Life, and want no part with Him through Whom they were made. Thus they have chosen death and not Life - their inheritance lost, their names blotted out. For though He was God in the flesh, He gave Himself up to the smiters, that all nations under God might be saved through Him; He being the foundation and fulfillment of all prophecy, the end of which is The Kingdom. For He is The Kingdom, The Power and The Glory, and by Him alone shall you enter in, sharing in His life and His joy, forever and ever."
+            "v": "Behold, He is the fulfillment of all things, The Only Messiah and Lord, fulfilling all written and spoken of Him from the beginning - the very same as God, begotten as The Son, Immanu El.\nHe is also The Word, which is and was and is to come, The Word of God Almighty. For by The Word are you saved, and by this same Word shall the wicked be destroyed. For they have rejected The Author of Life, and want no part with Him through Whom they were made. Thus they have chosen death and not Life - their inheritance lost, their names blotted out.\nFor though He was God in the flesh, He gave Himself up to the smiters, that all nations under God might be saved through Him; He being the foundation and fulfillment of all prophecy, the end of which is The Kingdom. For He is The Kingdom, The Power and The Glory, and by Him alone shall you enter in, sharing in His life and His joy, forever and ever."
           }
         ]
       },
@@ -804,7 +804,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Thus as the stars in the heavens are beyond the numbering of men, a glory beyond our understanding, so also is the Glory of The Messiah. For He, being The Only Begotten of The Father, is also the fulfillment of The Word of God and the prophets throughout all generations, the fulfillment of which is also beyond the reason and comprehension of men. Therefore let these things fulfilled in The Son of Man, though mentioned in few, be for a sign to awaken the slumberers. Yet to those of greater understanding, who have been awakened to the knowledge of these things fulfilled in The Son of Man, prophesied, coming to light as a multitude, let it be a wonder. Yet to those who are fully awake, who having received the knowledge and love of the Truth, knowing The Messiah fulfills all in every sense, in all manner, every word written, every word spoken, every action within and without, being altogether The All in All of all things, let it be truth undeniable! - Causing all, both great and small, rich and poor, bond and free, to bow down before Him, calling Him Lord!"
+            "v": "Thus as the stars in the heavens are beyond the numbering of men, a glory beyond our understanding, so also is the Glory of The Messiah. For He, being The Only Begotten of The Father, is also the fulfillment of The Word of God and the prophets throughout all generations, the fulfillment of which is also beyond the reason and comprehension of men.\nTherefore let these things fulfilled in The Son of Man, though mentioned in few, be for a sign to awaken the slumberers. Yet to those of greater understanding, who have been awakened to the knowledge of these things fulfilled in The Son of Man, prophesied, coming to light as a multitude, let it be a wonder.\nYet to those who are fully awake, who having received the knowledge and love of the Truth, knowing The Messiah fulfills all in every sense, in all manner, every word written, every word spoken, every action within and without, being altogether The All in All of all things, let it be truth undeniable! - Causing all, both great and small, rich and poor, bond and free, to bow down before Him, calling Him Lord!"
           }
         ]
       },
@@ -929,7 +929,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "4/11/06 A Prayer of Timothy For All Those Who Have Ears to Hear"
+            "v": "4/11/06 A Prayer of Timothy\nFor All Those Who Have Ears to Hear"
           }
         ]
       },
@@ -938,7 +938,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "My God, my God, You are holy! Oh my Redeemer, my beloved Savior, YahuShua, by Your blood am I washed from sin’s raiment, which had clothed me in death. By Your sacrifice You freed me, Your great love has broken my bonds. Behold, a new light has appeared where once there was only darkness, the flame which flickered burns bright once again, for in my heart You have kindled a fire! And Your words, Lord, Your beautiful words, they are truly a lamp for my feet. And by following Your teaching, I have begun to unleaven my life; though by Your sacrifice, You have already freed me from the power of sin. O Lord, YOU are my righteousness! I will obey Your Word! And though I stumble, I will not cease from striving to obey; I want to do what is pleasing in Your sight; help me walk in Your ways. I feel Your hand upon me, O Lord. I offer myself to You, my Lord and my God. Take my life; it’s Yours! You offered Yourself up to suffering and death, on account of what I have done. I deserve my punishment, yet You bore my sins on the tree, even the sins of those I love. I can not approach Your love, but by any and all means, I shall strive to show You my love and my gratitude. I leave my heart open to You; mold it, create in me a pure heart, for I long to see Your face. Renew in me a right spirit, that I may be steadfast for Your purpose and walk in Your ways. You are the love of my life, of which I had forgotten. How wealthy I was in my innocence, how blessed I was in my youth. How could I have departed?! How could I have turned away?! I weep, I cry, because of that place which was left barren inside me, a place the world could never fill, leaving me broken and void - my heart hardened, my countenance bitter. Yet You filled me with wonder and awe, a love I never thought possible - My heart softened, my countenance lifted, my spirit brightened, as Your life rushed in. And Your voice, the beautiful sound of Your voice..."
+            "v": "My God, my God, You are holy! Oh my Redeemer, my beloved Savior, YahuShua, by Your blood am I washed from sin’s raiment, which had clothed me in death. By Your sacrifice You freed me, Your great love has broken my bonds. Behold, a new light has appeared where once there was only darkness, the flame which flickered burns bright once again, for in my heart You have kindled a fire!\nAnd Your words, Lord, Your beautiful words, they are truly a lamp for my feet. And by following Your teaching, I have begun to unleaven my life; though by Your sacrifice, You have already freed me from the power of sin. O Lord, YOU are my righteousness! I will obey Your Word! And though I stumble, I will not cease from striving to obey; I want to do what is pleasing in Your sight; help me walk in Your ways.\nI feel Your hand upon me, O Lord. I offer myself to You, my Lord and my God. Take my life; it’s Yours! You offered Yourself up to suffering and death, on account of what I have done. I deserve my punishment, yet You bore my sins on the tree, even the sins of those I love. I can not approach Your love, but by any and all means, I shall strive to show You my love and my gratitude. I leave my heart open to You; mold it, create in me a pure heart, for I long to see Your face. Renew in me a right spirit, that I may be steadfast for Your purpose and walk in Your ways.\nYou are the love of my life, of which I had forgotten. How wealthy I was in my innocence, how blessed I was in my youth. How could I have departed?! How could I have turned away?! I weep, I cry, because of that place which was left barren inside me, a place the world could never fill, leaving me broken and void - my heart hardened, my countenance bitter. Yet You filled me with wonder and awe, a love I never thought possible - My heart softened, my countenance lifted, my spirit brightened, as Your life rushed in.\nAnd Your voice, the beautiful sound of Your voice..."
           },
           {
             "t": "italic",
@@ -946,7 +946,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "Why, O Lord, do You bless me so?! I have sinned greatly in my life; I have broken Your Commandments, and desecrated Your name and this temple You gave me, yet You never forsook me. What have I done to deserve such mercy, such unfathomable joy, such overwhelming love in Your presence? You are my Lord and my God, my life! The sound of Your name, even mentioned in a whisper, brings tears to my eyes. The pronouncement of Your judgment terrifies my soul, yet I welcome it and feel safe. You are so utterly beautiful! I love You. I love You! I can not stand, I fall to my knees, I am so completely unworthy of Your grace, yet by Your grace You saved me - a broken vessel of great dishonor, yet You gathered me up, reviving me, breathing life into me once again, restoring my soul. My God, oh my God, You are The Holy! None compare! No one! Nothing! Lord, I shall wait for You, I will stand firm for You, unyielding in my commitment! I am only a man, yet I know You are with me."
+            "v": "Why, O Lord, do You bless me so?! I have sinned greatly in my life; I have broken Your Commandments, and desecrated Your name and this temple You gave me, yet You never forsook me. What have I done to deserve such mercy, such unfathomable joy, such overwhelming love in Your presence? You are my Lord and my God, my life!\nThe sound of Your name, even mentioned in a whisper, brings tears to my eyes. The pronouncement of Your judgment terrifies my soul, yet I welcome it and feel safe. You are so utterly beautiful! I love You. I love You! I can not stand, I fall to my knees, I am so completely unworthy of Your grace, yet by Your grace You saved me - a broken vessel of great dishonor, yet You gathered me up, reviving me, breathing life into me once again, restoring my soul.\nMy God, oh my God, You are The Holy! None compare! No one! Nothing! Lord, I shall wait for You, I will stand firm for You, unyielding in my commitment! I am only a man, yet I know You are with me."
           }
         ]
       },
@@ -995,7 +995,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Oh my Lord, how many tears must I cry?! How many times can I say, “I love You”?! I shall never cease! With my dying breath, I will proclaim my love for You! And if it is Your will that I not die, I shall sing of my Beloved forever, even forever and ever; I shall trumpet it to every tribe, tongue, people and nation! Give the command and show me the way; fill my heart with Your spirit, O Lord, take control of my mouth! Speak, oh my Lord! Shout, oh my God! Make me a vessel of honor, that I may bring glory to Your name! Lord, lift me up from my wickedness, for I am wretched. Deliver me from this body of death, for my flesh deceives me, I have gone astray. Set Your Truth within me, O Lord; purge my soul! In the name of YahuShua I beseech You; break me by the power of Your words, destroy me with Your love, let me die in Your presence! Lord, cultivate Your Word in me, let the dew of Heaven cover my shame and wash away all I have done. O Lord, set me upright. For I can not raise my head, lest I look upon Your glory. I can not stand, my strength is gone from me. Yet in my weakness, I know Your strength is made perfect; yes, Lord, Your grace is sufficient for me. Light my path, O Lord, for I walk in darkness. I feel the adversary on every side, he bruises me..."
+            "v": "Oh my Lord, how many tears must I cry?! How many times can I say, “I love You”?! I shall never cease! With my dying breath, I will proclaim my love for You! And if it is Your will that I not die, I shall sing of my Beloved forever, even forever and ever; I shall trumpet it to every tribe, tongue, people and nation! Give the command and show me the way; fill my heart with Your spirit, O Lord, take control of my mouth! Speak, oh my Lord! Shout, oh my God! Make me a vessel of honor, that I may bring glory to Your name!\nLord, lift me up from my wickedness, for I am wretched. Deliver me from this body of death, for my flesh deceives me, I have gone astray. Set Your Truth within me, O Lord; purge my soul! In the name of YahuShua I beseech You; break me by the power of Your words, destroy me with Your love, let me die in Your presence! Lord, cultivate Your Word in me, let the dew of Heaven cover my shame and wash away all I have done.\nO Lord, set me upright. For I can not raise my head, lest I look upon Your glory. I can not stand, my strength is gone from me. Yet in my weakness, I know Your strength is made perfect; yes, Lord, Your grace is sufficient for me. Light my path, O Lord, for I walk in darkness. I feel the adversary on every side, he bruises me..."
           },
           {
             "t": "italic",
@@ -1003,7 +1003,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "I am but a lost child, Lord. I am consumed with fear and sadness, when I do not hear Your voice. I am swallowed up in sorrow, when I am not in Your presence. For I have heard the voice of The Holy One, I have felt Your hand upon me. I am just a man, so very unclean, yet You embrace me. Woe is me, Lord! Woe is me! Surely my eyes shall go blind, for I have looked upon Your glory, I have beheld Your image! The earth has become pale, an empty wasteland, for I have seen The King! Shut my eyes, Lord, let me never open them again, let me never forget! Stop my ears also, for I have heard Your voice! Yet even now, I hear You comforting me, saying,"
+            "v": "\nI am but a lost child, Lord. I am consumed with fear and sadness, when I do not hear Your voice. I am swallowed up in sorrow, when I am not in Your presence. For I have heard the voice of The Holy One, I have felt Your hand upon me. I am just a man, so very unclean, yet You embrace me.\nWoe is me, Lord! Woe is me! Surely my eyes shall go blind, for I have looked upon Your glory, I have beheld Your image! The earth has become pale, an empty wasteland, for I have seen The King! Shut my eyes, Lord, let me never open them again, let me never forget! Stop my ears also, for I have heard Your voice!\nYet even now, I hear You comforting me, saying,"
           },
           {
             "t": "italic",
@@ -1190,7 +1190,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "1/26/07 Wisdom Given to Timothy For a Sister in Christ, and For All Those Who Have Ears to Hear"
+            "v": "1/26/07 Wisdom Given to Timothy\nFor a Sister in Christ, and For All Those Who Have Ears to Hear"
           }
         ]
       },
@@ -1199,7 +1199,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Abraham gave a tenth of all he had to Melchizedek, king of Salem; and later a portion was also given of the tribes of Israel to the Levites, so they may serve God without hindrance. Yet today the voice of God is not with His people as it was then, for it is written:"
+            "v": "Abraham gave a tenth of all he had to Melchizedek, king of Salem; and later a portion was also given of the tribes of Israel to the Levites, so they may serve God without hindrance.\nYet today the voice of God is not with His people as it was then, for it is written:"
           },
           {
             "t": "italic",
@@ -1211,7 +1211,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "Therefore give directly to the poor, as your heart leads you, for this is well-pleasing to The Lord. For no servant of God shall profit by monetary means, but shall profit only by that which The Lord gives. And what He gives is true, and in no wise is it of men or mammon."
+            "v": "\nTherefore give directly to the poor, as your heart leads you, for this is well-pleasing to The Lord. For no servant of God shall profit by monetary means, but shall profit only by that which The Lord gives. And what He gives is true, and in no wise is it of men or mammon."
           }
         ]
       },
@@ -1224,7 +1224,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "Beloved, I delight in that which one gives to another in My name, and by the works of their own hands and feet in all righteousness; this is the tithe in which I delight most. Therefore if one comes to you, saying,"
+            "v": "Beloved, I delight in that which one gives to another in My name, and by the works of their own hands and feet in all righteousness; this is the tithe in which I delight most.\nTherefore if one comes to you, saying,"
           },
           {
             "t": "italic",
@@ -1415,7 +1415,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "2/15/07 Wisdom Given to Timothy For All Those Who Have Ears to Hear"
+            "v": "2/15/07 Wisdom Given to Timothy\nFor All Those Who Have Ears to Hear"
           }
         ]
       },
@@ -1424,7 +1424,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "If one who loves The Lord dedicates a certain day to The Lord, yet is ignorant regarding the Fourth Commandment, or has been led astray by false teaching in the churches of men, then to The Lord the day is indeed dedicated. For this is acceptable and well-pleasing to The Lord, because of the intent of their heart; to them it will be accounted as righteousness. Yet if another who is not ignorant of the truth, and was not led astray by the churches of men, comes forward and says,"
+            "v": "If one who loves The Lord dedicates a certain day to The Lord, yet is ignorant regarding the Fourth Commandment, or has been led astray by false teaching in the churches of men, then to The Lord the day is indeed dedicated. For this is acceptable and well-pleasing to The Lord, because of the intent of their heart; to them it will be accounted as righteousness.\nYet if another who is not ignorant of the truth, and was not led astray by the churches of men, comes forward and says,"
           },
           {
             "t": "italic",
@@ -1432,7 +1432,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "and it is the correct day, the seventh (Saturday), according to the Fourth Commandment, but does so as a mere outward display to gain honor for themselves, elevating themselves above others, judging those they perceive as less worthy because of their error, to them it shall be accounted as shame. For though they kept the Sabbath outwardly, they did not keep it inwardly, nor to The Lord was it truly dedicated, having not kept the Sabbath at all. Yet the one who remains humble and sincere, though they are in error, will in time see the Truth,"
+            "v": "and it is the correct day, the seventh (Saturday), according to the Fourth Commandment, but does so as a mere outward display to gain honor for themselves, elevating themselves above others, judging those they perceive as less worthy because of their error, to them it shall be accounted as shame. For though they kept the Sabbath outwardly, they did not keep it inwardly, nor to The Lord was it truly dedicated, having not kept the Sabbath at all.\nYet the one who remains humble and sincere, though they are in error, will in time see the Truth,"
           },
           {
             "t": "italic",
@@ -1584,7 +1584,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "2010 Wisdom Given to Timothy For The Lord’s Little Flock, and For All Those Who Have Ears to Hear (Regarding The Day of Atonement)"
+            "v": "2010 Wisdom Given to Timothy\nFor The Lord’s Little Flock, and For All Those Who Have Ears to Hear\n(Regarding The Day of Atonement)"
           }
         ]
       },
@@ -1593,7 +1593,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Let this day be an offering of abstinence in purity to The Lord, a giving of thanks for your sins atoned for by The Messiah YahuShua; not atonement for your sins, of yourselves, but a free will offering in the name of The Lord your God and Him crucified, rejoicing in the anticipation of The Blessed Hope. And behold, He shall sit upon the throne of His glory and judge the nations. He shall utterly destroy all wickedness from this world, wiping away all that is sin and that which has led His people astray."
+            "v": "Let this day be an offering of abstinence in purity to The Lord, a giving of thanks for your sins atoned for by The Messiah YahuShua; not atonement for your sins, of yourselves, but a free will offering in the name of The Lord your God and Him crucified, rejoicing in the anticipation of The Blessed Hope.\nAnd behold, He shall sit upon the throne of His glory and judge the nations. He shall utterly destroy all wickedness from this world, wiping away all that is sin and that which has led His people astray."
           }
         ]
       },
@@ -1649,7 +1649,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "7/5/10 An Exhortation from Timothy For All Those Who Have Ears to Hear Addendum to “The Alarm of War”"
+            "v": "7/5/10 An Exhortation from Timothy\nFor All Those Who Have Ears to Hear\nAddendum to “The Alarm of War”"
           }
         ]
       },
@@ -1658,7 +1658,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, The Everlasting had come down to us, Immanu El; yes, God in the flesh, YahuShua, the express image of The Holy, the face of The Invisible God, He through whom all things were brought forth and by whom all things consist. And behold, He shall strike the great image and break apart the nations. For He is The Kingdom, The Power and The Glory! Therefore woe to the inhabitants of the earth, for The Holy One is coming to take His spoil and to pour out judgment. Behold, He shall pour out, until the wrath of God is complete. He shall roar mightily in battle and shake the earth! For the earth trembles at His coming and heaves at His presence. It collapses before the power of His vesture and gives way, breaking apart under His feet. The islands flee away before the power of His might, and the mountains crumble at the backward swipe of His hand. For the footsteps of The Lord shall quake upon the earth, until all in the earth are humbled, until every inhabitant falls down heavily and confesses Him King, The Only Lord of Hosts..."
+            "v": "Behold, The Everlasting had come down to us, Immanu El; yes, God in the flesh, YahuShua, the express image of The Holy, the face of The Invisible God, He through whom all things were brought forth and by whom all things consist. And behold, He shall strike the great image and break apart the nations. For He is The Kingdom, The Power and The Glory!\nTherefore woe to the inhabitants of the earth, for The Holy One is coming to take His spoil and to pour out judgment. Behold, He shall pour out, until the wrath of God is complete. He shall roar mightily in battle and shake the earth!\nFor the earth trembles at His coming and heaves at His presence. It collapses before the power of His vesture and gives way, breaking apart under His feet. The islands flee away before the power of His might, and the mountains crumble at the backward swipe of His hand. For the footsteps of The Lord shall quake upon the earth, until all in the earth are humbled, until every inhabitant falls down heavily and confesses Him King, The Only Lord of Hosts..."
           }
         ]
       },
@@ -1706,7 +1706,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "12/13/10 An Exhortation from Timothy For All Those Who Have Ears to Hear"
+            "v": "12/13/10 An Exhortation from Timothy\nFor All Those Who Have Ears to Hear"
           }
         ]
       },
@@ -1715,7 +1715,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "The heart of The Lord is angered by what He has seen and enraged by what He has heard. The heat of His fury shall melt the high places and turn the wicked to ash, scattering them upon the waste places. Behold, the wrath of God burns like the terrible mountain. It builds and is about to burst forth from its hold. It comes forth as roiling clouds and thunder, and with great swiftness it rushes down the slopes, releasing its fury upon all in the path of its destruction. It is great and very dreadful, a suffocating plague covering the cities. For ages it has been silent, building strength. For a multitude of days, its terrible heat has been restrained, its great power hidden beneath the weight of the mountain, ready to break forth in due season, bringing great calamity at the time appointed. For of such is the indignation of The Father, of such is the strength of The Son. For the strength of The Son is manifest in His glory and by the power of His Word spoken in judgment - a sharp double-edged sword unsheathed, striking all nations who gather against Him, piercing blows dividing them asunder, consuming fire from The Almighty upon all His enemies. For the Day of The Lord is here, and is about to come in. Behold, the Great Day is near, and who shall stand? Who shall prevent the hand of The Mashiach from gathering His own? Who can endure the Day of His Anger, or prevent The Holy One from coming in His strength? What army can withstand Him or the power of His sword? For they shall all be as wax before the fire, when the power and brilliance of The Lord is put on open display."
+            "v": "The heart of The Lord is angered by what He has seen and enraged by what He has heard. The heat of His fury shall melt the high places and turn the wicked to ash, scattering them upon the waste places.\nBehold, the wrath of God burns like the terrible mountain. It builds and is about to burst forth from its hold. It comes forth as roiling clouds and thunder, and with great swiftness it rushes down the slopes, releasing its fury upon all in the path of its destruction. It is great and very dreadful, a suffocating plague covering the cities.\nFor ages it has been silent, building strength. For a multitude of days, its terrible heat has been restrained, its great power hidden beneath the weight of the mountain, ready to break forth in due season, bringing great calamity at the time appointed.\nFor of such is the indignation of The Father, of such is the strength of The Son. For the strength of The Son is manifest in His glory and by the power of His Word spoken in judgment - a sharp double-edged sword unsheathed, striking all nations who gather against Him, piercing blows dividing them asunder, consuming fire from The Almighty upon all His enemies.\nFor the Day of The Lord is here, and is about to come in. Behold, the Great Day is near, and who shall stand? Who shall prevent the hand of The Mashiach from gathering His own? Who can endure the Day of His Anger, or prevent The Holy One from coming in His strength? What army can withstand Him or the power of His sword? For they shall all be as wax before the fire, when the power and brilliance of The Lord is put on open display."
           }
         ]
       },
@@ -1724,7 +1724,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore fear God, and put all your trust in The Holy One. For the power of The Father is displayed through The Son. For He is the express image of The Holy, The Salvation of God - He whose hand reaches far and wide, whose strength is almighty, whose wisdom holds all creation in His understanding, whose love endures forever; He whose righteousness comes and had been stretched out before us, for every eye to see, the end of which shall be as a flood cleansing the sanctuary of His mercy, restoring all things, even to a new heavens and a new earth. Behold, it is time for the power of God to be made known, for the name of The Holy One of Israel to be glorified above the heights of the mountains, to overshadow every hill! It is time for The King to return and gather, to reveal the glory of His might! - Immanu El!"
+            "v": "Therefore fear God, and put all your trust in The Holy One. For the power of The Father is displayed through The Son. For He is the express image of The Holy, The Salvation of God - He whose hand reaches far and wide, whose strength is almighty, whose wisdom holds all creation in His understanding, whose love endures forever; He whose righteousness comes and had been stretched out before us, for every eye to see, the end of which shall be as a flood cleansing the sanctuary of His mercy, restoring all things, even to a new heavens and a new earth.\nBehold, it is time for the power of God to be made known, for the name of The Holy One of Israel to be glorified above the heights of the mountains, to overshadow every hill! It is time for The King to return and gather, to reveal the glory of His might! - Immanu El!"
           }
         ]
       },
@@ -1892,7 +1892,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "6/5/11 A Vision Given to Timothy For All Those Who Have Eyes to See and Ears to Hear"
+            "v": "6/5/11 A Vision Given to Timothy\nFor All Those Who Have Eyes to See and Ears to Hear"
           }
         ]
       },
@@ -1983,7 +1983,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "From it shall you drink. Place it flat in your hand, and bring it to your lips when you thirst. Inhale deeply through your nose, then place the napkin between your lips and drink. Drink deeply, My son, for it is time. Now place it within the pocket of your robe and take it with you, that you may also wring it out on the thirsty; share it with all you meet. For the dampness thereof shall never run dry, no matter the number of times you use it; nor will it wear thin, nor tear, nor can its surface be blemished."
+            "v": "From it shall you drink. Place it flat in your hand, and bring it to your lips when you thirst. Inhale deeply through your nose, then place the napkin between your lips and drink. Drink deeply, My son, for it is time.\nNow place it within the pocket of your robe and take it with you, that you may also wring it out on the thirsty; share it with all you meet. For the dampness thereof shall never run dry, no matter the number of times you use it; nor will it wear thin, nor tear, nor can its surface be blemished."
           }
         ]
       },
@@ -2073,7 +2073,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "7/23/11 A Parable Given to Timothy For All Those Who Have Ears to Hear"
+            "v": "7/23/11 A Parable Given to Timothy\nFor All Those Who Have Ears to Hear"
           }
         ]
       },
@@ -2082,7 +2082,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "The Kingdom of Heaven is like a landowner who had a large field full of sheep, sheep of every kind and many young lambs. The landowner loved his sheep and treasured his young lambs. Yet in his field, he noticed that many sheep had become ill due to disease, and others had wandered off. Behold, many wolves were there also, stealing his sheep and killing his lambs. Therefore he sent his chief shepherd into the field, to call to his sheep and to every lamb, to gather them together. He was told to wait as long as possible, that every sheep who had wandered off might have a chance to hear the call, and return. The shepherd waited patiently, until all who knew the sound of His voice had gathered to him. Then at the time appointed, the shepherd took them out of the field, setting them in safety, apart from all that offends. Then the landowner came forth from his house, in great anger and haste, and slew every ravaging wolf and burned the field with fire, purging it of all disease."
+            "v": "The Kingdom of Heaven is like a landowner who had a large field full of sheep, sheep of every kind and many young lambs. The landowner loved his sheep and treasured his young lambs.\nYet in his field, he noticed that many sheep had become ill due to disease, and others had wandered off. Behold, many wolves were there also, stealing his sheep and killing his lambs. Therefore he sent his chief shepherd into the field, to call to his sheep and to every lamb, to gather them together. He was told to wait as long as possible, that every sheep who had wandered off might have a chance to hear the call, and return.\nThe shepherd waited patiently, until all who knew the sound of His voice had gathered to him. Then at the time appointed, the shepherd took them out of the field, setting them in safety, apart from all that offends. Then the landowner came forth from his house, in great anger and haste, and slew every ravaging wolf and burned the field with fire, purging it of all disease."
           }
         ]
       },
@@ -2139,7 +2139,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "2/25/14 Wisdom Given to Timothy For All Those Who Have Ears to Hear (Regarding the assertion that calling YAHUWAH or YAHUSHUA “God” and “Lord” is wrong)"
+            "v": "2/25/14 Wisdom Given to Timothy\nFor All Those Who Have Ears to Hear\n(Regarding the assertion that calling YAHUWAH or YAHUSHUA “God” and “Lord” is wrong)"
           }
         ]
       },
@@ -2157,7 +2157,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "If then, there is only one Lord, one God and one Savior, and in our language He is called “Lord” and “God”, then would not calling anyone or anything else “Lord” or “God”, whether a false god or a man, be blasphemy? Does not The Lord Himself search our hearts and minds, even our innermost thoughts and intentions? Does He not know who we are referring to, when we say “Jesus is Lord”? Even throughout the world, believers and unbelievers alike know the name “Jesus”"
+            "v": "If then, there is only one Lord, one God and one Savior, and in our language He is called “Lord” and “God”, then would not calling anyone or anything else “Lord” or “God”, whether a false god or a man, be blasphemy?\nDoes not The Lord Himself search our hearts and minds, even our innermost thoughts and intentions? Does He not know who we are referring to, when we say “Jesus is Lord”? Even throughout the world, believers and unbelievers alike know the name “Jesus”"
           },
           {
             "t": "fn",
@@ -2165,7 +2165,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "(a name given to YahuShua by men) refers to He who was crucified and rose from the dead. And if we say YAHUSHUA is YAHUWAH, is this not also self-evident? Even before the earth was made, there is ONE alone who was and is and has always been THE LORD ABSOLUTE, which by definition demands there can be only one. Thus all others, whether man, false deity or carved image, referred to as “Lord” in English or in any other language, are false! - Deceivers! Impostors! Idols! - To call any of these “Lord” is blasphemy, even on the highest order!"
+            "v": "(a name given to YahuShua by men) refers to He who was crucified and rose from the dead. And if we say YAHUSHUA is YAHUWAH, is this not also self-evident?\nEven before the earth was made, there is ONE alone who was and is and has always been THE LORD ABSOLUTE, which by definition demands there can be only one. Thus all others, whether man, false deity or carved image, referred to as “Lord” in English or in any other language, are false! - Deceivers! Impostors! Idols! - To call any of these “Lord” is blasphemy, even on the highest order!"
           }
         ]
       },

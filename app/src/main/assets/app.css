@@ -2421,7 +2421,7 @@
     body:not(.arrows-nav):not(.arrows-off) .letter-body { padding-top: 4rem; }
     /* PERF4: defer off-screen paragraph layout/paint on long letters (DOM-preserving —
        the imperative [data-hl-dom] annotation passes + scroll-to-highlight still work). */
-    .letter-para { font-size:var(--fs-18); line-height:min(1.8, var(--lh-read)); color:var(--cream); margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 140px; }
+    .letter-para { font-size:var(--fs-18); line-height:min(1.8, var(--lh-read)); color:var(--cream); margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 140px; white-space:pre-line; } /* a letter's own line breaks ("\n" in its text) */
     /* A word wider than the reading column (a letter title in an attribution,
        at a large Text Size) wraps rather than pushing the page sideways — the
        .bottom-nav-card rule of 2026-09-05, for the body text too. */
@@ -2478,7 +2478,7 @@
     /* The words a section opens on (studies pass 3): set as an epigraph, a measured block beside a rule in the
        body's italic, where it was a screen of centred 18 px italics before the page began. */
     .section-intro-quote { margin:var(--sp-2) 0 var(--sp-8); text-align:left; } /* text-plain D03: no bar beside the intro, so no indent for one (Corbin 2026-11-26) */
-    .section-intro-text { font-family:var(--font-body); font-size:var(--fs-16); line-height:min(1.7, var(--lh-read)); color:var(--text-1); font-style:italic; margin:0 0 0.9rem; }
+    .section-intro-text { font-family:var(--font-body); font-size:var(--fs-16); line-height:min(1.7, var(--lh-read)); color:var(--text-1); font-style:italic; margin:0 0 0.9rem; white-space:pre-line; }
     .section-intro-text:last-child { margin-bottom:0; }
     .section-intro-text .letter-link-ref { font-style:italic; }
     .prophecy-group { margin:2rem 0 2.5rem; }
@@ -2530,12 +2530,13 @@
        It had a hairline with 2rem of padding under it; the space above stays, the line and its padding go. */
     .letter-closing { text-align:center; font-family:var(--font-body); font-size:var(--fs-18); font-style:italic; color:var(--cream-dim); margin-top:2rem; }
     .letter-closing-fn { text-align:center; margin-top:0.5rem; }
+    .letter-closing, .letter-closing-fn { white-space:pre-line; } /* its lines, as published */
     /* A closing with more of the letter after it (an addendum, the next word of the same letter):
        clear space, so what follows reads as a new section (mw-close, Corbin 2026-10-24). */
     .letter-closing-mid { margin-bottom:2.6rem; }
     /* A dated addendum header after a closing, set line by line as the letter's own header is
        (.letter-meta's classes on each line; AddendumHead.jsx). */
-    .letter-addendum-head { line-height:1.5; margin-bottom:2.2rem; }
+    .letter-addendum-head { line-height:1.5; margin-bottom:2.2rem; white-space:normal; } /* each line is a box of its own */
     .letter-addendum-head .addendum-head-line { display:block; }
     /* The header's own type, not the import's all-italic run: upright date / spoken / for lines, a plain italic From. */
     .letter-addendum-head .italic-text, .letter-addendum-head .bold-italic { color:inherit; font-weight:inherit; }
@@ -4993,7 +4994,7 @@
     .picker-letter-block {
       font-family: var(--font-body); font-size: var(--fs-16);
       color: var(--cream-dim); line-height: 1.7;
-      margin: 0 0 14px; padding: 0;
+      margin: 0 0 14px; padding: 0; white-space: pre-line;
       /* Allow native text selection */
       user-select: text; -webkit-user-select: text;
     }

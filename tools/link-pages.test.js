@@ -52,6 +52,7 @@ describe('the pages', () => {
   it('the opening words end where a sentence ends, without the date, the headings or a mark of the file’s', () => {
     expect(openingWords({ paragraphs: [{ text: '_7/5/10_ **From The Lord**\n_For All Those Who Have Ears to Hear_' }, { text: '**A Heading**' }, { text: '_One._{{ref:John 1:1}} Two!' }] })).toBe('One. Two!');
     const long = 'a'.repeat(400) + '.';
+    expect(openingWords({ blocks: [{ type: 'para', segments: [{ t: 'italic', v: '2010 Wisdom Given to Timothy\nFor The Lord’s Little Flock, and For All' }] }, { type: 'para', segments: [{ t: 'text', v: 'One.\nTwo!' }] }] })).toBe('One. Two!');
     expect(openingWords({ blocks: [{ type: 'para', segments: [{ t: 'text', v: long + ' More.' }] }] })).toBe(long);   // never cut
     expect(pages.filter((p) => /\{\{|\*\*|(^|\s)_/.test(p.text)).map((p) => p.path)).toEqual([]);
   });

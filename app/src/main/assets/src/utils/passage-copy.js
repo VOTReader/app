@@ -414,7 +414,7 @@ function quoteLines(clips) {
   const flush = () => { const t = line.trim(); if (/[\p{L}\p{N}]/u.test(t)) lines.push(t.split(/\s+/)); line = ''; };
   /** @param {Node} node */
   const walk = (node) => {
-    if (node.nodeType === 3) { line += /** @type {Text} */ (node).data; return; }
+    if (node.nodeType === 3) { /** @type {Text} */ (node).data.split('\n').forEach((t, i) => { if (i) flush(); line += t; }); return; }
     if (node.nodeType !== 1 && node.nodeType !== 11) return;
     const el = node.nodeType === 1 ? /** @type {Element} */ (node) : null;
     if (el && (el.matches(ANNOTATION_CHROME) || el.matches(VERSE_NUMBER) || el.tagName === 'BR' || el.tagName === 'BUTTON')) { flush(); return; }
@@ -440,7 +440,7 @@ const CITE = '.wtlb-cite, .inline-scrip-ref';
 const NOTE_REF = '.scripture-ref-tag, .inline-note-tag';
 
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
-    a line per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number
+    a line per line break of the text, per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number
     followed by a space (or left out, `numbers` false), a cite after a space.
     @param {Node} frag @param {boolean} [numbers] @returns {string} */
 export function plainText(frag, numbers = true) {
@@ -448,7 +448,7 @@ export function plainText(frag, numbers = true) {
   const newline = () => { if (out && out[out.length - 1] !== '\n') out += '\n'; };
   /** @param {Node} node */
   const walk = (node) => {
-    if (node.nodeType === 3) { out += /** @type {Text} */ (node).data.replace(/\s+/g, ' '); return; }
+    if (node.nodeType === 3) { out += /** @type {Text} */ (node).data.replace(/\s+/g, (s) => (s.includes('\n') ? '\n' : ' ')); return; }
     if (node.nodeType !== 1 && node.nodeType !== 11) return;
     const el = node.nodeType === 1 ? /** @type {Element} */ (node) : null;
     if (el) {

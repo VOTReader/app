@@ -16,6 +16,7 @@ describe('normalizeForHighlight', () => {
   it('folds smart quotes + en/em dashes to ASCII and lowercases', () => {
     expect(normalizeForHighlight('“Grace” — Thy')).toBe('"grace" - thy');
     expect(normalizeForHighlight('It’s a – test')).toBe("it's a - test");
+    expect(normalizeForHighlight('I am He.\nI am')).toBe('i am he. i am');
   });
   it('stringifies non-strings + tolerates null/undefined', () => {
     expect(normalizeForHighlight(null)).toBe('');

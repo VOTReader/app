@@ -2,7 +2,7 @@
  * site-sync: a letter's page, as the entry the app keeps (Format A, docs/DATA-FORMATS.md).
  *
  * The house rules, the only ways the app's text may differ from the page's (the proof, proof.mjs, knows the same list):
- *   1. a single line break inside a paragraph is a space; an empty line starts a new paragraph;
+ *   1. a line break inside a paragraph is one line break in its text ("\n"); an empty line starts a new paragraph;
  *   2. white space folds to one space, a no-break space is a space;
  *   3. a footnote mark carries no space on either side (the pill's own margin is the gap);
  *   4. the header's lines are fields: date, from, spoken, forLine, noteLine, metaAddendum; "And For ..." on a line of its
@@ -29,29 +29,38 @@ export function slugOf(title) {
 const styleOf = (r) => (r.b ? 'bold-italic' : r.i ? 'italic' : 'text');
 
 /**
- * One run of lines as segments: style changes and footnote marks cut it, a line break is a space.
+ * One run of lines as segments: style changes and footnote marks cut it, a line break is "\n" in the text it stands in,
+ * and at a seam in front of the words that begin the line.
  * The text is trimmed at a seam, because the reader's own rule (segmentRenderText) puts one space between two styles;
  * where that rule would leave out a space the page has, the earlier segment keeps it.
  * A link to another letter keeps being one (`letter-link`, drawn as its label).
  * @param {Run[][]} lines @param {(url: string) => any} [link] @returns {Segment[]}
  */
 export function segmentsOf(lines, link) {
-  /** @type {Array<{ t: string, v: string, gap: boolean, link?: any }>} gap: white space stood before it */ const out = [];
-  let space = false;
-  const flat = lines.flatMap((l, k) => (k ? [{ text: ' ' }, ...l] : l));
-  for (const r of /** @type {Run[]} */ (flat)) {
-    if (r.ref) { out.push({ t: 'fn', v: String(r.ref), gap: space }); space = false; continue; }
-    const text = foldSpace(r.text || '');
-    if (!text.trim()) { space = space || !!text; continue; }
-    const t = styleOf(r), last = out[out.length - 1];
-    const gap = space || /^ /.test(text), to = r.href && link ? link(r.href) : null;
-    if (to) out.push({ t: 'letter-link', v: text.trim(), gap, link: to });
-    else if (last && last.t === t) last.v += (gap ? ' ' : '') + text.trim();
-    else out.push({ t, v: text.trim(), gap });
-    space = / $/.test(text);
-  }
+  /** @type {Array<{ t: string, v: string, gap: '' | ' ' | '\n', link?: any }>} gap: what stood before it, nothing, white space or a line's end */ const out = [];
+  /** @type {'' | ' ' | '\n'} */ let space = '';
+  lines.forEach((l, k) => {
+    if (k) space = '\n';
+    for (const r of l) {
+      if (r.ref) { out.push({ t: 'fn', v: String(r.ref), gap: space }); space = ''; continue; }
+      const text = foldSpace(r.text || '');
+      if (!text.trim()) { space = space || (text ? ' ' : ''); continue; }
+      const t = styleOf(r), last = out[out.length - 1];
+      const gap = space || (/^ /.test(text) ? ' ' : ''), to = r.href && link ? link(r.href) : null;
+      if (to) out.push({ t: 'letter-link', v: text.trim(), gap, link: to });
+      else if (last && last.t === t) last.v += gap + text.trim();
+      else out.push({ t, v: text.trim(), gap });
+      space = / $/.test(text) ? ' ' : '';
+    }
+  });
   /** @type {Segment[]} */ const segs = out.map(({ t, v, link: to }) => (to ? { t, label: v, link: to } : { t, v }));
   for (let i = 1; i < out.length; i++) {
+    if (out[i].gap === '\n') {                                   // the line's own words begin it; a mark's or a link's line, the words before it end
+      if (out[i].t !== 'fn' && !out[i].link) segs[i].v = '\n' + segs[i].v;
+      else if (out[i - 1].t !== 'fn' && !out[i - 1].link) segs[i - 1].v += '\n';
+      else throw new UnknownShape('a line break between two marks or links', out[i].v);
+      continue;
+    }
     if (out[i].t === 'fn') continue;
     // after a mark the renderer spaces a word; anything else ("there[1] - darkness") keeps the page's own space
     if (out[i - 1].t === 'fn') { if (out[i].gap && !out[i].link && !segmentRenderText(segs, i).startsWith(' ')) segs[i].v = ' ' + segs[i].v; continue; }

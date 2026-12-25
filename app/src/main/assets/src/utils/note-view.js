@@ -16,7 +16,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { parseFootnoteNote } from './footnote-note.js';
-import { segmentsReadText } from './segment-dom-text.js';
+import { segmentsLaidText } from './segment-dom-text.js';
 
 /** An edition tag at a reference's end: "(CJB)", "(HNV & CEB)". Anything else in brackets is part of the reference. */
 const EDITION_TAG = /\s*\(([A-Z][A-Z0-9]{1,5}(?:-R)?(?: & [A-Z][A-Z0-9]{1,5})*)\)$/;
@@ -122,11 +122,11 @@ function sentenceEnd(t, i) {
   return m ? Math.max(0, i - 1) + m.index + m[0].length : t.length;
 }
 
-/** A block's words as they are laid out: a poem keeps its lines. @param {any} b */
+/** A block's words as they are laid out: a poem and a paragraph keep their lines. @param {any} b */
 function blockText(b) {
   if (!b) return '';
-  if (b.segments) return segmentsReadText(b.segments);
-  if (b.lines) return b.lines.map((/** @type {any} */ ln) => (Array.isArray(ln) ? segmentsReadText(ln) : '')).join('\n');
+  if (b.segments) return segmentsLaidText(b.segments);
+  if (b.lines) return b.lines.map((/** @type {any} */ ln) => (Array.isArray(ln) ? segmentsLaidText(ln) : '')).join('\n');
   return b.type === 'closing' && typeof b.text === 'string' ? b.text : '';
 }
 

@@ -61,6 +61,13 @@ describe('remapCorpusMarkData - a mark goes back to its words along a proven mov
     expect(remapCorpusMarkData(on(1), { annotations: { [P + '1']: [a] } }, SHIFTS).annotations).toBeUndefined();
   });
 
+  // 2026-12-25: a letter's lines, which ran together with a space between them.
+  it('a mark kept with a space where its paragraph has a line break now stays on its own', () => {
+    const paras = NEW.map((t) => t.replace('hear what', 'hear\nwhat').replace('A paragraph the', 'A paragraph\nthe'));
+    const a = { id: 'h', groupId: 'g', start: 2, end: 15, text: 'paragraph the', created: 1 };
+    expect(run(paras, { annotations: { [P + '1']: [a] } }).annotations).toBeUndefined();
+  });
+
   it('a key no listed move covers is never touched, even with its words elsewhere', () => {
     const a = seg(3, 'show a more excellent way');
     const out = run(NEW, { annotations: { [P + '0']: [{ ...a, start: 0, end: 25 }] } });

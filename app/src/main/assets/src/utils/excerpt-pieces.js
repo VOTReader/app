@@ -96,7 +96,7 @@ export function piecesDomText(pieces) {
  * @returns {string}
  */
 export function piecesReadText(pieces) {
-  return pieces.map((p) => (p.seam ? ' ' : p.fn ? '' : p.text)).join('');
+  return pieces.map((p) => (p.seam ? '\n' : p.fn ? '' : p.text)).join('').replace(/\n+/g, ' ');
 }
 
 /**

@@ -18,7 +18,7 @@ function placeOf(el, q, nth) {
   for (let n = /** @type {Text | null} */ (walk.nextNode()); n; n = /** @type {Text | null} */ (walk.nextNode())) {
     if (n.parentElement && n.parentElement.closest('.picker-fn')) continue;
     for (let i = 0; i < n.data.length; i++) at.push([n, i]);
-    flat += foldLower(n.data);
+    flat += foldLower(n.data).replace(/\n/g, ' ');
   }
   let i = flat.indexOf(q);
   while (nth-- > 0 && i >= 0) i = flat.indexOf(q, i + q.length);

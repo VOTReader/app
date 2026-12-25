@@ -47,7 +47,8 @@ export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onI
         <span key={i} className="letter-link-ref" role="link" tabIndex={0} onClick={() => onLetterClick && onLetterClick(seg.letterId, seg.screen)} onKeyDown={(e) => activateLinkOnKey(e, () => onLetterClick && onLetterClick(seg.letterId, seg.screen))}>{seg.label}</span>
       );
     }
-    if (seg.t === "stanza-break") return <div key={i} className="stanza-break" />;
+    // A poem's stanza-break is a line of its own. In a paragraph it stands behind a line break ("\n") and makes that an empty line.
+    if (seg.t === "stanza-break") return i ? <br key={i} /> : <div key={i} className="stanza-break" />;
     // Collision guard: inject a leading space when the previous segment ended with
     // a non-whitespace character and this segment starts with a word char, opening
     // paren/bracket, or opening quote. Avoids false positives before trailing

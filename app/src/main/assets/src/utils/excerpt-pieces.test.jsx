@@ -191,7 +191,7 @@ describe('Format B entries render their references the way their route does', ()
   it('WTLB, The Blessed and Answers: "(Ref)" cites, emphasis stripped, soft breaks as seams', () => {
     const blocks = excerptBlocks(entry, false);
     expect(piecesDomText(blocks[0].pieces)).toBe('For it is written:Man shall not live by bread alone (Matthew 4:4) says The Lord.');
-    expect(blocks[0].readText).toBe('For it is written:  Man shall not live by bread alone (Matthew 4:4) says The Lord.');
+    expect(blocks[0].readText).toBe('For it is written: Man shall not live by bread alone (Matthew 4:4) says The Lord.');
     blocks.forEach((b, i) => expect(piecesDomText(b.pieces)).toBe(formatBDomText(entry.paragraphs[i].text, { footnotesMode: false })));
   });
 

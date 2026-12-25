@@ -32,7 +32,9 @@
 
      1. VERIFY   text.slice(start,end) === ann.text → nothing changed, use
                  the stored offsets. This is the common case (same
-                 translation) and costs one string compare.
+                 translation) and costs one string compare. A line break
+                 or an empty line where the record has a space is the same
+                 words: a letter's lines ran together until 2026-12-25.
      2. EXACT    search for ann.text; if it occurs more than once, take the
                  occurrence NEAREST the stored offset so a repeated phrase
                  ("the LORD") stays where the reader put it.
@@ -129,6 +131,9 @@ function wordBounded(text, stored) {
   };
 }
 
+/** Every gap between words as one space. @param {string} t */
+const oneSpace = (t) => t.replace(/\s+/g, ' ');
+
 /**
  * Resolve one stored annotation onto `text`.
  *
@@ -144,7 +149,8 @@ export function resolveAnchor(text, ann) {
   var stored = typeof ann.text === 'string' ? ann.text : '';
 
   // Tier 1 — the offsets still describe the recorded words.
-  if (stored && text.slice(s, e) === stored) return { start: s, end: e, exact: true };
+  var here = text.slice(s, e);
+  if (stored && (here === stored || oneSpace(here) === oneSpace(stored))) return { start: s, end: e, exact: true };
 
   // A record with no stored text predates the text field (or came from an
   // old backup). Clamped offsets are the only information available; keep

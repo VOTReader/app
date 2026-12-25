@@ -54,7 +54,16 @@ export function blockTokens(blocks) {
   const t = tokenizer();
   blocks.forEach((b, bi) => {
     t.break(PARA);
-    if (b.type === 'closing') { t.text(b.text, 'i', (k) => ({ b: bi, k })); return; }
+    if (b.type === 'closing') {
+      let from = 0;
+      for (const part of String(b.text).split('\n')) {
+        const at = from;
+        if (from) t.break(LINE);
+        t.text(part, 'i', (k) => ({ b: bi, k: k + at }));
+        from += part.length + 1;
+      }
+      return;
+    }
     const lines = b.lines || [b.segments || []], verse = !!b.lines;
     lines.forEach((/** @type {any[]} */ segs, /** @type {number} */ li) => {
       if (li) t.break(LINE);
@@ -65,7 +74,13 @@ export function blockTokens(blocks) {
         if (!(s.t in STYLE)) throw new UnknownShape('a segment this tool does not compare', s.t);
         const drawn = segmentRenderText(segs, si), lead = drawn.length - s.v.length;
         const style = verse && s.t === 'text' ? 'i' : STYLE[s.t];   // a poem's lines are drawn in italics, all of them
-        t.text(drawn, style, (k) => ({ b: bi, l: li, s: si, k: k - lead }));
+        let from = 0;
+        for (const part of drawn.split('\n')) {                  // a line of the paragraph is a line break in its text
+          const at = from - lead;
+          if (from) t.break(LINE);
+          t.text(part, style, (k) => ({ b: bi, l: li, s: si, k: k + at }));
+          from += part.length + 1;
+        }
       });
     });
   });

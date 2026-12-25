@@ -7,7 +7,7 @@
  * takes the page's own paragraph. The notes follow their marks. What cannot be carried without guessing is a Conflict,
  * and the sync stops at that letter.
  */
-import { blockTokens, headerText, LINE, STANZA, PARA } from './tokens.mjs';
+import { blockTokens, headerText, STANZA, PARA } from './tokens.mjs';
 import { align, differences, read } from './diff.mjs';
 import { equal } from './patch.mjs';
 
@@ -89,8 +89,8 @@ export function carry(was, page, opt = {}) {
   const pairs = align(a, b);
   for (const [x, y] of pairs) {                                 // the house rules proof.mjs names, on the page's side
     const s = a[x], t = b[y], block = A[blockOf(s)];
-    if (block.type === 'closing' && t.brk === LINE) t.brk = 0;
     if (t.brk === STANZA && !block.lines) t.brk = PARA;
+    if (t.brk === PARA && !block.lines && s.brk === STANZA) t.brk = STANZA;
     if (opt.v2) { t.brk = s.brk; if (t.st) t.st = s.st; }
   }
   const diffs = differences(a, b, { pairs }).filter((d) => !(opt.v2 && d.kind === 'words' && plainQuotes(d.app).replace(/\s/g, '') === plainQuotes(d.site).replace(/\s| [/¶] /g, ''))).filter((d) => !house(d));
@@ -221,7 +221,7 @@ function wordsInPlace(blocks, a, b, here, first) {
     const cell = at(ats[0]), v = cell.get();
     let from = ats[0].k, to = ats[ats.length - 1].k + 1;
     let text = now.map((t, i) => (i && t.gap ? ' ' : '') + t.w).join('');
-    if (before && before.ats && run(before.ats[before.ats.length - 1]) === run(ats[0])) { from = before.ats[before.ats.length - 1].k + 1; if (now[0].gap) text = ' ' + text; } else {
+    if (before && before.ats && run(before.ats[before.ats.length - 1]) === run(ats[0])) { from = before.ats[before.ats.length - 1].k + 1; if (now[0].gap) text = (now[0].brk ? '\n' : ' ') + text; } else {
       // the first words of a run: the space the file wrote there stays; one the renderer would not draw ("there[1] - darkness") is written
       if (now[0].gap) text = (/^\s/.test(v) ? v.slice(0, from) : now[0].brk || /^[\w([{"“‘]/.test(text) ? '' : ' ') + text;
       from = 0;

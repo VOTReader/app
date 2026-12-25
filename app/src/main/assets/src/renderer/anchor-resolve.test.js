@@ -51,6 +51,18 @@ describe('resolveAnchor — tier 1: nothing changed', () => {
   });
 });
 
+describe('resolveAnchor — a letter\'s line breaks (2026-12-25)', () => {
+  const now = 'I am The I AM.\nI am The Lord Your God.\nI am The I AM.\n\nYet you.';
+  it('a mark made while its lines ran together keeps its own place, its last full stop too', () => {
+    const was = 'I AM. I am The Lord Your God.', start = 9;
+    expect(resolveAnchor(now, { start, end: start + was.length, text: was })).toEqual({ start, end: start + was.length, exact: true });
+  });
+  it('over an empty line too, which the text is one longer for', () => {
+    const start = now.lastIndexOf('AM.');
+    expect(resolveAnchor(now, { start, end: now.length, text: 'AM. Yet you.' })).toEqual({ start, end: now.length, exact: true });
+  });
+});
+
 describe('resolveAnchor — tier 2: same words, moved', () => {
   it('follows the phrase across a translation that only adds punctuation (KJV)', () => {
     // The bug: stored NKJV offsets 92-109 render as "him should not pe" in KJV.

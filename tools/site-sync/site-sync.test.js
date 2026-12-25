@@ -2,7 +2,7 @@
 /* site-sync, piece by piece, on small pages typed the way the website types them. The whole corpus against the live
    pages is the sync's own proof (proof.mjs), not a unit test: it needs the site. */
 import { describe, it, expect } from 'vitest';
-import { entryOf } from './letter.mjs';
+import { entryOf, segmentsOf } from './letter.mjs';
 import { carry } from './carry.mjs';
 import { proveLetter, proveCompilationEntry } from './proof.mjs';
 import { parse, findVar, valueOf, patchValue, applyEdits } from './patch.mjs';
@@ -51,6 +51,40 @@ describe('a page becomes an entry', () => {
   it('a tag it does not know stops it', () => {
     expect(() => entryOf('A Letter', wrap(P1('<table>x</table>')), { link })).toThrow(/a tag this tool does not know/);
     expect(() => entryOf('A Letter', wrap(P1('Words.'), '\n==Something New==\nwords'), { link })).toThrow(/a section this tool does not know/);
+  });
+});
+
+// Until 2026-12-25 a <br /> in a paragraph was taken for a space: 1,076 lines ran on in the one before.
+describe('a line break in a paragraph', () => {
+  const LINES = P1('I am The I AM.<br />\nI am <em>The Lord<br />\nYour God.</em><ref>Luke 12:48</ref><br />\nI am Immanu El.');
+  const html = (body) => '<h2><span class="mw-headline" id="A_Letter">A Letter</span></h2><p><em>11/13/26 <strong>From YahuShua HaMashiach, Our Lord and Savior</strong></em><br /><em>The Word of The Lord Spoken to Timothy</em><br /><em>For The Lord’s Little Flock, and For All Those Who Have Ears to Hear</em></p><p><br /><span>' + body + '</span></p>'
+    + '<ol class="references"><li id="cite_note-1"><span class="mw-cite-backlink"><a href="#cite_ref-1">↑</a></span> <span class="reference-text">Luke 12:48</span></li></ol>';
+  const MARK = '<sup id="cite_ref-1" class="reference"><a href="#cite_note-1">&#91;1&#93;</a></sup>';
+  const e = entryOf('A Letter', wrap(LINES), { link });
+  it('is one line break in its text, in front of the words that begin the line', () => {
+    expect(e.blocks).toEqual([{ type: 'para', segments: [{ t: 'text', v: 'I am The I AM.\nI am' }, { t: 'italic', v: 'The Lord\nYour God.' }, { t: 'fn', v: '1' }, { t: 'text', v: '\nI am Immanu El.' }] }]);
+    expect(segmentsOf([[{ text: 'Go to ' }], [{ text: 'Devotion', href: 'x/Devotion' }]], link)[0]).toEqual({ t: 'text', v: 'Go to\n' });
+  });
+  it('the proof names one that is missing, and one that is too many', () => {
+    const page = html('I am The I AM.<br />I am <em>The Lord<br />Your God.</em>' + MARK + '<br />I am Immanu El.');
+    expect(proveLetter(e, page)).toEqual([]);
+    const ran = JSON.parse(JSON.stringify(e).replace('AM.\\nI', 'AM. I'));
+    expect(proveLetter(ran, page).map((d) => [d.kind, d.app, d.site])).toEqual([['break', 'no break before: I am The Lord / Your', 'line before: I am The Lord / Your']]);
+    expect(proveLetter(e, page.replace('AM.<br />', 'AM. ')).map((d) => d.kind)).toEqual(['break']);
+  });
+  it('stands in the closing line too', () => {
+    const page = html('I am The I AM.' + MARK + '</p><p style="text-align:center;"><em>Says The Lord, The One who sees,<br />The One who knows.</em>');
+    const c = { ...e, blocks: [{ type: 'para', segments: [{ t: 'text', v: 'I am The I AM.' }, { t: 'fn', v: '1' }] }, { type: 'closing', text: 'Says The Lord, The One who sees,\nThe One who knows.' }] };
+    expect(proveLetter(c, page)).toEqual([]);
+    expect(proveLetter(JSON.parse(JSON.stringify(c).replace('sees,\\nThe', 'sees, The')), page).map((d) => d.kind)).toEqual(['break']);
+  });
+  it('is carried when the site puts one in, and stays under an edit of its words', () => {
+    const before = entryOf('A Letter', wrap(LINES.replace('AM.<br />\n', 'AM. ')), { link });
+    before.blocks[0].bid = 4;
+    expect(before.blocks[0].segments[0].v).toBe('I am The I AM. I am');
+    expect(carry(before, e, {}).entry.blocks).toEqual([{ bid: 4, ...e.blocks[0] }]);
+    const edited = entryOf('A Letter', wrap(LINES.replace('Your God.', 'thy God.').replace('I am Immanu', 'I, even I, am Immanu')), { link });
+    expect(carry(e, edited, {}).entry.blocks).toEqual(edited.blocks);
   });
 });
 

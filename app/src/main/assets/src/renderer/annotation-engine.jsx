@@ -102,9 +102,9 @@ export function snapRangeToWords(text, start, end, boundaries) {
    Walks children in document order, accumulating the running text offset, and
    records the offset at every such seam. Inline elements (em/strong/mark/span/
    fn-ref/note-icon…) are recursed WITHOUT a boundary — snapping across an inline
-   italic/footnote split is correct and must be preserved. A plain paragraph
-   (letter-para) has no block children and no <br>, so this returns an empty set
-   and snapRangeToWords behaves exactly as before. */
+   italic/footnote split is correct and must be preserved. A letter's paragraph
+   breaks its lines with "\n", white space no word reaches over, so it needs no
+   seam and this returns an empty set (its <br>, an empty line, stands behind one). */
 export function blockBoundaryOffsets(container) {
   const set = new Set();
   if (!container || container.nodeType !== 1) return set;

@@ -79,7 +79,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Blessed is that servant of Mine who seeks out the poor, whose heart is eager to help the needy, for they know My ways and seek to please Me. Blessed also is My servant who gives out of the abundance they have received, for they walk in My ways. Yet most blessed is My servant who gives from their lack, for they do justly, love mercy, and walk humbly with their God; indeed, they have understood. Yet woe to those who ignore the poor and draw back their hand from the needy, while they sit at ease in their abundance. For destitution is coming, and shall be born out of great desolation, in the day I take away their abundance and leave their houses desolate. Woe also to those who say they are My servants, yet refuse to help those in need, for only tears and sorrow await them. And woe to those who fail to give even the smallest amount, claiming they are in lack, for they have no trust, having learned nothing from the poor widow."
+            "v": "Blessed is that servant of Mine who seeks out the poor, whose heart is eager to help the needy, for they know My ways and seek to please Me. Blessed also is My servant who gives out of the abundance they have received, for they walk in My ways. Yet most blessed is My servant who gives from their lack, for they do justly, love mercy, and walk humbly with their God; indeed, they have understood.\nYet woe to those who ignore the poor and draw back their hand from the needy, while they sit at ease in their abundance. For destitution is coming, and shall be born out of great desolation, in the day I take away their abundance and leave their houses desolate. Woe also to those who say they are My servants, yet refuse to help those in need, for only tears and sorrow await them. And woe to those who fail to give even the smallest amount, claiming they are in lack, for they have no trust, having learned nothing from the poor widow."
           },
           {
             "t": "fn",
@@ -104,7 +104,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "And who are the poor and the needy? How have you treated them, while entreating Me? Do not lie to yourselves, beloved ones. Every one of you who sit at this table want for nothing. Shall you mince words over a dollar, while others sit upon the ground seeking to draw water from a pit? Shall you covet five dollars or even ten as you drive about in your automobiles, while your brothers and sisters abroad willingly walk miles to preach My Word, with joy, even to their dying breath? And still some of you sit at ease in your padded chairs, punching the keys, saying within yourselves,"
+            "v": "And who are the poor and the needy? How have you treated them, while entreating Me? Do not lie to yourselves, beloved ones. Every one of you who sit at this table want for nothing. Shall you mince words over a dollar, while others sit upon the ground seeking to draw water from a pit? Shall you covet five dollars or even ten as you drive about in your automobiles, while your brothers and sisters abroad willingly walk miles to preach My Word, with joy, even to their dying breath?\nAnd still some of you sit at ease in your padded chairs, punching the keys, saying within yourselves,"
           },
           {
             "t": "italic",
@@ -112,7 +112,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "You are not delivered! From the power of sin, yes, My children, I have delivered you, yet some of you remain married to this world. And those who remain married to another, even to themselves, can by no means be joined unto Me, lest adultery be brought into the house of The Lord. Beloved ones, you are My treasure. Yet some of you count yourselves as first, having loved another more than Me; therefore you must be last. For I search the hearts and minds. And that discipline reserved for the churches of men, is it not also for you, even to a greater degree? Or have you forgotten this Scripture:"
+            "v": "You are not delivered! From the power of sin, yes, My children, I have delivered you, yet some of you remain married to this world. And those who remain married to another, even to themselves, can by no means be joined unto Me, lest adultery be brought into the house of The Lord.\nBeloved ones, you are My treasure. Yet some of you count yourselves as first, having loved another more than Me; therefore you must be last. For I search the hearts and minds. And that discipline reserved for the churches of men, is it not also for you, even to a greater degree? Or have you forgotten this Scripture:"
           },
           {
             "t": "italic",
@@ -456,7 +456,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Is My Word in need of confirmation by those who say they know Me, yet do not really know Me? Is the Word of My mouth subject to men, whose understanding remains altogether lacking, whose knowledge is corrupt and whose power is of no use at all? Shall My words be made subject to the approval of any self-appointed apostle, prophet or teacher? Shall flesh usurp the things of God? Can mortal man ascend above the throne of The Eternal? Shall the created rule over The Creator, or the corrupt sit as judge over The Holy? Shall any attempt to occupy My throne and not be cast down?! For I tell you the truth, ALL flesh shall be humbled in the Day of The Lord; the whole world shall be bowed down! For all creation is subject to The Word of God, every living creature is put into subjection to The Almighty! Nothing in the earth beneath, or in the heavens above, shall usurp the will of The Most High! Therefore, I ask you, do My servants seek glory for themselves? Have they so highly esteemed themselves, as to name themselves according to the gift? Are they so skilled in knowledge and cleverness of speech, that they may now appoint themselves to a certain office, without first being called? The gift is Mine! And I bestow it upon whomever I wish, whenever I choose! For I call My servants out from among them, I appoint every office, and I Myself number their steps before them. For My gifts are given through The Spirit, and must also be received in Me. They are in no wise open to claim, nor shall anyone on earth assign them. For only those in union with The Messiah are able to walk in them."
+            "v": "Is My Word in need of confirmation by those who say they know Me, yet do not really know Me? Is the Word of My mouth subject to men, whose understanding remains altogether lacking, whose knowledge is corrupt and whose power is of no use at all? Shall My words be made subject to the approval of any self-appointed apostle, prophet or teacher? Shall flesh usurp the things of God? Can mortal man ascend above the throne of The Eternal? Shall the created rule over The Creator, or the corrupt sit as judge over The Holy? Shall any attempt to occupy My throne and not be cast down?!\nFor I tell you the truth, ALL flesh shall be humbled in the Day of The Lord; the whole world shall be bowed down! For all creation is subject to The Word of God, every living creature is put into subjection to The Almighty! Nothing in the earth beneath, or in the heavens above, shall usurp the will of The Most High!\nTherefore, I ask you, do My servants seek glory for themselves? Have they so highly esteemed themselves, as to name themselves according to the gift? Are they so skilled in knowledge and cleverness of speech, that they may now appoint themselves to a certain office, without first being called? The gift is Mine! And I bestow it upon whomever I wish, whenever I choose!\nFor I call My servants out from among them, I appoint every office, and I Myself number their steps before them. For My gifts are given through The Spirit, and must also be received in Me. They are in no wise open to claim, nor shall anyone on earth assign them. For only those in union with The Messiah are able to walk in them."
           }
         ]
       },
@@ -561,7 +561,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Behold, the corrupt doctrines of the churches of men have crept into every corner; near and far, the doctrine of hell and eternal torment is embraced by the people. Yet I tell you the truth, this doctrine is a loathsome spot on every garment worn in the name of truth! A detestable wrinkle within the tapestry of My glory! A horrible interwoven thread by which those who call of themselves Christian pollute My name and mar My image before the people, propagating that which came forth from the mouth of the dragon! THIS DOCTRINE IS EVIL! And must be opposed by all who have received the love of the Truth. For I have indeed spoken to this generation, even as I have spoken in all times past. For I AM THE LORD, The Light in whom there is no darkness at all."
+            "v": "Behold, the corrupt doctrines of the churches of men have crept into every corner; near and far, the doctrine of hell and eternal torment is embraced by the people.\nYet I tell you the truth, this doctrine is a loathsome spot on every garment worn in the name of truth! A detestable wrinkle within the tapestry of My glory! A horrible interwoven thread by which those who call of themselves Christian pollute My name and mar My image before the people, propagating that which came forth from the mouth of the dragon!\nTHIS DOCTRINE IS EVIL! And must be opposed by all who have received the love of the Truth. For I have indeed spoken to this generation, even as I have spoken in all times past. For I AM THE LORD, The Light in whom there is no darkness at all."
           }
         ]
       }
@@ -750,7 +750,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "And when I bless another, why do you not take joy in it? And when I correct you, why do you resist and question My ways? Am I not The Lord? Do I not give to each according to their faith, according to that which I see in their heart? Why do you in your arrogance set a line for Me to follow, or think within yourselves there must be a better way? And how is it you continually compare yourselves amongst yourselves, knowing this is unwise?"
+            "v": "\nAnd when I bless another, why do you not take joy in it? And when I correct you, why do you resist and question My ways? Am I not The Lord? Do I not give to each according to their faith, according to that which I see in their heart? Why do you in your arrogance set a line for Me to follow, or think within yourselves there must be a better way? And how is it you continually compare yourselves amongst yourselves, knowing this is unwise?"
           },
           {
             "t": "fn",
@@ -758,7 +758,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Beloved, I have prepared a place for you! Therefore offer up thanksgiving, and cease from your complaints. Forgive and bless, let go and obey, love one another and wash each other’s feet. Take joy in all I do, especially in that which I bestow upon another. And when I feed you, eat from your own plate and give thanks. Little flock, it is the last hour, yet many of you have stepped backward. Let it be known to you: One who treads the path, going up and down, stepping on and off at their convenience, treads not the path, but is like one who treads water. By no means shall they be able to keep their head above water, nor shall their strength deliver them in the Day of Troubles."
+            "v": "Beloved, I have prepared a place for you! Therefore offer up thanksgiving, and cease from your complaints. Forgive and bless, let go and obey, love one another and wash each other’s feet. Take joy in all I do, especially in that which I bestow upon another. And when I feed you, eat from your own plate and give thanks.\nLittle flock, it is the last hour, yet many of you have stepped backward. Let it be known to you: One who treads the path, going up and down, stepping on and off at their convenience, treads not the path, but is like one who treads water. By no means shall they be able to keep their head above water, nor shall their strength deliver them in the Day of Troubles."
           }
         ]
       },
@@ -886,7 +886,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "I am The Lord your God, and I have spoken by My servant, and behold, in him shall I increase. I shall be with him as I was with My servant, Moses. I shall speak with him face to face, and he shall go out and come in. I shall be with him like the pillar of the cloud by day, and as the pillar of fire by night. Behold, The Authority from on high shall dwell with men, and The Lord your God shall heed the voice of a man in that day. Yet the people say,"
+            "v": "I am The Lord your God, and I have spoken by My servant, and behold, in him shall I increase. I shall be with him as I was with My servant, Moses. I shall speak with him face to face, and he shall go out and come in. I shall be with him like the pillar of the cloud by day, and as the pillar of fire by night. Behold, The Authority from on high shall dwell with men, and The Lord your God shall heed the voice of a man in that day.\nYet the people say,"
           },
           {
             "t": "italic",
@@ -894,7 +894,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "And thus they shall surely deny Me and persecute him. Hate shall well up within their hearts, and they shall seek to destroy him. Yet The Word of God shall speak, and the signs of The Almighty shall testify on his behalf. Behold, the cloud of The Almighty shall hide him, and fire shall fall from Heaven and consume his enemies round about, as in the days of old, says The Lord. And though you yet resist My words, My Word shall speak and My judgments shall shout. For I have taken to Myself a prophet, and he shall go for Me. He shall prepare My way before Me, even as I have prepared his way before him. He is not holy, nor righteous; he is but a man, a man after My own heart. And though he stumbles as all men and fear grabs hold of him, for he is but flesh, I tell you the truth, I have surely purchased him from among men as part of the special offering. "
+            "v": "And thus they shall surely deny Me and persecute him. Hate shall well up within their hearts, and they shall seek to destroy him. Yet The Word of God shall speak, and the signs of The Almighty shall testify on his behalf. Behold, the cloud of The Almighty shall hide him, and fire shall fall from Heaven and consume his enemies round about, as in the days of old, says The Lord.\nAnd though you yet resist My words, My Word shall speak and My judgments shall shout. For I have taken to Myself a prophet, and he shall go for Me. He shall prepare My way before Me, even as I have prepared his way before him. He is not holy, nor righteous; he is but a man, a man after My own heart. And though he stumbles as all men and fear grabs hold of him, for he is but flesh, I tell you the truth, I have surely purchased him from among men as part of the special offering. "
           },
           {
             "t": "fn",
@@ -990,7 +990,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved, here is wisdom: The penitent wait and bow down in thanksgiving. Yet the arrogant and false righteous stand up proudly, declaring their deliverance, a deliverance which has already passed and shall not come. For My hand is removed and My spirit taken. For only those in whom I see of Myself shall escape, and only those caught in My embrace shall fly away. Thus as you were made to wait, so shall these within the churches of men wait. For they wait for a sound they no longer recognize, for a call to which they have shut their ears, for a shout from Him whom they have not known, a voice they have altogether rejected. For how can one who rejects My voice heed the call? And how can one who turns away from Me, embrace Me when the shout is made? For they have surely joined themselves to another, they embrace another messiah, a false christ, who looks nothing like Me. Therefore they shall surely pass through the fire, for by no other means shall they be saved."
+            "v": "Beloved, here is wisdom: The penitent wait and bow down in thanksgiving. Yet the arrogant and false righteous stand up proudly, declaring their deliverance, a deliverance which has already passed and shall not come. For My hand is removed and My spirit taken. For only those in whom I see of Myself shall escape, and only those caught in My embrace shall fly away.\nThus as you were made to wait, so shall these within the churches of men wait. For they wait for a sound they no longer recognize, for a call to which they have shut their ears, for a shout from Him whom they have not known, a voice they have altogether rejected. For how can one who rejects My voice heed the call? And how can one who turns away from Me, embrace Me when the shout is made? For they have surely joined themselves to another, they embrace another messiah, a false christ, who looks nothing like Me. Therefore they shall surely pass through the fire, for by no other means shall they be saved."
           },
           {
             "t": "fn",
@@ -1316,7 +1316,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Behold, I have spread out life like a blanket, and caused it to multiply in all the earth; life fills every corner! And still mankind seeks out its beginnings and longs to know its source, asking in vain,"
+            "v": "\nBehold, I have spread out life like a blanket, and caused it to multiply in all the earth; life fills every corner! And still mankind seeks out its beginnings and longs to know its source, asking in vain,"
           },
           {
             "t": "italic",
@@ -1324,7 +1324,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Blind and hard-hearted generation, deceived and ignorant peoples, foolish children, LIFE HAS A NAME! The Beginning and The End has walked among you! The Source and The Reason is here, and shall also come in great power and glory! From Him did you come forth, and to Him must you return, all you, His beloved. Behold, His names are many and wonderful!"
+            "v": "\nBlind and hard-hearted generation, deceived and ignorant peoples, foolish children, LIFE HAS A NAME! The Beginning and The End has walked among you! The Source and The Reason is here, and shall also come in great power and glory! From Him did you come forth, and to Him must you return, all you, His beloved. Behold, His names are many and wonderful!"
           },
           {
             "t": "fn",
@@ -1533,7 +1533,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "My children have forsaken Me! Not one truly seeks to remain in My love! They have all become unprofitable servants; there is none who does good, no, not one! And when I send to them a prophet, they despise him on account of his words, which are not his own, treating My words as binding cords about their hands and their feet! For they do always dishonor Me, and within their hearts they cease not from their complaint!"
+            "v": "\nMy children have forsaken Me! Not one truly seeks to remain in My love! They have all become unprofitable servants; there is none who does good, no, not one! And when I send to them a prophet, they despise him on account of his words, which are not his own, treating My words as binding cords about their hands and their feet! For they do always dishonor Me, and within their hearts they cease not from their complaint!"
           }
         ]
       },
@@ -1628,7 +1628,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Who shall praise Me from the pit? What song is heard from the grave? Shall rotting flesh stand up and praise The God of Israel? Shall those turned to dust give Me glory? Thus I tell you a mystery, behold, I speak to you a wonder: There is a people who sleep and a flesh which has no life in it, there are many who have been lost to the depths, a great multitude who have returned to the dust of the earth and can not be found, yet The Lord God knows their names and their dwelling places. Not one has passed from My sight, not one has been given up to the void. For I am God of the living, The One alone worthy of all praise! I am not God of the dead, but of the living!"
+            "v": "Who shall praise Me from the pit? What song is heard from the grave? Shall rotting flesh stand up and praise The God of Israel? Shall those turned to dust give Me glory?\nThus I tell you a mystery, behold, I speak to you a wonder: There is a people who sleep and a flesh which has no life in it, there are many who have been lost to the depths, a great multitude who have returned to the dust of the earth and can not be found, yet The Lord God knows their names and their dwelling places. Not one has passed from My sight, not one has been given up to the void. For I am God of the living, The One alone worthy of all praise!\nI am not God of the dead, but of the living!"
           },
           {
             "t": "fn",
@@ -1860,7 +1860,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "My sons and daughters, hear now this parable, that you may gain wisdom and have understanding of that which I am about to do, of that which must be: I have a great vineyard, with many grapes. I have provided both the early and latter rain and tended every vine, pruning them with sure hands and delicate fingers. Yet many wither, while others fail to produce, and still others are slow to ripen. Beloved, I have waited patiently and tended My vineyard, doing all that was necessary to produce a fair crop, and now it is time for harvest. Yet I tell you plainly, it shall be a very lowly crop, a very small harvest, for few have ripened to maturity. Thus they must be left to ripen in their season. And though the winds shall be harsh and the rains rare, behold, even all manner of plagues shall come, I must not gather them until their due season, says The Lord."
+            "v": "My sons and daughters, hear now this parable, that you may gain wisdom and have understanding of that which I am about to do, of that which must be: I have a great vineyard, with many grapes. I have provided both the early and latter rain and tended every vine, pruning them with sure hands and delicate fingers. Yet many wither, while others fail to produce, and still others are slow to ripen.\nBeloved, I have waited patiently and tended My vineyard, doing all that was necessary to produce a fair crop, and now it is time for harvest. Yet I tell you plainly, it shall be a very lowly crop, a very small harvest, for few have ripened to maturity. Thus they must be left to ripen in their season. And though the winds shall be harsh and the rains rare, behold, even all manner of plagues shall come, I must not gather them until their due season, says The Lord."
           }
         ]
       },
@@ -1869,7 +1869,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "Thus I shall quiet My voice among you, little flock, and speak to you no more in this manner. For My prophet must be cut off from among you for a time. And though you endeavor to loosen these bonds, I will not forsake you utterly, I am with you still. Though I pull back My hand, I will not forsake you; and though you have yet to truly harken to My voice, I am with you still. Behold, in your time of need, when calamity and great devastation is on every side, I will be there, I will not forsake you utterly. For I have left a multitude of words to guide you, and many husbandmen to point the way. You will not be alone in the valley."
+            "v": "Thus I shall quiet My voice among you, little flock, and speak to you no more in this manner. For My prophet must be cut off from among you for a time. And though you endeavor to loosen these bonds, I will not forsake you utterly, I am with you still. Though I pull back My hand, I will not forsake you; and though you have yet to truly harken to My voice, I am with you still.\nBehold, in your time of need, when calamity and great devastation is on every side, I will be there, I will not forsake you utterly. For I have left a multitude of words to guide you, and many husbandmen to point the way. You will not be alone in the valley."
           }
         ]
       },
@@ -1974,7 +1974,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "By My prophets have I made My plans known. Yet that which I am about to do is done already, and shall be. And that which I have spoken from the beginning, even to this day, is true. For the will of God can not be broken, even as The Scriptures. And if My every word is Scripture, then how shall even one word fail? Yet My people fall away, and My little flock grows smaller still. For they seek to loosen these bonds in an attempt to flee this bundle. For the Way of The Lord is not known among them, and My words have ceased from being a blessing. And so they flee back into the world in an attempt to escape, as in all times past, for they have no root. Yet I tell you the truth, none shall escape their bundle. For all bundles lie in the field already, each one tied securely and set in its place. Therefore as one attempts to flee this bundle, the truth of the matter is made plain. For they have not departed at all, but remain in the bundle in which I had placed them at the first. I AM THE LORD."
+            "v": "By My prophets have I made My plans known. Yet that which I am about to do is done already, and shall be. And that which I have spoken from the beginning, even to this day, is true. For the will of God can not be broken, even as The Scriptures. And if My every word is Scripture, then how shall even one word fail?\nYet My people fall away, and My little flock grows smaller still. For they seek to loosen these bonds in an attempt to flee this bundle. For the Way of The Lord is not known among them, and My words have ceased from being a blessing. And so they flee back into the world in an attempt to escape, as in all times past, for they have no root.\nYet I tell you the truth, none shall escape their bundle. For all bundles lie in the field already, each one tied securely and set in its place. Therefore as one attempts to flee this bundle, the truth of the matter is made plain. For they have not departed at all, but remain in the bundle in which I had placed them at the first. I AM THE LORD."
           }
         ]
       },
@@ -2133,7 +2133,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "How is it then, I have become unjust in your eyes? Shall My ways be questioned by you?! Are you upset because I speak to the few in the same manner I spoke to My people, Israel, in the wilderness? And who is Israel? Is he a home-born slave in your eyes?! For I tell you the truth, those of My Olive Tree are free. Only those who have gone astray are slaves, and only those who seek to uphold their own way remain bound. For you can only serve one master. Or have you forgotten My words and the Way which was set before you? Therefore I shall treat the one, who has knowledge of the Way and pollutes it, as the multitudes who forsake it. For those who have seen must now walk in that which I have revealed. And if they refuse, then by their own choice have they chosen to walk through the valley, until they are broken - atop or beneath, all shall be broken. For I am The Lord, and I do not change!"
+            "v": "How is it then, I have become unjust in your eyes? Shall My ways be questioned by you?! Are you upset because I speak to the few in the same manner I spoke to My people, Israel, in the wilderness? And who is Israel? Is he a home-born slave in your eyes?! For I tell you the truth, those of My Olive Tree are free. Only those who have gone astray are slaves, and only those who seek to uphold their own way remain bound. For you can only serve one master. Or have you forgotten My words and the Way which was set before you?\nTherefore I shall treat the one, who has knowledge of the Way and pollutes it, as the multitudes who forsake it. For those who have seen must now walk in that which I have revealed. And if they refuse, then by their own choice have they chosen to walk through the valley, until they are broken - atop or beneath, all shall be broken. For I am The Lord, and I do not change!"
           }
         ]
       },
@@ -2261,7 +2261,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Beloved, upon what foundation does the love of God rest? With what thread is the Word of The Lord woven? Can any man know the mind of God? Can flesh touch The Holy? Tell Me, if you know. And what is man, that he should be created in My image, the image of The Son of Man? For within man is My breath; I gave him life. He was made through Me and for Me; I caused him to be. It was My own blood which was shed for him, My own life which was poured out, even unto death. Therefore all those who come to Me and drink shall be made new; whether awake or sleeping, all My beloved shall arise and live. For I AM HE, The Resurrection and The Life. Thus there is indeed a focal point of creation, of which I am always mindful, a reason I created the heavens and the earth and everything in them -"
+            "v": "Beloved, upon what foundation does the love of God rest? With what thread is the Word of The Lord woven? Can any man know the mind of God? Can flesh touch The Holy? Tell Me, if you know.\nAnd what is man, that he should be created in My image, the image of The Son of Man? For within man is My breath; I gave him life. He was made through Me and for Me; I caused him to be. It was My own blood which was shed for him, My own life which was poured out, even unto death. Therefore all those who come to Me and drink shall be made new; whether awake or sleeping, all My beloved shall arise and live. For I AM HE, The Resurrection and The Life.\nThus there is indeed a focal point of creation, of which I am always mindful, a reason I created the heavens and the earth and everything in them -"
           },
           {
             "t": "italic",
@@ -2414,7 +2414,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "I called to you, yet not one truly heeds the call. I revealed a need, yet who has stepped forward to uphold My cause? Behold, I poured out My spirit, and still you remain unmoved. Therefore this little flock is disbanded, even now you are dispersed, for in you I am sorely displeased. For I said that your faith was not to stand upon anything apart from Me, yet you fixed beams and set up supports, in an effort to uphold your own expectations. Behold, you built upon your own arrogant assumptions and private interpretations, and I knocked you down, breaking apart every pillar which you had erected falsely in My name. And still you speak deceits within your hearts, saying,"
+            "v": "I called to you, yet not one truly heeds the call. I revealed a need, yet who has stepped forward to uphold My cause? Behold, I poured out My spirit, and still you remain unmoved.\nTherefore this little flock is disbanded, even now you are dispersed, for in you I am sorely displeased. For I said that your faith was not to stand upon anything apart from Me, yet you fixed beams and set up supports, in an effort to uphold your own expectations. Behold, you built upon your own arrogant assumptions and private interpretations, and I knocked you down, breaking apart every pillar which you had erected falsely in My name.\nAnd still you speak deceits within your hearts, saying,"
           },
           {
             "t": "italic",
@@ -2566,7 +2566,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "Thus I have spoken, and who is able to restrain themselves from repeating My every word? Who will not prophesy, when the voice of The Almighty has entered his ear? For I tell you plainly, the day is coming and is already here, when I shall speak into the air and the voice of YAHUWAH shall thunder, reaching even to the ends of the earth! Yet I ask you, how does a prophet hear and by what means is he revealed? Remember My words:"
+            "v": "Thus I have spoken, and who is able to restrain themselves from repeating My every word? Who will not prophesy, when the voice of The Almighty has entered his ear? For I tell you plainly, the day is coming and is already here, when I shall speak into the air and the voice of YAHUWAH shall thunder, reaching even to the ends of the earth!\nYet I ask you, how does a prophet hear and by what means is he revealed? Remember My words:"
           },
           {
             "t": "italic",
@@ -2745,7 +2745,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Dark counsel is increased! Concealed truth devastates the ignorant, while men in authority step upon the fingers of the innocent! How long shall dark counsel prevail?! Shall veiled intentions come upon My people, to do great harm in an instant?! Shall the nations lie down in death, for lack of remorse?! For I see no sincere repentance, nor has one truly turned about. How long shall the multitudes swear by things made, and place their trust in the works of man?! For the desolate know not the things of God, nor is darkness able to understand; yea, the wicked gnash upon their teeth, the whole body convulses in the wake of mourning, for there is no rest."
+            "v": "\nDark counsel is increased! Concealed truth devastates the ignorant, while men in authority step upon the fingers of the innocent! How long shall dark counsel prevail?! Shall veiled intentions come upon My people, to do great harm in an instant?! Shall the nations lie down in death, for lack of remorse?! For I see no sincere repentance, nor has one truly turned about.\nHow long shall the multitudes swear by things made, and place their trust in the works of man?! For the desolate know not the things of God, nor is darkness able to understand; yea, the wicked gnash upon their teeth, the whole body convulses in the wake of mourning, for there is no rest."
           }
         ]
       },
@@ -2852,7 +2852,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Behold, I have drawn you out, separating you from amongst those who remain married to this world, even as I have done with every prophet and man of God who went before you, each at their appointed time, each in their due season. Therefore let the Sons of Promise arise and take a stand, for the time has come! Let those chosen be established, the number fulfilled! For as it is written:"
+            "v": "Behold, I have drawn you out, separating you from amongst those who remain married to this world, even as I have done with every prophet and man of God who went before you, each at their appointed time, each in their due season.\nTherefore let the Sons of Promise arise and take a stand, for the time has come! Let those chosen be established, the number fulfilled! For as it is written:"
           },
           {
             "t": "italic",
@@ -3015,7 +3015,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Look how all these leaders in the churches assert their own authority, yet remain void of the Spirit! Look how they proclaim My name, yet fail to recognize Me! And look how all these unbelieving Jews and orthodox rabbis do the very same. Look how My words pass before the eyes of the ignorant Christian, and enter into the ears of the arrogant, self-proclaimed believer, who then turn and fight against Me! Look how they in one accord persecute and slander those I send, and all this in the name of doing God a service! Look, how in one breath and in one moment, they recognize The Author of these Letters, and then turn and strike Me upon the mouth, blaspheming My words and desecrating My gifts!..."
+            "v": "\nLook how all these leaders in the churches assert their own authority, yet remain void of the Spirit! Look how they proclaim My name, yet fail to recognize Me! And look how all these unbelieving Jews and orthodox rabbis do the very same. Look how My words pass before the eyes of the ignorant Christian, and enter into the ears of the arrogant, self-proclaimed believer, who then turn and fight against Me! Look how they in one accord persecute and slander those I send, and all this in the name of doing God a service! Look, how in one breath and in one moment, they recognize The Author of these Letters, and then turn and strike Me upon the mouth, blaspheming My words and desecrating My gifts!..."
           }
         ]
       },
@@ -3122,7 +3122,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Behold, this nation plants seeds of perversion without ceasing! They cultivate abominations and reap sin all day long, and into the night they revel in all their uncleanness! And when I look down upon this nation, I see Sodom bursting forth and Gomorrah overtaking the land! And when I peer deeper still, I see one nation in agreement, a people in love with themselves, a nation which loves its harlotries more than God! - An adulterous people! A most wicked generation! BEHOLD, A WHOLE NATION OF MURDERERS IS BEFORE MY EYES! Therefore I am come down to tread, until every wicked person is crushed beneath My feet and every evil man in authority dies a grievous death in this land!"
+            "v": "\nBehold, this nation plants seeds of perversion without ceasing! They cultivate abominations and reap sin all day long, and into the night they revel in all their uncleanness! And when I look down upon this nation, I see Sodom bursting forth and Gomorrah overtaking the land! And when I peer deeper still, I see one nation in agreement, a people in love with themselves, a nation which loves its harlotries more than God! - An adulterous people! A most wicked generation! BEHOLD, A WHOLE NATION OF MURDERERS IS BEFORE MY EYES! Therefore I am come down to tread, until every wicked person is crushed beneath My feet and every evil man in authority dies a grievous death in this land!"
           }
         ]
       },
@@ -3267,7 +3267,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "The man was puzzled by this, and said,"
+            "v": "\nThe man was puzzled by this, and said,"
           },
           {
             "t": "italic",
@@ -3322,7 +3322,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "It is an abhorrence to Me. For the athletes, who, for a pretense, give thanks in My name, do always offend. For they have surely taken the name of The Lord in vain. For what part do I have in their achievements? What part do I have in their vanity? In their sin?! And look upon these monstrosities, which man has built for the sake of greed. Look upon the vanity and pomp of all these deceitful nations, and tell Me, what do you see? They enlarge themselves, while the needy are made to live in obscurity; behold they flaunt freedom, yet oppress their own people from birth to the grave! Not one does good - NOT ONE! All have gone the way of Sodom, every one of them follows in the way of Cain! And all, from the least to the greatest, have blasphemed My holy name!"
+            "v": "It is an abhorrence to Me. For the athletes, who, for a pretense, give thanks in My name, do always offend. For they have surely taken the name of The Lord in vain. For what part do I have in their achievements? What part do I have in their vanity? In their sin?!\nAnd look upon these monstrosities, which man has built for the sake of greed. Look upon the vanity and pomp of all these deceitful nations, and tell Me, what do you see? They enlarge themselves, while the needy are made to live in obscurity; behold they flaunt freedom, yet oppress their own people from birth to the grave! Not one does good - NOT ONE! All have gone the way of Sodom, every one of them follows in the way of Cain! And all, from the least to the greatest, have blasphemed My holy name!"
           }
         ]
       },
@@ -3423,7 +3423,10 @@ var LETTERS_V6 = [
           },
           {
             "t": "italic",
-            "v": "Jerusalem, O Jerusalem, why have you forsaken Me?!"
+            "v": "Jerusalem, O Jerusalem, why have you forsaken Me?!\n"
+          },
+          {
+            "t": "stanza-break"
           },
           {
             "t": "text",
@@ -3499,11 +3502,14 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "WASH YOURSELVES! MAKE YOURSELVES CLEAN! For I tell you the truth, the stain of your guilt remains, as you pass it from one generation to the next! Thus YOU fulfill the curse by which your forefathers had cursed themselves! YOU freed the murderer and condemned The Innocent! YOU murdered The Author of Life and hung your Salvation upon a tree, piercing His hands and His feet! Behold, even those who dwell among you, who are called Christian, do pollute My name and crucify Me again and again in their hearts, by all they say and do; a very perverse people, a corrupt religion which looks nothing like Me; churches of men who worship themselves and their own ideals as they proclaim a christ, an idol, which they have formed in their own image, continually reshaping it to meet their own expectations, that they might uphold their own traditions, which I hate!..."
+            "v": "WASH YOURSELVES! MAKE YOURSELVES CLEAN! For I tell you the truth, the stain of your guilt remains, as you pass it from one generation to the next! Thus YOU fulfill the curse by which your forefathers had cursed themselves! YOU freed the murderer and condemned The Innocent! YOU murdered The Author of Life and hung your Salvation upon a tree, piercing His hands and His feet!\nBehold, even those who dwell among you, who are called Christian, do pollute My name and crucify Me again and again in their hearts, by all they say and do; a very perverse people, a corrupt religion which looks nothing like Me; churches of men who worship themselves and their own ideals as they proclaim a christ, an idol, which they have formed in their own image, continually reshaping it to meet their own expectations, that they might uphold their own traditions, which I hate!..."
           },
           {
             "t": "italic",
-            "v": "Jerusalem, O Jerusalem, why have you forsaken Me?!"
+            "v": "Jerusalem, O Jerusalem, why have you forsaken Me?!\n"
+          },
+          {
+            "t": "stanza-break"
           },
           {
             "t": "text",
@@ -3511,7 +3517,10 @@ var LETTERS_V6 = [
           },
           {
             "t": "italic",
-            "v": "O sons of perdition, you have no place in My Holy Mountain! For you shall be utterly destroyed, when it falls hard upon you! You shall be wiped from off the land, your every temple torn down and burned with fire! I shall bring upon you a great slaughter! From city to city death shall pursue you, and fire shall lick at your heels as you attempt to flee! Says The Lord God of Israel."
+            "v": "O sons of perdition, you have no place in My Holy Mountain! For you shall be utterly destroyed, when it falls hard upon you! You shall be wiped from off the land, your every temple torn down and burned with fire! I shall bring upon you a great slaughter! From city to city death shall pursue you, and fire shall lick at your heels as you attempt to flee! Says The Lord God of Israel.\n"
+          },
+          {
+            "t": "stanza-break"
           },
           {
             "t": "text",
@@ -3519,11 +3528,14 @@ var LETTERS_V6 = [
           },
           {
             "t": "italic",
-            "v": "Jerusalem, O Jerusalem, shall I also forsake you, and leave you to the slaughter?! Shall I now turn My back on you, and leave you to annihilation?! O Israel, shall I let you burn in the fire?!"
+            "v": "Jerusalem, O Jerusalem, shall I also forsake you, and leave you to the slaughter?! Shall I now turn My back on you, and leave you to annihilation?! O Israel, shall I let you burn in the fire?!\n"
+          },
+          {
+            "t": "stanza-break"
           },
           {
             "t": "text",
-            "v": "Shall I leave Jacob to be plowed like a field? Have I gathered you together in one place, only to let you be overcome by your enemies round about? For you have indeed sinned against Me and you forsake Me still. Thus I tell you plainly, behold I speak it to you once again, though you have no ears to hear - I AM THE LORD. And I have dealt with you for My own name’s sake, and not according to your wicked ways, nor according to your corrupt doings, O house of Israel. Therefore, with the backward swipe of My hand shall I scatter those who have drawn near to destroy you, and with the blast of My nostrils shall all their wings be broken off! My footsteps shall shake the earth and bring destruction upon all their devices! The heat of My anger shall come up into My face, causing a terrible fire to consume them! My voice shall speak into the air, and many shall be driven mad! Behold, in My jealousy and in the fire of My wrath I shall speak, and brother shall turn against brother, and nature shall rise up and fight against them! For is this not the day spoken of by My prophets of old? Is this not the day I declared from the beginning, that it would come? Is this not the day I rise up and defend My people Israel, and cause My name to resound in all the earth?"
+            "v": "Shall I leave Jacob to be plowed like a field? Have I gathered you together in one place, only to let you be overcome by your enemies round about? For you have indeed sinned against Me and you forsake Me still. Thus I tell you plainly, behold I speak it to you once again, though you have no ears to hear - I AM THE LORD. And I have dealt with you for My own name’s sake, and not according to your wicked ways, nor according to your corrupt doings, O house of Israel.\nTherefore, with the backward swipe of My hand shall I scatter those who have drawn near to destroy you, and with the blast of My nostrils shall all their wings be broken off! My footsteps shall shake the earth and bring destruction upon all their devices! The heat of My anger shall come up into My face, causing a terrible fire to consume them! My voice shall speak into the air, and many shall be driven mad! Behold, in My jealousy and in the fire of My wrath I shall speak, and brother shall turn against brother, and nature shall rise up and fight against them! For is this not the day spoken of by My prophets of old? Is this not the day I declared from the beginning, that it would come? Is this not the day I rise up and defend My people Israel, and cause My name to resound in all the earth?"
           }
         ]
       },
@@ -3620,7 +3632,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "My sons, listen closely as I speak to you this parable: There were three men who devoted their lives to God, three men who sought to serve The Lord their God in righteousness. The first went out feeding the poor and the hungry, doing all he could for the needy, as he was able. The second gave everything he had to those who asked, with no thought to himself, until the day came when he had nothing more to give and he too had to ask. Yet the third did not go out, nor did he give to all who asked, but bowed down each day seeking the will of God, wanting always to walk in the ways of The Lord. Years passed by, and the three men continued in their walks, serving God each day as they were able. Then the day came when each was presented with a new choice, one which they had not faced before. To the first, The Lord sent a prophet, saying,"
+            "v": "My sons, listen closely as I speak to you this parable: There were three men who devoted their lives to God, three men who sought to serve The Lord their God in righteousness. The first went out feeding the poor and the hungry, doing all he could for the needy, as he was able. The second gave everything he had to those who asked, with no thought to himself, until the day came when he had nothing more to give and he too had to ask. Yet the third did not go out, nor did he give to all who asked, but bowed down each day seeking the will of God, wanting always to walk in the ways of The Lord.\nYears passed by, and the three men continued in their walks, serving God each day as they were able. Then the day came when each was presented with a new choice, one which they had not faced before.\nTo the first, The Lord sent a prophet, saying,"
           },
           {
             "t": "italic",
@@ -3628,7 +3640,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "But he refused and went away in unbelief, appalled by the Word he had heard by the mouth of the prophet. The second man was faced with a similar choice; to him God sent the Word of The Lord in a book. Yet because it was not found in his Bible, the man immediately rejected it and went his way in unbelief, appalled by the Word which had been given him in the name of The Lord. And to the third, The Lord Himself said,"
+            "v": "But he refused and went away in unbelief, appalled by the Word he had heard by the mouth of the prophet.\nThe second man was faced with a similar choice; to him God sent the Word of The Lord in a book. Yet because it was not found in his Bible, the man immediately rejected it and went his way in unbelief, appalled by the Word which had been given him in the name of The Lord.\nAnd to the third, The Lord Himself said,"
           },
           {
             "t": "italic",
@@ -3729,7 +3741,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Behold, the time has come. It is time for great things to be shown in the heavens above and upon the earth beneath, for the flood gates to be opened and the storehouses emptied, for all that is hidden to be uncovered and that which slumbers to be awakened. For it is written:"
+            "v": "Behold, the time has come. It is time for great things to be shown in the heavens above and upon the earth beneath, for the flood gates to be opened and the storehouses emptied, for all that is hidden to be uncovered and that which slumbers to be awakened.\nFor it is written:"
           },
           {
             "t": "italic",
@@ -3858,7 +3870,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Behold, the waves of the sea shall be risen up in the day of My anger, and they shall crash upon the shore and ravage the banks. The waters shall be very tumultuous, and with an awful noise they shall break down the barriers and pass through, reaching far and wide. For I shall strike the westernmost parts, causing the hidden foundations to rise up suddenly, and with great violence shall they be thrust upward from beneath. And the people shall be greatly astonished on account of the waters and due to the devastation. Behold, the day is coming and is very near, when I shall utterly devastate the coastlands and bring forth judgment, even upon the whole of this great and mighty nation. For they have not ceased from upholding their abominations, nor have they turned back from their ever-increasing perversions, nor have they put a stop to the slaughter of the innocent. Yes, they continue in their evil ways, passing laws and allowing even all things which I said they shall not do, provoking Me to anger! Therefore, I shall indeed stretch out My hand against them, and bring upon them desolations of every kind, until My wrath is satisfied and My anger has abated, says The Lord."
+            "v": "Behold, the waves of the sea shall be risen up in the day of My anger, and they shall crash upon the shore and ravage the banks. The waters shall be very tumultuous, and with an awful noise they shall break down the barriers and pass through, reaching far and wide. For I shall strike the westernmost parts, causing the hidden foundations to rise up suddenly, and with great violence shall they be thrust upward from beneath. And the people shall be greatly astonished on account of the waters and due to the devastation.\nBehold, the day is coming and is very near, when I shall utterly devastate the coastlands and bring forth judgment, even upon the whole of this great and mighty nation. For they have not ceased from upholding their abominations, nor have they turned back from their ever-increasing perversions, nor have they put a stop to the slaughter of the innocent. Yes, they continue in their evil ways, passing laws and allowing even all things which I said they shall not do, provoking Me to anger! Therefore, I shall indeed stretch out My hand against them, and bring upon them desolations of every kind, until My wrath is satisfied and My anger has abated, says The Lord."
           }
         ]
       }

@@ -148,8 +148,9 @@ export function remapCorpusMarkData(entries, data, shifts) {
     // (By the block's key, not its place: since the address stage a key's tail is the block's
     // id, which can be past the entry's length; view(n) is null when no block carries it.)
     var own = e.view(n);
-    // Line breaks aside: a mark kept before 2026-12-23 has none where its block has a <br>.
-    var solid = function(/** @type {string} */ t) { return t.replace(/\n/g, ''); };
+    // White space aside: a mark kept before 2026-12-23 has none where its block has a <br>, one kept before 2026-12-25 a
+    // space where its paragraph has a line break.
+    var solid = function(/** @type {string} */ t) { return t.replace(/\s/g, ''); };
     /** @param {BlockView} v */
     var holdsAtOffsets = function(v) { return solid(viewText(v, at.start, at.end)) === solid(words); };
     // Its words AT its own offsets: made on today's text, it stays. Only that proves it
