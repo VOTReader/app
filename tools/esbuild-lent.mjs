@@ -24,6 +24,10 @@ export const LENT = [
   'hooks/use-from-letter-stack.js',
   'hooks/use-modal-registry.js',
   'hooks/use-ref-mirror.js',
+  'hooks/use-store-version.js',
+  'renderer/anchor-resolve.js',
+  'renderer/anchor-view.js',
+  'renderer/word-char.js',
   'stores/app-flag-stores.js',
   'stores/idb-chunks.js',
   'stores/journal-mark-rekey.js',
@@ -36,6 +40,7 @@ export const LENT = [
   'utils/build-version.js',
   'utils/chapter-name.js',
   'utils/css-highlight.js',
+  'utils/cut-at-word.js',
   'utils/device-word.js',
   'utils/excerpt-display.js',
   'utils/focus-return.js',
@@ -138,14 +143,28 @@ const ASKED = new RegExp('\\btypeof (' + Object.keys(THERE).join('|').replaceAll
 /** The source asks whether they are there because the tests run in Node, where some are not. In a page the answer is always the same, so the
  *  build gives it, and what was only for the other answer goes (12-24: 9 KB of the two bundles). @param {string} code @returns {string} */
 export const settle = (code) => code.replace(ASKED, (_all, name, sign, kind) => String((THERE[name] === kind) === (sign === '=')));
+/** What bundle-b hands over: the names of its entry's Object.assign(window, …). bundle-d reads window.__lent, which bundle-b sets after them, as
+ *  it starts: without bundle-b it does not run at all, so for its code they are always there. @returns {string[]} */
+export function handedOver() {
+  const entry = readFileSync(LENDER, 'utf8'), from = entry.indexOf('Object.assign(window, {');
+  return entry.slice(from + 23, entry.indexOf('\n});', from)).replace(/\/\/[^\n]*/g, '').split(',').map((n) => n.trim()).filter(Boolean);
+}
+/** Those of them that are functions, where the source asks for that. */
+export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', 'colPreface', 'colLetterArr', 'splitCompoundRef', 'lookupVersesFromBooks', 'resolveVerseText',
+  'findBook', 'parseRefStr', '_matthew', '_allBooks', '_studies', 'getBuildVersion', 'fetchServerBuildVersion', 'setStoreWriteFence', 'isStoreWriteFenced', 'heldByOtherTab',
+  'announceLibraryChange', 'isNewerBackup', 'suppressNextHistoryPush', 'useModalRegistry', 'bkmId'];
+/** The same for them: bundle-d's source asks for the tests' sake whether a store is there (12-25: 6 KB). @param {string} code @param {string[]} names @returns {string} */
+export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + names.join('|').replaceAll('$', '\\$') + ") ([!=])== '(undefined|function)'", 'g'),
+  (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) ? String(sign === '=') : all));
 /** esbuild's plugin for it. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
  *  own files never do (esbuild-lent.test.js). @returns {import('esbuild').Plugin} */
 export const settled = () => ({
   name: 'settled',
   setup(build) {
+    const ours = slashes(resolve(String(/** @type {any} */ (build.initialOptions.entryPoints)[0]))) === BORROWER ? handedOver() : null;
     build.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => {
       if (/[\\/]vendor[\\/]/.test(a.path)) return undefined;
-      const code = readFileSync(a.path, 'utf8'), said = settle(code);
+      const code = readFileSync(a.path, 'utf8'), said = ours ? settleOurs(settle(code), ours) : settle(code);
       return said === code ? undefined : { loader: a.path.endsWith('x') ? 'jsx' : 'js', contents: said };
     });
   },

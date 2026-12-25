@@ -6,10 +6,42 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import { execFileSync } from './test-spawn.js'; // esbuild does not run in a page's environment
-import { LENT, SHORT, THERE, optionsOf, settle } from './esbuild-lent.mjs';
+import { HANDED_FUNCTIONS, LENT, SHORT, THERE, handedOver, optionsOf, settle, settleOurs } from './esbuild-lent.mjs';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
 const read = (/** @type {string} */ p) => readFileSync(resolve(ASSETS, p), 'utf8');
+
+/** The files a rule answers for that give one of `names` to something of their own: a parameter or a variable, and where `any`, also an import, a
+ *  function or what is made on the spot, which are always there.
+ *  @param {(code: string) => string} rule @param {string[]} names @param {boolean} any */
+function namesOfItsOwn(rule, names, any) {
+  const files = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/'))
+    .filter((f) => /\.jsx?$/.test(f) && !/\.test\.|(?:^|\/)(?:vendor|__fixtures__)\//.test(f));
+  const own = /** @type {string[]} */ ([]); let answered = 0;
+  for (const f of files) {
+    const code = read('src/' + f);
+    if (rule(code) === code) continue;
+    answered++;
+    /** @param {any} n a pattern that binds names */
+    const bind = (n) => {
+      if (!n) return;
+      if (n.type === 'Identifier') { if (names.includes(n.name)) own.push(f + ': ' + n.name); }
+      else for (const x of [...(n.properties || []).map((/** @type {any} */ p) => p.value || p.argument), ...(n.elements || []), n.argument, n.left]) bind(x);
+    };
+    /** @param {any} n */
+    const walk = (n) => {
+      if (Array.isArray(n)) { n.forEach(walk); return; }
+      if (!n || typeof n !== 'object') return;
+      if (/Function/.test(n.type)) { if (any) bind(n.id); n.params.forEach(bind); }
+      if (n.type === 'VariableDeclarator' ? any || !/Function|Object|Call/.test((n.init || '').type) : any && n.type === 'ClassDeclaration') bind(n.id);
+      if (n.type === 'CatchClause') bind(n.param);
+      if (any && /^Import.*Specifier$/.test(n.type)) bind(n.local);
+      Object.values(n).forEach(walk);
+    };
+    walk(espree.parse(code, { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } }).body);
+  }
+  return { own, answered };
+}
 
 describe('modules bundle-d takes from bundle-b', () => {
   it('each is a module of the app, listed once', () => {
@@ -72,33 +104,26 @@ describe('modules bundle-d takes from bundle-b', () => {
   });
 
   it('no file it answers for gives one of those names to something of its own', () => {
-    const files = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/'))
-      .filter((f) => /\.jsx?$/.test(f) && !/\.test\.|(?:^|\/)(?:vendor|__fixtures__)\//.test(f));
-    const own = /** @type {string[]} */ ([]); let answered = 0;
-    for (const f of files) {
-      const code = read('src/' + f);
-      if (settle(code) === code) continue;
-      answered++;
-      /** @param {any} n a pattern that binds names */
-      const bind = (n) => {
-        if (!n) return;
-        if (n.type === 'Identifier') { if (Object.hasOwn(THERE, n.name)) own.push(f + ': ' + n.name); }
-        else for (const x of [...(n.properties || []).map((/** @type {any} */ p) => p.value || p.argument), ...(n.elements || []), n.argument, n.left]) bind(x);
-      };
-      /** @param {any} n */
-      const walk = (n) => {
-        if (Array.isArray(n)) { n.forEach(walk); return; }
-        if (!n || typeof n !== 'object') return;
-        if (/Function/.test(n.type)) { bind(n.id); n.params.forEach(bind); }
-        if (n.type === 'VariableDeclarator' || n.type === 'ClassDeclaration') bind(n.id);
-        if (n.type === 'CatchClause') bind(n.param);
-        if (/^Import.*Specifier$/.test(n.type)) bind(n.local);
-        Object.values(n).forEach(walk);
-      };
-      walk(espree.parse(code, { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } }).body);
-    }
+    const { own, answered } = namesOfItsOwn(settle, Object.keys(THERE), true);
     expect(own).toEqual([]);
     expect(answered).toBeGreaterThan(50);
+  });
+
+  it('bundle-d does not ask whether what bundle-b hands over is there', () => {
+    const names = handedOver();
+    expect(names).toEqual(expect.arrayContaining(['PlatformBridge', 'StateStore', 'COLLECTIONS', 'votNoteVolLabel']));
+    expect(names.filter((n) => !/^[\w$]+$/.test(n))).toEqual([]);
+    expect(HANDED_FUNCTIONS.filter((n) => !names.includes(n))).toEqual([]);
+    expect(settleOurs("typeof StateStore !== 'undefined' && typeof StateStore === 'undefined'", names)).toBe('true && false');
+    expect(settleOurs("typeof colPreface === 'function' || typeof colPreface !== 'function'", names)).toBe('true || false');
+    for (const asked of ["typeof BOOKS !== 'undefined'", "typeof StateStore === 'function'", "typeof window.StateStore !== 'undefined'", "typeof StateStore.get === 'undefined'"]) expect(settleOurs(asked, names)).toBe(asked);
+    const d = read('dist/bundle-d.js'), b = read('dist/bundle-b.js');
+    expect(names.filter((n) => new RegExp('typeof ' + n.replace(/\$/g, '\\$') + '[<>]"u"').test(d))).toEqual([]);
+    expect(b.indexOf('Object.assign(window,{') < b.indexOf('window.__lent'), 'handed over before bundle-d can start').toBe(true);
+    // each of the functions is one where it is made
+    const src = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f)).map((f) => read('src/' + f)).join('\n');
+    expect(HANDED_FUNCTIONS.filter((n) => !new RegExp('(?:function ' + n + '\\b|(?:const|let) ' + n + ' = (?:async )?(?:\\(|\\w+ =>|function\\b))').test(src))).toEqual([]);
+    expect(namesOfItsOwn((c) => settleOurs(c, names), names, false).own, 'no parameter or variable of its own has such a name').toEqual([]);
   });
 
   it('passes on the flags it knows, and refuses one it does not', () => {

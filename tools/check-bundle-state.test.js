@@ -106,9 +106,11 @@ describe('the real bundles', () => {
     expect(where['utils/toast.js']).toEqual(['b']);
   }, 60000);
 
-  it('a module bundle-b lends (tools/esbuild-lent.mjs) stands in bundle-b alone', () => {
+  it('a module bundle-b lends (tools/esbuild-lent.mjs) stands in bundle-b, not in bundle-d', () => {
     const where = real().where;
-    for (const f of LENT) expect([f, where[f]]).toEqual([f, ['b']]);
+    for (const f of LENT) expect([f, where[f].filter((/** @type {string} */ x) => x !== 'c')]).toEqual([f, ['b']]);
+    // The annotation renderer is a bundle of its own and has its own copy of how a mark finds its words, which keeps nothing.
+    expect(LENT.filter((f) => where[f].includes('c')).every((f) => f.startsWith('renderer/') && !moduleState(readFileSync(resolve(SRC, f), 'utf-8')).length)).toBe(true);
   }, 60000);
 
   it('every ALLOWED entry gives its reason', () => {
