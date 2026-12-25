@@ -456,7 +456,9 @@ function _crossInto(track) {
     if (back && sectionTracks(back.volKey, back.label).some((t) => t.url === track.url)) _setSource(back);
     return;
   }
-  if (volKey === _source.volKey) return;
+  // A song lined up among letters is no collection to go into: the run stays the reader's own list, its versions can be
+  // changed, and a restart brings back what comes after it.
+  if (volKey === _source.volKey || _isSong(track)) return;
   _setSource({ mode: 'collection', volKey, label: track.sub || null, startKey: null, startReader: null, startPartIndex: 0,
     fromSection: _source.mode === 'section' ? _source : back || null });
 }

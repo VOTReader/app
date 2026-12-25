@@ -3,8 +3,10 @@
    insertUpcoming puts a removed row back (the swipe's Undo); Clear upcoming has an Undo that brings back the rows AND
    the run's way on into the site order; Play next lands right after the playing recording (after all its parts), Add
    to queue at the end; with nothing playing either one starts the tracks as a queue of their own. */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AudioPlayer } from './audio-player.js';
+import { SONG_FIXTURE } from './song-catalog.fixture.js';
+import { adoptSongCatalog, songById, songTrack } from './song-catalog.js';
 
 class FakeAudio extends EventTarget {
   constructor() {
@@ -125,5 +127,32 @@ describe('Play next / Add to queue', () => {
     end(); end();
     const s = AudioPlayer.getState();
     expect(s.queue[s.qi].key).toBe('two:d');
+  });
+});
+
+describe('a song put next among letters', () => {
+  it('can change its version, and after a restart the letters lined up after it are there', async () => {
+    adoptSongCatalog(SONG_FIXTURE);
+    playRun();
+    AudioPlayer.playNext([songTrack(songById('aaaaaaaaaaa1'))]);
+    AudioPlayer.playAt(2);
+    expect(AudioPlayer.getState().queue[2].key).toBe('song:aaaaaaaaaaa1');
+    expect(AudioPlayer.switchSongVersion('aaaaaaaaaaa2')).toBe(true);
+    const line = ['one:a#Part 1', 'one:a#Part 2', 'song:aaaaaaaaaaa2#Pop', 'one:b', 'one:c'];
+    expect(keys()).toEqual(line);
+    AudioPlayer.pause?.();
+    window.dispatchEvent(new Event('pagehide'));
+    vi.resetModules();   // the app closed and opened
+    (await import('./song-catalog.js')).adoptSongCatalog(SONG_FIXTURE);
+    const again = (await import('./audio-player.js')).AudioPlayer;
+    expect(again.getState().queue[again.getState().qi].key).toBe('song:aaaaaaaaaaa2');
+    again.toggle();
+    await new Promise((r) => setTimeout(r, 20));
+    const st = again.getState();
+    expect(st.queue.map((t) => t.key + (t.partLabel ? '#' + t.partLabel : ''))).toEqual(line);
+    expect(st.qi).toBe(2);
+    again.next();
+    expect(again.getState().queue[again.getState().qi].key).toBe('one:b');
+    again.stop();
   });
 });
