@@ -187,8 +187,7 @@ describe('openSharedPassage', () => {
     expect(showToast).not.toHaveBeenCalled();
     expect(replaced).toEqual([]);
     document.dispatchEvent(new Event('vot:landing'));
-    await new Promise((r) => setTimeout(r, 80));
-    expect(o.el).toBeNull();
+    await vi.waitFor(() => expect(o.el).toBeNull(), { timeout: 5000 });   // two frames later: longer than 80 ms on a busy machine (12-25)
     expect(replaced, 'and after: marked as opened, not taken off').toEqual([{ st: { s: 1 }, url: undefined }]);
   });
 
