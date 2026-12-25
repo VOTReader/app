@@ -1236,10 +1236,12 @@
       /* At large text on a narrow phone the controls drop to a row of their own, right-aligned, rather than leave the
          title a few letters wide (300% at 360 px read "Christ…"): the text keeps at least six of its own ems. */
       .audio-bar-summary {
-        flex: 1 1 0; min-width: min(100%, 6em); min-height: 48px; font-size: var(--fs-15); padding: 0 6px 0 0; border: 0; background: none; color: inherit;
+        flex: 1 1 0; min-width: min(100%, 6em); min-height: 48px; font-size: var(--fs-15); padding: 0; border: 0; background: none; color: inherit;
         text-align: left; cursor: pointer; border-radius: 4px;
         display: flex; align-items: center; gap: 10px;
       }
+      /* a long maker's name stays off the pause button; a letter's line needs the room for "1 of 29" */
+      .audio-bar.is-song .audio-bar-summary { padding-right: 6px; }
       @media (hover: hover) { .audio-bar-summary:hover .audio-bar-title { color: var(--gold-bright); } }
       /* The type mark: a song's cover, a gold book for letters and chapters. It steps aside at large text (brief 3a),
          where the words need the room. */

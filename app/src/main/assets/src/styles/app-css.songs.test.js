@@ -23,6 +23,13 @@ function decls(selector, at = '') {
   return out;
 }
 
+describe('the bar', () => {
+  it('keeps a song’s long maker off the pause button, and leaves a letter the whole line ("1 min left · 1 of 29" at 360 px)', () => {
+    expect(/\.audio-bar-summary \{[^}]*?padding: ([^;]*);/.exec(CSS)[1]).toBe('0');
+    expect(decls('.audio-bar.is-song .audio-bar-summary')['padding-right']).toBe('6px');
+  });
+});
+
 describe('the covers of Songs', () => {
   it('a name on a song’s card has more room in a wide window', () => {
     const phone = parseFloat(decls('.sg-face').width), wide = parseFloat(decls('.sg-face', 'min-width: 700px').width);
