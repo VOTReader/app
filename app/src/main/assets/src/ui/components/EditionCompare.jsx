@@ -167,7 +167,7 @@ export function EditionCompare({ cite, nkjv = false }) {
         return (
           <React.Fragment key={code}>
             {hint}
-            <div className="sc-compare-row" data-ed={code}>
+            <div className={'sc-compare-row' + (codes.length > 2 ? ' is-many' : '')} data-ed={code}>
               <span className="sc-compare-ed">{codes.map(translationLabel).join(', ')}<span className="sr-only">{', ' + codes.map(translationName).join(', ')}</span></span>
               {text === undefined ? <p className="sc-compare-text sc-compare-wait" role="status">Reading…</p>
                 : text === null ? <p className="sc-compare-text sc-compare-none">Couldn’t open this one</p>

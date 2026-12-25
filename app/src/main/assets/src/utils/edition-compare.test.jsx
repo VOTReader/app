@@ -242,6 +242,13 @@ describe('the NKJV beside the others', () => {
     expect(document.querySelector('[data-ed="kjv"] .sr-only').textContent).toBe(', King James Version 1769, KJV Restored Name');
   });
 
+  it('three names and more stand over the words, two beside them', async () => {
+    window.BIBLE_KJV.daniel[7][0].text = 'WEB 7:13';
+    render(<EditionCompare cite="Daniel 7:13" nkjv />);
+    await waitFor(() => expect(names()).toEqual(['NKJV, NKJV-R', 'WEB, KJV, KJV-R', 'HNV']));
+    expect([...document.querySelectorAll('.sc-compare-row')].map((r) => r.classList.contains('is-many'))).toEqual([false, true, false]);
+  });
+
   it('one letter apart is a row of its own, and so is a Bible that lacks the verse', async () => {
     FILES.rkjv = FILES.rkjv.replace('"mark"', '"daniel":{"7":[{"n":13,"text":"KJV 7:13."}]},"mark"');
     render(<EditionCompare cite="Daniel 7:13" nkjv />);

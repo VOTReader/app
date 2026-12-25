@@ -2668,6 +2668,8 @@
     .sc-compare-name > .sc-compare-none { display:block; font-size:var(--ts-meta); }
     .sc-compare-ed { padding-top:0.2rem; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-label); font-weight:500; letter-spacing:var(--track-label); overflow-wrap:anywhere; }
     .sc-compare-row > .sc-compare-text, .sc-compare-body { grid-column:2; min-width:0; }
+    .sc-compare-row.is-many { grid-template-columns:1fr; } /* "Jesus wept.": nine names over the words, not down a narrow column */
+    .is-many > .sc-compare-body { grid-column:1; }
     .sc-compare-text { margin:0; font-family:var(--font-body); font-size:var(--ts-control); line-height:1.5; color:var(--text-1); }
     .sc-compare-text + .sc-compare-text { margin-top:0.4rem; }
     .sc-compare-part { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-weight:500; }
