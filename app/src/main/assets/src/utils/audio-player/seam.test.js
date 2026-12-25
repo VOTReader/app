@@ -96,6 +96,21 @@ describe('audio-player seam', () => {
     expect(keeper.addEventListener).toHaveBeenCalledWith('timeupdate', expect.any(Function));
   });
 
+  it('the silence has a phone\'s own rate: Chrome on Android mixes the letter that follows into it (12-24, "a tin can")', () => {
+    /** @type {any[]} */
+    const made = [];
+    vi.stubGlobal('Blob', class { constructor(/** @type {any[]} */ parts, /** @type {any} */ opts) { made.push({ bytes: parts[0], ...opts }); } });
+    M._seamHold();
+    expect(keeper.play).toHaveBeenCalledTimes(1);
+    expect(made.map((m) => m.type)).toEqual(['audio/wav']);
+    const v = new DataView(made[0].bytes), rate = v.getUint32(24, true);
+    expect(rate, 'an 8000 Hz one played every letter as on a telephone').toBeGreaterThanOrEqual(48000);
+    expect(v.getUint32(28, true), 'bytes a second').toBe(rate);
+    expect(v.getUint32(40, true) / rate, 'under 5 s Chrome takes it for a one-shot').toBeGreaterThan(5);
+    expect(made[0].bytes.byteLength).toBe(44 + v.getUint32(40, true));
+    expect(new Uint8Array(made[0].bytes, 44).every((s) => s === 128), 'silent').toBe(true);
+  });
+
   it('_seamTick keeps the keeper while the same track is still in its last seconds', () => {
     M._seamTick(makeEl());
     M._seamTick(makeEl({ currentTime: 99.5 }));

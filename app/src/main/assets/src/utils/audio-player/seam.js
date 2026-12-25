@@ -20,6 +20,10 @@ import { _native, _state } from './core.js';
 const LEAD_SEC = 2;
 /** The silent recording's length: Chrome takes a sound under 5 s for a one-shot that cannot hold the session. */
 const SILENCE_SEC = 8;
+/** Its rate, a phone's own. Chrome on Android opens one output for all the sounds of a page with as many channels, at the
+ *  rate of the FIRST, and mixes the later ones into it: under an 8000 Hz silence every letter (one channel) came out as on
+ *  a telephone until the next pause, from 12-22 to 12-24. The Bibles in two channels had an output of their own. */
+const SILENCE_HZ = 48000;
 /** The bridge never outlives this; a next recording that takes longer has the stall watchdog's answer by then. */
 const MAX_MS = 45000;
 
@@ -40,10 +44,10 @@ function _wanted() {
   return /Android/i.test(navigator.userAgent || '');
 }
 
-/** A silent 8-bit mono WAV at 8 kHz, as an object URL; null where a blob cannot be made. @returns {string | null} */
+/** A silent 8-bit mono WAV, as an object URL; null where a blob cannot be made. @returns {string | null} */
 function _silenceUrl() {
   try {
-    const rate = 8000;
+    const rate = SILENCE_HZ;
     const n = SILENCE_SEC * rate;
     const buf = new ArrayBuffer(44 + n);
     const v = new DataView(buf);
