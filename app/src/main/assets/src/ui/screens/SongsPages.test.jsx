@@ -116,6 +116,14 @@ describe('the first page', () => {
     expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'col:two' });
   });
 
+  it('a shelf stands where it was left when the reader comes back to the page', () => {
+    const shelf = (name) => b(name).closest('.sg-rail');
+    const page = draw({ k: 'hub' });
+    for (const [name, x] of [['Volume Two', 90], ['Cid', 240], [/^Mixed/, 310]]) { shelf(name).scrollLeft = x; fireEvent.scroll(shelf(name)); }
+    page.unmount(); draw({ k: 'hub' });
+    expect([shelf('Volume Two'), shelf('Cid'), shelf(/^Mixed/)].map((r) => r.scrollLeft)).toEqual([90, 240, 310]);
+  });
+
   it('the star opens the reader’s own songs, the first list with something in it', async () => {
     draw({ k: 'hub' });
     fireEvent.click(b('Your songs'));
