@@ -9,7 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { wordPieceIds, configureSemantic, startSemantic, semanticDocs, semanticStatus, resetSemantic, docUnitKey, meaningText, fetchSemanticFile, semanticReady } from './semantic.js';
+import { wordPieceIds, configureSemantic, startSemantic, semanticDocs, semanticStatus, resetSemantic, docUnitKey, meaningText, fetchSemanticFile, semanticReady, semanticStored } from './semantic.js';
 import { searchWorker } from './worker-client.js';
 
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -343,5 +343,70 @@ describe('one query at a time', () => {
       resetSemantic();
       configureSemantic({ worker: () => searchWorker() });
     }
+  });
+});
+
+describe('the pack a phone holds goes on while the server names a new one (2026-12-25)', () => {
+  /** Two packs of one passage each, a store as the service worker keeps it, and a server that has only the new one. */
+  function twoPacks() {
+    const pack = (/** @type {string} */ name) => {
+      const units = Buffer.concat([Buffer.from(new Int8Array([127])), Buffer.from(new Float32Array([1 / 127]).buffer), Buffer.from(new Uint32Array([0]).buffer), Buffer.from(new Int32Array([0]).buffer)]);
+      const model = Buffer.from('model ' + name);
+      const man = { version: 1, model: name + '.onnx', modelSha256: sha(model), queryPrefix: '', dim: 1, count: 1, units: 'units-' + name + '.bin', unitsSha256: sha(units), ort: 'ort/', files: ['vocab.txt', 'units-' + name + '.bin', name + '.onnx'], keys: ['v1/' + name] };
+      return { 'manifest.json': Buffer.from(JSON.stringify(man)), 'vocab.txt': Buffer.from('[PAD]\n'), ['units-' + name + '.bin']: units, [name + '.onnx']: model };
+    };
+    const runtime = { 'ort/ort-wasm-simd-threaded.wasm': Buffer.from('w'), 'ort/ort-wasm-simd-threaded.mjs': Buffer.from('g') };
+    const old = /** @type {Record<string, Buffer>} */ (pack('old'));
+    const server = /** @type {Record<string, Buffer>} */ ({ ...pack('new'), ...runtime });
+    const store = new Map(Object.entries(old).map(([f, b]) => ['mem:semantic/' + f, b]));
+    const asked = /** @type {string[]} */ ([]);
+    vi.stubGlobal('caches', { open: async () => ({
+      match: async (/** @type {string} */ u) => (store.has(u) ? new Response(/** @type {any} */ (store.get(u))) : undefined),
+      put: async (/** @type {string} */ u, /** @type {Response} */ r) => { store.set(u, Buffer.from(await r.arrayBuffer())); },
+      keys: async () => [...store.keys()].map((url) => ({ url })),
+      delete: async (/** @type {any} */ r) => store.delete(r.url || r),
+    }) });
+    configureSemantic({
+      url: (p) => 'mem:' + p,
+      load: async (p) => { asked.push(p.slice(9)); const b = server[p.slice(9)]; if (!b) throw new Error('semantic: ' + p + ' 404'); return buf(b); },
+      importModule: async () => ({ env: { wasm: {} }, Tensor: class {}, InferenceSession: { create: async () => ({ inputNames: ['input_ids'], outputNames: ['h'], run: async () => ({ h: { data: new Float32Array([1]) } }) }) } }),
+      worker: () => null,
+    });
+    const arrive = (/** @type {string[]} */ files) => { for (const f of files) store.set('mem:semantic/' + f, server[f]); };
+    const held = () => [...store.keys()].map((u) => u.slice(13)).sort();
+    const answers = async () => /** @type {any[]} */ (await semanticDocs('q', (k) => k)).map((x) => x.id);
+    return { asked, arrive, held, answers, store };
+  }
+  beforeEach(() => resetSemantic());
+  afterEach(() => { vi.unstubAllGlobals(); resetSemantic(); configureSemantic({ worker: () => searchWorker() }); });
+
+  it('starts as it is, asking for nothing of the pack', async () => {
+    const t = twoPacks();
+    expect(await semanticStored()).toBe(true);
+    expect(await startSemantic()).toBe(true);
+    expect(await t.answers()).toEqual(['v1/old']);
+    expect(t.asked.filter((f) => !f.startsWith('ort/'))).toEqual([]);
+  });
+  it('goes on while the new one is half in, whose files are kept, and gives way once it is whole', async () => {
+    const t = twoPacks();
+    expect(await startSemantic()).toBe(true);
+    await vi.waitFor(() => expect(t.held()).toContain('manifest-held.json'));
+    t.arrive(['manifest.json', 'units-new.bin']);   // the warm-up began on Wi-Fi, and the reader left
+    resetSemantic();
+    expect(await startSemantic()).toBe(true);
+    expect(await t.answers()).toEqual(['v1/old']);
+    expect(t.held()).toEqual(expect.arrayContaining(['units-new.bin', 'units-old.bin', 'old.onnx']));
+    t.arrive(['new.onnx']);
+    resetSemantic();
+    expect(await startSemantic()).toBe(true);
+    expect(await t.answers()).toEqual(['v1/new']);
+    await vi.waitFor(() => expect(t.held()).toEqual(['manifest-held.json', 'manifest.json', 'new.onnx', 'units-new.bin', 'vocab.txt']));
+  });
+  it('a first visit asks the server, as before', async () => {
+    const t = twoPacks();
+    t.store.clear();
+    expect(await semanticStored()).toBe(false);
+    expect(await startSemantic()).toBe(true);
+    expect(t.asked).toEqual(expect.arrayContaining(['manifest.json', 'vocab.txt', 'units-new.bin', 'new.onnx']));
   });
 });

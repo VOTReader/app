@@ -172,12 +172,13 @@ export function startSemantic() {
   let arrived = false;
   const run = (async () => {
     try {
-      const [manBuf, vocabBuf] = await Promise.all([io.load(SEM_DIR + 'manifest.json'), io.load(SEM_DIR + 'vocab.txt')]);
-      man = JSON.parse(new TextDecoder().decode(manBuf));
-      const words = new TextDecoder().decode(vocabBuf).split('\n');
+      const [held, load] = await packHeld();
+      const text = async (/** @type {string} */ f) => new TextDecoder().decode(await load(SEM_DIR + f));
+      const [manText, words] = await Promise.all([held ? '' : text('manifest.json'), text('vocab.txt')]);
+      man = held || JSON.parse(manText);
       vocab = new Map();
-      words.forEach((w, i) => { if (w) vocab.set(w, i); });
-      const [unitsBuf, modelBuf] = await Promise.all([io.load(SEM_DIR + man.units), io.load(SEM_DIR + man.model)]);
+      words.split('\n').forEach((w, i) => { if (w) vocab.set(w, i); });
+      const [unitsBuf, modelBuf] = await Promise.all([load(SEM_DIR + man.units), load(SEM_DIR + man.model)]);
       // stored bytes that are not the files the manifest names (a proxy, a cut-off download) are
       // dropped, so the next start fetches them again instead of failing on them for good
       const [unitsOk, modelOk] = await Promise.all([sha256(unitsBuf, man.unitsSha256), sha256(modelBuf, man.modelSha256)]);
@@ -243,37 +244,53 @@ async function sha256(/** @type {ArrayBuffer} */ buf, /** @type {string} */ want
   return hex === want;
 }
 
-/** The service worker's stored copy of the meaning files (vot-semantic-v1), when there is one (the page or the search worker). */
-async function storedCache() {
-  try { return typeof caches !== 'undefined' ? await caches.open('vot-semantic-v1') : null; } catch { return null; }
-}
+/** The service worker's stored copy of the meaning files, for the page or the search worker (throws where there is none). */
+const storedCache = () => caches.open('vot-semantic-v1');
 
-/** Every file the pack names today is already kept on this device, so a start downloads nothing but the manifest's check. */
-export async function semanticStored() {
+/** The manifest of the pack last started, beside the service worker's copy of the server's. */
+const HELD = 'manifest-held.json';
+const at = (/** @type {string} */ f) => io.url(SEM_DIR + f);
+/** @returns {Promise<any>} */
+const manifestIn = async (/** @type {Cache} */ c, /** @type {string} */ name) => { const r = await c.match(at(name)); return r && r.json(); };
+
+/* THE PACK THIS DEVICE HOLDS GOES ON (2026-12-25). An update of the app can name a new pack, the model with it (~55 MB):
+   its download began with the next search, on mobile data too, and the words answered alone until it was in. A pack
+   kept whole starts as it is and asks the network nothing. The new one comes behind it on Wi-Fi (sw-register.js
+   warmMeaningFiles) and starts with the next open, once all of it is in. */
+/** @returns {Promise<[any, typeof io.load]>} its manifest (null: none) and what reads its files */
+async function packHeld() {
   try {
     const c = await storedCache();
-    if (!c || !(await c.match(io.url(SEM_DIR + 'manifest.json')))) return false;
-    const files = JSON.parse(new TextDecoder().decode(await io.load(SEM_DIR + 'manifest.json'))).files || [];
-    for (const f of files) if (!(await c.match(io.url(SEM_DIR + f)))) return false;
-    return files.length > 0;
-  } catch { return false; }
+    for (const name of ['manifest.json', HELD]) {
+      const m = await manifestIn(c, name);
+      // read from the store itself: the server has only the new pack's files
+      if (m && (await Promise.all(m.files.map((/** @type {string} */ f) => c.match(at(f))))).every(Boolean)) return [m, async (/** @type {string} */ p) => /** @type {Response} */ (await c.match(io.url(p))).arrayBuffer()];
+    }
+  } catch { /* no store to read: the files are asked for as on a first visit */ }
+  return [null, io.load];
 }
+
+/** A whole pack is kept on this device, so a start downloads nothing. */
+export async function semanticStored() { return !!(await packHeld())[0]; }
 
 /** Drop stored files by name (bad bytes). */
 async function forget(/** @type {Array<string|false>} */ names) {
-  const c = await storedCache();
-  if (!c) return;
-  for (const n of names) if (n) await c.delete(io.url(SEM_DIR + n)).catch(() => {});
+  try {
+    const c = await storedCache();
+    for (const n of names) if (n) await c.delete(at(n));
+  } catch { /* no store */ }
 }
 
-/** Drop stored files the manifest no longer names (an older units pack, an older runtime). */
+/** Name the pack that started as the one held, and drop the files neither it nor the server's manifest names (an older
+ *  units pack, an older runtime). A newer pack on its way keeps what is in. */
 async function pruneStored() {
-  const c = await storedCache();
-  if (!c) return;
   try {
-    const keep = new Set(['manifest.json'].concat(man.files || []).map((f) => io.url(SEM_DIR + f)));
-    for (const req of await c.keys()) if (!keep.has(req.url)) await c.delete(req);
-  } catch { /* storage refused: the old files only cost space */ }
+    const c = await storedCache();
+    const next = await manifestIn(c, 'manifest.json');   // (none: nothing is kept here, the phone app's own files)
+    const keep = ['manifest.json', HELD, ...man.files, ...next.files].map(at);
+    if ((await manifestIn(c, HELD))?.units !== man.units) await c.put(at(HELD), new Response(JSON.stringify(man)));
+    for (const req of await c.keys()) if (!keep.includes(req.url)) await c.delete(req);
+  } catch { /* no store, or it refused: the old files only cost space */ }
 }
 
 // ── tokenizer: BERT's (lowercase, accents off, punctuation split) + WordPiece ──

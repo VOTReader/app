@@ -269,7 +269,8 @@ function _register() {
    service worker's vot-semantic-v1 cache, where they stay: Search has them offline from its
    first use, with no setting and no account. On Data Saver, mobile data or a phone that cannot
    tell (download-gate bulkDownloadsOk, platform-2 2026-11-26) neither this warm-up nor the launch
-   build's start (engine.js startMeaningWhenIdle) runs: the first Search fetches them. A file already stored is not asked for, so a later boot costs one manifest.
+   build's start (engine.js startMeaningWhenIdle) runs: the first Search fetches them, on a phone holding none: a pack held goes on
+   until the new one is whole (semantic.js packHeld). A file already stored is not asked for, so a later boot costs one manifest.
    ONLY THROUGH THE WORKER (sweep W35, 2026-10-13): a page it does not control (the first visit
    before its claim, a hard reload) read ~55 MB the worker never saw, and the worker fetched them
    all again later. Such a page warms when the worker takes it over, or not at all. */
