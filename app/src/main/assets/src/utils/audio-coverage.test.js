@@ -105,12 +105,12 @@ describe('studyCoverage -- counted, not guessed', () => {
   });
 });
 
-describe('studyCoverage -- the Matthew Study Bible is read along from the Bible editions', () => {
-  it('reads the Matthew study as read-along when an edition ships the book, though it owns no study: keys', () => {
+describe('studyCoverage -- the Matthew Study Bible is read along from its own recording', () => {
+  it('reads the Matthew study as read-along when its recording ships, though it owns no study: keys', () => {
     // The Matthew Study Bible is a virtual study over the Matthew corpus
-    // (use-bible-studies.js MATTHEW_CHAIN_ENTRY); its recording is the BIBLE
-    // edition the reader picks in Settings, not a "study:" asset — so counting
-    // study keys alone would call a read-along screen silent.
+    // (use-bible-studies.js MATTHEW_CHAIN_ENTRY); its recording is an edition of
+    // its own, not a "study:" asset — so counting study keys alone would call a
+    // read-along screen silent.
     globalThis.AUDIO_MANIFEST = {};
     globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-tsot-matthew:matthew': [['m', 'B']] };
     const cov = studyCoverage({ id: 'matthew-study', isMatthewStudy: true, chapters: [{ id: 'mt-1' }] });
@@ -118,8 +118,8 @@ describe('studyCoverage -- the Matthew Study Bible is read along from the Bible 
     expect(studyCoverageDetail(cov)).toBeNull();
   });
 
-  it('says no recording for the Matthew study when no edition ships the book', () => {
-    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:genesis': [['g', '']] };
+  it('says no recording for the Matthew study when only an audiobook of the Bible has the book (another text)', () => {
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:matthew': [['g', '']] };
     expect(studyCoverage({ id: 'matthew-study', isMatthewStudy: true, chapters: [{ id: 'mt-1' }] }).state).toBe(COVERAGE_NONE);
   });
 });

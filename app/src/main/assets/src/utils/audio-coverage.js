@@ -28,7 +28,7 @@
    recording is belt-proven timed unless its edition declares otherwise.
 */
 
-import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered } from './audio-track.js';
+import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL } from './audio-track.js';
 
 /** @typedef {'read-along' | 'listening-only' | 'no-recording'} CoverageState */
 
@@ -100,12 +100,10 @@ export function bibleEditionCoverage(volKey) {
  */
 export function studyCoverage(study) {
   // The Matthew Study Bible is a VIRTUAL study over the Matthew corpus
-  // (use-bible-studies.js MATTHEW_CHAIN_ENTRY) whose recording is whichever
-  // BIBLE edition the reader picks in Settings — it owns no "study:" asset of
-  // its own, so counting study keys alone would call a read-along screen
-  // silent. Ask the book instead.
+  // (use-bible-studies.js MATTHEW_CHAIN_ENTRY): it owns no "study:" asset, its
+  // recording is an edition of its own (STUDY_BIBLE_VOL). Ask that one.
   if (study && study.isMatthewStudy) {
-    return { state: bibleBookCoverage('matthew'), recorded: 0, total: 0 };
+    return { state: bibleEditionCoverage(STUDY_BIBLE_VOL), recorded: 0, total: 0 };
   }
   const ids = studyChapterIds(study);
   const rows = manifest('AUDIO_MANIFEST');
@@ -115,24 +113,6 @@ export function studyCoverage(study) {
     recorded,
     total: ids.length,
   };
-}
-
-/**
- * The state of a Bible BOOK across the offered editions: read-along when any
- * offered, timed edition ships it; listening only when the only editions that
- * ship it are untimed; no recording when none does.
- *
- * @param {string} bookId
- * @returns {CoverageState}
- */
-export function bibleBookCoverage(bookId) {
-  const rows = manifest('BIBLE_AUDIO_MANIFEST');
-  if (!rows) return COVERAGE_NONE;
-  const editions = /** @type {Array<{ volKey: string, timed?: boolean, unreleased?: boolean }>} */ (
-    Object.values(BIBLE_AUDIO_EDITIONS)
-  ).filter((e) => bibleAudioOffered(e) && Object.prototype.hasOwnProperty.call(rows, e.volKey + ':' + bookId));
-  if (!editions.length) return COVERAGE_NONE;
-  return editions.some((e) => e.timed !== false) ? COVERAGE_READ_ALONG : COVERAGE_LISTENING_ONLY;
 }
 
 /**
