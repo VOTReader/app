@@ -36,6 +36,14 @@ describe('useGoToRef', () => {
     vi.advanceTimersByTime(2500);
     expect(onGo.mock.calls).toEqual([[END]]);
   });
+  it('of two passages tapped while it waits, the later opens', () => {
+    const onGo = vi.fn();
+    const go = renderHook(() => useGoToRef(onGo)).result.current;
+    go(PART); go({ ref: 'Isaiah 40:31', parsed: { rawBook: 'Isaiah', chapter: 40, verse: 31 } });
+    loaded = true;
+    vi.advanceTimersByTime(2500);
+    expect(onGo.mock.calls).toEqual([[{ type: 'bible', bookId: 'isaiah', chapter: 40, verse: 31 }]]);
+  });
   it('gives up aloud after ten seconds', () => {
     const onGo = vi.fn();
     renderHook(() => useGoToRef(onGo)).result.current(PART);

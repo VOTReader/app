@@ -11,6 +11,9 @@ import { ListSearch } from '../components/LibraryList.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
+import { countOf } from '../../utils/download-tree.js';
+import { noteSourceLabel } from '../../utils/note-source.js';
+import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 
 /** The note picker lists the newest this many (a long list is slow to draw). */
 var NOTE_PICKER_CAP = 200;
@@ -144,220 +147,102 @@ export function JournalInsertSheet(props) {
     return findInList(items, query, function(item) { return foldLower(getText(item) || ''); });
   }
 
+  /** What a part of malformed data says when it is read: nothing. @param {() => any} say */
+  function said(say) { try { return say() || ''; } catch (_e) { return ''; } }
+
+  /** One thing to choose: its name, and what is known of it. */
+  function pick(key, name, about, onClick, more, style) {
+    return (
+      <button key={key} type="button" className={'jrn-picker-item' + (more || '')} onClick={onClick}>
+        <span className="jrn-picker-text">
+          <span className="jrn-picker-label" style={style}>{name}</span>
+          <span className="jrn-picker-cat">{about}</span>
+        </span>
+      </button>
+    );
+  }
+  function picks(rows, none, more) {
+    return <div className="jrn-picker-results">{rows.length ? rows : <div className="jrn-picker-empty">{none}</div>}{more}</div>;
+  }
+  /** A list with its search field; `any`: there is something to search. */
+  function found(rows, any, noneYet, more) {
+    return <>{searchPill()}{picks(rows, any ? 'No matches.' : noneYet, more)}</>;
+  }
+  function newestFirst(a, b) { return (b.updated || b.created || 0) - (a.updated || a.created || 0); }
+
   function renderBookmarkPicker() {
     // A copy: all() is the store's live cache, and its next save would persist this order.
-    var bms = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.all().slice() : [];
-    bms.sort(function(a, b) { return (b.updated || b.created || 0) - (a.updated || a.created || 0); });
-    var sourceLabel = (typeof _bookmarkSourceLabel === 'function') ? _bookmarkSourceLabel : function() { return ''; };
-    var filtered = filterByText(bms, function(b) {
-      return (b.label || '') + ' ' + (b.thought || '') + ' ' + (sourceLabel(b.hlKey) || '');
-    });
-    return (
-      <>
-        {searchPill()}
-        <div className="jrn-picker-results">
-          {filtered.length === 0
-            ? <div className="jrn-picker-empty">{bms.length === 0 ? 'No bookmarks yet.' : 'No matches.'}</div>
-            : filtered.map(function(b) {
-                return (
-                  <button key={b.id} type="button" className="jrn-picker-item" onClick={function() { chooseBookmark(b); }}>
-                    <span className="jrn-picker-text">
-                      <span className="jrn-picker-label">{psalmName(b.label) || 'Bookmark'}</span>
-                      <span className="jrn-picker-cat">{sourceLabel(b.hlKey)}</span>
-                    </span>
-                  </button>
-                );
-              })}
-        </div>
-      </>
-    );
+    var bms = BookmarkStore.all().slice().sort(newestFirst);
+    return found(filterByText(bms, function(b) {
+      return (b.label || '') + ' ' + (b.thought || '') + ' ' + _bookmarkSourceLabel(b.hlKey);
+    }).map(function(b) {
+      return pick(b.id, psalmName(b.label) || 'Bookmark', _bookmarkSourceLabel(b.hlKey), function() { chooseBookmark(b); });
+    }), bms.length, 'No bookmarks yet.');
   }
 
   function renderNotePicker() {
-    var notes = [];
-    try {
-      if (typeof NoteStore !== 'undefined') {
-        notes = (typeof NoteStore.list === 'function')
-          ? NoteStore.list()
-          : Object.values(NoteStore.all() || {});
-      }
-    } catch (e) { console.warn('NoteStore read failed', e); notes = []; }
-    if (!Array.isArray(notes)) notes = [];
-    notes.sort(function(a, b) { return (b.updated || b.created || 0) - (a.updated || a.created || 0); });
-    var noteLabel = (typeof noteSourceLabel === 'function') ? noteSourceLabel : function() { return ''; };
-    var filtered = filterByText(notes, function(n) {
-      var src = '';
-      try { src = noteLabel(n) || ''; } catch (_e) { /* helper may throw on malformed data; treat as missing */ }
-      return (n.body || '') + ' ' + normalizeExcerptDisplay(n.fullText) + ' ' + src;
-    });
-    return (
-      <>
-        {searchPill()}
-        <div className="jrn-picker-results">
-          {filtered.length === 0
-            ? <div className="jrn-picker-empty">{notes.length === 0 ? 'No notes yet.' : 'No matches.'}</div>
-            : filtered.slice(0, NOTE_PICKER_CAP).map(function(n) {
-                var anchor = normalizeExcerptDisplay(n.fullText).substring(0, 80);
-                var label = (n.body || '').substring(0, 60) || anchor || 'Note';
-                var src = '';
-                try { src = noteLabel(n); } catch (_e) { /* helper may throw on malformed data; treat as missing */ }
-                return (
-                  <button key={n.groupId} type="button" className="jrn-picker-item" onClick={function() { chooseNote(n); }}>
-                    <span className="jrn-picker-text">
-                      <span className="jrn-picker-label" style={{ fontStyle: 'italic', textTransform: 'none', fontFamily: 'var(--font-body)' }}>{label}</span>
-                      <span className="jrn-picker-cat">{src}</span>
-                    </span>
-                  </button>
-                );
-              })}
-          {/* id-datasafe 129: the list stops at NOTE_PICKER_CAP; say so, and how to reach the rest. */}
-          {filtered.length > NOTE_PICKER_CAP && (
-            <div className="jrn-picker-empty jrn-picker-cap">{'Showing ' + NOTE_PICKER_CAP + ' of ' + filtered.length + ' notes. Search to find the others.'}</div>
-          )}
-        </div>
-      </>
-    );
+    var notes = NoteStore.list().sort(newestFirst);
+    var source = function(n) { return said(function() { return noteSourceLabel(n); }); };
+    var filtered = filterByText(notes, function(n) { return (n.body || '') + ' ' + normalizeExcerptDisplay(n.fullText) + ' ' + source(n); });
+    return found(filtered.slice(0, NOTE_PICKER_CAP).map(function(n) {
+      return pick(n.groupId, (n.body || '').substring(0, 60) || normalizeExcerptDisplay(n.fullText).substring(0, 80) || 'Note', source(n),
+        function() { chooseNote(n); }, '', { fontStyle: 'italic', textTransform: 'none', fontFamily: 'var(--font-body)' });
+    }), notes.length, 'No notes yet.',
+    // id-datasafe 129: the list stops at NOTE_PICKER_CAP; say so, and how to reach the rest.
+    filtered.length > NOTE_PICKER_CAP && (
+      <div className="jrn-picker-empty jrn-picker-cap">{'Showing ' + NOTE_PICKER_CAP + ' of ' + filtered.length + ' notes. Search to find the others.'}</div>
+    ));
   }
 
   function renderJournalPicker() {
-    var entries = [];
-    try { entries = (typeof JournalStore !== 'undefined') ? JournalStore.all() : []; }
-    catch (e) { console.warn('JournalStore.all failed', e); entries = []; }
-    entries = entries.filter(function(e) { return e.id !== excludeJournalId; });
-
-    var filtered = filterByText(entries, function(e) {
-      var title = '';
-      var preview = '';
-      try { title = JournalHelpers.entryDisplayTitle(e) || ''; } catch (_err) { /* helper may throw on malformed data; treat as missing */ }
-      try { preview = JournalHelpers.previewText(e, 400) || ''; } catch (_err) { /* helper may throw on malformed data; treat as missing */ }
-      var tags = (e.tags || []).join(' ');
-      return title + ' ' + preview + ' ' + tags;
-    });
-
-    return (
-      <>
-        {searchPill()}
-        <div className="jrn-picker-results">
-          {filtered.length === 0
-            ? <div className="jrn-picker-empty">{entries.length === 0 ? 'No other journal entries yet.' : 'No matches.'}</div>
-            : filtered.map(function(e) {
-                var title = '';
-                var preview = '';
-                try { title = JournalHelpers.entryDisplayTitle(e) || 'Untitled'; } catch (_err) { title = 'Untitled'; }
-                try { preview = JournalHelpers.previewText(e, 80) || ''; } catch (_err) { /* helper may throw on malformed data; treat as missing */ }
-                var dateStr = '';
-                try { dateStr = JournalHelpers.shortDate(e.created); } catch (_err) { /* helper may throw on malformed data; treat as missing */ }
-                return (
-                  <button key={e.id} type="button" className="jrn-picker-item" onClick={function() { chooseJournal(e); }}>
-                    <span className="jrn-picker-text">
-                      <span className="jrn-picker-label">{title}</span>
-                      <span className="jrn-picker-cat">{dateStr + (preview ? ' · ' + preview : '')}</span>
-                    </span>
-                  </button>
-                );
-              })}
-        </div>
-      </>
-    );
+    var entries = JournalStore.all().filter(function(e) { return e.id !== excludeJournalId; });
+    var name = function(e) { return said(function() { return JournalHelpers.entryDisplayTitle(e); }); };
+    var preview = function(e, most) { return said(function() { return JournalHelpers.previewText(e, most); }); };
+    return found(filterByText(entries, function(e) { return name(e) + ' ' + preview(e, 400) + ' ' + (e.tags || []).join(' '); }).map(function(e) {
+      var words = preview(e, 80);
+      return pick(e.id, name(e) || 'Untitled', said(function() { return JournalHelpers.shortDate(e.created); }) + (words ? ' · ' + words : ''), function() { chooseJournal(e); });
+    }), entries.length, 'No other journal entries yet.');
   }
 
   // ── Per-block picker (drilled into one journal entry) ─────
   function renderJournalBlockPicker() {
     var e = drilledEntry;
     if (!e) return null;
-    var fresh = (typeof JournalStore !== 'undefined') ? (JournalStore.get(e.id) || e) : e;
-    var blocks = (fresh.blocks || []).filter(JournalHelpers.isEmbeddableBlock);
-    var dateStr = '';
-    try { dateStr = JournalHelpers.shortDate(fresh.created); } catch (_err) { /* helper may throw on malformed data; treat as missing */ }
-    var title = JournalHelpers.entryDisplayTitle(fresh) || 'Untitled';
+    var fresh = JournalStore.get(e.id) || e;
     return (
       <>
         <div className="jrn-blockpick-header">
-          <div className="jrn-blockpick-title">{title}</div>
-          <div className="jrn-blockpick-date">{dateStr}</div>
+          <div className="jrn-blockpick-title">{JournalHelpers.entryDisplayTitle(fresh) || 'Untitled'}</div>
+          <div className="jrn-blockpick-date">{said(function() { return JournalHelpers.shortDate(fresh.created); })}</div>
         </div>
         {/* Whole-entry option pinned at the top */}
         <div className="jrn-picker-results" style={{ paddingBottom: 0 }}>
-          <button
-            type="button"
-            className="jrn-picker-item jrn-blockpick-whole"
-            onClick={function() { chooseWholeEntry(fresh); }}
-          >
-            <span className="jrn-picker-text">
-              <span className="jrn-picker-label">The whole entry</span>
-              <span className="jrn-picker-cat">Adds a card that opens it</span>
-            </span>
-          </button>
+          {pick('whole', 'The whole entry', 'Adds a card that opens it', function() { chooseWholeEntry(fresh); }, ' jrn-blockpick-whole')}
         </div>
         <div className="jrn-ins-label">Or one part of it</div>
-        <div className="jrn-picker-results">
-          {blocks.length === 0
-            ? <div className="jrn-picker-empty">This entry has nothing in it yet.</div>
-            : blocks.map(function(b) {
-                var desc = JournalHelpers.describeBlock(b);
-                return (
-                  <button
-                    key={b.id}
-                    type="button"
-                    className="jrn-picker-item"
-                    onClick={function() { chooseEntryBlock(fresh, b); }}
-                  >
-                    <span className="jrn-picker-text">
-                      <span className="jrn-picker-label">
-                        {b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Words'}
-                      </span>
-                      <span className="jrn-picker-cat">{desc}</span>
-                    </span>
-                  </button>
-                );
-              })}
-        </div>
+        {picks((fresh.blocks || []).filter(JournalHelpers.isEmbeddableBlock).map(function(b) {
+          return pick(b.id, b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Words', JournalHelpers.describeBlock(b), function() { chooseEntryBlock(fresh, b); });
+        }), 'This entry has nothing in it yet.')}
       </>
     );
   }
 
   // ── Notebook picker: Not in a notebook + every user notebook ──
   function renderNotebookPicker() {
-    var nbs = (typeof NotebookStore !== 'undefined') ? NotebookStore.list() : [];
     // One note list per render, counted into every notebook at once: each row used to re-list (and
     // re-sort) every note to count its own (sweep W69). A note lists a notebook once however often
     // its ids repeat it, as the old indexOf test did.
     /** @type {Map<string, number>} */
     var counts = new Map();
-    var uncategorized = 0;
-    try {
-      var all = (typeof NoteStore !== 'undefined') ? NoteStore.list() : [];
-      all.forEach(function(n) {
-        var ids = n.notebookIds || [];
-        if (ids.length === 0) uncategorized++;
-        else new Set(ids).forEach(function(id) { counts.set(id, (counts.get(id) || 0) + 1); });
-      });
-    } catch (_e) { counts = new Map(); uncategorized = 0; }
-    var noteCount = function(nbId) { return nbId === 'uncategorized' ? uncategorized : (counts.get(nbId) || 0); };
-    var rows = [{ id: 'uncategorized', name: NOT_IN_A_NOTEBOOK }].concat(nbs);
+    NoteStore.list().forEach(function(n) {
+      var ids = n.notebookIds || [];
+      new Set(ids.length ? ids : ['uncategorized']).forEach(function(id) { counts.set(id, (counts.get(id) || 0) + 1); });
+    });
+    var rows = [{ id: 'uncategorized', name: NOT_IN_A_NOTEBOOK }].concat(NotebookStore.list());
     var q = foldLower(query.trim());
     // The unfiled bucket also answers to its id ("uncategorized", its name until product-8), so "uncat" finds it.
     if (q) rows = rows.filter(function(nb) { return foldLower(nb.name || '').indexOf(q) >= 0 || (nb.id === 'uncategorized' && nb.id.indexOf(q) >= 0); });
-    return (
-      <>
-        {searchPill()}
-        <div className="jrn-picker-results">
-          {rows.length === 0
-            ? <div className="jrn-picker-empty">No notebooks match.</div>
-            : rows.map(function(nb) {
-                var cnt = noteCount(nb.id);
-                return (
-                  <button key={nb.id} type="button" className="jrn-picker-item" onClick={function() { chooseNotebook(nb.id); }}>
-                    <span className="jrn-picker-text">
-                      <span className="jrn-picker-label">{nb.name}</span>
-                      <span className="jrn-picker-cat">{cnt + (cnt === 1 ? ' note' : ' notes')}</span>
-                    </span>
-                  </button>
-                );
-              })}
-        </div>
-      </>
-    );
+    return <>{searchPill()}{picks(rows.map(function(nb) { return pick(nb.id, nb.name, countOf(counts.get(nb.id) || 0, 'note'), function() { chooseNotebook(nb.id); }); }), 'No notebooks match.')}</>;
   }
 
   function titleStr() {

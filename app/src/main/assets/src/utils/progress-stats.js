@@ -20,7 +20,7 @@
    =================================================================== */
 
 import { COL_BY_KEY, COL_BY_READ_KEY, READING_CHAIN, colLetterArr, colPreface } from '../data/scripture-resolution.js';
-import { _bookTitle } from './note-source.js';
+import { _bookTitle } from './bookmark-source.js';
 
 /** Key-version prefix for mark-as-read records (`v1:<bookId>:<item>`). */
 export const READ_VERSION_ID = 'v1';

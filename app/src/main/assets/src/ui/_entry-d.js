@@ -25,7 +25,7 @@ import {
   searchNavIndex, navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
 } from '../utils/nav-index.js';
-import { _bookTitle, noteSourceLabel, noteSourceNav, noteSourceSegments } from '../utils/note-source.js';
+import { noteSourceLabel, noteSourceNav, noteSourceSegments } from '../utils/note-source.js';
 import {
   READ_VERSION_ID, buildProgressGroups, countReadFor, tallyGroup, groupWordStats, bookItemsFor, mostAnnotatedSources,
 } from '../utils/progress-stats.js';
@@ -131,7 +131,7 @@ import { ChapterIndex } from './screens/ChapterIndex.jsx';
 import { ScripturesHome } from './screens/ScripturesHome.jsx';
 // What the always-present app shell mounts (BookmarksScreen is imported below
 // with the other screens you go to).
-import { _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../utils/bookmark-source.js';
+import { _bookTitle, _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../utils/bookmark-source.js';
 import { BookmarkPopover } from './sheets/BookmarkPopover.jsx';
 
 // ── Sheets ──────────────────────────────────────────────────────────────

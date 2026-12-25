@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useGoToRef } from '../../hooks/use-go-to-ref.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { versePieces } from '../../utils/passage-verses.js';
 import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
@@ -718,19 +719,10 @@ export function JournalViewerScreen(props) {
   var menuStep = _menuStep[0]; var setMenuStep = _menuStep[1];
 
 
-  // A {{ref:}} tap can OUTLIVE this screen: when the Bible corpus is still
-  // loading, onScriptureRef retries for up to 10s (40 x 250ms). Held here so a
-  // newer tap replaces the pending retry and unmount cancels it — otherwise
-  // leaving the entry mid-retry still fires onNavigateToLink when the corpus
-  // lands, yanking the reader to the verse they walked away from. Same shape as
-  // use-go-to-ref.js's retryRef. (Declared ABOVE the !entry early return below —
-  // hooks must run unconditionally.)
-  var refRetryRef = React.useRef(null);
-  React.useEffect(function() {
-    return function() {
-      if (refRetryRef.current) { clearInterval(refRetryRef.current); refRetryRef.current = null; }
-    };
-  }, []);
+  // A {{ref:}} tapped before the Bible is here waits for it, and goes nowhere once he has left the entry (use-go-to-ref.js).
+  // (Above the !entry early return below: hooks run unconditionally.)
+  var sourceMeta = { sourceLetterTitle: 'Journal · ' + (entry && JournalHelpers.entryDisplayTitle(entry) || 'Entry') };
+  var openRef = useGoToRef(onNavigateToLink && function(endpoint) { onNavigateToLink(endpoint, sourceMeta); });
 
   // The nav-bar arrow, the pill and hardware back (use-android-back.js's journal-viewer branch) agree: where he came
   // from, else the journal hub.
@@ -760,8 +752,6 @@ export function JournalViewerScreen(props) {
       </ScreenLayout>
     );
   }
-
-  var sourceMeta = { sourceLetterTitle: 'Journal · ' + (JournalHelpers.entryDisplayTitle(entry) || 'Entry') };
 
   var callbacks = {
     onLetterCard: function(volKey, letterId, part) {
@@ -796,41 +786,8 @@ export function JournalViewerScreen(props) {
     },
     onWrittenRef: function(endpoint) { onNavigateToLink && onNavigateToLink(endpoint, sourceMeta); },
     onScriptureRef: function(ref) {
-      // {{ref:Book C:V}} in journal text used to call window.__openScriptureSheet,
-      // a bridge NO screen ever installs — the gold link rendered tappable but
-      // the tap did nothing (dead-UI sweep, 2026-07-12). Journals have no
-      // per-entry scriptures dict to feed a sheet, so navigate to the verse
-      // instead (same endpoint shape the viewer's verse-blocks use). findBook
-      // needs the lazy Bible corpus, which this route doesn't preload — fire
-      // the loader and retry briefly when it isn't resolvable yet.
-      var tryNav = function() {
-        var p = (typeof parseRefStr === 'function') ? parseRefStr(ref) : null;
-        if (!p || !p.chapter) return true; // unparseable — nothing sane to open
-        var bookKey = (typeof findBook === 'function') ? findBook(p.rawBook) : null;
-        if (!bookKey) return false;        // corpus not loaded yet — retry
-        var endpoint = { type: 'bible', bookId: bookKey, chapter: p.chapter };
-        if (p.verse != null) endpoint.verse = p.verse;
-        if (p.verseEnd != null) endpoint.verseEnd = p.verseEnd;
-        if (onNavigateToLink) onNavigateToLink(endpoint, sourceMeta);
-        return true;
-      };
-      if (tryNav()) return;
-      if (typeof window.__loadBibleCorpus === 'function') {
-        window.__loadBibleCorpus();
-        // Newest tap wins: cancel a retry still pending from an earlier tap,
-        // so two quick taps can't race and land on the FIRST verse.
-        if (refRetryRef.current) clearInterval(refRetryRef.current);
-        var tries = 0;
-        var id = setInterval(function() {
-          if (tryNav() || ++tries >= 40) {
-            clearInterval(id);
-            // Only clear the ref if it's still OURS — a newer tap may already
-            // have stored its own id here.
-            if (refRetryRef.current === id) refRetryRef.current = null;
-          }
-        }, 250);
-        refRetryRef.current = id;
-      }
+      var parsed = parseRefStr(ref);
+      if (parsed && parsed.chapter) openRef({ ref: ref, parsed: parsed });   // else nothing sane to open
     },
     onInlineLink: function(kind, data) {
       if (kind === 'letter') {

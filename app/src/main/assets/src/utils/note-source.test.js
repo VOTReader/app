@@ -18,7 +18,8 @@
 */
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { _bookTitle, _verseRangeLabel, noteSourceLabel, noteSourceNav, noteSourceSegments } from './note-source.js';
+import { _bookTitle } from './bookmark-source.js';
+import { _verseRangeLabel, noteSourceLabel, noteSourceNav, noteSourceSegments } from './note-source.js';
 
 const g = /** @type {any} */ (globalThis);
 

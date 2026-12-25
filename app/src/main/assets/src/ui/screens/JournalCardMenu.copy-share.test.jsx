@@ -8,7 +8,7 @@ import { JournalCardMenu } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { COL_BY_KEY, findEntryContext } from '../../data/scripture-resolution.js';
 import { NoteStore } from '../../stores/note-store.js';
-import { _bookTitle } from '../../utils/note-source.js';
+import { _bookTitle } from '../../utils/bookmark-source.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;

@@ -3,13 +3,13 @@
    ===================================================================
    Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
-   - _bookTitle
    - _verseRangeLabel
    - noteSourceLabel
    - noteSourceNav
    - noteSourceSegments
    =================================================================== */
 import { chapterName } from './chapter-name.js';
+import { _bookTitle, _bookmarkSourceEndpoint, _bookmarkSourceLabel } from './bookmark-source.js';
 
 /**
  * A multi-key note record from NoteStore. Only the fields these helpers
@@ -18,23 +18,6 @@ import { chapterName } from './chapter-name.js';
  *
  * @typedef {{ keys?: string[] }} NoteShape
  */
-
-/**
- * Display title for a Bible book id (e.g. 'genesis' → 'Genesis'). Reads
- * the BIBLE_BOOK_LIST module-global when present; falls back to a
- * naive title-casing of the id (handles hyphens like '1-corinthians').
- *
- * @param {string} bookId
- * @returns {string}
- */
-export function _bookTitle(bookId) {
-  if (typeof BIBLE_BOOK_LIST !== 'undefined') {
-    const b = BIBLE_BOOK_LIST.find(x => x.id === bookId);
-    if (b) return b.title;
-  }
-  // Fallback: title-case the id
-  return bookId.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
-}
 
 /**
  * Compact verse-range label — collapses contiguous runs ([1,2,3,5] → "1-3, 5").
@@ -140,28 +123,8 @@ export function noteSourceLabel(note) {
       .map(_chapterGroupLabel)
       .join(' · ');
   }
-  if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
-    // The same letter spans multiple block indices — title is enough
-    const id = parts0[1];
-    if (typeof findEntryContext === 'function') {
-      const ctx = findEntryContext(id, kind);
-      if (ctx && ctx.title) return ctx.title;
-    }
-    return id;
-  }
-  if (kind === 'journal') {
-    // journal:<entryId>:<blockId> (a block's id since v05-01; position keys before)
-    const eid = parts0[1];
-    const je = (typeof JournalStore !== 'undefined') ? JournalStore.get(eid) : null;
-    if (je) {
-      const title = (typeof JournalHelpers !== 'undefined' && JournalHelpers.entryDisplayTitle)
-        ? (JournalHelpers.entryDisplayTitle(je) || 'Untitled')
-        : (je.title || 'Untitled');
-      return 'Journal · ' + title;
-    }
-    return 'Journal Entry';
-  }
-  return first;
+  // The same letter spans multiple block indices: its title is enough
+  return _bookmarkSourceLabel(first);
 }
 
 /**
@@ -194,23 +157,7 @@ export function noteSourceNav(note) {
     const m = (p[1] || '').match(/^(.+)-(\d+)$/);
     if (m) return { type: 'study', key: k, bookId: m[1], chapter: parseInt(m[2], 10), verse: parseInt(p[2] || '0', 10) };
   }
-  if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
-    // findEntryContext locates the right collection/screen for the entry id.
-    const ctx = (typeof findEntryContext === 'function') ? findEntryContext(p[1], kind) : null;
-    return {
-      type: kind, key: k,
-      letterId: p[1], entryId: p[1],
-      screen: ctx ? ctx.screen : null
-    };
-  }
-  if (kind === 'journal') {
-    return {
-      type: 'journal', key: k,
-      entryId: p[1],
-      screen: 'journal-viewer'
-    };
-  }
-  return null;
+  return /** @type {any} */ (_bookmarkSourceEndpoint(k));
 }
 
 /**

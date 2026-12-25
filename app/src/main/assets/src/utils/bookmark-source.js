@@ -9,16 +9,33 @@
    globals. They are the bookmark twin of utils/note-source.js.
 
    Bundled helpers:
+   - _bookTitle
    - _bookmarkSourceLabel
    - _bookmarkSourceEndpoint
    - _bookmarkSourcePlace (W2, the UI pass: where it is, for a row's meta line)
    =================================================================== */
 
-/* ── Source label for a bookmark ─────────────────────────────── */
-import { _bookTitle } from './note-source.js';
 import { itemNumber } from './item-noun.js';
 import { chapterName } from './chapter-name.js';
 
+/**
+ * Display title for a Bible book id (e.g. 'genesis' → 'Genesis'). Reads
+ * the BIBLE_BOOK_LIST module-global when present; falls back to a
+ * naive title-casing of the id (handles hyphens like '1-corinthians').
+ *
+ * @param {string} bookId
+ * @returns {string}
+ */
+export function _bookTitle(bookId) {
+  if (typeof BIBLE_BOOK_LIST !== 'undefined') {
+    const b = BIBLE_BOOK_LIST.find(x => x.id === bookId);
+    if (b) return b.title;
+  }
+  // Fallback: title-case the id
+  return bookId.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
+}
+
+/* ── Source label for a bookmark ─────────────────────────────── */
 export function _bookmarkSourceLabel(hlKey) {
   if (!hlKey) return 'Bookmark';
   var parts = hlKey.split(':');
