@@ -254,10 +254,19 @@ describe('a list', () => {
 
   it('shares by its link, and a song’s menu has Save', () => {
     list('set:maker:Ann');
-    expect(b('Share Ann')).toBeTruthy();
+    expect(b('Share this list')).toBeTruthy();
     fireEvent.click(b('More for Hear'));
     fireEvent.click(b('Save', within(screen.getByRole('dialog', { name: 'Hear' }))));
     expect(library.toggleSongSaved).toHaveBeenCalledWith(id(5));
+  });
+
+  it('Share does not slide away with the ways to narrow; a narrowed list has no link to share', () => {
+    list('set:only');
+    expect(b('Any volume').closest('.sg-ways-row')).toBeTruthy();
+    expect(b('Share this list').closest('.sg-ways-row')).toBeNull();
+    cleanup(); list('set:only', { vol: 'two' });
+    expect(b('Volume Two')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Share this list' })).toBeNull();
   });
 
   it('without a signal what is not on the phone is dim and says so', async () => {

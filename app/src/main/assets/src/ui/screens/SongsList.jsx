@@ -174,13 +174,15 @@ export function SongsList({ frame, library, onPush, onReplaceTop, onBrowse = nul
       ) : null}
       {sized && songs.length ? <TakeLine songs={songs} noteKey={noteKey} /> : null}
       {ways.length || key ? (
-        <div className="sg-ways-row">
-          {ways.map((w) => (
-            <button key={w.way} type="button" className={'ui-tool' + (cuts[w.way] ? ' is-on' : '')} aria-haspopup="dialog" onClick={() => setWay(w.way)}>
-              <UiIcon name="down" />{cutName(w)}
-            </button>
-          ))}
-          {key && rows.length ? <button type="button" className="bar-action sg-share" onClick={() => shareSongs(name, playlistLink(key))} aria-label={'Share ' + name} title="Share"><UiIcon name="share" size="sm" /></button> : null}
+        <div className="sg-ways-bar">
+          <div className="sg-ways-row">
+            {ways.map((w) => (
+              <button key={w.way} type="button" className={'ui-tool' + (cuts[w.way] ? ' is-on' : '')} aria-haspopup="dialog" onClick={() => setWay(w.way)}>
+                <UiIcon name="down" />{cutName(w)}
+              </button>
+            ))}
+          </div>
+          {key && rows.length ? <button type="button" className="bar-action sg-share" onClick={() => shareSongs(name, playlistLink(key))} aria-label="Share this list" title="Share this list"><UiIcon name="share" size="sm" /></button> : null}
         </div>
       ) : null}
       {v === 'set:spoken' ? <p className="sg-note">A Letter or Scripture, read aloud.</p> : null}
