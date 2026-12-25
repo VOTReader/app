@@ -36,9 +36,10 @@
        no per-entry reshaping.
 
    Levels: 'W' (warn) and 'E' (error) match BoundedLogTree's WARN/ERROR.
-   'I' (info) is JS-only — used for timing() entries (lazy-load durations),
+   'I' (info) is JS-only — used for timing() entries (lazy-load durations)
+   and note() (worth knowing later, no problem: a first start's new database),
    a web diagnostic with no Android-WARN-floor equivalent. The merge tolerates
-   the extra char; the Settings copy names "timings" explicitly.
+   the extra char; Settings' "Problem log" counts W and E only.
 
    Single-threaded note: JS has no real concurrency, so unlike
    BoundedLogTree there is no lock — each _push() is an atomic synchronous
@@ -47,6 +48,7 @@
    Public API (mirrors the W7.4 plan):
      DiagnosticLog.warn(tag, message)            → void
      DiagnosticLog.error(tag, message)           → void
+     DiagnosticLog.note(tag, message)            → void
      DiagnosticLog.timing(tag, label, durationMs)→ void
      DiagnosticLog.entries()                     → DiagEntry[] (copy, oldest-first)
      DiagnosticLog.toJSON()                      → string (JSON array; '[]' when empty)
@@ -164,7 +166,7 @@ function _push(lvl, tag, msg) {
   const entry = { t: Date.now(), lvl, tag: sanitize(String(tag)), msg: sanitize(String(msg)) };
   _st.buffer.push(entry);
   if (_st.buffer.length > CAPACITY) _st.buffer.shift();
-  if (lvl !== 'I' && PERSIST_TAGS.has(entry.tag)) _appendRing(entry);
+  if (PERSIST_TAGS.has(entry.tag)) _appendRing(entry);
 }
 
 /* ─── Public functions ──────────────────────────────────────────────── */
@@ -184,6 +186,14 @@ function _warn(tag, message) { _push('W', tag, message); }
  * @param {string} message
  */
 function _error(tag, message) { _push('E', tag, message); }
+
+/**
+ * Record something worth knowing later that is no problem (the first start's new database): info level, so Settings'
+ * Problem log does not count it, but kept across reloads like a warning of its tag.
+ * @param {string} tag
+ * @param {string} message
+ */
+function _note(tag, message) { _push('I', tag, message); }
 
 /**
  * Record a timing. `label` names the thing measured; `durationMs` is
@@ -233,6 +243,7 @@ function _persisted() { return _readRing(); }
 export const DiagnosticLog = {
   warn: _warn,
   error: _error,
+  note: _note,
   timing: _timing,
   entries: _entries,
   toJSON: _toJSON,

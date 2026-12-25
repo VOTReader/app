@@ -1173,6 +1173,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // DiagnosticLog alone (W7.4). Empty on a clean session. Read once on
   // mount; the count is a static snapshot of "what would be exported now."
   const [diagnosticLog, setDiagnosticLog] = React.useState([]);
+  const problems = diagnosticLog.filter((/** @type {any} */ e) => e.lvl !== 'I');   // how long something took to load is none
   React.useEffect(() => {
     try {
       const raw = PlatformBridge.getCrashLog();
@@ -1807,8 +1808,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {/* NK5c: the diagnostic log, always shown now (st-data2), with its count or "Empty". */}
             <DataRow label="Problem log" find="next last entry log errors error crash crashed bug broken wrong not working report problem diagnostic warnings"
               desc={'It goes with your feedback and your backups.'
-                + (diagnosticLog.length ? ' Last entry ' + _daysAgo(diagnosticLog[diagnosticLog.length - 1].t) + '.' : '')}
-              value={diagnosticLog.length ? (diagnosticLog.length === 1 ? '1 entry' : diagnosticLog.length + ' entries') : 'Empty'} />
+                + (problems.length ? ' Last entry ' + _daysAgo(problems[problems.length - 1].t) + '.' : '')}
+              value={problems.length ? (problems.length === 1 ? '1 entry' : problems.length + ' entries') : 'Empty'} />
             <DataRow label="Running on" value={_platformLabel(StorageHealth.getPlatform())} find="using app platform browser android" />
           </SettingsSection>
           <SettingsSection label="Start over">

@@ -509,10 +509,26 @@ describe('IDBAdapter — commitMigration (W7.1b: atomic data + version)', () => 
 describe('a database the browser created fresh, or closed', () => {
   it('a fresh database is logged to the data-health ring and reported by openInfo()', async () => {
     const warn = vi.spyOn(DiagnosticLog, 'warn');
+    const note = vi.spyOn(DiagnosticLog, 'note');
     await IDBAdapter.get('vot-state', 'v');
     expect(IDBAdapter.openInfo()).toMatchObject({ oldVersion: 0, newVersion: IDBAdapter.DB_VERSION });
-    expect(warn).toHaveBeenCalledWith('data-health', expect.stringMatching(/^database created fresh \(v0 -> v\d+\); dataLoss /));
+    expect(note).toHaveBeenCalledWith('data-health', expect.stringMatching(/^database created fresh \(v0 -> v\d+\); dataLoss /));
+    expect(warn).not.toHaveBeenCalled();   // a first start is no problem: Settings' Problem log stays empty
     warn.mockRestore();
+    note.mockRestore();
+  });
+
+  it('a database the browser threw away is a warning', async () => {
+    const warn = vi.spyOn(DiagnosticLog, 'warn');
+    const open = indexedDB.open.bind(indexedDB);
+    vi.spyOn(indexedDB, 'open').mockImplementation((...args) => {
+      const req = open(...args);
+      req.addEventListener('upgradeneeded', (e) => Object.defineProperties(e, { dataLoss: { value: 'total' }, dataLossMessage: { value: 'corrupt' } }), true);
+      return req;
+    });
+    await IDBAdapter.get('vot-state', 'v');
+    expect(warn).toHaveBeenCalledWith('data-health', expect.stringMatching(/dataLoss total: corrupt/));
+    vi.restoreAllMocks();
   });
 
   it('an existing database opens quietly', async () => {
@@ -724,26 +740,26 @@ describe('IDBAdapter — item 9 branches (votreader-tests-7)', () => {
     const origUA = navigator.userAgent;
     const setUA = (v) => Object.defineProperty(navigator, 'userAgent', { value: v, configurable: true });
     try {
-      const warn = vi.spyOn(DiagnosticLog, 'warn');
+      const note = vi.spyOn(DiagnosticLog, 'note');
       setUA('Mozilla/5.0 Chrome/120.0.1 Safari/537.36');
       await IDBAdapter.get('vot-state', 'v');
-      expect(warn).toHaveBeenCalledWith('data-health', expect.stringContaining('[Chrome/120.0.1]'));
-      warn.mockClear();
+      expect(note).toHaveBeenCalledWith('data-health', expect.stringContaining('[Chrome/120.0.1]'));
+      note.mockClear();
       await resetIdb();
       setUA('TestAgent/2.0 (X11; Linux)');
       await IDBAdapter.get('vot-state', 'v');
-      expect(warn).toHaveBeenCalledWith('data-health', expect.stringContaining('[TestAgent/2.0]'));
-      warn.mockClear();
+      expect(note).toHaveBeenCalledWith('data-health', expect.stringContaining('[TestAgent/2.0]'));
+      note.mockClear();
       await resetIdb();
       setUA('');
       await IDBAdapter.get('vot-state', 'v');
-      expect(warn).toHaveBeenCalledWith('data-health', expect.stringContaining('[unknown engine]'));
-      warn.mockClear();
+      expect(note).toHaveBeenCalledWith('data-health', expect.stringContaining('[unknown engine]'));
+      note.mockClear();
       await resetIdb();
       Object.defineProperty(navigator, 'userAgent', { get() { throw new Error('no agent'); }, configurable: true });
       await IDBAdapter.get('vot-state', 'v');
-      expect(warn).toHaveBeenCalledWith('data-health', expect.stringContaining('[unknown engine]'));
-      warn.mockRestore();
+      expect(note).toHaveBeenCalledWith('data-health', expect.stringContaining('[unknown engine]'));
+      note.mockRestore();
     } finally {
       setUA(origUA);
     }

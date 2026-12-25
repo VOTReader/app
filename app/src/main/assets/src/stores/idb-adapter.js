@@ -296,7 +296,8 @@ export const IDBAdapter = (function () {
         const ev = /** @type {any} */ (e);
         _openInfo = { oldVersion: ev.oldVersion, newVersion: ev.newVersion, dataLoss: ev.dataLoss || null, dataLossMessage: ev.dataLossMessage || '', at: Date.now() };
         const said = describeUpgrade(ev);
-        if (said) { try { DiagnosticLog.warn('data-health', said + ' [' + _engine() + ']'); } catch (_e) { /* logging never breaks an open */ } }
+        const lost = !!ev.dataLoss && ev.dataLoss !== 'none';   // a first start's new database is no problem
+        if (said) { try { DiagnosticLog[lost ? 'warn' : 'note']('data-health', said + ' [' + _engine() + ']'); } catch (_e) { /* logging never breaks an open */ } }
         for (const name of STORE_NAMES) {
           if (!db.objectStoreNames.contains(name)) {
             db.createObjectStore(name);

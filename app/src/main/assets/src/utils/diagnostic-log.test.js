@@ -47,6 +47,13 @@ describe('DiagnosticLog — basic capture', () => {
     expect(e[0].msg).toBe('bible 1235ms');
   });
 
+  it('note() is info level, so no problem, and is kept across a reload like a warning of its tag', () => {
+    DiagnosticLog.note('data-health', 'database created fresh (v0 -> v14); dataLoss none');
+    DiagnosticLog.note('corpus', 'said in passing');
+    expect(DiagnosticLog.entries().map((e) => e.lvl)).toEqual(['I', 'I']);
+    expect(DiagnosticLog.persisted().map((e) => e.tag)).toEqual(['data-health']);
+  });
+
   it('timing() coerces non-finite durations to 0', () => {
     DiagnosticLog.timing('corpus', 'matthew', NaN);
     expect(DiagnosticLog.entries()[0].msg).toBe('matthew 0ms');

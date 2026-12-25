@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-fef29288d5';
+const CACHE_VERSION = 'v1.0.2-fbd260a01f';
 const CORPUS_VERSION = 'c87'; // c86->c87 (2026-12-25): the lines of Words To Live By, The Blessed and the Letters stand where the website has them. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '410cfbe45da7';
+const WORKER_FINGERPRINT = '265c08281d6a';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -369,9 +369,9 @@ const ASSET_INTEGRITY = {
   './': '18114a54e4deb6474aebb5776e53e2b416ff3f75e44195942eb1bb300b4b29f8',
   './dist/app.min.css': '20bbf4b4870619c9b338dd9e4bbc04e8c912ec142b7a1c37c6da822f64a7cdfc',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '315b6a88a59be14bc91b71dfe56011503810b0c92ba732874322c4a5653105cd',
+  './dist/bundle-b.js': '9c301d2f977214ba50c78d780f6b82b4bb4ff3d856282deb2068bb77bb7164c2',
   './dist/bundle-c.js': 'be01f2a8b058268a4a867c307463c8bbc3dd21b497beaf59d2b4f3e035bc8558',
-  './dist/bundle-d.js': 'c8dc2292eb88fb3b01dbcab683ddc57567442f345593accdeceb5647f4faca39',
+  './dist/bundle-d.js': '0b1dfb4fdfa88e0a60256acc864dcec9f21d84c08b8ba8b2f43c10595be65ab8',
   './dist/bundle-w.js': '105334ac4db2d88c6748ee2f43660f05040520332cc4fe7feb98b59b30ec61c9',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

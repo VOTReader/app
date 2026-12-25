@@ -851,6 +851,30 @@ describe('P1-9 — every settings toggle has an accessible name', () => {
   });
 });
 
+describe('the Problem log counts problems', () => {
+  const withLog = (entries) => {
+    teardownSettingsGlobals();
+    setupSettingsGlobals({ PlatformBridge: {
+      isAndroid: false, setKeepScreenOn: () => {}, saveToFile: () => {}, openExportSink: () => null, pickImportFile: () => null,
+      clearGardenCache: () => {}, getCrashLog: () => JSON.stringify(entries),
+    } });
+    renderSettings();
+    return row('Problem log').textContent;
+  };
+  const t = Date.now();
+
+  // Grok's walk of the live app (12-25): a first start already said "3 entries", and every corpus that loaded added one.
+  it('how long something took to load, or the first start itself, is none', () => {
+    expect(withLog([{ t, lvl: 'I', tag: 'corpus', msg: 'vot 210ms' }, { t, lvl: 'I', tag: 'data-health', msg: 'database created fresh' }])).toMatch(/Empty$/);
+  });
+
+  it('warnings and errors are counted, and the last of them is the one it dates', () => {
+    const said = withLog([{ t: t - 3 * 864e5, lvl: 'W', tag: 'store', msg: 'a' }, { t: t - 2 * 864e5, lvl: 'E', tag: 'render', msg: 'b' }, { t, lvl: 'I', tag: 'corpus', msg: 'vot 210ms' }]);
+    expect(said).toMatch(/2 entries$/);
+    expect(said).toMatch(/Last entry 2 days ago/);
+  });
+});
+
 describe('Your data says little (Corbin 12-23, "only tight explanations")', () => {
   it('the backup card is one line, and Restore, Move and Check are their names', () => {
     renderSettings();
