@@ -228,6 +228,18 @@ describe('meaning first', () => {
     expect(r.placeStart).toBe(HARVEST.indexOf('Gather My sheaves'));
   });
 
+  /* c89 took the first paragraph of the Letters from Timothy, and the pack's places in them pointed a paragraph on. */
+  it('a place the text has moved from since the pack was made: the sentence near it with the typed words, else the nearest', async () => {
+    const was = STARTS.season;
+    try {
+      said.near = 'season';
+      STARTS.season = was + 40; model(); await startSemantic();   // inside "Gather My sheaves before the rain."
+      expect((await first('bring sheaves into the barn before rain comes')).placeStart).toBe(HARVEST.indexOf('Gather My sheaves'));
+      STARTS.season = was + 5; model(); await startSemantic();
+      expect((await first('when autumn finally arrives for quokkas')).placeStart).toBe(was);
+    } finally { STARTS.season = was; model(); await startSemantic(); }
+  });
+
   /* A TEXT FOUND BY ITS TITLE OPENS AT THE TITLE, THE MODEL ON (search200 R1, the S22 look, 2026-10-18). A title typed
      with its collection's name led and opened at its top (B5), and the meaning's landing then moved every opened text to
      the sentence holding the most typed words: the reader landed a few lines down, on a body sentence that says one of

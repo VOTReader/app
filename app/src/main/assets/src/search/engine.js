@@ -1221,19 +1221,39 @@ const LAND_REACH = 3;
 const LAND_MARGIN = 0.06;
 /** The sentences of a matched passage read for the one the typed words point at. */
 const LAND_SENTENCES = 3;
+/** A comma or a word taken from the lines above moves a passage this far at most. */
+const LAND_NUDGE = 16;
+/** What stands before a passage: the pack cuts them at sentences, and at an Answers excerpt's heading (tools/semantic-units.mjs). */
+const PASSAGE_OPENS = /(?:[.!?;\u2726\]]["\u201d\u2019)]*|Ears to Hear)\s*$/;
 /**
  * The start of the sentence, among a passage's first LAND_SENTENCES, holding most of the typed words
  * (the first of equals); the passage's own start when none holds one.
+ * A place inside a sentence is one the text has moved from since the pack was made (c89 took the first paragraph of
+ * the Letters from Timothy): the sentences around it are read, as far as a passage goes.
  * @param {string} text
  * @param {number} start  the passage's start
  * @param {Set<string>} words  the typed content words, as lemmas
+ * @param {boolean} [packs]  the place is the pack's own (an original's line may open anywhere)
  */
-function sentenceAt(text, start, words) {
+function sentenceAt(text, start, words, packs = false) {
+  const read = (/** @type {number} */ from) => sentenceSpans(text.slice(from, start + MEANING_SPAN))
+    .map((sp) => ({ at: from + sp.start + (sp.text.length - sp.text.trimStart().length), text: sp.text }));
+  let spans = null;
+  if (packs && start > 0 && !PASSAGE_OPENS.test(text.slice(Math.max(0, start - 20), start))) {
+    const from = Math.max(0, start - MEANING_SPAN);
+    const around = read(from).slice(from ? 1 : 0);
+    if (around.length) {
+      const near = around.reduce((a, b) => (Math.abs(b.at - start) < Math.abs(a.at - start) ? b : a)).at;
+      // (a few letters off, it is that sentence still)
+      if (Math.abs(near - start) > LAND_NUDGE) spans = around;
+      start = near;
+    }
+  }
   let best = start;
   let most = 0;
-  for (const sp of sentenceSpans(text.slice(start, start + MEANING_SPAN)).slice(0, LAND_SENTENCES)) {
+  for (const sp of spans || read(start).slice(0, LAND_SENTENCES)) {
     const held = new Set(kjvEncode(sp.text).map(lemma).filter((l) => words.has(l))).size;
-    if (held > most) { most = held; best = start + sp.start + (sp.text.length - sp.text.trimStart().length); }
+    if (held > most) { most = held; best = sp.at; }
   }
   return best;
 }
@@ -1267,7 +1287,7 @@ function meaningLanding(out, idOf, sem, terms, byTitle) {
   if (!words.size) return;
   for (const e of out) {
     if (byTitle && byTitle.has(e)) continue;
-    if (typeof e.placeStart === 'number' && e.placeStart >= 0 && e.doc.text) e.placeStart = sentenceAt(e.doc.text, e.placeStart, words);
+    if (typeof e.placeStart === 'number' && e.placeStart >= 0 && e.doc.text) e.placeStart = sentenceAt(e.doc.text, e.placeStart, words, (byId.get(idOf.get(e) || '') || { start: -1 }).start === e.placeStart);
   }
 }
 
