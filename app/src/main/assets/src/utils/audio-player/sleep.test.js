@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
 vi.mock('./core.js', () => ({
   get _el() { return h.el; },
   late: h.late,
+  _native: false,
   _notify: h.notify,
   get _state() { return h.state; },
   _toast: h.toast,
@@ -227,49 +228,49 @@ describe('audio-player sleep', () => {
     expect(S.getSleepRemainingSeconds()).toBe(0);
   });
 
-  it('_syncSleepVolume fades linearly in the last 20 seconds of a countdown', () => {
+  it('_syncVolume fades linearly in the last 20 seconds of a countdown', () => {
     h.state.sleepEndsAt = Date.now() + 10000;
-    S._syncSleepVolume();
+    S._syncVolume();
     expect(h.el.volume).toBeCloseTo(0.5, 5);
     h.state.sleepEndsAt = Date.now() + 30000;
     h.el.volume = 0.5;
-    S._syncSleepVolume();
+    S._syncVolume();
     expect(h.el.volume).toBe(1);
   });
 
-  it('_syncSleepVolume fades on the recording remaining at the playing rate', () => {
+  it('_syncVolume fades on the recording remaining at the playing rate', () => {
     h.state.sleepAtTrackEnd = true;
     h.state.duration = 100;
     h.state.time = 95;
     h.state.rate = 1;
-    S._syncSleepVolume();
+    S._syncVolume();
     expect(h.el.volume).toBeCloseTo(0.25, 5);
     h.state.time = 90;
     h.state.rate = 2;
-    S._syncSleepVolume();
+    S._syncVolume();
     expect(h.el.volume).toBeCloseTo(0.25, 5);
   });
 
-  it('_syncSleepVolume does not write when the volume already matches', () => {
+  it('_syncVolume does not write when the volume already matches', () => {
     let writes = 0;
     let v = 0.5;
     Object.defineProperty(h.el, 'volume', {
       get: () => v, set: (x) => { v = x; writes++; }, configurable: true,
     });
     h.state.sleepEndsAt = Date.now() + 10000;
-    S._syncSleepVolume();
+    S._syncVolume();
     expect(writes).toBe(0);
     expect(h.el.volume).toBe(0.5);
   });
 
-  it('_syncSleepVolume survives a throwing volume and no element', () => {
+  it('_syncVolume survives a throwing volume and no element', () => {
     Object.defineProperty(h.el, 'volume', {
       get: () => 1, set: () => { throw new Error('no volume'); }, configurable: true,
     });
     h.state.sleepEndsAt = Date.now() + 10000;
-    expect(() => S._syncSleepVolume()).not.toThrow();
+    expect(() => S._syncVolume()).not.toThrow();
     h.el = null;
-    expect(() => S._syncSleepVolume()).not.toThrow();
+    expect(() => S._syncVolume()).not.toThrow();
   });
 
   it('_clearSleepTimer clears everything and notifies only when something was armed', () => {

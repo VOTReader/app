@@ -62,7 +62,7 @@ import {
 import { _giveSpare, _maybePrefetchNext, _readySpare, _takeAhead, _takeBack } from './prefetch.js';
 import { _seamHold, _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
-import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncSleepVolume } from './sleep.js';
+import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncVolume } from './sleep.js';
 import { sayingStart } from './voice-place.js';
 import { _endWait, _waitForConnection } from './wait.js';
 
@@ -253,7 +253,7 @@ function _listen(el) {
       _lastGood.duration = _state.duration; _lastGood.source = _source;
     }
     if (_state.sleepEndsAt && Date.now() >= _state.sleepEndsAt) { _sleepTimerFire(); return; }   // an overdue timeout
-    _syncSleepVolume();       // the sleep fade (a no-op unless a sleep mode is in its last stretch)
+    _syncVolume();            // the sleep fade, and a song's level (no write while it stands right)
     _followSectionLetter();   // a compilation: name the letter, credit the one heard (cheap: ~30 keys)
     _seamTick(el);            // Chrome on Android: hold the media session across the coming seam (rv4)
     // timeupdate fires ~4x/second. Only re-render subscribers when the
@@ -511,6 +511,7 @@ export function _reloadCurrent(at) {
   if (!_el || !track) return;
   _seekGen++;   // an earlier try's seek belongs to that try
   _el.src = _srcFor(track);
+  _syncVolume();
   // AFTER src: the load algorithm resets playbackRate (see _start).
   try { _el.defaultPlaybackRate = _state.rate; _el.playbackRate = _state.rate; } catch (_e) { /* older media engines can ignore rates */ }
   _seekOnMetadata(at);
@@ -675,7 +676,6 @@ export function _start(placeOf) {
   const spent = el;
   const ahead = el.src !== src || el.error ? _takeAhead(src) : null;
   if (ahead) {
-    ahead.volume = el.volume;   // a sleep timer may be fading it
     _setEl(ahead);
     _listen(ahead);
     el = ahead;
@@ -695,6 +695,7 @@ export function _start(placeOf) {
   // is buffered to lose, and the fresh load's error fires at status 'loading'
   // where _onError can say so, not 20 s later from the stall watchdog (row 5).
   if (el.src !== src || el.error) el.src = src;
+  _syncVolume();   // before its first sound: this song's own level, and a sleep timer may be fading
   // AFTER src: the media load algorithm resets playbackRate to
   // defaultPlaybackRate, so a rate applied pre-assignment is silently lost.
   // Setting default too keeps any internal reload at the chosen speed.

@@ -173,6 +173,10 @@ for the Songs of the Letters shard sites (not a prefix):
 ^https://votreader\.github\.io/songs-\d+/[0-9a-f]{12}\.mp3$
 ```
 
+**The songs play at one level** (`audio-player/level.js`): the catalog says how loud each is (`lu`, LUFS), and one over
+-14.5 is turned down to it before its first sound; the sleep fade falls from there. Readings are left alone, the APK and
+an iPhone play the songs as they are.
+
 A recording on `audio-v1` is its sound and nothing in front of it. The letters came with their volume's artwork in the
 ID3 tag, 4.35 MB that a browser and ExoPlayer read to the end before the first word (28 s at 1.5 Mbit/s, measured
 2026-12-22, and again for every letter merely opened, by the prewarm). `tools/mirror-audio-release.py` leaves the tag

@@ -10,6 +10,7 @@ import {
   _toast,
   _toastAction,
 } from './core.js';
+import { _songGain } from './level.js';
 
 /** Sleep timer — intentionally session-only: a closed app must never wake just to pause audio. */
 let _sleepTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
@@ -29,7 +30,7 @@ export function _clearSleepTimer(notify = true) {
     _letGoOfHeldRun(heldRun);
     if (notify) _notify();
   }
-  _syncSleepVolume();   // a fade in progress ends with the timer: full voice again
+  _syncVolume();   // a fade in progress ends with the timer: full voice again
 }
 
 /**
@@ -49,7 +50,7 @@ function _letGoOfHeldRun(wasHeld) {
    bedtime — the one moment a listener most wants nothing sudden. The last
    SLEEP_FADE_S seconds now ramp the element's volume down, the pause lands
    exactly when it always did, and the volume returns to 1 once the mode is
-   over. The wanted volume is a pure function of the state, re-applied on every
+   over (to the song's own level, level.js). The wanted volume is a pure function of the state, re-applied on every
    timeupdate and wherever a sleep mode ends, so no single missed path can
    leave the player quiet. The countdown's remaining time is the clock's;
    "end of track" uses the recording's own remaining time at the playing rate. */
@@ -74,10 +75,10 @@ function _sleepFadeVolume() {
   return Math.max(0, Math.min(1, left / SLEEP_FADE_S));
 }
 
-/** Put the element at the volume the sleep state wants (no write when it already is). @returns {void} */
-export function _syncSleepVolume() {
+/** Put the element at the volume wanted now: the song's level, and the sleep fade over it (no write when it already is). @returns {void} */
+export function _syncVolume() {
   if (!_el) return;
-  const want = _sleepFadeVolume();
+  const want = _sleepFadeVolume() * _songGain();
   try {
     const now = typeof _el.volume === 'number' ? _el.volume : 1;
     if (Math.abs(now - want) > 0.001) _el.volume = want;
@@ -100,7 +101,7 @@ export function _sleepAtTrackEndFire() {
   const wasLive = _state.status === 'playing' || _state.status === 'loading';
   if (wasLive && _el) { try { _el.pause(); } catch (_e) { /* already detached */ } }
   late._markPaused();
-  _syncSleepVolume();   // paused at the bottom of the fade; the next Play is at full voice
+  _syncVolume();   // paused at the bottom of the fade; the next Play is at full voice
   if (!wasLive) _notify();
   if (wasLive) _sleepEndedToast();
 }
@@ -203,7 +204,7 @@ export function _sleepTimerFire() {
   // Even when the bar says paused: a phone call holds native silent while it still means to play on (s2r S3).
   if (_el) _el.pause();
   late._markPaused();
-  _syncSleepVolume();   // paused at the bottom of the fade; the next Play is at full voice
+  _syncVolume();   // paused at the bottom of the fade; the next Play is at full voice
   if (!wasLive) _notify();
   if (wasLive) _sleepEndedToast();
 }
@@ -232,7 +233,7 @@ export function setSleepTimer(minutes, until) {
   // minutes left is not the 15-minute chip).
   _state.sleepMinutes = mins;
   _sleepTimer = setTimeout(_sleepTimerFire, _state.sleepEndsAt - Date.now());
-  _syncSleepVolume();     // a re-arm in the middle of a fade: full voice until the new last stretch
+  _syncVolume();     // a re-arm in the middle of a fade: full voice until the new last stretch
   _notify();
   return true;
 }
@@ -256,7 +257,7 @@ export function setSleepAtTrackEnd() {
   _state.sleepAtTrackEnd = true;
   _state.sleepAtQueueEnd = false;
   _letGoOfHeldRun(heldRun);
-  _syncSleepVolume();
+  _syncVolume();
   _notify();
   return true;
 }
@@ -276,7 +277,7 @@ export function setSleepAtQueueEnd() {
   _state.sleepAtTrackEnd = false;
   _state.sleepAtQueueEnd = true;
   _sleepEndedAt = 0;
-  _syncSleepVolume();
+  _syncVolume();
   _notify();
   return true;
 }

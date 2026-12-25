@@ -1912,8 +1912,10 @@ describe('audio-player — gentle queue prefetch', () => {
     const main = primeFullyBuffered();
     const warm = FakeAudio.last;
     loaded(warm);
-    main.volume = 0.4;                       // a sleep timer fading
+    AudioPlayer.setSleepTimer(1);            // fading: 8 s of the last 20 are left
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(AudioPlayer.getState().sleepEndsAt - 8000);
     main.dispatchEvent(new Event('ended'));
+    clock.mockRestore();
     expect(AudioPlayer.getState().queue[AudioPlayer.getState().qi].url).toBe(URL_OF('idA1'));
     expect([warm.paused, warm.srcHistory.length, warm.volume]).toEqual([false, 1, 0.4]);   // not asked for again
     expect(main.src).toBe('');

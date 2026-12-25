@@ -64,7 +64,7 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  * @typedef {{ id: string, t: string, f: string, v: string, st: string[], dl: string, lang: string | null,
  *   src: SongSource, d: number, b: number, sh: number, cr: string | null, lyr: number, rd: string | null,
  *   fs: string, hid: boolean, dup: string | null, vb: number | null, vs: boolean, bs: string, bs2: string, dv: string,
- *   w: string, k: string, g: string, g2: string }} Song  w, k, g, g2: song-sort.js
+ *   lu: number | null, w: string, k: string, g: string, g2: string }} Song  w, k, g, g2: song-sort.js
  * @typedef {{ id: string, t: string, feat: string, n: number, col: string, src: SongSource, lb: string,
  *   vs: boolean, vfeat: string, nvs: number }} SongFamily
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
@@ -177,6 +177,8 @@ function _song(raw) {
     // known sorted basis different from `bs`, else '' (an older catalog, or a value this build does not read).
     bs2: bases.bs2 !== 'unsorted' && bases.bs2 !== bases.bs && bases.bs ? bases.bs2 : '',
     dv: typeof raw.dv === 'string' && /^[a-z-]{1,24}$/.test(raw.dv) ? raw.dv : '',
+    // How loud it is (integrated, LUFS): the player brings the songs to one level (audio-player/level.js).
+    lu: typeof raw.lu === 'number' && raw.lu > -70 && raw.lu < 0 ? raw.lu : null,
     w, k, g, g2,
   };
 }
