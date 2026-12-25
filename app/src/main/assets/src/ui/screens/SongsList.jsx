@@ -33,7 +33,7 @@ const STRIP_OF = { word: 'The Word', own: 'In the flock’s own words', all: 'So
 const WAY_OF = { vol: 'Volume', st: 'Sound', by: 'Person', w: 'Words', sp: 'Words' };
 /** A reader's own lists while they are empty: the headline, and the one line that says how each fills. @type {Record<string, [string, string, string]>} */
 const NONE = {
-  saved: ['star', 'No saved songs yet', 'Tap Save in any song’s menu.'],
+  saved: ['star', 'No saved songs yet', 'Tap the star on any song’s page.'],
   liked: ['like', 'No liked songs yet', 'Tap “I like it” in any song’s menu.'],
   recent: ['clock', 'Nothing played yet', 'Songs you play are listed here.'],
   kept: ['dl', deviceCopy('No songs on this phone yet'), 'Tap Download on any list, or in a song’s menu.'],
