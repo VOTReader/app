@@ -51,6 +51,12 @@ describe('one search, two sides', () => {
     for (const k of Object.keys(GLOBALS)) delete /** @type {any} */ (globalThis)[k];
   });
 
+  it('the letters\u2019 word typed itself has the verses of the everyday word it stands for', async () => {
+    const verses = async (/** @type {string} */ q) => refs(await E.search(q)).filter((/** @type {string} */ x) => / \d/.test(x));
+    expect(await verses('astrology')).toEqual(await verses('stall'));
+    expect((await verses('astrology'))[0]).toBe('Matthew 9:36');
+  });
+
   it('tells the words no verse says and those no text of the Volumes says; a synonym does not say one', async () => {
     expect((await E.search('rapture')).lacks).toEqual({ scriptures: ['rapture'], volumes: [] });
     expect((await E.search('rapture church')).lacks).toEqual({ scriptures: ['rapture'], volumes: [] });

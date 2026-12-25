@@ -749,14 +749,15 @@ function besideOf(/** @type {Record<string, number>} */ words, /** @type {string
 /* A SLIP OF A WORD ONLY READERS SAY (2026-12-23). "yaweh", "beattitudes" and "apocolypse" are a slip from words no text
    holds and the search knows all the same: what is typed for the texts' own words and the names passages go by
    (search-words.json), and the topics' names (worth.js). */
-/** @type {{ of: any, words: Record<string, number>, lines: string, names: Map<string, string[]> }|null} */ let READERS = null;
+/** @type {{ of: any, words: Record<string, number>, lines: string, names: Map<string, string[]>, stands: Map<string, string> }|null} */ let READERS = null;
 /** The words; the names of several (" holy ghost | burning bush "), a space around each word; and each name by what is left of
-    it without one word ("holy _"). */
+    it without one word ("holy _"); and the letters' word an everyday one stands for, with the topic of its verses. */
 function readers() {
   const D = searchData();
   if (!READERS || READERS.of !== D.SYNONYM_MAP) {
     const all = [D.SYNONYM_MAP, D.EVERYDAY || {}, D.NAMED_PASSAGE_INDEX || {}].flatMap((m) => Object.keys(m));
-    READERS = { of: D.SYNONYM_MAP, words: Object.create(null), lines: ' ' + all.filter((w) => w.includes(' ')).join(' | ') + ' ', names: new Map() };
+    READERS = { of: D.SYNONYM_MAP, words: Object.create(null), lines: ' ' + all.filter((w) => w.includes(' ')).join(' | ') + ' ', names: new Map(), stands: new Map() };
+    for (const [to, about] of Object.values(D.EVERYDAY || {})) if (about && !READERS.stands.has(to)) READERS.stands.set(to, about);
     for (const name of new Set(all)) for (const [gap] of gaps(name)) READERS.names.set(gap, (READERS.names.get(gap) || []).concat(name));
     for (const w of all.concat(topicWords())) if (/^[a-z]{4,}$/.test(w)) READERS.words[w] = 1;
   }
@@ -3287,7 +3288,9 @@ async function searchTopic(query, options) {
     }
   }
   // a subject's longer name no text says is a topic too ("god seems silent")
-  const about = known ? known.topic : free && subjectOf(plain) && topicVerses(plain).length > 2 && msIndex && !(runHolders(joinApostropheS(kjvEncode(plain))) || { size: 1 }).size ? plain : '';
+  // the letters' word typed itself has the verses of the everyday one it stands for ("holidays of men"), when it has none of its own
+  const stands = free && topicVerses(plain).length < 3 ? readers().stands.get(plain.toLowerCase().trim()) : '';
+  const about = known ? known.topic : stands ? stands : free && subjectOf(plain) && topicVerses(plain).length > 2 && msIndex && !(runHolders(joinApostropheS(kjvEncode(plain))) || { size: 1 }).size ? plain : '';
   const r = await searchNamed(query, about ? { ...options, _topic: true, _typed: about } : options);
   // a slip of an everyday word is searched as that word is ("horiscope")
   const fixed = free && r.corrections && r.corrections.length ? applyCorrections(plain, r.corrections) : '';
