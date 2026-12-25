@@ -42,7 +42,8 @@ export function JournalPageSheet({ card, left, onClose }) {
   React.useLayoutEffect(() => {
     const box = !waits && wordsRef.current && wordsRef.current.parentElement;
     if (!box) return undefined;
-    box.scrollTop = left.current ?? placeTarget(box, lastAt(page)).y;
+    // y: over the first words the page has its header, and the sheet none: that is the top, not so many px down
+    box.scrollTop = left.current ?? placeTarget(box, { ...lastAt(page), y: 1 }).y;
     return () => { left.current = box.scrollTop; };
   }, [waits]);   // eslint-disable-line react-hooks/exhaustive-deps -- once, as the words come
   return (

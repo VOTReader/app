@@ -106,6 +106,14 @@ describe('the page an entry is about, while it is written', () => {
     expect(box().scrollTop).toBe(200);
   });
 
+  it('left near its top, over the first verse, the page opens at its beginning and not that far down', () => {
+    places['john-3'] = { y: 200, at: 2, anchorKey: 'bible:john:3:15', anchorOff: -124 };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function() { return { top: 0, bottom: 100, left: 0, right: 300, width: 300, height: 100, x: 0, y: 0 }; });
+    open(CHAPTER);
+    tap(card());
+    expect(sheet().querySelector('.ui-sheet-body').scrollTop).toBe(0);
+  });
+
   it('a letter: its words with their lines, without the footnote numbers', () => {
     open({ id: 'c1', type: 'letter-card', volKey: 'four', letterId: 'wisdom' });
     tap(card());
