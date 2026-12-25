@@ -44,12 +44,15 @@ const inView = (/** @type {number} */ page, /** @type {boolean} */ two) => {
   return two && left < GARDEN_TOTAL ? [left, left + 1] : [left];
 };
 
+/** What a voice can tell of a page of words: its letter, and the words it begins with. @param {import('../../utils/garden.js').GardenLetter[]} letters @param {number} page */
+const wordsOn = (letters, page) => letters.filter((l) => l.page === page).map((l) => `, ${l.title}: ${l.at}…`).join('');
+
 /** One place on the strip, a page or an opening: each picture's small copy until it is there, and a way to ask again when
  *  one did not come.
- *  @param {{ page: number, two: boolean, slot: number, tier: string, on: boolean, wait: boolean, imgRef: any, onCame: (page: number, how: string) => void }} props
+ *  @param {{ page: number, two: boolean, slot: number, tier: string, on: boolean, wait: boolean, letters: import('../../utils/garden.js').GardenLetter[], imgRef: any, onCame: (page: number, how: string) => void }} props
  *    page: the first one; on: the place being looked at; the others stand beside it, out of view and out of a screen reader's way
  *    wait: what is being looked at is still on its way, and has the line to itself: a place beside asks for nothing yet */
-const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, two, slot, tier, on, wait, imgRef, onCame }) {
+const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, two, slot, tier, on, wait, letters, imgRef, onCame }) {
   const pages = inView(page, two);
   const [state, setState] = React.useState(/** @returns {string[]} */ () => pages.map((p) => (gardenIsCached(p, tier) ? 'shown' : 'loading')));
   const mark = (/** @type {number} */ i, /** @type {string} */ to) => setState((s) => s.map((x, j) => (j === i ? to : x)));
@@ -88,7 +91,7 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, t
         {pages.map((p, i) => (
           <div key={p} className="garden-pic">
             {state[i] === 'shown' ? null : <div className={'garden-small' + (state[i] === 'failed' ? ' is-dim' : '')} style={gardenSmall(p)} />}
-            <img key={ticks[i]} src={on || !wait || state[i] !== 'loading' ? gardenUrl(p, tier) : undefined} alt={`Garden page ${p}`} className="garden-page-img"
+            <img key={ticks[i]} src={on || !wait || state[i] !== 'loading' ? gardenUrl(p, tier) : undefined} alt={`Garden page ${p}` + wordsOn(letters, p)} className="garden-page-img"
               style={{ opacity: state[i] === 'shown' ? 1 : 0, transition: "opacity 0.3s" }}
               onLoad={() => mark(i, 'shown')} onError={() => mark(i, 'failed')} />
           </div>
@@ -647,7 +650,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
               {after ? <p><span>{after.label}</span>{after.title}</p> : null}
             </div>
           ) : (
-            <GardenSlide key={tier + (two ? '-two-' : '-') + p} page={two ? 2 * p - 1 : p} two={two} slot={p - base} tier={tier} on={p === at} wait={wait} imgRef={imgElRef} onCame={onCame} />
+            <GardenSlide key={tier + (two ? '-two-' : '-') + p} page={two ? 2 * p - 1 : p} two={two} slot={p - base} tier={tier} on={p === at} wait={wait} letters={letters} imgRef={imgElRef} onCame={onCame} />
           )))}
         </div>
       </div>

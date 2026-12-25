@@ -210,9 +210,8 @@ const STILL_WAITS = 15;
 const SHARE_HOLD_MS = 450;
 
 /** What the toolbar is called: the chosen words, then what it is. In its name, not its description: TalkBack on the S22
-    leaves a description out. @param {any} info */
-function selectionName(info) {
-  const words = passageWords(info);
+    leaves a description out. @param {string} words */
+function selectionName(words) {
   return (words ? words + (/[.!?…]["”’)]*$/.test(words) ? ' ' : '. ') : '') + 'Text selection actions';
 }
 
@@ -220,20 +219,20 @@ function selectionName(info) {
     well. For the voice and the keyboard: drawn only while the keyboard is on it or once a step was taken (app.css
     .sel-steps: a press by TalkBack is no keyboard's, and the row folded away under it), since a finger drags the handles. The line over it says the chosen words again after each step (aria-live without role="status":
     TalkBack says "status" for an empty one).
-    @param {{ info: any, said: boolean, onStep: (step: 'whole' | 'next' | 'prev' | 'more') => void }} props */
-function PassageSteps({ info, said, onStep }) {
+    @param {{ info: any, words: string, said: boolean, onStep: (step: 'whole' | 'next' | 'prev' | 'more') => void }} props */
+function PassageSteps({ info, words, said, onStep }) {
   const at = React.useMemo(() => { try { return passageSteps(info); } catch (_e) { return null; } }, [info]);
   // "Whole verse" stays once it was offered: pressing it must not take the button from under the focus.
   const part = React.useRef(false);
   if (at && !at.whole) part.current = true;
-  const unit = passageUnit(info), words = passageWords(info);
+  const unit = passageUnit(info);
   if (!at) return null;
   const button = (/** @type {'whole' | 'next' | 'prev' | 'more'} */ step, /** @type {string} */ label, /** @type {boolean} */ off) => (
     <button type="button" className="ui-btn is-small" data-step={step} aria-disabled={off || undefined} onClick={off ? undefined : () => onStep(step)}>{label}</button>
   );
   return (
     <div className={'sel-steps' + (said ? ' is-open' : '')} role="group" aria-label={'Choose another ' + unit}>
-      <span className="sr-only" aria-live="polite">{said ? words : ''}</span>
+      <span className="sr-only" aria-live="polite">{said && !appleTouch(window) ? words : ''}</span>
       {part.current ? button('whole', 'Whole ' + unit, at.whole) : null}
       {button('prev', 'Previous ' + unit, !at.prev)}
       {button('next', 'Next ' + unit, !at.next)}
@@ -327,9 +326,22 @@ function addMarks(planned, kind, color) {
   return groupId;
 }
 
+/** The toolbar, and on an iPhone the line that says what was just chosen: the focus stays on the page there (below), and
+ *  the sheet stands at the far end of the page's order. In the page before the tap: one that comes with its words is often
+ *  not read. @param {Omit<Parameters<typeof Toolbar>[0], 'onChosen'>} props */
+export function SelectionToolbar(props) {
+  const [chosen, setChosen] = React.useState('');
+  return (
+    <>
+      {appleTouch(window) ? <span className="sr-only" aria-live="polite">{chosen}</span> : null}
+      <Toolbar {...props} onChosen={setChosen} />
+    </>
+  );
+}
+
 /** `onNavigate` opens a place named by an endpoint (use-navigate-to-link.js); without it a verse has no lists around it.
- *  @param {{ onLinkRequest: any, onNoteRequest: any, onNavigate?: (endpoint: any, meta: any) => void }} props */
-export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
+ *  @param {{ onLinkRequest: any, onNoteRequest: any, onNavigate?: (endpoint: any, meta: any) => void, onChosen: (words: string) => void }} props */
+function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const [visible, setVisible] = React.useState(false);
   // cp1 sweep: true while a RAISED toolbar's selection is being changed — the
   // toolbar fades out of the way until the selection settles (SETTLE_MS).
@@ -364,6 +376,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
     return () => window.removeEventListener('vot:verse-sheet', again);
   }, []);
   const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
+  const words = React.useMemo(() => (visible && selInfo ? passageWords(selInfo) : ''), [visible, selInfo]);
+  React.useEffect(() => { onChosen(words); }, [words, onChosen]);
   const { letters: quoting } = useLettersCiting(visible && verses ? verses.parts : null);
   // cp2: holding Share (or right-clicking it, or its context-menu key) offers
   // the website link too; a tap sends the app's.
@@ -1562,7 +1576,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
       onBlur={(e) => { if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) focusInRef.current = false; }}
       className={'sel-toolbar rd-sheet' + (handRef.current === 'touch' ? ' by-touch' : '') + (adjusting ? ' is-adjusting' : '')}
       role="toolbar"
-      aria-label={selectionName(selInfo)}
+      aria-label={selectionName(words)}
       tabIndex={-1}
       onKeyDown={(e) => {
         const step = e.key === 'ArrowDown' ? 'next' : e.key === 'ArrowUp' ? 'prev' : null;
@@ -1607,7 +1621,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
         />
       ) : (
       <>
-      <PassageSteps info={selInfo} said={said} onStep={takeStep} />
+      <PassageSteps info={selInfo} words={words} said={said} onStep={takeStep} />
       {verses && (
         <div className="sel-head">
           <span className="sel-head-ref">{verses.label}{selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>

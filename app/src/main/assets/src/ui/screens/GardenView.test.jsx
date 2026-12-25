@@ -142,6 +142,17 @@ describe('GardenView — the page turns under the finger', () => {
     expect(screen.getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Garden page 5']);
   });
 
+  it('a page with a letter\'s words says the letter and its opening words; a picture says its number', async () => {
+    setupGardenGlobals(mkPos());
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve(ROWS) })));
+    render(<Host at={8} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(screen.getByRole('img').getAttribute('alt')).toBe('Garden page 8, I AM GOD: I am He who formed…');
+    act(() => globalThis.goTo(7));
+    expect(screen.getByRole('img').getAttribute('alt')).toBe('Garden page 7');
+    vi.unstubAllGlobals();
+  });
+
   it('a drag past half, or a flick, turns the page; the picture that comes is the one that stood beside', () => {
     setupGardenGlobals(mkPos()); wide();
     const told = vi.fn();

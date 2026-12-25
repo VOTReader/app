@@ -130,6 +130,20 @@ export function passageUnit(info) { return isVerseKey(keysOf(info)[0] || '') ? '
 /** @param {any} info @returns {string[]} */
 function keysOf(info) { return !info ? [] : info.hlKey ? [info.hlKey] : (info.multiSpans || []).map((/** @type {any} */ s) => s.key); }
 
+/** The first choice made on each page that is no Scripture, which says the page's name. @type {WeakMap<Element, string>} */
+const entered = new WeakMap();
+
+/** Where a choice is: "John 3:9", "Matthew 5:12 (study note)"; in a letter "Paragraph 4 of 9", and its title with the first one chosen there: before
+ *  every paragraph it wears. @param {any} info @param {string[]} keys */
+function placeSaid(info, keys) {
+  if (/^(bible|study):/.test(keys[0] || '')) return passageLabel(keys[0], keys[keys.length - 1]);
+  const at = keys.length ? chosen(info) : null;
+  if (!at) return '';
+  const { all, from, to } = at, page = /** @type {Element} */ (all[from].closest('.screen-scroll')), title = passageLabel(keys[0]) + '\n', here = title + keys, was = entered.get(page) || '';
+  entered.set(page, was !== here && was.startsWith(title) ? title : here);   // another one of the same letter: said already
+  return [all.length > 1 && 'Paragraph' + (to > from ? 's ' + (from + 1) + ' to ' : ' ') + (to + 1) + ' of ' + all.length, entered.get(page) === here && title.trim()].filter(Boolean).join(', ');
+}
+
 /** The chosen words as the voice says them: "John 3:9: Nicodemus answered and said to Him…". A long passage is said by
  *  its beginning. @param {any} info the toolbar's selInfo */
 export function passageWords(info) {
@@ -137,7 +151,8 @@ export function passageWords(info) {
   // the share's body, not `text`: a poem's lines are one after another in it, not glued
   const text = String((info && ((info.share && info.share.body) || info.text)) || '').replace(/\s+/g, ' ').trim();
   const cut = text.length > 220 ? text.slice(0, text.lastIndexOf(' ', 200)) + '…' : text;
-  return (isVerseKey(keys[0] || '') ? passageLabel(keys[0], keys[keys.length - 1]) + ': ' : '') + cut;
+  const place = placeSaid(info, keys);
+  return (place && place + ': ') + cut;
 }
 
 /** @type {(() => void) | null} */

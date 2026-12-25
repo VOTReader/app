@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { PassageDoor } from '../components/PassageDoor.jsx';
+import { openPassage } from '../../utils/passage-pick.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 
@@ -143,6 +144,30 @@ describe('a word chosen by a hold', () => {
     } finally { moved.mockRestore(); vi.unstubAllGlobals(); }
   });
 
+  /* access (12-24, Safari's engine with the iPhone's branch on): a tap on a verse raised the sheet and nothing was said. */
+  it('on an iPhone what was chosen is said by a line that was in the page before, and once', () => {
+    vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s, supports: (/** @type {string} */ p) => p === '-webkit-touch-callout' });
+    try {
+      render(<Reader />);
+      const line = /** @type {Element} */ (document.querySelector('[aria-live="polite"]'));
+      expect(line.textContent).toBe('');
+      hold('touch');
+      expect(line.textContent).toBe('John 3:2: man');
+      fireEvent.click(step('Next verse'));
+      expect(line.isConnected, 'the same line, not a new one').toBe(true);
+      expect(line.textContent).toBe('John 3:3: ' + V[2]);
+      expect([...document.querySelectorAll('[aria-live]')].filter((e) => e.textContent), 'the steps do not say it again').toEqual([line]);
+      act(() => { /** @type {any} */ (modalRegistry.peek()).dismiss('back'); });
+      expect(toolbar()).toBeNull();
+      expect(line.textContent, 'empty again: the same verse can be said once more').toBe('');
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('elsewhere there is no such line: the focus goes to the sheet, which says it', () => {
+    render(<Reader />);
+    expect(document.querySelector('[aria-live]')).toBeNull();
+  });
+
   it('on an iPhone a touch that Safari took for itself raises it too, though no lift is told', () => {
     vi.useFakeTimers();
     vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s, supports: (/** @type {string} */ p) => p === '-webkit-touch-callout' });
@@ -168,5 +193,58 @@ describe('a word chosen by a hold', () => {
     hold('mouse');
     expect(toolbar()).not.toBeNull();
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+/* access (12-24): a letter's paragraph was named by its words alone. Its place first, and the title only on entering. */
+describe('a letter\u2019s paragraph', () => {
+  const P = ['Thus says The Lord.', 'Walk in My ways.', 'Peace be with you.'];
+  const Letter = (/** @type {{ id: string, of?: string[] }} */ { id, of = P }) => (
+    <>
+      <div className="screen-layout reader">
+        <nav className="top-nav" />
+        <PassageDoor kind="letter" />
+        <div className="screen-scroll">{of.map((t, i) => <p key={i} data-hl-key={'letter:' + id + ':' + i} data-hl-dom="true">{t}</p>)}</div>
+      </div>
+      <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} />
+    </>
+  );
+  const door = () => act(() => { fireEvent.click(screen.getByRole('button', { name: /^Highlight, note or copy/ })); });
+  const close = () => act(() => { /** @type {any} */ (modalRegistry.peek()).dismiss('back'); });
+  beforeEach(() => { g.findEntryContext = (/** @type {string} */ id) => ({ title: id === 'a' ? 'The Wide Path' : 'Wisdom' }); });
+  afterEach(() => { delete g.findEntryContext; });
+
+  it('says its place, and the letter\u2019s title with the first one chosen there', () => {
+    const { rerender } = render(<Letter key="a" id="a" />);
+    door();
+    expect(said()).toBe('Paragraph 1 of 3, The Wide Path: ' + P[0]);
+    expect(/** @type {HTMLElement} */ (toolbar()).getAttribute('aria-label')).toBe('Paragraph 1 of 3, The Wide Path: ' + P[0] + ' Text selection actions');
+    fireEvent.click(step('Next paragraph'));
+    expect(said()).toBe('Paragraph 2 of 3: ' + P[1]);
+    fireEvent.click(step('Add the next paragraph'));
+    expect(said()).toMatch(/^Paragraphs 2 to 3 of 3: /);
+    close();
+    door();
+    expect(said(), 'chosen anew in the same letter').toBe('Paragraph 1 of 3: ' + P[0]);
+    close();
+    rerender(<Letter key="b" id="b" />);
+    door();
+    expect(said(), 'another letter').toBe('Paragraph 1 of 3, Wisdom: ' + P[0]);
+    close();
+    rerender(<Letter key="b" id="a" />);   // the same page drawn again for the next letter
+    door();
+    expect(said()).toMatch(/^Paragraph \d of 3, The Wide Path: /);
+  });
+
+  it('a study note is named by its verse, not counted among the chapter\u2019s verses', () => {
+    render(<><div className="screen-scroll"><p data-hl-key="study:matthew-5:12">Rejoice.</p><p data-hl-key="study:matthew-5:12-s0">A note.</p></div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} /></>);
+    act(() => { openPassage(document.querySelector('[data-hl-key$="-s0"]')); });
+    expect(said()).toBe('Matthew 5:12 (study note): A note.');
+  });
+
+  it('a page of one paragraph has no "1 of 1"', () => {
+    render(<Letter id="a" of={[P[0]]} />);
+    door();
+    expect(said()).toBe('The Wide Path: ' + P[0]);
   });
 });
