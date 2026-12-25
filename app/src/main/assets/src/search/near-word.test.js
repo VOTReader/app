@@ -94,6 +94,7 @@ describe('sound: a name as it is heard (2026-12-25)', () => {
   });
   it('settles which of two near words was meant', () => {
     expect(nearestWord('salomon', { salmon: 8, solomon: 250 }, 1)).toBe('solomon');
+    expect(nearestWord('barrabas', { barnabas: 29, barabbas: 11 }, 2), 'the wrong letter doubled is one slip').toBe('barabbas');
     expect(nearestWord('repentant', { unrepentant: 2, repentance: 122 }, 2)).toBe('repentance'); // not its opposite
     expect(nearestWord('barabas', { barnabas: 29, barabbas: 17 }, 1)).toBe('barabbas');
     expect(nearestWord('farisees', { foresees: 2, pharisees: 90 }, 1)).toBe('pharisees');

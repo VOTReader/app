@@ -52,6 +52,9 @@ const ALIKE = 0.1, TEXTS = 0.1, BESIDE = 0.35;
 /** What it costs to have typed `word` for `cand`. @param {string} word @param {string} cand */
 export function slipCost(word, cand) {
   [word, cand] = [word, cand].map((w) => w.replace(/ph/g, 'f'));
+  // the wrong letter doubled is one slip ("barrabas" is Barabbas, not Barnabas)
+  const [once, twice] = [word, cand].map((w) => w.replace(/(.)\1+/g, '$1'));
+  if (once === twice) return word === cand ? 0 : 1;
   const vowel = (/** @type {string} */ c) => 'aeiouy'.includes(c);
   const wrong = (/** @type {string} */ a, /** @type {string} */ b) => (a === b ? 0 : (vowel(a) && vowel(b)) || LIKE.some((l) => l.includes(a) && l.includes(b)) ? 1 : keysTouch(a, b) ? KEY : DEAR);
   /** @type {number[][]} */ const cost = [];
