@@ -40,10 +40,10 @@ describe('docUnitKey: how the pack names a document', () => {
   it('a letter by its collection and id', () => expect(docUnitKey({ kind: 'letter', volumeId: 'v1', letterId: 'a-word' })).toBe('v1/a-word'));
 });
 
-/** A three-unit pack in 4 dimensions and a stand-in runtime whose "model" says what the test tells it to. */
+/** A three-unit pack of rows of eight (nearest.wat reads eight at a time) and a stand-in runtime whose "model" says what the test tells it to. */
 function tinyPack(/** @type {{badUnits?: boolean, failLoads?: number, failGlue?: number, noSession?: boolean, cutUnits?: boolean, loads?: {manifest: number}}} */ o = {}) {
-  const dim = 4;
-  const vecs = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0.6, 0.8, 0]];
+  const dim = 8;
+  const vecs = [[1, 0, 0], [0, 1, 0], [0, 0.6, 0.8]].map((v) => v.concat(0, 0, 0, 0, 0));
   const q = new Int8Array(vecs.flatMap((v) => v.map((x) => Math.round(x * 127))));
   const scale = new Float32Array(vecs.map(() => 1 / 127));
   const key = new Uint32Array([0, 1, 1]);
@@ -60,7 +60,7 @@ function tinyPack(/** @type {{badUnits?: boolean, failLoads?: number, failGlue?:
   const ort = {
     env: { wasm: {} },
     Tensor: class { constructor(/** @type {string} */ t, /** @type {any} */ d, /** @type {number[]} */ s) { Object.assign(this, { t, d, s }); } },
-    InferenceSession: { create: async () => (o.noSession ? Promise.reject(new Error('no wasm')) : { inputNames: ['input_ids', 'attention_mask'], outputNames: ['h'], run: async () => ({ h: { data: Float32Array.from(said.vec) } }) }) },
+    InferenceSession: { create: async () => (o.noSession ? Promise.reject(new Error('no wasm')) : { inputNames: ['input_ids', 'attention_mask'], outputNames: ['h'], run: async () => ({ h: { data: Float32Array.from(said.vec.concat(0, 0, 0, 0)) } }) }) },
   };
   configureSemantic({
     url: (p) => 'mem:' + p,
@@ -101,6 +101,29 @@ describe('semanticDocs over a pack', () => {
     r = /** @type {any[]} */ (await semanticDocs('q', (k) => 'id:' + k));
     expect(r[0]).toMatchObject({ id: 'id:bible/joel:2:27', start: 0 });
     expect(r[0].score).toBeCloseTo(1, 2);
+  });
+  it('has the sums a plain loop has, over rows and a search of every size of number (nearest.wat)', async () => {
+    const n = 53;
+    const d = 24;
+    const some = (/** @type {number} */ k) => Math.sin(k * 12.9898) * 43758.5453 % 1;   // (the same numbers each run)
+    const rows = Int8Array.from({ length: n * d }, (_, k) => (k < d ? [127, -127, -128][k % 3] : Math.round(some(k) * 127)));
+    const scale = Float32Array.from({ length: n }, (_, u) => 1 / Math.hypot(...rows.subarray(u * d, u * d + d)));   // (a passage is one long)
+    const units = Buffer.concat([rows, scale, Uint32Array.from({ length: n }, (_, u) => u), new Int32Array(n)].map((a) => Buffer.from(a.buffer)));
+    const man = { model: 'm.onnx', units: 'u.bin', ort: 'ort/', count: n, dim: d, queryPrefix: '', keys: Array.from({ length: n }, (_, u) => 'v1/' + u) };
+    const files = /** @type {Record<string, Buffer>} */ ({ 'manifest.json': Buffer.from(JSON.stringify(man)), 'vocab.txt': Buffer.from('[PAD]\n'), 'u.bin': units });
+    const said = Float32Array.from({ length: d }, (_, k) => (k ? some(k + 900) : -1));
+    configureSemantic({
+      url: (p) => 'mem:' + p,
+      load: async (p) => buf(files[p.slice(9)] || Buffer.from('any')),
+      importModule: async () => ({ env: { wasm: {} }, Tensor: class {}, InferenceSession: { create: async () => ({ inputNames: ['input_ids'], outputNames: ['h'], run: async () => ({ h: { data: said } }) }) } }),
+      worker: () => null,
+    });
+    expect(await startSemantic()).toBe(true);
+    const r = /** @type {any[]} */ (await semanticDocs('q', (k) => k, n));
+    const long = Math.hypot(...said);
+    const plain = man.keys.map((id, u) => ({ id, score: said.reduce((sum, x, k) => sum + rows[u * d + k] * x / long, 0) * scale[u] })).sort((a, b) => b.score - a.score);
+    r.forEach((x, i) => expect(x.score, x.id).toBeCloseTo(plain[i].score, 4));
+    expect(r.map((x) => x.id)).toEqual(plain.map((x) => x.id));
   });
   it('leaves out a document the index does not hold', async () => {
     tinyPack();
@@ -266,7 +289,7 @@ describe('one query at a time', () => {
     /** @type {string[]} */ const ran = [];
     let releaseFirst = () => {};
     const firstGate = new Promise((res) => { releaseFirst = /** @type {() => void} */ (res); });
-    const units = 2; const dim = 4;
+    const units = 2; const dim = 8;
     const raw = new ArrayBuffer(units * dim + units * 12);
     new Int8Array(raw, 0, units * dim).fill(1);
     new Float32Array(raw, units * dim, units).fill(1);
@@ -297,7 +320,7 @@ describe('one query at a time', () => {
                 const tok = Number(feeds.input_ids.data[1]);
                 ran.push(tok === 3 ? 'first' : tok === 4 ? 'second' : 'third');
                 if (tok === 3) await firstGate;
-                return { out: { data: new Float32Array([1, 0, 0, 0]) } };
+                return { out: { data: new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]) } };
               } finally {
                 active--;
               }
@@ -350,9 +373,9 @@ describe('the pack a phone holds goes on while the server names a new one (2026-
   /** Two packs of one passage each, a store as the service worker keeps it, and a server that has only the new one. */
   function twoPacks() {
     const pack = (/** @type {string} */ name) => {
-      const units = Buffer.concat([Buffer.from(new Int8Array([127])), Buffer.from(new Float32Array([1 / 127]).buffer), Buffer.from(new Uint32Array([0]).buffer), Buffer.from(new Int32Array([0]).buffer)]);
+      const units = Buffer.concat([Buffer.from(new Int8Array([127, 0, 0, 0, 0, 0, 0, 0])), Buffer.from(new Float32Array([1 / 127]).buffer), Buffer.from(new Uint32Array([0]).buffer), Buffer.from(new Int32Array([0]).buffer)]);
       const model = Buffer.from('model ' + name);
-      const man = { version: 1, model: name + '.onnx', modelSha256: sha(model), queryPrefix: '', dim: 1, count: 1, units: 'units-' + name + '.bin', unitsSha256: sha(units), ort: 'ort/', files: ['vocab.txt', 'units-' + name + '.bin', name + '.onnx'], keys: ['v1/' + name] };
+      const man = { version: 1, model: name + '.onnx', modelSha256: sha(model), queryPrefix: '', dim: 8, count: 1, units: 'units-' + name + '.bin', unitsSha256: sha(units), ort: 'ort/', files: ['vocab.txt', 'units-' + name + '.bin', name + '.onnx'], keys: ['v1/' + name] };
       return { 'manifest.json': Buffer.from(JSON.stringify(man)), 'vocab.txt': Buffer.from('[PAD]\n'), ['units-' + name + '.bin']: units, [name + '.onnx']: model };
     };
     const runtime = { 'ort/ort-wasm-simd-threaded.wasm': Buffer.from('w'), 'ort/ort-wasm-simd-threaded.mjs': Buffer.from('g') };
@@ -369,7 +392,7 @@ describe('the pack a phone holds goes on while the server names a new one (2026-
     configureSemantic({
       url: (p) => 'mem:' + p,
       load: async (p) => { asked.push(p.slice(9)); const b = server[p.slice(9)]; if (!b) throw new Error('semantic: ' + p + ' 404'); return buf(b); },
-      importModule: async () => ({ env: { wasm: {} }, Tensor: class {}, InferenceSession: { create: async () => ({ inputNames: ['input_ids'], outputNames: ['h'], run: async () => ({ h: { data: new Float32Array([1]) } }) }) } }),
+      importModule: async () => ({ env: { wasm: {} }, Tensor: class {}, InferenceSession: { create: async () => ({ inputNames: ['input_ids'], outputNames: ['h'], run: async () => ({ h: { data: new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]) } }) }) } }),
       worker: () => null,
     });
     const arrive = (/** @type {string[]} */ files) => { for (const f of files) store.set('mem:semantic/' + f, server[f]); };

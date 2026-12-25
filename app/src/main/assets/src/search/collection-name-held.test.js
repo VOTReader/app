@@ -6,10 +6,9 @@
    title the reader named, and a meaning model sure of the front page put it first. The collection's words name the
    collection: a text holding the typed words only by them holds no quote. Fixture texts only (no bench query). */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import crypto from 'node:crypto';
-import { Buffer } from 'node:buffer';
 import { VotSearchMini as E } from './engine.js';
-import { configureSemantic, startSemantic, resetSemantic } from './semantic.js';
+import { startSemantic, resetSemantic } from './semantic.js';
+import { standInModel } from './stand-in-model.fixture.js';
 
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: new Set(['the', 'of', 'and', 'is', 'my', 'a', 'to', 'in', 'he', 'that', 'his', 'for', 'i', 'you', 'it', 'not', 'will', 'your', 'now', 'before', 'who', 'me', 'be', 'with', 'all', 'can']),
@@ -39,26 +38,6 @@ const GLOBALS = {
 // the model means the front page, and is sure of it
 const KEYS = ['answers/front'];
 
-function standInModel() {
-  const units = Buffer.concat([
-    Buffer.from(new Int8Array([127]).buffer), Buffer.from(new Float32Array([1 / 127]).buffer),
-    Buffer.from(new Uint32Array([0]).buffer), Buffer.from(new Int32Array([0]).buffer),
-  ]);
-  const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
-  const model = Buffer.from('stand-in');
-  const man = { version: 1, model: 'm.onnx', modelSha256: sha(model), queryPrefix: '', dim: 1, count: 1, units: 'u.bin', unitsSha256: sha(units), ort: 'ort/', files: [], keys: KEYS };
-  const files = { 'semantic/manifest.json': Buffer.from(JSON.stringify(man)), 'semantic/vocab.txt': Buffer.from('[PAD]\n'), 'semantic/u.bin': units, 'semantic/m.onnx': model, 'semantic/ort/ort-wasm-simd-threaded.wasm': Buffer.from(''), 'semantic/ort/ort-wasm-simd-threaded.mjs': Buffer.from('') };
-  const ort = {
-    env: { wasm: {} },
-    Tensor: class {},
-    InferenceSession: { create: async () => ({ inputNames: ['input_ids'], outputNames: ['h'], run: async () => ({ h: { data: new Float32Array([1]) } }) }) },
-  };
-  configureSemantic({
-    url: (p) => 'mem:' + p,
-    load: async (p) => { const b = files[p]; if (!b) throw new Error('missing ' + p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); },
-    importModule: async () => ort,
-  });
-}
 const ids = (r) => r.results.map((x) => x.doc.letterId || x.doc.ref);
 
 describe("a collection's name typed beside a title names the collection", () => {
@@ -69,7 +48,7 @@ describe("a collection's name typed beside a title names the collection", () => 
     for (const k of Object.keys(GLOBALS)) globalThis[k] = GLOBALS[k];
     resetSemantic();
     await E.init();
-    standInModel();
+    standInModel(KEYS, [[0, 'it']], () => ({ it: 1 }));
     await startSemantic();
   }, 60000);
   afterAll(() => {

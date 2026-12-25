@@ -4,6 +4,7 @@
    case gets a fresh engine (the engine holds module-level state) and no warm cache unless it
    sets one. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { standInModel } from './stand-in-model.fixture.js';
 
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: new Set(['the', 'is', 'my', 'of', 'and', 'i']),
@@ -130,7 +131,9 @@ describe('the index is for the edition asked', () => {
     await E.init({ translation: 'nkjv' });
     const verse = (await E.search('lord shepherd want', { translation: 'nkjv' })).results[0].doc;
     /** @type {{called: ReturnType<typeof deferred>, held: ReturnType<typeof deferred>}|null} */ let hold = null;
-    meaningOf(S, S.docUnitKey(verse), () => hold);
+    // every query means this verse; held, the model says it was called, then waits
+    const near = async () => { if (hold) { hold.called.resolve(); await hold.held.promise; } return { verse: 1 }; };
+    standInModel([S.docUnitKey(verse)], [[0, 'verse']], near, S.configureSemantic);
     expect(await S.startSemantic()).toBe(true);
     // the control: the words find nothing here, the model finds the verse
     const Q = 'who provides for every need and guards the flock through the night';
@@ -145,28 +148,3 @@ describe('the index is for the edition asked', () => {
     expect(r.results.filter((e) => e.doc.translation === 'kjv' || /saith/.test(e.doc.text))).toEqual([]);
   });
 });
-
-/** A one-passage stand-in for the meaning model (engine-meaning.test.js has the full one): every query means `key`.
-    `holdOf()` may return a pair of promises: the model says it was called, then waits for `held`. */
-function meaningOf(/** @type {any} */ S, /** @type {string} */ key, /** @type {() => any} */ holdOf) {
-  // one unit of one dimension: its int8 vector (127), its scale, then its document (0) and start (0) as zero bytes
-  const units = new Uint8Array(13);
-  units[0] = 127;
-  units.set(new Uint8Array(new Float32Array([1 / 127]).buffer), 1);
-  const text = (/** @type {string} */ s) => new TextEncoder().encode(s);
-  // no sha256 named: the loader checks none
-  const man = { version: 1, model: 'm.onnx', queryPrefix: '', dim: 1, count: 1, units: 'u.bin', ort: 'ort/', files: [], keys: [key] };
-  /** @type {Record<string, Uint8Array>} */
-  const files = { 'semantic/manifest.json': text(JSON.stringify(man)), 'semantic/vocab.txt': text('[PAD]\n'), 'semantic/u.bin': units, 'semantic/m.onnx': text('stand-in'), 'semantic/ort/ort-wasm-simd-threaded.wasm': new Uint8Array(0), 'semantic/ort/ort-wasm-simd-threaded.mjs': new Uint8Array(0) };
-  const run = async () => {
-    const h = holdOf();
-    if (h) { h.called.resolve(); await h.held.promise; }
-    return { h: { data: Float32Array.from([1]) } };
-  };
-  const ort = { env: { wasm: {} }, Tensor: class {}, InferenceSession: { create: async () => ({ inputNames: ['input_ids'], outputNames: ['h'], run }) } };
-  S.configureSemantic({
-    url: (/** @type {string} */ p) => 'mem:' + p,
-    load: async (/** @type {string} */ p) => { const b = files[p]; if (!b) throw new Error('missing ' + p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); },
-    importModule: async () => ort,
-  });
-}

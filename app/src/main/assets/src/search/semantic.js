@@ -94,7 +94,11 @@ let starting = null;
 /** @type {any} */ let ort = null;
 /** @type {Map<string, number>|null} */ let vocab = null;
 /** @type {any} */ let man = null;
-/** @type {Int8Array|null} */ let V = null;
+/* EIGHT NUMBERS AT A TIME (2026-12-25). A search is compared with all 53,096 passages, 384 numbers each: one by one, 26 ms
+   on a PC, a quarter of a search on the S22. nearest.wat does eight at once, on whole numbers, in 1.7: the passages stand in
+   its memory from 0, the search after them, then one sum for each passage. */
+const NEAREST_WASM = 'AGFzbQEAAAABBwFgA39/fwACCAEBZQFtAgABAwIBAAcFAQFmAAAKfwF9AgJ/AXsDQP0MAAAAAAAAAAAAAAAAAAAAACEFQQAhBANAIAUgA/0BAwAgACAEQQF0av0ABAD9ugH9rgEhBSADQQhqIQMgBEEIaiIEIAJJDQALIAEgBf0bACAF/RsBaiAF/RsCIAX9GwNqajYCACABQQRqIQEgAyAASQ0ACws=';
+/** The passages' sums for a search's vector, and what one is to be divided by. @type {((v: Float32Array) => [Int32Array, number])|null} */ let sumsOf = null;
 /** @type {Float32Array|null} */ let SCALE = null;
 /** @type {Uint32Array|null} */ let KEY = null;
 /** @type {Int32Array|null} */ let START = null;
@@ -143,34 +147,40 @@ function releaseWaits(ok) {
   readyWaits = [];
   for (const res of waits) res(ok);
 }
-function nowReady() {
-  status = 'ready';
-  releaseWaits(true);
+
+const tooSoon = () => status === 'failed' && Date.now() < retryAt;
+/** The start under way, or the one that came through: a failed one is forgotten, so it can be tried again. */
+function started(/** @type {Promise<boolean>} */ run) {
+  starting = run;
+  void run.then((ok) => { if (!ok && starting === run) starting = null; });
+  return run;
 }
 
-/** Load the model and the passage vectors, once. Resolves true when meaning search is ready. */
+/** Load the model and the passage vectors where this page runs them, once: on the search worker, else on this thread.
+ *  Resolves true when meaning search is ready. */
 export function startSemantic() {
+  const w = starting || tooSoon() || pageOnly ? null : io.worker();
+  if (w) status = 'loading';
+  const run = !w ? loadSemantic() : started(w.request('meaning-start', { base: io.url('') }, undefined, START_QUIET_MS).then((/** @type {any} */ r) => {
+    if (!r.ok) throw new Error(r.failure || 'semantic: the worker could not load the model');
+    where = 'worker';
+    onWorker = w;
+    failure = null;
+    workerUnits = r.units || 0;
+    status = 'ready';
+    return true;
+  }).catch(() => toPage()));
+  void run.then(releaseWaits);
+  return run;
+}
+
+/** Load the model and the passage vectors on this thread, once: all the search worker needs of a start. */
+export function loadSemantic() {
   if (starting) return starting;
-  if (status === 'failed' && Date.now() < retryAt) return Promise.resolve(false);
-  const w = pageOnly ? null : io.worker();
-  if (w) {
-    status = 'loading';
-    const run = w.request('meaning-start', { base: io.url('') }, undefined, START_QUIET_MS).then((/** @type {any} */ r) => {
-      if (!r.ok) throw new Error(r.failure || 'semantic: the worker could not load the model');
-      where = 'worker';
-      onWorker = w;
-      failure = null;
-      workerUnits = r.units || 0;
-      nowReady();
-      return true;
-    }).catch(() => toPage());
-    starting = run;
-    void run.then((ok) => { if (!ok && starting === run) starting = null; });
-    return run;
-  }
+  if (tooSoon()) return Promise.resolve(false);
   status = 'loading';
   let arrived = false;
-  const run = (async () => {
+  return started((async () => {
     try {
       const [held, load] = await packHeld();
       const text = async (/** @type {string} */ f) => new TextDecoder().decode(await load(SEM_DIR + f));
@@ -189,10 +199,21 @@ export function startSemantic() {
       const n = man.count;
       const d = man.dim;
       if (unitsBuf.byteLength !== n * d + n * 12) throw new Error('semantic: ' + man.units + ' size');
-      V = new Int8Array(unitsBuf, 0, n * d);
-      SCALE = new Float32Array(unitsBuf.slice(n * d, n * d + n * 4));
-      KEY = new Uint32Array(unitsBuf.slice(n * d + n * 4, n * d + n * 8));
-      START = new Int32Array(unitsBuf.slice(n * d + n * 8, n * d + n * 12));
+      const mem = new WebAssembly.Memory({ initial: Math.ceil((n * (d + 4) + d * 2) / 65536) });
+      new Int8Array(mem.buffer).set(new Int8Array(unitsBuf, 0, n * d));
+      const { exports } = (await WebAssembly.instantiate(Uint8Array.from(atob(NEAREST_WASM), (c) => c.charCodeAt(0)), { e: { m: mem } })).instance;
+      const q = new Int16Array(mem.buffer, n * d, d);
+      const sums = new Int32Array(mem.buffer, n * d + d * 2, n);
+      sumsOf = (v) => {
+        const f = 32767 / Math.max(...v.map(Math.abs));
+        q.set(v.map((x) => x * f));
+        /** @type {any} */ (exports).f(n * d, n * d + d * 2, d);
+        return [sums, f];
+      };
+      const [scale, key, start] = [0, 1, 2].map((k) => unitsBuf.slice(n * (d + k * 4), n * (d + k * 4 + 4)));
+      SCALE = new Float32Array(scale);
+      KEY = new Uint32Array(key);
+      START = new Int32Array(start);
       const ortDir = SEM_DIR + man.ort;
       ort = await io.importModule(ortDir + 'ort.wasm.min.mjs');
       ort.env.wasm.numThreads = 1;
@@ -203,7 +224,7 @@ export function startSemantic() {
       await io.load(ortDir + 'ort-wasm-simd-threaded.mjs');
       arrived = true;
       session = await ort.InferenceSession.create(new Uint8Array(modelBuf), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-      nowReady();
+      status = 'ready';
       retryMs = 0;
       pruneStored();
       return true;
@@ -213,13 +234,9 @@ export function startSemantic() {
       session = null;
       retryMs = Math.min(RETRY_MAX_MS, retryMs ? retryMs * 2 : RETRY_FIRST_MS);
       retryAt = arrived ? Infinity : Date.now() + retryMs;
-      releaseWaits(false);
       return false;
     }
-  })();
-  starting = run;
-  void run.then((ok) => { if (!ok && starting === run) starting = null; });
-  return run;
+  })());
 }
 
 /** The worker could not load the model, or died: this thread loads it, from now on. Once: every search waiting
@@ -356,13 +373,9 @@ async function embed(/** @type {string} */ query) {
   });
   if (session.inputNames.includes('token_type_ids')) feeds.token_type_ids = new ort.Tensor('int64', big(ids.map(() => 0)), [1, L]);
   const res = await session.run(feeds);
-  const h = /** @type {Float32Array} */ (res[session.outputNames[0]].data);
-  const v = new Float32Array(man.dim);
-  let n = 0;
-  for (let k = 0; k < man.dim; k++) { v[k] = h[k]; n += h[k] * h[k]; }
-  n = Math.sqrt(n) || 1;
-  for (let k = 0; k < man.dim; k++) v[k] /= n;
-  return v;
+  const h = /** @type {Float32Array} */ (res[session.outputNames[0]].data).slice(0, man.dim);
+  const n = Math.hypot(...h) || 1;
+  return h.map((x) => x / n);
 }
 
 /** The `limit` documents (key indexes) whose passages mean most nearly the query, best first, with every passage's score. */
@@ -373,20 +386,16 @@ function nearest(/** @type {string} */ query, /** @type {number} */ limit) {
     if (!loadedHere()) return null;
     const q = await embed(query);
     if (!loadedHere()) return null;
-    const vec = /** @type {Int8Array} */ (V);
+    const [sums, f] = /** @type {NonNullable<typeof sumsOf>} */ (sumsOf)(q);
     const scale = /** @type {Float32Array} */ (SCALE);
     const keyOf = /** @type {Uint32Array} */ (KEY);
     const n = man.count;
-    const d = man.dim;
     const nk = man.keys.length;
     const best = new Float32Array(nk).fill(-2);
     const bestUnit = new Int32Array(nk).fill(-1);
     const scores = new Float32Array(n);
-    for (let u = 0, b = 0; u < n; u++, b += d) {
-      let s = 0;
-      for (let k = 0; k < d; k++) s += vec[b + k] * q[k];
-      s *= scale[u];
-      scores[u] = s;
+    for (let u = 0; u < n; u++) {
+      const s = scores[u] = sums[u] / f * scale[u];
       const key = keyOf[u];
       if (s > best[key]) { best[key] = s; bestUnit[key] = u; }
     }
@@ -407,8 +416,8 @@ function nearest(/** @type {string} */ query, /** @type {number} */ limit) {
   return next;
 }
 
-/** The model is loaded here, on this thread. */
-const loadedHere = () => status === 'ready' && !!session && !!V && !!SCALE && !!KEY && !!START;
+/** The model is loaded here, on this thread (its session comes last, after the passages). */
+const loadedHere = () => status === 'ready' && !!session;
 
 /**
  * The documents whose passages mean most nearly what the query says, best first.
@@ -416,6 +425,10 @@ const loadedHere = () => status === 'ready' && !!session && !!V && !!SCALE && !!
  * @returns {Promise<Array<{id: string, score: number, start: number, passages: () => Array<[number, number]>}>|null>}
  */
 export async function semanticDocs(/** @type {string} */ query, /** @type {(key: string) => string|undefined} */ idOfKey, limit = 60) {
+  const named = (/** @type {Awaited<ReturnType<typeof semanticKeys>>} */ docs) => docs && docs.flatMap(({ key, score, start, passages }) => {
+    const id = idOfKey(key);
+    return id == null ? [] : [{ id, score, start, passages: () => passages }];
+  });
   if (where === 'worker') {
     const w = io.worker();
     /** @type {any} */ let r = null;
@@ -429,46 +442,19 @@ export async function semanticDocs(/** @type {string} */ query, /** @type {(key:
       void toPage(); // this thread loads the model, behind this search
       return null;
     }
-    if (!r.docs) return null;
-    const out = [];
-    for (const doc of r.docs) {
-      const id = idOfKey(doc.key);
-      if (id == null) continue;
-      out.push({ id, score: doc.score, start: doc.start, passages: () => doc.passages });
-    }
-    return out;
+    return named(r.docs);
   }
-  if (status === 'failed' && Date.now() >= retryAt) void startSemantic(); // behind this search, never in its way
-  if (!loadedHere()) return null;
-  /** @type {Awaited<ReturnType<typeof nearest>>} */ let r;
-  try { r = await nearest(query, limit); } catch { return null; }
-  if (!r) return null;
-  const { top, best, bestUnit, scores } = r;
-  const n = man.count;
-  const keyOf = /** @type {Uint32Array} */ (KEY);
-  const startOf = /** @type {Int32Array} */ (START);
-  const out = [];
-  for (const k of top) {
-    const id = idOfKey(man.keys[k]);
-    if (id == null) continue;
-    // every passage of the document with how near it means the query, in text order
-    const passages = () => {
-      /** @type {Array<[number, number]>} */ const p = [];
-      for (let u = 0; u < n; u++) if (keyOf[u] === k && startOf[u] >= 0) p.push([startOf[u], scores[u]]);
-      return p.sort((a, b) => a[0] - b[0]);
-    };
-    out.push({ id, score: best[k], start: startOf[bestUnit[k]], passages });
-  }
-  return out;
+  if (status === 'failed' && !tooSoon()) void startSemantic(); // behind this search, never in its way
+  return named(await semanticKeys(query, limit).catch(() => null));
 }
 
 /**
- * semanticDocs as the search worker answers it: the documents by unitKey, each with its passages read now
- * (a function does not cross to the page). Null while the model is not ready.
+ * The documents as this thread's model has them: by unitKey, each with its passages (the search worker answers so: a
+ * function does not cross to the page). Null while the model is not ready.
  * @returns {Promise<Array<{key: string, score: number, start: number, passages: Array<[number, number]>}>|null>}
  */
 export async function semanticKeys(/** @type {string} */ query, limit = 60) {
-  if (status === 'failed' && Date.now() >= retryAt) void startSemantic();
+  if (status === 'failed' && !tooSoon()) void loadSemantic();
   if (!loadedHere()) return null;
   const r = await nearest(query, limit);
   if (!r) return null;
@@ -498,7 +484,7 @@ export function docUnitKey(/** @type {any} */ doc) {
 /** For tests: forget everything loaded. */
 export function resetSemantic() {
   status = 'off'; starting = null; session = null; ort = null; vocab = null; man = null;
-  V = null; SCALE = null; KEY = null; START = null; failure = null; retryMs = 0; retryAt = 0;
+  sumsOf = null; SCALE = null; KEY = null; START = null; failure = null; retryMs = 0; retryAt = 0;
   where = 'page'; pageOnly = false; workerUnits = 0; onWorker = null; readyWaits = [];
   inferChain = Promise.resolve();
 }

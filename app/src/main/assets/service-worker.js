@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-66aaaf549b';
+const CACHE_VERSION = 'v1.0.2-2042b0f4b0';
 const CORPUS_VERSION = 'c88'; // c87->c88 (2026-12-25): one letter that is not the volume's leaves Volume Seven, with its recording. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '0b752b584b8e';
+const WORKER_FINGERPRINT = '51c1258d1db2';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -371,8 +371,8 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '4a918559c8196a573a3dc4fba72e930b9cf324f4b76d5a2187fc23e2e0286dda',
   './dist/bundle-c.js': 'be01f2a8b058268a4a867c307463c8bbc3dd21b497beaf59d2b4f3e035bc8558',
-  './dist/bundle-d.js': '459b158e949d4915aea79bf6b91e49f5118396110f4806c327e594334e37e67c',
-  './dist/bundle-w.js': '105334ac4db2d88c6748ee2f43660f05040520332cc4fe7feb98b59b30ec61c9',
+  './dist/bundle-d.js': '947a934e311530bbe2122e4ba5799b31e95a579622f18e3144716e19aa631581',
+  './dist/bundle-w.js': '6269a78e203801993825f84ef77e09248c8da0c5fdcaaba22ab7421d0ea98156',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',

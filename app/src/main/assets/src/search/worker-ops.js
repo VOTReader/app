@@ -31,7 +31,7 @@ import { buildMiniSearchOptions } from './search-config.js';
 import { loadKept, saveKept, KEPT_INDEX, KEPT_READ } from './cache.js';
 import { messagesIn } from './bytes.js';
 import { indexParts } from './index-transfer.js';
-import { configureSemantic, startSemantic, semanticStatus, semanticKeys } from './semantic.js';
+import { configureSemantic, loadSemantic, semanticStatus, semanticKeys } from './semantic.js';
 import { readWarm, readExcerpts, packKeys, packStore } from './warm-read.js';
 import { parseKjvTwin, twinView } from './kjv-twin.js';
 
@@ -200,7 +200,7 @@ export async function handleWorkerMessage(data, post) {
       // a download on a slow line can take minutes: the page waits while this says it is alive
       const beat = setInterval(() => reply({ alive: true }), ALIVE_MS);
       let ok = false;
-      try { ok = await startSemantic(); } finally { clearInterval(beat); }
+      try { ok = await loadSemantic(); } finally { clearInterval(beat); }
       return reply({ done: true, ok, ...semanticStatus() });
     }
     if (op === 'meaning') return reply({ done: true, docs: await semanticKeys(data.query, data.limit) });

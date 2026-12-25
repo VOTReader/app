@@ -5,10 +5,9 @@
    with the model not ready, search is the words engine alone. The model is a stand-in here
    (semantic.test.js runs the shipped one); what it "means" is set per test. */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import crypto from 'node:crypto';
-import { Buffer } from 'node:buffer';
 import { VotSearchMini } from './engine.js';
-import { configureSemantic, startSemantic, resetSemantic } from './semantic.js';
+import { startSemantic, resetSemantic } from './semantic.js';
+import { standInModel } from './stand-in-model.fixture.js';
 
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: new Set(['the', 'of', 'and', 'is', 'my', 'a', 'to', 'in', 'he', 'that', 'his', 'for', 'i', 'you', 'it', 'not', 'will', 'your', 'now', 'before', 'who', 'me']),
@@ -70,38 +69,9 @@ const UNITS = [[0, 'garment'], [1, 'creator'], [2, 'silver'], [3, 'fields'], [4,
 /** @type {{near: string|Record<string, number>}} */
 const said = { near: 'creator' };
 
-/** The stand-in's query vector: one unit's, or a weighted mix (semantic.js scales it to unit length). */
-function meantVector() {
-  const v = new Float32Array(UNITS.length);
-  const mix = typeof said.near === 'string' ? { [said.near]: 1 } : said.near;
-  for (const [name, w] of Object.entries(mix)) v[UNITS.findIndex((u) => u[1] === name)] = w;
-  return v;
-}
 
-function standInModel() {
-  const dim = UNITS.length;
-  const vecs = UNITS.map((_, i) => UNITS.map((__, j) => (i === j ? 1 : 0)));
-  const q = new Int8Array(vecs.flatMap((v) => v.map((x) => x * 127)));
-  const units = Buffer.concat([
-    Buffer.from(q.buffer), Buffer.from(new Float32Array(UNITS.map(() => 1 / 127)).buffer),
-    Buffer.from(new Uint32Array(UNITS.map((u) => u[0])).buffer), Buffer.from(new Int32Array(UNITS.map((u) => STARTS[u[1]])).buffer),
-  ]);
-  const sha = (/** @type {Buffer} */ b) => crypto.createHash('sha256').update(b).digest('hex');
-  const model = Buffer.from('stand-in');
-  const man = { version: 1, model: 'm.onnx', modelSha256: sha(model), queryPrefix: '', dim, count: UNITS.length, units: 'u.bin', unitsSha256: sha(units), ort: 'ort/', files: [], keys: KEYS };
-  /** @type {Record<string, Buffer>} */
-  const files = { 'semantic/manifest.json': Buffer.from(JSON.stringify(man)), 'semantic/vocab.txt': Buffer.from('[PAD]\n'), 'semantic/u.bin': units, 'semantic/m.onnx': model, 'semantic/ort/ort-wasm-simd-threaded.wasm': Buffer.from(''), 'semantic/ort/ort-wasm-simd-threaded.mjs': Buffer.from('') };
-  const ort = {
-    env: { wasm: {} },
-    Tensor: class {},
-    InferenceSession: { create: async () => ({ inputNames: ['input_ids'], outputNames: ['h'], run: async () => ({ h: { data: meantVector() } }) }) },
-  };
-  configureSemantic({
-    url: (p) => 'mem:' + p,
-    load: async (p) => { const b = files[p]; if (!b) throw new Error('missing ' + p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); },
-    importModule: async () => ort,
-  });
-}
+/** The query means one passage, or a weighted mix. */
+const model = () => standInModel(KEYS, UNITS.map(([k, name]) => [k, name, STARTS[name]]), () => (typeof said.near === 'string' ? { [said.near]: 1 } : said.near));
 
 const first = async (/** @type {string} */ q) => (await VotSearchMini.search(q)).results[0];
 
@@ -122,7 +92,7 @@ describe('meaning first', () => {
   // Every test starts with the stand-in model ready (startSemantic is idempotent), so none leans on an earlier one
   // having started it: the file passes in any order (nw27, --sequence.shuffle).
   beforeEach(async () => {
-    standInModel();
+    model();
     await startSemantic();
   });
 
@@ -134,7 +104,7 @@ describe('meaning first', () => {
 
   it('with it, the passage the query describes leads, and opens where the model matched', async () => {
     resetSemantic();
-    standInModel();
+    model();
     expect(await startSemantic()).toBe(true);
     said.near = 'creator';
     const r = await first('honour the one who made you while still a child');
@@ -151,7 +121,7 @@ describe('meaning first', () => {
      wait for the model without starting it. */
   it('a text search run before the model is ready says the meaning comes later; the wait for it starts nothing', async () => {
     resetSemantic();
-    standInModel();
+    model();
     said.near = 'creator';
     const q = 'honour the one who made you while still a child';
     const before = await VotSearchMini.search(q);

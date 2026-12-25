@@ -17,7 +17,8 @@ have read (`real.mjs`, the refind rows). Topics, everyday words and questions ar
 - One search fills every tab: `corpus: 'all'`, `allWords: true`. All, Bible and Volumes are its sides
   (`src/search/page-order.js`, which the page and `real.mjs` both read).
 - Meaning: `src/search/semantic.js` runs bge-small (int8, on the device) against one vector per passage, in
-  `semantic/units-*.bin`.
+  `semantic/units-*.bin`. `nearest.wat` beside it is the source of the routine it compares them with (its head says how to
+  assemble it); a row is a multiple of eight numbers.
 - What a reader has seen stays put (2026-12-22): a page that says "nothing" waits until the typing rests, and a
   meaning model that comes late adds its texts under the list, never swaps it (`SearchScreen.jsx`). The benches score the
   engine only; judge a page change by the drawn page, typed key by key.

@@ -5,10 +5,9 @@
    found on the subject ("should I leave my wine" was a quote of "should i leave my church", lacking "church").
    Fixture texts only (no bench query). */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import crypto from 'node:crypto';
-import { Buffer } from 'node:buffer';
 import { VotSearchMini as E } from './engine.js';
-import { configureSemantic, startSemantic, resetSemantic } from './semantic.js';
+import { startSemantic, resetSemantic } from './semantic.js';
+import { standInModel } from './stand-in-model.fixture.js';
 
 const VOT_DATA = {
   STOP_WORDS: new Set(['the', 'of', 'and', 'is', 'my', 'a', 'to', 'in', 'he', 'that', 'his', 'for', 'i', 'you', 'it', 'not', 'your', 'we', 'do', 'who',
@@ -41,33 +40,6 @@ const UNITS = [[0, 'why'], [1, 'secret'], [2, 'wine'], [3, 'separate']];
 const KEYS = UNITS.map((u) => 'v1/' + u[1]);
 /** What the stand-in model says the query means: {unit name: weight}. */
 const said = { near: {} };
-function meantVector() {
-  const v = new Float32Array(UNITS.length);
-  for (const [name, w] of Object.entries(said.near)) v[UNITS.findIndex((u) => u[1] === name)] = w;
-  return v;
-}
-function standInModel() {
-  const dim = UNITS.length;
-  const q = new Int8Array(UNITS.flatMap((_, i) => UNITS.map((__, j) => (i === j ? 127 : 0))));
-  const units = Buffer.concat([
-    Buffer.from(q.buffer), Buffer.from(new Float32Array(UNITS.map(() => 1 / 127)).buffer),
-    Buffer.from(new Uint32Array(UNITS.map((u) => u[0])).buffer), Buffer.from(new Int32Array(UNITS.map(() => 0)).buffer),
-  ]);
-  const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
-  const model = Buffer.from('stand-in');
-  const man = { version: 1, model: 'm.onnx', modelSha256: sha(model), queryPrefix: '', dim, count: UNITS.length, units: 'u.bin', unitsSha256: sha(units), ort: 'ort/', files: [], keys: KEYS };
-  const files = { 'semantic/manifest.json': Buffer.from(JSON.stringify(man)), 'semantic/vocab.txt': Buffer.from('[PAD]\n'), 'semantic/u.bin': units, 'semantic/m.onnx': model, 'semantic/ort/ort-wasm-simd-threaded.wasm': Buffer.from(''), 'semantic/ort/ort-wasm-simd-threaded.mjs': Buffer.from('') };
-  const ort = {
-    env: { wasm: {} },
-    Tensor: class {},
-    InferenceSession: { create: async () => ({ inputNames: ['input_ids'], outputNames: ['h'], run: async () => ({ h: { data: meantVector() } }) }) },
-  };
-  configureSemantic({
-    url: (p) => 'mem:' + p,
-    load: async (p) => { const b = files[p]; if (!b) throw new Error('missing ' + p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); },
-    importModule: async () => ort,
-  });
-}
 const ids = (r) => r.results.map((x) => x.doc.letterId);
 
 describe('a question\'s frame holds nothing (search200 h9)', () => {
@@ -85,7 +57,7 @@ describe('a question\'s frame holds nothing (search200 h9)', () => {
     resetSemantic();
   });
   beforeEach(async () => {
-    standInModel();
+    standInModel(KEYS, UNITS, () => said.near);
     await startSemantic();
   });
 
