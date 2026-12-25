@@ -16,7 +16,7 @@ const { player, opened } = vi.hoisted(() => {
     },
   };
 });
-vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player }));
+vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player, AUDIO_TOAST_ID: 'vot-audio-toast' }));
 vi.mock('../components/player-open.js', () => ({ requestFullPlayer: () => { opened.n += 1; return true; }, onFullPlayerRequest: () => () => {} }));
 
 import { AudioSongsScreen, songsFrameTitle } from './AudioSongsScreen.jsx';
@@ -418,6 +418,19 @@ describe('a frame that names one song', () => {
     draw({ k: 'hub' }, { k: 'list', v: 'col:one' }, { k: 'song', v: id(3) });
     expect(player.holdSong.mock.calls[0][0]).toBe(id(3));
     expect(opened.n).toBe(1);
+  });
+
+  it('a link to a version taken off since opens its double, or the song’s other version; with none left it says so over the list', () => {
+    const off = [song(20, 'come', 'Come', 'Ann', 'folk', { ...word, hid: true, dup: id(21) }), song(21, 'come', 'Come', 'Ann', 'folk', { ...word, hid: true, dup: id(3) }),
+      song(22, 'hear', 'Hear', 'Ann', 'rock', { ...word, hid: true }), song(23, 'lost', 'Lost', 'Ann', 'rock', { ...word, hid: true })];
+    adoptSongCatalog({ ...RAW, songs: RAW.songs.concat(off), families: RAW.families.concat({ id: 'lost', t: 'Lost', col: 'one', src: { k: 'none' } }) });
+    const open = (n) => { player.holdSong.mockClear(); draw({ k: 'hub' }, { k: 'list', v: 'col:one' }, { k: 'song', v: id(n) }); cleanup(); return (player.holdSong.mock.calls[0] || [])[0]; };
+    expect([20, 21, 22].map(open)).toEqual([3, 3, 5].map(id));
+    expect(document.body.textContent).not.toMatch(/no longer shared/);
+    back.mockClear();
+    expect(open(23)).toBeUndefined();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.vot-toast').textContent).toBe('This song is no longer shared.');
   });
 
   it('a song that is gone leaves its list alone', () => {

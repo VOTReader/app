@@ -23,6 +23,7 @@ import { currentSongId } from '../components/SongParts.jsx';
 import { queueOf } from '../components/SongRows.jsx';
 import { UiButton } from '../components/UiParts.jsx';
 import { requestFullPlayer } from '../components/player-open.js';
+import { sayDone } from '../components/queue-menu.js';
 import { ReadWithMusic } from './ReadWithMusic.jsx';
 import { SongsDownload } from './SongsDownload.jsx';
 import { SongsFront, SongsPeople } from './SongsFront.jsx';
@@ -78,7 +79,10 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   React.useEffect(() => {
     if (top.k !== 'song' || !loaded || drawn) return;
     const st = AudioPlayer.getState(), sent = SongCatalog.songById(top.v), fam = songFamily(top.v), on = SongCatalog.songById(currentSongId(st));
-    const song = sent || SongCatalog.featuredOf(fam);
+    // A version since found to be another's double opens as that one; one taken off, as its song's other version.
+    let song = sent;
+    for (let i = 0; song && song.hid && i < 4; i++) song = SongCatalog.songById(song.dup);
+    if (!song || song.hid) song = SongCatalog.featuredOf(fam);
     const back = under && under.k === 'list' ? under : null;
     const list = back || { k: 'list', v: 'set:' + ((song && SongCatalog.songTier(song)) || 'all') };
     if ((!sent || !back) && st.status !== 'idle') {   // the old page: what was playing or waiting stays, its page opens if it is this song
@@ -86,7 +90,7 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
     } else if (song) {
       const leads = listOf(list, library).rows.map((r) => r.lead), hold = /** @type {any} */ (AudioPlayer).holdSong;
       if (currentSongId(st) === song.id || (hold && hold(song.id, queueOf(leads, song, placeName(list.v, true))))) requestFullPlayer();
-    }
+    } else if (sent) sayDone('This song is no longer shared.');
     if (back) onBack(); else onReplaceTop(list);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for the frame, when the catalog is in
   }, [top.k, top.v, loaded, drawn]);
