@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 480 distinct identifiers.
+// Total: 477 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -20,6 +20,7 @@ declare const ARROW_LAYOUT_OPTIONS: any;
 declare const AUDIO_ALTERNATES: any;
 declare const AUDIO_LENGTHS: any;
 declare const AUDIO_MANIFEST: any;
+declare const AUDIO_REPLACED: any;
 declare const AUDIO_SECTIONS: any;
 declare const AUDIO_SYNC: any;
 declare const AUDIO_SYNC_ALT: any;
@@ -108,7 +109,6 @@ declare const GARDEN_TOTAL: any;
 declare const GardenPosStore: any;
 declare const GardenView: any;
 declare const GardenWarningFlagStore: any;
-declare const HIDDEN_MANNA: any;
 declare const HIDDEN_MANNA_TITLES: any;
 declare const HL_COLORS: any;
 declare const HOLY_DAYS: any;
@@ -218,7 +218,6 @@ declare const SRCH_CANONICAL_BOOK_INDEX: any;
 declare const SRCH_GROUP_META: any;
 declare const SRCH_KIND_LABEL: any;
 declare const SRCH_QUICK_PICKS: any;
-declare const STUDY_ABBREVS: any;
 declare const Safari7DayModal: any;
 declare const ScreenLayout: any;
 declare const ScriptureWebScreen: any;
@@ -363,7 +362,6 @@ declare const hideToast: any;
 declare const hlId: any;
 declare const holdUpdateReload: any;
 declare const isContainerMagic: any;
-declare const isHiddenManna: any;
 declare const isNewerBackup: any;
 declare const isStoreWriteFenced: any;
 declare const jrnPinIcon: any;
@@ -415,7 +413,6 @@ declare const songsFrameTitle: any;
 declare const splitCompoundRef: any;
 declare const srchGroupKey: any;
 declare const srchSortCanonical: any;
-declare const studyAbbrev: any;
 declare const studyCoverage: any;
 declare const studyCoverageDetail: any;
 declare const studyShortTitle: any;
@@ -456,6 +453,7 @@ interface Window {
   AUDIO_MANIFEST: any;
   AUDIO_PLAYBACK_RATES: any;
   AUDIO_READERS: any;
+  AUDIO_REPLACED: any;
   AUDIO_SECTIONS: any;
   AUDIO_SYNC: any;
   AUDIO_SYNC_ALT: any;
@@ -548,7 +546,6 @@ interface Window {
   GardenPosStore: any;
   GardenView: any;
   GardenWarningFlagStore: any;
-  HIDDEN_MANNA: any;
   HIDDEN_MANNA_TITLES: any;
   HL_COLORS: any;
   HOLY_DAYS: any;
@@ -665,7 +662,6 @@ interface Window {
   SRCH_GROUP_META: any;
   SRCH_KIND_LABEL: any;
   SRCH_QUICK_PICKS: any;
-  STUDY_ABBREVS: any;
   Safari7DayModal: any;
   ScreenLayout: any;
   ScriptureWebScreen: any;
@@ -892,7 +888,6 @@ interface Window {
   hlId: any;
   holdUpdateReload: any;
   isContainerMagic: any;
-  isHiddenManna: any;
   isNewerBackup: any;
   isStoreWriteFenced: any;
   jrnPinIcon: any;
@@ -944,7 +939,6 @@ interface Window {
   splitCompoundRef: any;
   srchGroupKey: any;
   srchSortCanonical: any;
-  studyAbbrev: any;
   studyCoverage: any;
   studyCoverageDetail: any;
   studyShortTitle: any;

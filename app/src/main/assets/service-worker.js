@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-fd2566a780';
-const CORPUS_VERSION = 'c89'; // c88->c89 (2026-12-25): the Letters exactly as published: headings, header lines, lines, notes and the notes' Bible words. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CACHE_VERSION = 'v1.0.2-fb0a303b26';
+const CORPUS_VERSION = 'c90'; // c88->c89 (2026-12-25): the Letters exactly as published: headings, header lines, lines, notes and the notes' Bible words. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'e62b0ba6f382';
+const WORKER_FINGERPRINT = '5fcb080dc8bd';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -366,17 +366,17 @@ const LETTERS = './dist/bundle-a-vot.js';
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': '28ed8f1db31b6537dd28212220968a7bd5697fe29e2e21d9ffab23cfe6d75387',
-  './dist/app.min.css': 'ffb3e3844eacad8f003b84ac827f56d97511e43bfddbee6d90754166fcdafa0a',
+  './': 'bc982ae752dd0a8e1cebd69764d69f8aa84ed733c4261409fd55716289407df2',
+  './dist/app.min.css': '3c808253931f4d2c12ab3767d3f2b0bfaa704425609cfe3cbea6731883315db0',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '6c4f161a0be89d817f6dad9aa5b780923efe5796c877d2585dd31e5306dce071',
-  './dist/bundle-c.js': 'e10ef54fa3fb02169a8a079ccde7048c76376f38a7ed7c1175d254d15ad758e7',
-  './dist/bundle-d.js': 'c9bf5b93870e18b23ad66c3f0ea5fcc4de44ef32e80d04876d0578f60f0f7c64',
+  './dist/bundle-b.js': 'f8a6cd620d42b042b26ed4b6af41dbcccdcd1d6396e7f4df4447dbce034531c1',
+  './dist/bundle-c.js': 'bc643ef0b9f5ed3581774d526fa4b856ed8eb8cee31a97c7cb2ecc00710b56fa',
+  './dist/bundle-d.js': '61d327bf7d32c0c4a430cfaecb0f905a8372a4652b4c1216f99f5f626aff9a8c',
   './dist/bundle-w.js': 'f0fcb6de11bf9049c789499b80bd3472ec8480cd0ccb4f2d2829b74ac9dd9742',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
-  './index.html': '28ed8f1db31b6537dd28212220968a7bd5697fe29e2e21d9ffab23cfe6d75387',
+  './index.html': 'bc982ae752dd0a8e1cebd69764d69f8aa84ed733c4261409fd55716289407df2',
   './lines-asv.json': 'dc4b612fb2302a177bdc0b199ad90d801c17bb58630932af3ebeceb5c6db139c',
   './lines-bsb.json': '87ee0bbff0ce3e4a03f64ca0a0f6d13a12557e0c0370138a770945e30b18e8d8',
   './lines-hnv.json': 'b65c7ddbd12ce3e395abc75cd63ad96db240a473f03474ab3f8f83799a11ae2e',
@@ -403,10 +403,10 @@ const ASSET_INTEGRITY = {
 const ASSET_REVISIONS = {
   './answers-banner.jpg': '44ad6ca52196a96b323473a5387b3e03d9ac6573b5ad30a8a84c1966801df8a8',
   './answers-chart-chronology.jpg': 'b526c71f82d2b2b4e906d90a300de41200afdc849c9e8ad25804ae7887f5ee52',
-  './answers-holidays-vs-holy-days.jpg': '808b401358f38faf6d1667cb5097e70661b06076ecd53324100c7959bd06fe6e',
-  './dist/bundle-a-bible.js': '8340c5542f3c374cde8d5a56b01300e65a3118224ed23bd8204d22837313ed54',
-  './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
-  './dist/bundle-a-vot.js': 'b49087094291035de278a10cc675a5fca77ac217a7611c66b0019aa91edb3a48',
+  './answers-holidays-vs-holy-days.jpg': '0296a9dc6ff328490fb85efec648da6326b2aee649d79e71b67ee1918c417c93',
+  './dist/bundle-a-bible.js': 'd7a8df1d80fc15b402b978bfe2239aa9e44c1b82cd453e882f52e2869a1ca4cb',
+  './dist/bundle-a-matthew.js': 'cae72607d1fa5942200ce089613f8620bc14808c2d0eabff42f5c56f6d31a944',
+  './dist/bundle-a-vot.js': 'd52eaab10d00a9f4a5abd7caf4081e7e591196628aaa2fd9a6fd2bdfe228c9ab',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',
@@ -485,11 +485,11 @@ const ASSET_REVISIONS = {
   './icons/icon-32.png': 'e79011a9ee98ec5879701677a1fa9b549bdbb09b79aefb53923e67f6ed4b2173',
   './icons/icon-512-maskable.png': 'c953729a8a01888086eb21c4f87ed859392a700777e43a11be8137f4536afd13',
   './icons/icon-512.png': 'c1a735e2d7a9d211d711288cd60a90f5a8fe7de5db63dc4a86c371673130ed15',
-  './src/data/answers-meta.js': 'db8fd22e41504b46ab12460879f42b6bdd6123455a1b7ef7556313039848ecc8',
-  './src/data/answers.js': '9a2795a0e8bb72b53c36383bbf79aed94373b652d88e2fea01b797c10929a2b1',
-  './src/data/audio-lengths.js': '9eb57d4358a72e5ddd2dc8da428d201be24378b5055d81943d9635f5d0cc7eda',
-  './src/data/audio-sync-sections.js': '4c1ce2b312f69e58e2da58e38c902eaa1b8470403d9c11aae0351eba74fb5f00',
-  './src/data/audio-sync.js': '41016013ca4fc561f205e11bb67e74c0637648bbc20ed3e5b524517e886b0304',
+  './src/data/answers-meta.js': '9b605f86a0cc4c90b468d7c5f9caf19018f89d0cc9300fc7ea3e9122c059dbcb',
+  './src/data/answers.js': 'b8c39a706612eac858b0d0388ab25c65174d6d48eda1aedc5b029e53bf4d4af5',
+  './src/data/audio-lengths.js': 'b121ebc0c581b12ac4c695edc41a35f8847387db1cd4175c6f734926bb26ba1a',
+  './src/data/audio-sync-sections.js': 'af78a66ede124760b6312ca6211d3a89d1d98445ebda0375b68a60937323ad19',
+  './src/data/audio-sync.js': '918f4ba86b05346750cce8b048f2df4261a89aa2a9e5795647be21fd006dd2fc',
   './src/data/bible-asv.js': 'cc7a4c8b406e752787f29af20b145f78f58d5576b3e0ac2f5c52f093d6c987be',
   './src/data/bible-bsb.js': 'c6298eeaaba6bf491a0cbfe6f22ba3d19357ad29c6c88acd6f5bf4791347a6bd',
   './src/data/bible-ebr.js': '1b1d3c0f52cdd57a575f569dcad5581bb16b543ff3dfbbc37a05fb1bbcc0e19c',
@@ -502,18 +502,17 @@ const ASSET_REVISIONS = {
   './src/data/bible-rkjv.js': '8aff1bbb50beaee6f9e6e215ca1de0dcaef61ce75fb637522c43aa6c3f94ed57',
   './src/data/bible-rnkjv.js': '7108df38eccd8dc9071c5328511a6f220a98b79d25ca2aa13d00d73a5eeed1f9',
   './src/data/bible-rvr.js': '44181cbcb73d4c647174fde5f8b2c93456fc3623c1c46a7e8a5ab2b1c950849c',
-  './src/data/bible-studies.js': 'a630995899b63b2f9206b0aec51212195cf5c67ab81cbd388586018cba64f209',
-  './src/data/bible-study-rows.test.js': '57ac6b375a559b9fab4234de15b908eb36c3ed34b442e025fc52b4fe526433c5',
+  './src/data/bible-studies.js': 'de3beefb6a25e60fe838cd9f5c97c31d97f8d6421da79fdf55475bc360a775bb',
   './src/data/bible-sync-brm-kjv.js': '0d107fa0e256a67b46112a5d2a47e4d6abcd7e239bda3263c04528e6351db3fa',
   './src/data/bible-sync-tsot-matthew.js': 'cb5f612b25cdca8c1d2cc4bc713377fe754fca989d00ed8e53220b3ac5309444',
   './src/data/bible-sync-web-ebible.js': '7b110b03465d5b8cc8c585e825b6393fb2612311fd51ddbc6395c79ea12219dc',
   './src/data/bible-sync-wop-nkjv.js': '0177d77f19afb9cf8eac660eaebabf6dfac98c91f4fc2c867f9b394436533ef3',
   './src/data/bible-web.js': 'b323c8222df9dfe9eeac546eeedc4cd338683a699db2c27d4f66c4ef0760cb9d',
   './src/data/bible-ylt.js': 'e1bc18af3f5027e2518209bce72ee729eade5ad7b11fa80912e88dd685fba54e',
-  './src/data/scripture-web-data.js': '21f603a05c56f4a356826d0092e44809f4509291bdbb0672d355f61ef68e6844',
+  './src/data/scripture-web-data.js': 'b426a5186c5682af4c16842adfebf050c40a8364a25d22c5192fd51e10712d07',
   './src/data/strongs-greek.js': '20ba21e46753060df9b670211818be8de78c3fbbb77c9c40f913da8eec8485a2',
   './src/data/strongs-hebrew.js': '042df714aebb786491654734545b2260a9a0f50f445e125a9c2306b37940d8af',
-  './src/data/verse-cites.js': 'dcc41fa71b14faae91c79cc11575a3a020341911386386e021beb1bc20307b44',
+  './src/data/verse-cites.js': 'a847c8325a955597cb6a86eb4a152682d9849c963ee41fff538238e1cec88f9e',
   './src/data/verse-related.js': '372a101f46a6180974237576c5f28a09e2babf6ea7b3453a9dbba6005f13e455',
   './src/data/words-1chronicles.js': '7cb21da938f9ea6d4a39a4a494cd8a595fb50eb5a38ccc5e7a6bc090b2ed7760',
   './src/data/words-1corinthians.js': '7d10453965d2546bad451e4c8a5841e6a0a98fc31d9245538d5405069539b548',
@@ -582,7 +581,7 @@ const ASSET_REVISIONS = {
   './src/data/words-zechariah.js': '23cd5ad9b5c221911040a2a416df29ca861e03e96aeaf0c96279fcab1d855aa6',
   './src/data/words-zephaniah.js': 'd43565299dbff39d041e0dbe9aa960086b1397ffdf1c84895999fd7e9766163c',
   './study-chart-chronology.jpg': '61013f42aee0e01fb088f0704d00b40f4db90a32742ccad5e617035175801f50',
-  './study-cover-lamb.jpg': 'f5d01352c5d83ed33851bdf674a2ddd2b839b4b5dc75b0e09140769ad90ac7ca',
+  './study-cover-lamb.jpg': '95c5985ace03ad6d132866f2001b576954ff3bce7ee22d119d44a11572e28883',
   './study-cover-mtam.jpg': 'b0775896d907f7f8302b02d6f2ecdb6db9bfa0ed09715bda954f96b71c0d65ce',
   './study-lamb-burial.jpg': '528f25d503522430628846b74987b3b559371e09e6c43e9b9233d009332a9114',
   './study-lamb-crucifixion.jpg': '37996acaa07035a4dfd494ac81b409008992d4bf038d3d7f1356af667f51f97b',
