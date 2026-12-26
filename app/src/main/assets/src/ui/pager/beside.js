@@ -1,16 +1,18 @@
 /* beside — the pages next to the one being read: what they are drawn from, and the text they need.
 
    A neighbour is drawn by the app's own routes (buildScreenRoutes), from the app's own deps turned to its place: every value a
-   reader can see is the one it will have as the page being read, and every action is a no-op until it is (TabStage's
-   bgRouteDeps, which draws other tabs the same way). */
+   reader can see is the one it will have as the page being read, and every action does nothing until it is (`act`), and then what
+   the app's own does. Its paragraphs are drawn once (StaticSubtree), so a link in them holds to the end what it was given here: while
+   that was nothing for good, no link in the words of a page reached by Next opened anything (12-22 to 12-26). */
 import { bgRouteDeps } from '../components/TabStage.jsx';
 import { tabNavOf, wayAfterTurn } from '../../utils/reading-list.js';
 import { textOfPlace } from '../../utils/reading-order.js';
 
-/** @param {any} deps the app's route deps @param {any} tab the tab on screen @param {import('../../utils/reading-list.js').Page} page */
-export function besideDeps(deps, tab, page) {
+/** @param {any} deps the app's route deps @param {any} tab the tab on screen @param {import('../../utils/reading-list.js').Page} page
+ *  @param {(name: string) => (...args: any[]) => any} [act] an action of the page, by its name in the deps */
+export function besideDeps(deps, tab, page, act) {
   const nav = tabNavOf(page.place);
-  const out = bgRouteDeps(deps, { ...tab, ...nav, surpriseAnchor: null, searchLanding: null });
+  const out = bgRouteDeps(deps, { ...tab, ...nav, surpriseAnchor: null, searchLanding: null }, act);
   // The "Back to" row is the one the page will have once it is turned to, so nothing comes in after it lands.
   const b = deps.backAt ? deps.backAt(nav, wayAfterTurn(tab, page) || undefined) : deps;
   out.backHint = b.backHint; out.backActive = b.backActive;

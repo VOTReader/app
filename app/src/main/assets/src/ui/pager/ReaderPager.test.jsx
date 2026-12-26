@@ -12,7 +12,7 @@ import { pageEnds } from './page-ends.js';
 import { ReaderStill } from './reader-frame.jsx';
 import { ReaderPager } from './ReaderPager.jsx';
 
-vi.mock('./beside.js', () => ({ besideDeps: (deps, tab, page) => ({ ...deps, place: page.place }), needText: () => {}, textReady: () => true }));
+vi.mock('./beside.js', () => ({ besideDeps: (deps, tab, page, act) => ({ ...deps, place: page.place, openLink: act('openLink') }), needText: () => {}, textReady: () => true }));
 vi.mock('./use-page-end.js', () => ({ usePageEnd: () => () => {} }));
 vi.mock('../components/TopBar.jsx', () => ({ TopBar: () => <nav className="top-nav"><button>Search</button></nav> }));
 vi.mock('../components/AutoScrollControl.jsx', () => ({ AutoScrollControl: () => null }));
@@ -26,21 +26,24 @@ const TAB = { screen: 'bible-ch', bookId: 'genesis', chapterNum: 5, scrollPositi
 let slow = null;
 const slowly = (key) => { let done; const p = new Promise((r) => { done = r; }); slow = { key, p }; return () => { slow = null; done(); }; };
 
+/** Words drawn once, as every reading view's are (StaticSubtree): a link in them keeps what it was first given. */
+const Words = React.memo(({ open }) => <a onClick={() => open('a letter')}>A letter</a>, () => true);
 /** One chapter, as a reading view draws it. */
-function Page({ place }) {
+function Page({ place, openLink }) {
   if (slow && slow.key === place.bookId + ':' + place.chapter) throw slow.p;
   const { frame } = React.useContext(PageContext);
   React.useLayoutEffect(() => { frame({ className: 'chapter' }); }, [frame]);
-  return <div className="screen-scroll"><h1>{place.bookId + ' ' + place.chapter}</h1><button>Next card</button>{place.chapter === 8 ? <div className="reading-end" /> : null}</div>;   // Genesis 8's end is always in sight
+  return <div className="screen-scroll"><h1>{place.bookId + ' ' + place.chapter}</h1><button>Next card</button><Words open={openLink} />{place.chapter === 8 ? <div className="reading-end" /> : null}</div>;   // Genesis 8's end is always in sight
 }
-const routes = (place) => ({ 'bible-ch': () => <Page place={place} /> });
-const build = (deps) => routes(deps.place);
+const routes = (place, openLink) => ({ 'bible-ch': () => <Page place={place} openLink={openLink} /> });
+const build = (deps) => routes(deps.place, deps.openLink);
 
-let tab; let draw;
+let tab; let draw; let opened = [];
 function App() {
   const [t, set] = React.useState(tab); draw = set; tab = t;
   const place = placeOfKey(t.bookId + ':' + t.chapterNum);
-  return <ReaderPager tab={t} epoch="tab 1" deps={{ place }} routes={routes(place)} build={build} />;
+  const openLink = (name) => { opened.push(name + ' from ' + t.bookId + ' ' + t.chapterNum); };   // the app's own, made anew with every place
+  return <ReaderPager tab={t} epoch="tab 1" deps={{ place, openLink }} routes={routes(place, openLink)} build={build} />;
 }
 /** Idle moments enough for both neighbours: each is mounted in one of its own. */
 const quiet = async () => { for (let i = 0; i < 4; i++) await act(async () => { await new Promise((r) => setTimeout(r, 15)); }); };
@@ -52,6 +55,7 @@ const onGlass = () => [...document.querySelectorAll('.pager-page')].find((p) => 
 const open = async (t = TAB) => { tab = t; render(<App />); await quiet(); };
 
 beforeEach(() => {
+  opened = [];
   stub('ErrorBoundary', ({ children }) => children);
   stub('ReactDOM', ReactDOM);
   stub('StickyChapterNav', () => null);
@@ -71,6 +75,22 @@ describe('ReaderPager', () => {
     expect(live()).toBe(next); expect(live().querySelector('h1')).toBe(words);
     expect(next.hasAttribute('inert')).toBe(false); expect(next.hasAttribute('aria-hidden')).toBe(false); expect(tab.chapterNum).toBe(6);
     expect(page('genesis:5').hasAttribute('inert')).toBe(true); expect(page('genesis:7')).toBeTruthy();
+  });
+
+  // From 12-22 to 12-26 no link in the words of a letter, a study or an entry opened anything once its page was reached by Next.
+  it('a link in the words of a page beside does nothing until he is on that page, and there what the app does now', async () => {
+    await open();
+    const link = (key) => page(key).querySelector('a');
+    act(() => { link('genesis:6').click(); link('genesis:4').click(); });
+    expect(opened).toEqual([]);
+    act(() => { turnPage('next'); }); await quiet();
+    act(() => { link('genesis:6').click(); });
+    expect(opened).toEqual(['a letter from genesis 6']);
+    act(() => { link('genesis:7').click(); });
+    expect(opened).toHaveLength(1);
+    act(() => { turnPage('prev'); }); await quiet(); act(() => { turnPage('prev'); }); await quiet();
+    act(() => { link('genesis:4').click(); });
+    expect(opened).toEqual(['a letter from genesis 6', 'a letter from genesis 4']);
   });
 
   it('a link to another page starts a new strip there', async () => {

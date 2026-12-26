@@ -62,6 +62,22 @@ describe('besideDeps', () => {
     expect(d.markRead).not.toHaveBeenCalled(); expect(d.setScreen).not.toHaveBeenCalled();
     expect([at.screen, at.bookId, at.chapterNum]).toEqual(['bible-ch', 'genesis', 2]);
   });
+  it('what its views were given acts once the pager lets it: a letter named in the words opens, with the page it stands in as the way back', () => {
+    let read = false;
+    const d = deps({ openInAppLetter: vi.fn(), navigateToLink: vi.fn(), setSurpriseAnchor: vi.fn(), setFromWtlb: vi.fn() });
+    window.__votCorpus = { loaded: true };
+    const at = (/** @type {string} */ key) => besideDeps(d, TAB, { place: placeOfKey(key), list: null }, (name) => (...a) => (read ? d[name](...a) : undefined));
+    const letter = at('volume-two:the-seventh-day'), view = find(buildScreenRoutes(letter)[letter.screen](), G.LetterView).props;
+    const entry = at('wtlb-one:faith-and-works'), words = find(buildScreenRoutes(entry)[entry.screen](), G.WtlbEntryView).props;
+    const link = { collection: 'Volume Two', letterTitle: 'The Wide Path' }, from = { sourceLetterTitle: 'The Seventh Day' };
+    view.onInAppLink(link, from); words.onNavToChapter('genesis', 1, 'Faith AND Works');
+    expect(d.openInAppLetter).not.toHaveBeenCalled(); expect(d.navigateToLink).not.toHaveBeenCalled();
+    read = true;
+    view.onInAppLink(link, from);
+    expect(d.openInAppLetter).toHaveBeenCalledWith(link, from);
+    words.onNavToChapter('genesis', 1, 'Faith AND Works');
+    expect(d.navigateToLink).toHaveBeenCalledWith({ type: 'bible', bookId: 'genesis', chapter: 1 }, { sourceLetterTitle: 'Faith AND Works' });
+  });
 });
 
 describe('the text a neighbour needs', () => {

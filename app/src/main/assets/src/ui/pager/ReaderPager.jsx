@@ -269,10 +269,12 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     const made = new Map();
     return (/** @type {Page} */ p) => {
       const k = pageKey(p);
-      if (!made.has(k)) made.set(k, { route: routeOf(p, false, () => build(besideDeps(fresh.deps, fresh.tab, p))), ends: pageEnds(p), saved: savedOf(p) });
+      // What it does: nothing beside the reader, the app's own once it is the page being read (beside.js).
+      const act = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => (now.current.live.key === k ? now.current.deps[name](...args) : undefined);
+      if (!made.has(k)) made.set(k, { route: routeOf(p, false, () => build(besideDeps(fresh.deps, fresh.tab, p, act))), ends: pageEnds(p), saved: savedOf(p) });
       return made.get(k);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- build is a module function; savedOf reads refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- build is a module function; savedOf and act read refs
   }, [fresh]);
 
   // The page being read is drawn from the app as it is now. Left behind, it keeps that look until the neighbours are next drawn

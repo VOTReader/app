@@ -89,12 +89,13 @@ const NO_BACK = () => ({ backHint: null, backActive: false });
  * tap-through back pill (that rides the active tab's history). Its end cards are its own: they come from its place.
  * @param {Record<string, any>} deps the deps App builds its own routes from
  * @param {any} tab
+ * @param {(name: string) => (...args: any[]) => any} [act] what stands for an action (ui/pager/beside.js); nothing, where the drawing is only a picture
  * @returns {any}
  */
-export function bgRouteDeps(deps, tab) {
+export function bgRouteDeps(deps, tab, act = () => NOOP) {
   /** @type {Record<string, any>} */
   const out = {};
-  for (const k of Object.keys(deps)) out[k] = typeof deps[k] === 'function' && !BG_READERS.has(k) ? NOOP : deps[k];
+  for (const k of Object.keys(deps)) out[k] = typeof deps[k] === 'function' && !BG_READERS.has(k) ? act(k) : deps[k];
   for (const k of TAB_FIELDS) if (k in deps) out[k] = tab[k] === undefined ? null : tab[k];
   if (!out.screen) out.screen = 'home';
   if (typeof out.fromSearch !== 'boolean') out.fromSearch = !!out.fromSearch;
