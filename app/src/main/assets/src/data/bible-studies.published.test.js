@@ -14,6 +14,11 @@ const lines = (/** @type {any} */ b) => (b.lines || (b.segments ? [b.segments] :
 const text = (/** @type {any} */ c) => c.blocks.map((/** @type {any} */ b) => (b.text ? b.text : lines(b).map(segmentsReadText).join(' '))).join('\n');
 const marks = (/** @type {any} */ c) => c.blocks.flatMap((/** @type {any} */ b) => lines(b).flat()).filter((/** @type {any} */ s) => s.t === 'fn').map((/** @type {any} */ s) => Number(s.v));
 
+it('the file is plain JSON between its brackets: the watch over new recordings reads it so, and stopped on a comma too many (12-25)', () => {
+  const js = readFileSync(resolve(HERE, 'bible-studies.js'), 'utf8');
+  expect(JSON.parse(js.slice(js.indexOf('['), js.lastIndexOf(']') + 1))).toHaveLength(all.length);
+});
+
 describe('the studies the website has as pages', () => {
   it('count their notes through the whole page, one after another, and each opens something', () => {
     for (const [id, n] of /** @type {[string, number][]} */ ([['state-of-the-dead', 25], ['grace-and-the-law', 16], ['trinity-exposed', 23], ['purity', 0]])) {

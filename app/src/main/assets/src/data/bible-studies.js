@@ -58752,8 +58752,7 @@ var BIBLE_STUDIES = [
           "5": {
             "type": "scripture",
             "ref": "Revelation 12:17, Revelation 14:12"
-          },
-          
+          }
         },
         "nkjv": {}
       },
@@ -60570,8 +60569,7 @@ var BIBLE_STUDIES = [
           "7": {
             "type": "scripture",
             "ref": "Colossians 1:19"
-          },
-          
+          }
         },
         "nkjv": {
           "John 7:37-39 (GNT)": "37. On the last and most important day of the festival Jesus stood up and said in a loud voice, “Whoever is thirsty should come to me, and 38. whoever believes in me should drink. As the scripture says, ‘Streams of life-giving water will pour out from his side.’” 39. Jesus said this about the Spirit, which those who believed in him were going to receive. At that time the Spirit had not yet been given, because Jesus had not been raised to glory."
@@ -60984,8 +60982,7 @@ var BIBLE_STUDIES = [
           "10": {
             "type": "scripture",
             "ref": "2 Peter 1:20-21 (CJB)"
-          },
-          
+          }
         },
         "nkjv": {
           "2 Peter 1:20-21 (CJB)": "20. First of all, understand this: no prophecy of Scripture is to be interpreted by an individual on his own; 21. for never has a prophecy come as a result of human willing — on the contrary, people moved by the Ruach HaKodesh spoke a message from God.",
@@ -61442,8 +61439,7 @@ var BIBLE_STUDIES = [
           "13": {
             "type": "scripture",
             "ref": "1 Corinthians 3:11-15"
-          },
-          
+          }
         },
         "nkjv": {}
       },
