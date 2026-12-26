@@ -32,13 +32,15 @@
    CROSS-cluster dep here is still a bare global by design; this one is
    internal to the renderer, so it stays a real import. */
 import { resolveAnchor } from './anchor-resolve.js';
-import { isWordChar } from './word-char.js';
+import { isWordChar, isLetterOrDigit } from './word-char.js';
 import { ANNOTATION_CHROME, chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
 
 /** An offset kept inside a text of `len` letters. @param {number} n @param {number} len */
 const within = (n, len) => Math.max(0, Math.min(n, len));
+/** The newest mark last: it is drawn innermost, over the others. @param {any} a @param {any} b */
+const newestLast = (a, b) => (annAbove(a, b) ? 1 : annAbove(b, a) ? -1 : 0);
 
 /* Snap an annotation's range to whole WORDS — so a highlight/underline/note never
    lands mid-word, and never swallows the trailing comma/colon/period the drag
@@ -193,37 +195,48 @@ export function renderSubRanges(ann, all) {
   return out;
 }
 
+/** Does a mark carry a note? That is a NoteStore entry, not a kind: any highlight, underline or squiggle can have one (the icon,
+ *  the sheet). 'note' is how the first notes were kept. @param {any} ann */
+const isNoted = (ann) => ann.kind === 'note' || (typeof NoteStore !== 'undefined' && !!NoteStore.get(ann.groupId));
+/** How it is drawn: a first note was never seen itself, so it is a highlight without a color. @param {any} ann */
+const drawnKind = (ann) => (ann.kind === 'note' ? 'highlight' : ann.kind || 'highlight');
+
+/**
+ * A mark whose words are not in the text on the page (another Bible's verse, a sentence the author took out, a journal
+ * paragraph written anew): never painted over words he did not mark. It is a dotted line in its own color, one tap away;
+ * one without a color shows nothing but its note.
+ * @param {any} ann
+ */
+const notHere = (ann) => {
+  const seen = annVisible(ann);
+  return { ...ann, kind: seen ? 'underline' : 'highlight', color: seen ? ann.color : 'blank', _approx: 1 };
+};
+
 /* Build the className for a mark based on annotation kind. When `suppress` is
    true the paint (background color + underline/squiggle decoration) is dropped
    to hl-blank — used in an overlap slice where a more-recent annotation wins —
-   while hl-note + first/last-segment are KEPT so the note icon still shows. */
-function annMarkClass(ann, isFirst, isLast, suppress) {
-  let kind = ann.kind || 'highlight';
-  let color = ann.color;
-  // Legacy notes (kind==='note') rendered invisible — alias to a blank
-  // highlight. Note-ness is now a NoteStore entry, NOT the kind: any
-  // highlight/underline/squiggle can carry a note (shows the icon + opens
-  // the sheet), and a note's visual is just its style + color (or blank).
-  if (kind === 'note') { kind = 'highlight'; color = 'blank'; }
-  const hasNote = ann.kind === 'note' ||
-    (typeof NoteStore !== 'undefined' && !!NoteStore.get(ann.groupId));
+   while hl-note is KEPT so the note icon still shows. */
+function markLook(ann, suppress) {
+  const kind = drawnKind(ann);
   let cls = 'hl-mark';
-  if (!suppress) {
-    if (kind === 'underline') cls += ' hl-underline';
-    else if (kind === 'squiggle') cls += ' hl-squiggle';
-  }
-  cls += (!suppress && color && color !== 'blank') ? (' hl-' + color) : ' hl-blank';
-  // An annotation whose exact words aren't in THIS translation, kept on its
-  // verse (see HighlightableText): the dotted line, or a whole verse's mark.
+  if (!suppress && kind !== 'highlight') cls += ' hl-' + kind;
+  cls += ' hl-' + ((!suppress && ann.kind !== 'note' && ann.color) || 'blank');
+  // Its words are not in THIS text (notHere): the dotted line; or a whole verse's mark in another Bible.
   // The sheets read from these where it stands (ui/sheets/verse-tap.js marksOn).
   if (ann._approx) cls += ' hl-approx';
   if (ann._whole) cls += ' hl-whole';
+  if (isNoted(ann)) cls += ' hl-note';
+  return cls;
+}
+
+/* The same for one piece of a mark on the React path; first/last-segment are KEPT under a newer mark too. */
+function annMarkClass(ann, isFirst, isLast, suppress) {
+  let cls = markLook(ann, suppress);
   // RC.13: a highlight cut into pieces (a mark under part of it, the note icon's word) reads as one box, with its
   // padding and rounding only at the run's two ends (app.css .hl-cont-l / .hl-cont-r).
   if (!isFirst) cls += ' hl-cont-l';
   if (!isLast) cls += ' hl-cont-r';
-  if (hasNote) {
-    cls += ' hl-note';
+  if (isNoted(ann)) {
     if (isFirst) cls += ' first-segment';
     if (isLast) cls += ' last-segment';
   }
@@ -343,7 +356,9 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
   const valid = annotations
     .map(a => {
       const at = window.placeInMended?.(text, a, hlKey, edition) || resolveAnchor(text, a);
-      if (at) return { ann: a, s: within(at.start, e), e: within(at.end, e) };
+      // It leaves out no word of the verse: the whole verse, to the signs at its ends, which can be others now than when it
+      // was made ("earth --" is "earth —" in Young's, a Greek verse got its stop; 667 verses, 2026-12-25).
+      if (at) return [...text.slice(0, at.start), ...text.slice(at.end)].some(isLetterOrDigit) ? { ann: a, s: at.start, e: at.end } : { ann: a, s: 0, e };
       // Its words are not in THIS rendering. The verse is, so the mark stays on
       // it (2026-12-24; until then a verse marked in the NKJV was bare in the
       // KJV): one made on the whole verse is drawn over the whole verse, as it
@@ -351,9 +366,7 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
       // a dotted line under the verse in its own color. A mark without a color
       // shows nothing but its note, whose icon stays one tap away.
       if (marksWholeVerse(hlKey, a, edition)) return { ann: { ...a, _whole: 1 }, s, e };
-      const seen = annVisible(a);
-      if (!seen && a.kind !== 'note' && !NoteStore.get(a.groupId)) return null;
-      return { ann: { ...a, kind: seen ? 'underline' : 'highlight', color: seen ? a.color : 'blank', _approx: 1 }, s, e };
+      return annVisible(a) || isNoted(a) ? { ann: notHere(a), s, e } : null;
     })
     .filter(v => v && v.s < v.e);
   if (valid.length === 0 && !lines) {
@@ -372,7 +385,7 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
     const active = valid
       .filter(v => v.s <= ss && v.e >= se)
       .map(v => v.ann)
-      .sort((a, b) => (annAbove(a, b) ? 1 : annAbove(b, a) ? -1 : 0));
+      .sort(newestLast);
     segments.push({ start: ss, end: se, active });
   }
   // Track first/last segment per group so the first-segment/last-segment
@@ -524,7 +537,7 @@ export function applyNoteIcons() {
   // remove nor splitText-insert into those — mutating React-owned DOM is the
   // latent NotFoundError. React verses carry data-hl-key but NOT data-hl-dom.
   document.querySelectorAll('[data-hl-dom] .hl-note-icon').forEach(el => el.remove());
-  document.querySelectorAll('[data-hl-dom] .hl-keep').forEach(unwrapKeep);
+  document.querySelectorAll('[data-hl-dom] .hl-keep').forEach(unwrap);
   // ANN4: heal the text-node fragmentation a prior icon insertion's splitText
   // (findNoteIconInsertionPoint) leaves behind. applyDOMHighlights normalizes at
   // the start of its pass, but its A4 signature-skip now short-circuits that pass
@@ -594,8 +607,8 @@ export function applyNoteIcons() {
   });
 }
 
-/** @param {Element} el */
-function unwrapKeep(el) {
+/** Take an element away and leave what it holds. @param {Element} el */
+function unwrap(el) {
   const parent = el.parentNode;
   if (!parent) return;
   while (el.firstChild) parent.insertBefore(el.firstChild, el);
@@ -717,22 +730,16 @@ export function applyDOMHighlights() {
     var sig = annDomSig(anns);
     if (sig === container.getAttribute('data-hl-sig')) return;
 
-    var existing = container.querySelectorAll('mark.hl-dom');
-    for (var i = 0; i < existing.length; i++) {
-      var mark = existing[i];
-      var parent = mark.parentNode;
-      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-      parent.removeChild(mark);
-    }
+    container.querySelectorAll('mark.hl-dom').forEach(unwrap);
     container.querySelectorAll('.hl-note-icon').forEach(function(el) { el.remove(); });
-    container.querySelectorAll('.hl-keep').forEach(unwrapKeep);
+    container.querySelectorAll('.hl-keep').forEach(unwrap);
     container.normalize();
 
     if (!anns.length) { container.setAttribute('data-hl-sig', sig); return; }
 
     // Newest LAST so a more-recent annotation nests INNERMOST — it both paints
     // on top (its mark wraps the text last) and is the natural tap target.
-    var sorted = anns.slice().sort(function(a, b) { return annAbove(a, b) ? 1 : annAbove(b, a) ? -1 : 0; });
+    var sorted = anns.slice().sort(newestLast);
 
     // A7: clamp each stored offset into the CURRENT text length and drop any that
     // collapse to empty — IDENTICALLY to the React path (HighlightableText, which
@@ -747,20 +754,22 @@ export function applyDOMHighlights() {
     // slide it onto other words. The stored text was recorded in hlDisplayText's
     // form, so it is searched for in the same form of this container
     // (anchor-view.js: footnote digits and icons left out, a line break between
-    // blocks) and mapped back to textContent offsets. Unlike the React path, a
-    // mark whose text is nowhere keeps its clamped offsets: dropping it here
-    // would hide the reader's mark on the very page they edited.
+    // blocks) and mapped back to textContent offsets. A mark whose text is
+    // nowhere keeps its place, on whole words, as a dotted line (notHere);
+    // where the text ends before it, the line is under the whole block, as it
+    // is under a whole verse on the React path.
     var fullLen = container.textContent.length;
     var view = null;
     sorted = sorted.map(function(a) {
-      var s = within(a.start, fullLen);
-      var e = within(a.end, fullLen);
+      var at = { start: within(a.start, fullLen), end: within(a.end, fullLen) }, on = a;
       if (typeof a.text === 'string' && a.text) {
         if (!view) view = chromeAwareView(container);
-        var r = refindRange(view, s, e, a.text);
-        if (r) { s = r.start; e = r.end; }
+        var found = refindRange(view, at.start, at.end, a.text);
+        if (!found) on = notHere(a);
+        at = found || snapRangeToWords(container.textContent, at.start, at.end);
+        if (at.start >= at.end) at = { start: 0, end: fullLen };
       }
-      return s < e ? Object.assign({}, a, { start: s, end: e }) : null;
+      return at.start < at.end ? { ...on, ...at } : null;
     }).filter(Boolean);
     if (!sorted.length) { container.setAttribute('data-hl-sig', sig); return; }
 
@@ -771,13 +780,6 @@ export function applyDOMHighlights() {
       var seenIdx = groupSeen[ann.groupId] || 0;
       var isFirst = seenIdx === 0;
       groupSeen[ann.groupId] = seenIdx + 1;
-      var kind = ann.kind || 'highlight';
-      var color = ann.color;
-      // Legacy notes (kind==='note') rendered invisible — alias to a blank
-      // highlight. Note-ness is now a NoteStore entry, not the kind.
-      if (kind === 'note') { kind = 'highlight'; color = 'blank'; }
-      var hasNote = ann.kind === 'note' ||
-        (typeof NoteStore !== 'undefined' && !!NoteStore.get(ann.groupId));
 
       // Overlap precedence: split this annotation's range into paint/suppress
       // sub-ranges. Where a more-recent VISIBLE annotation covers, our paint is
@@ -787,7 +789,6 @@ export function applyDOMHighlights() {
       var annMarks = [];
       for (var sri = 0; sri < subRanges.length; sri++) {
         var sub = subRanges[sri];
-        var suppress = sub.suppress;
         // Re-walk fresh each sub-range: prior splitText/replaceChild mutated the
         // tree, so global→node offsets must be recomputed.
         var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
@@ -809,15 +810,10 @@ export function applyDOMHighlights() {
           if (localEnd < tNode.length) tNode.splitText(localEnd);
           var midNode = localStart > 0 ? tNode.splitText(localStart) : tNode;
           var m = document.createElement('mark');
-          var cls = 'hl-mark hl-dom';
-          if (!suppress && kind === 'underline') cls += ' hl-underline';
-          else if (!suppress && kind === 'squiggle') cls += ' hl-squiggle';
-          cls += (!suppress && color && color !== 'blank') ? (' hl-' + color) : ' hl-blank';
-          if (hasNote) cls += ' hl-note';
-          m.className = cls;
+          m.className = markLook(ann, sub.suppress) + ' hl-dom';
           m.setAttribute('data-hl-id', ann.id);
           m.setAttribute('data-group-id', ann.groupId);
-          m.setAttribute('data-kind', kind);
+          m.setAttribute('data-kind', drawnKind(ann));
           midNode.parentNode.replaceChild(m, midNode);
           m.appendChild(midNode);
           annMarks.push(m);
@@ -831,7 +827,7 @@ export function applyDOMHighlights() {
       // Note icon anchors: first-segment on this annotation's first mark (only
       // the first instance of a multi-segment group owns it), last-segment on
       // its last mark.
-      if (hasNote && annMarks.length) {
+      if (isNoted(ann) && annMarks.length) {
         if (isFirst) annMarks[0].classList.add('first-segment');
         annMarks[annMarks.length - 1].classList.add('last-segment');
       }

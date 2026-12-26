@@ -64,16 +64,18 @@ describe('the marks a reader made in the Bible studies stand on their words afte
     expect(lost).toEqual([]);
   });
 
-  it('drops none; every highlight covers the words it says it covers', () => {
+  it('drops none; every highlight covers the words it says it covers, but one whose words left the book', () => {
     expect(Object.keys(marks).length).toBe(MARKS.length);
     const wrong = [];
-    for (const list of Object.values(marks)) for (const a of list) if (bare(drawn(a.key, a.start, a.end)) !== bare(a.text)) wrong.push([a.key, a.text, drawn(a.key, a.start, a.end)]);
+    for (const list of Object.values(marks)) for (const a of list) if (!a.gone && bare(drawn(a.key, a.start, a.end)) !== bare(a.text)) wrong.push([a.key, a.text, drawn(a.key, a.start, a.end)]);
     expect(wrong).toEqual([]);
   });
 
-  it('they are his words, but for the few that were never the book\'s', () => {
-    const other = MARKS.filter((m, i) => bare(marks['g' + i].map((a) => a.text).join('')) !== bare(m[3])).map((m) => m[0] + ' ' + m[3]);
-    expect(other).toEqual([
+  it('they are his words, and stay his where the book never had them: the source lines and the app\'s own notes that went', () => {
+    const name = (/** @type {any[]} */ m) => m[0] + ' ' + m[3], of = (/** @type {number} */ i) => marks['g' + i];
+    // one stands in two parts, without "fulfilling", which was not the book's
+    expect(MARKS.filter((m, i) => bare(of(i).map((a) => a.text).join('')) !== bare(m[3])).map(name)).toEqual(['letter:lamb-of-god-ch15:7 three days — in the heart of the earth, fulfilling']);
+    expect(MARKS.filter((m, i) => of(i).some((a) => a.gone)).map(name)).toEqual([
       'letter:odds-chart-ch1:49 nights in the heart of the earth (Matthew 12:39-40).',
       'letter:lamb-of-god-ch0:5 Firstfruits. The standard traditional account',
       'letter:lamb-of-god-ch1:6 and The Lamb, the New Covenant With Men" - Volume',
@@ -82,7 +84,6 @@ describe('the marks a reader made in the Bible studies stand on their words afte
       'letter:lamb-of-god-ch11:16 "Unleavened" - Volume Three',
       'letter:lamb-of-god-ch13:5 Those Who Killed The Messiah, Who Is Called Christ"',
       'letter:lamb-of-god-ch14:4 the Footsteps of The Messiah\'s Passion" - Volume',
-      'letter:lamb-of-god-ch15:7 three days — in the heart of the earth, fulfilling',
     ]);
   });
 
@@ -157,8 +158,15 @@ describe('studyMarksMoved', () => {
       ['letter:s-2:7', [['a', 'ga', 'In that day YahuShua stood in the midst.']]], ['letter:s-2:8', [['a-2', 'ga', 'Then He said peace']]]]);
     expect(r.notes.ga).toMatchObject({ body: 'n', keys: ['letter:s-2:7', 'letter:s-2:8'] });
   });
-  it('words that are gone: whole words beside them, never a piece of one', () => {
-    expect(go({ annotations: { 'letter:s-2:3': [mark(3, 'some words')] } }).annotations['letter:s-2:7'][0].text).toBe('YahuShua');
+  it('words that are gone: to whole words beside them, and the mark keeps his own; no later start moves it again', () => {
+    const once = go({ annotations: { 'letter:s-2:3': [mark(3, 'some words')] } }).annotations, [m] = once['letter:s-2:7'];
+    expect('In that day YahuShua stood in the midst.'.slice(m.start, m.end)).toBe('YahuShua');
+    expect(m).toMatchObject({ text: 'some words', gone: 1 });
+    expect(go({ annotations: once }).annotations).toBeUndefined();
+  });
+  it('a passage known by its words alone opens where they stand now, though its old key is still there', () => {
+    const { endOf } = studyPlaces([{ ...SMALL()[0], moved: { 's-2:7': ['s-2:7', [0, 40, 0], 's-2:8', [41, 18, 0]] } }]), at = (/** @type {string} */ text) => endOf({ key: 'letter:s-2:7', text }).key;
+    expect(['He said “peace', 'YahuShua stood', 'words mended since', ''].map(at)).toEqual(['letter:s-2:8', 'letter:s-2:7', 'letter:s-2:7', 'letter:s-2:7']);
   });
   it('a link\'s end has its range beside the key, a bookmark in it: both go to the words, and the link to their chapter', () => {
     const r = go({ links: [{ id: 'l', source: { key: 'letter:s-2:0', letterId: 's-2', studyChapterId: 's-2', label: 'Two', start: 11, end: 15, text: 'from' }, target: { key: 'letter:s-1:1', start: 4, end: 9, text: 'words' } }], bookmarks: [{ id: 'b', hlKey: 'letter:s-1:1:4-9', text: 'words' }] });
@@ -168,6 +176,13 @@ describe('studyMarksMoved', () => {
   it('a mark that came in twice (a backup): the newer stays', () => {
     const r = go({ annotations: { 'letter:s-2:0': [mark(11, 'from')], 'letter:s-1:5': [{ ...mark(11, 'from'), color: 'green', updated: 9 }] } });
     expect(r.annotations).toEqual({ 'letter:s-1:5': [{ ...mark(11, 'from'), color: 'green', updated: 9 }] });
+  });
+  it('a link and a bookmark on words that are gone keep them too, and stay where they were put', () => {
+    const e = { key: 'letter:s-2:3', letterId: 's-2', start: 3, end: 13, text: 'some words' };
+    const r = go({ links: [{ id: 'l', source: e, target: { key: 'bible:john:3:16' } }], bookmarks: [{ id: 'b', hlKey: 'letter:s-2:3:3-13', text: 'some words' }] });
+    expect(r.links[0].source).toMatchObject({ key: 'letter:s-2:7', text: 'some words', gone: 1 });
+    expect(r.bookmarks[0]).toMatchObject({ hlKey: 'letter:s-2:7:12-20', text: 'some words', gone: 1 });
+    expect(go(r)).toEqual({ moved: 0 });
   });
   it('leaves a chapter\'s own bookmark, a letter and a verse alone', () => {
     const bookmarks = [{ id: '1', hlKey: 'letter:s-1' }, { id: '2', hlKey: 'letter:unleavened:1' }, { id: '3', hlKey: 'bible:john:3:16' }];
@@ -229,6 +244,19 @@ describe('moveStudyMarks, as the studies land', () => {
     window.__studyMoved = g.__studyMoved;
     expect(placeTarget(col, place)).toMatchObject({ y: 700, anchored: true });
     expect([g.__studyMoved('letter:s-1:1', 10), g.__studyMoved('letter:s-1:0', 10)]).toEqual([['letter:s-1:0', 31], ['letter:s-1:0', 10]]);
+  });
+  // Of 6,067 places in the studies 197 opened more than four lines off: the old key was still there, on other words.
+  it('a place kept before the studies were set right follows its words, though its key now holds others; one kept since stays', () => {
+    document.body.innerHTML = '<div id="col"><p data-hl-key="k">Other words stand here now</p><p data-hl-key="k2">His line is in this one</p></div>';
+    const col = document.getElementById('col'), box = (top, height) => ({ top, bottom: top + height, left: 0, right: 300, width: 300, height });
+    col.getBoundingClientRect = () => box(0, 800);
+    [...col.children].forEach((p, i) => { p.getBoundingClientRect = () => box([100, 900][i], 200); });
+    Range.prototype.getClientRects = function () { return [box(this.startContainer.data.startsWith('His') ? 940 : 120, 20)]; };
+    window.__studyMoved = (key, at) => (key === 'k' ? ['k2', at - 30] : [key, at]);
+    const place = (line, anchorH = 640) => placeTarget(col, { y: 500, anchorKey: 'k', anchorOff: 60, anchorH, line }).y;
+    expect(place(['k', 34, 0])).toBe(940);
+    expect(place(['k', 4, 0, 1])).toBe(120);
+    expect(place(['k', 34, 0], 200)).toBe(160);   // the paragraph is as it was: so is the place
   });
   it('without the studies it does nothing', () => { expect(() => moveStudyMarks({})).not.toThrow(); });
 });

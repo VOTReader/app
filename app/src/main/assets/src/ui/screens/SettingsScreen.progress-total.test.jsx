@@ -34,7 +34,7 @@ afterEach(() => { cleanup(); teardownSettingsGlobals(); });
 describe('SettingsScreen — All Scriptures counts only the books in the table', () => {
   it('leaves out Answers and Hidden Manna marks, which have no row', () => {
     const readItems = {
-      'v1:volume-one:1': 1, 'v1:volume-one:2': 1, 'v1:matthew:3': 1,
+      'v1:volume-one:chosen-by-god': 1, 'v1:volume-one:christmas': 1, 'v1:matthew:3': 1,
       'v1:answers:topic-a': 1, 'v1:answers:topic-b': 1, 'v1:hidden-manna:hm-1': 1,
     };
     renderSettings({ markAsRead: true }, { readItems });
@@ -43,7 +43,7 @@ describe('SettingsScreen — All Scriptures counts only the books in the table',
   });
 
   it('never reads more than exist when the off-table marks outnumber the table', () => {
-    const readItems = { 'v1:volume-one:1': 1 };
+    const readItems = { 'v1:volume-one:chosen-by-god': 1 };
     for (let i = 0; i < 40; i++) readItems[`v1:answers:t${i}`] = 1;
     renderSettings({ markAsRead: true }, { readItems });
     expect(totalTally()).toBe('1 of 38');
@@ -73,14 +73,14 @@ describe('SettingsScreen — a section bar fills by words, as on Progress', () =
     setupSettingsGlobals({ buildProgressGroups: () => GROUPS, countReadFor,
       groupWordStats: (/** @type {any} */ _r, /** @type {any} */ g) => words[g.id],
       onIdle: (/** @type {() => void} */ fn) => { const t = setTimeout(fn, 0); return () => clearTimeout(t); } });
-    renderSettings({ markAsRead: true }, { readItems: { 'v1:volume-one:1': 1 } });
+    renderSettings({ markAsRead: true }, { readItems: { 'v1:volume-one:chosen-by-god': 1 } });
     expect(bars()).toEqual(['10%', '0%']);
     await waitFor(() => expect(bars()).toEqual(['90%', '0%']));
   });
   it('a sliver for anything read, as on Progress', () => {
     const many = [{ id: 'volumes', label: 'The Volumes of Truth', genres: [{ label: 'x', books: [{ id: 'volume-one', label: 'Volume One', total: 727 }] }] }];
     setupSettingsGlobals({ buildProgressGroups: () => many, countReadFor });
-    renderSettings({ markAsRead: true }, { readItems: { 'v1:volume-one:1': 1 } });
+    renderSettings({ markAsRead: true }, { readItems: { 'v1:volume-one:chosen-by-god': 1 } });
     expect(bars()).toEqual(['2%']);
   });
 });

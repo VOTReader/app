@@ -15,6 +15,7 @@ const { player } = vi.hoisted(() => {
     getShape: () => '0|',
     getState: () => ({ status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1 }),
     collectionHasAudio: vi.fn(() => true),
+    playableNow: () => true,
     hasAudio: vi.fn((volKey, id) => !!(globalThis.AUDIO_MANIFEST && globalThis.AUDIO_MANIFEST[volKey + ':' + id])),
     renditionsFor: vi.fn((volKey, item) => [{ reader: 'B', tracks: [{ key: volKey + ':' + item.id, url: 'u-' + item.id }] }]),
     sectionsFor: vi.fn(() => null),

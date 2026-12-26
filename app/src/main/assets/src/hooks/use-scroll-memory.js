@@ -144,7 +144,7 @@ const LENT_MS = 1000;
  *
  * @param {object | undefined} map
  * @param {string} key
- * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number] }} record
+ * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number, 1?] }} record
  * @returns {object}
  */
 function mergeScrollPosition(map, key, record) {
@@ -195,7 +195,7 @@ function liveScrollRecord() {
 
 /** The same record, scrolled on by `dy` in the same layout. @param {any} rec @param {number} dy */
 function moved(rec, dy) {
-  return { ...rec, anchorOff: rec.anchorOff + dy, ...(rec.line ? { line: [rec.line[0], rec.line[1], rec.line[2] - dy] } : {}) };
+  return { ...rec, anchorOff: rec.anchorOff + dy, ...(rec.line ? { line: [...rec.line.slice(0, 2), rec.line[2] - dy, 1] } : {}) };
 }
 
 /** The record to keep, without the key it is kept under. @param {any} live */

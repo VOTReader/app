@@ -339,6 +339,24 @@ describe('HighlightableText overlap precedence', () => {
     const { container } = render(<HighlightableText text="Hello world" hlKey="k" />);
     expect(container.querySelector('mark.hl-blue[data-hl-id="blue"]')).not.toBeNull();
   });
+
+  const painted = (/** @type {string} */ text, /** @type {any} */ a, /** @type {any} */ props = {}) => {
+    store['k'] = [ann({ id: 'm', color: 'blue', created: 1, ...a })];
+    const { container } = render(<HighlightableText text={text} hlKey="k" {...props} />);
+    return [...container.querySelectorAll('mark.hl-blue')].map((m) => m.textContent).join('');
+  };
+  it('a mark on every word of a verse is drawn to the signs at its ends, though they are others now', () => {
+    // a Greek verse that got its full stop; a closing quotation mark the publisher's file has
+    expect(painted('καὶ εἶπεν αὐτῷ.', { start: 0, end: 14, text: 'καὶ εἶπεν αὐτῷ' })).toBe('καὶ εἶπεν αὐτῷ.');
+    cleanup();
+    expect(painted('“I am the Lord.”', { start: 0, end: 14, text: 'I am the Lord.' })).toBe('“I am the Lord.”');
+  });
+  it('a mark that leaves a word out keeps to its own words', () => {
+    expect(painted('καὶ εἶπεν αὐτῷ.', { start: 4, end: 14, text: 'εἶπεν αὐτῷ' })).toBe('εἶπεν αὐτῷ');
+    cleanup();
+    // a psalm's title stands before the verse and is no part of the mark
+    expect(painted('A Psalm of David. The LORD is my shepherd', { start: 18, end: 41, text: 'The LORD is my shepherd' })).toBe('The LORD is my shepherd');
+  });
 });
 
 // ── DOM path: applyDOMHighlights ───────────────────────────────
@@ -1250,7 +1268,7 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     expect(c.textContent).toBe('Hello world');
   });
 
-  it('DOM path: a stored text re-anchors the mark onto its words; unfindable text keeps clamped offsets', () => {
+  it('DOM path: a stored text re-anchors the mark onto its words; one that is nowhere is a dotted line where it stood', () => {
     store['k'] = [
       ann({ id: 'moved', color: 'yellow', start: 0, end: 5, created: 1, text: 'world' }),
       ann({ id: 'stuck', color: 'blue', start: 0, end: 5, created: 2, text: 'ZZZ nowhere' }),
@@ -1259,8 +1277,21 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     const c = document.querySelector('[data-hl-key="k"]');
     applyDOMHighlights();
     expect(c.querySelector('mark[data-hl-id="moved"]').textContent).toBe('world');
-    expect(c.querySelector('mark[data-hl-id="stuck"]').textContent).toBe('Hello');
+    const stuck = c.querySelector('mark[data-hl-id="stuck"]');
+    expect(stuck.textContent).toBe('Hello');
+    expect(stuck.className.split(' ')).toEqual(expect.arrayContaining(['hl-underline', 'hl-approx', 'hl-blue']));   // no blue box over words he never marked
     expect(c.textContent).toBe('Hello world');
+  });
+
+  it('DOM path: the dotted line stands on whole words, and under the block when its text ends before the mark', () => {
+    document.body.innerHTML = '<span data-hl-key="k" data-hl-dom>He said come home.</span>';
+    const c = document.querySelector('[data-hl-key="k"]'), dotted = () => [...c.querySelectorAll('.hl-approx')].map((m) => m.textContent).join('');
+    store['k'] = [ann({ id: 'cut', color: 'blue', start: 4, end: 10, created: 1, text: 'zzz gone' })];
+    applyDOMHighlights();
+    expect(dotted()).toBe('said come');
+    store['k'] = [ann({ id: 'past', color: 'blue', start: 40, end: 52, created: 1, text: 'zzz gone too' })];
+    applyDOMHighlights();
+    expect(dotted()).toBe('He said come home.');
   });
 
   it('DOM path: a second annotation of one group does not steal first-segment', () => {

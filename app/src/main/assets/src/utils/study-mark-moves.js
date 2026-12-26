@@ -16,7 +16,8 @@
    A mark on a passage that is in the table goes by its place there, unless its own words stand at that place today: then it was
    made on the text of today. So a second pass moves nothing. It covers the words that took the place of his, in another passage
    or in two or three where the old one was cut or much was put in between (one group, as a selection over paragraphs is).
-   Nothing is ever dropped.
+   A mark most of whose words left the book goes to where they stood and keeps his own words (`gone`; no later pass touches
+   it): the page draws a dotted line there (annotation-engine.jsx). Nothing is ever dropped.
 
    Notes go with their marks, a bookmark and a link's end with the first of their words. window.__studyMoved(key, at) says
    where a character of an old passage is now (a reading place: utils/scroll-place.js), window.__studyPlace(endpoint) where
@@ -27,7 +28,7 @@ import { blockId } from './hl-keys.js';
 import { segmentsDomPieces } from './segment-dom-text.js';
 import { navHandoff } from './nav-handoff.js';
 
-/** @typedef {{ key: string, start: number, end: number, text: string }} Range */
+/** @typedef {{ key: string, start: number, end: number, text: string, gone?: 1 }} Range  gone: his words are not in the book; this is where they stood */
 
 /** A range at the end of a bookmark's or a link end's key. */
 const RANGE = /:(\d+)-(\d+)$/;
@@ -75,28 +76,40 @@ export function studyPlaces(studies) {
    * @returns {Range[] | null}
    */
   function rangesOf(key, text, start, end) {
-    const to = moved[key.slice(7)], own = blocks.get(key), whole = !(end > start);
-    if (!to || own && (whole || bare(wordsAt(own, start, end)) === bare(text))) return null;
-    if (whole || !to.map) return [{ key: 'letter:' + (to.map ? to.find((/** @type {any} */ t) => !t.map && text && wordsAt(blocks.get('letter:' + t), 0, 1e9).includes(text)) || to[0] : to), start, end, text }];
-    let k = ''; /** @type {any[]} */ const all = [];
+    const to = moved[key.slice(7)], own = blocks.get(key), whole = !(end > start), his = bare(text);
+    const hasHis = (/** @type {string} */ k) => his && bare(wordsAt(blocks.get(k), 0, 1e9)).includes(his);
+    if (!to || own && !whole && bare(wordsAt(own, start, end)) === his) return null;
+    if (whole || !to.map) {
+      // the passage with his words, his own first; words mended since are in none: his own, else the first
+      const all = [to].flat().filter((/** @type {any} */ t) => !t.map).map((/** @type {string} */ t) => 'letter:' + t);
+      if (own) all.unshift(key);
+      const at = all.find(hasHis) || all[0];
+      return at === key ? null : [{ key: at, start, end, text }];
+    }
+    let k = '', long = 0, kept = 0, held = 0; /** @type {any[]} */ const all = [];
     for (const t of to) {
       if (!t.map) { k = 'letter:' + t; continue; }
-      const [from, long, at, now, gone] = t;
-      if (from < end && from + long > start) all.push({ k, gone, a: now ? at : at + Math.max(0, start - from), b: at + (now || Math.min(long, end - from)) });
+      const [from, n, at, now, gone] = t, a = Math.max(start, from), z = Math.min(end, from + n);
+      long = from + n;
+      if (!now) kept += n;
+      if (a >= z) continue;
+      all.push({ k, gone, a: now ? at : at + a - from, b: at + (now || z - from) });
+      if (!gone) held += z - a;
     }
-    const there = all.filter((x) => !x.gone);
+    // Most of his words are not in the book, or hardly one of the passage (the table then lays its words on others in turn).
+    const gone = held * 2 < end - start || kept * 4 < long;
     /** @type {Range[]} */ const out = [];
-    for (const x of there.length ? there : all.slice(0, 1)) {
+    for (const x of gone ? all.slice(0, 1) : all.filter((y) => !y.gone)) {
       const last = out[out.length - 1];
-      if (last && last.key === x.k && Math.abs(x.a - last.end) < 200) { last.start = Math.min(last.start, x.a); last.end = Math.max(last.end, x.b); } else out.push({ key: x.k, start: x.a, end: x.b, text: '' });
+      if (last?.key === x.k && Math.abs(x.a - last.end) < 200) { last.start = Math.min(last.start, x.a); last.end = Math.max(last.end, x.b); } else out.push({ key: x.k, start: x.a, end: x.b, text });
     }
     for (const r of out) {
-      const b = blocks.get(r.key);
-      r.text = wordsAt(b, r.start, r.end);
+      const here = wordsAt(blocks.get(r.key), r.start, r.end);
       // made on a text older than the table: the page finds his words by themselves (renderer/anchor-resolve.js)
-      if (!out[1] && bare(r.text) !== bare(text) && text && text.length > 11 && wordsAt(b, 0, 1e9).includes(text)) { if (r.key === key) return null; r.text = text; }
+      if (!out[1] && bare(here) !== his && his.length > 9 && hasHis(r.key)) { if (r.key === key) return null; } else if (gone && text) r.gone = 1;
+      else r.text = here;
     }
-    return out.length ? out : own ? null : [{ key: 'letter:' + to[0], start, end, text }];
+    return out[0] ? out : own ? null : [{ key: 'letter:' + to[0], start, end, text }];
   }
 
   /**
@@ -104,9 +117,10 @@ export function studyPlaces(studies) {
    * @param {any} e { key, start?, end?, text?, label? }
    */
   function endOf(e) {
-    const k = String((e && e.key) || ''), r = RANGE.exec(k), own = r ? k.slice(0, r.index) : k;
+    if (!e?.key || e.gone) return e;
+    const k = String(e.key), r = RANGE.exec(k), own = r ? k.slice(0, r.index) : k;
     // a bookmark has the range in its key, a link's end beside it
-    const to = rangesOf(own, e?.text || e?.label, r ? +r[1] : e?.start, r ? +r[2] : e?.end);
+    const to = rangesOf(own, e.text || e.label, r ? +r[1] : e.start, r ? +r[2] : e.end);
     if (!to) return e;
     const { key, ...at } = to[0], id = key.split(':')[1];
     return { ...e, key: key + (r ? ':' + at.start + '-' + at.end : ''), ...(at.end && at), ...(id !== own.split(':')[1] && { letterId: id, studyChapterId: id, label: chapters[id].title }) };
@@ -127,7 +141,7 @@ export function studyMarksMoved({ rangesOf, endOf, order }, data) {
   /** @type {Record<string, any[]>} */ const next = { ...ann };
   /** @type {Record<string, string[]>} */ const held = {};
   for (const key in ann) for (const a of [...(ann[key] || [])]) {
-    const to = a && rangesOf(key, a.text, a.start, a.end);
+    const to = a && !a.gone && rangesOf(key, a.text, a.start, a.end);
     if (!to) continue;
     next[key] = next[key].filter((x) => x !== a);
     if (!next[key][0]) delete next[key];
@@ -138,11 +152,11 @@ export function studyMarksMoved({ rangesOf, endOf, order }, data) {
     out.annotations = next;
   }
 
-  for (const key of order) for (const a of next[key] || []) if (a && a.groupId) (held[a.groupId] ||= []).push(key);
+  for (const key of order) for (const a of next[key] || []) if (a?.groupId) (held[a.groupId] ||= []).push(key);
   for (const gid in data.notes) {
-    /** @type {string[]} */ const keys = data.notes[gid]?.keys || [], gone = keys.map((k) => rangesOf(k)?.[0].key);
+    /** @type {string[]} */ const keys = data.notes[gid]?.keys || [];
     // by its marks, in the order of the page; what is no passage of a study stays
-    const mine = [...new Set([...keys.map((k, i) => gone[i] || k).filter((k) => !held[gid] || !order.includes(k)), ...(held[gid] || [])])];
+    const mine = [...new Set([...keys.map((k) => rangesOf(k)?.[0].key || k).filter((k) => !held[gid] || !order.includes(k)), ...(held[gid] || [])])];
     if (mine.length !== keys.length || mine.some((k) => !keys.includes(k))) (out.notes ||= { ...data.notes })[gid] = now(data.notes[gid], { keys: mine });
   }
 
@@ -151,7 +165,7 @@ export function studyMarksMoved({ rangesOf, endOf, order }, data) {
     const to = x && change(x);
     if (to) (out[name] ||= [...data[name]])[i] = now(x, to);
   });
-  each('bookmarks', (b) => { const to = endOf({ key: b.hlKey, text: b.text, label: b.label }); return to.key !== b.hlKey && { hlKey: to.key, ...(to.text && { text: to.text }) }; });
+  each('bookmarks', (b) => { const { key, text, gone } = endOf({ ...b, key: b.hlKey }); return key !== b.hlKey && { hlKey: key, text, gone }; });
   each('links', (l) => { const source = endOf(l.source), target = endOf(l.target); return (source !== l.source || target !== l.target) && { source, target }; });
   return out;
 }
@@ -161,7 +175,7 @@ export function moveStudyMarks(g = globalThis) {
   if (!Array.isArray(g.BIBLE_STUDIES)) return;
   try {
     /** @type {Record<string, any>} */ const stores = { annotations: g.AnnotationStore, notes: g.NoteStore, bookmarks: g.BookmarkStore, links: g.LinkStore }, data = {};
-    const late = Object.values(stores).find((s) => s && s.isReady && !s.isReady());
+    const late = Object.values(stores).find((s) => s?.isReady && !s.isReady());
     // A store that is still loading: once it is there, all four again (a note goes with its marks).
     if (late) { const off = late.subscribe(() => { if (late.isReady()) { off(); queueMicrotask(() => moveStudyMarks(g)); } }); }
     const places = studyPlaces(g.BIBLE_STUDIES);
@@ -172,9 +186,9 @@ export function moveStudyMarks(g = globalThis) {
     g.__studyPlace = (e) => { slot('pendingScrollFlash'); return places.endOf(e); };
     slot('pendingScrollHlKey'); slot('pendingScrollFlash');
     if (late) return;
-    for (const n in stores) data[n] = stores[n] && stores[n].all();
+    for (const n in stores) data[n] = stores[n]?.all();
     const next = studyMarksMoved(places, data);
     for (const n in stores) if (next[n]) stores[n].replaceAll(next[n]);
-    if (next.moved && g.DiagnosticLog) g.DiagnosticLog.note('study-marks', 'moved ' + next.moved);
+    if (next.moved) g.DiagnosticLog?.note('study-marks', 'moved ' + next.moved);
   } catch (e) { console.error('moveStudyMarks failed', e); }   // the marks stay under their old keys; the next load tries again
 }

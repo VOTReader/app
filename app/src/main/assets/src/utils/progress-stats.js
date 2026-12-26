@@ -21,6 +21,7 @@
 
 import { COL_BY_KEY, COL_BY_READ_KEY, READING_CHAIN, colLetterArr, colPreface } from '../data/scripture-resolution.js';
 import { _bookTitle, isTextKind } from './bookmark-source.js';
+import { isPageHere } from './read-kind.js';
 
 /** Key-version prefix for mark-as-read records (`v1:<bookId>:<item>`). */
 export const READ_VERSION_ID = 'v1';
@@ -190,15 +191,15 @@ export function buildProgressGroups() {
 
 /**
  * How many items (chapters/letters) of one source the user has marked
- * read — the count of readItems keys under `v1:<bookId>:`.
+ * read: of the ones it has. A mark on a letter that left the app stays his,
+ * and counted for its Volume it said "68 of 67" (2026-12-25).
  *
  * @param {Record<string, any> | null | undefined} readItems
  * @param {string} bookId
  * @returns {number}
  */
 export function countReadFor(readItems, bookId) {
-  if (!readItems) return 0;
-  return Object.keys(readItems).filter((k) => k.startsWith(`${READ_VERSION_ID}:${bookId}:`)).length;
+  return Object.keys(readItems || {}).filter((k) => k.startsWith(`${READ_VERSION_ID}:${bookId}:`) && isPageHere(k)).length;
 }
 
 /**

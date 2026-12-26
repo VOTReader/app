@@ -485,6 +485,22 @@ describe('what a tap already does stays as it was', () => {
     expect(name()).toBe('John 3:3-4');
   });
 
+  /* A mark whose words have left the letter is a dotted line where they stood (annotation-engine.jsx notHere). In the Bible a
+     tap on one chooses the verse; a letter has no verse to choose, and the tap did nothing: the mark could not be reached. */
+  it('a dotted line under a letter\u2019s words opens its mark; under a verse it is still the verse', () => {
+    render(<Reader />);
+    const dotted = (/** @type {Element} */ el, /** @type {string} */ id) => {
+      const m = document.createElement('mark'); m.className = 'hl-mark hl-underline hl-green hl-approx'; m.setAttribute('data-group-id', id);
+      m.textContent = el.textContent; el.textContent = ''; el.appendChild(m); return m;
+    };
+    tap(dotted(/** @type {Element} */ (document.querySelector('[data-hl-key="letter:one:0"]')), 'g-letter'));
+    expect(window.__showAnnChip).toHaveBeenCalledTimes(1);
+    expect(/** @type {any} */ (window.__showAnnChip).mock.calls[0].slice(2)).toEqual(['letter:one:0', 'g-letter']);
+    tap(dotted(verse(2), 'g-verse'));
+    expect(window.__showAnnChip, 'the verse, not the mark').toHaveBeenCalledTimes(1);
+    expect(name()).toContain('John 3:2');
+  });
+
   it('a question before Remove left unanswered goes with its sheet: the next one is not drawn with it (review of batch 51)', () => {
     g.HighlightStore.get = (/** @type {string} */ k) => (k === KEY(2) ? [{ start: 0, end: V[1].length - 1, groupId: 'g', kind: 'highlight', color: 'green' }] : []);
     render(<Reader />);

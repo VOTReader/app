@@ -134,10 +134,10 @@ describe('resolveAnchor — tier 3: the marks at either end of his words', () =>
     expect(of('“Whoever is in Me is a new creation — virgin.”')).toBe('“Whoever is in Me is a new creation—virgin.”');
     expect(of('creation — virgin.” Amen...')).toBe('creation—virgin.” Amen...');
   });
-  it('are not taken where he took none, or where another mark stands', () => {
+  it('are not taken where he took none, and are his still when they are others now', () => {
     expect(of('a new creation — virgin')).toBe('a new creation—virgin');
-    expect(of('a new creation — virgin!')).toBe('a new creation—virgin');
-    expect(of('(Whoever is in Me is a new creation — virgin')).toBe('Whoever is in Me is a new creation—virgin');
+    expect(of('a new creation — virgin!')).toBe('a new creation—virgin.');
+    expect(of('"Whoever is in Me is a new creation — virgin')).toBe('“Whoever is in Me is a new creation—virgin');
   });
 });
 
@@ -209,6 +209,23 @@ describe('unanchorable marks — the note-access rule', () => {
   });
 });
 
+describe('the signs at the ends of a mark, where the text was set right', () => {
+  const on = (/** @type {string} */ was, /** @type {string} */ words, /** @type {string} */ now) => {
+    const start = was.indexOf(words), r = resolveAnchor(now, { start, end: start + words.length, text: words });
+    return r && now.slice(r.start, r.end);
+  };
+  it('a dash that was two hyphens is still his last sign (Young, Genesis 1:1)', () => {
+    expect(on('the heavens and the earth --', 'the earth --', 'the heavens and the earth —')).toBe('the earth —');
+  });
+  it('a straight quotation mark that is a curly one now is still in it, at both ends', () => {
+    expect(on('And he said, "Come now." So he went.', '"Come now."', 'And he said, “Come now.” So he went.')).toBe('“Come now.”');
+  });
+  it('takes no more signs than he took', () => {
+    expect(on('He said: go,', 'go', 'He said—go.”')).toBe('go');
+    expect(on('and he went, then', 'he went,', 'and He went.” Then')).toBe('He went.');
+  });
+});
+
 describe('resolveEdited — the marked words themselves were edited', () => {
   const at = (/** @type {string} */ text, /** @type {string} */ words, start = 0) => {
     const r = resolveEdited(text, { start, text: words });
@@ -217,6 +234,10 @@ describe('resolveEdited — the marked words themselves were edited', () => {
   const LETTER = 'Vines of wickedness grow unimpeded, putting down roots, and break down truly every barrier.';
   it('covers a word the author put in', () => { expect(at(LETTER, 'break down every barrier', 60)).toBe('break down truly every barrier'); });
   it('closes over a word he took out', () => { expect(at('the prideful humbled and the abased', 'humbled and the haughty abased', 13)).toBe('humbled and the abased'); });
+  it('keeps the sentence’s last sign with it', () => {
+    expect(at(LETTER, 'and break down every barrier.', 56)).toBe('and break down truly every barrier.');
+    expect(at('He said, “Go down now.” So he went.', '"Go now."', 9)).toBe('“Go down now.”');
+  });
   it('takes the changed word, at an end too', () => {
     expect(at('break down each and every wall', 'every barrier', 20)).toBe('every wall');
     expect(at('He speaks; hear Him', 'He spoke', 0)).toBe('He speaks');

@@ -4481,8 +4481,9 @@
     /* A mark on some words of a verse, in a translation that has other words
        there: a dotted line under the verse in the mark's own color
        (.hl-underline.hl-<color>, above), or in gold where the mark has none
-       and only its note's icon shows. */
-    .hl-approx { text-decoration: underline dotted var(--gold-dim); text-decoration-thickness: max(2px, .09em); text-underline-offset: .28em; }
+       and only its note's icon shows. Each part by its own name: Safari before
+       26.2 reads only the line from the short form, and drew nothing. */
+    .hl-approx { text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: var(--gold-dim); text-decoration-thickness: max(2px, .09em); text-underline-offset: .28em; }
 
     /* ══════════════════════════════════════════════════════════════
        NOTE MARKER — .hl-note flags that a mark's group has an attached

@@ -978,7 +978,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       }
       // A mark on whole verses is chosen as its verses are (onVerseTap, below).
       // So is a verse with a dotted line under it: that verse alone.
-      if (tapOpensVerse() && (dotted || versesOfMark(groupId))) return false;
+      if (tapOpensVerse() && ((dotted && isVerseKey(hlKey)) || versesOfMark(groupId))) return false;
       // Chip opens at its default position (the tap / long-press point). A tap
       // creates no native selection handles, and the long-press path collapses
       // the selection before this fires, so no downward offset is needed.

@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-b197ee8d2c';
+const CACHE_VERSION = 'v1.0.2-5cb2d0d7b9';
 const CORPUS_VERSION = 'c90'; // c88->c89 (2026-12-25): the Letters exactly as published: headings, header lines, lines, notes and the notes' Bible words. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '30e1174f29e8';
+const WORKER_FINGERPRINT = 'a65bf4913a5e';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -367,11 +367,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': 'bc982ae752dd0a8e1cebd69764d69f8aa84ed733c4261409fd55716289407df2',
-  './dist/app.min.css': '3ae112603473fb965871942d3c229a7306d049d6c9af64fb9290ee485de1d07e',
+  './dist/app.min.css': '5bd5ef9bde21ca983044dfe4a48d33710b804774ddb203136741cd538b691c29',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'b46d012991f91dff7d0fc78f42ae0d8486afc17a1c552948782c2e2efba82a48',
-  './dist/bundle-c.js': 'd06af490cfb27b11196b7ee3ce06b14fd3b08257145cfb85c1c7dcb2666e7a3e',
-  './dist/bundle-d.js': '0b9bee90ef4cd50f8ce21d639eee0cb560bed53c75abd5fc09c85e6af3303b51',
+  './dist/bundle-b.js': '5faa1bb34ddabafb61ac832084178c61d314f9e2d327f836f793dcd20653ea96',
+  './dist/bundle-c.js': '7a01f47f6ca8a8069ec5e8fd5099c032f69ab38bd69856f49d41bd07791b99d8',
+  './dist/bundle-d.js': 'e90029bb9ff70fd8c2551cceedd0094c97a6da66d443a4b55107e6f249858359',
   './dist/bundle-w.js': 'ead1030fe29060bf92b8bf1db3bf86133885fddb8a03427a7d8ad1a0ce0983b6',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -982,7 +982,8 @@ async function installCore() {
     }
   });
   // The files cached on use (alternate translations, timings) that a reader already had: carried over when
-  // unchanged, so a corpus bump does not make them download again the next time they open. Never fetched here.
+  // unchanged, so a corpus bump does not make them download again the next time they open. Never fetched here: one that
+  // changed comes with the page's fill (offlineLibraryPlan), and the older copy opens until then.
   const precached = new Set(precacheQueue);
   for (const url of Object.keys(ASSET_REVISIONS)) {
     if (!/^\.\/src\/data\//.test(url) || precached.has(url)) continue;   // a regex, not a quoted path: list-runtime-src-assets reads quoted ones as precache entries
@@ -1017,11 +1018,26 @@ async function installCore() {
 // under storage pressure shows up as incomplete too). CRITICAL assets are included: install
 // already guarantees them, and counting them costs one match each and catches an eviction.
 
-/** Every file the offline library needs, the cache it belongs in, and the hash its bytes must match (if any). */
-function offlineLibraryPlan() {
-  return CORE_ASSETS.map((url) => ({ url, bucket: CORE_CACHE, hash: ASSET_INTEGRITY[url] }))
+/** Every file the offline library needs, the cache it belongs in, and the hash its bytes must match (if any): what every
+ *  reader has, and what this one kept by using it (a Bible edition, the words of the Hebrew and Greek, timings), read from
+ *  the older corpus buckets. An edition a new corpus changed used to go with its bucket: with no signal, "KJV isn't on this
+ *  phone yet" of a Bible he had downloaded (r13). Now the older copy stays and opens until the repair has brought this
+ *  build's. One that did not change the install has carried over. */
+async function offlineLibraryPlan() {
+  const plan = CORE_ASSETS.map((url) => ({ url, bucket: CORE_CACHE, hash: ASSET_INTEGRITY[url] }))
     .concat(CORPUS_PRECACHE.concat(READING_FONT_PRECACHE)
       .map((url) => ({ url, bucket: CORPUS_CACHE, hash: ASSET_REVISIONS[url] })));
+  const known = new Set(plan.map((item) => item.url));
+  const keys = await caches.keys();
+  for (const key of keys.slice(0, Math.max(0, keys.indexOf(CORPUS_CACHE))).filter((k) => k.startsWith('vot-corpus-'))) {
+    for (const req of await (await caches.open(key)).keys()) {
+      const url = scopeKey(typeof req === 'string' ? req : req.url);
+      if (!url || !ASSET_REVISIONS[url] || known.has(url)) continue;
+      known.add(url);
+      plan.push({ url, bucket: CORPUS_CACHE, hash: ASSET_REVISIONS[url] });
+    }
+  }
+  return plan;
 }
 
 /** What is read comes before what only looks nice or helps a search: the order the missing files are fetched in. */
@@ -1034,8 +1050,8 @@ const turnOf = (item) => { const i = FETCH_FIRST.indexOf(item.url); return i >= 
 const _coming = new Map();
 
 /** The plan entries whose cache does not hold them right now. */
-async function offlineMissing() {
-  const plan = offlineLibraryPlan();
+async function offlineMissing(asked) {
+  const plan = asked || await offlineLibraryPlan();
   const open = {};
   const missing = [];
   for (const item of plan) {
@@ -1047,10 +1063,11 @@ async function offlineMissing() {
 
 /** @returns {Promise<{ type: 'OFFLINE_STATUS', total: number, missing: string[], complete: boolean }>} */
 async function offlineStatus() {
-  const missing = await offlineMissing();
+  const plan = await offlineLibraryPlan();
+  const missing = await offlineMissing(plan);
   return {
     type: 'OFFLINE_STATUS',
-    total: offlineLibraryPlan().length,
+    total: plan.length,
     missing: missing.map((m) => m.url),
     complete: missing.length === 0,
   };

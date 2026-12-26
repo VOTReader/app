@@ -64,9 +64,10 @@ function rects(text) {
 }
 
 /**
- * A line as a saved place keeps it: its paragraph's key, the character of the paragraph's text it starts with, and how far
- * below the column's top it sits. Null when it stands in no paragraph (the footnotes, Mark as read).
- * @param {Element} column @param {number} edge @returns {[string, number, number] | null}
+ * A line as a saved place keeps it: its paragraph's key, the character of the paragraph's text it starts with, how far below
+ * the column's top it sits, and 1: kept in the text of today (one without it is older than the studies set right in corpus 90,
+ * and scroll-place.js looks where its words went). Null when it stands in no paragraph (the footnotes, Mark as read).
+ * @param {Element} column @param {number} edge @returns {[string, number, number, 1] | null}
  */
 export function lineToKeep(column, edge) {
   const line = firstLine(column, edge);
@@ -74,7 +75,7 @@ export function lineToKeep(column, edge) {
   if (!line || !block) return null;
   let at = line.at;
   for (const t of textsOf(block)) { if (t === line.node) break; at += t.length; }
-  return [String(block.getAttribute('data-hl-key')), at, Math.round(line.off)];
+  return [String(block.getAttribute('data-hl-key')), at, Math.round(line.off), 1];
 }
 
 /** Where a kept line stands on screen now, in its paragraph as it is now. @param {Element} block @param {number} at @returns {DOMRect | undefined} */

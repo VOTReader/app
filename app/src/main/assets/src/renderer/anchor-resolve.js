@@ -61,6 +61,10 @@
 
 import { isLetterOrDigit, wordsIn } from './word-char.js';
 
+/** Punctuation and quote marks are exactly what differs between translations of the same sentence ("the world that He" vs
+ *  "the world, that he"), and what a text set right changes at its ends: the loose tier ignores them. */
+const SIGNS = '.,;:!?"“”‘’\'()[]—–-…';
+
 /**
  * Fold text for the LOOSE tier: lowercase, drop punctuation that varies
  * between translations, collapse whitespace runs to one space (`bare`: to
@@ -76,18 +80,11 @@ function fold(src, bare) {
   var map = [];
   var lastWasSpace = true;   // leading whitespace never emits; `bare`, none does
   for (var i = 0; i < src.length; i++) {
-    var ch = src.charAt(i);
-    if (/\s/.test(ch)) {
-      if (!lastWasSpace) { out += ' '; map.push(i); lastWasSpace = true; }
-      continue;
-    }
-    // Punctuation and quote marks are exactly what differs between
-    // translations of the same sentence ("the world that He" vs "the
-    // world, that he"), so the loose tier ignores them.
-    if ('.,;:!?"“”‘’\'()[]—–-…'.indexOf(ch) >= 0) continue;
-    out += ch.toLowerCase();
+    var ch = src[i], space = !ch.trim();
+    if (space ? lastWasSpace : SIGNS.includes(ch)) continue;
+    out += space ? ' ' : ch.toLowerCase();
     map.push(i);
-    lastWasSpace = bare;
+    lastWasSpace = space || bare;
   }
   return { folded: out, map: map };
 }
@@ -144,8 +141,7 @@ const oneSpace = (t) => t.replace(/\s+/g, ' ');
  */
 export function resolveAnchor(text, ann) {
   if (typeof text !== 'string' || !text.length || !ann) return null;
-  var s = Math.max(0, Math.min(Number(ann.start) || 0, text.length));
-  var e = Math.max(0, Math.min(Number(ann.end) || 0, text.length));
+  var inText = (/** @type {any} */ n) => Math.max(0, Math.min(Number(n) || 0, text.length)), s = inText(ann.start), e = inText(ann.end);
   var stored = typeof ann.text === 'string' ? ann.text : '';
 
   // Tier 1 — the offsets still describe the recorded words.
@@ -179,19 +175,26 @@ function loose(text, stored, s, bounded, bare) {
   // Map the stored offset into folded space so "nearest" stays meaningful. A
   // start past the last letter maps to the END of folded space, not to 0 (sweep
   // mw14: that sent the mark to the first occurrence).
-  var foldedTarget = ft.map.length;
-  for (var m = 0; m < ft.map.length; m++) { if (ft.map[m] >= s) { foldedTarget = m; break; } }
+  var foldedTarget = ft.map.findIndex((at) => at >= s);
+  if (foldedTarget < 0) foldedTarget = ft.map.length;
   var fLen = fs.folded.length;
   var f = nearestIndex(ft.folded, fs.folded, foldedTarget, function (i) {
     return i + fLen - 1 < ft.map.length && bounded(ft.map[i], ft.map[i + fLen - 1] + 1);
   });
   if (f < 0) return null;
-  var rawStart = ft.map[f], rawEnd = ft.map[f + fLen - 1] + 1;
-  // The marks he took at either end (a quotation's first, the sentence's last), where they stand there still.
-  var a = fs.map[0], z = fs.map[fLen - 1] + 1;
-  while (a && rawStart && text[rawStart - 1] === stored[a - 1]) { a--; rawStart--; }
-  while (z < stored.length && text[rawEnd] === stored[z]) { z++; rawEnd++; }
-  return { start: rawStart, end: rawEnd, exact: false };
+  return withSigns(text, stored, ft.map[f], ft.map[f + fLen - 1] + 1);
+}
+
+/**
+ * A place with the signs he took at its ends (a quotation's first, the sentence's last): as many as he took, whatever they
+ * are now, for a straight quotation mark can be a curly one, "--" a dash and an exclamation mark a full stop.
+ * @param {string} text @param {string} stored his words @param {number} start @param {number} end
+ * @returns {{ start: number, end: number, exact: false }}
+ */
+function withSigns(text, stored, start, end) {
+  for (var i = 0; SIGNS.includes(stored[i]) && SIGNS.includes(text[start - 1]); i++) start--;
+  for (var j = stored.length; SIGNS.includes(stored[j - 1]) && SIGNS.includes(text[end]); j--) end++;
+  return { start: start, end: end, exact: false };
 }
 
 /** A word as it is compared: lowercase, one kind of apostrophe. @param {RegExpMatchArray} m */
@@ -234,5 +237,5 @@ export function resolveEdited(text, ann) {
     if (cost < hit[0] || (cost === hit[0] && far <= hit[1])) hit = [cost, far, from, j];
   });
   if (Math.ceil(hit[0] / edit) * 2 > n) return null;
-  return { start: at(hit[2]), end: at(hit[3]) + all[hit[3]][0].length, exact: false };
+  return withSigns(text, ann.text || '', at(hit[2]), at(hit[3]) + all[hit[3]][0].length);
 }

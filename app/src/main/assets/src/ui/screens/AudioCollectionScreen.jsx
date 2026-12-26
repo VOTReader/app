@@ -228,17 +228,17 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     ? AudioPlayer.playbackTracks(srcKey, item, label)
     : ((AudioPlayer.renditionsFor(srcKey, item, label)[0] || { tracks: [] }).tracks));
 
+  // What sounds with no signal, by the player's own rule: a reading of it is on the phone, in another voice or as the
+  // recording a newer one has replaced too. The list asked for its own reading of today, and said "Not on this phone" of the rest.
+  const canPlay = (/** @type {any} */ item) => AudioPlayer.playableNow(srcKey, item.id);
   // With no signal in the phone app, Play all plays only what is on the phone (the player passes over the rest), so
   // the button says so instead of promising the whole collection (Codex critique of the built screens, 2026-09-24).
-  const onPhone = offline && !online
-    ? playable.filter((item) => { const own = ownTracks(item); return own.length > 0 && own.every((t) => offline.isSaved(t.url)); }).length
-    : 0;
-  const playAllLabel = onPhone >= playable.length ? 'Play all'
-    : onPhone === 1 ? deviceCopy('Play the one on this phone') : onPhone > 1 ? 'Play the ' + onPhone + deviceCopy(' on this phone') : 'Play all';
+  const onPhone = playable.filter(canPlay).length;
+  const playAllLabel = !onPhone || onPhone >= playable.length ? 'Play all'
+    : onPhone > 1 ? 'Play the ' + onPhone + deviceCopy(' on this phone') : deviceCopy('Play the one on this phone');
   // RC.3: offline with none of it on the phone, the hero says that rather than 'All 29 letters have recordings'
   // over rows that each say 'Not on this phone'. RC.4: and the gold button leads to saving them, not to a toast.
-  const noneHere = !online && !bible && playable.length > 0
-    && !(offline && playable.some((item) => ownTracks(item).some((t) => offline.isSaved(t.url))));
+  const noneHere = !bible && playable.length > 0 && !onPhone;
   const saveFirst = noneHere && !!offline && typeof window.__openDownloads === 'function';
   // U04.1: the whole collection's length beside its count, once every reading's length is known.
   let totalSec = 0;
@@ -263,19 +263,16 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
 
   // The gold button goes on where the listening in this volume has come to; Play all from the top is what a volume
   // not begun offers, or one heard to its end (its first row still plays it all again).
-  const here = (/** @type {any} */ track) => {
-    const id = track && typeof track.key === 'string' && track.key.indexOf(srcKey + ':') === 0 ? track.key.slice(srcKey.length + 1) : '';
-    return id ? items.find((item) => item && item.id === id) || null : null;
-  };
+  const here = (/** @type {any} */ track) => (track && items.find((item) => srcKey + ':' + item?.id === track.key)) || null;
   const inPlayer = here(current);
-  const place = !inPlayer && library && typeof library.place === 'function' ? library.place(srcKey) : null;
+  const place = inPlayer ? null : library?.place?.(srcKey);
   const goesOn = place && here(place) ? AudioPlayer.goesOnWith(place) : null;
-  const goOn = inPlayer ? current : goesOn && (online || !offline || offline.isSaved(goesOn.url)) ? goesOn : null;
+  const goOn = inPlayer ? current : goesOn && (!offline || AudioPlayer.playableNow(srcKey, here(goesOn).id, AudioPlayer.bibleChapterOfTrack(goesOn))) ? goesOn : null;
   const goOnItem = here(goOn);
   // "Continue Letter 4", "Continue Genesis 12"; an unnumbered piece (a preface) is only "Continue".
   const goOnName = goOnItem ? (bible ? goOn.title : itemNumber(col, goOnItem.num)) : null;
   const goOnLabel = inPlayer && live ? 'Pause' : 'Continue' + (goOnName ? ' ' + goOnName : '');
-  const wholeOnPhone = !!offline && !bible && playable.every((item) => { const own = ownTracks(item); return own.length > 0 && own.every((t) => offline.isSaved(t.url)); });
+  const wholeOnPhone = !bible && playable.every((item) => rowOnPhone(offline, ownTracks(item)).state === 'saved');
 
   const playFrom = (item) => {
     if (current && current.key === srcKey + ':' + item.id) { AudioPlayer.toggle(); return; }
@@ -388,7 +385,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const partly = bible ? bibleBookPartialDetail(volKey, item.id) : null;
               const own = offline ? plays : [];
               // No signal and not on the phone: the row cannot play (item 8).
-              const unavailable = !!offline && !online && !(own.length && own.every((/** @type {any} */ t) => offline.isSaved(t.url)));
+              const unavailable = !!offline && !canPlay(item);
               const chapters = bible && parts > 1 ? primary.tracks : null;
               const chaptersOpen = !!chapters && openChapters === item.id;
               // State only (rule 12), in words. A volume wholly on the phone

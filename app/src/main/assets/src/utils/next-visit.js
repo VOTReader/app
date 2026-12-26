@@ -9,7 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { COL_BY_INDEX_SC, COL_BY_KEY } from '../data/scripture-resolution.js';
-import { MATTHEW_STUDY, nextPlace, placeName, sectionOf } from './reading-order.js';
+import { MATTHEW_STUDY, indexOfPlace, nextPlace, placeName, sectionOf } from './reading-order.js';
 
 /** The page a History row names, or null. @param {any} e @returns {import('./reading-order.js').Place | null} */
 function placeOfVisit(e) {
@@ -20,6 +20,13 @@ function placeOfVisit(e) {
   if (e.type === 'study-chapter') return { kind: 'study', studyId: e.studyId, chapterId: e.studyChapterId };
   const col = COL_BY_INDEX_SC.get(e.volumeScreen);
   return col ? { kind: 'letter', col: col.volKey, id: e.letterId } : null;
+}
+
+/** A visit to a page the app has no more (a letter the author took back): History keeps it, and there is nothing in it to go on
+ *  with. @param {any} e */
+export function isGone(e) {
+  const place = placeOfVisit(e);
+  return !!place && indexOfPlace(place) < 0;
 }
 
 /**

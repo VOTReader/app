@@ -37,7 +37,7 @@ const CORPUS_GLOBALS = [
 
 function seedCorpora() {
   const books = {};
-  BIBLE_IDS.forEach((id) => { books[id] = { chapters: [{}, {}] }; }); // 2 chapters each
+  BIBLE_IDS.forEach((id) => { books[id] = { chapters: [{ num: 1 }, { num: 2 }] }; }); // 2 chapters each
   globalThis.BOOKS = books;
   globalThis.LETTERS_V1 = [{ id: 'l1' }, { id: 'l2' }];
   globalThis.LETTERS = [{ id: 'l3' }];
@@ -114,7 +114,7 @@ describe('countReadFor / tallyGroup', () => {
     [`${READ_VERSION_ID}:genesis:1`]: 1,
     [`${READ_VERSION_ID}:genesis:2`]: 1,
     [`${READ_VERSION_ID}:exodus:1`]: 1,
-    [`${READ_VERSION_ID}:volume-one:l1`]: 1,
+    [`${READ_VERSION_ID}:volume-one:christmas`]: 1,
     'v0:genesis:3': 1, // foreign version prefix — never counted
   };
 
@@ -124,6 +124,10 @@ describe('countReadFor / tallyGroup', () => {
     expect(countReadFor(readItems, 'volume-one')).toBe(1);
     expect(countReadFor(readItems, 'leviticus')).toBe(0);
     expect(countReadFor(null, 'genesis')).toBe(0);
+  });
+
+  it('a letter that left the app is not counted for its Volume, though his mark on it stays ("68 of 67")', () => {
+    expect(countReadFor({ [`${READ_VERSION_ID}:volume-seven:punishment`]: 1, [`${READ_VERSION_ID}:volume-seven:my-anger-runs-deep`]: 1 }, 'volume-seven')).toBe(1);
   });
 
   it('does not let one book id prefix-match another (genesis vs genesis-x)', () => {
@@ -247,23 +251,24 @@ describe('mostAnnotatedSources', () => {
 /* reader-behaviour-n2 (audit 11-23): Flock and Rebuke counted their preface in the total and the others did not,
    while a preface read counts for all of them, so My Progress said "Volume One 30 of 29" (and "735 of 732"). */
 describe('every collection counts its preface the same way', () => {
-  const PRE = ['LETTERS_V1_PREFACE', 'LETTERS_V3_PREFACE', 'LETTERS_TIMOTHY_PREFACE', 'countItemWords'];
+  const PRE = ['LETTERS_V1_PREFACE', 'LETTERS_V7_PREFACE', 'LETTERS_TIMOTHY_PREFACE', 'countItemWords'];
   afterEach(() => { PRE.forEach((k) => { delete globalThis[k]; }); });
 
   it('a read preface never makes a collection read more than its total', () => {
     seedCorpora();
-    globalThis.LETTERS_V1_PREFACE = { id: 'one-preface' };
-    globalThis.LETTERS_V3 = [{ id: 'v3a' }];
-    globalThis.LETTERS_V3_PREFACE = { id: 'three-preface' };
-    globalThis.LETTERS_TIMOTHY = [{ id: 't1' }];
-    globalThis.LETTERS_TIMOTHY_PREFACE = { id: 'timothy-preface' };
+    globalThis.LETTERS_V1 = [{ id: 'chosen-by-god' }, { id: 'christmas' }];
+    globalThis.LETTERS_V1_PREFACE = { id: 'a-word-of-warning' };
+    globalThis.LETTERS_V7 = [{ id: 'punishment' }];
+    globalThis.LETTERS_V7_PREFACE = { id: 'the-indignation-of-the-lord' };
+    globalThis.LETTERS_TIMOTHY = [{ id: 'the-shadow-of-the-almighty' }];
+    globalThis.LETTERS_TIMOTHY_PREFACE = { id: 'put-all-your-trust-in-the-holy-one' };
     const volumes = groupBooks(buildProgressGroups()[0]);
     const all = {
-      'v1:volume-one:one-preface': 1, 'v1:volume-one:l1': 1, 'v1:volume-one:l2': 1,
-      'v1:volume-three:three-preface': 1, 'v1:volume-three:v3a': 1,
-      'v1:letters-timothy:timothy-preface': 1, 'v1:letters-timothy:t1': 1,
+      'v1:volume-one:a-word-of-warning': 1, 'v1:volume-one:chosen-by-god': 1, 'v1:volume-one:christmas': 1,
+      'v1:volume-seven:the-indignation-of-the-lord': 1, 'v1:volume-seven:punishment': 1,
+      'v1:letters-timothy:put-all-your-trust-in-the-holy-one': 1, 'v1:letters-timothy:the-shadow-of-the-almighty': 1,
     };
-    for (const id of ['volume-one', 'volume-three', 'letters-timothy']) {
+    for (const id of ['volume-one', 'volume-seven', 'letters-timothy']) {
       const b = volumes.find((x) => x.id === id);
       expect(countReadFor(all, id), id).toBe(b.total);
     }
@@ -431,7 +436,7 @@ describe('buildProgressGroups — non-empty collections and loader edges (tests-
     // Its letters stand in the others: it has its row and its own count, and no part in the sum (12-25).
     expect(group.genres[1].books.find((b) => b.id === 'holy-days').total).toBe(1);
     expect(volumes.find((b) => b.id === 'holy-days')).toBeUndefined();
-    expect(tallyGroup({ 'v1:wtlb-two:w2a': 1, 'v1:holy-days:h1': 1 }, group).read).toBe(1);
+    expect(tallyGroup({ 'v1:wtlb-two:introduction': 1, 'v1:holy-days:unleavened': 1 }, group).read).toBe(1);
   });
 
   it('matthew with no chapters scores 0, and a studies list with no open study drops the genre', () => {

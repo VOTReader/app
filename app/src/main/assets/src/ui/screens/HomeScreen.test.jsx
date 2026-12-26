@@ -388,6 +388,21 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(continueEntry([john, { ...john, chapterNum: 2 }]), 'looks and nothing else: the newest').toBe(john);
   });
 
+  // My Anger Runs Deep left Volume Seven (12-23): "Continue reading" led its last reader to "This letter is no longer available".
+  it('passes over a letter the app has no more, and with nothing else read says where to begin', () => {
+    setupGlobals();
+    globalThis.COL_BY_INDEX_SC = new Map([['vot-one-index', { label: 'Volume One', readKey: 'volume-one' }]]);
+    const gone = { type: 'letter', letterId: 'my-anger-runs-deep', letterTitle: 'My Anger Runs Deep', volumeScreen: 'vot-seven-index', ts: 9 };
+    const onContinue = vi.fn();
+    renderHome({ history: [gone, LETTER], onContinue });
+    expect(document.querySelector('.home-now').textContent).toContain('Chosen by God');
+    fireEvent.click(document.querySelector('.home-now'));
+    expect(onContinue).toHaveBeenCalledWith(LETTER);
+    cleanup();
+    renderHome({ history: [gone], onContinue, onStartHere: vi.fn() });
+    expect(document.querySelector('.home-now').textContent).toContain('Start here');
+  });
+
   it('says what is left, from the read tracker\'s own record', () => {
     setupGlobals();
     globalThis.COL_BY_INDEX_SC = new Map([['vot-one-index', { label: 'Volume One', readKey: 'volume-one' }]]);

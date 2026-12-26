@@ -30,7 +30,7 @@ import { HomeOrder } from '../components/HomeOrder.jsx';
 import { altArrowReorder, swapShown } from '../../utils/keyboard-reorder.js';
 import { entryReadRef, historyEntryWords, studyBibleOf } from '../components/HistoryEntryCard.jsx';
 import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.jsx';
-import { nextVisit } from '../../utils/next-visit.js';
+import { isGone, nextVisit } from '../../utils/next-visit.js';
 import { DoorCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterTitleParts } from '../../utils/study-titles.js';
@@ -53,13 +53,14 @@ export function continueLabel(entry) {
   return entry.bookTitle ? { title: entry.chapterNum ? chapterName(entry.bookTitle, entry.chapterNum) : entry.bookTitle, place: studyBibleOf(entry) } : null;
 }
 
-/** The visit Continue goes on with: the newest. A page a link opened from the middle of another (aside,
+/** The visit Continue goes on with: the newest, of the pages the app has. A page a link opened from the middle of another (aside,
  *  hooks/use-nav-history-tracking.js) was a look at something in the page he was reading: that page. A page he has read
  *  to its end has nothing left to go on with: the page after it, while that one is `here` too.
  *  @param {any[]} visits @param {(entry: any) => boolean} [here] */
 export function continueEntry(visits, here = () => true) {
-  const at = visits.find((v) => v && !v.aside) || visits[0] || null;
-  const next = at && (at.done || (progressOf(at) || {}).done) ? nextVisit(at) : null;
+  const kept = visits.filter((v) => v && !isGone(v));
+  const at = kept.find((v) => !v.aside) || kept[0] || null;
+  const next = at && (at.done || progressOf(at)?.done) ? nextVisit(at) : null;
   return next && here(next) ? next : at;
 }
 

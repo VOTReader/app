@@ -979,3 +979,11 @@ describe('app.css — a tall sheet fits what Safari shows, not the page with its
     expect(ruleBlock(CSS, '.garden-pages-sheet.ui-sheet')).toContain('var(--keyboard-height, 0px)');
   });
 });
+
+describe('app.css — a mark whose words are not on the page is seen in every Safari', () => {
+  it('its dotted line is set part by part: Safari before 26.2 reads only the line from the short form, and drew nothing', () => {
+    const r = ruleBlock(CSS, '.hl-approx');
+    expect(r).toMatch(/text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color:/);
+    expect(r).not.toMatch(/text-decoration:/);
+  });
+});

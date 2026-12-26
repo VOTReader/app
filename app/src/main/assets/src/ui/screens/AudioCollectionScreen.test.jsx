@@ -6,6 +6,7 @@ import { _resetToasts } from '../../utils/toast.js';
 import * as ReactDOM from 'react-dom';
 
 import { AudioPlayer } from '../../utils/audio-player.js';
+import { OfflineAudio as ThePhone } from '../../utils/offline-audio.js';
 import { AudioCollectionScreen } from './AudioCollectionScreen.jsx';
 import { setReadingHost } from '../../utils/reading-list.js';
 import { _forgetViewsForTests } from '../../utils/tab-view.js';
@@ -480,11 +481,12 @@ describe('a recordings screen in the phone app: downloads', () => {
       requestSizes: vi.fn(), download: vi.fn(() => true), remove: vi.fn(), removeAll: vi.fn(), cancel: vi.fn(),
     };
     globalThis.OfflineAudio = s;
+    vi.spyOn(ThePhone, 'isSaved').mockImplementation((u) => s.isSaved(u));   // the player asks the same store
     return s;
   }
   function setOnline(v) { Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => v }); }
   beforeEach(() => { globalThis.ReactDOM = ReactDOM; });
-  afterEach(() => { _resetToasts(); delete globalThis.ReactDOM; delete globalThis.OfflineAudio; delete window.__openDownloads; setOnline(true); AudioPlayer.setPreferredReader('auto'); });
+  afterEach(() => { _resetToasts(); vi.restoreAllMocks(); delete globalThis.AUDIO_REPLACED; delete globalThis.ReactDOM; delete globalThis.OfflineAudio; delete window.__openDownloads; setOnline(true); AudioPlayer.setPreferredReader('auto'); });
 
   it('no row and no row menu offers a download; the one Download asks in a sheet and saves every reading', () => {
     const store = fakeStore();
@@ -574,6 +576,23 @@ describe('a recordings screen in the phone app: downloads', () => {
     renderScreen('one');
     expect(metas()[1]).toBe('Not on this phone');
     expect(screen.getByRole('button', { name: /Play the one on this phone/ })).toBeTruthy();
+  });
+
+  // A newer reading took the place of the one he downloaded: that one still plays with no signal, and so does another voice's.
+  it('with no signal a row whose older recording, or another voice, is on the phone can be played', () => {
+    const store = fakeStore();
+    globalThis.AUDIO_REPLACED = { idOld: 'idA' };
+    const saved = new Set([URL_OF('idOld'), URL_OF('idC1v'), URL_OF('idC2v')]);
+    store.isSaved = (u) => saved.has(u);
+    store.statusOf = (u) => (saved.has(u) ? 'saved' : 'none');
+    setOnline(false);
+    renderScreen('one');
+    expect(document.body.textContent).not.toContain('Not on this phone');
+    expect(screen.getByRole('button', { name: 'Play all' })).toBeTruthy();
+    saved.clear();
+    cleanup();
+    renderScreen('one');
+    expect(document.querySelectorAll('.is-unavailable').length).toBe(2);
   });
 
   it('with no signal and all of it on the phone, the button is Play all', () => {

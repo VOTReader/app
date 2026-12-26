@@ -41,12 +41,13 @@ const named = (key) => { const is = '="' + String(key).replace(/["\\]/g, '\\$&')
 
 /**
  * A paragraph of the column by its key, and the character of it that was character `at`: a study's passage can have another
- * key now, or be a later part of a longer one (window.__studyMoved, utils/study-mark-moves.js).
- * @param {any} el @param {string | null} key @param {number} [at] @returns {{ block: Element | null, at: number, moved?: boolean }}
+ * key now, or be a later part of a longer one (window.__studyMoved, utils/study-mark-moves.js). A key that is still there can
+ * hold other words by now: for a line kept before (`old`) the words are asked after too.
+ * @param {any} el @param {string | null} key @param {number} [at] @param {boolean} [old] @returns {{ block: Element | null, at: number, moved?: boolean }}
  */
-function blockOf(el, key, at = 0) {
-  const block = el.querySelector(named(key)), to = !block && window.__studyMoved && window.__studyMoved(String(key), at);
-  return to && to[0] !== key ? { block: el.querySelector(named(to[0])), at: to[1], moved: true } : { block, at };
+function blockOf(el, key, at = 0, old = false) {
+  const block = el.querySelector(named(key)), to = (old || !block) && window.__studyMoved && window.__studyMoved(String(key), at);
+  return to ? { block: el.querySelector(named(to[0])), at: to[1], moved: to[0] !== key } : { block, at };
 }
 
 /** Is a row of a list the only one of its name? A verse or paragraph has its own key. @param {Element} el @param {Element} row */
@@ -77,9 +78,9 @@ export function isFirstContent(el, anchorKey) {
   return false;
 }
 
-/** The scrollTop that puts a kept line where it stood. @param {Element} el @param {[string, number, number]} line */
-function lineTop(el, [key, at, off]) {
-  const now = blockOf(el, key, at), box = now.block && lineNow(now.block, now.at);
+/** The scrollTop that puts a kept line where it stood. @param {Element} el @param {[string, number, number, 1?]} line */
+function lineTop(el, [key, at, off, today]) {
+  const now = blockOf(el, key, at, !today), box = now.block && lineNow(now.block, now.at);
   return box ? box.top - el.getBoundingClientRect().top + el.scrollTop - off : null;
 }
 

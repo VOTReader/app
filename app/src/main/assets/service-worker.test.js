@@ -1217,6 +1217,51 @@ describe('service-worker — copy unchanged files forward (v06-02/04)', () => {
   });
 });
 
+/* What a reader kept by using it is his library too (r13): an update that mended his Bible edition dropped it with the old
+   bucket, and with no signal the app said "KJV isn't on this phone yet" of a Bible he had downloaded. */
+describe('service-worker — a Bible the reader has kept outlives the update that changes it (r13)', () => {
+  const KJV = './src/data/bible-kjv.js';
+  const KJV_URL = 'https://app.test/src/data/bible-kjv.js';
+  const WORDS = './src/data/words-ruth.js';
+  const ask = (sw, type) => new Promise((done) => {
+    sw.handlers.message({ data: { type }, ports: [{ postMessage: done }], waitUntil: () => {} });
+  });
+  async function updated(net = { down: false }) {
+    const sw = bootSW({ resolveKeys: true, fetchImpl: async (r, inst) => { if (net.down) throw new Error('offline'); return inst(r); } });
+    const old = await sw.caches.open('vot-corpus-OLD');
+    await old.put(KJV_URL, bytesResp(otherBuildBytes(KJV)));
+    await old.put('https://app.test/' + WORDS.slice(2), bytesResp(otherBuildBytes(WORDS)));
+    await old.put('https://app.test/src/data/bible-gone.js', bytesResp(new Uint8Array([1])));   // an edition this build no longer has
+    await install(sw);
+    await activate(sw);
+    return sw;
+  }
+
+  it('with no signal after the update, it opens from the copy he had', async () => {
+    const net = { down: false };
+    const sw = await updated(net);
+    expect(sw.attempts.get(KJV) || 0, 'the install itself fetches none of it').toBe(0);
+    net.down = true;
+    const res = await fetchEvent(sw, getReq(KJV_URL));
+    expect(res.status).toBe(200);
+    expect(await startsWith(res, otherBuildBytes(KJV))).toBe(true);
+  });
+
+  it('the check counts it, the repair brings this build\'s, and only then the old copy goes', async () => {
+    const sw = await updated();
+    const status = await ask(sw, 'CHECK_OFFLINE');
+    expect([...status.missing].sort()).toEqual([KJV, WORDS].sort());
+    expect(status.total).toBeGreaterThan(status.missing.length);
+    expect(await sw.caches.keys()).toContain('vot-corpus-OLD');
+    const after = await ask(sw, 'REPAIR_OFFLINE');
+    expect(after.complete).toBe(true);
+    expect(await sw.caches.keys()).not.toContain('vot-corpus-OLD');
+    const cur = await sw.caches.open(CURRENT_CORPUS);
+    expect(await startsWith(await cur.match(KJV), realBytes(KJV))).toBe(true);
+    expect(sw.attempts.get('./src/data/bible-web.js') || 0, 'one he never opened is not fetched').toBe(0);
+  });
+});
+
 describe('service-worker — an older worker never prunes a newer one\'s buckets (the refutation, round 3)', () => {
   const check = (sw) => new Promise((done) => {
     sw.handlers.message({ data: { type: 'CHECK_OFFLINE' }, ports: [{ postMessage: done }], waitUntil: () => {} });

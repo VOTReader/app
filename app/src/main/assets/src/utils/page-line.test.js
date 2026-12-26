@@ -33,7 +33,7 @@ describe('lineToKeep', () => {
   it('names the first line on screen by its character in the whole paragraph', () => {
     const { col } = letter();
     col.scrollTop = 410;                                  // line 20 is half gone, 10 px of it left
-    expect(lineToKeep(col, 100)).toEqual(['k', 400, -10]);
+    expect(lineToKeep(col, 100)).toEqual(['k', 400, -10, 1]);
   });
 
   /* A poem's empty line has no character: a place left with one at the top was kept without its line. */
@@ -46,7 +46,7 @@ describe('lineToKeep', () => {
     [...p.querySelectorAll('br, em')].forEach((e) => { e.getBoundingClientRect = () => box(105, 30); });
     Range.prototype.getClientRects = /** @this {Range} */ function () { return /** @type {any} */ ([box(/** @type {Text} */ (this.startContainer).data === 'one' ? 75 : 135, 30)]); };
     col.getBoundingClientRect = () => box(106, 800);
-    expect(lineToKeep(col, 106)).toEqual(['k', 3, 29]);
+    expect(lineToKeep(col, 106)).toEqual(['k', 3, 29, 1]);
   });
 
   it('past the text there is no line to keep', () => {
