@@ -29,6 +29,7 @@ const CORPUS = resolve(HERE, 'search-bench', 'corpus.mjs');
 const KJV_TWIN = resolve(ROOT, 'app/src/main/assets/src/search/kjv-twin.js');
 const TOKENIZE = resolve(ROOT, 'app/src/main/assets/src/search/tokenize.js');
 const SHARES = resolve(ROOT, 'app/src/main/assets/src/search/shares.js');
+const DATA_FILE = resolve(ROOT, 'app/src/main/assets/src/search/data-file.js');
 
 // The corpus files loadCorpus() runs (tools/search-bench/corpus.mjs CORPORA).
 const CORPORA = ['books', 'matthew', 'matthew-plain', 'volume-one', 'volume-two', 'volume-three', 'volume-four', 'volume-five', 'volume-six', 'volume-seven', 'letters-timothy', 'letters-flock', 'lords-rebuke', 'wtlb-one', 'wtlb-two', 'the-blessed', 'holy-days', 'answers', 'bible-studies'];
@@ -69,6 +70,7 @@ function mirror({ bible = BIBLE_FIXTURE } = {}) {
   copyFileSync(KJV_TWIN, join(searchDir, 'kjv-twin.js'));
   copyFileSync(TOKENIZE, join(searchDir, 'tokenize.js'));
   copyFileSync(SHARES, join(searchDir, 'shares.js'));
+  copyFileSync(DATA_FILE, join(searchDir, 'data-file.js'));
   return { root, assetsDir, out: join(assetsDir, 'search-kjv-twin.json') };
 }
 

@@ -8,8 +8,9 @@ import { buildMiniSearchOptions } from './search-config.js';
 import { kjvEncode } from './tokenize.js';
 import {
   encodeKjvTwin, parseKjvTwin, twinView, twinHits, kjvReading, twinTokens, twinSentences, twinOnly, twinHolders,
-  setKjvTwin, setKjvTwinSource, loadKjvTwin, kjvTwinReady, kjvTwin, kjvTwinStatus, KJV_TWIN_WAIT_MS,
+  setKjvTwin, setKjvTwinSource, loadKjvTwin, kjvTwinReady, kjvTwin, kjvTwinStatus,
 } from './kjv-twin.js';
+import { WAIT_MS } from './data-file.js';
 import { BM25_PARAMS } from './ranking.js';
 
 /** A Bible as bible-kjv.js keys it: book -> chapter -> verses numbered from 1. */
@@ -210,13 +211,13 @@ describe('the file’s load', () => {
     }
   });
 
-  it('a file still on its way is waited for at most KJV_TWIN_WAIT_MS, once', async () => {
+  it('a file still on its way is waited for at most WAIT_MS, once', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     setKjvTwinSource('twin.json');
     let done = false;
     kjvTwinReady().then(() => { done = true; });
-    await vi.advanceTimersByTimeAsync(KJV_TWIN_WAIT_MS - 100);
+    await vi.advanceTimersByTimeAsync(WAIT_MS - 100);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(200);
     expect(done).toBe(true);

@@ -33,6 +33,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 import { kjvEncode } from './tokenize.js';
 import { atOnce, inShares } from './shares.js';
+import { dataFile } from './data-file.js';
 
 /** A token no query holds, between a verse's wordings. */
 export const TWIN_SEP = '|';
@@ -440,26 +441,21 @@ export function twinSentences(/** @type {KjvView} */ V, /** @type {number} */ si
   return out;
 }
 
-/* THE FILE'S LOAD, as the substitution lexicon's (engine.js B7): named by setKjvTwinSource (ui/_entry-d.js), fetched
-   on the first build beside the index, kept offline by the service worker (CORE_ASSETS, ASSET_INTEGRITY) and
-   packaged in the APK (tools/check-apk-assets.js). A search waits for it at most KJV_TWIN_WAIT_MS, once; a file that
-   does not load (offline and never cached, a 404, a redirect, a bad file) leaves the search as it is without one, and
-   the next build tries again. */
+/* THE FILE'S LOAD (data-file.js): on the first build beside the index. A file that does not load leaves the search as it is
+   without one, and the next build tries again. */
 /** @type {KjvTwin|null} */ let TWIN = null;
-/** @type {string|null} */ let SOURCE = null;
 /** @type {string|null} the file the wording in use was read from; null when it was set directly (setKjvTwin) or is none */
 let FROM = null;
-/** @type {{url: string, done: Promise<void>, settled: boolean, failed: boolean, wait?: Promise<void>, waited?: boolean}|null} */
-let LOAD = null;
+const FILE = dataFile((json, live) => inShares(kjvTwinSteps(json), live).then((t) => { if (t && live()) { FROM = (FILE.now() || {}).url || null; putInUse(t); } }), true);
+/** Start (or join) the file's load; `again`: a load that failed is tried once more (a build). */ export const loadKjvTwin = FILE.start;
+/** Resolves when the file has loaded or failed, or a search has waited long enough. */ export const kjvTwinReady = FILE.ready;
 /** @type {Array<() => void>} told when the wording in use changes */ const LISTENERS = [];
-/** The longest a text search waits for the file (the first search after a cold start; it loads with the index). */
-export const KJV_TWIN_WAIT_MS = 2000;
 
 /** The KJV wording in use; null, none. */
 export function kjvTwin() { return TWIN; }
 /** The file the wording in use was read from (as named), or the one it is being read from, for a reader that reads the
     same file (the search worker's warm read, search200 h8); null when there is none or it was set directly. */
-export function kjvTwinUrl() { return TWIN ? FROM : LOAD && !LOAD.settled ? LOAD.url : null; }
+export function kjvTwinUrl() { const load = FILE.now(); return TWIN ? FROM : load && !load.settled ? load.url : null; }
 /** Tell `fn` whenever the wording in use changes (engine.js reads its texts again). */
 export function onKjvTwin(/** @type {() => void} */ fn) { LISTENERS.push(fn); }
 function putInUse(/** @type {KjvTwin|null} */ t) {
@@ -469,58 +465,20 @@ function putInUse(/** @type {KjvTwin|null} */ t) {
 }
 /** Set the wording directly (null: none); the file named by setKjvTwinSource is no longer read. */
 export function setKjvTwin(/** @type {KjvTwin|null} */ t) {
-  SOURCE = null;
-  LOAD = null;
+  FILE.source(null);
   FROM = null;
   putInUse(t || null);
 }
 /** Name the file (relative to the page), fetched on the next build or text search; null: none. */
 export function setKjvTwinSource(/** @type {string|null} */ url) {
-  SOURCE = url || null;
-  LOAD = null;
+  FILE.source(url);
   FROM = null;
   putInUse(null);
-}
-/**
- * Start (or join) the file's load. `again`: a load that failed is tried once more (a build).
- * @param {boolean} again
- */
-export function loadKjvTwin(again) {
-  const url = SOURCE;
-  if (!url || typeof fetch !== 'function') return null;
-  if (LOAD && LOAD.url === url && !(again && LOAD.failed)) return LOAD;
-  /** @type {{url: string, done: Promise<void>, settled: boolean, failed: boolean, wait?: Promise<void>, waited?: boolean}} */
-  const load = { url, done: Promise.resolve(), settled: false, failed: false };
-  LOAD = load;
-  load.done = fetch(url)
-    .then((r) => {
-      // a redirected answer is a captive portal or a proxy, not the file
-      if (!r.ok || r.redirected) throw new Error('kjv twin: ' + url + ' ' + (r.redirected ? 'redirected' : r.status));
-      return r.json();
-    })
-    .then((j) => inShares(kjvTwinSteps(j), () => LOAD === load))
-    .then((t) => { if (t && LOAD === load) { FROM = url; putInUse(t); } })
-    .catch(() => { load.failed = true; })
-    .finally(() => { load.settled = true; });
-  return load;
-}
-/**
- * Resolves when the file has loaded or failed, or KJV_TWIN_WAIT_MS has passed; at once when it is settled. The wait
- * is one per load, shared by the searches that join it (a held file must not cost every search the wait).
- */
-export function kjvTwinReady() {
-  const load = loadKjvTwin(false);
-  if (!load || load.settled || load.waited) return Promise.resolve();
-  if (!load.wait) {
-    /** @type {any} */ let timer = 0;
-    const timeout = new Promise((resolve) => { timer = setTimeout(resolve, KJV_TWIN_WAIT_MS); });
-    load.wait = Promise.race([load.done, timeout]).finally(() => { clearTimeout(timer); load.waited = true; });
-  }
-  return load.wait;
 }
 /** What the status line says of it: 'ready', 'loading', 'failed' or 'none'. */
 export function kjvTwinStatus() {
   if (TWIN) return 'ready';
-  if (LOAD) return LOAD.failed ? 'failed' : 'loading';
+  const load = FILE.now();
+  if (load) return load.failed ? 'failed' : 'loading';
   return 'none';
 }

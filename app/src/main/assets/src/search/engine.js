@@ -75,6 +75,7 @@ import { kjvTwin, kjvTwinUrl, twinView, kjvReading, twinOnly, twinHolders, loadK
 import { searchWorker } from './worker-client.js';
 import { indexAssembler, indexParts } from './index-transfer.js';
 import { inShares } from './shares.js';
+import { dataFile } from './data-file.js';
 import { buildTitles, titleSteps, titleWords, nearWords } from './titles.js';
 import { lexiconSteps } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
@@ -1382,18 +1383,14 @@ function setAlign(on) { ALIGN_ON = !!on; }
    typed is ranked as it was (the alignment does not run for it). The app's is WordNet's, kept to the corpus
    (search-lexicon.json at the assets root, tools/build-wordnet-lex.mjs; tri open 591 -> 593 of 600, the 500's
    floor held). It is fetched beside the index, on the first build: setAlignLexiconSource names the file
-   (ui/_entry-d.js), the service worker keeps it offline and verifies it (CORE_ASSETS, ASSET_INTEGRITY), the APK
-   packages it (tools/check-apk-assets.js). A text search waits for it at most LEXICON_WAIT_MS, once; a file that
-   does not load (offline and never cached, a 404, a redirect, bad JSON) leaves the alignment as it is without
-   one, and the next build tries again. setAlignLexicon (the benchmark, tests) sets one directly. */
+   (ui/_entry-d.js; data-file.js). One that does not load leaves the alignment as it is without one, and the next build
+   tries again. setAlignLexicon (the benchmark, tests) sets one directly. */
 /** @type {Array<import('./lexicon.js').Lexicon>|null} the lexicons align.js credits; null, none */
 let ALIGN_LEXICON = null;
-/** @type {string|null} where the lexicon file is fetched from; null, nowhere */
-let LEXICON_SOURCE = null;
-/** @type {{url: string, done: Promise<void>, settled: boolean, failed: boolean, wait?: Promise<void>, waited?: boolean}|null} the file's load */
-let LEXICON_LOAD = null;
-/** The longest a text search waits for the lexicon file (the first search after a cold start; it loads with the index). */
-const LEXICON_WAIT_MS = 2000;
+const LEXICON = dataFile((j, live) => {
+  if (typeof j.lexicon !== 'string' || !j.lexicon) throw new Error('no lexicon in it');
+  return inShares(lexiconSteps(j.lexicon), live).then((lex) => { if (lex && live()) { ALIGN_LEXICON = [lex]; REAL_WORDS = j.words || ''; } });
+}, true);
 /* THE REAL WORDS NO TEXT HOLDS (2026-12-22): "york" and "pork" were searched as their nearest spelling, "work". The
    lexicon file names the English words the app's texts do not hold (its `words`, tools/build-real-words.mjs; read by
    near-word.js realWord). searchCorrected never searches one as another word; the search says no text holds it
@@ -1408,61 +1405,16 @@ let REAL_WORDS = '';
 function setAlignLexicon(lex, words) {
   ALIGN_LEXICON = !lex ? null : Array.isArray(lex) ? lex : [lex];
   REAL_WORDS = words || '';
-  LEXICON_SOURCE = null;
-  LEXICON_LOAD = null;
+  LEXICON.source(null);
 }
 /**
  * Name the lexicon file (relative to the page), fetched on the next build or text search; null: none.
  * @param {string|null} url
  */
 function setAlignLexiconSource(url) {
-  LEXICON_SOURCE = url || null;
-  LEXICON_LOAD = null;
+  LEXICON.source(url);
   ALIGN_LEXICON = null;
   REAL_WORDS = '';
-}
-/**
- * Start (or join) the lexicon file's load. `again`: a load that failed is tried once more (a build).
- * @param {boolean} again
- * @returns {{done: Promise<void>, settled: boolean, wait?: Promise<void>, waited?: boolean}|null}  null when there is no file to load
- */
-function loadAlignLexicon(again) {
-  const url = LEXICON_SOURCE;
-  if (!url || typeof fetch !== 'function') return null;
-  if (LEXICON_LOAD && LEXICON_LOAD.url === url && !(again && LEXICON_LOAD.failed)) return LEXICON_LOAD;
-  /** @type {{url: string, done: Promise<void>, settled: boolean, failed: boolean, wait?: Promise<void>, waited?: boolean}} */
-  const load = { url, done: Promise.resolve(), settled: false, failed: false };
-  LEXICON_LOAD = load;
-  load.done = fetch(url)
-    .then((r) => {
-      // a redirected answer is a captive portal or a proxy, not the file
-      if (!r.ok || r.redirected) throw new Error('search lexicon: ' + url + ' ' + (r.redirected ? 'redirected' : r.status));
-      return r.json();
-    })
-    .then((j) => {
-      if (!j || typeof j.lexicon !== 'string' || !j.lexicon) throw new Error('search lexicon: ' + url + ' holds no lexicon');
-      return inShares(lexiconSteps(j.lexicon), () => LEXICON_LOAD === load).then((lex) => {
-        if (lex && LEXICON_LOAD === load) { ALIGN_LEXICON = [lex]; REAL_WORDS = j.words || ''; }
-      });
-    })
-    .catch(() => { load.failed = true; })
-    .finally(() => { load.settled = true; });
-  return load;
-}
-/**
- * Resolves when the lexicon file has loaded or failed, or LEXICON_WAIT_MS has passed; at once when it is settled.
- * The wait is one per load, shared by the searches that join it: once it has run out, a search no longer waits for
- * a file still on its way (S22 B7 look: a held file cost every search 2 s, not the first alone).
- */
-function alignLexiconReady() {
-  const load = loadAlignLexicon(false);
-  if (!load || load.settled || load.waited) return Promise.resolve();
-  if (!load.wait) {
-    /** @type {any} */ let timer = 0;
-    const timeout = new Promise((resolve) => { timer = setTimeout(resolve, LEXICON_WAIT_MS); });
-    load.wait = Promise.race([load.done, timeout]).finally(() => { clearTimeout(timer); load.waited = true; });
-  }
-  return load.wait;
 }
 /** Typed words, one of them a content word, that read as a quote when held in a row. */
 const SMALL_RUN_MIN = 4;
@@ -2598,7 +2550,7 @@ function loadCorpora(/** @type {string} */ code, background = false) {
   }
   // the alignment's lexicon (B7), the KJV wording (kjv-twin.js), what readers type (search-data.js), which verses matter most
   // (worth.js): a text search waits for them, not the build
-  for (const load of [() => (loadAlignLexicon(true) || {}).done, () => (loadKjvTwin(true) || {}).done, readerWords, worthReady]) void inTurn(load);
+  for (const load of [() => (LEXICON.start(true) || {}).done, () => (loadKjvTwin(true) || {}).done, readerWords, worthReady]) void inTurn(load);
   return Promise.all(loads).then((oks) => oks.every(Boolean));
 }
 
@@ -2812,7 +2764,7 @@ async function searchWords(query, options) {
 
   await ensureReady(options);
   await warmOriginals();
-  await alignLexiconReady();
+  await LEXICON.ready();
   await worthReady();
   // a search the screen moved past while it waited to start stops here, not at its first page turn (search200 bugcheck #11)
   if (options.signal && options.signal.aborted) return { parsed, results: [], aborted: true };
