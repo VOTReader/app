@@ -16,18 +16,11 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { recordedBookId, resolveBibleAudio } from './audio-track.js';
-
-/** index.html declares it with a top-level `const`, which is NOT a window
- *  property, so it is read by bare name (as data/translations.js does).
- *  @returns {Array<{id: string, base?: string}>} */
-function _options() {
-  // @ts-ignore -- a global of index.html
-  return (typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS)) ? TRANSLATION_OPTIONS : [];
-}
+import { translationOptions } from '../data/translations.js';
 
 /** 'rnkjv' -> 'nkjv', 'rkjv' -> 'kjv', anything else -> itself. */
 function _family(code) {
-  const opt = _options().find((o) => o.id === code);
+  const opt = translationOptions().find((o) => o.id === code);
   if (opt && opt.base) return opt.base;
   if (/^r(nkjv|kjv)$/.test(code)) return code.slice(1);
   return code;
@@ -44,7 +37,7 @@ function _family(code) {
 export function textForRecording(reading, audio) {
   const mine = reading || 'nkjv';
   if (!audio) return mine;
-  const ids = _options().map((o) => o.id);
+  const ids = translationOptions().map((o) => o.id);
   if (ids.length && !ids.includes(audio)) return mine;
   if (_family(mine) === audio) return mine;
   const restored = mine !== _family(mine);

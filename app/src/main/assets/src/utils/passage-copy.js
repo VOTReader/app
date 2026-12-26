@@ -91,8 +91,8 @@ import { gatheredFrom, placeName } from './reading-order.js';
 import { liveSettings, quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange, fromFirstWord, toWholeWords } from './reading-range.js';
-import { tongueOf } from './book-category.js';
-import { isLentVerse, readersBible, wordsOf } from '../data/translations.js';
+import { tongueAt } from './book-category.js';
+import { isLentVerse, readersBible, translationOptions, wordsOf } from '../data/translations.js';
 import { placeInMended } from './verse-was.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 
@@ -131,10 +131,6 @@ export function passageLabel(firstKey, lastKey) {
     it: " (KJV)", read from Settings at the moment of the copy. Nothing when the
     settings are not known (no claim is better than a wrong one), for a
     non-Bible key, or for a book the Bible reader does not translate.
-    TRANSLATION_OPTIONS is a top-level `const` in index.html: a global binding
-    but NOT a window property, so it is read by bare name (translations.js
-    translationLabel does the same). Reading it off window found nothing, and
-    every quote said NKJV whatever the reader was reading.
     A verse the edition does not carry stands on the page in the NKJV's words, and is named so: "Mark 9:44 (NKJV)", and in
     a run "Mark 9:43-45 (BSB; 44 NKJV)".
     @param {string} key @param {string} [lastKey] the run's last verse */
@@ -143,9 +139,8 @@ export function translationTag(key, lastKey = key) {
   if (p[0] !== 'bible' || !p[1] || !isTranslatedBook(p[1])) return '';
   if (typeof StateStore === 'undefined' || !StateStore) return '';
   const last = lastKey.split(':'), code = pageEdition(key);
-  const opts = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : [];
-  const found = opts.find((o) => o.id === code);
-  const name = code === 'orig' ? tongueOf(p[1]) : found ? citedLabel(found.label) : 'NKJV';   // "John 3:16 (Greek)"
+  const found = translationOptions().find((o) => o.id === code);
+  const name = code === 'orig' ? tongueAt({ bookId: p[1], chapter: p[2], verse: p[3] }) : found ? citedLabel(found.label) : 'NKJV';   // "John 3:16 (Greek)"
   return ' (' + wordsOf(name, p[1], p[2], Number(p[3]), last[2] === p[2] ? Number(last[3]) : 0, code) + ')';
 }
 

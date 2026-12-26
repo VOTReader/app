@@ -34,7 +34,7 @@ import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '..
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { tabsOpen, subscribeTabsOpen } from '../../utils/tab-switcher-state.js';
-import { tongueOf } from '../../utils/book-category.js';
+import { tongueAt } from '../../utils/book-category.js';
 import { offsetIn } from '../components/ReadAlongHighlight.jsx';
 
 /** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
@@ -1689,7 +1689,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
             <UiIcon name="letters" /><span>{!quoting ? 'Letters' : citedBy(quoting).said || 'No letters'}</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('compare')} aria-haspopup="dialog" aria-label="Compare translations"><UiIcon name="list" /><span>Compare</span></button>
           <button type="button" className="rd-tile" onClick={() => openAbout('words')} aria-haspopup="dialog">
-            <b className="ow-tile" aria-hidden="true">{tongueOf(verses.parts[0].bookId) === 'Hebrew' ? 'א' : 'α'}</b><span>{tongueOf(verses.parts[0].bookId)}</span></button>
+            <b className="ow-tile" aria-hidden="true">{tongueAt(verses.parts[0]) === 'Greek' ? 'α' : 'א'}</b><span>{tongueAt(verses.parts[0])}</span></button>
         </Tiles>
       )}
       {/* The pair row: Listen from here (only on text with a recording), a letter's

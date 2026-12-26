@@ -8,11 +8,10 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { OriginalText } from '../../utils/original-words.js';
-import { tongueOf } from '../../utils/book-category.js';
 
-/** @param {{ parts: import('../../utils/verse-about.js').VersePart[], offset?: number, Empty: any }} props  offset: the place in
- *   the first verse's text that was tapped on the page. Empty: UiParts' EmptyState, which is bundle-d's */
-export function OriginalWords({ parts, offset = 0, Empty }) {
+/** @param {{ parts: import('../../utils/verse-about.js').VersePart[], tongue: string, offset?: number, Empty: any }} props  offset: the
+ *   place in the first verse's text that was tapped on the page. tongue: the language's name. Empty: UiParts' EmptyState, bundle-d's */
+export function OriginalWords({ parts, tongue, offset = 0, Empty }) {
   const [state, setState] = React.useState('');
   const [picked, setPicked] = React.useState(-1);
   const load = () => {
@@ -31,8 +30,7 @@ export function OriginalWords({ parts, offset = 0, Empty }) {
   }, [at, state]);
 
   const word = words[at];
-  const tongue = tongueOf(parts[0].bookId);
-  const script = tongue === 'Hebrew' ? { lang: 'he', dir: 'rtl' } : { lang: 'el' };
+  const greek = tongue === 'Greek', script = greek ? { lang: 'el' } : { lang: 'he', dir: 'rtl' };
   let i = 0;
   return (
     <>
@@ -63,7 +61,7 @@ export function OriginalWords({ parts, offset = 0, Empty }) {
           {word.entry ? <p>{word.entry}</p> : null}
           {word.kjv ? <p className="ow-more">In the King James: {word.kjv}</p> : null}
           <p className="ow-more">{word.grammar}</p>
-          {word.no ? <p className="ow-more">Strong’s {word.no}, <span {...script}>{word.root}</span> ({word.said}). {word.count === '1' ? 'Only here' : word.count + ' times'} in the {tongue === 'Hebrew' ? 'Old' : 'New'} Testament.</p> : null}
+          {word.no ? <p className="ow-more">Strong’s {word.no}, <span {...script}>{word.root}</span> ({word.said}). {word.count === '1' ? 'Only here' : word.count + ' times'} in the {greek ? 'New' : 'Old'} Testament.</p> : null}
         </div>
       ) : null}
     </>

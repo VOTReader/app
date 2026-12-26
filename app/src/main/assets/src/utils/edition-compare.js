@@ -11,7 +11,7 @@
    device keeps nothing (a page no worker controls), each is fetched so.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { editionVerse, readersBible } from '../data/translations.js';
+import { editionVerse, readersBible, translationOptions } from '../data/translations.js';
 import { OfflineEditions, editionCodes, editionUrl } from './offline-editions.js';
 import { editionBookId, findBook, splitCompoundRef } from '../data/scripture-resolution.js';
 
@@ -101,8 +101,7 @@ function _android() {
 
 /** @param {string} code */
 function _baseOf(code) {
-  const opts = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : [];
-  const o = opts.find((x) => x && x.id === code);
+  const o = translationOptions().find((x) => x && x.id === code);
   return (o && o.base) || null;
 }
 

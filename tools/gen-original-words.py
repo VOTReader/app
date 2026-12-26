@@ -15,11 +15,14 @@ Sources, kept in tools/_bibles-cache (git-ignored) once fetched:
   *.UTR             Robinson's parsed Textus Receptus (byztxt), public domain
 The credits are on the Credits page (AboutScreen.jsx).
 
-THE GREEK IS THE RECEIVED TEXT, which the NKJV and the KJV translate: of TAGNT's words, those the Textus Receptus has,
-in its form where the manuscripts differ, in the order Robinson's Textus Receptus has them. Words only the older
-manuscripts have are left out, and so are the printed notes at the end of the letters ("written from Philippi").
+THE GREEK IS THE RECEIVED TEXT, which the NKJV and the KJV translate: Scrivener's words (1894) as Robinson's Textus Receptus
+lists them, in his order, each with TAGNT's spelling, English and grammar. Words only the older manuscripts have are left
+out, and so are the printed notes at the end of the letters ("written from Philippi"). What TAGNT lacks, and a few forms and
+marks, are in tools/greek-words.tsv.
 THE HEBREW leaves out the words TAHOT supplies from the Greek (Genesis 4:8), and the cantillation marks: they are for
-chanting, and many phones stack them wrongly. The vowels stay.
+chanting, and many phones stack them wrongly. The vowels stay. A sound that has lost a letter of its word is made anew from it.
+STRONG'S entries lose the slips of the copy (tools/strongs-mends.tsv).
+A mark a reader made is found by its words: when words change here, the old ones go into tools/bible-mends/orig.tsv.
 Verses stand at the KJV's numbers (TAHOT and TAGNT carry both); a Psalm's title goes in front of its verse 1.
 
 Usage: python tools/gen-original-words.py [--cache DIR]
@@ -30,6 +33,7 @@ import difflib
 import json
 import os
 import re
+import subprocess
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -65,7 +69,7 @@ def number(tag):
 
 
 def whose(m):
-    """'[is] shepherd/ my' -> '[is] my shepherd': Hebrew puts "my" behind its noun, and Aramaic "the"."""
+    """'[is] shepherd/ my' -> '[is] my shepherd': Hebrew puts "my" behind its noun, and Aramaic "the" and "O"."""
     return re.sub(r'\[the\]\s*', '', m[1]) + m[3] + ' ' + m[2].strip()
 
 
@@ -74,7 +78,7 @@ def gloss(s, code=''):
     s = re.sub(r'<[^>]*>|[<>]', '', s).replace('|', ' ')
     s = re.sub(r'^\s*[\[{(][\d.]+[\]})]\s*', '', s)               # "[13] Greet": the other verse number
     her = '|her' if re.search(r'/?[NA][^/]*/Sp3fs', code) else ''                                   # else "he saw / her"
-    s = re.sub(rf'((?:\[[^\]]*\]\s*)*)([^/]+)/\s*(the|my|your|his|its|our|their{her})\s*$', whose, s, flags=re.I).replace('/', ' ')
+    s = re.sub(rf'((?:\[[^\]]*\]\s*)*)([^/]+)/\s*(the|O|my|your|his|its|our|their{her})\s*$', whose, s, flags=re.I).replace('/', ' ')
     if '¿' in s:                                                # the Hebrew word begins with the sign of a question
         s = s.replace('¿', '').rstrip(' ?') + '?'
     return re.sub(r'\s+', ' ', s).strip()
@@ -86,14 +90,92 @@ def latin(sound):
     return re.sub(r"[^A-Za-zĀāĒēĪīŌōŪū' -]", '', sound.replace('ă', 'a')).strip("' -")
 
 
-def aloud(sound, english):
-    """'be./re.Shit' -> 'bereshit', 'la./Yah.weh' -> 'laYahweh': TAHOT's syllables run together, a name with its capital."""
+POINT = {'\u05b1': 'e', '\u05b2': 'a', '\u05b3': 'o', '\u05b4': 'i', '\u05b5': 'e', '\u05b6': 'e', '\u05b7': 'a', '\u05b8': 'a', '\u05b9': 'o', '\u05ba': 'o', '\u05bb': 'u', '\u05c7': 'o'}
+LETTER = dict(zip('אבגדהוזחטיכךלמםנןסעפףצץקרשת', "' v g d h v z ch t y kh kh l m m n n s ' f f tz tz k r sh t".split()))
+HARD = dict(zip('בכךפף', 'bkkpp'))
+
+
+def spoken(word, code=''):
+    """A Hebrew word as its own letters and points say it, in the letters TAHOT uses: 'יַעֲקֹב' -> "ya'akov". The vowel that is
+    an a in one word and an o in another ("davar", "kol") is an å."""
+    word = re.sub('ו(\u05bc?[\u05b0-\u05b8\u05bb])\u05b9', '\u05b9ו\\1', unicodedata.normalize('NFD', word.strip('־׃')))      # an o written over a sounded vav
+    letter = [(c[0], c[1:]) for c in re.findall('[א-ת][^א-ת]*', word)]
+    while len(letter) > 1 and letter[-1] == ('א', ''):          # a last aleph is not heard
+        letter.pop()
+    points = lambda m: next((POINT[c] for c in m if c in POINT), '')
+    holds = lambda x: x[0] == 'ו' and '\u05b0' not in x[1] and ('\u05b9' in x[1] or '\u05bc' in x[1] and not points(x[1]))      # a vav that is an o or u
+    out, after, quiet, mute, long = '', False, False, False, False                  # `after`: a vowel stands right before
+    for i, (c, m) in enumerate(letter):
+        vowel, dot, shva, last = points(m), '\u05bc' in m, '\u05b0' in m, i == len(letter) - 1
+        if holds((c, m)) and (mute or not after) and not quiet:
+            out, after, long, mute = out + (vowel or 'u'), True, True, False
+            continue
+        if c == 'ו' and not m and (not i or (last or not holds(letter[i + 1])) and (not after or mute) or after and (out[-1] in 'ou' or out[-1] == 'i' and letter[i - 1][0] != 'י')):
+            out += '' if after else 'o' if i else 'u'            # "chatot", "hi"
+            after = long = True
+            continue
+        if c == 'י' and after and (not m or out[-1] == 'i' and not vowel and not dot) and (last or not holds(letter[i + 1])):
+            silent = out[-1] == 'i' or out[-1] in 'aåe' and i == len(letter) - 2 and letter[-1][0] == 'ו'      # "banav"
+            out, long = out + ('' if silent else 'y' if out[-1] in 'ou' else 'i'), True
+            continue
+        if c == 'א' and not vowel and not shva:
+            out, quiet, mute = out + ("'" if last or holds(letter[i + 1]) else ''), False, True
+            continue
+        if c == 'ה' and last and not vowel:
+            out += 'h'
+            continue
+        said = HARD[c] if dot and c in HARD else 's' if c == 'ש' and '\u05c2' in m else LETTER[c]
+        if last and i and '\u05b7' in m and (c in 'חע' or c == 'ה' and dot):      # "ruach"
+            out += 'a' + said
+            continue
+        out += 'iy' if c == 'י' and dot and after and out[-1] in 'aå' else said
+        if vowel == 'a' and i == len(letter) - 2 and '\u05b8' in m and '\u05b8' in letter[i - 1][1] and re.search('Vq[wj]', code):
+            vowel = 'o'                                         # "vaiyashov"
+        if c == 'כ' and '\u05b8' in m and i == len(letter) - 2 and re.fullmatch('[ובלכמה]*כל', ''.join(c for c, _ in letter)):
+            vowel = 'o'                                         # "kol"
+        if vowel:
+            long = '\u05b8' in m or '\u05b5' in m or vowel == 'o'
+        elif shva and not last and not (i == len(letter) - 2 and '\u05b0' in letter[-1][1]) and (not i or quiet or after and (dot or long) or letter[i + 1][0] == c):
+            vowel, long = 'e', False
+        if vowel == 'a' and '\u05b8' in m and ''.join(c for c, _ in letter[i + 1:]) != 'יו':
+            vowel = 'å'
+        out, quiet, after, mute = out + vowel, shva and not vowel, bool(vowel), False
+    return re.sub("'+", "'", out).strip("'")
+
+
+def bones(sound):
+    """The consonants a sound says, and whether it ends in one."""
+    sound = sound.lower().rstrip("'")
+    for two, one in (('ch', 'K'), ('kh', 'K'), ('sh', 'S'), ('tz', 'Z')):
+        sound = sound.replace(two, one)
+    sound = re.sub("[aåeiouāēīōūy' -]+", '.', sound)
+    return re.sub(r'(\w)\1', r'\1', sound).lstrip('.')
+
+
+def aloud(sound, english, word, code, read):
+    """'be./re.Shit' -> 'bereshit', 'la./Yah.weh' -> 'laYahweh': TAHOT's syllables run together, a name with its capital.
+    Where they lost a letter of the word ("ya.'a.Ko" for Jacob, "hi.Ni" for "hineni"), or are of the written form and not of
+    the one that is `read` ("ya.dov" under "yadav"), the word is said from its own letters."""
     out, said = '', english.split('/')
     for i, part in enumerate(re.split(r'[/\\]', sound)):
         part = part.replace('.', '').strip().lower()
         name = re.search(r'\b(?!I\b)[A-Z]', said[i]) if i < len(said) else None
         out += re.sub('[a-z]', lambda m: m[0].upper(), part, count=1) if name else part
-    return latin(out)
+    out = re.sub(r'\BIy', 'iY', latin(out.replace('oo', 'o')))
+    ours, name = spoken(word, code), re.search('[A-Z]', out)
+    fits = lambda sound: (bones(sound).replace('.', ''), bones(sound)[-1:] == '.') == (bones(ours).replace('.', ''), bones(ours)[-1:] == '.')
+    plain = lambda sound: re.sub("[' -]", '', sound.lower().replace('kh', 'ch'))
+    same = fits(out) or fits(out.replace('kh', "k'h"))
+    if same and read:
+        same = re.fullmatch(re.sub('å([^aeiou]*)e', r'[ao]\1e?', plain(ours)).replace('å', '[ao]'), plain(out))
+    if same or re.search('[ \u00a0]|־.', word) or re.search('יהוה|ירוש', re.sub('[^א-ת]', '', word)):
+        return out                                              # the Name is read "Yahweh" here
+    ours = ours.replace('å', 'a')
+    if not name:
+        return ours
+    at = ours.find(name[0].lower(), name.start())
+    at = at if at >= 0 else name.start() + (ours[name.start():][:2] == 'iy')
+    return ours[:at] + ours[at].upper() + ours[at + 1:]
 
 
 def bare(s):
@@ -118,7 +200,7 @@ def hebrew(cache):
             if not word:
                 continue
             verses.setdefault((m[1].upper(), int(m[2]), max(1, int(m[3]))), []).append(
-                (word.replace(' ', '\u00a0'), aloud(f[2], f[3]), gloss(f[3], morph), number(root[1]) if root and number(root[1]) < 9000 else 0, morph))
+                (word.replace(' ', '\u00a0'), aloud(f[2].replace('ha.shem', 'Yah.weh'), f[3], word, morph, m[9][0] == 'Q'), gloss(f[3], morph), number(root[1]) if root and number(root[1]) < 9000 else 0, morph))
     return verses
 
 
@@ -135,9 +217,19 @@ def letters(s):
     return re.sub('s$', 'v', ''.join(ASCII.get(c, '') for c in s))
 
 
+# Two numbers he writes in letters, as the table spells them out (Revelation 7); 666 stands in letters in both
+NUMBERS = {'ib': 'dwdeka', 'rmd': 'ekaton tesserakonta tessarev'}
+# Where the NKJV translates words that only Stephanus's text has: "they are the ones", "but", "Amen"
+STEPHANUS = {('MRK', 4, 18), ('JHN', 16, 25), ('EPH', 6, 24)}
+# Words his verses have in another verse than the KJV's: the first n go to the verse before, the last n (-n) to the next
+PARTED = [('MAT', 17, 15, 2), ('MAT', 20, 5, 3), ('MAT', 26, 61, 5), ('MRK', 6, 28, 8), ('ACT', 24, 3, 15), ('ROM', 1, 10, 5), ('ROM', 3, 26, 5),
+          ('2CO', 1, 6, -7), ('2CO', 8, 13, -14), ('2CO', 13, 13, -21), ('2CO', 13, 12, -5), ('EPH', 1, 11, 2), ('EPH', 3, 18, 5), ('1TH', 2, 12, 2)]
+
+
 def robinson(cache):
-    """Robinson's Textus Receptus: {(book, ch, v): [word in his ASCII letters]}, Scrivener's reading where it gives two."""
-    out = {}
+    """Robinson's Textus Receptus: {(book, ch, v): [word in his ASCII letters]}, Scrivener's reading (1894) where it gives
+    two; and the words only the other reading (Stephanus, 1550) has there."""
+    out, other = {}, collections.defaultdict(list)
     for name, book in zip(UTR, USFM[39:]):
         key, side = None, 0
         for t in source(cache, f'{name}.UTR', f'{ROBINSON}{name}.UTR').split():
@@ -147,39 +239,142 @@ def robinson(cache):
                 out.setdefault(key, [])
             elif t == '|':
                 side = (side + 1) % 3
-            elif side != 1 and key and re.match(r'^[a-z]+$', t):
-                out[key].append(t)
+            elif key and re.match(r'^[a-z]+$', t):
+                (other if side == 1 and key not in STEPHANUS else out)[key] += NUMBERS.get(t, t).split()
     out[('REV', 13, 1)] = out.pop(('REV', 12, 18)) + out[('REV', 13, 1)]      # numbered as the KJV numbers them
     out[('3JN', 1, 14)] += out.pop(('3JN', 1, 15))
-    return out
+    a, b = out[('MAT', 23, 13)], out[('MAT', 23, 14)]                          # the KJV has these two the other way round
+    out[('MAT', 23, 13)], out[('MAT', 23, 14)] = a[:2] + b[1:], a[:1] + a[2:]
+    for b, c, v, n in PARTED:
+        one, two = (b, c, v - (n > 0)), (b, c, v + (n < 0))
+        both, cut = out[one] + out.get(two, []), len(out[one]) + n
+        out[one], out[two] = both[:cut], both[cut:]
+    return out, other
 
 
-def in_order(words, order):
-    """The verse's words as the Textus Receptus orders them. A word it spells its own way ("eipon" for "eipan") takes the
-    free place nearest to it; one it lacks stays behind the word before it."""
-    have = [letters(w[0]) for w in words]
-    if have == order:
-        return words
+def places(have, order, near=True):
+    """Where each word stands in the Received Text's order: {place in `have`: place in `order`}, and the places nothing
+    takes. `near`: a word it spells its own way ("eipon" for "eipan", "kai egw" for "kagw") takes the free place nearest to it."""
     place = {}
     for a, b, n in difflib.SequenceMatcher(None, have, order, autojunk=False).get_matching_blocks():
         place.update((a + k, b + k) for k in range(n))
     free = [j for j in range(len(order)) if j not in place.values()]
-    for alike in (lambda j, i: order[j] == have[i],
-                  lambda j, i: abs(j - i) < 5 and difflib.SequenceMatcher(None, order[j], have[i]).ratio() > .6):
+    alike = lambda x, y: difflib.SequenceMatcher(None, x, y).ratio() >= .6 or x == 'kai' and y in ('kagw', 'kame', 'kamoi')
+    for fits in (lambda j, i: order[j] == have[i], lambda j, i: abs(j - i) < 5 and alike(order[j], have[i]))[:1 + near]:
         for i in range(len(have)):
-            j = None if i in place else next((j for j in sorted(free, key=lambda j: abs(j - i)) if alike(j, i)), None)
+            j = None if i in place else next((j for j in sorted(free, key=lambda j: abs(j - i)) if fits(j, i)), None)
             if j is not None:
                 place[i] = j
                 free.remove(j)
+    return place, free
+
+
+def received(rows, order, other, hand):
+    """Of one verse's rows [its forms, the form taken or None, whether the table names the Received Text for it, its mark]
+    those the Received Text has. The table's word alone is not enough: it also names words only the King James's English
+    has, some twice, and where Stephanus and Scrivener part it follows Stephanus. So a place in Scrivener's text that no
+    row filled is filled from the row that has the word there, or by hand (tools/greek-words.tsv), and a word without a
+    place goes: one the table does not name the Received Text for, or one only Stephanus has (`other`)."""
+    said = lambda r: letters(r[0][r[1]][0])
+
+    def stand(near=True):
+        took = [r for r in rows if r[1] is not None]
+        place, free = places([said(r) for r in took], order, near)
+        return took, place, free, [id(took[i]) for i in place]
+    for near in (False, True):                                  # first the other form of a word that is here, then a word that is not
+        _, _, free, fixed = stand(near)
+        for j in free:
+            for r in rows:
+                k = next((k for k, form in enumerate(r[0]) if letters(form[0]) == order[j]), None)
+                if k is not None and id(r) not in fixed and (near or r[1] is not None):
+                    r[1], r[2] = k, True
+                    fixed.append(id(r))
+                    break
+    for word, *more in hand or []:
+        before, word, mark = re.match(r'([,.;·]?) ?(.*?)([,.;·]?)$', word).groups()
+        took, place, free, _ = stand()
+        at = {j: took[i] for i, j in place.items()}
+        spots = [j for j, w in enumerate(order) if w == letters(word) and not (j in at and at[j][5:])]
+        j = min(spots, key=lambda j: (j in at and said(at[j]) == order[j], j))
+        if j in at:
+            r = at[j]
+            r[0].append((word, *more, *r[0][r[1]][1 + len(more):]))
+            r[1:4] = [len(r[0]) - 1, True, mark]                # with the mark it has in the list, or without
+            r.append('by hand')
+            continue
+        n = rows.index(at[j - 1]) + 1 if j - 1 in at else 0
+        if len(more) < 3:
+            raise SystemExit(f'greek-words.tsv: no {word} to mend among {[r[0][r[1]][0] for r in took]}')
+        rows.insert(n, [[(word, *more)], 0, True, mark, False, 'by hand'])
+        if n and before:
+            rows[n - 1][3] = before
+        elif n and not mark:                                    # it comes between that word and its mark
+            rows[n - 1][3], rows[n][3] = '', rows[n - 1][3]
+        elif n:
+            rows[n - 1][3] = ''
+    took, place, _, _ = stand()
+    have = [said(r) for r in took]
+    for i, r in enumerate(took):                                # of two alike the one with the name keeps the place
+        twin = next((k for k in place if have[k] == have[i] and not took[k][2]), None) if r[2] and i not in place else None
+        if twin is not None:
+            place[i] = place.pop(twin)
+    part = lambda w: any(w in whole for whole in order if whole not in have)      # "ge" of "arage"
+    return [r for i, r in enumerate(took) if i in place or r[2] and (part(have[i]) or hand is None and have[i] not in other)]
+
+
+MARKS = '.;·,'                                                  # the strongest first
+# Words no mark stands behind: the articles, "and", "not", "in" and their like
+OPEN = set('o h to oi ai ta tou thv twn tw th toiv taiv ton thn touv tav kai de gar mh ou ouk ouc oti ina ean ei wv en eiv ek ex epi prov '
+           'dia kata meta upo uper para peri sun pro apo alla oute mhte oude mhde h'.split())
+
+
+def accent(word, mark, had, after):
+    """Greek writes an accent on the last syllable down inside a sentence (αὐτὸς) and up before a mark (αὐτός.)."""
+    d = unicodedata.normalize('NFD', word)
+    if mark:
+        d = d.replace('\u0300', '\u0301')
+    elif had and (letters(after) in OPEN or re.search('[᾽\u0300\u0301\u0342]', unicodedata.normalize('NFD', after))):      # no word leans on it
+        d = re.sub('\u0301(?=[^αεηιουω]*$)', '\u0300', d)
+    return unicodedata.normalize('NFC', d)
+
+
+def in_order(words, marks, order):
+    """The words that are taken, as the Textus Receptus orders them; one it lacks stays behind the word before it. `marks`
+    are the table's: [how many words stand before it, the mark, whether it was set by hand]. They stand on places, not on
+    words: "τοῦ αἵματος τοῦ ἰδίου." is "τοῦ ἰδίου αἵματος." here. A mark follows the words it closes where they still stand
+    together, else its own word, or the first after that one that can bear a mark. The last one ends the verse."""
+    place, _ = places([letters(w[0]) for w in words], order)
     at, last = [], -1.0
     for i in range(len(words)):
         last = place[i] if i in place else last + .001
         at.append(last)
-    return [words[i] for i in sorted(range(len(words)), key=lambda i: (at[i], i))]
+    line = sorted(range(len(words)), key=lambda i: (at[i], i))
+    ends, start, bare = {}, 0, []
+    for i, mark, by_hand in marks:
+        if not i:
+            continue
+        closed = [n for n, k in enumerate(line, 1) if start <= k < i]
+        whole = closed and closed[-1] - closed[0] == i - start - 1
+        n = line.index(i - 1) + 1 if by_hand else i if i == len(line) else closed[-1] if whole else line.index(i - 1) + 1
+        while n < len(line) and line[n - 1] != i - 1 and letters(words[line[n - 1]][0]) in OPEN:
+            n += 1
+        start = i
+        if by_hand and not mark:
+            bare.append(n)
+        elif n not in ends:
+            ends[n] = mark
+        else:                                                   # two come together: the weaker one parts the last words from those behind them
+            weak, ends[n] = sorted((mark, ends[n]), key=MARKS.index, reverse=True)
+            if whole and n == len(line) != closed[-1]:
+                ends.setdefault(closed[-1], weak)
+    ends = {n: mark for n, mark in ends.items() if n not in bare}
+    had = {i - 1 for i, *_ in marks}
+    line = [(n, i, words[line[n]][0] if n < len(line) else '') for n, i in enumerate(line, 1)]
+    return [(accent(words[i][0], ends.get(n), i in had, after) + ends.get(n, ''), *words[i][1:]) for n, i, after in line]
 
 
 def greek(cache):
-    verses, only = collections.OrderedDict(), {}
+    verses, table = collections.OrderedDict(), collections.OrderedDict()
     for part in ('Mat-Jhn', 'Act-Rev'):
         text = source(cache, f'step_TAGNT_{part}.txt', STEP + urllib.parse.quote(f'Translators Amalgamated OT+NT/TAGNT {part} - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt'))
         for line in text.split('\n'):
@@ -189,31 +384,44 @@ def greek(cache):
             f, kind = line.split('\t'), m[9]
             outside, inside = re.sub(r'\([^)]*\)', '', kind), ''.join(re.findall(r'\(([^)]*)\)', kind))
             g = re.match(r'(.*?)\s*\(([^)]*)\)\s*$', f[1])
-            word, sound, english, parts = (g[1] if g else f[1]), (g[2] if g else ''), f[2], f[3]
-            if not re.search('[Kk]', outside):
-                if not re.search('[Kk]', inside):
-                    continue                                    # not in the Received Text
-                for other in f[6].split(' ¦ '):                 # its own form there
-                    a = re.match(r'\s*(.+?) \((?:\w=)?([^)]*)\) (.*?) - (G\d.*?) in: (.*)$', other)
-                    if a and 'TR' in a[5] and number(a[4]) < 9000:      # not a number it writes in letters (Revelation 7:4)
-                        end = re.search(r'[,.;·]$', word.replace('¶', '').strip())
-                        word, sound, english, parts = a[1] + (end[0] if end else ''), a[2], a[3], a[4]
-                        break
-            tag, _, code = re.split(r'\s*\+\s*', parts)[0].partition('=')
-            key = (m[1].upper(), int(m[6] or m[2]), int(m[7] or m[3]))
-            word = unicodedata.normalize('NFC', re.sub(r'[¶¬\[\]]', '', word)).strip()     # marks of the printed editions
-            if '\u0314' in unicodedata.normalize('NFD', word)[:5] and not re.match('[HhRr]', sound):     # a rough breathing: "hina"
-                sound = ('H' + sound.lower()) if sound[:1].isupper() else 'h' + sound
-            verses.setdefault(key, []).append((word.replace(' ', '\u00a0'), latin(sound), gloss(english), RENUMBERED.get(number(tag), number(tag)), code))
-            only.setdefault(key, []).append(not re.search('[NnOo]', kind))
-    # the printed note at the end of a letter: the last words, in the Received Text alone, from "to the ..." on
-    for key, alone in only.items():
-        words = verses[key]
-        n = next((i for i in range(len(words)) if all(alone[i:]) and words[i][3] == 4314), None)
-        if n and len(words) - n > 3:
-            verses[key] = words[:n]
-    order = robinson(cache)
-    verses = collections.OrderedDict((k, in_order(w, order[k])) for k, w in verses.items())
+            # marks of the printed editions go; the Greek question mark and the high dot are written two ways
+            word = unicodedata.normalize('NFC', re.sub(r'[¶¬\[\]]', '', g[1] if g else f[1])).strip()
+            mark = re.search(r'[,.;·]*$', word)[0][:1]
+            forms, tr = [(word.rstrip(',.;·'), g[2] if g else '', f[2], f[3])], bool(re.search(r'\bTR\b', f[5]))
+            took = 0 if re.search('[Kk]', outside) else None
+            for other in f[6].split(' ¦ '):                     # the forms other editions have there
+                a = re.match(r'\s*(.+?) \((?:\w=)?([^)]*)\) (.*?) - (G\d.*?) in: (.*)$', other)
+                if a and number(a[4]) < 9000:                   # not its letters for a number (Revelation 7:4)
+                    forms.append((unicodedata.normalize('NFC', re.sub(r'[¶¬\[\]]', '', a[1])).strip(' ,.;·'), a[2], a[3], a[4]))
+                    if took is None and re.search('[Kk]', inside) and 'TR' in a[5]:
+                        took, tr = len(forms) - 1, True
+            if took is None and re.search('[Kk]', inside):
+                took, tr = 0, False                             # the next row has the whole word, or it is a number
+            table.setdefault((m[1].upper(), int(m[6] or m[2]), int(m[7] or m[3])), []).append(
+                [forms, took, tr, mark, not re.search('[NnOo]', kind)])
+    order, other = robinson(cache)
+    by_hand = {}
+    with open(os.path.join(HERE, 'greek-words.tsv'), encoding='utf-8') as f:
+        for verse, *word in (x.rstrip('\n').split('\t') for x in f if x[0] != '#'):
+            by_hand.setdefault(verse, []).extend([word] if word else [])
+    for key, rows in table.items():
+        # the printed note at the end of a letter: the last words, in the Received Text alone, from "to the ..." on
+        took = [r for r in rows if r[1] is not None]
+        n = next((i for i, r in enumerate(took) if all(x[4] for x in took[i:]) and number(r[0][r[1]][3]) == 4314), None)
+        note = [id(r) for r in took[n:]] if n and len(took) - n > 3 else []
+        rows = [r for r in rows if id(r) not in note]
+        words, marks = [], []
+        kept = [id(r) for r in received(rows, order[key], other[key], by_hand.get('%s %d:%d' % key))]
+        for r in rows:
+            if id(r) in kept:
+                word, sound, english, parts = r[0][r[1]]
+                tag, _, code = re.split(r'\s*\+\s*', parts)[0].partition('=')
+                if '\u0314' in unicodedata.normalize('NFD', word)[:5] and not re.match('[HhRr]', sound):     # a rough breathing: "hina"
+                    sound = ('H' + sound.lower()) if sound[:1].isupper() else 'h' + sound
+                words.append((word.replace(' ', '\u00a0'), latin(sound), gloss(english), RENUMBERED.get(number(tag), number(tag)), code))
+            if r[3] or r[5:]:
+                marks.append((len(words), r[3], bool(r[5:])))
+        verses[key] = in_order(words, marks, order[key])
     same = sum([letters(w[0]) for w in verses[k]] == order[k] for k in verses)
     apart = sum(len(set(map(letters, (w[0] for w in verses[k]))) ^ set(order[k])) > 2 for k in verses)
     print(f"Greek beside Robinson's Textus Receptus: {same} of {len(verses)} verses letter for letter, {apart} differ by more than one word's spelling")
@@ -278,7 +486,7 @@ def grammar(cache):
         d = {k.lower(): re.sub(r'2nd (?=aorist|perfect|future|pluperfect)', '', v) for k, v in d.items()}
         d['person'] = re.sub(r' (person|singular)$', '', d.get('person', ''))
         fn = {'particle or disjunctive': 'particle', 'adverb or adverb and particle combined': 'adverb'}.get(d.get('function'), d.get('function', ''))
-        how = ' '.join(d[k] for k in ('tense', 'voice', 'mood') if d.get(k))
+        how = ' '.join(d[k] for k in ('tense', 'voice', 'mood') if d.get(k) not in (None, '', 'indefinite voice'))
         return ', '.join(x for x in (fn, how, who(d)) if x)
 
     def whole(lang, code):
@@ -329,17 +537,28 @@ def strongs_greek(cache):
 def strongs(cache, lang):
     """{number: [the root, how it is said, Strong's entry, the words the King James gives it]}"""
     out = (strongs_hebrew if lang == 'H' else strongs_greek)(cache)
+    with open(os.path.join(HERE, 'strongs-mends.tsv'), encoding='utf-8') as f:           # slips of the copy, one by one
+        for no, was, now in (x.rstrip('\n').split('\t') for x in f if x[0] == lang):
+            e = out[int(no[1:])]
+            if not any(was in x for x in e[2:]):
+                raise SystemExit(f'strongs-mends.tsv: {no} does not say "{was}"')
+            e[2:] = [x.replace(was, now, 1) for x in e[2:]]
     for e in out.values():
+        # the copyists' notes on the words an entry points to: "H1346 (גַּאֲוָה)xlit gaʻăvâh corrected to gaʼăvâh"
+        e[2:] = [re.sub(r'(?:lemma [^;]*?corrected to [^;,.)A-Za-z]*|xlit [^;]*?corrected to [^\s;,.)]+)', ' ', x) for x in e[2:]]
         e[2] = re.sub(r'\s*\{([^}]*)\}', r'; \1', re.sub(r'\s+', ' ', e[2])).strip(';:, ').replace('}', '')    # "corresponding to H1 {father}"
-        e[2] = re.sub(r'lemma [^;]* corrected to [^;]*', '', e[2])                      # and a few slips of the copy
         if '[]' in e[2] or e[2].count('[') != e[2].count(']'):
             e[2] = re.sub(r'\s*\[\]|[\[\]]', '', e[2])
         e[3] = re.sub(r'\s*:?--\s*', ', ', e[3])
         e[3] = re.sub(r'(?:\[idiom\]|\[phrase\]|\bX\b|(?<![\w-])\+|[{}]| \[$)\s*', '', e[3]).strip(', ').rstrip('.')
         e[2] = e[2].replace('(before a vowel οὕτως adverb', '(before a vowel) οὕτως; adverb')
-        e[2] += ')' * (e[2].count('(') - e[2].count(')'))
+        depth, text = 0, ''                                     # a bracket that never opened goes, one still open is closed
+        for c in e[2]:
+            depth += (c == '(') - (c == ')')
+            text, depth = (text, 0) if depth < 0 else (text + c, depth)
+        e[2] = text + ')' * depth
         e[2], e[3] = sentence(e[2]), e[3] and e[3] + '.'
-        e[:] = [unicodedata.normalize('NFC', re.sub(r'\s+(?=[,;.])', '', x)).replace('|', '/').replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>') for x in e]
+        e[:] = [unicodedata.normalize('NFC', re.sub(r'\s+(?=[,;.)])|(?<=\()\s+|;(?=\s*;)', '', x)).replace('|', '/').replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>') for x in e]
     return out
 
 
@@ -391,6 +610,7 @@ def main(cache):
                    {'w': '\n'.join(order), 'c': [';'.join(' '.join(digits(order[k]) for k in v) for v in ch) for ch in rows]})
     print(f'words: {total["H"]} Hebrew, {total["G"]} Greek, {len(words)} verses, {size / 1e6:.1f} MB in {len(USFM)} files')
     print(f'bible-orig.js: {js("bible-orig.js", "var BIBLE_ORIG = ", edition) / 1e6:.1f} MB')
+    subprocess.run(['node', os.path.join(HERE, 'bible-mends.mjs'), 'orig'], check=True)      # the words marks were made on before
     for lang, name in (('H', 'strongs-hebrew.js'), ('G', 'strongs-greek.js')):
         book = strongs(cache, lang)
         missing = sorted(n for g, n in count if g == lang and n not in book)

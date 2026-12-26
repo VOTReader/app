@@ -22,7 +22,7 @@ import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { countOf } from '../../utils/download-tree.js';
-import { tongueOf } from '../../utils/book-category.js';
+import { tongueAt } from '../../utils/book-category.js';
 import { pageOnScreen } from '../../utils/passage-copy.js';
 
 /** A related passage longer than this is written out this far, then "…". */
@@ -104,8 +104,8 @@ export function VerseSheet({ tab, label, parts, edition, offset, web, top = 0, b
         <SheetHandle onClose={onClose} />
         <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other ' + kinds.toLowerCase() : kinds) + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
         {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
-          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueOf(parts[0].bookId) }]} />}
-        {tab === 'words' ? <OriginalWords parts={first} offset={offset} Empty={EmptyState} /> : (
+          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueAt(parts[0]) }]} />}
+        {tab === 'words' ? <OriginalWords parts={first} offset={offset} tongue={tongueAt(parts[0])} Empty={EmptyState} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
             {tab === 'letters' ? <Letters letters={letters} label={label} onOpen={open} onDrawn={goDown} /> : null}

@@ -11,7 +11,7 @@ import { resolveAnchor } from '../renderer/anchor-resolve.js';
 import { versesOf, unmend } from '../../../../../../tools/bible-mends.mjs';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../data');
-const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'hnv', 'rvr', 'net', 'gnv'];
+const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'hnv', 'rvr', 'net', 'gnv', 'orig'];
 /** code -> [key 'genesis:4:17', the words before, the words now][] */
 const mended = {};
 
@@ -41,7 +41,7 @@ describe('marks on a verse whose words were mended', () => {
     expect(now.slice(at.start, at.end)).toBe('encourage your');
   });
 
-  it('every mark of five words, in each mended verse of eleven Bibles, keeps every word that is still there', () => {
+  it('every mark of five words, in each mended verse of twelve Bibles, keeps every word that is still there', () => {
     let marks = 0;
     const lost = [], other = [];
     const words = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
@@ -52,7 +52,7 @@ describe('marks on a verse whose words were mended', () => {
           const start = spots[i][0], end = spots[Math.min(i + 4, spots.length - 1)][1], text = before.slice(start, end);
           if (now.slice(start, end) === text) continue;
           marks++;
-          const at = placeInMended(now, { start, end, text }, 'bible:' + key);
+          const at = placeInMended(now, { start, end, text }, 'bible:' + key, code === 'orig' ? code : null);       // the Greek is only ever asked for by its page
           const gone = window['BIBLE_' + code.toUpperCase() + '_WAS'][key].flatMap((w) => words(w[1]));
           if (!at) { lost.push([code + ' ' + key + ' ' + text, words(text).every((w) => gone.includes(w))]); continue; }
           const here = words(now.slice(at.start, at.end));
@@ -63,9 +63,10 @@ describe('marks on a verse whose words were mended', () => {
     expect(marks).toBeGreaterThan(5000);
     expect(other).toEqual([]);
     // Only a mark on nothing but words that left the verse: a letter of Psalm 119 that went to its own, half a sentence
-    // that went to the verse before, an "Amen" the print has not. Nothing stored is lost by it: its note stays on the verse.
+    // that went to the verse before, an "Amen" the print has not, a Greek article
+    // of the older manuscripts. Nothing stored is lost by it: its note stays on the verse.
     expect(lost.filter(([, left]) => !left)).toEqual([]);
-    expect(lost.length).toBeLessThan(40);
+    expect(lost.length).toBeLessThan(60);
   }, 60_000);
 
   it('asks the Bible on the page, not every Bible: a mend that only took words out would fit them all', () => {

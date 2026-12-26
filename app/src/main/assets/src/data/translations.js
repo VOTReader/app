@@ -52,8 +52,7 @@ export function loadTranslation(code) {
  * @returns {string|null}
  */
 function _baseOf(code) {
-  if (typeof TRANSLATION_OPTIONS === 'undefined') return null;
-  const opt = TRANSLATION_OPTIONS.find((o) => o.id === code);
+  const opt = translationOptions().find((o) => o.id === code);
   return (opt && opt.base) || null;
 }
 
@@ -379,11 +378,15 @@ export function wordsOf(name, bookId, chNum, from, to, code) {
 // ── Translation display labels ──────────────────────────────────────────
 // The chrome that names the active Bible version (the home "Scriptures of
 // Truth" card, the Scriptures hero eyebrow) must reflect settings.translation,
-// not a hardcoded "NKJV". Both helpers read TRANSLATION_OPTIONS — the window
-// global defined in index.html and the single source of truth for the list —
-// so a new translation auto-flows everywhere with no extra wiring. Both fall
-// back to the NKJV strings when the code is unknown or the registry isn't
-// loaded (e.g. a jsdom test that never ran index.html).
+// not a hardcoded "NKJV". They read TRANSLATION_OPTIONS, which index.html
+// defines, the single source of truth for the list, so a new translation
+// auto-flows everywhere with no extra wiring. They fall back to the NKJV
+// strings when the code is unknown or the registry isn't loaded (e.g. a jsdom
+// test that never ran index.html).
+
+/** The editions the app offers. index.html declares them with a top-level `const`, which is no property of window, so they are read by name.
+ * @returns {any[]} */
+export const translationOptions = () => (typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : []);
 
 /**
  * Short UI tag for a translation code, e.g. "nkjv" -> "NKJV", "kjv" -> "KJV".
@@ -391,8 +394,7 @@ export function wordsOf(name, bookId, chNum, from, to, code) {
  * @returns {string}
  */
 export function translationLabel(code) {
-  const opts = (typeof TRANSLATION_OPTIONS !== 'undefined') ? TRANSLATION_OPTIONS : null;
-  const found = opts && opts.find((o) => o.id === (code || 'nkjv'));
+  const found = translationOptions().find((o) => o.id === (code || 'nkjv'));
   return found ? found.label : 'NKJV';
 }
 
@@ -408,8 +410,7 @@ export function translationLabel(code) {
  */
 export function translationLang(code, text) {
   if (code === 'orig') return /[\u05d0-\u05ea]/.test(text || '') ? 'he' : 'el';
-  const opts = (typeof TRANSLATION_OPTIONS !== 'undefined') ? TRANSLATION_OPTIONS : null;
-  const found = opts && opts.find((o) => o.id === code);
+  const found = translationOptions().find((o) => o.id === code);
   return (found && found.lang) || undefined;
 }
 
@@ -421,8 +422,7 @@ export function translationLang(code, text) {
  * @returns {string}
  */
 export function translationName(code) {
-  const opts = (typeof TRANSLATION_OPTIONS !== 'undefined') ? TRANSLATION_OPTIONS : null;
-  const found = opts && opts.find((o) => o.id === (code || 'nkjv'));
+  const found = translationOptions().find((o) => o.id === (code || 'nkjv'));
   if (!found) return 'New King James Version';
   return found.desc.split(/\s[—–-]\s/)[0];
 }
@@ -435,8 +435,7 @@ export function translationShortName(code) {
 /** r-trans (W2h): "Bible translation" rows as the mock draws them: the code, the name, one plain line
  * ("The default", "Modern, public domain"). Built from TRANSLATION_OPTIONS (index.html), never a second list. */
 export function translationSheetOptions() {
-  const opts = (typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS)) ? TRANSLATION_OPTIONS : [];
-  return opts.map((o) => {
+  return translationOptions().map((o) => {
     const parts = String(o.desc || '').split(/\s[—–]\s/);
     let line = (parts[1] || '').split(' · ')[0].split(':')[0].trim();
     if (line === 'default') line = 'The default';

@@ -202,6 +202,19 @@ describe('the lists around a verse', () => {
     expect(card().textContent).not.toContain('Strong');
   });
 
+  it('Aramaic is called so, and lies from the right like the Hebrew', async () => {
+    Object.assign(g, shipped('words-daniel', 'strongs-hebrew'));
+    tapped('bible:daniel:2:31', 'You, O king, were watching');
+    fireEvent.click(tile(/(Hebrew|Aramaic)$/));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const list = within(screen.getByRole('dialog', { name: /^Daniel 2:31$/i }));
+    expect(list.getByRole('radio', { name: 'Aramaic' }).getAttribute('aria-checked')).toBe('true');
+    expect(list.getByRole('radiogroup', { name: 'Aramaic' }).querySelector('.ow-words').getAttribute('dir')).toBe('rtl');
+    fireEvent.click(list.getByRole('radio', { name: /O king$/ }));
+    expect(card().textContent).toContain('(Aramaic) corresponding to H4428');
+    expect(card().textContent).toContain('times in the Old Testament');
+  });
+
   it('with the Hebrew and Greek on the page, a tap opens the word under the finger, and no menu', async () => {
     Object.assign(g, shipped('words-john', 'strongs-greek'));
     const text = OriginalText.verses({ bookId: 'john', chapter: 3, verse: 16, verseEnd: 16 })[0].words.map((x) => x.text).join(' ');

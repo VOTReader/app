@@ -1,0 +1,327 @@
+# The Greek New Testament by hand (tools/gen-original-words.py): words of the Received Text that STEPBible's table lacks, forms
+# that no longer fit beside the word they now stand by ("οὐ" before a vowel), and marks its order leaves at a wrong place.
+# The words are Scrivener's text (1894), as Robinson and CrossWire keep it; accents and marks follow the accented Received
+# Text at eBible.org (grctr) or the same word elsewhere in the table.
+# verse, word, sound, English, Strong's number=grammar. What is not given stays the table's. The word has the mark it has here,
+# or none; a mark in front stays with the word before it. A verse in this list has no word that Scrivener's text lacks; a
+# verse without a word is here for that alone.
+# What the table only spells its own way (εἶπαν, Δαυὶδ, λήμψεται) stays so. Romans 7:6 (ἀποθανόντες) and Hebrews 6:10
+# (ἐνεδείξασθε) stay with Stephanus's text, which the NKJV translates there.
+MAT 1:7	Ἀσά·	Asa	Asa;
+MAT 1:8	Ἀσὰ	Asa	Asa
+MAT 6:22	ἁπλοῦς
+MAT 6:22	ᾖ,
+MAT 6:22	ὅλον
+MAT 9:13	ἔλεον	eleon	Mercy	G1656=N-ASM
+MAT 10:4	Κανανίτης	Kananitēs
+MAT 10:10	ῥάβδους·	rhabdous	staffs;	G4464=N-APF
+MAT 10:25	Βεελζεβοὺβ	Beelzeboub	Beelzebub
+MAT 11:15	ἀκούειν	akouein	to hear	G0191=V-PAN
+MAT 11:23	ὑψωθεῖσα,
+MAT 16:23	φρονεῖς
+MAT 21:7	ἐπεκάθισαν	epekathisan	they set [Him]	G1940=V-AAI-3P
+MAT 23:14	μακρὰ	makra	long	G3117=A-APN
+MAT 25:9	οὐκ	ouk	not	G3756=PRT-N
+MAT 25:15	ἀπεδήμησεν
+MAT 25:15	εὐθέως.
+MAT 26:74	καταναθεματίζειν	katanathematizein
+MAT 27:35	κλῆρον
+MAT 27:35	κλῆρον.
+MAT 27:46	λαμὰ	lama	lama
+MAT 28:20	ἀμήν.
+MRK 2:7	λαλεῖ
+MRK 2:7	βλασφημίας;
+MRK 2:19	μεθ᾽	meth᾽
+MRK 3:18	Κανανίτην	Kananitēn
+MRK 3:31	οὖν	oun
+MRK 5:41	κοῦμι,	koumi	cumi!
+MRK 6:8	πήραν,
+MRK 7:21	μοιχεῖαι,	moicheiai	adulteries	G3430=N-NPF
+MRK 7:22	κλοπαί,	klopai	thefts	G2829=N-NPF
+MRK 7:30	ἐξεληλυθός,
+MRK 7:30	κλίνης.
+MRK 7:30	τὴν	tēn	the	G3588=T-ASF
+MRK 8:14	οἱ	hoi	the	G3588=T-NPM
+MRK 8:14	μαθηταὶ	mathētai	disciples	G3101=N-NPM
+MRK 10:16	αὐτὰ	auta	them.	G0846=P-APN
+MRK 10:16	αὐτά,
+MRK 10:16	αὐτά.
+MRK 10:19	μοιχεύσῃς,
+MRK 10:42
+MRK 10:46	ὁδὸν
+MRK 10:46	προσαιτῶν.
+MRK 10:47	υἱὸς	huios	Son	G5207=N-NSM
+MRK 10:49	εἶπεν
+MRK 10:51	ῥαββονί,	rhabboni
+MRK 11:1	Ἰερουσαλὴμ	Ierousalēm	Jerusalem	G2419=N-ASF-L
+MRK 11:13	οὐ	ou
+MRK 12:20	οὖν	oun	now	G3767=CONJ
+MRK 12:25	γαμίσκονται	gamiskontai
+MRK 13:9	ἀχθήσεσθε	achthēsesthe	you will be brought	G0071=V-FPI-2P
+MRK 13:21	Ἰδοὺ
+MRK 13:21	χριστός,
+MRK 13:21	ἢ
+MRK 13:21	Ἰδού,
+MRK 13:25
+MRK 14:31	περισσοῦ	perissou	excessive	G4053=A-GSN
+MRK 14:31	ἐκ	ek	over	G1537=PREP
+MRK 14:33	μεθ᾽	meth᾽
+MRK 15:3	. αὐτὸς	autos	He	G0846=P-NSM
+MRK 15:3	δὲ	de	but	G1161=CONJ
+MRK 15:3	οὐδὲν	ouden	nothing	G3762=A-ASN
+MRK 15:3	ἀπεκρίνατο.	apekrinato	answered.	G0611=V-ADI-3S
+MRK 15:7	συστασιαστῶν	sustasiastōn	fellow rebels
+MRK 15:34	λαμμᾶ	lamma	lama
+MRK 15:46	κατέθηκεν	katethēken	he laid	G2698=V-AAI-3S
+MRK 16:14
+LUK 1:35	ἐκ	ek	of	G1537=PREP
+LUK 1:35	σοῦ	sou	you	G4771=P-2GS
+LUK 2:22	αὐτῆς	autēs	of her	G0846=P-GSF
+LUK 3:23	ὤν,
+LUK 3:23	υἱὸς
+LUK 3:24	Ἰαννὰ	Ianna	of Janna
+LUK 3:26	Σεμεῒ	Semei	of Semei
+LUK 3:27	Ἰωαννᾶ	Iōanna	of Joannas
+LUK 3:28	Ἐλμωδὰμ	Elmōdam	of Elmodam
+LUK 3:30	Ἰωνὰν	Iōnan	of Jonan
+LUK 3:31	Μενὰμ	Menam	of Menan
+LUK 3:31	Ναθὰν	Nathan
+LUK 3:36	Καϊνὰν	Kainan
+LUK 3:37	Καϊνὰν	Kainan
+LUK 6:34	ἐλπίζητε	elpizēte	you expect	G1679=V-PAS-2P
+LUK 7:28	Ἰωάννου	Iōannou	than John	G2491G=N-GSM-P
+LUK 7:40	δέ
+LUK 7:40	φησιν·
+LUK 7:40	εἰπέ.
+LUK 8:52	οὐκ	ouk
+LUK 9:49	τὰ	ta	<the>	G3588=T-APN
+LUK 10:6	ὁ	ho	the	G3588=T-NSM
+LUK 10:15	ὑψωθεῖσα,	hupsōtheisa	having been exalted
+LUK 11:12	αἰτήσῃ	aitēsē	he shall ask	G0154=V-AAS-3S
+LUK 11:28	μενοῦνγε	menounge
+LUK 12:1	Φαρισαίων,
+LUK 12:1	ὑπόκρισις.
+LUK 12:56	οὐ	ou
+LUK 13:9	καρπόν·
+LUK 13:9	μέλλον
+LUK 13:15	ὑποκριτά,	hupokrita	Hypocrite!	G5273=N-VSM
+LUK 13:22	Ἰερουσαλήμ.	Ierousalēm	Jerusalem.	G2419=N-ASF-L
+LUK 16:21	ἀπέλειχον	apeleichon
+LUK 17:23	ὧδε,
+LUK 17:36	ἔσονται	esontai	will be	G1510=V-FDI-3P
+LUK 17:36	τῷ	tō	the	G3588=T-DSM
+LUK 17:36	· ὁ	ho	<the>	G3588=T-NSM
+LUK 17:36	ἀφεθήσεται.
+LUK 18:1	ἐκκακεῖν	ekkakein
+LUK 18:13	ὁ	ho
+LUK 20:2	εἶπον	eipon	they said	G2036=V-2AAI-3P
+LUK 20:2	αὐτὸν
+LUK 20:2	λέγοντες·
+LUK 20:2	εἰπὲ	eipe	do tell	G2036=V-2AAM-2S
+LUK 20:31	, καὶ	kai	and	G2532=CONJ
+LUK 22:45	αὐτοῦ	autou	of Him	G0846=P-GSM
+LUK 22:66	λέγοντες·	legontes	saying;	G3004G=V-PAP-NPM
+LUK 22:67
+LUK 23:42	ἔλεγεν
+LUK 24:53	ἀμήν.
+JHN 6:58	ἐκ	ek	from	G1537=PREP
+JHN 8:6	γῆν,
+JHN 8:6	προσποιούμενος.
+JHN 8:7	αὐτῇ	autē	her	G0846=P-DSF
+JHN 8:8	κύψας	kupsas	having stooped	G2955=V-AAP-NSM
+JHN 8:8	κάτω	katō	down	G2736=PREP
+JHN 8:44	οὐχ	ouch
+JHN 8:44	ἕστηκεν,	hestēken
+JHN 9:9	ἄλλοι
+JHN 9:9	ἐστιν·
+JHN 9:9	ἄλλοι
+JHN 9:21	αὐτοῦ	autou	himself	G0846=P-GSM
+JHN 10:12	πρόβατα
+JHN 10:12	πρόβατα
+JHN 10:12	σκορπίζει
+JHN 10:12	πρόβατα.
+JHN 10:26	οὐ	ou
+JHN 13:10	οὐ	ou
+JHN 16:33	ἕξετε·	hexete	you will have;	G2192=V-FAI-2P
+JHN 19:7	τοῦ	tou	<the>	G3588=T-GSM
+JHN 21:25	ἀμήν.
+ACT 1:4	μετ᾽	met᾽	with	G3326=PREP
+ACT 1:4	αὐτῶν	autōn	them	G0846=P-GPM
+ACT 7:26	δὲ	de	now	G1161=CONJ
+ACT 7:31	ἐθαύμασεν	ethaumasen	marvelled at	G2296=V-AAI-3S
+ACT 7:43	Ῥεμφάν,	Rhemphan	Remphan,
+ACT 8:13	γινόμενα	ginomena	being performed	G1096=V-PNP-APN
+ACT 8:25	Ἰερουσαλήμ,	Ierousalēm	Jerusalem,	G2419=N-ASF-L
+ACT 11:26
+ACT 13:19	κατεκληροδότησεν	kateklērodotēsen	He distributed by allotment
+ACT 15:32	δὲ	de	now	G1161=CONJ
+ACT 16:4	Ἰερουσαλήμ.	Ierousalēm	Jerusalem.	G2419=N-DSF-L
+ACT 17:27
+ACT 19:21	Ἰερουσαλὴμ	Ierousalēm	Jerusalem	G2419=N-ASF-L
+ACT 19:33	προβαλλόντων	proballontōn	when were thrusting forward	G4261=V-PAP-GPM
+ACT 19:40	οὗ	hou	which	G3739=R-GSN
+ACT 21:4	Ἰερουσαλήμ.	Ierousalēm	Jerusalem.	G2419=N-ASF-L
+ACT 21:15	ἀποσκευασάμενοι	aposkeuasamenoi
+ACT 21:15	Ἰερουσαλήμ.	Ierousalēm	Jerusalem.	G2419=N-ASF-L
+ACT 23:30	ἔρρωσο.
+ACT 24:10	εὐθυμότερον	euthumoteron	more cheerfully	G2115=ADV-C
+ACT 25:5	τούτῳ	toutō	this	G3778=D-DSM
+ACT 25:20	Ἰερουσαλὴμ	Ierousalēm	Jerusalem	G2419=N-ASF-L
+ACT 26:3	εἰδὼς	eidōs	knowing	G6063=V-RAP-NSM
+ACT 26:18	, καὶ	kai	and	G2532=CONJ
+ACT 27:14	Εὐροκλύδων.	Eurokludōn	Euroclydon.
+ACT 27:29	μήπως	mēpōs	lest	G3381=CONJ-N
+ROM 11:22	ἐπιμείνῃς	epimeinēs	you shall continue in	G1961=V-AAS-2S
+ROM 13:9	ἑαυτόν.	he'auton	yourself.	G1438=F-3ASM
+ROM 16:20	. ἀμήν.	amēn	Amen.	G0281=INJ-HEB
+ROM 16:27	ἀμήν.
+1CO 3:5	Παῦλος;
+1CO 3:5	Ἀπολλῶς;
+1CO 3:14	μένει	menei	remains	G3306=V-PAI-3S
+1CO 5:13	κρίνει.	krinei	judges.	G2919=V-PAI-3S
+1CO 7:17	θεός,
+1CO 7:29	, ὅτι	hoti	that	G3754G=CONJ
+1CO 7:35	εὐπρόσεδρον	euprosedron
+1CO 8:8	ἐὰν
+1CO 8:8	περισσεύομεν,
+1CO 8:8	ἐὰν
+1CO 9:1	Οὐκ	Ouk
+1CO 9:1	οὐκ	ouk
+1CO 9:9	φιμώσεις	phimōseis
+1CO 9:13	προσεδρεύοντες	prosedreuontes
+1CO 9:20
+1CO 10:8	ἐν	en	in	G1722=PREP
+1CO 13:11	νήπιος,
+1CO 13:11	νήπιος
+1CO 13:11	ἐλάλουν,
+1CO 13:11	νήπιος
+1CO 13:11	ἐφρόνουν,
+1CO 13:11	νήπιος
+1CO 13:11	ἐλογιζόμην·
+1CO 14:26	ἔχει,
+1CO 14:26	ἔχει,
+1CO 14:26	ἔχει,
+1CO 14:26	ἀποκάλυψιν
+1CO 14:26	ἔχει,
+1CO 15:39	ἰχθύων,
+1CO 15:39	πτηνῶν.
+1CO 15:55	κέντρον;
+1CO 16:24	ἀμήν.
+2CO 3:9	ἡ	hē	the
+2CO 3:9	διακονία	diakonia	ministry	G1248=N-NSF
+2CO 4:1	ἐκκακοῦμεν,	ekkakoumen
+2CO 4:5	ἀλλὰ	alla
+2CO 4:16	ἐκκακοῦμεν·	ekkakoumen
+2CO 6:15	Βελίαλ;	Belial
+2CO 7:13	παρακεκλήμεθα
+2CO 7:13	ἐπὶ	epi
+2CO 7:13	ὑμῶν·
+2CO 7:16	οὖν	oun	therefore	G3767=CONJ
+2CO 12:1	δὴ
+2CO 12:7	σατᾶν	satan	of Satan	G4566=N-GSM-T
+2CO 13:4	καὶ	kai	also	G2532=CONJ
+2CO 13:14	ἀμήν.
+GAL 3:8	εὐλογηθήσονται	eulogēthēsontai	Will be blessed	G2127=V-FPI-3P
+GAL 4:23	διὰ	dia
+GAL 5:14	ἑαυτόν.	he'auton	yourself.	G1438=F-3ASM
+GAL 5:20	ἔρεις,	ereis	contentions,	G2054=N-NPF
+GAL 6:9	ἐκκακῶμεν·	ekkakōmen
+EPH 2:19	ἀλλὰ	alla
+EPH 3:13	ἐκκακεῖν	ekkakein
+EPH 6:24	ἀφθαρσίᾳ.
+EPH 6:24	ἀμήν.
+PHP 1:16	μὲν	men	indeed	G3303=PRT
+PHP 1:17	δὲ	de	however	G1161=CONJ
+PHP 2:27	λύπῃ	lupē	sorrow	G3077=N-DSF
+PHP 2:30	παραβουλευσάμενος	parabouleusamenos
+PHP 3:10	συμμορφούμενος	summorphoumenos
+COL 1:24	Ὃς	Hos	Who	G3739=R-NSM
+COL 1:24	νῦν	nun	now	G3568=ADV
+COL 2:13	ὑμῖν	humin	you	G4771=P-2DP
+1TH 1:8	ἀλλὰ	alla
+1TH 4:1	Τὸ	To	<the>	G3588=T-ASN
+1TH 4:1	λοιπὸν	loipon	Finally	G3063=A-ASN
+2TH 2:4	πᾶν	pan	all	G3956=A-ASN
+2TH 2:4	τὸ	to	that	G3588=T-ASN
+2TH 2:4	λεγόμενον	legomenon	named	G3004G=V-PPP-ASN
+2TH 3:13	ἐκκακήσητε	ekkakēsēte
+1TI 1:4	οἰκοδομίαν	oikodomian	edification	G3620=N-ASF
+1TI 6:5	παραδιατριβαὶ	paradiatribai
+1TI 6:21	μετὰ	meta	with	G3326=PREP
+2TI 3:16	ἔλεγχον,	elegchon
+TIT 2:7	ἀφθαρσίαν,	aphtharsian	incorruptibility,
+HEB 5:3	διὰ	dia
+HEB 5:3	ἑαυτοῦ	he'autou
+HEB 6:14	Ἦ	Ē	Assuredly	G2229=PRT
+HEB 12:7	εἰ	ei	If	G1487=COND
+HEB 12:15	διὰ	dia
+HEB 12:24	τὸ	to	that of	G3588=T-ASN
+JAS 1:20	οὐ	ou
+JAS 2:13	ἀνίλεως	anileōs
+JAS 5:9	στενάζετε
+1PE 2:21	ἡμῖν	hēmin	us	G3165=P-1DP
+1PE 3:21	ᾧ	hō	which	G3739=R-DSN
+1PE 4:8	ἡ	hē	<the>	G3588=T-NSF
+1PE 5:8	γρηγορήσατε,
+1PE 5:8	ὅτι
+2PE 1:1	ἡμῶν	hēmōn	of us	G3165=P-1GP
+2PE 2:9	πειρασμῶν	peirasmōn	temptations	G3986=N-GPM
+2PE 2:18	, ἐν	en	with	G1722=PREP
+1JN 1:4	ὑμῶν	humōn	of you	G4771=P-2GP
+1JN 3:16	τοῦ	tou	<the>	G3588=T-GSM
+1JN 3:16	θεοῦ	theou	of God	G2316=N-GSM-T
+1JN 5:7	εἰσὶν
+1JN 5:7	μαρτυροῦντες
+1JN 5:7	ἐν	en	in	G1722=PREP
+1JN 5:7	οὐρανῷ,
+1JN 5:7	πατήρ,
+1JN 5:7	λόγος,
+1JN 5:7	πνεῦμα·
+1JN 5:7	ἕν
+1JN 5:7	εἰσιν.
+1JN 5:8	ἐν	en	in	G1722=PREP
+2JN 1:3	ὑμῶν	humōn	you	G4771=P-2GP
+3JN 1:7	αὐτοῦ	autou	of Him	G0846=P-GSM
+JUD 1:12	ὑμῖν	humin	with you	G4771=P-2DP
+JUD 1:19	ἑαυτούς	he'autous	themselves	G1438=F-3APM
+REV 1:9	Ἰησοῦ	Iēsou	of Jesus	G2424=N-GSM-P
+REV 1:9	Χριστοῦ,	Christou	Christ	G5547=N-GSM-T
+REV 2:21	αὐτῆς,
+REV 2:21	μετενόησεν.
+REV 3:4	καὶ	kai	even	G2532=CONJ
+REV 3:12	ἣ	hē	which	G3739=R-NSF
+REV 4:3	σαρδίνῳ	sardinō	sardius	G4555=N-DSM
+REV 4:3	ὁμοία	homoia	like	G3664=A-NSF
+REV 4:11	κύριε,	kurie
+REV 5:6	ἀπεσταλμένα	apestalmena	sent out	G0649=V-RPP-NPN
+REV 8:5	τὸ	to	the	G3588=T-ASN
+REV 8:5	αὐτὸ	auto	it	G0846=P-ASN
+REV 9:6	οὐχ	ouch	not	G3756=PRT-N
+REV 9:10	ἦν
+REV 9:10	αὐτῶν·
+REV 10:6	οὐκ	ouk	not	G3756=PRT-N
+REV 10:6	ἔσται	estai	will there be
+REV 10:6	ἔτι,	eti	longer!	G2089=ADV
+REV 11:1	, καὶ	kai	and	G2532=CONJ
+REV 11:1	ὁ	ho	the	G3588=T-NSM
+REV 11:1	ἄγγελος	angelos	angel	G0032G=N-NSM
+REV 11:1	εἱστήκει,	heistēkei	stood,	G2476=V-LAI-3S
+REV 11:5	θέλῃ	thelē	shall desire	G2309=V-PAS-3S
+REV 11:14	· καὶ	kai	and	G2532=CONJ
+REV 13:17	ἢ
+REV 13:17	χάραγμα
+REV 13:17	ἢ
+REV 14:12	Ὧδε
+REV 14:12	ἐστίν·
+REV 14:12	ὧδε
+REV 14:20	ἔξω	exō	outside	G1854=PREP
+REV 15:2	αὐτοῦ	autou
+REV 16:5	ἐσόμενος,	esomenos	will be	G1510=V-FXP-NSM
+REV 18:7	ἑαυτὴν	he'autēn
+REV 18:9	αὐτῇ	autē	her	G0846=P-DSF
+REV 19:20	μετὰ	meta
+REV 20:6	ὁ	ho	the	G3588=T-NSM
+REV 21:12	ἔχουσάν	echousan	having	G2192=V-PAP-ASF
+REV 22:3	κατανάθεμα	katanathema
+REV 22:10	τούτου·
+REV 22:10	ὅτι

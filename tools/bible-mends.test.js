@@ -75,12 +75,13 @@ describe('the lists', () => {
     // a capital and a word cut in two are other words to a mark; a dash is not
     expect(mendVerse('do good. seek peace', [['good. seek', 'good. Seek']], 'x').was).toEqual([[9, 'seek', 'Seek']]);
     expect(mendVerse('shall see the the offering', [['see the the', 'seethe the']], 'x').was).toEqual([[6, 'see the', 'seethe']]);
+    expect(mendVerse('αὐτῷ· ὁ', [['αὐτῷ·', 'αὐτῷ']], 'x').was).toEqual([[4, '·', '']]);      // the high dot is a letter to a mark
     expect(() => mendVerse('the man and the ox', [['the', 'a']], 'x')).toThrow(/once/);
     expect(() => mendVerse('a man', [['ox', 'cow']], 'x')).toThrow(/once/);
   });
 
   it('each names its source', () => {
-    for (const code of ['nkjv', 'kjv', 'web', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv']) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
+    for (const code of ['nkjv', 'kjv', 'web', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv', 'orig']) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
   });
 
   it('a verse that drifts, moves or goes changes its book\'s sum', () => {

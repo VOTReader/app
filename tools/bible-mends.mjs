@@ -8,6 +8,8 @@
  * list an edition, tools/bible-mends/<code>.tsv: verse, the words that stood here, the publisher's; its '#' lines name the
  * source. A form of the edition or a publisher's later revision is no slip and stands in no list. A row whose verse is '*'
  * is a sign the whole text has wrong (Young's "--"): every one is mended, before the other rows are looked for.
+ * The Hebrew and Greek (orig) come from their generator as they should be (tools/gen-original-words.py, which calls this at
+ * its end); their list is only the way back to the words that stood there before.
  *
  *   node tools/bible-mends.mjs [code ...]   put the lists on a text that is still as it came (after a regen-*)
  *   node tools/bible-mends.mjs --check      each book against its sum in tools/bible-sums.json, without the sources
@@ -75,8 +77,8 @@ export function listOf(code) {
 }
 
 /** What a mark is found by: the words, with their capitals ("they" would go to another "they" once its own is "They"), and the
- *  one sign renderer/anchor-resolve.js does not pass over. */
-const words = (/** @type {string} */ s) => String(s.match(/[\p{L}\p{N}`]+/gu));
+ *  signs renderer/anchor-resolve.js does not pass over. */
+const words = (/** @type {string} */ s) => String(s.match(/[\p{L}\p{N}`·]+/gu));
 
 /**
  * One verse with its places mended. @param {string} text @param {[string, string][]} places @param {string} verse
@@ -129,13 +131,16 @@ function apply(code) {
     if (now !== text) changed[verse] = [text, now];
   }
   for (const [verse, places] of Object.entries(list)) {
-    const text = verses.get(verse);
+    let text = verses.get(verse);
     if (text === undefined) throw new Error(`${code} ${verse}: no such verse`);
+    if (code === 'orig') text = mendVerse(text, places.map(([before, after]) => [after, before]), code + ' ' + verse).text;
     const m = mendVerse(changed[verse]?.[1] ?? text, places, code + ' ' + verse);
     changed[verse] = [text, m.text];
     if (m.was) was[verse.replace(/[ :]/g, ':')] = m.was;
   }
-  if (code === 'nkjv') {
+  if (code === 'orig') {
+    fs.writeFileSync(path.join(DATA, filesOf(code)[0]), read(filesOf(code)[0]).split(`var ${nameOf(code)}_WAS`)[0] + wasLine(code, was));
+  } else if (code === 'nkjv') {
     for (const file of filesOf(code)) {
       let src = read(file);
       for (const [verse, [before, after]] of Object.entries(changed)) {
@@ -188,7 +193,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const want = recorded();
     for (const code of codes.length ? codes : EDITIONS) {
       if (!Object.keys(listOf(code)).length) continue;
-      if (JSON.stringify(sumsOf(versesOf(code))) === JSON.stringify(want[code])) { console.log(`[bible-mends] ${code}: mended already`); continue; }
+      if (code !== 'orig' && JSON.stringify(sumsOf(versesOf(code))) === JSON.stringify(want[code])) { console.log(`[bible-mends] ${code}: mended already`); continue; }
       console.log(`[bible-mends] ${code}: ${apply(code)} verses mended`);
     }
   } else {

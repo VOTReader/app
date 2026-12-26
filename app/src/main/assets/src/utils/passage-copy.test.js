@@ -388,6 +388,7 @@ describe('labels', () => {
     expect(translationTag('bible:genesis:1:1')).toBe(' (Hebrew)');
     expect(translationTag('bible:john:3:16')).toBe(' (Greek)');
     expect(passageReference(['bible:john:7'])).toBe('John 7 (Greek)');
+    expect(translationTag('bible:daniel:2:31') + translationTag('bible:daniel:2:4')).toBe(' (Aramaic) (Hebrew)');
   });
 
   /* cite-r (Corbin 2026-10-26): "When copy pasting, nkjv r and KJV R should drop the R". A copy or share

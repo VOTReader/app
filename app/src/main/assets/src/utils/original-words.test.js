@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
-import { tongueOf } from './book-category.js';
+import { tongueAt, tongueOf } from './book-category.js';
 import { OriginalText } from './original-words.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../data');
@@ -26,6 +26,19 @@ describe('the words as shipped', () => {
     expect(Object.keys(w.ORIGINAL_WORDS).sort()).toEqual(BIBLE_BOOKS.map((b) => b[0]).sort());
     expect(BIBLE_BOOKS.filter((b) => tongueOf(b[0]) === 'Hebrew')).toHaveLength(39);
     expect(tongueOf('malachi') + tongueOf('matthew-plain') + tongueOf('matthew')).toBe('HebrewGreekGreek');
+  });
+
+  it('267 verses are named Aramaic: in Ezra, Daniel and Jeremiah 10:11, and not the two that are partly Hebrew', () => {
+    const found = {};
+    for (const [bookId] of BIBLE_BOOKS) for (const chapter in edition[bookId]) for (const { n: verse } of edition[bookId][chapter]) if (tongueAt({ bookId, chapter, verse }) === 'Aramaic') (found[bookId] ||= []).push(chapter + ':' + verse);
+    expect(Object.fromEntries(Object.entries(found).map(([b, v]) => [b, [v.length, v[0], v.at(-1)]]))).toEqual({ ezra: [67, '4:8', '7:26'], jeremiah: [1, '10:11', '10:11'], daniel: [199, '2:5', '7:28'] });
+    expect(found.ezra).not.toContain('6:19');
+    expect(tongueAt({ bookId: 'genesis', chapter: 31, verse: 47 }) + tongueAt({ bookId: 'daniel', chapter: '2', verse: '4' })).toBe('HebrewHebrew');
+    expect(tongueAt({ bookId: 'daniel', chapter: 3 }) + tongueAt({ bookId: 'daniel', chapter: 1 }) + tongueAt({ bookId: 'john', chapter: 5, verse: 6 })).toBe('AramaicHebrewGreek');
+    // The dictionary says the same of the words: every verse named so has them, and the word for the king is one.
+    const aramaic = (b, c, n) => words(b, c, n)[0].words.filter((x) => /^\(Aramaic\)/.test(x.entry || '')).length;
+    expect(aramaic('daniel', 2, 31)).toBeGreaterThan(5);
+    expect(aramaic('daniel', 1, 5)).toBe(0);
   });
 
   it('every verse: its words are the edition’s text, one after another, and a tap on any letter finds its word', () => {
@@ -63,8 +76,55 @@ describe('the words as shipped', () => {
   it('no mark of the sources is left in what a reader sees', () => {
     const left = [];
     for (const [id, book] of Object.entries(w.ORIGINAL_WORDS)) for (const x of book.w.split('\n')) if (/[<>{}¿/\\]/.test(x)) left.push(id + ' ' + x);
-    for (const t of ['H', 'G']) for (const e of w.STRONGS[t].e.split('\n')) if (/[<>{}]|--|&[a-z]+;|\[\]/.test(e)) left.push(t + ' ' + e.slice(0, 80));
+    for (const t of ['H', 'G']) for (const e of w.STRONGS[t].e.split('\n')) if (/[<>{}\ufffd]|--|&[a-z]+;|\[\]|xlit|lemma|corrected to|LEXEME|;\s*;| [,;.)]/.test(e)) left.push(t + ' ' + e.slice(0, 80));
     expect(left).toEqual([]);
+  });
+
+  it('Strong’s words alone: no copyist’s note, no word run into the next', () => {
+    const entry = (t, n) => w.STRONGS[t].e.split('\n')[n].split('|');
+    expect(entry('G', 3179)[2]).toBe('Or (1 Cor. 13:2) μεθιστάνω; from G3326 (μετά) and G2476 (ἵστημι); to transfer, i.e. carry away, depose or (figuratively) exchange, seduce.');
+    expect(entry('H', 1347)[2]).toBe('From H1342 (גָּאָה); the same as H1346 (גַּאֲוָה); arrogance or majesty; by implication, (concretely) ornament.');
+    expect(entry('H', 348)[2]).toBe('From H336 (אִי) and H2083 (זְבֻל); Izebel, the wife of king Ahab.');
+    expect(entry('H', 7974)[3]).toBe('Salah, Shelah. Compare H7975 (שִׁלֹחַ).');
+    expect(entry('H', 7578)[3] + entry('G', 107)[3] + entry('H', 3338)[3]).toBe('trembling.Azor.member.');
+    expect(entry('H', 226)[2]).toContain('as a flag, beacon');
+    expect(entry('H', 1817)[2]).toContain('the valve of a door');
+    expect(entry('H', 1309)[2]).toContain('reward for good news');
+    expect(entry('H', 5001)[2]).toContain('to utter as an oracle');
+    // "a" or "for" on a word that stands alone in other entries
+    const all = w.STRONGS.H.e.split('\n').map((e) => e.split('|').slice(2, 4).join(' ')), count = {};
+    for (const x of all.join(' ').match(/[A-Za-z]+/g)) count[x] = (count[x] || 0) + 1;
+    const joined = ['flag', 'king', 'door', 'wall', 'tent', 'year', 'spear', 'ship', 'horse', 'river', 'city', 'house', 'garment', 'weapon', 'man', 'woman'].filter((x) => count['a' + x] || count['for' + x]);
+    expect(joined).toEqual([]);
+  });
+
+  it('a Hebrew word is said with every letter it has', () => {
+    const wrong = [];
+    for (const [book] of BIBLE_BOOKS.slice(0, 39)) {
+      for (const x of w.ORIGINAL_WORDS[book].w.split('\n')) {
+        const [text, sound] = x.split('|'), end = text.normalize('NFD').replace(/[\u05be\u05c3]/g, '');
+        if (/\u05d1[\u05b0-\u05bb]*$/.test(end) && !/v$/.test(sound)) wrong.push(text + ' ' + sound);      // a soft bet ends it: "Ya'akov"
+        if (/\u05d5\u05b9$/.test(end) && !/o$/.test(sound)) wrong.push(text + ' ' + sound);                 // an o ends it: "kemo", not "kemov"
+        if (/oo|osha$/.test(sound) && !/\u05e9/.test(end)) wrong.push(text + ' ' + sound);
+        if (/^\u05d9[\u05b0-\u05bb]*\u05d4[\u05b0-\u05bb]*\u05d5[\u05b0-\u05bb]*\u05d4$/.test(end) && !/^Yahweh$/.test(sound)) wrong.push(text + ' ' + sound);
+      }
+    }
+    expect(wrong).toEqual([]);
+    const said = (b, c, n, english) => words(b, c, n)[0].words.find((x) => x.english === english).sound;
+    expect(said('genesis', 25, 26, 'Jacob')).toBe('Ya\'akov');
+    expect(said('1kings', 18, 3, 'Obadiah')).toBe('Ovadyahu');
+    expect(said('zechariah', 6, 10, 'Tobiah')).toBe('Toviyah');
+    expect(said('exodus', 28, 6, 'gold')).toBe('zahav');
+    expect(said('numbers', 10, 29, 'to Hobab')).toBe('leChovav');
+    expect(said('1kings', 17, 21, 'let it return')).toBe('tashov');                  // a short qamets
+    expect(said('2samuel', 18, 16, 'and it turned back')).toBe('vaiyashov');
+    expect(said('genesis', 6, 17, 'here I')).toBe('hineni');
+  });
+
+  it('“O” stands before the king, as in English', () => {
+    expect(words('daniel', 2, 31)[0].words.map((x) => x.english)).toContain('O king');
+    const behind = Object.values(w.ORIGINAL_WORDS).flatMap((b) => b.w.split('\n')).filter((x) => / O$/.test(x.split('|')[2]));
+    expect(behind).toEqual([]);
   });
 });
 
@@ -91,7 +151,61 @@ describe('a verse, word by word', () => {
     expect(said('1john', 5, 7)).toContain('ὁ πατήρ');
     expect(said('1timothy', 3, 16)).toContain('θεὸς ἐφανερώθη ἐν σαρκί');
     expect(said('psalms', 3, 1)).toMatch(/^מִזְמוֹר לְדָוִד/);       // a title is part of verse 1, as in the KJV
-    expect(said('2corinthians', 13, 14)).toMatch(/ἀμήν$/);             // no "written from Philippi" after it
+    // the whole blessing, and no "written from Philippi" after it
+    expect(said('2corinthians', 13, 14)).toBe('Ἡ χάρις τοῦ κυρίου Ἰησοῦ Χριστοῦ καὶ ἡ ἀγάπη τοῦ θεοῦ καὶ ἡ κοινωνία τοῦ ἁγίου πνεύματος μετὰ πάντων ὑμῶν ἀμήν.');
+  });
+
+  it('has the Received Text’s words, all of them and no others, and its marks where they belong', () => {
+    const said = (b, c, n) => edition[b][c][n - 1].text;
+    // an article of the other texts, and a stop that went with its word when the order changed
+    expect(said('acts', 20, 28)).toMatch(/ἣν περιεποιήσατο διὰ τοῦ ἰδίου αἵματος\.$/);
+    expect(said('revelation', 22, 13)).toMatch(/ἀρχὴ καὶ τέλος, ὁ πρῶτος καὶ ὁ ἔσχατος\.$/);
+    expect(said('revelation', 21, 8)).toMatch(/ὅ ἐστιν δεύτερος θάνατος\.$/);
+    expect(said('matthew-plain', 5, 36)).toMatch(/λευκὴν ἢ μέλαιναν ποιῆσαι\.$/);
+    expect(said('matthew-plain', 28, 20)).toMatch(/τοῦ αἰῶνος\. ἀμήν\.$/);
+    expect(said('luke', 3, 10)).toMatch(/τί οὖν ποιήσομεν;$/);
+    // words the table lacks
+    expect(said('luke', 7, 28)).toContain('προφήτης Ἰωάννου τοῦ βαπτιστοῦ οὐδείς ἐστιν');
+    expect(said('revelation', 5, 11)).toMatch(/καὶ ἦν ὁ ἀριθμὸς αὐτῶν μυριάδες μυριάδων καὶ χιλιάδες χιλιάδων$/);
+    expect(said('mark', 15, 3)).toMatch(/πολλά\. αὐτὸς δὲ οὐδὲν ἀπεκρίνατο\.$/);
+    expect(said('revelation', 11, 1)).toContain('ὅμοιος ῥάβδῳ, καὶ ὁ ἄγγελος εἱστήκει, λέγων·');
+    expect(said('matthew-plain', 11, 15)).toBe('ὁ ἔχων ὦτα ἀκούειν ἀκουέτω.');
+    // words it gives in the older manuscripts' or the other edition's form, or twice
+    expect(said('revelation', 13, 18)).toMatch(/καὶ ὁ ἀριθμὸς αὐτοῦ χ̅ξ̅ς᾽\.$/);
+    expect(said('james', 2, 18)).toContain('χωρὶς τῶν ἔργων σου');
+    expect(said('luke', 2, 22)).toContain('τοῦ καθαρισμοῦ αὐτῆς');
+    expect(said('2peter', 2, 2)).toContain('ταῖς ἀπωλείαις');
+    expect(said('1john', 2, 23)).toContain('ὁ ὁμολογῶν τὸν υἱὸν καὶ τὸν πατέρα ἔχει');
+    // a word or a form that is only like the Received Text's, where the NKJV beside it has the other
+    expect(said('1john', 1, 4)).toContain('ἡ χαρὰ ὑμῶν ᾖ πεπληρωμένη');
+    expect(said('1peter', 2, 21)).toContain('ἡμῖν ὑπολιμπάνων ὑπογραμμὸν');
+    expect(said('mark', 13, 9)).toContain('βασιλέων ἀχθήσεσθε ἕνεκεν ἐμοῦ');
+    expect(said('luke', 13, 15)).toContain('ὑποκριτά, ἕκαστος');
+    expect(said('john', 16, 33)).toContain('θλῖψιν ἕξετε·');
+    expect(said('hebrews', 12, 7)).toMatch(/^εἰ παιδείαν/);
+    expect(said('acts', 27, 14)).toMatch(/Εὐροκλύδων\.$/);
+    expect(said('matthew-plain', 1, 7)).toMatch(/Ἀσά·$/);
+    expect(said('acts', 19, 40)).toContain('περὶ οὗ δυνησόμεθα');
+    expect(said('revelation', 10, 6)).toMatch(/ὅτι χρόνος οὐκ ἔσται ἔτι,$/);
+    expect(said('revelation', 15, 2)).toContain('ἐκ τοῦ χαράγματος αὐτοῦ ἐκ τοῦ ἀριθμοῦ');
+    const card = (b, c, n, text) => words(b, c, n)[0].words.find((x) => x.text.replace(/[.,;·]$/, '') === text);
+    expect(card('1john', 1, 4, 'ὑμῶν')).toMatchObject({ sound: 'humōn', english: 'of you' });
+    expect(card('john', 16, 33, 'ἕξετε')).toMatchObject({ sound: 'hexete', english: 'you will have;' });
+    // no question where the Received Text asks none
+    for (const v of [said('matthew-plain', 11, 23), said('luke', 10, 15)]) expect(v).toContain('ὑψωθεῖσα, ἕως ᾅδου');
+    expect(card('luke', 10, 15, 'ὑψωθεῖσα').english).toBe('having been exalted');
+    // no article is left hanging, and no verse has its last stop inside
+    const hanging = [], inside = [];
+    for (const [book] of BIBLE_BOOKS.slice(39)) {
+      for (const c in edition[book]) {
+        for (const v of edition[book][c]) {
+          if (/ (ὁ|ἡ|τὸ|τοῦ|τῆς|τῷ|τῇ|τὸν|τὴν|οἱ|αἱ|τὰ|τῶν|τοῖς|ταῖς|τοὺς|τὰς)([.,;·]|$)/.test(v.text)) hanging.push(`${book} ${c}:${v.n}`);
+          if (/[.;] \S+( \S+)?$/.test(v.text) && !/[.,;·]$/.test(v.text)) inside.push(`${book} ${c}:${v.n} ${v.text.slice(-40)}`);
+        }
+      }
+    }
+    expect(hanging).toEqual([]);
+    expect(inside).toEqual([]);
   });
 
   it('the study’s Matthew reads the plain Gospel’s words; a word Strong gives no number has only its grammar', () => {

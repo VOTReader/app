@@ -19,7 +19,7 @@
    phase: unknown | unsupported | partial | complete | downloading | stopped
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { isTranslationLoaded, translationLabel } from '../data/translations.js';
+import { isTranslationLoaded, translationLabel, translationOptions } from '../data/translations.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 
@@ -38,7 +38,7 @@ export const EDITION_BYTES = {
   net: 4616670,
   gnv: 4743673,
   ebr: 4976176,
-  orig: 20267429,
+  orig: 20309268,
 };
 
 /** @param {string} code */
@@ -52,8 +52,7 @@ export function editionFiles(code) {
 
 /** The editions that live in a file of their own: every shipped option but NKJV, in the picker's order. */
 export function editionCodes() {
-  const opts = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : [];
-  return opts.map((o) => o && o.id).filter((id) => typeof id === 'string' && id !== 'nkjv' && /^[a-z]{2,8}$/.test(id));
+  return translationOptions().map((o) => o && o.id).filter((id) => typeof id === 'string' && id !== 'nkjv' && /^[a-z]{2,8}$/.test(id));
 }
 
 /** @param {string[]} codes */

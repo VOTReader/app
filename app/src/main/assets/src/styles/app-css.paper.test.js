@@ -20,7 +20,7 @@ describe('on paper', () => {
   it('a chapter names its Bible, and only there', () => {
     expect(rule('[data-on-paper]::after')).toContain('content: " · " attr(data-on-paper)');
     expect(css.split('data-on-paper').length, 'nowhere on the screen').toBe(paper.split('data-on-paper').length);
-    expect(read('ui/screens/BibleChapterView.jsx')).toContain('<HeroPlace><span data-on-paper={shownTranslation === \'orig\' ? tongueOf(book.id) : citedLabel(translationLabel(shownTranslation))}>The Bible</span></HeroPlace>');
+    expect(read('ui/screens/BibleChapterView.jsx')).toContain('<HeroPlace><span data-on-paper={shownTranslation === \'orig\' ? tongueAt({ bookId: book.id, chapter: chapter.num }) : citedLabel(translationLabel(shownTranslation))}>The Bible</span></HeroPlace>');
   });
   it('a word taken from an attribute stands on the very element whose ::after or ::before says it: read off its parent it is empty', () => {
     const said = [...paper.matchAll(/([^{}]*?)::(?:after|before) \{[^}]*attr\(([\w-]+)\)/g)];
