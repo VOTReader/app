@@ -262,8 +262,7 @@ export function validateFormatA(letters, opts = {}) {
     if (letter.num !== undefined && typeof letter.num !== 'number') {
       errors.push(`${prefix}: "num" must be a number if present`);
     }
-    for (const optStr of ['date', 'heading', 'audioUrl',
-      'soundcloudUrl', 'videoVoiceUrl', 'videoMusicUrl',
+    for (const optStr of ['date', 'heading',
       'metaAddendum', 'metaAddendumUrl', 'metaAddendumInternal']) {
       if (letter[optStr] !== undefined && typeof letter[optStr] !== 'string') {
         errors.push(`${prefix}: "${optStr}" must be a string if present`);
@@ -283,32 +282,7 @@ export function validateFormatA(letters, opts = {}) {
     if (letter.heading !== undefined && (letter.heading === '' || letter.heading === letter.title)) {
       errors.push(`${prefix}: "heading" must differ from the title, or not be there`);
     }
-    // recordings: the website's further recordings, by its own names
-    if (letter.recordings !== undefined) {
-      if (!Array.isArray(letter.recordings) || !letter.recordings.length) errors.push(`${prefix}: "recordings" must be a non-empty array if present`);
-      else letter.recordings.forEach((/** @type {any} */ r, /** @type {number} */ ri) => {
-        if (!r || typeof r.url !== 'string' || !/^https?:\/\//.test(r.url)) errors.push(`${prefix}: recordings[${ri}] missing "url" (an address)`);
-        if (!r || typeof r.label !== 'string' || !r.label) errors.push(`${prefix}: recordings[${ri}] missing "label" (string)`);
-      });
-    }
-
-    // relatedTopics
-    if (letter.relatedTopics !== undefined) {
-      if (!Array.isArray(letter.relatedTopics)) {
-        errors.push(`${prefix}: "relatedTopics" must be an array if present`);
-      } else {
-        for (let ri = 0; ri < letter.relatedTopics.length; ri++) {
-          const rt = letter.relatedTopics[ri];
-          if (!rt || typeof rt.label !== 'string') {
-            errors.push(`${prefix}: relatedTopics[${ri}] missing "label" (string)`);
-          }
-          if (!rt || typeof rt.url !== 'string') {
-            errors.push(`${prefix}: relatedTopics[${ri}] missing "url" (string)`);
-          }
-        }
-      }
-    }
-
+    validateAround(letter, prefix, errors);
     refuseHandNeighbours(letter, prefix, errors);
 
     // ── blocks ──────────────────────────────────────────────────
@@ -579,6 +553,45 @@ export function validateFormatB(entries, opts = {}) {
 }
 
 /**
+ * What the website has around the words: its recordings and films, its topics and studies. The same fields stand on a letter,
+ * on an entry (Format B) and under a collection's contents (contents-links.js).
+ * @param {any} o @param {string} prefix @param {string[]} errors
+ */
+function validateAround(o, prefix, errors) {
+  for (const k of ['audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel', 'videoMusicUrl']) {
+    if (o[k] !== undefined && typeof o[k] !== 'string') errors.push(`${prefix}: "${k}" must be a string if present`);
+  }
+  // channel: only on a page that has the author's YouTube channel and no film, or a film and no channel
+  if (o.channel !== undefined && o.channel !== !(o.videoVoiceUrl || o.videoMusicUrl || (o.videos || []).length)) {
+    errors.push(`${prefix}: "channel" is true on a letter without a film, false on one with a film, or not there`);
+  }
+  for (const k of ['recordings', 'videos', 'relatedTopics', 'bibleStudies']) {
+    if (o[k] === undefined) continue;
+    if (!Array.isArray(o[k])) { errors.push(`${prefix}: "${k}" must be an array if present`); continue; }
+    if (!o[k].length && k === 'recordings') errors.push(`${prefix}: "${k}" must be a non-empty array if present`);
+    o[k].forEach((/** @type {any} */ r, /** @type {number} */ ri) => {
+      if (!r || typeof r.label !== 'string' || !r.label) errors.push(`${prefix}: ${k}[${ri}] missing "label" (string)`);
+      if (!r || typeof r.url !== 'string' || !/^https?:\/\//.test(r.url)) errors.push(`${prefix}: ${k}[${ri}] missing "url" (an address)`);
+    });
+  }
+}
+
+/**
+ * contents-links.js: { volKey: what stands under that collection's contents }.
+ * @param {any} links @param {{ fileName?: string }} [opts]
+ */
+export function validateContentsLinks(links, { fileName = 'contents-links.js' } = {}) {
+  /** @type {string[]} */ const errors = [];
+  if (!links || typeof links !== 'object' || Array.isArray(links)) return { errors: [`${fileName}: not an object`], warnings: [] };
+  for (const k of READING_CHAIN) if (!links[k]) errors.push(`${fileName}: nothing for "${k}", whose page on the website has recordings and videos`);
+  for (const [k, of] of Object.entries(links)) {
+    if (!READING_CHAIN.includes(k)) errors.push(`${fileName}: "${k}" is no collection with a contents page`);
+    validateAround(of, `${fileName}: ${k}`, errors);
+  }
+  return { errors, warnings: [] };
+}
+
+/**
  * Validate a single Format B entry. Shared by validateFormatB
  * and validateHolyDays (type="wtlb").
  */
@@ -614,6 +627,7 @@ function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
     return;
   }
   validateVersions(entry, prefix, errors, refDict);
+  validateAround(entry, prefix, errors);
   for (let pi = 0; pi < entry.paragraphs.length; pi++) {
     const para = entry.paragraphs[pi];
     const pp = `${prefix} paragraph[${pi}]`;
@@ -624,6 +638,7 @@ function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
     if (!VALID_ALIGN.has(para.align)) {
       errors.push(`${pp}: invalid align "${para.align}" (expected center|justify|left|right)`);
     }
+    if ('small' in para && para.small !== true) errors.push(`${pp}: "small" is true, or not there`);
     if (typeof para.text !== 'string') {
       errors.push(`${pp}: missing "text" (string)`);
     } else {
@@ -2337,6 +2352,16 @@ function runCli() {
     } else if (entries !== undefined) {
       loadErr(label, `variable "${HOLY_DAYS_FILE.arrayVar}" is not an array`);
     }
+  }
+
+  // ── What stands under the contents of each collection ──
+  {
+    const label = 'contents-links.js';
+    try {
+      const links = loadVar(resolve(dataDir, label), 'CONTENTS_LINKS'), result = validateContentsLinks(links, { fileName: label });
+      add(result, Object.keys(links || {}).length);
+      emit(result, label, Object.keys(links || {}).length, 'collections', '');
+    } catch (e) { loadErr(label, e.message); }
   }
 
   // ── Format C ──

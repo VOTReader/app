@@ -108,7 +108,8 @@ export function headerLines(e, mark) {
 /**
  * The words of a Format B entry's paragraphs: **bold**, _italic_, {{ref:...}} and {{nav:note:...}} read as WtlbEntryView draws them;
  * "\n" ends a line, "\n\n" leaves an empty one, as one <br> and two do on the page.
- * @param {Array<{ align?: string, text: string }>} paragraphs @returns {Token[]}
+ * `small`: the paragraph is set smaller than the rest.
+ * @param {Array<{ align?: string, small?: true, text: string }>} paragraphs @returns {Token[]}
  */
 export function formatBTokens(paragraphs) {
   const t = tokenizer();
@@ -124,7 +125,7 @@ export function formatBTokens(paragraphs) {
       if (s[k] === '\n') { blank++; t.break(blank > 1 ? STANZA : LINE, blank); k++; continue; }   // one break ends a line, two leave an empty one
       if (!/\s/.test(s[k])) blank = 0;
       const at = k;
-      t.text(s[k], bold ? 'b' : ital ? 'i' : 't', () => ({ p: pi, k: at }));
+      t.text(s[k], bold ? 'b' : ital ? 'i' : 't', () => ({ p: pi, k: at }), p.small ? 'small' : '');
       k++;
     }
   });

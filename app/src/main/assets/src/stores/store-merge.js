@@ -58,6 +58,7 @@
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { unpinFrom } from '../data/plan-engine.js';
+import { keyIdOf } from '../utils/hl-keys.js';
 
 /** @param {any} x @returns {any[]} */
 function _arr(x) { return Array.isArray(x) ? x : []; }
@@ -602,12 +603,12 @@ function _json(v) {
 
 /**
  * A recent-nav item's identity: the tuple RecentNavStore.add dedups by (one place reads it, so a merge and the
- * store can never disagree on what counts as the same item).
+ * store can never disagree on what counts as the same item). Two books' "introduction" are two (hl-keys.js keyIdOf).
  * @param {any} x @returns {string}
  */
 export function recentNavSig(x) {
   const o = x && typeof x === 'object' ? x : {};
-  return JSON.stringify({ kind: o.kind, bookId: o.bookId, chapter: o.chapter, letterId: o.letterId, entryId: o.entryId });
+  return JSON.stringify({ kind: o.kind, bookId: o.bookId, chapter: o.chapter, letterId: o.letterId, entryId: keyIdOf(o.entryId, o.volKey) });
 }
 
 /** Cap RecentNavStore.add keeps. */

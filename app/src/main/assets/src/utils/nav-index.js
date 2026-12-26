@@ -573,7 +573,7 @@ export function navItemToEndpoint(it, entryOf = entryOfNavItem) {
     const top = topBlockIdOf(it, entryOf);
     if (top == null) return null;
     return {
-      type: _type, key: entryHlBase(_type, it.entryId) + ':' + top,
+      type: _type, key: entryHlBase(_type, it.entryId, it.volKey || volKeyOfLabel(it.collection)) + ':' + top,
       entryId: it.entryId, screen: it.screen, collection: it.collection,
       ...volKeyOf(it.volKey),
       label: it.label, preview: ''
@@ -642,11 +642,11 @@ export function buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceE
   // letter / wtlb / blessed / holy-days — look up so the source endpoint
   // carries the right screen + studyId so it can be navigated back to.
   // Pass parts[0] as a kind-hint so id collisions across collections (e.g.
-  // "introduction" exists in both WTLB One and The Blessed) resolve to the
-  // collection that matches the source key's prefix.
+  // "devotion" is a Letter to the Little Flock and an entry of WTLB One)
+  // resolve to the collection that matches the source key's prefix.
   if (parts[0] === 'letter' || parts[0] === 'wtlb' || parts[0] === 'blessed' || parts[0] === 'holy-days') {
-    const id = parts[1];
-    const ctx = findEntryContext(id, parts[0]);
+    const ctx = findEntryContext(parts[1], parts[0]);
+    const id = (ctx && ctx.id) || parts[1];   // the entry's own: a key's can name its collection too (hl-keys.js keyIdOf)
     if (ctx && ctx.kind === 'study-letter') {
       return {
         type: 'study-letter', key: sourceKey,

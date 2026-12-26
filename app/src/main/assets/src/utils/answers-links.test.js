@@ -1,11 +1,11 @@
 // @ts-nocheck
 /* answers-links — a letter's answersonlygodcangive.com rows open the topic in-app. */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { answersUrlKey, answersUrlAnchor, answersIdForUrl, answersLinkForUrl, answersEndpointForUrl, openAnswersLink, ANSWERS_COLLECTION_LABEL, answersFragmentStart } from './answers-links.js';
+import { answersUrlKey, answersUrlAnchor, answersIdForUrl, answersEndpointForUrl, answersFragmentStart } from './answers-links.js';
 import { ANSWERS_URL_ALIASES } from './answers-url-index.js';
 import { answersTitles } from './reading-order.js';
 
@@ -41,26 +41,23 @@ describe('the generated link index agrees with the corpus', () => {
   });
 });
 
-describe('answersLinkForUrl', () => {
-  it('turns a site URL into the in-app link LetterView opens', () => {
-    expect(answersLinkForUrl('https://answersonlygodcangive.com/Regarding_Pride'))
-      .toEqual({ collection: ANSWERS_COLLECTION_LABEL, letterTitle: 'Regarding Pride' });
+describe('answersIdForUrl', () => {
+  it('turns a site URL into the topic a Related Topics row opens', () => {
     expect(answersIdForUrl('https://answersonlygodcangive.com/Regarding_Pride')).toEqual({ id: 'regarding-pride', anchor: null });
-    expect(answersLinkForUrl('https://answersonlygodcangive.com/No_Such_Page')).toBeNull();
     expect(answersIdForUrl('https://answersonlygodcangive.com/No_Such_Page')).toBeNull();
   });
 
-  /* Every Related Topics row the letters carry (2078 of them, 224 naming a section; Volume Two
+  /* Every Related Topics row the letters, the entries and the contents pages carry (2078 of the letters, 224 naming a section; Volume Two
      writes `url:` unquoted, the rest `"url":`): the in-app topic, never the website. Only the
      site's own search pages stay outside. */
   it('resolves every Related Topics row the letters carry but the site\'s search pages', () => {
     const urls = [];
-    for (const f of readdirSync(DATA).filter((n) => /^(volume-|letters-|lords-rebuke|matthew\.js$|holy-days\.js$)/.test(n))) {
+    for (const f of readdirSync(DATA).filter((n) => /^(volume-|letters-|lords-rebuke|matthew\.js$|holy-days\.js$|wtlb-|contents-links)/.test(n))) {
       const text = readFileSync(resolve(DATA, f), 'utf8');
       for (const m of text.matchAll(/"?url"?:\s*"(https?:\/\/[^"]*answersonlygodcangive\.com[^"]*)"/g)) urls.push(m[1]);
     }
     expect(urls.length).toBeGreaterThanOrEqual(2078);
-    const outside = urls.filter((u) => !answersLinkForUrl(u));
+    const outside = urls.filter((u) => !answersIdForUrl(u));
     expect(outside.filter((u) => !/[?&]search=/.test(u))).toEqual([]);
   });
 });
@@ -107,15 +104,6 @@ describe('answersEndpointForUrl — the in-app jump a letter row makes', () => {
     expect(answersEndpointForUrl('https://answersonlygodcangive.com/Regarding_Pride'))
       .toEqual({ type: 'wtlb', screen: 'answers-entry', letterId: 'regarding-pride', surpriseAnchor: null });
     expect(answersEndpointForUrl('https://answersonlygodcangive.com/index.php?search=mercy')).toBeNull();
-  });
-});
-
-describe('openAnswersLink', () => {
-  it('opens only after the corpus load settles (no loader in tests: at once)', async () => {
-    const open = vi.fn();
-    const link = { collection: ANSWERS_COLLECTION_LABEL, letterTitle: 'Regarding Pride' };
-    await openAnswersLink(link, open);
-    expect(open).toHaveBeenCalledWith(link);
   });
 });
 

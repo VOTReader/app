@@ -15,10 +15,7 @@
    on screen). */
 import { ANSWERS_URL_ALIASES } from './answers-url-index.js';
 import { answersTitles } from './reading-order.js';
-import { loadAnswers } from './sync-loaders.js';
 import { answersAnchorKey, answersSectionAnchor } from './answers-sections.js';
-
-export const ANSWERS_COLLECTION_LABEL = 'Answers Only God Can Give';
 
 const ANSWERS_TITLES = answersTitles();
 
@@ -106,12 +103,6 @@ export function answersIdForUrl(url) {
   return Object.prototype.hasOwnProperty.call(ANSWERS_TITLES, id) ? { id, anchor } : null;
 }
 
-/** {collection, letterTitle} for an in-app link to the topic a site URL names, or null. */
-export function answersLinkForUrl(url) {
-  const t = answersIdForUrl(url);
-  return t ? { collection: ANSWERS_COLLECTION_LABEL, letterTitle: ANSWERS_TITLES[t.id] } : null;
-}
-
 /**
  * The navigateToLink endpoint that opens the topic a site URL names: at the
  * section it names, or with any earlier landing cleared (surpriseAnchor null)
@@ -122,15 +113,4 @@ export function answersLinkForUrl(url) {
 export function answersEndpointForUrl(url) {
   const t = answersIdForUrl(url);
   return t ? { type: 'wtlb', screen: 'answers-entry', letterId: t.id, surpriseAnchor: answersSectionAnchor(t.id, t.anchor) } : null;
-}
-
-/**
- * Open an Answers link through `open` (LetterView's in-app link handler) once
- * the corpus is in: the letter registry learns the topics only when their
- * file has run (index.html __finishVotInit, the loader's finish hook).
- * @param {{collection: string, letterTitle: string}} link
- * @param {(link: any) => void} open
- */
-export function openAnswersLink(link, open) {
-  return loadAnswers().then(() => open(link));
 }

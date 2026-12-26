@@ -1376,6 +1376,7 @@ var LETTERS_TIMOTHY = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/tithing",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/tithing?in=the-volumes-of-truth/sets/letters-from-timothy",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Tithing",
@@ -2003,6 +2004,7 @@ var LETTERS_TIMOTHY = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-unending-fountain",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/the-unending-fountain?in=the-volumes-of-truth/sets/letters-from-timothy",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "The Messiah",
@@ -2216,6 +2218,7 @@ var LETTERS_TIMOTHY = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/one-lord-one-god-one-savior",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/one-lord-one-god-one-savior?in=the-volumes-of-truth/sets/letters-from-timothy",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Sacred Names",

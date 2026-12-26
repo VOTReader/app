@@ -9,8 +9,8 @@
 
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton, ValueTool } from './UiParts.jsx';
-import { GardenWebLinks } from './GardenWebLinks.jsx';
-import { gardenLetterAt, gardenSmall } from '../../utils/garden.js';
+import { LetterWebLinks } from './LetterSongs.jsx';
+import { GARDEN_LINKS, gardenLetterAt, gardenSmall } from '../../utils/garden.js';
 
 /** The left page of each opening: 1, 3, 5 ... 209. */
 const lefts = (/** @type {number} */ total) => Array.from({ length: Math.ceil(total / 2) }, (_, i) => 2 * i + 1);
@@ -54,7 +54,7 @@ export function GardenPages({ open, page, letters, onPick, onClose, size, onSize
             </button>
           );
         })}
-        <GardenWebLinks />
+        <div className="garden-web"><LetterWebLinks letter={GARDEN_LINKS} /></div>
       </div>
       <div className="garden-pages-foot">
         <form className="garden-jump-form" onSubmit={go}>

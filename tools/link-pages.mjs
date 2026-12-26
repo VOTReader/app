@@ -25,7 +25,7 @@ import { readingOrder, gatheredFrom, placeName, MATTHEW_STUDY } from '../app/src
 import { chapterHeading } from '../app/src/main/assets/src/utils/chapter-heading.js';
 import { PLAN_KINDS } from '../app/src/main/assets/src/data/plan-catalog.js';
 import { GARDEN_TOTAL, gardenLetterAt } from '../app/src/main/assets/src/utils/garden.js';
-import { entryHlBase } from '../app/src/main/assets/src/utils/hl-keys.js';
+import { entryHlBase, keyIdOf } from '../app/src/main/assets/src/utils/hl-keys.js';
 import { answersContents } from '../app/src/main/assets/src/utils/answers-contents.js';
 import { formatAText, formatBText, cleanExcerpt } from '../app/src/main/assets/src/utils/scripture-web/vot-citations.js';
 import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
@@ -156,7 +156,7 @@ export function placePages(site = '') {
 /** @param {string} col @param {any} e the key its reader paints the first block with (utils/hl-keys.js) */
 function keyOfEntry(col, e) {
   if (col === 'holydays') return entryHlBase('holy-days', e.id) + ':0';
-  return (e.paragraphs ? 'wtlb:' : 'letter:') + e.id + ':0';
+  return (e.paragraphs ? 'wtlb:' : 'letter:') + keyIdOf(e.id, col) + ':0';
 }
 
 /** @param {string} s */

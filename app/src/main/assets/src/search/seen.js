@@ -12,21 +12,27 @@
    opened loses nothing beside a twentieth, and three and five of the 657 beside a fifth.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { COL_BY_INDEX_SC } from '../data/scripture-resolution.js';
+import { keyIdOf } from '../utils/hl-keys.js';
+
 /** @typedef {{ n: 1 | 2, ts?: number }} Known  1 opened (`ts`: when, last), 2 marked (a highlight, a bookmark, a note) */
 
 const plainBook = (/** @type {string} */ b) => (b === 'matthew-plain' ? 'matthew' : b);
 
+/** A letter's key; an "introduction" with its book, as its marks have it: three are three texts. @param {string} id @param {any} volKey */
+const letterKey = (id, volKey) => 'lt:' + keyIdOf(id, volKey);
+
 /**
  * The texts known, each by its key.
- * @param {{ history?: Array<{ key?: string, ts?: number }>, marks?: string[] }} kept  history rows, newest first
+ * @param {{ history?: Array<{ key?: string, ts?: number, volumeScreen?: any }>, marks?: string[] }} kept  history rows, newest first
  *   (stores/history-store.js), and the keys of marked places ("letter:<id>", "bible:john:3:16", "study:matthew-5:3")
  * @returns {Map<string, Known>}
  */
 export function seenTexts({ history = [], marks = [] }) {
   /** @type {Map<string, Known>} */ const seen = new Map();
   for (const h of history) {
-    // a study's chapter by its own id: the index names the study by its slug
-    const key = h && h.key ? h.key.replace('matthew-plain', 'matthew').replace(/^st:.*:/, 'st:') : '';
+    // a study's chapter by its own id: the index names the study by its slug. An "introduction" opened before its key named its book: by its page
+    const key = h && h.key ? h.key.replace('matthew-plain', 'matthew').replace(/^st:.*:/, 'st:').replace(/^lt:(introduction)$/, (_all, id) => letterKey(id, COL_BY_INDEX_SC.get(h.volumeScreen)?.volKey)) : '';
     if (key && !seen.has(key)) seen.set(key, { n: 1, ts: h.ts });
   }
   for (const mark of marks) {
@@ -34,7 +40,7 @@ export function seenTexts({ history = [], marks = [] }) {
     const study = kind === 'study' ? /^(.+)-(\d+)$/.exec(a || '') : null;
     if (kind === 'bible' && c) seen.set('v:' + plainBook(a) + ':' + b + ':' + c, { n: 2 });
     else if (study && Number(b) > 0) seen.set('v:' + study[1] + ':' + study[2] + ':' + b, { n: 2 });
-    else if (a && /^(?:letter|wtlb|blessed|holy-days)$/.test(kind)) seen.set('lt:' + a, { n: 2 });
+    else if (a && /^(?:letter|wtlb|blessed|holy-days)$/.test(kind)) seen.set(letterKey(a, kind), { n: 2 });
   }
   return seen;
 }
@@ -45,7 +51,7 @@ export function seenOf(seen, d) {
     const ch = plainBook(d.bookId) + ':' + d.chapterNum;
     return seen.get('v:' + ch + ':' + d.verseNum) || seen.get('ch:' + ch) || null;
   }
-  return seen.get(d.kind === 'bible-study' ? 'st:' + d.studyChapterId : 'lt:' + d.letterId) || null;
+  return seen.get(d.kind === 'bible-study' ? 'st:' + d.studyChapterId : letterKey(d.letterId, d.volumeId)) || null;
 }
 
 /** The results the share of known ones is read from. */

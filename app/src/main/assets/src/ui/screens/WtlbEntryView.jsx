@@ -10,11 +10,11 @@ import { formatBOffsetMap, formatBRefScan, NOTE_RE } from '../../utils/format-b-
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
-import { LetterListenRow, LetterSongsCard } from '../components/LetterSongs.jsx';
+import { LetterListenRow, LetterSongsCard, LetterWebLinks } from '../components/LetterSongs.jsx';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
-import { wtlbHlKey, wtlbHlPrefix, blockId, blockIndexOf } from '../../utils/hl-keys.js';
+import { keyIdOf, wtlbHlKey, wtlbHlPrefix, blockId, blockIndexOf } from '../../utils/hl-keys.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { announceLanding } from '../../utils/scroll-place.js';
 import { focusPlace } from '../../utils/focus-return.js';
@@ -35,12 +35,13 @@ import { HeroPlace } from '../components/HeroPlace.jsx';
 import { itemNoun, itemNumber } from '../../utils/item-noun.js';
 import { ReadingEndRow } from '../components/ReadingEndRow.jsx';
 import { ReadingTip } from '../components/ReadingTip.jsx';
+import { RelatedGroups } from '../components/RelatedGroups.jsx';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 
 /** The key of the paragraph at position `index` (address stage: a key names the paragraph's id, not its place).
- * @param {{ id: string, paragraphs?: any[] }} entry @param {number} index */
-function paraKey(entry, index) {
-  return wtlbHlKey(entry.id, blockId((entry.paragraphs || [])[index], index));
+ * @param {string} keyId the entry's (keyIdOf) @param {any[] | undefined} paragraphs @param {number} index */
+function paraKey(keyId, paragraphs, index) {
+  return wtlbHlKey(keyId, blockId((paragraphs || [])[index], index));
 }
 
 /** Readable fallback for a {{nav:bookId:ch}} target before the lazy Bible
@@ -52,6 +53,7 @@ function _prettyBookId(id) {
 
 export function WtlbEntryView(props) {
   const { entry, volKey, partLabel, onHome, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, onUnmark, isRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, onWriteInJournal, readAlongOn = true, readAlongFollow = true, showSongs = true, surpriseAnchor = null, fontScale = '1', answers = null } = props;
+  const keyId = keyIdOf(entry.id, volKey);   // which text this is: three of them are an "introduction"
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
@@ -117,7 +119,7 @@ export function WtlbEntryView(props) {
   React.useEffect(() => () => clearTimeout(jumpTimerRef.current), []);
   // opts.el: the element to bring up (an Answers heading); opts.pulse false: no glow (a section jump).
   const jumpToPara = React.useCallback((/** @type {number} */ index, /** @type {{ pulse?: boolean, el?: HTMLElement | null }} */ o = {}) => {
-    let el = o.el || (wtlbMainRef.current && /** @type {HTMLElement|null} */ (wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey({ id: entry.id, paragraphs: entry.paragraphs }, index)}"]`)));
+    let el = o.el || (wtlbMainRef.current && /** @type {HTMLElement|null} */ (wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(keyId, entry.paragraphs, index)}"]`)));
     if (!el) return;
     if (isAns) {
       // a heading the site made up ("Section One") sits just before the paragraph it heads
@@ -141,17 +143,17 @@ export function WtlbEntryView(props) {
     setLandedOff(null);
     clearTimeout(jumpTimerRef.current);
     jumpTimerRef.current = setTimeout(() => setLandedPara(-1), 4000);
-  }, [entry.id, entry.paragraphs, isAns]);
+  }, [keyId, entry.paragraphs, isAns]);
   // The read-along's rows name a paragraph by its place (data/audio-sync.js); its key names its id.
   const readAlongKey = React.useCallback((/** @type {string} */ id, /** @type {number} */ pi) =>
-    (id === entry.id ? paraKey({ id: entry.id, paragraphs: entry.paragraphs }, pi) : wtlbHlKey(id, pi)), [entry.id, entry.paragraphs]);
+    (id === entry.id ? paraKey(keyId, entry.paragraphs, pi) : wtlbHlKey(id, pi)), [entry.id, keyId, entry.paragraphs]);
   // v01-03: a landing belongs to its entry. The instance is reused (no key) for the
   // next entry, and the landing effect below returns early for an anchor made for
   // another entry - before anything reset these - so the next entry's paragraph at
   // the same index pulsed and a playing recording sought there. LetterView resets
   // its own on every letter change the same way. Declared first: on a change that
   // brings a new landing, the reset runs and then the landing sets the new place.
-  React.useEffect(() => { setLandedPara(-1); setLandedOff(null); }, [entry.id]);
+  React.useEffect(() => { setLandedPara(-1); setLandedOff(null); }, [keyId]);
   // A SECTION landing (aogcg 1b): a link to answersonlygodcangive.com/Topic#Section names a heading
   // by its MediaWiki anchor (answers-sections.js answersAnchorPara: the sections sidecar once loaded,
   // the topic's own headings until then). The heading comes to the top the way the Contents sheet's
@@ -195,7 +197,7 @@ export function WtlbEntryView(props) {
     setLandedPara(found);
     setLandedOff(off);
     const timer = setTimeout(() => {
-      const el = wtlbMainRef.current && wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(entry, found)}"]`);
+      const el = wtlbMainRef.current && wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(keyId, entry.paragraphs, found)}"]`);
       if (!el) return;
       // the landed words: a tall paragraph centres on them, and a landing that named its paragraph marks them (F1)
       const range = landingRange(el, excerpt);
@@ -222,8 +224,8 @@ export function WtlbEntryView(props) {
   // Pre-scan paragraphs for scripture refs (shared with the link excerpt
   // picker, which has to render the same footnote numbers).
   const refAnalysis = React.useMemo(() => formatBRefScan(entry.paragraphs, footnotesMode),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- identity-based cache key: entry.paragraphs is corpus data (read-only after boot); entry.id uniquely identifies the entry, so [entry.id, footnotesMode] is sufficient. Using [entry, ...] would force re-memoize on any parent re-render that hands a fresh object literal.
-    [entry.id, footnotesMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- identity-based cache key: entry.paragraphs is corpus data (read-only after boot); keyId uniquely identifies the entry, so [keyId, footnotesMode] is sufficient. Using [entry, ...] would force re-memoize on any parent re-render that hands a fresh object literal.
+    [keyId, footnotesMode]);
   /* The numbered passages as a letter keeps its footnotes, and the entry's own: a letter the website links to there, under a star. */
   const footnotes = React.useMemo(() => ({ ...Object.fromEntries(refAnalysis.orderedRefs.map((ref) => [refAnalysis.refNumMap[ref], { type: 'scripture', ref: inItsEdition(ref) }])), ...entry.footnotes }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.versions is corpus data, and refAnalysis is made anew for each entry
@@ -491,7 +493,7 @@ export function WtlbEntryView(props) {
         backLabel: ansBack ? ansBack.label : navBack ? navBack.label : (partLabel || 'Index'),
         arrows: pageArrows(ends),
         reading: true,
-        chapterBookmark: entry ? { hlKey: 'wtlb:' + entry.id, label: entry.title || (partLabel ? partLabel + ' — Entry ' + entry.num : 'Bookmark') } : null,
+        chapterBookmark: entry ? { hlKey: 'wtlb:' + keyId, label: entry.title || (partLabel ? partLabel + ' — Entry ' + entry.num : 'Bookmark') } : null,
         onSettings, onHistory, onSearch, theme, onThemeChange,
       })}
     >
@@ -513,20 +515,20 @@ export function WtlbEntryView(props) {
       </header>
 
       {/* data-copy-key: words copied from this entry outside its paragraphs still name it (utils/passage-copy.js). */}
-      <div className="page-wrapper" data-copy-key={'wtlb:' + entry.id}>
+      <div className="page-wrapper" data-copy-key={'wtlb:' + keyId}>
         <div className="content-layout">
           {/* data-mark-entry/-blocks: marks a corpus edit moved go back to their words (stores/corpus-mark-remap.js, n4-02) */}
-          <div className="letter-body" ref={wtlbMainRef} data-mark-entry={'wtlb:' + entry.id + ':'} data-mark-blocks={entry.paragraphs.length}>
+          <div className="letter-body" ref={wtlbMainRef} data-mark-entry={wtlbHlPrefix(keyId)} data-mark-blocks={entry.paragraphs.length}>
             {entry.paragraphs.map((p, pi) => {
               const paraRefs = refAnalysis.perParagraph[pi] || [];
               let refCursor = 0;
               const consumeRef = () => paraRefs[refCursor++];
               return (
                 <p
-                  key={entry.id + ":" + pi}
+                  key={keyId + ":" + pi}
                   style={p.align === 'justify' ? undefined : { textAlign: p.align }}
-                  className={(p.align === 'center' ? 'letter-poetry' : p.align === 'justify' ? 'letter-para is-justify' : 'letter-para') + (landedPara === pi ? ' pulse' : '')}
-                  data-hl-key={wtlbHlKey(entry.id, blockId(p, pi))}
+                  className={(p.align === 'center' ? 'letter-poetry' : p.align === 'justify' ? 'letter-para is-justify' : 'letter-para') + (p.small ? ' seg-small' : '') + (landedPara === pi ? ' pulse' : '')}
+                  data-hl-key={wtlbHlKey(keyId, blockId(p, pi))}
                   data-hl-dom={true}
                 >
                   <StaticSubtree>
@@ -552,11 +554,13 @@ export function WtlbEntryView(props) {
 
             {footnotesMode && <FootnoteListSection key={entry.id} page={entry.id} footnotes={footnotes} lookup={lookupVerse} onRef={openCite} onSeeInText={(num) => setNote({ num, from: 'list' })} onGoToRef={goToScriptureRef} />}
 
-            {/* End matter (W3-14: an entry had none). Songs of the Letters (L4): the songs made from this entry.
+            {/* End matter, a letter's own: the website's topics, the songs made from this entry (L4), its recordings and films.
                 vot-ui letter-end: above Prev/Next, so an entry ends on Next entry as a letter does (U01.3). */}
             <div className="related-section">
               <JournalHere {...journal} />
+              <RelatedGroups of={entry} id={entry.id} from={journal.from} onInAppLink={onInAppLink} onNavigateToLink={onNavigateToLink} />
               <LetterSongsCard volKey={volKey} letterId={entry.id} letterTitle={entry.title} showSongs={showSongs} unit={noun} />
+              <LetterWebLinks letter={entry} />
             </div>
 
             <EndNav />
@@ -574,9 +578,9 @@ export function WtlbEntryView(props) {
           whole paragraph. Both halves are separately gated in Settings.  */}
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
-      {!inert && <FindInUnit anchor={surpriseAnchor} unitId={entry.id} mainRef={wtlbMainRef} noun={partLabel === 'Answers' ? 'topic' : noun} keyPrefix={wtlbHlPrefix(entry.id)} />}
+      {!inert && <FindInUnit anchor={surpriseAnchor} unitId={entry.id} mainRef={wtlbMainRef} noun={partLabel === 'Answers' ? 'topic' : noun} keyPrefix={wtlbHlPrefix(keyId)} />}
       <JournalHereMenu {...journal} />
-      {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(entry, landedPara) : null} seekOffset={landedOff} />}
+      {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(keyId, entry.paragraphs, landedPara) : null} seekOffset={landedOff} />}
 
       {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
       {!inert && <NoteCard id="wtlb-note" item={note} footnotes={footnotes} lookup={lookupVerse} onClose={() => setNote(null)} onGoToRef={goToScriptureRef}

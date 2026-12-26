@@ -547,7 +547,7 @@ describe('findEntryContext', () => {
     beforeEach(() => { window.__answersTitles = { 'regarding-pride': 'Regarding Pride' }; delete window.ANSWERS; });
     afterEach(() => { delete window.__answersTitles; });
     it('labels and routes it from the title index (no hint, or the wtlb hint its hl-keys carry)', () => {
-      const want = { kind: 'wtlb', screen: 'answers-entry', collection: 'Answers Only God Can Give', title: 'Regarding Pride', entry: null };
+      const want = { kind: 'wtlb', screen: 'answers-entry', collection: 'Answers Only God Can Give', title: 'Regarding Pride', id: 'regarding-pride', entry: null };
       expect(findEntryContext('regarding-pride')).toEqual(want);
       expect(findEntryContext('regarding-pride', 'wtlb')).toEqual(want);
     });

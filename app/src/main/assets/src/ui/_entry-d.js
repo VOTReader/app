@@ -73,6 +73,7 @@ import { loadAudioSync as __loadAudioSync, loadBibleSync as __loadBibleSync } fr
 
 // ── Late stores + data ──────────────────────────────────────────────────
 import { loadTranslation as loadText, loadBibleStudies, translateVerse, releaseTranslationsExcept } from '../data/translations.js';
+import { moveIntroductionMarks } from '../utils/introduction-marks.js';
 
 // ── Components ──────────────────────────────────────────────────────────
 import { Segments } from './components/Segments.jsx';
@@ -313,6 +314,8 @@ Object.assign(window, {
 });
 // Send feedback: what was written without a connection goes once there is one.
 Mailbox.start();
+// Marks of three Introductions that shared a key go each to its own book as the letters land.
+moveIntroductionMarks();
 
 // The three journal screens, spread whole: the wildcard keeps every export,
 // including the internal helpers the other two screens reach by bare name.

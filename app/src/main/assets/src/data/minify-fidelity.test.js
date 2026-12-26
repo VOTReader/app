@@ -44,7 +44,7 @@ const BUNDLES = [
       'volume-seven.js',
       'letters-timothy.js', 'letters-flock.js', 'lords-rebuke.js',
       'wtlb-one.js', 'wtlb-two.js', 'wtlb-scriptures.js',
-      'the-blessed.js', 'holy-days.js',
+      'the-blessed.js', 'holy-days.js', 'contents-links.js',
       'audio-manifest.js',   // audio-sync.js: a lazy src/data file since c41, not a member
     ],
   },

@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { loadCorpus } from '../corpus-links.js';
 import { makeWiki, SiteDown } from './wiki.mjs';
-import { Corpus, COMPILATIONS, DATA } from './corpus.mjs';
+import { Corpus, COMPILATIONS, CONTENTS, DATA } from './corpus.mjs';
 import { makeVerses } from './scripture.mjs';
 import { look, pageStore } from './look.mjs';
 import { bring, sectionsOf, siteTitle } from './bring.mjs';
@@ -107,8 +107,14 @@ async function carryAll(a) {
     const rec = a.record.letters[title];
     if (rec) letters.push({ title, page: await a.store.get(title, rec[1], true) });
   }
-  const { odd } = bring(a, { letters });
-  return [...odd.filter((t) => !/does not agree with its page/.test(t)), ...a.corpus.differences().map((/** @type {any} */ d) => '“' + d.now.title + '” (' + d.file + ') would be changed by a run: '
+  /** @type {any[]} the collections' pages and the entries' own: nothing said in them, for proveAll reads their words */ const compilations = [], /** @type {any[]} */ contents = [];
+  for (const title of new Set([...Object.keys(CONTENTS), ...Object.keys(OWN_PAGES)])) {
+    const rec = a.record.letters[title], page = rec && await a.store.get(title, rec[1], true);
+    if (page && COMPILATIONS.some((c) => c.page === (OWN_PAGES[title] || title))) compilations.push({ page: title, was: page.html, now: page.html, text: page.text });
+    else if (page) contents.push({ page: title, text: page.text });
+  }
+  const { odd } = bring(a, { letters, contents, compilations });
+  return [...odd.filter((t) => !/does not agree with its page/.test(t)), ...a.corpus.differences().map((/** @type {any} */ d) => (d.now.title ? '“' + d.now.title + '” (' + d.file + ')' : d.file) + ' would be changed by a run: '
     + [...new Set([...Object.keys(d.was || {}), ...Object.keys(d.now)])].filter((k) => JSON.stringify((d.was || {})[k]) !== JSON.stringify(d.now[k])).join(', '))];
 }
 

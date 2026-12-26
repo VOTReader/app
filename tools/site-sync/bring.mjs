@@ -5,14 +5,14 @@
  *   bring({ corpus, globals, hiddenMannaTitles, redirects, verses, accepted }, news) -> { done, odd, accepted }
  *
  * news: { renamed: [{ id, shelf, from, to }], added: [{ shelf, title, after, page }], letters: [{ title, page }],
- *         compilations: [{ page, was, now }], studies: [{ title, was, now }] }
+ *         compilations: [{ page, was, now, text }], studies: [{ title, was, now }], contents: [{ page, text }] }
  *   title: the page's name on the site; page: { text, html } of one revision (wiki.mjs); was, now: the rendered page at
- *   the revision the app was last level with, and today's.
- * done: one line for each entry that differs now, { what: 'new' | 'renamed' | 'edited' | 'words' | 'link' | 'number', title, from?, shelf?, id, changes }.
+ *   the revision the app was last level with, and today's; text: today's as typed.
+ * done: one line for each entry that differs now, { what: 'new' | 'renamed' | 'edited' | 'words' | 'link' | 'links' | 'number', title, from?, shelf?, id, changes }.
  * odd: everything that needs a person or an agent, all of it at once.
  */
-import { SHELVES, COMPILATIONS, KEYS } from './corpus.mjs';
-import { entryOf } from './letter.mjs';
+import { SHELVES, COMPILATIONS, KEYS, CONTENTS, CONTENTS_LINKS } from './corpus.mjs';
+import { entryOf, aroundOf, contentsLinksOf, sectionsBy, AROUND_FIELDS } from './letter.mjs';
 import { carry, Conflict } from './carry.mjs';
 import { makeLinker, SECTION_ALIASES } from './links.mjs';
 import { proveLetter, proveCompilationEntry, provedEntry, unnamed } from './proof.mjs';
@@ -180,6 +180,16 @@ export function bring(ctx, news) {
       });
     });
   }
+
+  // ── what stands under the contents of a collection, and under an entry with a page of its own: recordings, films, topics, studies
+  for (const c of [...(news.contents || []), ...(news.compilations || [])]) safe(c.page, () => {
+    const comp = COMPILATIONS.find((x) => x.page === OWN_PAGES[c.page]), at = comp ? { file: comp.file, name: comp.list } : CONTENTS_LINKS;
+    const list = corpus.read(at.file, at.name), was = comp ? list.find((/** @type {any} */ e) => e.title === c.page) : list[0], vol = CONTENTS[c.page];
+    if (!was) throw new Conflict('the app has no entry for this page');
+    const around = comp ? aroundOf(sectionsBy(c.text), linker) : { [vol]: contentsLinksOf(c.page, c.text, linker) }, now = { ...was, ...around };
+    if (comp) for (const k of AROUND_FIELDS) if (!(k in around)) delete now[k];
+    if ((comp || !equal(was[vol] || {}, now[vol])) && corpus.put(at, now)) done.push({ what: 'links', title: c.page, id: comp ? was.id : vol, changes: 1 });
+  });
 
   // ── the Bible Studies that are pages of words: the same
   for (const c of news.studies || []) safe(c.title, () => {

@@ -49,7 +49,8 @@ describe('the pages', () => {
     expect(page('john-17').text, 'with the Names restored, as its page has it').toMatch(/^The Bible · YahuShua Prays/);
     expect(page('matthew-5')).toMatchObject({ title: 'Matthew 5', ask: '?p=bible:matthew-plain:5:1' });
     expect(page('study-matthew-5').text).toMatch(/^Matthew Study Bible · The Beatitudes/);
-    expect(page('wtlb-introduction').title).toBe('Words To Live By: Part One');   // not "Introduction"
+    // not "Introduction", and each of the three its own page
+    expect(['introduction', 'wtlb2-introduction', 'blessed-introduction'].map((id) => page('wtlb-' + id).title)).toEqual(['Words To Live By: Part One', 'Words To Live By: Part Two', 'The Blessed']);
     for (const p of pages) { expect(p.title, p.path).toBeTruthy(); expect(p.text, p.path).toBeTruthy(); }
   });
 

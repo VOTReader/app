@@ -315,16 +315,54 @@ export function mediaOf(named) {
   }
   if (recordings.length) out.recordings = recordings;
   /** @type {Array<{ label: string, url: string }>} */ const more = [];
+  let channel = false;
   for (const r of rowsOf(named.Videos)) {
-    if (CHANNEL.test(r.url)) continue;
-    // The two the app has its own words for; any other film keeps the site's.
-    const label = foldSpace(r.label), voice = /voice ?over/i.test(label) || /Part Video Series$/.test(label);
+    if (CHANNEL.test(r.url)) { channel = true; continue; }
+    // The two the app has its own words for; any other film keeps the site's ("Music Video1" with its space).
+    const label = foldSpace(r.label).replace(/([a-z])(\d)/, '$1 $2'), voice = /voice ?over/i.test(label) || /Part Video Series$/.test(label);
     if (voice && !/music/i.test(label) && !out.videoVoiceUrl) { out.videoVoiceUrl = r.url; if (!/^Video \(with voice ?over\)$/i.test(label)) out.videoVoiceLabel = label; }
     else if (/^Video \((with|set to) music\)$/i.test(label) && !out.videoMusicUrl) out.videoMusicUrl = r.url;
     else more.push({ label, url: r.url });
   }
   if (more.length) out.videos = more;
+  // A page with a film of the letter links the author's channel too, and a page with none does not. Only a page that is not so says it.
+  if (channel !== !!(out.videoVoiceUrl || out.videoMusicUrl || out.videos)) out.channel = channel;
   return out;
+}
+
+/** What stands around the words of a page, as the entry's fields: its recordings and films, its topics, its studies.
+ * @param {Record<string, string>} named its sections @param {{ link: (url: string) => any }} ctx */
+export function aroundOf(named, ctx) {
+  const out = mediaOf(named), topics = [...linkRows((named['Related Topics'] || '').replace(/<strong>[\s\S]*?<\/strong>/g, '')), ...linkRows(named['More Related Topics'])];
+  if (topics.length) out.relatedTopics = topics.map((r) => ({ label: r.label, url: r.url }));
+  const studies = [...linkRows(named['Bible Studies']), ...linkRows(named['Bible/Letter Study'])];
+  if (studies.length) out.bibleStudies = studies.map((r) => rowOf(r, ctx));
+  return out;
+}
+/** @param {{ url: string, label: string }} r @param {{ link: (url: string) => any }} ctx */
+const rowOf = (r, ctx) => { const link = ctx.link(r.url); return { label: r.label, url: addressOf(r.url), ...(link ? { link } : {}) }; };
+/** Every field aroundOf can give, in the files' order. */
+export const AROUND_FIELDS = ['audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel', 'videoMusicUrl', 'videos', 'channel', 'recordings', 'bibleStudies', 'relatedTopics'];
+
+/** A page's sections by their headings. @param {string} wikitext @returns {Record<string, string>} */
+export const sectionsBy = (wikitext) => Object.fromEntries(parsePage(wikitext).sections.map((s) => [s.heading, s.body]));
+
+/** The recordings and films of a whole collection by where they are, in the app's words: the page's own can name another ("Audio for Volume Three", twice, on Volume Four). */
+const COLLECTION_ROWS = /** @type {const} */ ([['recordings', 'Audio on SoundCloud', /^https:\/\/soundcloud\.com\//], ['recordings', 'Audio on Bandcamp', /^https:\/\/[a-z]+\.bandcamp\.com\//],
+  ['videos', 'Videos on YouTube', /^https:\/\/www\.youtube\.com\/playlist\?/]]);
+/**
+ * What stands under the contents of a collection, in the fields a letter keeps the same things in (contents-links.js).
+ * @param {string} title @param {string} wikitext @param {{ link: (url: string) => any }} ctx
+ */
+export function contentsLinksOf(title, wikitext, ctx) {
+  const { 'Audio Recordings': audio, Videos: videos, ...rest } = sectionsBy(wikitext), out = aroundOf(rest, ctx);
+  for (const { url } of [...linkRows(audio), ...linkRows(videos)]) {
+    const row = COLLECTION_ROWS.find(([, , at]) => at.test(url));
+    if (!row || (out[row[0]] || []).some((/** @type {any} */ r) => r.label === row[1])) throw new UnknownShape('a recording under the contents of ' + title, url);
+    (out[row[0]] ||= []).push({ label: row[1], url });
+  }
+  if (out.videos) out.channel = false;                          // the films are a list of the collection's own; the page names no channel
+  return Object.fromEntries(AROUND_FIELDS.filter((k) => k in out).map((k) => [k, out[k]]));
 }
 
 /**
@@ -352,14 +390,9 @@ export function entryOf(title, wikitext, ctx) {
   e.footnotes = {};
   notes.forEach((n, i) => { e.footnotes[String(i + 1)] = noteOf(n, ctx); });
   e.nkjv = {};
-  Object.assign(e, mediaOf(pg.named));
-  const topics = [...linkRows((pg.named['Related Topics'] || '').replace(/<strong>[\s\S]*?<\/strong>/g, '')), ...linkRows(pg.named['More Related Topics'])];
-  if (topics.length) e.relatedTopics = topics.map((r) => ({ label: r.label, url: r.url }));
-  const row = (/** @type {{ url: string, label: string }} */ r) => { const link = ctx.link(r.url); return { label: r.label, url: addressOf(r.url), ...(link ? { link } : {}) }; };
-  const studies = [...linkRows(pg.named['Bible Studies']), ...linkRows(pg.named['Bible/Letter Study'])];
-  if (studies.length) e.bibleStudies = studies.map(row);
+  Object.assign(e, aroundOf(pg.named, ctx));
   const also = linkRows(pg.named['Also Read']);
   if (also.length > 1) throw new UnknownShape('more than one "Also Read"', also.map((r) => r.label).join(' | '));
-  if (also.length) { const r = row(also[0]); e.addendum = '“' + r.label.replace(/^["“”]+|["“”]+$/g, '') + '”'; if (r.link) e.addendumLink = r.link; else e.addendumUrl = r.url; }
+  if (also.length) { const r = rowOf(also[0], ctx); e.addendum = '“' + r.label.replace(/^["“”]+|["“”]+$/g, '') + '”'; if (r.link) e.addendumLink = r.link; else e.addendumUrl = r.url; }
   return e;
 }

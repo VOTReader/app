@@ -100,6 +100,25 @@ describe('one run', () => {
     expect(data('holy-days.js', 'HOLY_DAYS')[0].paragraphs[0].text).toBe('Nine small boats came home and nine went out again.');
   });
 
+  it('a new list of recordings under the contents of a volume and of a compilation comes by itself (words-10)', async () => {
+    const ends = '\n==Audio Recordings==\n*[https://thevolumesoftruth.bandcamp.com/album/lanterns Lanterns]\n';
+    contents('Volume Three', (w) => w.replace('\n==Navigation==', ends + '\n==Navigation=='));
+    app.letters.edit('Words To Live By: Part Two', (w) => w + ends.replace('album/lanterns', 'album/kettles'));
+    const words = data('wtlb-two.js', 'WTLB_TWO');
+    expect(await sync()).toBe(DONE);
+    const row = (name) => ({ recordings: [{ label: 'Audio on Bandcamp', url: 'https://thevolumesoftruth.bandcamp.com/album/' + name }] });
+    expect(data('contents-links.js', 'CONTENTS_LINKS')).toMatchObject({ three: row('lanterns'), wtlb2: row('kettles') });
+    expect(data('wtlb-two.js', 'WTLB_TWO')).toEqual(words);
+    expect(await sync()).toBe(DONE);
+    expect(said.at(-1)).toBe('nothing new');
+  });
+
+  it('an entry with a page of its own: its topics and its film', async () => {
+    app.letters.edit('A Psalm of David', (w) => w + '==Videos==\n*[https://www.youtube.com/watch?v=x Video (with voice over)]\n\n==Related Topics==\n* [https://answersonlygodcangive.com/The_Messiah The Messiah]\n');
+    expect(await sync()).toBe(DONE);
+    expect(data('wtlb-one.js', 'WTLB_ONE')[0]).toMatchObject({ title: 'A Psalm of David', videoVoiceUrl: 'https://www.youtube.com/watch?v=x', channel: false, relatedTopics: [{ label: 'The Messiah', url: 'https://answersonlygodcangive.com/The_Messiah' }] });
+  });
+
   it('words changed in a study', async () => {
     app.letters.edit('A Study of Lanterns', (w) => w.replace('another at dawn', 'another before dawn'));
     expect(await sync()).toBe(DONE);
@@ -160,7 +179,7 @@ describe('what it does not know it leaves alone', () => {
     writeFileSync(f, readFileSync(f, 'utf8').replace('is lit,\\nAnd', 'is lit,\\n\\nAnd'));
     app.letters.edit('Lantern A', page('Lantern A', 'It was lit.'));
     contents('Volume Three', (w) => w.replace(row('The Third Lantern'), (r) => r + row('Lantern A')));
-    await refuses(/“Kettles 0” does not agree with its section, break: the app has \[stanza before: And the window/);
+    await refuses(/“A Psalm of David” does not agree with its section, break: the app has \[stanza before: And the window/);
   });
   it('a new collection in the menu', async () => {
     app.letters.edit('MediaWiki:Sidebar', (w) => w + '** Volume Eight | Volume Eight\n');

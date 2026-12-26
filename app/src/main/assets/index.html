@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-Fmuj0BqE2ZMle/XRlQnTEIrPc6eZuXipkz7nkGv/w0s=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-rq/pkYnoIqN0DPOYcIjv1sgkYI5c57C5gmH8xwM8Cbg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-0e8uB7s6JNRtQ5rhkCVN5OOWFG5HhXzUQ+wVmTOZIwY=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-yNXQ/iFqldfBMaQsr/hxgslqMILNph8iI6oADB0awZU=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-+segFlzVUAK2JqzW0AwF7tndXkFKRrF3AiGakTbf2Jg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-0e8uB7s6JNRtQ5rhkCVN5OOWFG5HhXzUQ+wVmTOZIwY=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -138,7 +138,8 @@
   } catch (e) { /* no URL, or a page that may not rewrite its address */ }
   var m = /[?&]p=([^&#]+)/.exec(location.search), k = [];
   try { k = decodeURIComponent(m[1]).split(':'); } catch (e) { return; }
-  var bible = k[0] === 'bible', key = k.slice(0, bible ? 4 : 3).join(':');
+  var bible = k[0] === 'bible', key = k.slice(0, bible ? 4 : 3).join(':').replace(/^wtlb:(introduction:[3-7])$/, 'wtlb:wtlb2-$1');   // as publicPassageKey does
+  k = key.split(':');
   if (!/^(bible:[\w-]+:\d+:\d+|(letter|wtlb|study):[\w.-]+:[\w-]+)$/.test(key) || /[?&]web=/.test(location.search) || !window.fetch || location.hostname === 'appassets.androidplatform.net') return;
   try { if ((navigator.serviceWorker && navigator.serviceWorker.controller) || (bible && localStorage.getItem('vot-state'))) return; } catch (e) { /* no storage: a first visit */ }
   window.__votFirst = { key: key, page: fetch('first/' + k[0] + '/' + k[1] + (bible ? '-' + k[2] : '') + '.json').then(function (r) { return r.ok ? r.json() : null; })['catch'](function () { return null; }) };
@@ -494,7 +495,7 @@
       'LETTERS_V1', 'LETTERS', 'LETTERS_V3', 'LETTERS_V4', 'LETTERS_V5', 'LETTERS_V6', 'LETTERS_V7',
       'LETTERS_TIMOTHY', 'LETTERS_FLOCK', 'LETTERS_REBUKE',
       'WTLB_ONE', 'WTLB_TWO', 'WTLB_SCRIPTURES', 'THE_BLESSED', 'HOLY_DAYS',
-      'AUDIO_MANIFEST']);
+      'CONTENTS_LINKS', 'AUDIO_MANIFEST']);
     window.__votCorpus = vot.corpus;
     window.__loadVotCorpus = vot.load;
     // Only DATA loads lazily. The screens rode four lazy bundles (e-h) until

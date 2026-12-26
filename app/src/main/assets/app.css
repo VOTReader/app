@@ -2425,11 +2425,11 @@
        under a song. It stays a paragraph, so the marks on it stay. */
     .letter-para:has(+ .is-tight), .np-words-p:has(+ .is-tight), .sp-text p:has(+ .is-tight) { margin-bottom:0; }
     .jrn-viewer-blocks .jrn-p.is-tight { margin-top:-16px; }   /* the journal's sheet of the page: its gap and the last paragraph's margin taken back */
-    /* Words published smaller or larger than those around them (Segments.jsx): five sixths, or a fifth more, of a paragraph's
+    /* Words published smaller or larger than those around them (Segments.jsx; a paragraph of an entry, WtlbEntryView.jsx): five sixths, or a fifth more, of a paragraph's
        18 px, and the same of a poem's 16. The line they stand on keeps its height. */
     .seg-small { font-size:var(--fs-15); }
     .seg-large { font-size:var(--fs-22); line-height:1; }
-    .poetry-line .seg-small, .letter-closing-fn .seg-small { font-size:var(--fs-13); }
+    .poetry-line .seg-small, .letter-closing-fn .seg-small, .seg-small .entry-line { font-size:var(--fs-13); }
     .poetry-line .seg-large, .letter-closing-fn .seg-large { font-size:var(--fs-19); }
     /* An entry's prose is published with both edges straight. A phone's line is too short for it ("fury!        The" at large
        text), so there it runs as a letter's does; where there is room both edges stand, with hyphens to keep the words together. */
@@ -3256,6 +3256,9 @@
        Listen's and Downloads' own 50 % words still win; the Library root's 50 % now holds only at large text, since
        beside a value that gives way it wrapped "None yet" for a chevron that only sat 5 px over. */
     :where(:root:not(.vot-large-text) :has(> .ui-row-value)) > .ui-row-text { width: 50%; min-width: auto; }
+    /* a numbered row's words too: their column gave none of its longest word, and "Introduction" half read stood as "Introductio" and "n" */
+    :where(:root:not(.vot-large-text) :has(> .ui-row-value)) > .ui-row-text.has-num { width: calc(50% + var(--num-w) + 12px); grid-template-columns: var(--num-w) minmax(min-content, 1fr); }
+    .sty-row > .ui-row-value { text-wrap: balance; }
     :where(:root:not(.vot-large-text)) .ui-row-value { flex: 0 1 auto; text-align: right; }
     ::placeholder { color: var(--text-2); opacity: 1; }   /* a field without its own: Chrome's grey read 3.6:1 on a sheet */
     .ui-row-chev { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--accent); transition: transform 0.15s ease; }
@@ -4251,9 +4254,19 @@
        nearest container. On the groups, not .related-section: a group is already a block formatting context
        (overflow:hidden), so containing it moves no margin. */
     .sty, :is(.related-section, .library-root) .ui-group { container: vot-rows / inline-size; }
+    /* A numbered name and the value at its right ("46% read · 1 min left") want more room than such a list has (from 115 % at
+       360 px, 135 % at 412): the value stands under the name, as at large text. Beside it "Commandments" ran into "min", and with the
+       number in the line (below) "Introduction" broke in two. */
+    @container vot-rows (max-width: 17.6rem) {
+      .ui-row:has(> .has-num + .ui-row-value) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text chev" "val chev"; row-gap: 2px; }
+      .ui-row > .ui-row-text.has-num:has(+ .ui-row-value) { grid-area: text; width: auto; }
+      .ui-row > .ui-row-text.has-num + .ui-row-value { grid-area: val; justify-self: start; margin-left: calc(var(--num-w) + 12px); text-align: left; }
+      .ui-row > .has-num + .ui-row-value + .ui-row-chev { grid-area: chev; }
+    }
     /* Large text on a phone (from about 165 % at 360 px, 180 % at 412): the number stands in the line, before the name, and the
        name's next lines and the facts take the whole row; a column of its own broke "Understanding," in two. */
     @container vot-rows (max-width: 14.5rem) {
+      .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: 0; }
       .ui-row-text.has-num { display: block; }
       .ui-row-text.has-num > :not(.ui-row-num) { display: block; overflow: visible; }
       .ui-row-text.has-num > .ui-row-num { float: left; margin-right: 0.5em; }

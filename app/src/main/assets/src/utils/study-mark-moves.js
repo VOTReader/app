@@ -29,11 +29,13 @@ import { segmentsDomPieces } from './segment-dom-text.js';
 import { navHandoff } from './nav-handoff.js';
 
 /** @typedef {{ key: string, start: number, end: number, text: string, gone?: 1 }} Range  gone: his words are not in the book; this is where they stood */
+/** @typedef {{ rangesOf: (key: string, text?: any, start?: any, end?: any) => Range[] | null, endOf: (e: any) => any, order: string[] }} Places
+ *   rangesOf: what a mark covers now, null where it stays; endOf: a link's end or a bookmark, itself where it stays; order: the keys as they are read */
 
 /** A range at the end of a bookmark's or a link end's key. */
-const RANGE = /:(\d+)-(\d+)$/;
+export const RANGE = /:(\d+)-(\d+)$/;
 /** The letters alone: quotes, spaces and line ends were kept in more than one way. @param {any} t */
-const bare = (t) => String(t || '').replace(/[^\p{L}\p{N}]+/gu, '');
+export const bare = (t) => String(t || '').replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** Characters start..end of a passage as a mark records them (renderer/anchor-view.js): no numbers of notes, a line's end between lines.
  *  @param {any} b a block @param {number} start @param {number} end */
@@ -130,7 +132,7 @@ export function studyPlaces(studies) {
 
 /**
  * The four stores' data with every mark of the studies on its words again; only what changed is given (changed copies).
- * @param {ReturnType<typeof studyPlaces>} places @param {any} data annotations, notes, bookmarks, links
+ * @param {Places} places @param {any} data annotations, notes, bookmarks, links
  */
 export function studyMarksMoved({ rangesOf, endOf, order }, data) {
   /** @type {any} */ const out = { moved: 0 };
@@ -170,14 +172,28 @@ export function studyMarksMoved({ rangesOf, endOf, order }, data) {
   return out;
 }
 
-/** Put the marks right in the stores as they stand. Called when the studies' data has landed. @param {any} [g] */
-export function moveStudyMarks(g = globalThis) {
-  if (!Array.isArray(g.BIBLE_STUDIES)) return;
+/**
+ * Put the marks right in the four stores as they stand (the studies', and the Introductions': introduction-marks.js).
+ * @param {any} g @param {string} name for the log @param {() => Places} placesOf
+ */
+export function moveMarks(g, name, placesOf) {
   try {
     /** @type {Record<string, any>} */ const stores = { annotations: g.AnnotationStore, notes: g.NoteStore, bookmarks: g.BookmarkStore, links: g.LinkStore }, data = {};
     const late = Object.values(stores).find((s) => s?.isReady && !s.isReady());
     // A store that is still loading: once it is there, all four again (a note goes with its marks).
-    if (late) { const off = late.subscribe(() => { if (late.isReady()) { off(); queueMicrotask(() => moveStudyMarks(g)); } }); }
+    if (late) { const off = late.subscribe(() => { if (late.isReady()) { off(); queueMicrotask(() => moveMarks(g, name, placesOf)); } }); }
+    const places = placesOf();
+    if (late) return;
+    for (const n in stores) data[n] = stores[n]?.all();
+    const next = studyMarksMoved(places, data);
+    for (const n in stores) if (next[n]) stores[n].replaceAll(next[n]);
+    if (next.moved) g.DiagnosticLog?.note(name, 'moved ' + next.moved);
+  } catch (e) { console.error(name + ' failed', e); }   // the marks stay under their old keys; the next load tries again
+}
+
+/** Called when the studies' data has landed. @param {any} [g] */
+export function moveStudyMarks(g = globalThis) {
+  if (Array.isArray(g.BIBLE_STUDIES)) moveMarks(g, 'study-marks', () => {
     const places = studyPlaces(g.BIBLE_STUDIES);
     /** The passage a page is about to open at. @param {'pendingScrollHlKey' | 'pendingScrollFlash'} name */
     const slot = (name) => { const key = navHandoff.peek(name), to = places.endOf({ key }); if (to.key !== key) navHandoff.set(name, to.key.replace(RANGE, '')); };
@@ -185,10 +201,6 @@ export function moveStudyMarks(g = globalThis) {
     /** An endpoint whose passage has another key now, as it opens today; any other as it is. @param {any} e */
     g.__studyPlace = (e) => { slot('pendingScrollFlash'); return places.endOf(e); };
     slot('pendingScrollHlKey'); slot('pendingScrollFlash');
-    if (late) return;
-    for (const n in stores) data[n] = stores[n]?.all();
-    const next = studyMarksMoved(places, data);
-    for (const n in stores) if (next[n]) stores[n].replaceAll(next[n]);
-    if (next.moved) g.DiagnosticLog?.note('study-marks', 'moved ' + next.moved);
-  } catch (e) { console.error('moveStudyMarks failed', e); }   // the marks stay under their old keys; the next load tries again
+    return places;
+  });
 }

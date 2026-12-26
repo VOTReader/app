@@ -121,7 +121,7 @@ const DATA_FILES = {
   'wtlb-one.js': { WTLB_ONE },
   'wtlb-two.js': { WTLB_TWO },
   'the-blessed.js': { THE_BLESSED: BLESSED, THE_BLESSED_SCRIPTURES: {} },
-  'holy-days.js': { HOLY_DAYS, HOLY_DAYS_META: {} },
+  'holy-days.js': { HOLY_DAYS },
   'bible-studies.js': { BIBLE_STUDIES },
 };
 

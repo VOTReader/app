@@ -376,7 +376,8 @@ describe('endpointFor: the navigateToLink endpoint that opens the paragraph', ()
     const w = first(graph.votEdges.find((e) => e.volKey === 'wtlb1').key);
     expect(vc.endpointFor(w)).toMatchObject({ type: 'wtlb', key: `wtlb:${w.entryId}:${w.paragraph}`, screen: 'wtlb-one-entry', collection: 'Words To Live By: Part One' });
     const b = first(graph.votEdges.find((e) => e.volKey === 'blessed').key);
-    expect(vc.endpointFor(b)).toMatchObject({ type: 'blessed', key: `wtlb:${b.entryId}:${b.paragraph}`, screen: 'blessed-entry' });
+    // (its Introduction's key names its book: hl-keys.js keyIdOf)
+    expect(vc.endpointFor(b)).toMatchObject({ type: 'blessed', key: `wtlb:${b.entryId === 'introduction' ? 'blessed-introduction' : b.entryId}:${b.paragraph}`, screen: 'blessed-entry' });
     // a Format A Holy Days entry is read by LetterView, keyed letter:<id>:<block>
     const hdA = vc.endpointFor({ volKey: 'holydays', entryId: 'i-am-the-passover-and-the-lamb-the-new-covenant-with-men', paragraph: 4, title: 'T' });
     expect(hdA).toMatchObject({ type: 'holy-days', key: 'letter:i-am-the-passover-and-the-lamb-the-new-covenant-with-men:4', screen: 'holy-days-entry', collection: 'Regarding The Holy Days' });

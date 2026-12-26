@@ -82,6 +82,7 @@ export function BibleStudyChapterView({
     relatedTopics: pick(c.relatedTopics, study.relatedTopics, []),
     bibleStudies: pick(c.bibleStudies, study.bibleStudies, []),
     videos: pick(c.videos, study.videos, []),
+    channel: false,   // no study's page on the website has the author's channel, which a letter's with a film has
     audioUrl: pick(c.audioUrl, study.audioUrl, null),
     soundcloudUrl: pick(c.soundcloudUrl, study.soundcloudUrl, null),
     videoVoiceUrl: pick(c.videoVoiceUrl, study.videoVoiceUrl, null),

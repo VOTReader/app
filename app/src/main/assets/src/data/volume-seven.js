@@ -5091,6 +5091,7 @@ var LETTERS_V7 = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-against-las-vegas",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding the United States",
@@ -13232,6 +13233,7 @@ var LETTERS_V7 = [
         "url": "https://www.youtube.com/watch?v=ZLGn9v2tR8o&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=48"
       }
     ],
+    "channel": false,
     "relatedTopics": [
       {
         "label": "The Name of The Lord",

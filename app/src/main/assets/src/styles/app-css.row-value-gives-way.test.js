@@ -28,6 +28,17 @@ describe('a row beside a long value keeps its words whole', () => {
     // become the basis and push the value off the row
     expect(b).not.toMatch(/em\b|flex|calc-size|min-content/);
   });
+  it('a numbered row counts its longest word too, not nought: "Introduction" beside "46% read · 1 min left" stood as "Introductio" and "n"', () => {
+    expect(rule(WORDS + '.has-num')).toMatch(/grid-template-columns:\s*var\(--num-w\) minmax\(min-content, 1fr\)/);
+    expect(rule(WORDS + '.has-num')).toMatch(/width:\s*calc\(50% \+ var\(--num-w\) \+ 12px\)/);   // half the row for the words, beside the number and its gap
+  });
+  it('in a list too narrow for both, a numbered row\'s value stands under its name: at 130 % on a 360 px phone "Commandments" ran into "min"', () => {
+    const at = CSS.indexOf('@container vot-rows (max-width: 17.6rem)'), block = CSS.slice(at, CSS.indexOf('@container vot-rows (max-width: 14.5rem)', at));
+    expect(at).toBeGreaterThan(-1);
+    expect(block).toMatch(/\.ui-row:has\(> \.has-num \+ \.ui-row-value\) \{[^}]*grid-template-areas: "text chev" "val chev"/);
+    expect(block).toMatch(/\.has-num \+ \.ui-row-value \{[^}]*grid-area: val/);
+    expect(block).toMatch(/\.has-num:has\(\+ \.ui-row-value\) \{[^}]*width: auto/);
+  });
   it('below large text the value may shrink, wrapping at its spaces, right-aligned', () => {
     const b = rule(':where(:root:not(.vot-large-text)) .ui-row-value');
     expect(b).toMatch(/flex:\s*0 1 auto/);

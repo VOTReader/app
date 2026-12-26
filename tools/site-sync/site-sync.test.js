@@ -2,7 +2,7 @@
 /* site-sync, piece by piece, on small pages typed the way the website types them. The whole corpus against the live
    pages is the sync's own proof (sync.mjs prove), not a unit test: it needs the site. */
 import { describe, it, expect } from 'vitest';
-import { entryOf, segmentsOf } from './letter.mjs';
+import { contentsLinksOf, entryOf, mediaOf, segmentsOf } from './letter.mjs';
 import { carry } from './carry.mjs';
 import { proveLetter, proveCompilationEntry } from './proof.mjs';
 import { sectionsOf } from './bring.mjs';
@@ -52,6 +52,45 @@ describe('a page becomes an entry', () => {
   it('a tag it does not know stops it', () => {
     expect(() => entryOf('A Letter', wrap(P1('<table>x</table>')), { link })).toThrow(/a tag this tool does not know/);
     expect(() => entryOf('A Letter', wrap(P1('Words.'), '\n==Something New==\nwords'), { link })).toThrow(/a section this tool does not know/);
+  });
+});
+
+/* letters-2-13: the row for the author's channel stands under the letters whose page links it. */
+describe('the channel on a letter\'s page', () => {
+  const CH = '*[https://www.youtube.com/user/trumpetcallofgod Official YouTube Channel]', FILM = '*[https://www.youtube.com/watch?v=x Video (set to music)]';
+  it('is said only where it is not as the films make one think', () => {
+    expect(mediaOf({ Videos: FILM + '\n' + CH })).toEqual({ videoMusicUrl: 'https://www.youtube.com/watch?v=x' });
+    expect(mediaOf({ Videos: '* Coming Soon' })).toEqual({});
+    // "A Psalm of David": a number stuck to its word stands apart
+    expect(mediaOf({ Videos: '* [https://www.youtube.com/watch?v=y Music Video1 (with lyrics)]\n' + CH }).videos).toEqual([{ label: 'Music Video 1 (with lyrics)', url: 'https://www.youtube.com/watch?v=y' }]);
+    expect(mediaOf({ Videos: CH })).toEqual({ channel: true });
+    expect(mediaOf({ Videos: FILM })).toEqual({ videoMusicUrl: 'https://www.youtube.com/watch?v=x', channel: false });
+  });
+  it('is carried both ways, and taken off when the page is as every other again', () => {
+    const at = (videos) => entryOf('A Letter', OLD.replace(/\* Coming Soon\n\*\[.*\]/, videos), { link }), plain = at(FILM + '\n' + CH), without = at(FILM), only = at(CH);
+    expect([plain.channel, without.channel, only.channel]).toEqual([undefined, false, true]);
+    expect(carry(plain, without, {}).entry.channel).toBe(false);
+    expect(carry(without, plain, {}).entry).not.toHaveProperty('channel');
+    expect(carry(without, only, {}).entry.channel).toBe(true);
+    expect(carry(without, without, {}).changes).toEqual([]);
+  });
+});
+
+/* words-10 = letters-4-13: what stands under the contents of a collection. */
+describe('a contents page\'s recordings, films, topics and studies', () => {
+  const page = (audio, rest = '') => '==Table of Contents==\n# [[Page 1]]\n\n==Audio Recordings==\n' + audio + '\n\n==Videos==\n*[https://www.youtube.com/playlist?list=PL4 Videos for Volume Four]\n' + rest;
+  const VOL4 = '*[https://soundcloud.com/the-volumes-of-truth/sets/volume-four Audio for Volume Three]\n*[https://thevolumesoftruth.bandcamp.com/album/volume-4 Audio for Volume Three]';
+  it('are named by where they are, not by the page\'s words for them', () => {
+    expect(contentsLinksOf('Volume Four', page(VOL4), { link })).toEqual({ videos: [{ label: 'Videos on YouTube', url: 'https://www.youtube.com/playlist?list=PL4' }], channel: false,
+      recordings: [{ label: 'Audio on SoundCloud', url: 'https://soundcloud.com/the-volumes-of-truth/sets/volume-four' }, { label: 'Audio on Bandcamp', url: 'https://thevolumesoftruth.bandcamp.com/album/volume-4' }] });
+  });
+  it('topics and studies come with them', () => {
+    const of = contentsLinksOf('Regarding The Holy Days', page(VOL4, '\n==Related Topics==\n* [https://answersonlygodcangive.com/The_Messiah The Messiah]\n\n==Bible Studies==\n* [https://www.thevolumesoftruth.com/Devotion Devotion]\n'), { link });
+    expect([of.relatedTopics, of.bibleStudies]).toEqual([[{ label: 'The Messiah', url: 'https://answersonlygodcangive.com/The_Messiah' }], [{ label: 'Devotion', url: 'https://www.thevolumesoftruth.com/Devotion', link: link('Devotion') }]]);
+  });
+  it('a site nobody has seen there, or a second list on one site, stops it', () => {
+    expect(() => contentsLinksOf('Volume Four', page('*[https://example.test/album A record]'), { link })).toThrow(/a recording under the contents of Volume Four/);
+    expect(() => contentsLinksOf('Volume Four', page(VOL4 + '\n*[https://soundcloud.com/the-volumes-of-truth/sets/more More]'), { link })).toThrow(/a recording under the contents of Volume Four/);
   });
 });
 
@@ -313,6 +352,11 @@ describe('an entry of Words To Live By against its section', () => {
     expect(kinds('It is written. {{ref:Matthew 4:4}}', 'It is written. [Matthew 4:4]')).toEqual([]);
     expect(kinds('Regarding {{ref:Luke 15:11-32}}: Lord', 'Regarding <a href="x">Luke 15:11-32:</a> Lord')).toEqual([]);
     expect(kinds('It is written. {{ref:Matthew 4:5}}', 'It is written. [Matthew 4:4]')).not.toEqual([]);
+  });
+  it('a paragraph set smaller than the rest says so (words-11)', () => {
+    const page = '<p style="text-align:center"><span style="font-size:11px">A still small voice.</span></p>', prove = (p) => proveCompilationEntry({ paragraphs: [{ align: 'center', text: 'A still small voice.', ...p }] }, page).map((d) => d.kind);
+    expect(prove({ small: true })).toEqual([]);
+    expect(prove({})).toEqual(['style']);
   });
   it('its words, its marks, and how it is set', () => {
     expect(kinds('The Letters{{nav:note:*}} are {{ref:Luke 1:1}}', 'The Letters are' + bg('Luke 1:1'), { footnotes: { '*': { type: 'note', text: 'x', url: 'y' } } })).toEqual(['mark']);

@@ -342,6 +342,7 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/mistranslation-and-misinterpretation-leading-to-great-obscurity-among-many-faces",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/mistranslation-and?in=the-volumes-of-truth/sets/volume-four",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Noah, Ham and Canaan (Genesis 9:20-27)",

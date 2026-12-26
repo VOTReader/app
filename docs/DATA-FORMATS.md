@@ -79,6 +79,7 @@ prophecy is fulfilled in it), `caps`, `fn`, `stanza-break`, `letter-link`
 |---|---|---|
 | letter | `heading` | the heading over the text, where the website's has a mark the page's name cannot hold (`"Who Is First?"`; 12 letters). `title` stays the letter's name everywhere else: contents, links, search |
 | letter | `recordings` | `[{ "url", "label" }]`: the website's further recordings, by its own names (the addenda of "Christmas" and "Obey God") |
+| letter | `channel` | the author's YouTube channel among the letter's links. The app draws it under a letter that has a film; the field stands only where the page does otherwise: `true` with no film (18 letters), `false` with one (2). A study's chapter never has it (`BibleStudyChapterView.jsx`) |
 | letter | `forLine`, `noteLine` | may hold `\n`: a line of its own, as published. `from`, `spoken`, `forLine` and `noteLine` may be segments, for a note's mark or a link in them |
 | `para` | `"tight": true` | on the page this is the last paragraph's next line. It stays a paragraph of its own, because joining the two would take readers' marks off its words, and is drawn without the gap (77, most in Volume Two) |
 | `poetry` | `"upright": true` | these lines are not italic on the page; an `italic` run inside stays italic |
@@ -131,6 +132,15 @@ leaves an empty line between two stanzas, `\n\n\n` two (eight places). None at t
 the page is a paragraph here. Until c87 every break was in the data twice. site-sync's proof holds them to the page
 (`tools/site-sync/proof.mjs`); a place that differs on purpose is named with its reason in `accepted.json`.
 
+**`"small": true`** on a paragraph: the page prints it smaller than the words around it ("The Voice of The Lord" in Part Two), as a letter's `size` does.
+
+**What the page has around the words** stands on the entry in a letter's fields: `audioUrl`, `videoVoiceUrl`, `relatedTopics` and the rest of Format A's.
+Two entries have any: "A Psalm of David" (Part One) and "Bound by The Word" (Part Two).
+
+**Three entries have the id `introduction`**, one in each book. In a reader's marks, notes and links Part Two's is `wtlb:wtlb2-introduction:<n>` and The
+Blessed's `wtlb:blessed-introduction:<n>` (`keyIdOf`, `utils/hl-keys.js`); Part One's keeps `wtlb:introduction:<n>`. Marks made before December 2026 are given
+to the book whose words they hold (`utils/introduction-marks.js`).
+
 **Inline patterns inside `text`:**
 - `_italic_` (single underscore)
 - `**bold**` (double asterisk)
@@ -141,6 +151,12 @@ the page is a paragraph here. Until c87 every break was in the data twice. site-
 - `{{nav:note:*}}` — a footnote of the entry's own, drawn as a star; its card is `entry.footnotes["*"]` (`{ type: "note", text, url, link }`, as in Format A). For a letter or an Answers topic the website links to by number
 - `†` — section divider character (The Blessed)
 - `~ [From "Letter Title" ~ Volume X]` — attribution at end of WTLB entry (tap-through wired)
+
+## What stands under a collection's contents (contents-links.js)
+
+`CONTENTS_LINKS`: `{ volKey: { recordings, videos, channel, relatedTopics, bibleStudies } }`, in the fields a letter keeps the same things in. Made by
+`tools/site-sync` from the collection's own page, so a new playlist comes by itself; a row is named by where it leads ("Audio on Bandcamp"), not by the
+website's words for it, and a host the tool does not know stops the run. Drawn by `ContentsLinks` (`RelatedGroups.jsx`).
 
 ## Format C: Bible book (books.js, books-restored.js, matthew.js, bible-*.js)
 

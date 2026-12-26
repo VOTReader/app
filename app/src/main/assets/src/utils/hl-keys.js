@@ -103,10 +103,26 @@ export function letterHlKey(letterId, blockIdx) { return 'letter:' + letterId + 
 export function letterHlPrefix(letterId) { return 'letter:' + letterId + ':'; }
 
 /**
+ * An entry's id as its keys have it. Words To Live By: Part One, Part Two and The Blessed each open with an
+ * "introduction", the only id different texts share (words-3). Part One's keys keep the bare id; in a key of the other two
+ * the collection stands before it: `wtlb:wtlb2-introduction:0`, `wtlb:blessed-introduction:0`. The marks made before they
+ * had keys of their own are moved by utils/introduction-marks.js.
+ *
+ * @param {string} entryId
+ * @param {any} volKey  the collection's (COLLECTIONS)
+ * @returns {string}
+ */
+export function keyIdOf(entryId, volKey) {
+  return entryId === 'introduction' && /^(wtlb2|blessed)$/.test(volKey) ? volKey + '-' + entryId : entryId;
+}
+/** The way back: [the id as the key has it, the collection, the entry's id], or null where the key's id is the entry's. @param {string} keyId */
+export const sharedIdOf = (keyId) => /^(wtlb2|blessed)-(introduction)$/.exec(keyId);
+
+/**
  * Build the canonical hlKey for a WTLB paragraph anchor.
  * Format: `wtlb:<entryId>:<paraIdx>`.
  *
- * @param {string} entryId
+ * @param {string} entryId  as keyIdOf gives it
  * @param {number} paraIdx
  * @returns {string}
  */
@@ -163,10 +179,11 @@ export const HOLY_DAYS_LETTER_IDS = new Set([
  *
  * @param {string} type
  * @param {string} entryId
+ * @param {string} [volKey]  its collection: a wtlb entry is in Part One or Part Two (keyIdOf)
  * @returns {string}
  */
-export function entryHlBase(type, entryId) {
-  return (type === 'holy-days' && HOLY_DAYS_LETTER_IDS.has(entryId) ? 'letter:' : 'wtlb:') + entryId;
+export function entryHlBase(type, entryId, volKey) {
+  return (type === 'holy-days' && HOLY_DAYS_LETTER_IDS.has(entryId) ? 'letter:' : 'wtlb:') + keyIdOf(entryId, volKey);
 }
 
 /** A verse key's chapter part and verse number ("bible:john:3:16" -> ["bible:john:3", 16]); null for any other key. @param {string} key */

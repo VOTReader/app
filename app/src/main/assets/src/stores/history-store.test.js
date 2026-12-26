@@ -508,6 +508,19 @@ describe('HistoryStore — removeVisits / restoreVisits (0610: remove one row)',
     HistoryStore.restoreVisits(gone);                                                 // twice: nothing doubled
     expect(HistoryStore.list().length).toBe(4);
   });
+  it('the Introductions of two books on one day are two rows, each finished and removed for itself (words-3)', () => {
+    const intro = (/** @type {string} */ volumeScreen) => /** @type {any} */ ({ type: 'letter', letterId: 'introduction', letterTitle: 'Introduction', volumeScreen });
+    HistoryStore.setAll([]);
+    HistoryStore.add(intro('wtlb-two-index'), 3000); HistoryStore.add(intro('wtlb-one-index'), 4000); HistoryStore.add(intro('blessed-index'), 5000);
+    expect(HistoryStore.list().map((e) => e.key)).toEqual(['lt:blessed-introduction', 'lt:introduction', 'lt:wtlb2-introduction']);
+    HistoryStore.finish('wtlb-two', 'introduction');                                  // heard to its end while another is open
+    expect(HistoryStore.list().map((e) => !!e.done)).toEqual([false, false, true]);
+    expect(HistoryStore.removeVisits('lt:introduction', 0, 9000).length).toBe(1);
+    // a visit stored before had the shared key. A restore keeps it, so the same backup joined again finds the visit, not a second one; its row goes all the same
+    HistoryStore.setAll([{ ...intro('wtlb-two-index'), key: 'lt:introduction', ts: 7000 }]);
+    expect(HistoryStore.list()[0].key).toBe('lt:introduction');
+    expect(HistoryStore.removeVisits('lt:introduction', 0, 9000).length).toBe(1);
+  });
   it('a key with no visit in the range removes nothing', () => {
     HistoryStore.setAll([{ type: 'chapter', bookId: 'psalms', chapterNum: 1, key: 'ch:psalms:1', ts: 5 }]);
     expect(HistoryStore.removeVisits('ch:psalms:2', 0, 10)).toEqual([]);

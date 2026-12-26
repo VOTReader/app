@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-5cb2d0d7b9';
+const CACHE_VERSION = 'v1.0.2-5ccfe2b32c';
 const CORPUS_VERSION = 'c90'; // c88->c89 (2026-12-25): the Letters exactly as published: headings, header lines, lines, notes and the notes' Bible words. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'a65bf4913a5e';
+const WORKER_FINGERPRINT = '970109b4ee22';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -366,30 +366,30 @@ const LETTERS = './dist/bundle-a-vot.js';
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': 'bc982ae752dd0a8e1cebd69764d69f8aa84ed733c4261409fd55716289407df2',
-  './dist/app.min.css': '5bd5ef9bde21ca983044dfe4a48d33710b804774ddb203136741cd538b691c29',
+  './': '49fa8b890fe165cbb40ec906d07312020b5df34a56b6c777482a93ad2d1c4c2a',
+  './dist/app.min.css': 'cdb1a3c938e3a647cbca46a7d2a65dba360501ecc97aa232c70164f476e3225f',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '5faa1bb34ddabafb61ac832084178c61d314f9e2d327f836f793dcd20653ea96',
-  './dist/bundle-c.js': '7a01f47f6ca8a8069ec5e8fd5099c032f69ab38bd69856f49d41bd07791b99d8',
-  './dist/bundle-d.js': 'e90029bb9ff70fd8c2551cceedd0094c97a6da66d443a4b55107e6f249858359',
+  './dist/bundle-b.js': '56802f2fc9c75c6a716516aaec90a5a78fb348d1778a35a5129f44c72ba68a7e',
+  './dist/bundle-c.js': 'd06af490cfb27b11196b7ee3ce06b14fd3b08257145cfb85c1c7dcb2666e7a3e',
+  './dist/bundle-d.js': 'ff105c1b1a3b369d7c9f95b9e525e320cb154e4cbc3f2b89a0df11a291275046',
   './dist/bundle-w.js': 'ead1030fe29060bf92b8bf1db3bf86133885fddb8a03427a7d8ad1a0ce0983b6',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
-  './index.html': 'bc982ae752dd0a8e1cebd69764d69f8aa84ed733c4261409fd55716289407df2',
+  './index.html': '49fa8b890fe165cbb40ec906d07312020b5df34a56b6c777482a93ad2d1c4c2a',
   './lines-asv.json': 'dc4b612fb2302a177bdc0b199ad90d801c17bb58630932af3ebeceb5c6db139c',
   './lines-bsb.json': '87ee0bbff0ce3e4a03f64ca0a0f6d13a12557e0c0370138a770945e30b18e8d8',
-  './lines-hnv.json': 'b65c7ddbd12ce3e395abc75cd63ad96db240a473f03474ab3f8f83799a11ae2e',
+  './lines-hnv.json': 'c1b5922b3e9cc96618a0639b7f0e6dc4f9535e6ce933b79ec192b9097d74ef67',
   './lines-kjv.json': '54290c040c06e567084ef4838a1a2e372dacda2c64efa751ad964c7d0f28e588',
-  './lines-net.json': '842492738dde0fc424009810e6887754834390ae32b40105c4bd0eb1549f8f47',
+  './lines-net.json': '892f66fbbaf3c0e2711a3a34ffdbf65f9798702e90b82bc085d727659e9752c0',
   './lines-nkjv.json': '59161f0baf89b5923913770dbf02c4d6b0810b403056e7e50bbc1849ae5323c0',
   './lines-rvr.json': '71e918f4c7c7d5b88475ffcaae2fc1c2d8aa0df5f14e382c97965be5985cc542',
-  './lines-web.json': '265a04eeb5b5ce4adda0686371fde8e3bbca9fafc84c301a5f756afed7066c85',
+  './lines-web.json': 'f4b1fd6814011d337f71ce92d55f41c2783f136561f4182932d75d4ffb672bfb',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '3676f766a27673db6d2c3b628a74296b86477b5a0f11d72c4f91737b083df35a',
   './search-lexicon.json': 'bb4cd4ae1c4632b019a405884b4e5d5236699ed694a9eef083a15745e2a6fdb3',
-  './search-words.json': 'fcd2370b11ac786b4d3b18fb4a63d4f50e55a69076b7d86b7da354ab72a76c24',
+  './search-words.json': '1eaebaaf3ad1dde45481eabf06f315cb7327608b5037be2f43f76353fe4d9101',
   './search-worth.json': 'f951ff743445493d48aee76b479f53dc519b5cb50997c4f154a5f4b718339caf',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
@@ -404,9 +404,9 @@ const ASSET_REVISIONS = {
   './answers-banner.jpg': '44ad6ca52196a96b323473a5387b3e03d9ac6573b5ad30a8a84c1966801df8a8',
   './answers-chart-chronology.jpg': 'b526c71f82d2b2b4e906d90a300de41200afdc849c9e8ad25804ae7887f5ee52',
   './answers-holidays-vs-holy-days.jpg': '0296a9dc6ff328490fb85efec648da6326b2aee649d79e71b67ee1918c417c93',
-  './dist/bundle-a-bible.js': 'd7a8df1d80fc15b402b978bfe2239aa9e44c1b82cd453e882f52e2869a1ca4cb',
-  './dist/bundle-a-matthew.js': 'cae72607d1fa5942200ce089613f8620bc14808c2d0eabff42f5c56f6d31a944',
-  './dist/bundle-a-vot.js': 'd52eaab10d00a9f4a5abd7caf4081e7e591196628aaa2fd9a6fd2bdfe228c9ab',
+  './dist/bundle-a-bible.js': '2594d7ba93b9f837233a08e9256ca8d119d5b358798cf2bef22fdcd347d4167c',
+  './dist/bundle-a-matthew.js': '4f43a45255814e7ebca67dcfa7022c8eeb89bcfbe0b83108c712fd606cc0d160',
+  './dist/bundle-a-vot.js': 'd3cf74fd2c2efbe59e4047429767aa670027de28fd29d98eb25395211b92df37',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',
@@ -492,13 +492,13 @@ const ASSET_REVISIONS = {
   './src/data/audio-sync.js': '918f4ba86b05346750cce8b048f2df4261a89aa2a9e5795647be21fd006dd2fc',
   './src/data/bible-asv.js': 'cc7a4c8b406e752787f29af20b145f78f58d5576b3e0ac2f5c52f093d6c987be',
   './src/data/bible-bsb.js': 'c6298eeaaba6bf491a0cbfe6f22ba3d19357ad29c6c88acd6f5bf4791347a6bd',
-  './src/data/bible-ebr.js': '1b1d3c0f52cdd57a575f569dcad5581bb16b543ff3dfbbc37a05fb1bbcc0e19c',
-  './src/data/bible-gnv.js': 'baf5db0316d7519d708182fbc75d809052be50fb4becba7065dc5f06e329b075',
-  './src/data/bible-hnv.js': 'f2cec832f744e4079a81e555b98525051d04262ce5f6d587b648a53518383841',
-  './src/data/bible-kjv.js': 'c61ecf7e572b5bda170555fbfdcf8522a8d8594e1c50898aca1f1780c0c9cc37',
+  './src/data/bible-ebr.js': '541644185a204b10a27d3dde7f152b4daa477a5b5d955762aeb0b9ffaddce55b',
+  './src/data/bible-gnv.js': '663170931bea74d6237a6de6cffc28a1a8242b779f26e04e94131ab30ea6dc03',
+  './src/data/bible-hnv.js': '9e9544f69e958a540b1f576e7fc8257e673162eb933aee2d478e3669712a87ba',
+  './src/data/bible-kjv.js': 'f138a1ab07e2da9a788db1a58ee2bb53fd18f1c5c6e891dbcd7b401f85ac33a2',
   './src/data/bible-lsv.js': '64008d435d76b4ced4a831d80c2c6785d294b557a5d85a4df14518397221df65',
-  './src/data/bible-net.js': '2f2e8ad6e854f0664d6fca02d6516619f7848eaa98c1c689266b6105627cf4f3',
-  './src/data/bible-orig.js': 'c33848f437d3f9a9d5fc2a1960d4d900f4fd3cc6516e1f420b902727b5fdca70',
+  './src/data/bible-net.js': '70843715b2e576cd1347da1036f5b94f6b8b4f3173bdbb099a076454d16c88be',
+  './src/data/bible-orig.js': 'e8fa3cc5bcb4d1f0e991ef31c5de08f86bc0cf627be73e8892bc09aa018611a3',
   './src/data/bible-rkjv.js': '8aff1bbb50beaee6f9e6e215ca1de0dcaef61ce75fb637522c43aa6c3f94ed57',
   './src/data/bible-rnkjv.js': '7108df38eccd8dc9071c5328511a6f220a98b79d25ca2aa13d00d73a5eeed1f9',
   './src/data/bible-rvr.js': '44181cbcb73d4c647174fde5f8b2c93456fc3623c1c46a7e8a5ab2b1c950849c',
@@ -507,79 +507,79 @@ const ASSET_REVISIONS = {
   './src/data/bible-sync-tsot-matthew.js': 'cb5f612b25cdca8c1d2cc4bc713377fe754fca989d00ed8e53220b3ac5309444',
   './src/data/bible-sync-web-ebible.js': '7b110b03465d5b8cc8c585e825b6393fb2612311fd51ddbc6395c79ea12219dc',
   './src/data/bible-sync-wop-nkjv.js': '0177d77f19afb9cf8eac660eaebabf6dfac98c91f4fc2c867f9b394436533ef3',
-  './src/data/bible-web.js': 'b323c8222df9dfe9eeac546eeedc4cd338683a699db2c27d4f66c4ef0760cb9d',
-  './src/data/bible-ylt.js': 'e1bc18af3f5027e2518209bce72ee729eade5ad7b11fa80912e88dd685fba54e',
-  './src/data/scripture-web-data.js': 'b426a5186c5682af4c16842adfebf050c40a8364a25d22c5192fd51e10712d07',
-  './src/data/strongs-greek.js': '20ba21e46753060df9b670211818be8de78c3fbbb77c9c40f913da8eec8485a2',
-  './src/data/strongs-hebrew.js': '042df714aebb786491654734545b2260a9a0f50f445e125a9c2306b37940d8af',
-  './src/data/verse-cites.js': 'a847c8325a955597cb6a86eb4a152682d9849c963ee41fff538238e1cec88f9e',
+  './src/data/bible-web.js': '43bb46c70962e2c2e17f5be3fc105e20b65c2891ad8295eba92af096443da7b0',
+  './src/data/bible-ylt.js': 'd498fc16bf79264eff716c22e0d4583a981ddb186e9e8a540a42adad433168c5',
+  './src/data/scripture-web-data.js': '6dc52a3fa3ef06291405a2d2e25c64359a34bbebf9804d7b1530e5bc1ad80bb4',
+  './src/data/strongs-greek.js': '8a33a9ffa014851b5376c108ac3c6283585699e16b7e615ec43c0fca916f3a3b',
+  './src/data/strongs-hebrew.js': 'a15a99ce35baa66480a0cf01a75537975ba672cfcddba01fa637b42db7f0d56b',
+  './src/data/verse-cites.js': 'dc565879961c6865ca4567dde3705e2e900f3cefec22d4aadb69c3f7e38c30f1',
   './src/data/verse-related.js': '372a101f46a6180974237576c5f28a09e2babf6ea7b3453a9dbba6005f13e455',
-  './src/data/words-1chronicles.js': '7cb21da938f9ea6d4a39a4a494cd8a595fb50eb5a38ccc5e7a6bc090b2ed7760',
-  './src/data/words-1corinthians.js': '7d10453965d2546bad451e4c8a5841e6a0a98fc31d9245538d5405069539b548',
-  './src/data/words-1john.js': 'c3329ba72b7e3b6de2ddb6df444713e5d27d78e20c3b9af41a1e7c6893b6094c',
-  './src/data/words-1kings.js': '628c5a0b03863455d5edbcade11a20b0ba6b9f7f0188eccfd535d5838b6a5cee',
-  './src/data/words-1peter.js': '3f67c4fb8c70a7572fc23ad5e742b7fb1d2bd26a1064eaa75d6516df07bca8f7',
-  './src/data/words-1samuel.js': '3d54c4425e1071aa36cf9f24e47a01c5b09ce9a1ea155ce644e246d2bec94a40',
-  './src/data/words-1thessalonians.js': 'bd9ae648aa0bd9c3761a162424540027d5be6048c2180eed394f3f7d7cd42081',
-  './src/data/words-1timothy.js': 'fc77ea3d06863274a01b716e0eb9705398cd07729d96900a51c5c76157d35c75',
-  './src/data/words-2chronicles.js': '55f9094765aeb416634deeabf69deb75e2d6768bfa6416425720cf78ba49178b',
-  './src/data/words-2corinthians.js': '09ff68a0f6cdba0811ddc26e61ef8a45ce70b93f137ca9c65c4e3c9201683d66',
-  './src/data/words-2john.js': 'f6934e46afe0382b8ac8d2d50762dbd7def003049eca150b0f50aa061cba9eb3',
-  './src/data/words-2kings.js': '816aeb4fece051518609e6964b0f9bf827853a0114029163288292b97e2f0d86',
-  './src/data/words-2peter.js': 'a8e621ddd1d3399f49e8081757d79e5b546c9da804c8c15b1f2b1a02f1053710',
-  './src/data/words-2samuel.js': '00cb483c2d8729dd403f7cf2f9de9413fcda39a090cf4ef1af021d48dcc0fcbb',
-  './src/data/words-2thessalonians.js': '7609702a8437fe9b3af52c3d702fdf79d53d7070fdd121be0127eb5567989e06',
-  './src/data/words-2timothy.js': 'f7c30d9864f3d5b620b42476f1a2ea80c7ead616288996c4211ce195267e4807',
-  './src/data/words-3john.js': 'd449dda61e438e189fcf216bdf033741418a3065db691bf150e0b528078a5d03',
-  './src/data/words-acts.js': 'b233f829b7239645cf731929ec0d4566d8b04edac7649b210b95d7c8afee282e',
-  './src/data/words-amos.js': '30287f85fd6832481de7cbfe153fe902ac470340035bb6ebedc915d5e8ac22d1',
-  './src/data/words-colossians.js': '133b843bed263e0b375df4a9272d969b390a2496c48169fead3ffb8234dfb553',
-  './src/data/words-daniel.js': '2bf44ee7068cced3a9991f37fcfa32d7a825e61d3bcbc38c5786af8467b79d55',
-  './src/data/words-deuteronomy.js': 'c1ac22beeea2f3fc8b27f00831c90927ccd23ccd9aeaa8eff84c3fa7676762ce',
-  './src/data/words-ecclesiastes.js': '4211cef314f0b0af87cc2ae340c6d310dc90910bdb60e25b1c79e4b59d4550e5',
-  './src/data/words-ephesians.js': 'cf6c11051e3afe1e9a662ba1b1c35362093540d96d13c0174628d8459271c2e1',
-  './src/data/words-esther.js': '8f74c2a06ca72bc5c4a52a1ea4377e064c1cf5c69caaa8d87fd14e458f017a6b',
-  './src/data/words-exodus.js': '8c4e0184bbabfc5a96f25364cb761828d55fa30b491febb4bca27f19b321c1c8',
-  './src/data/words-ezekiel.js': '4a0a6f2bbe6e5fb12549c52ddc333ec0761d4758dd7e0fc070bade22eb1d83e8',
-  './src/data/words-ezra.js': '1d78c308954baa8b94a1a6fae239fa81461643951cf353f4ff6c23b28c8b85ab',
-  './src/data/words-galatians.js': '5112a8d1ed1d8b1d52425ff30ae33a06d8679d137c1faa1244d61d8b8b65a319',
-  './src/data/words-genesis.js': '0681522a1d3a83bccbe67a91eb76a8e1171ca723f7d1c32cfef22483fb4600a4',
-  './src/data/words-habakkuk.js': '6015c77c2eb0b25437c648f7af3013cbabb985be5dc14889181545f85300c40e',
-  './src/data/words-haggai.js': 'bff603ec4ac2d772d1b64276c6c1e64a52d63acf954cfba959f3baba9dc8cba9',
-  './src/data/words-hebrews.js': '63a3a7edbfb0aa956ab173a7bbf75cefaf9ca10f8940c22dbb8d8d6c0d88e6dc',
-  './src/data/words-hosea.js': 'b632bae65d3af746ef9f1fdfc60fadec38d18a27ab7259a43dcf249a364af302',
-  './src/data/words-isaiah.js': '6569a2c8011ca0fee7967422999607118946a1daa82e951d9f5fe6068f5c0e3c',
-  './src/data/words-james.js': 'a35ac947b0deba73114c5019e70822696f147ae1ecb7bf4e37d9fa5b9095f0f5',
-  './src/data/words-jeremiah.js': '9693dfb36171cc5481f43b69db25e0e5154ebec2443b0baf1d59cef8b694154c',
-  './src/data/words-job.js': 'ef0f3c57a4b287fec5a0f2b50108720017aa04ef24d160aa141ecb8f8ea75051',
-  './src/data/words-joel.js': '645eeb59eb7de5d2dfba429b9af851d8bab61d56605390d96d8ea40b90474fdd',
-  './src/data/words-john.js': '20d562fd4bd49a937095fd8b3c9e0371736b9078598308ef9605592bd24eb0e8',
-  './src/data/words-jonah.js': 'c56e5b23b32e4a72b3ab1bdf4a663bd3929aa931f89904abbb0bc5b6bc1d0496',
-  './src/data/words-joshua.js': '6233242c55da808bbcdfbc441284ddbd88fc743ac297146415de177e1fc23b28',
-  './src/data/words-jude.js': 'c415a124edb8a7400fce6529a3e8c4f610227785222fd55e792cdd539f0bfe12',
-  './src/data/words-judges.js': '9c80ceb88a7945ee093a8f9f65dbb1b8716f74c3b3a1993a0dfe4a26c72188fc',
-  './src/data/words-lamentations.js': '4b187d6da95c702da93b1ea99dbe2da1e4a9bb036055c1bc036386b41071a6fc',
-  './src/data/words-leviticus.js': '49bf3714fd91f3f018291b9678d04f115c92a45eb669a682fce1a544056cbd54',
-  './src/data/words-luke.js': 'f5544bd62f91b7dc097503198f21359b061d1d3c2599ce70ba0a8bece5e33c04',
-  './src/data/words-malachi.js': '05d5ac40c31b40b8c7f4b648caaf98cb80dbf39120494442034172de5514f6a0',
-  './src/data/words-mark.js': '4f7450510b8ebe3615e0d10d78f559727c7869ec79d70ae8e3471098277be55a',
-  './src/data/words-matthew-plain.js': '2725c79ae1b58770ffc05a7bae9f82267dbef03e30a27d780e4be359f5f84e21',
-  './src/data/words-micah.js': '27e85b434df3b1f228fbca2d8ea9e65a056961d5bf790549138226409831845d',
-  './src/data/words-nahum.js': 'ef83314f6e9b68c4c718dded2d5a6a6b5b0d8c95de8f5dbf561b0e67ed1daefa',
-  './src/data/words-nehemiah.js': '48b7969f81e5942cc738ebd7ef2c30b83447d92ab5ac25544d0958249d64a98d',
-  './src/data/words-numbers.js': '58716e53850feaf2a50d74560f8b39b801893e71c080d3380423be9de4610874',
-  './src/data/words-obadiah.js': '1138ecee37f90912145b6dd8544e191c33766ba4178a80afd95612a83fee4b12',
-  './src/data/words-philemon.js': '0c5693cb48212413f2a915c3f39e7207e8c922523b490b6eaa613d421175e954',
-  './src/data/words-philippians.js': '38626238e14e45050153298ee971c382f2aa22ad3b1689bb2e2a540bcfd6e933',
-  './src/data/words-proverbs.js': '07410d6a59d3cbb10ae3996049d507498703c2d733bda9ce4d00d0d116d8d5a2',
-  './src/data/words-psalms.js': '11d46c651d7fa6a8cc1d87da01f64fa9702f48065064fc105f1624482ac8c133',
-  './src/data/words-revelation.js': 'ee17a52ee7589f6f63cc5a76afd6c1654370c2249b9149706e12dfab6cf201d9',
-  './src/data/words-romans.js': '7b3bd2be2fa3f3615d499e8a9638277bdcb033f5b593ccd445c1cd90411fc087',
-  './src/data/words-ruth.js': '2f40aa498890665edd30a95578166e74fa956d32786d2cd34838986e87025057',
-  './src/data/words-songofsolomon.js': '6f2f2dbdde0796f855e368c434e10b261309abf54bc668c50abbe78f309ed812',
-  './src/data/words-titus.js': '552a1a596170f90bbb0b6b168cd28e8951552bc2d3afed6609562eea848a61e1',
-  './src/data/words-zechariah.js': '23cd5ad9b5c221911040a2a416df29ca861e03e96aeaf0c96279fcab1d855aa6',
-  './src/data/words-zephaniah.js': 'd43565299dbff39d041e0dbe9aa960086b1397ffdf1c84895999fd7e9766163c',
+  './src/data/words-1chronicles.js': 'c0d18f5d5c3627a669ff1f87183d354db6fdbabc09ae68da05eea662a9f38a29',
+  './src/data/words-1corinthians.js': 'b7399972da3d82373857b72badaa7d7ca2483787890a0680f65d71ca78c955fe',
+  './src/data/words-1john.js': '6534b934b3110d6cad7372fff94210f8e9c03929ddcf4fa40945a71f40d41271',
+  './src/data/words-1kings.js': '817d3d140014b51933b1e9ced239dd69e0f726c8f81e7c6079a453e3e3795d0d',
+  './src/data/words-1peter.js': '8306f85d51ad119b100b61cc079b5ff9ec118cfc651875f42f62c2d6cc193cb7',
+  './src/data/words-1samuel.js': 'aa139caef5944e935ffa6864eaa9a7b7bb028fd77b231ad02f325497540c477d',
+  './src/data/words-1thessalonians.js': '48b0c87cede707d262da6a46465694b367ac4b8488a4c2b2bc625959a4800179',
+  './src/data/words-1timothy.js': 'b3eb687577f50160bf03c6144091d658db38944ddf98d0c5212fb02bdc938dcc',
+  './src/data/words-2chronicles.js': 'fe729027863414df8f034d8402addfaa2a5489aa5c3321418329fd490a3fd169',
+  './src/data/words-2corinthians.js': '802d8fec08abb864fd154824c88e347993d11e0308c204d2fb9b0b8b246e7a22',
+  './src/data/words-2john.js': '364903fc48493c01530a34f1f9f7d5275441939ae6b4b0767591048dc56ea210',
+  './src/data/words-2kings.js': '3b91e5cd16d0caa3452b921437d793ee0461dc57700633a630577722fcdb2bd6',
+  './src/data/words-2peter.js': '62a6c9228bd88e65607ea39cd2bd31a897236157437076cf3469a6c8a55e3ea6',
+  './src/data/words-2samuel.js': '41ab051c4d8475e33d85851d5476bab69163931d6f66376726583dd52ae4a86a',
+  './src/data/words-2thessalonians.js': 'cfc5eb15f17066ae50cbb7a60b03b1dbe79dce353a24549917c0fd8ce405c28b',
+  './src/data/words-2timothy.js': '09017afe259e87ddcecd6e03819930d564910ecd200e52c8803706e1247d2958',
+  './src/data/words-3john.js': '87ad71b851636d572da86063e315cbcae0e1090da8ef229fbac36016a5b64512',
+  './src/data/words-acts.js': 'c8688cace7a512e9adc9578c0274e468ab9028627433f2c941065375f5e4fe1d',
+  './src/data/words-amos.js': 'ae78ab625dd55dafce2b3163b472bfa9c5ea11251e98fc322ae1b52931ed3fe0',
+  './src/data/words-colossians.js': '5547bd03035ce50966bd07622e5d3f48156b5c7054c80bb80e7df4dc7385514c',
+  './src/data/words-daniel.js': '333671e75934fffc2a4bcba8d95702e6659629935eefac2619c2a9a8cf6ef64a',
+  './src/data/words-deuteronomy.js': 'ac4f4e2ec9c55d44cb0298edcafe31811f5936c44ac7c687c7645338aa9e77a5',
+  './src/data/words-ecclesiastes.js': 'be06f0988020ef7c80b335d8da15ac877c141cc2d2ab5ba50ad8dc3ce5e4c5d1',
+  './src/data/words-ephesians.js': 'f24c82ca3f077a430a4916719409b5e07f9593e3e67c3581e05db2bcb4bb8cf3',
+  './src/data/words-esther.js': '0490e3e723618cb3069ae54de2ba226fc9d435eae63e976b395d4f4e9656bf78',
+  './src/data/words-exodus.js': '78332f59021fe92fe8b32256204d408adad5c1fb58ebb002099631017bbbef5e',
+  './src/data/words-ezekiel.js': '3b7d0c3a0d42d99e304d850d7e268d49b9d41f9986165edd0fa1bbbfc48a1fb6',
+  './src/data/words-ezra.js': 'edc2d93f20f567eb35916f01b7d809375a562987719c737f3e4ec5425e03c60f',
+  './src/data/words-galatians.js': '7f83d4c9e40e322236bb8d8c051f599ef02485ddc7ad29a91fc20bdbc1482f8d',
+  './src/data/words-genesis.js': 'ad5d7b1177b3208878cb0c1bde90b28e92260fef93851f09cbdb87ee3ba2bd98',
+  './src/data/words-habakkuk.js': 'a7c979ac31cf673f9d94dd0e98145536ea88d6b616df48dcc119ceec4ecd6dea',
+  './src/data/words-haggai.js': '757044bb68cf7586540559ad513a04594bc5cfeb38cf809616eb375ee604f286',
+  './src/data/words-hebrews.js': '606ebef4aa5c5730f3bf2c21f0e19c1dfd5d0dbec9d53d24fc544a27b3d70bb8',
+  './src/data/words-hosea.js': '2424e8dafa1d3c507117aaa9b9b92e7fa6706ac9c6c20e476e4679df74ddf06c',
+  './src/data/words-isaiah.js': 'cbbdabf3324225a58d11ca1ace46e13763f159adabc81a338e06b04cd97e3b0f',
+  './src/data/words-james.js': '1af9a0ca607601cc0d1ec3e847fbd39a04158bc48cd778f42c952e9d040ee7f3',
+  './src/data/words-jeremiah.js': '27864bb77269515bbc593fa29b1f2d3bdfa8b8196fc7946566182a6eb47e0afe',
+  './src/data/words-job.js': '19898ca287b410749b2684789fcd9384cf7563eaf4d43979401cd8724b85deea',
+  './src/data/words-joel.js': '0751dbccc6ee97ae7219cbc6e8d0cf2693c18ecaa7126ffcd50b34dc14b6f6e4',
+  './src/data/words-john.js': 'f3a324a635620dcb9b8f785b2cb44ebedb0419ecb75bfcca732f66517af9a79f',
+  './src/data/words-jonah.js': 'e8c1f22347cd593bba6d9dd323025b62cb1f5a289d91dd616cfcf677722b2aee',
+  './src/data/words-joshua.js': 'e4c8f4b7068e4eeb99a36aba7ec508c9baf39b75f25b656a5584450d27ef04a5',
+  './src/data/words-jude.js': '173d331454d1110e22fc526e3144df8fbe46a3cbed7dcdb57a29bac506357a98',
+  './src/data/words-judges.js': '720e7c512ba42aa9fa34d6d5c3e56e512e5c358dc02b58d7226914b4944dda33',
+  './src/data/words-lamentations.js': '97d8c36bd496dc6bd3a2ead365aefc954c6e08c14e68e0251cad07384392ae3b',
+  './src/data/words-leviticus.js': 'bafd322adca4cabee5fb9ac3ccd13dc497df35c2305837beb8d7c14097eba3c2',
+  './src/data/words-luke.js': '7807e6d7885693270cf81e095240050b69a2bdad1e5bd0ce70b683ce6af625e6',
+  './src/data/words-malachi.js': 'd89cb78b229d296e1aaa0328523e7200a0405c9f15db41fe7ee7a00ef8f95300',
+  './src/data/words-mark.js': '25f9a7f96036cfcfc588decfe47562ef0c0ee934945d230d8dde207a7af4e044',
+  './src/data/words-matthew-plain.js': 'bfd3b97efbfbb93666e007ea72d9748b76269a36bb4260a00d222d270fce8097',
+  './src/data/words-micah.js': '4689220835b1d42334ec0aede9982ee734c446a6f45e31c09b8933f9a2b7ecec',
+  './src/data/words-nahum.js': '0f48487782a9c3422e738ad79c4c92720b849d8deb2fcf41d0ffeffa6178ea05',
+  './src/data/words-nehemiah.js': '73d4c6a53c3183b8d99d15623f8ac8b039a5993d397016c9cc3322e162e5de64',
+  './src/data/words-numbers.js': '6a7adb8a14ffe944d357d5c5aab65d9ed036e479cb42e6845d54b9f81586a1e4',
+  './src/data/words-obadiah.js': '754f33ba5d5c0bd122d8bea8644bbfce3f95f4b56100cf98a258a1c43536b082',
+  './src/data/words-philemon.js': '18c3e71fd48b1c4bb1728189bbf8344a24a06f0f13fc132eb2292bb7d924bc92',
+  './src/data/words-philippians.js': '94ce64a66fce129d0d959f91d982fad1121d20e5249d5cbc4953917c57b14447',
+  './src/data/words-proverbs.js': 'f0544368d5d54ac74d5f0087e0f4b815a59996be2adedf0328dda3bd1f8bdda6',
+  './src/data/words-psalms.js': 'bdd4f811893e77a5573c1bc50fb9b38afaf195f028ea32c73a7c1369705a83dd',
+  './src/data/words-revelation.js': '64efddf3e86625969238b3b5ed2071f3ddc32717b6f9ff7d5c704dd14d476a2b',
+  './src/data/words-romans.js': 'abd0c7aeb9b4cd4e109b1a49d1589d15f23d35567fa6dc5e2b89d562ded237ac',
+  './src/data/words-ruth.js': '3c5fbae3eac7770a5578c1bfee88a3e01f5607767a2ba14fd48415988455d48c',
+  './src/data/words-songofsolomon.js': '8fbca3b07e9c29d9958800c8e0d0467983014698958d6f5b428152ba741ce0fe',
+  './src/data/words-titus.js': 'cb6f08ab9fc73cbbfe4e7bfd9f4e39b92d6d0639b5b046c91fea150148ba03a9',
+  './src/data/words-zechariah.js': 'f68af7c682dca6a82a805edb4fb34df74087494eb47d5424d752fcf5d81c79eb',
+  './src/data/words-zephaniah.js': 'c6d0d140dbebb96939513589638e4cc690345df14802096cd1675ea3fb727010',
   './study-chart-chronology.jpg': '61013f42aee0e01fb088f0704d00b40f4db90a32742ccad5e617035175801f50',
   './study-cover-lamb.jpg': '95c5985ace03ad6d132866f2001b576954ff3bce7ee22d119d44a11572e28883',
   './study-cover-mtam.jpg': 'b0775896d907f7f8302b02d6f2ecdb6db9bfa0ed09715bda954f96b71c0d65ce',
@@ -982,8 +982,7 @@ async function installCore() {
     }
   });
   // The files cached on use (alternate translations, timings) that a reader already had: carried over when
-  // unchanged, so a corpus bump does not make them download again the next time they open. Never fetched here: one that
-  // changed comes with the page's fill (offlineLibraryPlan), and the older copy opens until then.
+  // unchanged, so a corpus bump does not make them download again the next time they open. Never fetched here.
   const precached = new Set(precacheQueue);
   for (const url of Object.keys(ASSET_REVISIONS)) {
     if (!/^\.\/src\/data\//.test(url) || precached.has(url)) continue;   // a regex, not a quoted path: list-runtime-src-assets reads quoted ones as precache entries
@@ -1018,26 +1017,11 @@ async function installCore() {
 // under storage pressure shows up as incomplete too). CRITICAL assets are included: install
 // already guarantees them, and counting them costs one match each and catches an eviction.
 
-/** Every file the offline library needs, the cache it belongs in, and the hash its bytes must match (if any): what every
- *  reader has, and what this one kept by using it (a Bible edition, the words of the Hebrew and Greek, timings), read from
- *  the older corpus buckets. An edition a new corpus changed used to go with its bucket: with no signal, "KJV isn't on this
- *  phone yet" of a Bible he had downloaded (r13). Now the older copy stays and opens until the repair has brought this
- *  build's. One that did not change the install has carried over. */
-async function offlineLibraryPlan() {
-  const plan = CORE_ASSETS.map((url) => ({ url, bucket: CORE_CACHE, hash: ASSET_INTEGRITY[url] }))
+/** Every file the offline library needs, the cache it belongs in, and the hash its bytes must match (if any). */
+function offlineLibraryPlan() {
+  return CORE_ASSETS.map((url) => ({ url, bucket: CORE_CACHE, hash: ASSET_INTEGRITY[url] }))
     .concat(CORPUS_PRECACHE.concat(READING_FONT_PRECACHE)
       .map((url) => ({ url, bucket: CORPUS_CACHE, hash: ASSET_REVISIONS[url] })));
-  const known = new Set(plan.map((item) => item.url));
-  const keys = await caches.keys();
-  for (const key of keys.slice(0, Math.max(0, keys.indexOf(CORPUS_CACHE))).filter((k) => k.startsWith('vot-corpus-'))) {
-    for (const req of await (await caches.open(key)).keys()) {
-      const url = scopeKey(typeof req === 'string' ? req : req.url);
-      if (!url || !ASSET_REVISIONS[url] || known.has(url)) continue;
-      known.add(url);
-      plan.push({ url, bucket: CORPUS_CACHE, hash: ASSET_REVISIONS[url] });
-    }
-  }
-  return plan;
 }
 
 /** What is read comes before what only looks nice or helps a search: the order the missing files are fetched in. */
@@ -1050,8 +1034,8 @@ const turnOf = (item) => { const i = FETCH_FIRST.indexOf(item.url); return i >= 
 const _coming = new Map();
 
 /** The plan entries whose cache does not hold them right now. */
-async function offlineMissing(asked) {
-  const plan = asked || await offlineLibraryPlan();
+async function offlineMissing() {
+  const plan = offlineLibraryPlan();
   const open = {};
   const missing = [];
   for (const item of plan) {
@@ -1063,11 +1047,10 @@ async function offlineMissing(asked) {
 
 /** @returns {Promise<{ type: 'OFFLINE_STATUS', total: number, missing: string[], complete: boolean }>} */
 async function offlineStatus() {
-  const plan = await offlineLibraryPlan();
-  const missing = await offlineMissing(plan);
+  const missing = await offlineMissing();
   return {
     type: 'OFFLINE_STATUS',
-    total: plan.length,
+    total: offlineLibraryPlan().length,
     missing: missing.map((m) => m.url),
     complete: missing.length === 0,
   };

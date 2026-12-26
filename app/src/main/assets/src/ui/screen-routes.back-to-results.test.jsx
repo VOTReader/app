@@ -18,7 +18,10 @@
        landing on their own scroll or a stay (B1 review).
    These read the elements' props; nothing is mounted. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { buildScreenRoutes, LETTER_VIEW_ROUTES, ENTRY_VIEW_ROUTES } from './screen-routes.jsx';
+import { buildScreenRoutes, INDEX_ROUTES, LETTER_VIEW_ROUTES, ENTRY_VIEW_ROUTES } from './screen-routes.jsx';
+import { VolumeLetterIndex } from './components/VolumeLetterIndex.jsx';
+import { ContentsLinks } from './components/RelatedGroups.jsx';
+import { COLLECTIONS, READING_CHAIN } from '../data/scripture-resolution.js';
 
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; }, get colLetterArr() { return /** @type {any} */ (globalThis).colLetterArr; }, get colPreface() { return /** @type {any} */ (globalThis).colPreface; } }; });
 
@@ -438,21 +441,34 @@ describe('the letter and entry routes come from an explicit list (heart-6)', () 
   });
 
   it('each route draws its view with its own volume and label', () => {
-    G.COL_BY_KEY = new Map([...LETTER_VIEW_ROUTES, ...ENTRY_VIEW_ROUTES].map(([route, k, label]) => [k, { volKey: k, readKey: 'r-' + k, letterScreen: route, indexScreen: 'idx-' + k, label }]));
-    for (const [route, k, volumeLabel] of LETTER_VIEW_ROUTES) {
+    G.COL_BY_KEY = new Map(COLLECTIONS.map((c) => [c.volKey, c]));
+    for (const [route, k] of LETTER_VIEW_ROUTES) {
       const { routes } = makeRoutes({ screen: route, activeVolKey: k, fromSearch: false, searchLanding: null });
       const v = find(routes[route](), G.LetterView);
       expect(v, route).toBeTruthy();
-      expect(v.props.volumeLabel, route).toBe(volumeLabel);
+      expect([v.props.volumeLabel, route], route).toEqual([G.COL_BY_KEY.get(k).label, G.COL_BY_KEY.get(k).letterScreen]);
       expect(v.props.letter, route).toBe(LETTER);
     }
-    for (const [route, k, partLabel] of ENTRY_VIEW_ROUTES) {
+    for (const [route, k] of ENTRY_VIEW_ROUTES) {
       const { routes } = makeRoutes({ screen: route, activeVolKey: k, activeLetter: ENTRY, letterId: ENTRY.id, fromSearch: false, searchLanding: null });
       const v = find(routes[route](), G.WtlbEntryView);
       expect(v, route).toBeTruthy();
-      expect(v.props.partLabel, route).toBe(partLabel);
+      expect([v.props.partLabel, route], route).toEqual([G.COL_BY_KEY.get(k).label, G.COL_BY_KEY.get(k).letterScreen]);
       expect(v.props.entry, route).toBe(ENTRY);
       expect(typeof v.props.onNavToChapter, route).toBe('function');
     }
+  });
+
+  it('each collection has its contents page, under its own name, with what the website has under it (words-10)', () => {
+    G.VolumeLetterIndex = VolumeLetterIndex;
+    G.COL_BY_KEY = new Map(COLLECTIONS.map((c) => [c.volKey, c]));
+    expect(INDEX_ROUTES.map((r) => r[1]).sort()).toEqual([...READING_CHAIN].sort());
+    for (const [route, k] of INDEX_ROUTES) {
+      const col = G.COL_BY_KEY.get(k), { routes, props } = makeRoutes({ screen: route, activeVolKey: k, fromSearch: false, searchLanding: null });
+      const v = find(routes[route](), VolumeLetterIndex);
+      expect([route, v && v.props.volumeTitle], k).toEqual([col.indexScreen, k.startsWith('wtlb') ? 'Words To Live By' : col.label]);
+      expect([v.props.after.type, v.props.after.props.volKey, v.props.after.props.label, v.props.after.props.onNavigateToLink], k).toEqual([ContentsLinks, k, col.label, props.navigateToLink]);
+    }
+    delete G.VolumeLetterIndex;
   });
 });

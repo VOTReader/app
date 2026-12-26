@@ -62,4 +62,34 @@ describe('WtlbEntryView: the end of an entry', () => {
     expect([...p.querySelectorAll('.cite-hold')].map((e) => e.textContent)).toEqual(['(John 15:10),', '(Genesis 2:3)...']);
     expect(p.textContent).toBe('Remain in My love (John 15:10), and thoseWho remember (Genesis 2:3)...');
   });
+
+  it('a paragraph published smaller is drawn smaller, and only that one (words-11)', () => {
+    view({ entry: { ...ENTRY, paragraphs: [{ align: 'center', text: 'Beloved, this is what My voice' }, { align: 'center', small: true, text: 'A still small voice.' }] } });
+    expect([...document.querySelectorAll('.letter-body > p')].map((p) => p.className)).toEqual(['letter-poetry', 'letter-poetry seg-small']);
+  });
+
+  /* words-10: "A Psalm of David" and "Bound by The Word" have pages of their own on the website, which end as a letter's does. */
+  it('an entry with topics, a recording and films ends with them; every other entry with none', () => {
+    const onNavigateToLink = vi.fn(), end = { audioUrl: 'https://thevolumesoftruth.bandcamp.com/track/x', videoVoiceUrl: 'https://www.youtube.com/watch?v=x', relatedTopics: [{ label: 'Regarding Salvation', url: 'https://answersonlygodcangive.com/Regarding_Salvation' }] };
+    const v = view({ entry: { ...ENTRY, ...end }, onNavigateToLink });
+    expect([...v.container.querySelectorAll('.related-section h2')].map((h) => h.textContent)).toEqual(['Related Topics', 'On the website']);
+    expect([...v.container.querySelectorAll('.rd-web a')].map((a) => a.textContent)).toEqual(['Audio recording', 'Video with voice over', 'YouTube channel']);
+    fireEvent.click(v.getByRole('button', { name: 'Regarding Salvation' }));
+    expect(onNavigateToLink.mock.calls[0]).toEqual([expect.objectContaining({ screen: 'answers-entry', letterId: 'regarding-salvation' }), { sourceLetterTitle: ENTRY.title, sourceVolumeLabel: 'Part One' }]);
+    v.unmount();
+    expect(view().container.querySelector('.related-section h2')).toBeNull();
+  });
+
+  /* words-3: three books open with an "introduction", and all three were marked under one key. */
+  it('an Introduction’s paragraphs, its copies and its bookmark go by its own book; every other entry by its id', () => {
+    const intro = { ...ENTRY, id: 'introduction' }, keys = () => ['data-hl-key', 'data-copy-key', 'data-mark-entry'].map((a) => document.querySelector('[' + a + ']').getAttribute(a));
+    const v = view({ entry: intro });
+    expect(keys()).toEqual(['wtlb:introduction:0', 'wtlb:introduction', 'wtlb:introduction:']);
+    for (const volKey of ['wtlb2', 'blessed']) {
+      v.rerender(<WtlbEntryView entry={intro} volKey={volKey} theme="dark" isRead={() => false} />);
+      expect(keys()).toEqual(['wtlb:' + volKey + '-introduction:0', 'wtlb:' + volKey + '-introduction', 'wtlb:' + volKey + '-introduction:']);
+    }
+    v.rerender(<WtlbEntryView entry={ENTRY} volKey="wtlb2" theme="dark" isRead={() => false} />);
+    expect(keys()[0]).toBe('wtlb:e2:0');
+  });
 });

@@ -20,6 +20,7 @@ describe('madePlace', () => {
     expect(shelf('blessed:' + firstOf('blessed') + ':0')).toBe('The Blessed');
     expect(shelf('wtlb:' + firstOf('answers') + ':0')).toBe('Answers Only God Can Give');
     expect(shelf('journal:e1:b1')).toBe('Your journal');
+    expect(['introduction', 'wtlb2-introduction', 'blessed-introduction'].map((id) => shelf('wtlb:' + id + ':0'))).toEqual(['Words To Live By: Part One', 'Words To Live By: Part Two', 'The Blessed']);
   });
   it('a chapter of a study is on its study', () => {
     const p = /** @type {any} */ (readingOrder().find((x) => x.kind === 'study' && x.studyId === 'purity'));

@@ -19,6 +19,7 @@
 import { itemNumber } from './item-noun.js';
 import { chapterName } from './chapter-name.js';
 import { placeName } from './reading-order.js';
+import { sharedIdOf } from './hl-keys.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
@@ -78,7 +79,7 @@ export function _bookmarkSourceLabel(hlKey) {
       var ctx = findEntryContext(id, kind);
       if (ctx && ctx.title) return ctx.title;
     }
-    return _named(id || '');   // a letter that left the app: a reader is never shown its id
+    return _named((sharedIdOf(id) || [])[2] || id || '');   // a letter that left the app, or the letters are still loading: a reader is never shown an id
   }
   if (kind === 'journal') {
     var eid = parts[1];
@@ -148,8 +149,9 @@ export function _bookmarkSourceEndpoint(hlKey) {
   if (isTextKind(kind)) {
     var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
     // a chapter of a Bible study opens by its study (its marks have a letter's keys)
-    if (ctx && ctx.studyId) return { type: ctx.kind, key: hlKey, letterId: parts[1], studyId: ctx.studyId, studyChapterId: ctx.studyChapterId, screen: ctx.screen };
-    return { type: kind, key: hlKey, letterId: parts[1], entryId: parts[1], screen: ctx ? ctx.screen : null };
+    const id = (ctx && ctx.id) || parts[1];   // the entry's own: a key's can name its collection too (hl-keys.js keyIdOf)
+    if (ctx && ctx.studyId) return { type: ctx.kind, key: hlKey, letterId: id, studyId: ctx.studyId, studyChapterId: ctx.studyChapterId, screen: ctx.screen };
+    return { type: kind, key: hlKey, letterId: id, entryId: id, screen: ctx ? ctx.screen : null };
   }
   if (kind === 'journal') {
     return { type: 'journal', key: hlKey, entryId: parts[1], screen: 'journal-viewer' };

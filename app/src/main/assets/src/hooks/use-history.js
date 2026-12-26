@@ -38,7 +38,7 @@
        ts: Date.now() at record time }
 
    THE KEY HELPER:
-     entry.type === 'letter'        → 'lt:' + entry.letterId
+     entry.type === 'letter'        → 'lt:' + entry.letterId (keyIdOf: an "introduction" with its book)
      entry.type === 'study-chapter' → 'st:' + entry.studyId + ':' + entry.studyChapterId
      entry.type === 'chapter'       → 'ch:' + entry.bookId + ':' + entry.chapterNum
    ═══════════════════════════════════════════════════════════════════════ */

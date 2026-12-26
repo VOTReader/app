@@ -48,13 +48,24 @@ describe('useNavigateToLink — a letter link before the letters load (s03.2)', 
     act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'v3-l17', key: 'letter:v3-l17', screen: null }); });
     expect(toast().textContent).toBe('Loading the letters…');
     expect(p.setScreen).not.toHaveBeenCalled();
-    /** @type {any} */ (globalThis).__testFec = (id, kind) => (id === 'v3-l17' && kind === 'letter' ? { screen: 'vot-three-letter' } : null);
+    /** @type {any} */ (globalThis).__testFec = (id, kind) => (id === 'v3-l17' && kind === 'letter' ? { screen: 'vot-three-letter', id } : null);
     land();
     await flush();
     expect(p.setScreen).toHaveBeenCalledWith('vot-three-letter');
     expect(p.setLetterId).toHaveBeenCalledWith('v3-l17');
     expect(p.closeLinkSidebar).toHaveBeenCalledTimes(1);
     expect(toast().classList.contains('show')).toBe(false);
+  });
+
+  it('a link to Part Two\'s Introduction opens the entry by its own id, not the key\'s (words-3)', async () => {
+    window.__loadVotCorpus = vi.fn(() => Promise.resolve());
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'wtlb2-introduction', key: 'wtlb:wtlb2-introduction:0', screen: null }); });
+    /** @type {any} */ (globalThis).__testFec = (id) => (id === 'wtlb2-introduction' ? { screen: 'wtlb-two-entry', id: 'introduction' } : null);
+    await flush();
+    expect(p.setScreen).toHaveBeenCalledWith('wtlb-two-entry');
+    expect(p.setLetterId).toHaveBeenCalledWith('introduction');
   });
 
   it('drops the jump when the reader moved while the letters loaded', async () => {

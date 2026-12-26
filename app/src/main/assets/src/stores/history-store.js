@@ -36,6 +36,8 @@
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeHistoryStore } from './store-merge.js';
+import { COL_BY_INDEX_SC, COL_BY_READ_KEY } from '../data/scripture-resolution.js';
+import { keyIdOf } from '../utils/hl-keys.js';
 
 /**
  * @typedef {{
@@ -45,6 +47,9 @@ import { mergeHistoryStore } from './store-merge.js';
  *   [k: string]: any
  * }} HistoryEntry
  */
+
+/** A letter's id as its key has it: two books' "introduction" are two pages (words-3). @param {any} id @param {any} [col] its collection */
+const _letterKeyId = (id, col) => keyIdOf(String(id), col && col.volKey);
 
 /**
  * Compute the dedup key for an entry. Study chapters are deliberately
@@ -56,7 +61,7 @@ import { mergeHistoryStore } from './store-merge.js';
  * @returns {string}
  */
 function _historyKey(entry) {
-  if (entry.type === 'letter') return entry.letterId != null ? 'lt:' + entry.letterId : (entry.key || 'lt:');
+  if (entry.type === 'letter') return entry.letterId != null ? 'lt:' + _letterKeyId(entry.letterId, COL_BY_INDEX_SC.get(entry.volumeScreen)) : (entry.key || 'lt:');
   if (entry.type === 'study-chapter') {
     return entry.studyId != null && entry.studyChapterId != null
       ? 'st:' + entry.studyId + ':' + entry.studyChapterId
@@ -80,7 +85,8 @@ function _normalizeEntries(entries) {
   return entries.slice(0, 2000).map((entry) => {
     if (!entry || typeof entry !== 'object') return entry;
     if (entry.type !== 'chapter' && entry.type !== 'letter' && entry.type !== 'study-chapter') return entry;
-    return { ...entry, key: _historyKey(entry) };
+    // A letter's visit keeps the key it was stored with: a backup joined twice knows it again by it (backup-merge.js visitKey).
+    return { ...entry, key: (entry.type === 'letter' && entry.key) || _historyKey(entry) };
   });
 }
 
@@ -126,8 +132,8 @@ export const HistoryStore = extendStore(
      */
     finish(bid, cid) {
       if (this._shouldDefer('finish', bid, cid)) return;
-      const list = this._load(), id = String(cid);
-      const i = list.findIndex((e) => !!e && (e.type === 'chapter' ? e.bookId === bid && String(e.chapterNum) === id : (e.studyChapterId || e.letterId) === id));
+      const list = this._load(), id = String(cid), letter = 'lt:' + _letterKeyId(cid, COL_BY_READ_KEY.get(bid));
+      const i = list.findIndex((e) => !!e && (e.type === 'chapter' ? e.bookId === bid && String(e.chapterNum) === id : e.studyChapterId ? e.studyChapterId === id : _historyKey(e) === letter));
       if (i < 0 || list[i].done) return;
       this._cache = list.map((e, at) => (at === i ? { ...e, done: true } : e));
       this._save();
@@ -196,7 +202,7 @@ export const HistoryStore = extendStore(
       const keep = [];
       this._load().forEach((e, index) => {
         const ts = (e && e.ts) || 0;
-        if (e && typeof e === 'object' && _historyKey(e) === key && ts >= from && ts < to) gone.push({ index, entry: e });
+        if (e && typeof e === 'object' && (e.key === key || _historyKey(e) === key) && ts >= from && ts < to) gone.push({ index, entry: e });
         else keep.push(e);
       });
       if (!gone.length) return gone;

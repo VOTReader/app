@@ -188,37 +188,28 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
  * The letter's outside recordings (its own audio file, SoundCloud): web pages, so offline the card goes and the hero
  * row above says what can play (downloads brief 2026-10-23, section 7 item 5: tapped offline, the link opened a page
  * that could not load, beside a Listen that had said why it could not play).
- * @param {{ letter: { audioUrl?: string, soundcloudUrl?: string, recordings?: { url: string, label: string }[], videos?: Array<{ url: string, label: string }>, videoVoiceUrl?: string,
+ * @param {{ letter: { audioUrl?: string, soundcloudUrl?: string, recordings?: { url: string, label: string }[], videos?: Array<{ url: string, label: string }>, channel?: boolean, videoVoiceUrl?: string,
  *   videoVoiceLabel?: string, videoMusicUrl?: string } }} props
  */
 /* Readers mock r-end (W3b): the rows read "Audio recording" and "SoundCloud", each with its icon. vot-ui 11-15: the
    recordings and the videos are one kit list group, "On the website"; every row opens a web page (the out arrow). */
 export function LetterWebLinks({ letter }) {
-  const online = useSongsOnline();
-  const audio = online && !!(letter.audioUrl || letter.soundcloudUrl || letter.recordings);
-  // C2-C [C5]: the channel row rides only with a video of this letter; alone it is not one.
-  const video = letter.videos?.length > 0 || !!letter.videoVoiceUrl || !!letter.videoMusicUrl;
-  if (!audio && !video) return null;
-  const more = audio ? letter.recordings || [] : [], films = letter.videos || [];
+  const audio = useSongsOnline(), films = letter.videos || [];
+  // Each by the website's own name for it (site-sync), but the one recording and the two films every letter's page has.
+  const rows = /** @type {any[]} */ ([
+    ...(audio ? [{ label: 'Audio recording', url: letter.audioUrl }, { label: 'SoundCloud', url: letter.soundcloudUrl }, ...(letter.recordings || [])] : []),
+    { label: letter.videoVoiceLabel || 'Video with voice over', url: letter.videoVoiceUrl },
+    { label: 'Video set to music', url: letter.videoMusicUrl },
+    ...films,
+    // The channel stands under the letters whose page has it: with a film of the letter, or where `channel` says otherwise (site-sync's mediaOf).
+    { label: 'YouTube channel', url: (letter.channel ?? (films.length || letter.videoVoiceUrl || letter.videoMusicUrl)) && 'https://www.youtube.com/user/trumpetcallofgod' },
+  ]).filter((r) => r.url);
   // A word too long for half the row broke in its middle ("RIGHTEOUSNE / SS", "PUNISHME / NT": capitals are wider): then each stands on a row of its own.
-  const wide = [letter.videoVoiceLabel, ...more.concat(films).map((/** @type {any} */ r) => r.label)].some((l) => /\S{13}|[A-Z]{9}/.test(l || ''));
-  return (
-    <ListGroup label="On the website" className={'rd-web' + (wide ? ' is-wide' : '')}>
-      {audio && letter.audioUrl ? <ListLink title="Audio recording" href={letter.audioUrl} /> : null}
-      {audio && letter.soundcloudUrl ? <ListLink title="SoundCloud" href={letter.soundcloudUrl} /> : null}
-      {/* the website's other recordings of this letter (an addendum's), by its own names for them */}
-      {more.map((/** @type {any} */ r) => <ListLink key={r.url} title={r.label} href={r.url} />)}
-      {video ? (
-        <>
-          {letter.videoVoiceUrl ? <ListLink title={letter.videoVoiceLabel || 'Video with voice over'} href={letter.videoVoiceUrl} /> : null}
-          {letter.videoMusicUrl ? <ListLink title="Video set to music" href={letter.videoMusicUrl} /> : null}
-          {/* the website's other films of this letter, by its own names for them (site-sync) */}
-          {films.map((/** @type {any} */ v, /** @type {number} */ i) => <ListLink key={i} title={v.label} href={v.url} />)}
-          <ListLink title="YouTube channel" href="https://www.youtube.com/user/trumpetcallofgod" />
-        </>
-      ) : null}
+  return rows.length ? (
+    <ListGroup label="On the website" className={'rd-web' + (rows.some((r) => /\S{13}|[A-Z]{9}/.test(r.label)) ? ' is-wide' : '')}>
+      {rows.map((r, i) => <ListLink key={i} title={r.label} href={r.url} />)}
     </ListGroup>
-  );
+  ) : null;
 }
 
 /**

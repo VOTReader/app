@@ -88,6 +88,13 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
     expect(container.querySelector('.picker-breadcrumb').textContent).toContain('link the whole letter');
   });
 
+  it('asks for the words by the target’s own key, so The Blessed’s Introduction never shows Part One’s (words-3)', () => {
+    stubGlobals();
+    const asked = window.findEntryContext = vi.fn(window.findEntryContext);
+    render(<LetterExcerptPickerScreen {...baseProps} refineRequest={{ target: { type: 'blessed', entryId: 'introduction', key: 'wtlb:blessed-introduction:0', collection: 'The Blessed' }, item: { label: 'Introduction', collection: 'The Blessed' } }} />);
+    expect(asked.mock.calls[0]).toEqual(['blessed-introduction', 'wtlb']);
+  });
+
   it('find-in-letter goes from place to place, two in one paragraph as well, and tells a footnote number from the words', () => {
     const words = (v) => ({ t: 'text', v });
     stubGlobals({ title: 'The Wide Path', blocks: [{ type: 'para', segments: [words('By their fruits you shall know them.'), { t: 'fn', v: '2' }, words('And was I speaking?')] }, { type: 'para', segments: [words('I know. You know them.')] }] });

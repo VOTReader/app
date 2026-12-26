@@ -11,14 +11,14 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { SHELVES, COMPILATIONS } from './corpus.mjs';
+import { SHELVES, COMPILATIONS, CONTENTS, HOLY_DAYS } from './corpus.mjs';
 import { indexRows, compareIndex, plain } from './indexes.mjs';
 import { siteTitle } from './bring.mjs';
 import { makeLinker } from './links.mjs';
 import { UnknownShape } from './wikitext.mjs';
 import { HUB_PAGES, MATTHEW_STUDY_PAGE, OWN_PAGES } from '../../app/src/main/assets/src/utils/site-link.js';
 
-const HOLY_DAYS = 'Regarding The Holy Days', STUDIES = 'Bible/Letter Studies', MENU = 'MediaWiki:Sidebar', GARDEN = 'From The Volumes of Truth: A Return to the Garden';
+const STUDIES = 'Bible/Letter Studies', MENU = 'MediaWiki:Sidebar', GARDEN = 'From The Volumes of Truth: A Return to the Garden';
 const ODDS = 'Odds Chart - YahuShua Fulfills Over 200 Messianic Prophecies';
 /** Pages the app shows in a form of its own (a PDF's words, pictures, a chart): a change is an agent's to carry. */
 const BY_HAND = new Set([...HUB_PAGES, GARDEN, ODDS]);
@@ -52,7 +52,7 @@ export async function look(o) {
   const { wiki, answers, corpus, record, log, store } = o;
   /** @type {string[]} */ const odd = [];
   /** @type {string[]} */ const notes = [];
-  /** @type {any} */ const news = { renamed: [], added: [], letters: [], compilations: [], studies: [] };
+  /** @type {any} */ const news = { renamed: [], added: [], letters: [], compilations: [], studies: [], contents: [] };
   /** @type {string[]} the pages for an agent */ const byHand = [];
   let newest = '';
   const touched = (/** @type {{ ts: string } | null | undefined} */ p) => { if (p && p.ts > newest) newest = p.ts; };
@@ -64,7 +64,7 @@ export async function look(o) {
   const contents = await wiki.texts([...SHELVES.map((s) => s.index), HOLY_DAYS, STUDIES, MENU]);
   for (const [t, p] of contents) {
     if (!p) { odd.push('the contents page “' + t + '” is gone'); continue; }
-    if (!record.letters[t] || record.letters[t][1] !== p.revid) touched(p);
+    if (!record.letters[t] || record.letters[t][1] !== p.revid) { touched(p); if (t in CONTENTS) news.contents.push({ page: t, text: p.text }); }
     next.letters[t] = [p.pageid, p.revid];
   }
   /** @type {Map<string, ReturnType<typeof indexRows>>} */ const rows = new Map();
@@ -166,7 +166,7 @@ export async function look(o) {
     if (!record.letters[p.title]) { odd.push('the app does not know which revision of “' + p.title + '” it has'); continue; }
     const now = await store.get(p.title, p.revid), was = await store.get(p.title, record.letters[p.title][1], true);
     p.revid = now.revid;
-    if (p.title in OWN_PAGES || COMPILATIONS.some((c) => c.page === p.title)) news.compilations.push({ page: p.title, was: was.html, now: now.html });
+    if (p.title in OWN_PAGES || COMPILATIONS.some((c) => c.page === p.title)) news.compilations.push({ page: p.title, was: was.html, now: now.html, text: now.text });
     else news.studies.push({ title: p.title, was: was.html, now: now.html });
   }
   await fillAnswers();

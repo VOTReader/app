@@ -75,6 +75,7 @@ describe('BibleStudyChapterView → LetterView: the chapter as a letter', () => 
     renderView();
     expect(captured.letter.id).toBe('ch2');
     expect(captured.letter.videos).toEqual(STUDY.videos);
+    expect(captured.letter.channel).toBe(false);   // a film, and no channel on its page (letters-2-13)
     cleanup();
     renderView('ch3');
     expect(captured.letter.id).toBe('ch3');

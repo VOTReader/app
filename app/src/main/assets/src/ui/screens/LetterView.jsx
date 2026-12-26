@@ -2,7 +2,6 @@
    LetterView — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { answersEndpointForUrl, answersLinkForUrl, openAnswersLink } from '../../utils/answers-links.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { blockReadText } from '../../utils/segment-dom-text.js';
@@ -24,10 +23,8 @@ import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName, pr
 import { prophecyCardsOf, ProphecyPlace } from '../components/ProphecyGroup.jsx';
 import { StudyFigure, studyFigureKind } from '../components/StudyFigure.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
-import { footnoteInAppLink } from '../../utils/note-links.js';
 import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
-import { useListView } from '../components/LibraryList.jsx';
 import { AddendumHeadLines } from '../components/AddendumHead.jsx';
 import { addendumHeadLines, closingMid } from '../../utils/closing-breaks.js';
 import { usePageActive } from '../pager/page-context.js';
@@ -35,6 +32,7 @@ import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { ReadingEndRow } from '../components/ReadingEndRow.jsx';
 import { ReadingTip } from '../components/ReadingTip.jsx';
+import { RelatedGroups } from '../components/RelatedGroups.jsx';
 
 /** A letter of a collection by its id, preface included, or null. @param {string} volKey @param {string} id */
 const letterOf = (volKey, id) => {
@@ -48,10 +46,6 @@ const _squash = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     lines, no footnote numbers), so an excerpt cut from the index lands on the
     words it came from. Headings carry no hl-key (nothing to land on). */
 const _blockText = blockReadText;
-/** Related Topics rows a long list shows before 'Show all N topics'. */
-const RELATED_SHOWN = 6;
-/** A list caps only past this many rows: hiding one to four rows behind a tap costs more than drawing them. */
-const RELATED_CAP_OVER = 10;
 /** A study chapter with this many prophecies has a list of them to go by (Section Six has 30, two and a half hours of cards). */
 const PROPHECY_LIST_FROM = 4;
 
@@ -100,9 +94,6 @@ export function LetterView(props) {
     if (saveProphecyCardStates) saveProphecyCardStates();
     Promise.resolve().then(() => setAllExpanded(cardsOpenRef.current()));
   }, [saveProphecyCardStates]);
-  // Related Topics past RELATED_CAP wait behind 'Show all N topics' (3 letters of the corpus: 11, 12 and 23 rows); the
-  // opened state belongs to one letter, so the next letter starts capped again.
-  const [{ all: topicsAllFor }, setTopics] = useListView('topics', { all: '' });
   // POL1 (rule: nothing floats over a reader): Expand / Collapse all sits in the page, just above the first group.
   const firstProphecyGroup = letter.blocks.findIndex((b) => b.type === "prophecy-group");
   /* The chapter's prophecies, a list of them (the sheet an Answers topic has), and which one it was opened from (-1: from
@@ -534,8 +525,6 @@ export function LetterView(props) {
 
             {hasFn && <FootnoteListSection key={letter.id} page={letter.id} footnotes={letter.footnotes} lookup={lookupVerse} onRef={openRef} onSeeInText={(num) => setNote({ num, from: 'list' })} onInAppLink={openNoteLink} onGoToRef={goToScriptureRef} />}
 
-            {/* vot-ui 11-15: the related groups are kit list groups. A row that stays in the app ends on a chevron; one that
-                opens the website ends on the out arrow; which one follows the row's real target (the branches below). */}
             <div className="related-section">
               <JournalHere {...journal} />
               {letter.addendum ? (
@@ -546,48 +535,12 @@ export function LetterView(props) {
                 </ListGroup>
               ) : null}
 
-              {letter.relatedTopics?.length > 0 ? (
-                <ListGroup label="Related Topics">
-                  {(letter.relatedTopics.length > RELATED_CAP_OVER && topicsAllFor !== letter.id
-                    ? letter.relatedTopics.slice(0, RELATED_SHOWN) : letter.relatedTopics).map((t, i) => {
-                    // An answersonlygodcangive.com row opens the vendored topic
-                    // in-app at once — the answers-entry route shows Loading…
-                    // while the corpus arrives — at the section its #fragment
-                    // names (aogcg 1b); a row the index cannot place keeps its
-                    // external link.
-                    const answersAt = !t.link ? answersEndpointForUrl(t.url) : null;
-                    const openAnswers = answersAt && onNavigateToLink
-                      ? () => onNavigateToLink(answersAt, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null })
-                      : answersAt && wrappedInAppLink ? () => openAnswersLink(answersLinkForUrl(t.url), wrappedInAppLink) : null;
-                    const go = t.link && wrappedInAppLink ? () => wrappedInAppLink(t.link)
-                      : openAnswers || null;
-                    return go ? <ListLink key={i} title={t.label} className="related-link" onClick={go} />
-                      : <ListLink key={i} title={t.label} className="related-link" href={t.url} />;
-                  })}
-                  {letter.relatedTopics.length > RELATED_CAP_OVER && topicsAllFor !== letter.id ? (
-                    <button type="button" className="ui-link related-more" onClick={() => setTopics({ all: letter.id })}>
-                      {'Show all ' + letter.relatedTopics.length + ' topics'}
-                    </button>
-                  ) : null}
-                </ListGroup>
-              ) : null}
-
-              {letter.bibleStudies?.length > 0 ? (
-                <ListGroup label="Bible Study">
-                  {letter.bibleStudies.map((s, i) => {
-                    const go = s.link && wrappedInAppLink ? () => wrappedInAppLink(footnoteInAppLink(s)) : null;   // with the part its address names
-                    return go ? <ListLink key={i} title={s.label} className="related-link" onClick={go} />
-                      : <ListLink key={i} title={s.label} className="related-link" href={s.url} />;
-                  })}
-                </ListGroup>
-              ) : null}
+              <RelatedGroups of={letter} id={letter.id} from={journal.from} onInAppLink={onInAppLink} onNavigateToLink={onNavigateToLink} />
 
               {/* Songs of the Letters (L4): in-app songs sit above the website's recordings and videos. */}
               {!studyMode ? <LetterSongsCard volKey={volKey} letterId={letter.id} letterTitle={letter.title} showSongs={showSongs} /> : null}
 
-              {/* W2d r-end: the outside recordings and videos are one group, "On the website"; it is not drawn when empty.
-                  C2-C [C5]: the videos half shows only for a letter with a video (videos[], the voice-over or the
-                  set-to-music URL); the channel's front page alone is not a video of this letter. */}
+              {/* W2d r-end: the outside recordings and videos are one group, "On the website"; it is not drawn when empty. */}
               <LetterWebLinks letter={letter} />
             </div>
 

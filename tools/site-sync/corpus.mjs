@@ -10,31 +10,36 @@ export const DATA = 'app/src/main/assets/src/data/';
 
 /**
  * The letters: each index page of the website, and where its letters live. An index page is the only way in: a page no
- * index names is never fetched, listed or named, whatever it is.
+ * index names is never fetched, listed or named, whatever it is. `vol` is the collection's key in the app.
  */
 export const SHELVES = [
-  { index: 'Volume One', file: 'volume-one.js', list: 'LETTERS_V1', preface: 'LETTERS_V1_PREFACE' },
-  { index: 'Volume Two', file: 'volume-two.js', list: 'LETTERS', v2: true },
-  { index: 'Volume Three', file: 'volume-three.js', list: 'LETTERS_V3' },
-  { index: 'Volume Four', file: 'volume-four.js', list: 'LETTERS_V4' },
-  { index: 'Volume Five', file: 'volume-five.js', list: 'LETTERS_V5' },
-  { index: 'Volume Six', file: 'volume-six.js', list: 'LETTERS_V6' },
-  { index: 'Volume Seven', file: 'volume-seven.js', list: 'LETTERS_V7', preface: 'LETTERS_V7_PREFACE' },
-  { index: 'A Testament Against The World: The Lord\'s Rebuke', file: 'lords-rebuke.js', list: 'LETTERS_REBUKE', preface: 'LETTERS_REBUKE_PREFACE' },
-  { index: 'Letters to The Lord\'s Little Flock', file: 'letters-flock.js', list: 'LETTERS_FLOCK', preface: 'LETTERS_FLOCK_PREFACE' },
-  { index: 'Letters from Timothy', file: 'letters-timothy.js', list: 'LETTERS_TIMOTHY', preface: 'LETTERS_TIMOTHY_PREFACE' },
+  { index: 'Volume One', vol: 'one', file: 'volume-one.js', list: 'LETTERS_V1', preface: 'LETTERS_V1_PREFACE' },
+  { index: 'Volume Two', vol: 'two', file: 'volume-two.js', list: 'LETTERS', v2: true },
+  { index: 'Volume Three', vol: 'three', file: 'volume-three.js', list: 'LETTERS_V3' },
+  { index: 'Volume Four', vol: 'four', file: 'volume-four.js', list: 'LETTERS_V4' },
+  { index: 'Volume Five', vol: 'five', file: 'volume-five.js', list: 'LETTERS_V5' },
+  { index: 'Volume Six', vol: 'six', file: 'volume-six.js', list: 'LETTERS_V6' },
+  { index: 'Volume Seven', vol: 'seven', file: 'volume-seven.js', list: 'LETTERS_V7', preface: 'LETTERS_V7_PREFACE' },
+  { index: 'A Testament Against The World: The Lord\'s Rebuke', vol: 'rebuke', file: 'lords-rebuke.js', list: 'LETTERS_REBUKE', preface: 'LETTERS_REBUKE_PREFACE' },
+  { index: 'Letters to The Lord\'s Little Flock', vol: 'flock', file: 'letters-flock.js', list: 'LETTERS_FLOCK', preface: 'LETTERS_FLOCK_PREFACE' },
+  { index: 'Letters from Timothy', vol: 'timothy', file: 'letters-timothy.js', list: 'LETTERS_TIMOTHY', preface: 'LETTERS_TIMOTHY_PREFACE' },
 ];
 /** One page of the website each, every entry a section of it (Format B). */
 export const COMPILATIONS = [
-  { page: 'Words To Live By: Part One', file: 'wtlb-one.js', list: 'WTLB_ONE' },
-  { page: 'Words To Live By: Part Two', file: 'wtlb-two.js', list: 'WTLB_TWO' },
-  { page: 'The Blessed: More Declarations of Blessedness From The Lord, Our God and Savior', file: 'the-blessed.js', list: 'THE_BLESSED' },
+  { page: 'Words To Live By: Part One', vol: 'wtlb1', file: 'wtlb-one.js', list: 'WTLB_ONE' },
+  { page: 'Words To Live By: Part Two', vol: 'wtlb2', file: 'wtlb-two.js', list: 'WTLB_TWO' },
+  { page: 'The Blessed: More Declarations of Blessedness From The Lord, Our God and Savior', vol: 'blessed', file: 'the-blessed.js', list: 'THE_BLESSED' },
 ];
+export const HOLY_DAYS = 'Regarding The Holy Days';
+/** Every collection's page with its contents, and the collection's key in the app. @type {Record<string, string>} */
+export const CONTENTS = Object.fromEntries([...SHELVES.map((s) => [s.index, s.vol]), ...COMPILATIONS.map((c) => [c.page, c.vol]), [HOLY_DAYS, 'holydays']]);
+/** Where the app keeps what stands under them. */
+export const CONTENTS_LINKS = { file: 'contents-links.js', name: 'CONTENTS_LINKS' };
 /** The keys of a letter in the order the files write them (Volume Two has its own). */
 export const KEYS = ['id', 'title', 'heading', 'formerTitles', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'sectionIntro', 'blocks', 'footnotes', 'nkjv',
-  'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel', 'videoMusicUrl', 'videos', 'recordings', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'num'];
+  'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel', 'videoMusicUrl', 'videos', 'channel', 'recordings', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'num'];
 const KEYS_V2 = ['id', 'num', 'title', 'heading', 'formerTitles', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel',
-  'videoMusicUrl', 'videos', 'recordings', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'footnotes', 'nkjv', 'blocks'];
+  'videoMusicUrl', 'videos', 'channel', 'recordings', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'footnotes', 'nkjv', 'blocks'];
 
 /** A value whatever the order of its keys. @param {any} v */
 const canon = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));

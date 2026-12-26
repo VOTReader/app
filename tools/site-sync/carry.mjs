@@ -13,7 +13,7 @@
 import { blockTokens, headerText, STANZA, LINE } from './tokens.mjs';
 import { align, differences, read } from './diff.mjs';
 import { equal } from './patch.mjs';
-import { isUpright } from './letter.mjs';
+import { isUpright, AROUND_FIELDS } from './letter.mjs';
 
 /** @typedef {import('./tokens.mjs').Token} Token */
 /** @typedef {{ kind: string, app: string, site: string }} Named a difference as accepted.json names it */
@@ -25,7 +25,7 @@ export const plainQuotes = (/** @type {string} */ s) => s.replace(/[“”]/g, '
 
 /** The lines over the text, and the fields around it, each taken whole. */
 const HEADER = ['date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum'];
-const AROUND = ['audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel', 'videoMusicUrl', 'videos', 'recordings', 'relatedTopics', 'bibleStudies', 'addendum'];
+const AROUND = [...AROUND_FIELDS, 'addendum'];
 /** What stands for a note's mark in a line of the header. */
 const MARK = '⟦⟧';
 
@@ -90,7 +90,7 @@ export function carry(was, page, opt = {}) {
   // ── the recordings, videos and topics around it
   for (const k of AROUND) {
     const a = was[k], b = page[k];
-    if ((equal(a, b) && (k !== 'addendum' || opensOf(was) === opensOf(page))) || (!a && !b) || (Array.isArray(a) && !a.length && !b)) continue;
+    if ((equal(a, b) && (k !== 'addendum' || opensOf(was) === opensOf(page))) || (!a && !b && k !== 'channel') || (Array.isArray(a) && !a.length && !b)) continue;
     if (k === 'addendum' && a && b && plainQuotes(a) === plainQuotes(b) && opensOf(was) === opensOf(page)) continue;      // (a title, in the app's own marks)
     if (k === 'bibleStudies' && a && b && equal(a.map(studyOf), b.map(studyOf))) continue;
     if (house({ kind: 'field', app: k + ': ' + show(a), site: k + ': ' + show(b) })) continue;

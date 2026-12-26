@@ -131,14 +131,13 @@ export function noteSourceLabel(note) {
 
 /**
  * The same for notes that leave the app: a letter's name with its collection, "The Wide Path (Volume Two)", since 25 names
- * stand for 52 texts; a letter The Holy Days gathers with its own Volume, as a copy names it. Three Introductions share one
- * key (Words To Live By One and Two, The Blessed): no collection for that.
+ * stand for 52 texts; a letter The Holy Days gathers with its own Volume, as a copy names it.
  *
  * @param {NoteShape} note
  * @returns {string}
  */
 export function noteSourceInFull(note) {
-  const [kind, id] = ((note.keys || [])[0] || '').split(':'), ctx = id === 'introduction' ? null : findEntryContext(id, kind);
+  const [kind, id] = ((note.keys || [])[0] || '').split(':'), ctx = findEntryContext(id, kind);
   return noteSourceLabel(note) + (ctx ? ' (' + (ctx.studyId ? studyShortTitle(ctx.collection) : gatheredFrom(ctx.screen === 'holy-days-entry' && id).collection || ctx.collection) + ')' : '');
 }
 

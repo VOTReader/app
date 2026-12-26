@@ -110,7 +110,7 @@ export const COLLECTION_FILES = Object.freeze({
 const OTHER_FILES = Object.freeze({
   WTLB_SCRIPTURES: 'wtlb-scriptures.js', BIBLE_STUDIES: 'bible-studies.js', MATTHEW: 'matthew.js',
   MATTHEW_NKJV: 'matthew-nkjv.js', MATTHEW_PLAIN: 'matthew-plain.js', BOOKS: 'books.js',
-  ANSWERS_META: 'answers-meta.js',
+  ANSWERS_META: 'answers-meta.js', CONTENTS_LINKS: 'contents-links.js',
 });
 
 /** The Blessed's introduction answers a note whose vol is null (index.html). */
@@ -564,6 +564,7 @@ export function checkCorpusLinks(corpus) {
       }
     };
     for (const o of owners) walkLinks(o.owner, o.file, o.id, [], null);
+    for (const [k, of] of Object.entries(g.CONTENTS_LINKS || {})) walkLinks(of, 'contents-links.js', k, [], null);
     if (g.MATTHEW && g.MATTHEW.preface) walkLinks(g.MATTHEW.preface, 'matthew.js', 'preface', [], null);
     // Answers sidecar links ({kind:'letter'}, attr.inApp): act.letter maps the
     // collection words through _attrCollectionLabel first (WtlbEntryView).

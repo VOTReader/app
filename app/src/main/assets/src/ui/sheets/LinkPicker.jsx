@@ -93,7 +93,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   const bumpRecent = React.useCallback(() => setRecentTick(t => t + 1), []);
   // For a journal entry: first what was just read, which is mostly what goes into it, then what was put in before.
   const read = mode && typeof HistoryStore !== 'undefined' && StateStore.get().settings?.historyEnabled !== false ? readLately(HistoryStore.list()) : [];
-  const recent = [...read, ...RecentNavStore.list().filter((x) => !read.some((r) => r.label === x.label && r.kind === x.kind))];
+  const recent = [...read, ...RecentNavStore.list().filter((x) => !read.some((r) => r.label === x.label && r.kind === x.kind && r.collection === x.collection))];
   React.useEffect(() => {
     // In the tap that opened it, not after a wait: an iPhone brings its keyboard up for no later focus.
     if (inputRef.current) inputRef.current.focus();

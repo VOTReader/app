@@ -54,6 +54,13 @@ describe('RecentNavStore — add()', () => {
     expect(list[1].kind).toBe('letter');
   });
 
+  it('keeps the "introduction" of two books as two items', () => {
+    RecentNavStore.add(mkItem('wtlb-entry', { entryId: 'introduction', volKey: 'wtlb1' }));
+    RecentNavStore.add(mkItem('wtlb-entry', { entryId: 'introduction', volKey: 'wtlb2' }));
+    RecentNavStore.add(mkItem('wtlb-entry', { entryId: 'introduction', volKey: 'wtlb1' }));
+    expect(RecentNavStore.list().map((/** @type {any} */ x) => x.volKey)).toEqual(['wtlb1', 'wtlb2']);
+  });
+
   it('does not dedup when same kind but different bookId', () => {
     RecentNavStore.add(mkItem('bible-ch', { bookId: 'genesis', chapter: 1 }));
     RecentNavStore.add(mkItem('bible-ch', { bookId: 'exodus', chapter: 1 }));

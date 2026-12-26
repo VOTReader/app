@@ -1861,6 +1861,7 @@ var LETTERS_FLOCK = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/receive-of-that-which-is-seasoned-with-salt-and-flavored-with-honey",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -2917,6 +2918,7 @@ var LETTERS_FLOCK = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/hidden-treasures-in-the-fields-of-the-first-harvest",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Faith",
@@ -3180,6 +3182,7 @@ var LETTERS_FLOCK = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-trying-of-your-trust-a-testing-of-your-resolve-your-faith-revealed",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Obedience",
@@ -3895,6 +3898,7 @@ var LETTERS_FLOCK = [
     },
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-wise-servant-and-the-line",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Staying Separate",
@@ -4032,6 +4036,7 @@ var LETTERS_FLOCK = [
     },
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/fixed",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Pride",
@@ -4699,6 +4704,7 @@ var LETTERS_FLOCK = [
     },
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-heart-of-the-matter",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -5877,6 +5883,7 @@ var LETTERS_FLOCK = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/set-your-house-in-order",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Parenting",
@@ -6230,6 +6237,7 @@ var LETTERS_FLOCK = [
       "2 Peter 1:20-21 (CJB)": "20. First of all, understand this: no prophecy of Scripture is to be interpreted by an individual on his own; 21. for never has a prophecy come as a result of human willing — on the contrary, people moved by the Ruach HaKodesh spoke a message from God."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/in-one-accord",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "The Coming of The Lord",
@@ -6327,6 +6335,7 @@ var LETTERS_FLOCK = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/my-bride-is-chosen",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "I Am The Lord, I Do Not Change",
@@ -6431,6 +6440,7 @@ var LETTERS_FLOCK = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/offerings",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=mJiW8kMeaKo&list=PLE8FlkxQPQkMIFKwAICFtCCIxuaoHNJSh&index=48",
+    "channel": false,
     "relatedTopics": [
       {
         "label": "Regarding Tithing",
@@ -7371,6 +7381,7 @@ var LETTERS_FLOCK = [
     },
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/without-compromise",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Obedience",
@@ -7535,6 +7546,7 @@ var LETTERS_FLOCK = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/revelation",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/revelation?in=the-volumes-of-truth/sets/letters-to-the-lords-little-flock",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding The Volumes of Truth",
@@ -7725,6 +7737,7 @@ var LETTERS_FLOCK = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-division-in-spirit",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/a-division-in-spirit?in=the-volumes-of-truth/sets/letters-to-the-lords-little-flock",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding Marriage",

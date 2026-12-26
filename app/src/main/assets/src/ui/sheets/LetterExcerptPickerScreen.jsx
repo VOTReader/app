@@ -38,12 +38,12 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   // Resolve entry data via the centralized context lookup, which already
   // covers volume letters (with prefaces), Timothy/Flock/Rebuke, WTLB One/Two,
   // The Blessed, Holy Days, AND Bible Study chapters (non-Matthew).
+  // Asked by the target's own key, which says the kind and, for an Introduction, the book (words-3): by the bare id Part Two's and
+  // The Blessed's showed Part One's words, and three entries of Words To Live By a letter to the Little Flock.
   const entry = React.useMemo(() => {
-    const id = target.letterId || target.entryId || target.studyChapterId;
-    if (!id) return null;
-    const ctx = findEntryContext(id);
-    return ctx ? ctx.entry : null;
-  }, [target.letterId, target.entryId, target.studyChapterId]);
+    const [kind, id] = target.key.split(':');
+    return findEntryContext(id, kind)?.entry || null;
+  }, [target.key]);
 
   // The entry's pickable blocks, each drawn in the READER's own text
   // (utils/excerpt-pieces.js): the offsets a selection measures here are the

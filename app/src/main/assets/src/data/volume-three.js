@@ -7072,6 +7072,7 @@ var LETTERS_V3 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/under-god",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/under-god?in=the-volumes-of-truth/sets/volume-three",
+    "channel": true,
     "relatedTopics": [
       {
         "label": "Regarding the United Church of God",

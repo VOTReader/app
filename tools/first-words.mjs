@@ -21,7 +21,7 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { entryHlBase } from '../app/src/main/assets/src/utils/hl-keys.js';
+import { entryHlBase, keyIdOf } from '../app/src/main/assets/src/utils/hl-keys.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(HERE, '../app/src/main/assets/src/data');
@@ -49,7 +49,7 @@ export function everyPage() {
   /** @type {Set<string>} */ const keys = new Set();
   const letters = [...readdirSync(DATA).filter((f) => /^volume-[a-z]+\.js$/.test(f)), 'letters-flock.js', 'letters-timothy.js', 'lords-rebuke.js'];
   for (const f of letters) for (const v of Object.values(globalsOf(f))) for (const e of entriesOf(v)) keys.add('letter:' + e.id + ':0');
-  for (const f of ['wtlb-one.js', 'wtlb-two.js', 'the-blessed.js', 'answers.js']) for (const v of Object.values(globalsOf(f))) for (const e of entriesOf(v)) keys.add('wtlb:' + e.id + ':0');
+  for (const [f, col] of [['wtlb-one.js'], ['wtlb-two.js', 'wtlb2'], ['the-blessed.js', 'blessed'], ['answers.js']]) for (const v of Object.values(globalsOf(f))) for (const e of entriesOf(v)) keys.add('wtlb:' + keyIdOf(e.id, col) + ':0');
   for (const e of entriesOf(globalsOf('holy-days.js').HOLY_DAYS)) keys.add(entryHlBase('holy-days', e.id) + ':0');
   for (const s of globalsOf('bible-studies.js').BIBLE_STUDIES) for (const c of s.chapters || []) keys.add('letter:' + c.id + ':0');
   for (let n = 1; n <= 28; n++) keys.add('study:matthew-' + n + ':1');   // the Matthew study's chapters (hl-keys.js studyHlKey)

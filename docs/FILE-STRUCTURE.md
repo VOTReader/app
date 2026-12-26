@@ -44,7 +44,7 @@ D:/VOTReader-studio/
 │   │       ├── ui/
 │   │       │   ├── screen-routes.jsx  # buildScreenRoutes factory — THE ROUTES table
 │   │       │   ├── screens/           # reading + index + hub screens (incl. MatthewChapterView, BibleStudyChapterView)
-│   │       │   ├── components/        # shared components (incl. AppShellOverlays, AppShellSheets, HolyDaysWebLinks)
+│   │       │   ├── components/        # shared components (incl. AppShellOverlays, AppShellSheets, RelatedGroups)
 │   │       │   ├── sheets/            # sheets + pickers
 │   │       │   └── _entry-d.js        # esbuild entry for bundle-d
 │   │       ├── utils/                 # helper bundles (incl. backup.js U1, storage-health.js, sw-register.js, diagnostic-log.js)

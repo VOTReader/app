@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   validateFormatA,
+  validateContentsLinks,
   validateFormatB,
   validateHolyDays,
   validateFormatC,
@@ -173,6 +174,9 @@ describe('validateFormatA', () => {
       ['a heading that is the title', { heading: 'Test Letter' }, '"heading" must differ'],
       ['a recording without an address', { recordings: [{ label: 'x' }] }, 'missing "url"'],
       ['a recording without a name', { recordings: [{ url: 'https://x.y' }] }, 'missing "label"'],
+      ['a topic without an address', { relatedTopics: [{ label: 'x', url: '' }] }, 'relatedTopics[0] missing "url"'],
+      ['the channel said of a letter with a film, which has it', { channel: true, videoMusicUrl: 'https://y.t/x' }, '"channel"'],
+      ['the channel denied to a letter without a film, which has none', { channel: false }, '"channel"'],
       ['a first paragraph that is tight', { blocks: [{ type: 'para', tight: true, segments: line }] }, '"tight"'],
       ['a paragraph that is upright', { blocks: [{ type: 'para', upright: true, segments: line }] }, '"upright"'],
       ['a size it does not know', { blocks: [{ type: 'para', segments: [{ t: 'text', v: 'x', size: 'tiny' }] }] }, '"size"'],
@@ -592,6 +596,20 @@ function validEntry(overrides = {}) {
   };
 }
 
+describe('validateContentsLinks', () => {
+  const row = { recordings: [{ label: 'Audio on Bandcamp', url: 'https://x.y' }] };
+  const all = () => Object.fromEntries(['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'timothy', 'flock', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'holydays'].map((k) => [k, row]));
+  it('every collection with a contents page is there, and no other', () => {
+    expect(validateContentsLinks(all()).errors).toEqual([]);
+    const { four: _four, ...rest } = all();
+    expect(validateContentsLinks({ ...rest, answers: row }).errors).toEqual([expect.stringContaining('nothing for "four"'), expect.stringContaining('"answers" is no collection')]);
+    expect(validateContentsLinks([]).errors).toEqual([expect.stringContaining('not an object')]);
+  });
+  it('each row has a name and an address', () => {
+    expect(validateContentsLinks({ ...all(), one: { videos: [{ label: '', url: 'youtube' }], channel: false } }).errors).toHaveLength(2);
+  });
+});
+
 describe('validateFormatB', () => {
   it('valid minimal entry produces zero errors', () => {
     const result = validateFormatB([validEntry()]);
@@ -608,6 +626,17 @@ describe('validateFormatB', () => {
       ],
     });
     expect(validateFormatB([entry]).errors).toEqual([]);
+  });
+
+  it('what the website has around an entry is checked as a letter\'s', () => {
+    const of = (o) => validateFormatB([validEntry(o)]).errors;
+    expect(of({ videoVoiceUrl: 'https://y.t/x', channel: false, relatedTopics: [{ label: 'Topic', url: 'https://x.y' }] })).toEqual([]);
+    expect(of({ channel: false, relatedTopics: [{ url: 'https://x.y' }] })).toEqual([expect.stringContaining('"channel"'), expect.stringContaining('relatedTopics[0] missing "label"')]);
+  });
+
+  it('"small" is true or not there', () => {
+    const of = (small) => validateFormatB([validEntry({ paragraphs: [{ align: 'center', small, text: 'a' }] })]).errors.length;
+    expect([of(true), of(false), of('yes')]).toEqual([0, 1, 1]);
   });
 
   it('detects missing id', () => {

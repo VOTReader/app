@@ -18,6 +18,7 @@ import { renderCommentaryCite } from './ModeToggle.jsx';
 import { FoldList, FoldRow } from './FootnoteListSection.jsx';
 import { NoteAct, openWord } from './NoteParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
+import { keyIdOf } from '../../utils/hl-keys.js';
 
 /** One note from the letters: where it belongs, the book's own word for the place ("wedding garment:"), the volume, the
  *  letter's name, and its words, with Timothy's remark on them under them: [head, words]. `p` is the class of the view that draws it.
@@ -42,7 +43,7 @@ export function votNoteParts(n, p, canTap) {
  *  the letter's words: a copy then names the study's notes. @param {any} n */
 function pageOf(n) {
   const at = n.remark ? null : resolveVotLetter(n.vol, n.letter);
-  return at ? (/-entry$/.test(at.screen) ? 'wtlb:' : 'letter:') + at.id : undefined;
+  return at ? (/-entry$/.test(at.screen) ? 'wtlb:' : 'letter:') + keyIdOf(at.id, at.volKey) : undefined;
 }
 
 export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase }) {

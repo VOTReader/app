@@ -46,9 +46,10 @@ describe('the pages written', () => {
   });
 
   it('index.html asks for exactly the file the tool writes', async () => {
-    for (const key of ['bible:john:3:16', 'bible:1-john:2:1', 'letter:the-wide-path:3', 'wtlb:who-you-choose:0', 'study:matthew-5:3']) {
+    for (const key of ['bible:john:3:16', 'bible:1-john:2:1', 'letter:the-wide-path:3', 'wtlb:who-you-choose:0', 'study:matthew-5:3', 'wtlb:introduction:2', 'wtlb:introduction:3', 'wtlb:introduction:7']) {
       delete window.__votFirst;
-      expect(await open('?p=' + encodeURIComponent(key)), key).toEqual(['first/' + pageOf(key) + '.json']);
+      expect(await open('?p=' + encodeURIComponent(key)), key).toEqual(['first/' + pageOf(publicPassageKey(key)) + '.json']);   // the page the app will open
+      expect(window.__votFirst.key).toBe(publicPassageKey(key));
     }
   });
 });

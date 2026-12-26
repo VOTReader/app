@@ -546,6 +546,19 @@ describe('the outside audio links of a letter', () => {
     const wide = (/** @type {string} */ label) => { const { container, unmount } = render(<LetterWebLinks letter={{ videos: [{ label, url: 'https://x.y' }] }} />); const is = !!container.querySelector('.is-wide'); unmount(); return is; };
     expect([wide('ETERNAL PUNISHMENT'), wide('Everlasting Righteousness'), wide('With music'), wide('Eternal Punishment')]).toEqual([true, true, false, false]);
   });
+  /* letters-2-13: 18 letters whose page links the channel and no film had no row, two with a film had one their page has not. */
+  it('the channel stands with a film of the letter, or where the letter says its page has it or has it not', () => {
+    const film = { videoVoiceUrl: 'https://y.t/v' }, rows = (/** @type {any} */ letter) => { const { container, unmount } = render(<LetterWebLinks letter={letter} />); const out = [...container.querySelectorAll('a')].map((a) => a.textContent); unmount(); return out; };
+    expect(rows(film)).toEqual(['Video with voice over', 'YouTube channel']);
+    expect(rows({ ...film, channel: false })).toEqual(['Video with voice over']);
+    expect(rows({ channel: true })).toEqual(['YouTube channel']);
+    expect(rows({ ...LINKS })).toEqual(['Audio recording', 'SoundCloud']);
+  });
+  it('every row in its order, the website\'s own names for what the app has no word for', () => {
+    render(<LetterWebLinks letter={{ ...LINKS, recordings: [{ label: 'Part Two', url: 'https://x.y/2' }], videoVoiceUrl: 'https://y.t/v', videoVoiceLabel: 'Ten Part Video Series', videoMusicUrl: 'https://y.t/m', videos: [{ label: 'Music Video1 (with lyrics)', url: 'https://y.t/1' }] }} />);
+    expect(screen.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Audio recording', LINKS.audioUrl], ['SoundCloud', LINKS.soundcloudUrl], ['Part Two', 'https://x.y/2'],
+      ['Ten Part Video Series', 'https://y.t/v'], ['Video set to music', 'https://y.t/m'], ['Music Video1 (with lyrics)', 'https://y.t/1'], ['YouTube channel', 'https://www.youtube.com/user/trumpetcallofgod']]);
+  });
   it('a letter with neither link renders nothing', () => {
     const { container } = render(<LetterWebLinks letter={{}} />);
     expect(container.textContent).toBe('');

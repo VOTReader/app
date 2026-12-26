@@ -11,7 +11,7 @@
 import { COLLECTIONS } from '../data/scripture-resolution.js';
 import { parseReference } from '../search/ref-parser.js';
 import { foldLower } from './fold-accents.js';
-import { keyReadingPlace } from './hl-keys.js';
+import { keyReadingPlace, sharedIdOf } from './hl-keys.js';
 import { MATTHEW_STUDY, indexOfPlace, placeName, readingOrder, sectionOf } from './reading-order.js';
 
 /**
@@ -34,6 +34,8 @@ let chapters = new Map();
 function pageOf(kind, id, n) {
   if (kind === 'bible') return id === 'matthew' ? { kind: 'study', studyId: MATTHEW_STUDY, chapterId: +n } : { kind, bookId: id, chapter: +n };
   if (kind === 'study') return { kind, studyId: MATTHEW_STUDY, chapterId: +id.replace(/^matthew-/, '') };
+  const own = sharedIdOf(id);   // the key says which book's Introduction
+  if (own) return { kind: 'letter', col: own[1], id: own[2] };
   for (const k of KINDS[kind] || []) for (const c of COLLECTIONS) {
     const place = { kind: /** @type {const} */ ('letter'), col: c.volKey, id };
     if (c.kind === k && indexOfPlace(place) >= 0) return place;

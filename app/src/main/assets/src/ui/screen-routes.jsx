@@ -70,7 +70,7 @@ import { isAnswersGroupKey } from '../utils/answers-retired.js';
 import { answersSectionAnchor } from '../utils/answers-sections.js';
 import { GARDEN_DEFAULT_TIER, GARDEN_TOTAL } from '../utils/garden.js';
 import { GardenDoor } from './screens/GardenDoor.jsx';
-import { HolyDaysWebLinks } from './components/HolyDaysWebLinks.jsx';
+import { ContentsLinks } from './components/RelatedGroups.jsx';
 import { WriteScreen } from './screens/WriteScreen.jsx';
 import { setWriteDoor } from '../utils/write-door.js';
 import { studiesInOrder } from './screens/StudiesHome.jsx';
@@ -227,51 +227,49 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @property {boolean} [bgDraw] true when the routes are built to draw another tab off screen (TabStage)
  */
 
-/** The contents pages of the Volumes and the collections: [route, volKey, title, the line over it, what its rows are called]. A volume's
-    line over the title is its years (VOLUME_YEARS); a page of entries has no preface of its own. */
+/** The contents pages of the Volumes and the collections: [route, volKey, title, the line over it, what its rows are called]. The title is
+    the collection's label where a row names none; a Volume's line over it is its years (VOLUME_YEARS); a page of entries has no preface of its own. */
 export const INDEX_ROUTES = Object.freeze([
-  ['vot-index', 'two', 'Volume Two'],
-  ['vot-one-index', 'one', 'Volume One'],
-  ['vot-three-index', 'three', 'Volume Three'],
-  ['vot-four-index', 'four', 'Volume Four'],
-  ['vot-five-index', 'five', 'Volume Five'],
-  ['vot-six-index', 'six', 'Volume Six'],
-  ['vot-seven-index', 'seven', 'Volume Seven'],
-  ['vot-timothy-index', 'timothy', 'Letters from Timothy', 'The Volumes of Truth'],
-  ['vot-flock-index', 'flock', "Letters to The Lord's Little Flock", 'The Volumes of Truth'],
-  ['vot-rebuke-index', 'rebuke', "The Lord's Rebuke", 'A Testament Against The World'],
+  ['vot-index', 'two'],
+  ['vot-one-index', 'one'],
+  ['vot-three-index', 'three'],
+  ['vot-four-index', 'four'],
+  ['vot-five-index', 'five'],
+  ['vot-six-index', 'six'],
+  ['vot-seven-index', 'seven'],
+  ['vot-timothy-index', 'timothy', '', 'The Volumes of Truth'],
+  ['vot-flock-index', 'flock', '', 'The Volumes of Truth'],
+  ['vot-rebuke-index', 'rebuke', '', 'A Testament Against The World'],
   ['wtlb-one-index', 'wtlb1', 'Words To Live By', 'Part One \xB7 Words of Wisdom', 'entry'],
   ['wtlb-two-index', 'wtlb2', 'Words To Live By', 'Part Two \xB7 More Words of Wisdom', 'entry'],
-  ['blessed-index', 'blessed', 'The Blessed', 'More Declarations of Blessedness', 'entry'],
+  ['blessed-index', 'blessed', '', 'More Declarations of Blessedness', 'entry'],
+  ['holy-days-index', 'holydays', '', 'The Volumes of Truth'],
 ].map((r) => Object.freeze(r)));
 
 /** heart-6 (audit 2026-11-23): the reading routes that draw LetterView and WtlbEntryView, each named once as
-    [route, volKey, label] and built by buildScreenRoutes. An explicit list, never COLLECTIONS filtered by kind:
-    answers-entry is letter-like by kind and draws a view of its own.
-    C2-C [C2]: vot-letter (Volume Two) once named no volume and rode LetterView's `volumeLabel || "Volume Two"`
-    fallback; every row here names its label, so that fallback stays honest. */
+    [route, volKey] and built by buildScreenRoutes, under its collection's label. An explicit list, never COLLECTIONS
+    filtered by kind: answers-entry is letter-like by kind and draws a view of its own. */
 export const LETTER_VIEW_ROUTES = Object.freeze([
-  ['vot-one-letter', 'one', 'Volume One'],
-  ['vot-letter', 'two', 'Volume Two'],
-  ['vot-three-letter', 'three', 'Volume Three'],
-  ['vot-four-letter', 'four', 'Volume Four'],
-  ['vot-five-letter', 'five', 'Volume Five'],
-  ['vot-six-letter', 'six', 'Volume Six'],
-  ['vot-seven-letter', 'seven', 'Volume Seven'],
-  ['vot-timothy-letter', 'timothy', 'Letters from Timothy'],
-  ['vot-flock-letter', 'flock', "Letters to The Lord's Little Flock"],
-  ['vot-rebuke-letter', 'rebuke', "The Lord's Rebuke"],
+  ['vot-one-letter', 'one'],
+  ['vot-letter', 'two'],
+  ['vot-three-letter', 'three'],
+  ['vot-four-letter', 'four'],
+  ['vot-five-letter', 'five'],
+  ['vot-six-letter', 'six'],
+  ['vot-seven-letter', 'seven'],
+  ['vot-timothy-letter', 'timothy'],
+  ['vot-flock-letter', 'flock'],
+  ['vot-rebuke-letter', 'rebuke'],
 ].map((r) => Object.freeze(r)));
-/** The WtlbEntryView routes: [route, volKey, partLabel], the collection's whole name as its registry row has it: "Part One"
-    alone, over an entry and on the lock screen, was part one of anything. */
+/** The WtlbEntryView routes: [route, volKey]. */
 export const ENTRY_VIEW_ROUTES = Object.freeze([
-  ['wtlb-one-entry', 'wtlb1', 'Words To Live By: Part One'],
-  ['wtlb-two-entry', 'wtlb2', 'Words To Live By: Part Two'],
-  ['blessed-entry', 'blessed', 'The Blessed'],
+  ['wtlb-one-entry', 'wtlb1'],
+  ['wtlb-two-entry', 'wtlb2'],
+  ['blessed-entry', 'blessed'],
 ].map((r) => Object.freeze(r)));
 
 /** @param {ScreenRouteDeps} deps
-    @returns {Record<string, () => any>} screen id → its route (twenty-six of them from the lists above) */
+    @returns {Record<string, () => any>} screen id → its route (twenty-seven of them from the lists above) */
 export function buildScreenRoutes({
   // ── State + setters (tab-field-backed) ──
   screen, setScreen,
@@ -515,6 +513,7 @@ export function buildScreenRoutes({
       isRead: (id) => isRead(col.readKey, id),
       progressKeyFor: (id) => getReadKey(col.readKey, id),
       markAsReadEnabled: settings.markAsRead,
+      after: <ContentsLinks volKey={volKey} label={col.label} onInAppLink={sharedViewProps.onInAppLink} onNavigateToLink={navigateToLink} />,
     };
     // Streaming audio (2026-08-05): whole-collection queue, Bandcamp-album
     // style. Props stay absent until the lazy VOT corpus (which carries
@@ -1228,12 +1227,12 @@ export function buildScreenRoutes({
   });
 
   return {
-    // ── Volume index screens (13), one route each from INDEX_ROUTES above ──
+    // ── Volume index screens (14), one route each from INDEX_ROUTES above ──
     ...Object.fromEntries(INDEX_ROUTES.map(([route, k, title, eyebrow, noun]) => [route, () => {
       const col = COL_BY_KEY.get(k), letters = colLetterArr(col);
       return _wrapVot(
         <ScreenLayout utility={_idxBar()}>
-          <VolumeLetterIndex volumeTitle={title} eyebrow={eyebrow} sub={VOLUME_YEARS[k]} noun={noun} preface={noun ? null : colPreface(col)}
+          <VolumeLetterIndex volumeTitle={title || col.label} eyebrow={eyebrow} sub={VOLUME_YEARS[k]} noun={noun} preface={noun ? null : colPreface(col)}
             letters={k === 'blessed' ? letters.map((/** @type {any} */ e) => ({ ...e, date: e.sourceLabel || '' })) : letters} {...colIdxProps(k)} />
         </ScreenLayout>
       );
@@ -1241,10 +1240,10 @@ export function buildScreenRoutes({
 
     // ── Letter screens (10) and WTLB / Blessed entry screens (3), data-guarded: one route each
     //    from LETTER_VIEW_ROUTES / ENTRY_VIEW_ROUTES above (heart-6). ──
-    ...Object.fromEntries(LETTER_VIEW_ROUTES.map(([route, k, volumeLabel]) => [route,
-      () => _wrapVot(actL(k) && <LetterView {...sharedViewProps} {...colReadNavProps(k, true)} letter={actL(k)} volumeLabel={volumeLabel} />, k)])),
-    ...Object.fromEntries(ENTRY_VIEW_ROUTES.map(([route, k, partLabel]) => [route,
-      () => _wrapVot(actL(k) && <WtlbEntryView {...sharedViewProps} {...colReadNavProps(k)} entry={actL(k)} partLabel={partLabel} onNavToChapter={_navToChapter} />, k)])),
+    ...Object.fromEntries(LETTER_VIEW_ROUTES.map(([route, k]) => [route,
+      () => _wrapVot(actL(k) && <LetterView {...sharedViewProps} {...colReadNavProps(k, true)} letter={actL(k)} volumeLabel={COL_BY_KEY.get(k).label} />, k)])),
+    ...Object.fromEntries(ENTRY_VIEW_ROUTES.map(([route, k]) => [route,
+      () => _wrapVot(actL(k) && <WtlbEntryView {...sharedViewProps} {...colReadNavProps(k)} entry={actL(k)} partLabel={COL_BY_KEY.get(k).label} onNavToChapter={_navToChapter} />, k)])),
 
     // ── AppShell / settings / search / home / library (P8b — 20 medium
     //    prop-threading screens folded in; same pattern as P8a). ──
@@ -1841,12 +1840,6 @@ export function buildScreenRoutes({
         />
       );
     },
-
-    'holy-days-index': () => _wrapVot((
-      <ScreenLayout utility={_idxBar()}>
-        <VolumeLetterIndex volumeTitle="Regarding The Holy Days" eyebrow="The Volumes of Truth" letters={colLetterArr(COL_BY_KEY.get('holydays'))} {...colIdxProps('holydays')} after={<HolyDaysWebLinks />} />
-      </ScreenLayout>
-    )),
 
     'holy-days-entry': () => {
       // Every other VOT reading route is a one-liner wrapped in _wrapVot; these

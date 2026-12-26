@@ -88,6 +88,13 @@ describe('passage-link: every corpus passage may travel', () => {
     expect(lost).toEqual([]);
   });
 
+  it('a link made while the three Introductions had one key opens the one that has its paragraph', () => {
+    const at = (/** @type {string} */ file) => Object.values(globalsOf(file)).flat().find((/** @type {any} */ e) => e.id === 'introduction').paragraphs.length;
+    const one = at('wtlb-one.js'), two = at('wtlb-two.js');
+    expect(two).toBeGreaterThan(one);
+    for (let n = 0; n < two; n++) expect(sharedPassageKey('?p=wtlb:introduction:' + n)).toBe((n < one ? 'wtlb:introduction:' : 'wtlb:wtlb2-introduction:') + n);
+  });
+
   it('opens every such link in the installed app too (SharedLink.kt keeps the same rule)', () => {
     const kt = sharedLinkKtRule();
     expect(keys.filter((k) => !kt.test(k))).toEqual([]);

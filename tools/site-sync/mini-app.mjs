@@ -59,13 +59,14 @@ export function miniApp(root) {
     }));
     if (s.preface) list(s.file, s.preface, []);
   });
+  const KETTLES = 'The kettle sings before the lamp is lit,<br />\nAnd the window waits for morning.';
   COMPILATIONS.forEach((c, i) => {
-    const words = ['The kettle sings before the lamp is lit,<br />\nAnd the window waits for morning.', 'Nine boats came home and nine went out again.'], names = ['Kettles ' + i, 'Boats ' + i];
+    const words = [KETTLES, 'Nine boats came home and nine went out again.'], names = [Object.keys(OWN_PAGES)[i] || 'Kettles ' + i, 'Boats ' + i];   // (two of them have a page of their own as well)
     pages[c.page] = names.map((n, k) => section(n, words[k])).join('');
     list(c.file, c.list, names.map((n, k) => ({ id: n.toLowerCase().replace(/ /g, '-'), num: k + 1, title: n, paragraphs: [{ align: 'center', text: words[k].replace('<br />', '') }] })));
   });
   for (const t of [...HUB_PAGES, 'From The Volumes of Truth: A Return to the Garden', 'Odds Chart - YahuShua Fulfills Over 200 Messianic Prophecies']) pages[t] = 'A page the app has in a form of its own.';
-  for (const t of Object.keys(OWN_PAGES)) pages[t] = section(t, 'A page with words of its own.');
+  for (const t of Object.keys(OWN_PAGES)) pages[t] = section(t, KETTLES);
   const boats = files['wtlb-one.js'].WTLB_ONE[1];
   list('holy-days.js', 'HOLY_DAYS', [{ id: 'hd-boats', num: 1, title: boats.title, type: 'wtlb', sourceLabel: 'Words To Live By: Part One', paragraphs: boats.paragraphs }]);
   pages['Regarding The Holy Days'] = contents([boats.title]);
@@ -74,6 +75,7 @@ export function miniApp(root) {
   list('bible-studies.js', 'BIBLE_STUDIES', [{ id: 'lanterns', title: 'A Study of Lanterns', chapters: [{ id: 'one', title: 'Lanterns', blocks: [{ type: 'para', segments: [{ t: 't', v: 'A lantern was lit at dusk, and another at dawn, and a third at noon.' }] }] }] }]);
   pages['MediaWiki:Sidebar'] = '* Navigate\n' + [...SHELVES.map((s) => s.index), 'Bible/Letter Studies'].map((t) => '** ' + t + ' | ' + t + '\n').join('');
 
+  list('contents-links.js', 'CONTENTS_LINKS', { one: { videos: [] } });
   list('answers.js', 'ANSWERS', []);
   list('answers-meta.js', 'ANSWERS_META', {});
   list('books.js', 'BOOKS', [{ id: 'genesis', title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'A made-up verse.' }, { n: 2, text: 'And a second.' }] }] }]);

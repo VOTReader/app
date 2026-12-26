@@ -32,6 +32,9 @@ describe('the published shapes of a letter', () => {
     expect(px(value('.seg-large', 'font-size'))).toBeGreaterThan(p);
     expect(px(value('.poetry-line .seg-small', 'font-size'))).toBeLessThan(poem);
     expect(px(value('.poetry-line .seg-large', 'font-size'))).toBeGreaterThan(poem);
+    // an entry's small paragraph ("The Voice of The Lord"): its lines are boxes with a size of their own, so the size stands on them
+    expect(px(value('.entry-line', 'font-size'))).toBe(poem);
+    expect(px(value('.seg-small .entry-line', 'font-size'))).toBe(px(value('.poetry-line .seg-small', 'font-size')));
   });
 
   it('a header line keeps its break; the lines of an addendum’s header, each a box ending in one, do not', () => {

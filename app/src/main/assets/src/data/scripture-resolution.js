@@ -25,6 +25,8 @@
      resolveVerseText, findEntryContext, lookupVersesFromBooks
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { sharedIdOf } from '../utils/hl-keys.js';
+
 /* ═══════════════════════════════════════════════════════════════
    COLLECTION REGISTRY
    Single source of truth for every content collection in the app.
@@ -382,54 +384,39 @@ export function resolveVerseText(endpoint) {
    `kindHint` lets the caller restrict the search to a specific scope when
    the source key prefix already tells us where to look (e.g. a `blessed:`
    hlKey should never match a WTLB One entry that happens to share an id).
+   `id` in the answer is the entry's own: a key's can say more (hl-keys.js
+   keyIdOf), so whoever opens an entry from a key goes by that one.
    Returns null if no match found. */
 export function findEntryContext(id, kindHint) {
   if (!id) return null;
+  /** The entry in one collection, its preface first. @param {any} col */
+  const within = (col) => {
+    const pref = colPreface(col);
+    const entry = pref && pref.id === id ? pref : colLetterArr(col).find(e => e && e.id === id);
+    return entry && { kind: col.kind, screen: col.letterScreen, collection: col.label, title: entry.title || id, entry, id };
+  };
+  // A key's id that names its collection too (hl-keys.js keyIdOf): that one's, and `id` above is the entry's own.
+  const shared = sharedIdOf(id);
+  if (shared) { id = shared[2]; return within(COL_BY_KEY.get(shared[1])) || null; }
   // Three ids belong to two collections (devotion, the-fear-of-the-lord, ears-to-hear: a Letter to the Little Flock and an
   // entry of Words To Live By). With no kind to go by the letter is the one meant, as it was when the registry listed the
   // Flock first (registry-order.corpus.test.js pins it).
-  const cols = kindHint ? COLLECTIONS.filter(c => c.kind === kindHint)
-    : [...COLLECTIONS.filter(c => c.kind === 'letter'), ...COLLECTIONS.filter(c => c.kind !== 'letter')];
-  for (const col of cols) {
-    const pref = colPreface(col);
-    if (pref && pref.id === id) return { kind: col.kind, screen: col.letterScreen, collection: col.label, title: pref.title || id, entry: pref };
-    const arr = colLetters(col);
-    if (!Array.isArray(arr)) continue;
-    const f = arr.find(e => e && e.id === id);
-    if (f) return { kind: col.kind, screen: col.letterScreen, collection: col.label, title: f.title || id, entry: f };
-  }
   // Holy Days letter-type entries are rendered via LetterView and produce
   // hlKeys with the `letter:<id>:N` prefix — so notes anchored to them
   // arrive here with kindHint === 'letter'. But their ids only exist in
-  // HOLY_DAYS, not in any letter-kind collection. Fall back to a HD lookup
+  // HOLY_DAYS, not in any letter-kind collection: it is looked in after those,
   // so the source label resolves and noteSourceNav can return a navigable
   // endpoint (screen === 'holy-days-entry').
-  if (kindHint === 'letter') {
-    const hdCol = COL_BY_KEY && COL_BY_KEY.get ? COL_BY_KEY.get('holydays') : null;
-    if (hdCol) {
-      const arr = colLetters(hdCol);
-      if (Array.isArray(arr)) {
-        const f = arr.find(e => e && e.id === id);
-        if (f) return { kind: 'holy-days', screen: hdCol.letterScreen, collection: hdCol.label, title: f.title || id, entry: f };
-      }
-    }
-  }
   // WtlbEntryView paints The Blessed and Holy Days' paragraph entries as well
   // as WTLB One / Two, and keys every one of them wtlb:<id>:<n> (hl-keys.js
   // wtlbHlKey) — so a Blessed or Holy Days highlight, note or bookmark arrives
   // here with the wtlb hint. Searching only the wtlb-kind collections left each
-  // one labelled with its slug and a dead tap (v05-03). WTLB is searched first
-  // above, so an id both share still resolves where it always did.
-  if (kindHint === 'wtlb' && COL_BY_KEY && COL_BY_KEY.get) {
-    for (const volKey of ['blessed', 'holydays']) {
-      const col = COL_BY_KEY.get(volKey);
-      if (!col) continue;
-      const pref = colPreface(col);
-      if (pref && pref.id === id) return { kind: col.kind, screen: col.letterScreen, collection: col.label, title: pref.title || id, entry: pref };
-      const arr = colLetters(col);
-      const f = Array.isArray(arr) ? arr.find(e => e && e.id === id) : null;
-      if (f) return { kind: col.kind, screen: col.letterScreen, collection: col.label, title: f.title || id, entry: f };
-    }
+  // one labelled with its slug and a dead tap (v05-03). WTLB is searched first,
+  // so an id both share still resolves where it always did.
+  const kinds = !kindHint ? ['letter', ''] : kindHint === 'letter' ? [kindHint, 'holy-days'] : kindHint === 'wtlb' ? [kindHint, 'blessed', 'holy-days'] : [kindHint];
+  for (const kind of kinds) for (const col of COLLECTIONS) {
+    const at = (!kind || col.kind === kind) && within(col);
+    if (at) return at;
   }
   // An Answers topic before its lazy corpus has landed (a fresh session's
   // My Notes / Bookmarks / Links): the always-loaded title index
@@ -441,7 +428,7 @@ export function findEntryContext(id, kindHint) {
     const titles = typeof window !== 'undefined' ? window.__answersTitles : null;
     const t = titles && Object.prototype.hasOwnProperty.call(titles, id) ? titles[id] : null;
     const aCol = t && COL_BY_KEY && COL_BY_KEY.get ? COL_BY_KEY.get('answers') : null;
-    if (aCol) return { kind: aCol.kind, screen: aCol.letterScreen, collection: aCol.label, title: t, entry: null };
+    if (aCol) return { kind: aCol.kind, screen: aCol.letterScreen, collection: aCol.label, title: t, entry: null, id };
   }
   if (kindHint && kindHint !== 'letter') return null;
   var _bs = _studies();
@@ -449,7 +436,7 @@ export function findEntryContext(id, kindHint) {
     for (const study of _bs) {
       if (!study || !Array.isArray(study.chapters)) continue;
       const f = study.chapters.find(c => c && c.id === id);
-      if (f) return { kind: 'study-letter', screen: 'bible-study-chapter', collection: study.title || 'Bible Study', title: f.title || id, entry: f, studyId: study.slug || study.id, studyChapterId: f.id };
+      if (f) return { kind: 'study-letter', screen: 'bible-study-chapter', collection: study.title || 'Bible Study', title: f.title || id, entry: f, studyId: study.slug || study.id, studyChapterId: f.id, id };
     }
   }
   return null;

@@ -14,7 +14,8 @@ import { runInNewContext } from 'vm';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-import { HOLY_DAYS_LETTER_IDS, entryHlBase, blockId, blockIndexOf, keyReadingPlace } from './hl-keys.js';
+import { HOLY_DAYS_LETTER_IDS, entryHlBase, blockId, blockIndexOf, keyIdOf, keyReadingPlace, sharedIdOf } from './hl-keys.js';
+import { findEntryContext } from '../data/scripture-resolution.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -47,6 +48,30 @@ describe('entryHlBase', () => {
     expect(entryHlBase('wtlb', 'devotion')).toBe('wtlb:devotion');
     expect(entryHlBase('holy-days', 'devotion')).toBe('letter:devotion');
     expect(entryHlBase('blessed', 'unleavened')).toBe('wtlb:unleavened');
+  });
+});
+
+/* words-3: Words To Live By: Part One, Part Two and The Blessed all open with an "introduction". */
+describe('an id that three texts share', () => {
+  const load = (file) => { const c = {}; runInNewContext(readFileSync(resolve(HERE, '..', 'data', file), 'utf8'), c); return c; };
+  const books = { wtlb1: ['WTLB_ONE', 'wtlb-one.js'], wtlb2: ['WTLB_TWO', 'wtlb-two.js'], blessed: ['THE_BLESSED', 'the-blessed.js'] };
+  it('has a key of its own in each book but the first, and the key leads back to the book', () => {
+    const g = globalThis;
+    try {
+      for (const [name, file] of Object.values(books)) g[name] = load(file)[name];
+      const keys = Object.keys(books).map((k) => entryHlBase(k === 'blessed' ? 'blessed' : 'wtlb', 'introduction', k));
+      expect(keys).toEqual(['wtlb:introduction', 'wtlb:wtlb2-introduction', 'wtlb:blessed-introduction']);
+      Object.entries(books).forEach(([k, [name]], i) => {
+        const [kind, id] = keys[i].split(':'), at = findEntryContext(id, kind);
+        expect([at.id, at.entry], k).toEqual(['introduction', g[name].find((e) => e.id === 'introduction')]);
+      });
+    } finally { for (const [name] of Object.values(books)) delete g[name]; }
+  });
+  it('no other id is touched, and no other two texts of these books share one', () => {
+    expect([keyIdOf('introduction', 'wtlb1'), keyIdOf('the-voice-of-the-lord', 'wtlb2'), sharedIdOf('the-voice-of-the-lord'), sharedIdOf('introduction')]).toEqual(['introduction', 'the-voice-of-the-lord', null, null]);
+    const ids = Object.entries(books).flatMap(([k, [name, file]]) => load(file)[name].map((e) => keyIdOf(e.id, k)));
+    expect(ids.length).toBeGreaterThan(300);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 });
 

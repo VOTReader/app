@@ -79,6 +79,8 @@ describe('_bookmarkSourceLabel: every key kind', () => {
   it('an entry with no resolvable title is named by the words of its id', () => {
     G.findEntryContext = () => null;
     expect(_bookmarkSourceLabel('wtlb:w-12')).toBe('W 12');
+    // the letters are still loading: the entry's own name, not the key's with its book in it (hl-keys.js keyIdOf)
+    expect(['wtlb:introduction:0', 'wtlb:wtlb2-introduction:3', 'wtlb:blessed-introduction:0'].map(_bookmarkSourceLabel)).toEqual(['Introduction', 'Introduction', 'Introduction']);
     G.findEntryContext = () => ({ title: '' });
     expect(_bookmarkSourceLabel('blessed:b-3')).toBe('B 3');
   });

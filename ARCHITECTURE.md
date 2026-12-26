@@ -1354,7 +1354,8 @@ So: **any effect that reads a lazy corpus (directly, or through `_findLetter` / 
 - `videos[]` → ▶ each label
 - `videoVoiceUrl` → ▶ {videoVoiceLabel || "Video (with voice over)"}
 - `videoMusicUrl` → ▶ "Video (excerpts set to music)"
-- Always-shown YouTube channel link
+- "YouTube channel" under a letter with a video, or as the letter's `channel` says (docs/DATA-FORMATS.md)
+- An entry of Words To Live By and a contents page (`contents-links.js`) draw the same rows: `LetterWebLinks`, `RelatedGroups`
 
 ### 6.6 BUG TAXONOMY — data-corruption patterns (D1–D10)
 

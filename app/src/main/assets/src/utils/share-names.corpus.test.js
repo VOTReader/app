@@ -15,11 +15,19 @@ import { cardText } from './entry-cards.js';
 import { passageReference, passageSourceFor } from './passage-copy.js';
 import { noteSourceInFull, noteSourceLabel } from './note-source.js';
 import { linkedPassage, noteFace } from './note-links.js';
-import { HOLY_DAYS_LETTER_IDS } from './hl-keys.js';
+import { HOLY_DAYS_LETTER_IDS, keyIdOf } from './hl-keys.js';
+import { passageLinkFor } from './passage-link.js';
+import { buildSourceEndpoint, navItemToEndpoint } from './nav-index.js';
+import { _bookmarkSourceEndpoint, _bookmarkSourcePlace } from './bookmark-source.js';
+import { endpointFor } from './scripture-web/vot-citations.js';
+import { letterKeys } from '../ui/screens/JournalViewerScreen.jsx';
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const FILES = ['volume-one', 'volume-two', 'volume-three', 'volume-four', 'volume-five', 'volume-six', 'volume-seven', 'letters-timothy',
   'letters-flock', 'lords-rebuke', 'wtlb-one', 'wtlb-two', 'the-blessed', 'holy-days', 'answers', 'bible-studies'];
+/** [the id its keys have, its book, its screen, its volKey, its page on the website] */
+const INTROS = [['introduction', 'Words To Live By: Part One', 'wtlb-one-entry', 'wtlb1', 'Words_To_Live_By:_Part_One'],
+  ['wtlb2-introduction', 'Words To Live By: Part Two', 'wtlb-two-entry', 'wtlb2', 'Words_To_Live_By:_Part_Two'], ['blessed-introduction', 'The Blessed', 'blessed-entry', 'blessed', 'The_Blessed:_More_Declarations_of_Blessedness_From_The_Lord,_Our_God_and_Savior']];
 const g = globalThis, had = {};
 let settings = {};
 /** @type {any[]} [collection, entry], every one a journal can hold */ const texts = [];
@@ -105,8 +113,8 @@ describe('a note in a list that leaves the app', () => {
     expect(full('letter:purity-ch2')).toMatch(/Avoiding Sin.* \(Purity\)$/);
     const by = new Map();
     for (const [c, e] of texts) {
-      if (c.volKey === 'holydays' || e.id === 'introduction') continue;   // The Holy Days': the same texts again
-      const key = (e.paragraphs ? (c.kind === 'blessed' ? 'blessed:' : 'wtlb:') : 'letter:') + e.id, name = full(key);
+      if (c.volKey === 'holydays') continue;   // The Holy Days': the same texts again
+      const key = (e.paragraphs ? (c.kind === 'blessed' ? 'blessed:' : 'wtlb:') : 'letter:') + keyIdOf(e.id, c.volKey), name = full(key);
       by.set(name, new Set([...(by.get(name) || []), key]));
     }
     expect([...by].filter(([, keys]) => keys.size > 1).map(([name]) => name)).toEqual([]);
@@ -118,8 +126,29 @@ describe('a note in a list that leaves the app', () => {
     expect(full('wtlb:devotion')).toBe('Devotion (Words To Live By: Part One)');
     expect(passageReference(['wtlb:devotion:1'])).toBe('Devotion (Words To Live By: Part One)');
   });
-  it('three Introductions share one key: no collection for it; a verse and an empty note as in the app', () => {
-    expect(full('wtlb:introduction')).toBe('Introduction');
+  it('three Introductions, each by its own book (words-3); a verse and an empty note as in the app', () => {
+    expect(INTROS.map(([id]) => full('wtlb:' + id))).toEqual(INTROS.map(([, book]) => 'Introduction (' + book + ')'));
     for (const keys of [['bible:john:3:16', 'bible:john:3:17'], ['study:matthew-5:3'], []]) expect(noteSourceInFull({ keys })).toBe(noteSourceLabel({ keys }));
+  });
+});
+
+describe('three Introductions, one id (words-3)', () => {
+  it('a copy names its own book and gives that book’s address, on the website and in the app', () => {
+    for (const [id, book, , , site] of INTROS) {
+      expect(passageReference(['wtlb:' + id + ':0'])).toBe('Introduction (' + book + ')');
+      expect(passageSourceFor(['wtlb:' + id + ':0']).siteLink).toMatch(new RegExp('/' + site + '#Introduction$'));
+      expect(passageLinkFor('wtlb:' + id + ':0')).toMatch(new RegExp('/wtlb-' + id + '\\?p=wtlb:' + id + ':0$'));
+    }
+  });
+  it('a bookmark, a link from its words and a link to it open their own book, by the entry’s own id', () => {
+    for (const [id, book, screen, volKey] of INTROS) {
+      const key = 'wtlb:' + id + ':0';
+      expect(_bookmarkSourceEndpoint(key)).toMatchObject({ key, screen, entryId: 'introduction' });
+      expect(_bookmarkSourcePlace(key)).toContain(book);
+      expect(buildSourceEndpoint(key, 'Introduction', 0, 4, 'WORD')).toMatchObject({ key, screen, entryId: 'introduction', collection: book });
+      expect(navItemToEndpoint({ kind: volKey === 'blessed' ? 'blessed-entry' : 'wtlb-entry', entryId: 'introduction', screen, collection: book, volKey, label: 'Introduction' })).toMatchObject({ key, screen });
+      expect(endpointFor({ entryId: 'introduction', volKey })).toMatchObject({ screen, key: expect.stringMatching(new RegExp('^wtlb:' + id + ':')) });
+      expect(letterKeys(volKey, 'introduction')).toBe('wtlb:' + id + ':');
+    }
   });
 });

@@ -205,7 +205,7 @@ export function useNavigateToLink({
         const ctx = findEntryContext(id, endpoint.type);
         if (!ctx || !ctx.screen) { noteGaveUp('That place is no longer in the app.'); return; }
         noteDone();
-        navigateToLink(Object.assign({}, endpoint, { screen: ctx.screen }, ctx.studyId && { type: ctx.kind, studyId: ctx.studyId, studyChapterId: ctx.studyChapterId }), meta);
+        navigateToLink(Object.assign({}, endpoint, { screen: ctx.screen, letterId: ctx.id }, ctx.studyId && { type: ctx.kind, studyId: ctx.studyId, studyChapterId: ctx.studyChapterId }), meta);
       }).catch(function () {
         noteGaveUp('Couldn’t load the letters. Check your connection, then tap again.');
       });

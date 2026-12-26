@@ -29,8 +29,8 @@
 /** Total Garden images available across all tiers. */
 export const GARDEN_TOTAL = 209;
 
-/** Its videos, as the website's page of the book lists them. */
-export const GARDEN_VIDEOS = 'https://www.youtube.com/playlist?list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH';
+/** Its videos, as the website's page of the book lists them ("A Return to the Garden Video Playlist"), in a letter's own fields (LetterWebLinks). */
+export const GARDEN_LINKS = { videos: [{ label: 'Videos on YouTube', url: 'https://www.youtube.com/playlist?list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH' }], channel: false };
 
 /** Quality tiers — each hosted on its own GitHub release.
  *  @type {GardenTier[]} */

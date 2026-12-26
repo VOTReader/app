@@ -40,7 +40,8 @@ const PUBLIC_KEY = /^(?:bible:[a-z0-9-]{2,40}:\d{1,3}:\d{1,3}|study:[a-z0-9-]{2,
 export function publicPassageKey(key) {
   if (typeof key !== 'string') return null;
   // Matthew in the Bible is "matthew-plain"; a link somebody wrote by hand says "matthew", as John's says "john".
-  const k = key.replace(/:\d+-\d+$/, '').replace(/^bible:matthew:/, 'bible:matthew-plain:');
+  // The Introductions of Words To Live By had one key until 12-25, and the fourth paragraph and on are only Part Two's (index.html's head knows it too).
+  const k = key.replace(/:\d+-\d+$/, '').replace(/^bible:matthew:/, 'bible:matthew-plain:').replace(/^wtlb:(introduction:[3-7])$/, 'wtlb:wtlb2-$1');
   return PUBLIC_KEY.test(k) ? k : null;
 }
 

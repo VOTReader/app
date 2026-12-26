@@ -682,7 +682,7 @@ export function endpointFor(c) {
   if (c.entryId) {
     const type = volKey === 'blessed' ? 'blessed' : volKey === 'holydays' ? 'holy-days' : 'wtlb';
     return {
-      type, key: entryHlBase(type, c.entryId) + ':' + tail, entryId: c.entryId,
+      type, key: entryHlBase(type, c.entryId, volKey) + ':' + tail, entryId: c.entryId,
       screen: LETTER_SCREENS[volKey] || 'wtlb-one-entry', volKey, collection, label,
       surpriseAnchor: landing(c.entryId),
     };

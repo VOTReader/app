@@ -65,35 +65,25 @@
     "kind": "style",
     "app": "bold>bold, large: WORDS TO LIVE BY...",
     "site": "bold>bold, large: WORDS TO LIVE BY...",
-    "why": "The page sets these words in another size; an entry of the app holds no sizes."
+    "why": "The page sets this line of its title in another size; the app sets an entry's title lines as its words."
    },
    {
     "kind": "style",
     "app": "bold>bold, large: WORDS TO LIVE BY / PART TWO",
     "site": "bold>bold, large: WORDS TO LIVE BY / PART TWO",
-    "why": "The page sets these words in another size; an entry of the app holds no sizes."
+    "why": "The page sets this line of its title in another size; the app sets an entry's title lines as its words."
    },
    {
     "kind": "style",
     "app": "bold>bold, large: The Blessed",
     "site": "bold>bold, large: The Blessed",
-    "why": "The page sets these words in another size; an entry of the app holds no sizes."
+    "why": "The page sets this line of its title in another size; the app sets an entry's title lines as its words."
    },
    {
     "kind": "style",
     "app": "bold>bold, small: (Excerpts from The Volumes of Truth)",
     "site": "bold>bold, small: (Excerpts from The Volumes of Truth)",
-    "why": "The page sets these words in another size; an entry of the app holds no sizes."
-   }
-  ]
- },
- "The Voice of The Lord": {
-  "same": [
-   {
-    "kind": "style",
-    "app": "plain>plain, small: A still small voice.",
-    "site": "plain>plain, small: A still small voice.",
-    "why": "The page sets these words in another size; an entry of the app holds no sizes."
+    "why": "The page sets this line of its title in another size; the app sets an entry's title lines as its words."
    }
   ]
  },
