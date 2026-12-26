@@ -2521,8 +2521,8 @@
        anywhere lets that word break, and max-width keeps the box in the column. */
     .letter-poetry { margin:2.2rem auto; display:block; width:fit-content; text-align:center; max-width:100%; overflow-wrap:anywhere; text-wrap:pretty; }
     /* A line that does wrap leaves no word alone under it ("HE is The King of / Glory!": 464 lines of the entries at 412 px)
-       and is balanced, which tells its rows from the lines around it: a letter's lines and an entry's are blocks of their own.
-       Chrome balances nothing in a block with a <br>: an Answer's centred lines take pretty.
+       and is balanced, which tells its rows from the lines around it: a letter's lines, an entry's and an Answer's are blocks of
+       their own (Chrome balances nothing in a block with a <br>).
        A line wraps (centred, as a phone has always drawn it) only where it does not fit: nowrap above 480 px ran
        "A day of rest from pain and sorrow, ..." 125 px past the column at 180 % on its side and on tablets (lw-ui-17). */
     /* At large text most lines wrap, and their rows stood as far apart as the lines do: the rows of one line close up and
@@ -8026,7 +8026,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 .ans-end{margin-top:8px;padding:24px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 .ans-reading .ans-fd{padding:12px 0;border-bottom:1px solid var(--border)}
 .ans-fd-line{display:block}
-.ans-fd-truth{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-height:48px} /* r2; baseline: A23 */
+.ans-fd-truth{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:0 8px;min-height:48px} /* r2; baseline: A23 */
 .ans-gallery{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
 .ans-thumb img{aspect-ratio:3/2;object-fit:cover}
 
@@ -8069,7 +8069,8 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
    Everything above this line is work/proto/ans.css verbatim. */
 
 /* A1. Alignment classes need base rules once WtlbEntryView drops style={{textAlign}} (the .ans-ts2 rules above still win at 0,3,0) */
-.ans-reading .is-center{text-align:center}
+.ans-reading .is-center{text-align:center;text-wrap:balance}
+.ans-reading .entry-line{font-size:inherit;line-height:inherit;padding:0;color:inherit}
 .ans-reading .is-right{text-align:right}
 
 /* A2. The external mark inside running text (.8em, like the bare glyph) */

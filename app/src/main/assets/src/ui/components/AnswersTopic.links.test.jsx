@@ -57,7 +57,7 @@ const paraEl = (e, i) => document.querySelector('[data-hl-key="wtlb:' + e.id + '
 
 /** What a tap on link L should ask for (null: it lands inside this page). */
 function expected(entry, L) {
-  if (L.kind === 'topic') return L.id === entry.id && L.anchor ? null : ['topic', L.id, L.anchor || null];
+  if (L.kind === 'topic') return L.id !== entry.id ? ['topic', L.id, L.anchor || null] : L.anchor ? null : ['jump', 0];
   if (L.kind === 'search') return ['search', L.query];
   if (L.kind === 'study') return ['study', L.id, L.url];
   if (L.kind === 'letter') return 'letter';
@@ -111,6 +111,24 @@ describe('AnswersTopic — an "Also see:" line opens each of its links', () => {
       }
     });
   }
+
+  // "(Regarding the holidays of men)" on the page Regarding the Holidays of Men: the tap opened the page over itself, and nothing moved.
+  it('a link sign on the page\'s own name leads to its top', () => {
+    let n = 0;
+    for (const e of A) {
+      const own = Object.entries((M[e.id] || {}).bareLinks || {}).flatMap(([i, ls]) => ls.map((L, k) => ({ L, i: +i, k }))).filter((x) => x.L.id === e.id && !x.L.anchor);
+      if (!own.length) continue;
+      const calls = page(e);
+      for (const { i, k } of own) {
+        calls.length = 0;
+        fireEvent.click(paraEl(e, i).querySelector('[data-ans="bare"][data-b="' + k + '"]'));
+        expect(calls, e.id + ':' + i).toEqual([['jump', 0]]);
+        n++;
+      }
+      cleanup();
+    }
+    expect(n).toBe(8);
+  });
 
   it('an "Also see:" line keeps its words: the same textContent decorated and plain', () => {
     for (const [e, i] of ALSO) {

@@ -103,9 +103,10 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   };
 
   return (
-    // The utility bar as a volume's contents page has (rule 11): Back to Studies, Search, Tabs; a blank title.
+    // The utility bar as a volume's contents page has (rule 11): Back to Studies, or to the page whose link opened this one; Search,
+    // Tabs; a blank title.
     <ScreenLayout utility={{
-      title: '', heroTitle: head, onBack, backLabel: 'Back to Studies',
+      title: '', heroTitle: head, onBack: backHint ? onTapThroughBack : onBack, backLabel: 'Back to ' + (backHint ? backHint.title : 'Studies'),
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
     }}>
       {/* Opened as a tap-through (the Listening Library's Studies screen opens a

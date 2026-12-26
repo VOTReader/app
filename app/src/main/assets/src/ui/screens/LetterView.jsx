@@ -71,8 +71,13 @@ export function LetterView(props) {
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
-  const journal = { card: { type: 'letter-card', volKey, letterId: letter.id }, from: { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null }, onNavigateToLink, onWriteInJournal };
-  const wrappedInAppLink = onInAppLink ? (link) => onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel }) : null;
+  // The band's one line cut a long study title before its position: a study names itself short there, and on the way back to it.
+  const studyParts = studyMode && volumeLabel ? studyTitleParts(volumeLabel) : null;
+  const bandLabel = studyParts ? studyParts.head : volumeLabel;
+  /* What the way back to this page is called, on every page opened from it ("Purity Part Two" names its study itself). */
+  const from = { sourceLetterTitle: letter.title, sourceVolumeLabel: letter.title.startsWith(bandLabel) ? null : bandLabel };
+  const journal = { card: { type: 'letter-card', volKey, letterId: letter.id }, from, onNavigateToLink, onWriteInJournal };
+  const wrappedInAppLink = onInAppLink ? (link) => onInAppLink(link, from) : null;
   /* The one note open on this page: a footnote by its number, or a Bible reference (NoteCard.jsx). */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
   const [surpriseBlockKey, setSurpriseBlockKey] = React.useState(null); // hl-key of the landing block while it flashes; ReadAlongHighlight's seekTo
@@ -124,9 +129,6 @@ export function LetterView(props) {
      calls its units chapters): the shim's unitWord. The footers, the hero and the band all say it. */
   const unit = studyMode ? (letter.unitWord || 'Chapter') : 'Letter';
   const position = letter.num === 0 ? (studyMode ? prefaceWord(letter.title) : "Preface") : `${unit} ${letter.num}`;
-  // The band's one line cut a long study title before its position: a study names itself short there.
-  const studyParts = studyMode && volumeLabel ? studyTitleParts(volumeLabel) : null;
-  const bandLabel = studyParts ? studyParts.head : volumeLabel;
   /* Studies pass 3 (hub, 2026-11-18): a study's page names itself in the three levels its contents page uses. The study
      by its short name and the chapter's own label ("Section One", "Part One") sit above; the heading is the chapter's
      name alone. Before, the eyebrow was the study's 108-character title cut with an ellipsis, and the heading said
@@ -252,13 +254,13 @@ export function LetterView(props) {
   // (from-letter stack); the meta names THIS letter for the pill.
   const goToScriptureRef = onNavigateToLink ? (/** @type {any} */ endpoint) => {
     setNote(null);
-    onNavigateToLink(endpoint, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null, sourceNote: note });
+    onNavigateToLink(endpoint, { ...from, sourceNote: note });
   } : null;
 
   // A page a note links to. share-fn: the push names the note the card shows, so Back opens it again.
   const openNoteLink = onInAppLink ? (/** @type {any} */ link) => {
     setNote(null);
-    onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel, sourceNote: note });
+    onInAppLink(link, { ...from, sourceNote: note });
   } : null;
 
   const fnProps = { onFnClick: openFn, onScripClick: openRef, onLetterClick, onInAppLink: wrappedInAppLink, studyMode, footnotes: studyMode ? letter.footnotes : null, highlightText: highlightExcerpt };
@@ -288,8 +290,9 @@ export function LetterView(props) {
 
   /* The letter's header. A line may be segments, for a note's number or a link in it. Fourteen Letters from Timothy had these lines once
      more as their first paragraph until c89 (block 0): there the header has that paragraph's key, so the marks made on it, and a place
-     kept in it, are on the same words. */
-  const headKey = letter.blocks.some((b, i) => blockId(b, i) === 0) ? null : letterHlKey(letter.id, 0);
+     kept in it, are on the same words. A study's section has no such lines: a link to one that begins at block 1 (More Than a Man,
+     Section One) marked this empty place. */
+  const headKey = studyMode || letter.blocks.some((b, i) => blockId(b, i) === 0) ? null : letterHlKey(letter.id, 0);
   const headLine = (line) => (Array.isArray(line) ? <Segments segments={line} {...fnProps} /> : line);
   const header = (
     <>

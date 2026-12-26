@@ -414,6 +414,18 @@ describe('MoreMenuBtn — the screen\'s own items (utils/page-menu.js)', () => {
     expect(document.activeElement).not.toBe(document.querySelector('.nav-more-btn'));
   });
 
+  it('an Answers topic turned to has the menu it has when opened: its card after Find and the journal, though its part mounts first there', () => {
+    globalThis.__votPageMenu = [
+      [{ key: 'answers-card', label: 'Share as a card', icon: 'share', onSelect: vi.fn() }],
+      [{ key: 'find-in-unit', label: 'Find in this topic', icon: 'find', onSelect: vi.fn() }],
+      [{ key: 'journal', label: 'Write in your journal', icon: 'pen', onSelect: vi.fn() }],
+    ];
+    const { open } = setup();
+    open();
+    const labels = [...document.querySelectorAll('.more-menu [role="menuitem"]')].map((x) => x.textContent.trim());
+    expect(labels.slice(0, 3)).toEqual(['Find in this topic', 'Write in your journal', 'Share as a card']);
+  });
+
   it('shows none on a screen that offers none', () => {
     const { open } = setup();
     open();

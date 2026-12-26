@@ -442,7 +442,7 @@ export function answersInline(raw, pm, opts) {
   };
   for (let q = 0; q < chars.length; q++) {
     const ch = chars[q];
-    const w = want(ch);
+    const w = ch.c === '\n' && !ch.link ? [] : want(ch);   // a line break ends every run but a link: a poem's lines are drawn one by one
     let same = 0;
     while (same < stack.length && same < w.length && stack[same].key === w[same][1]) same++;
     closeTo(same);

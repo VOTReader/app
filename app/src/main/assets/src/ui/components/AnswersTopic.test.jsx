@@ -103,6 +103,38 @@ describe('AnswersTopic — D3: decorations never change a paragraph\'s text', ()
    so React mounts them anew and whatever the annotation engine painted inside them is gone. The page
    says so (window.__hlDomV + 'vot-hl-dom', the signal use-dom-annotation-sync re-runs its pass on), so
    the reader's marks are on the new paragraphs: on the Fold switch, and when find-in-topic lifts it. */
+// "... The Holy Days / is found" and the next line looked the same: a line that wraps was not told from its neighbour (1,013 poems).
+describe('AnswersTopic — a centred poem is drawn line by line, as in the Letters', () => {
+  it('every one of them: a block a line, its break last in it, and the words and breaks as they were', () => {
+    let poems = 0;
+    for (const e of A) e.paragraphs.forEach((p, i) => {
+      if (p.align !== 'center' || !p.text.includes('\n') || answersParaPlan(e, M[e.id], i).kind !== 'p') return;
+      poems++;
+      const el = para(e, i, M[e.id]);
+      const at = e.id + ':' + i;
+      expect(el.textContent, at).toBe(answersPlainOf(p.text));
+      const lines = [...el.children];
+      expect(lines.every((l) => l.className === 'entry-line'), at).toBe(true);
+      const brs = [...el.querySelectorAll('br')];
+      expect(brs.length, at).toBe(lines.length - 1);
+      expect(brs.every((b, k) => b === lines[k].lastChild), at).toBe(true);
+      cleanup();
+    });
+    expect(poems).toBeGreaterThan(1800);
+  }, 60000);
+
+  it('a mark over two lines is painted on the same words', () => {
+    const [e, i] = pick((m, k) => !!((m.marks || {})[k] || {}).u);
+    const at = byId.get(e.id).paragraphs.findIndex((p, k) => k > i && p.align === 'center' && p.text.includes('\n') && answersParaPlan(e, M[e.id], k).kind === 'p');
+    const el = para(e, at, M[e.id]);
+    const text = el.textContent, cut = el.children[0].textContent.length;
+    const key = el.getAttribute('data-hl-key');
+    store[key] = [{ start: 2, end: cut + 5, color: 'gold' }];
+    applyDOMHighlights(el.parentElement);
+    expect(painted(el.parentElement)).toBe(text.slice(2, cut + 5));
+  });
+});
+
 describe('AnswersTopic — a mark survives Fold and find', () => {
   const FE = A.find((e) => answersFoldable(M[e.id]) && answersTocRows(e, M[e.id]).length >= 3);
   const rows = answersTocRows(FE, M[FE.id]);

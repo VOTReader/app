@@ -111,6 +111,16 @@ describe('cleanExcerpt / excerptAround / excerptSpan', () => {
     expect(vc.cleanExcerpt('And they (also, see) stood (see the Letter)')).toBe('And they stood (see the Letter)');
   });
 
+  // On John 20:22's list stood "Receive The Holy Spirit." ~ (NKJV), and on Exodus 31:16's "- / Therefore the children of Israel".
+  it('cleanExcerpt leaves no edition, no ~ and no dash of a removed reference, after the words or before them', () => {
+    expect(vc.cleanExcerpt('"Receive The Holy Spirit." ~ ( NKJV)')).toBe('"Receive The Holy Spirit."');
+    expect(vc.cleanExcerpt('spoke a message from God." ~ ')).toBe('spoke a message from God."');
+    expect(vc.cleanExcerpt(' -\nTherefore the children of Israel')).toBe('Therefore the children of Israel');
+    expect(vc.cleanExcerpt('· For additional understanding')).toBe('For additional understanding');
+    expect(vc.cleanExcerpt('[From “A Letter” ~ Volume 7]')).toBe('[From “A Letter” ~ Volume 7]');
+    expect(vc.cleanExcerpt('His Name (YHWH) alone')).toBe('His Name (YHWH) alone');
+  });
+
   // night review 11-01 #1: `\s*` backed off to nothing before a lookahead that took `\s`, so every
   // dash with a space each side went, and the card misquoted the letter
   it('cleanExcerpt keeps a spaced dash between words, dropping only the one a removed reference left', () => {
@@ -278,6 +288,12 @@ describe('citationsForVerse (the shipped asset + the real corpus)', () => {
     expect(mtm.collectionName).toBe('YAHUSHUA More Than a Man');
     expect(mtm.letterKey).toBe(`study:more-than-a-man/${mtm.chapterId}`);
     expect(mtm.excerpt).toMatch(/For God so loved the world/);
+  });
+
+  it("a study's name has the quotes its own page has", () => {
+    const [c] = vc.citationsForVerse(graph, vid('john', 20, 22), corpus).filter((x) => x.studyId === 'trinity-exposed');
+    expect(c.collectionName).toBe('The False Doctrine of \u201cThe Trinity\u201d Exposed');
+    expect(c.excerpt).toMatch(/Receive The Holy Spirit\."$/);
   });
 
   it('a range counts for every verse it covers', () => {

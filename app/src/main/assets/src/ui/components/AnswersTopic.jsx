@@ -71,6 +71,8 @@ export function answersHeadCover() {
 
 /* ── A paragraph's decorated runs, as elements ─────────────────────── */
 
+/** A link that leaves the app. */
+const OUT = { target: '_blank', rel: 'noopener noreferrer' };
 /** Runs that are one plain tag: [element, class]. */
 const TAGS = { b: ['strong'], i: ['em'], u: ['u', 'ans-u'], small: ['small'], big: ['span', 'ans-h2'], sr: ['span', 'sr-only'], lead: ['span', 'ans-lead'] };
 
@@ -106,12 +108,21 @@ function renderNodes(nodes, pi, kb) {
     const bare = n.t === 'bare';
     const X = (bare ? d.B : d.L) || {};
     const go = X.kind === 'external' && X.url
-      ? { href: X.url, target: '_blank', rel: 'noopener noreferrer' }
+      ? { href: X.url, ...OUT }
       : { href: '#', 'data-ans': bare ? 'bare' : X.li == null ? 'contents' : 'link', 'data-p': pi, 'data-l': bare ? undefined : X.li, 'data-b': bare ? d.n : undefined };
     // the bare glyph is inline SVG (the CSP blocks data URIs): it adds no text node
     if (bare) return <a key={key} className="ans-bare" aria-label={'Open ' + bareName(X)} {...go}><AnsIcon name="link" className="" /></a>;
     return <a key={key} className="letter-link-ref" {...go}><span className="ans-tb">{kids}</span></a>;
   });
+}
+
+/** A centred poem line by line, each a block of its own (app.css .entry-line) as in the Letters and Words To Live By, so that one that
+ *  wraps is told from the next. The <br> stays, last in its line: marks, copying and find read the same words and breaks.
+ *  @param {import('../../utils/answers-topic.js').AnsNode[]} nodes @param {number} pi */
+function renderLines(nodes, pi) {
+  /** @type {any[][]} */ const lines = [[]];
+  for (const n of nodes) { lines[lines.length - 1].push(n); if (typeof n !== 'string' && n.t === 'br') lines.push([]); }
+  return lines.map((l, k) => <span key={k} className="entry-line">{renderNodes(l, pi, 'n' + k + '.')}</span>);
 }
 
 /** A video card's inside: the play disc, the site's label, what it opens, ↗. */
@@ -192,7 +203,7 @@ const Para = React.memo(/**
       return (
         <p className={'letter-para ans-src' + pulse} {...hl}>{S(
           a.inApp ? <a href="#" data-ans="srcns" data-p={i}>{body}<Chev /></a>
-            : a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer">{body}<AnsIcon name="ext" className="ans-ext" /></a>
+            : a.url ? <a href={a.url} {...OUT}>{body}<AnsIcon name="ext" className="ans-ext" /></a>
               : <span>{body}</span>)}
         </p>
       );
@@ -222,7 +233,7 @@ const Para = React.memo(/**
       // one name: the whole row is its link (an external one opens in the browser, ↗)
       const L = real[0];
       const ext = !!(L && L.kind === 'external' && L.url);
-      const go = ext ? { href: L.url, target: '_blank', rel: 'noopener noreferrer' }
+      const go = ext ? { href: L.url, ...OUT }
         : L ? { href: '#', 'data-ans': 'link', 'data-p': i, 'data-l': pm.links.indexOf(L) } : { href: '#', 'data-ans': 'alsosee', 'data-p': i };
       return (
         <p className={'letter-para ans-alsosee' + pulse} {...hl}>{S(<>
@@ -239,7 +250,7 @@ const Para = React.memo(/**
             // a line whose link leaves the app (a PDF, the TVOT main page) is a real link to it, ↗
             const L = pm && pm.links.find((l) => l.at >= ln.from && l.at < ln.to);
             const ext = !!(L && L.kind === 'external' && L.url);
-            const go = ext ? { href: L.url, target: '_blank', rel: 'noopener noreferrer' } : { href: '#', 'data-ans': 'fdtruth', 'data-p': i, 'data-from': ln.from, 'data-to': ln.to };
+            const go = ext ? { href: L.url, ...OUT } : { href: '#', 'data-ans': 'fdtruth', 'data-p': i, 'data-from': ln.from, 'data-to': ln.to };
             return (
               <a key={k} className="ans-fd-truth" {...go}>
                 <strong className="ans-lead">{ln.lead}</strong>{' '}
@@ -258,7 +269,7 @@ const Para = React.memo(/**
       // The site embeds this video; the page links to it (no embeds, no remote thumbnails).
       const m = plan.media;
       return (
-        <a className={'letter-para ans-media' + pulse} href={m.url} target="_blank" rel="noopener noreferrer" {...hl}>{S(mediaInner(m))}</a>
+        <a className={'letter-para ans-media' + pulse} href={m.url} {...OUT} {...hl}>{S(mediaInner(m))}</a>
       );
     }
     case 'linkrow':
@@ -284,14 +295,15 @@ const Para = React.memo(/**
       );
     }
     default: {
-      const al = p.align === 'center' ? ' is-center' + (raw.indexOf('\n') >= 0 ? ' letter-poetry' : '') : p.align === 'justify' ? ' is-justify' : p.align === 'right' ? ' is-right' : '';
+      const poem = p.align === 'center' && raw.indexOf('\n') >= 0;
+      const al = p.align === 'center' ? ' is-center' + (poem ? ' letter-poetry' : '') : p.align === 'justify' ? ' is-justify' : p.align === 'right' ? ' is-right' : '';
       const ind = pm && pm.marks && pm.marks.indent ? { paddingLeft: pm.marks.indent * (ts2 ? 12 : 24) + 'px' } : undefined;
       // A closing with more of the passage after it (not its "~ [From ...]" line): clear space (mw-close).
       const mid = i + 1 < entry.paragraphs.length && endsOnClosing(raw) && answersParaPlan(entry, meta, i + 1).kind === 'p' ? ' letter-closing-mid' : '';
       return (
         <>
           <p className={'letter-para' + al + mid + pulse} style={ind} {...hl}>{S(plan.headEnd
-            ? <><span className="ans-metarow">{nodes({ to: plan.headEnd })}</span>{nodes({ from: plan.headEnd + 2 })}</> : nodes({}))}</p>
+            ? <><span className="ans-metarow">{nodes({ to: plan.headEnd })}</span>{nodes({ from: plan.headEnd + 2 })}</> : poem ? renderLines(answersInline(raw, pm), i) : nodes({}))}</p>
           <Figures meta={meta} i={i} />
         </>
       );
@@ -556,8 +568,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const openLink = (L) => {
     if (!L) return;
     if (L.kind === 'topic') {
-      const k = L.id === entry.id && L.anchor ? rows.findIndex((r) => r.anchor === L.anchor) : -1;
-      if (k >= 0) jumpRow(k); else nav.openTopic(L.id, L.anchor || null);
+      const own = L.id === entry.id, k = own && L.anchor ? rows.findIndex((r) => r.anchor === L.anchor) : -1;
+      if (k >= 0) jumpRow(k);
+      // a sign on the page's own name leads to its top, as on the website: it opened the page over itself, and nothing moved
+      else if (own) act.jump(0, { pulse: false, el: heroRef.current });
+      else nav.openTopic(L.id, L.anchor || null);
     } else if (L.kind === 'letter') {
       // the site's #:~:text= lands its letter on those words (G11): the letter marks and shows them
       const excerpt = answersFragmentStart(L.url);
@@ -788,7 +803,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
           {ready && site ? (
             <p className="ans-credit">
               From answersonlygodcangive.com<br />{'Copied on ' + answersCopiedOn(site.capturedAt)}<br />{/* intuit-fix #67 */}{site.copyright}
-              {entry.siteUrl ? <><br /><a href={entry.siteUrl} target="_blank" rel="noopener noreferrer">View this page on the site<AnsIcon name="ext" /></a></> : null}
+              {entry.siteUrl ? <><br /><a href={entry.siteUrl} {...OUT}>View this page on the site<AnsIcon name="ext" /></a></> : null}
             </p>
           ) : null}
         </div>
@@ -859,7 +874,7 @@ function KRow({ kicker, title, sub, onClick, href }) {
       {href ? <AnsIcon name="ext" /> : <Chev />}
     </>
   );
-  if (href) return <a className="ans-row is-2" href={href} target="_blank" rel="noopener noreferrer">{body}</a>;
+  if (href) return <a className="ans-row is-2" href={href} {...OUT}>{body}</a>;
   return <button type="button" className="ans-row is-2" onClick={onClick}>{body}</button>;
 }
 
@@ -897,7 +912,7 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
         <React.Fragment key="v">
           <div className="ans-sechead"><h2 className="ans-h2">Videos</h2></div>
           {v.map((m) => (
-            <a key={m.url} className="ans-media" href={m.url} target="_blank" rel="noopener noreferrer">
+            <a key={m.url} className="ans-media" href={m.url} {...OUT}>
               {mediaInner(m)}
             </a>
           ))}

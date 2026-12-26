@@ -118,7 +118,7 @@ describe('VolumeLetterIndex — the kit page (vot-ui 2026-11-15)', () => {
     const row = container.querySelector('.ui-group .sty-row');
     expect(row.querySelector('.ui-row-over')).toBeNull();
     expect(row.querySelector('.ui-row-title').textContent).toBe('The Wide Path');
-    expect(row.querySelector('.ui-row-meta').textContent).toMatch(/^March 28, 2005/);
+    expect(row.querySelector('.ui-row-meta').textContent).toMatch(/^March\u00a028,\u00a02005/);
     expect(row.querySelector('.ui-row-num').textContent).toBe('Letter 1');
     expect(row.querySelector('.ui-row-num .sr-only').textContent).toBe('Letter ');
   });

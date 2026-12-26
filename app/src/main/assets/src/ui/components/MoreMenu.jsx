@@ -129,7 +129,9 @@ export function MoreMenuBtn() {
     let here = null;
     try { here = pageOnScreen(); } catch (_e) { here = null; }   // a menu never breaks on a page it cannot name
     setPage(here);
-    setPageItems(pageMenu());
+    // An Answers topic's own card comes last, whichever part of the page mounted first: on a topic turned to it stood over Find.
+    const own = pageMenu();
+    setPageItems(own && own.sort((a, b) => Number(a.key === 'answers-card') - Number(b.key === 'answers-card')));
     const layout = btnRef.current.closest('.screen-layout');
     setCanAutoScroll(!!(layout && layout.classList.contains('reader')));
   }, [open]);

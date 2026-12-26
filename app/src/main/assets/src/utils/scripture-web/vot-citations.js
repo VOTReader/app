@@ -40,6 +40,7 @@ import { COLLECTIONS, READING_CHAIN } from '../../data/scripture-resolution.js';
 import { segmentRenderText } from '../segment-dom-text.js';
 import { splitFormatBInline } from '../format-b-inline.js';
 import { entryHlBase, blockId } from '../hl-keys.js';
+import { setQuotes } from '../study-titles.js';
 
 /** The longest excerpt a card is given, in characters (ellipses included). */
 export const EXCERPT_MAX = 280;
@@ -228,24 +229,24 @@ function sentences(text) {
  * Tidy a slice of the citation domain for a card: line breaks become `line`,
  * else a space after a sentence's end and " / " inside one (the way verse is
  * quoted in prose), what a removed reference leaves (" - ", " · ", "()", "(Also see )",
- * ";,, )") goes,
+ * ";,, )", "~ ( NKJV)") goes, before the words too,
  * and whitespace collapses.
  * @param {string} s @param {string} [line]
  */
 export function cleanExcerpt(s, line) {
   return String(s)
+    .replace(/ ?~? ?\( [A-Z]{3,4}\)/g, '')   // "~ (John 20:22 NKJV)" without its reference
     .replace(/([,;])(?:\s*[,;])+/g, (m) => (m.includes(';') ? ';' : ','))
     .replace(/\((?:\s|[,;]|also|see|quotes|i\.e\.)*\)/gi, '')   // brackets with only the words that led to one
     .replace(/[,;\s]+\)/g, ')').replace(/\(\s+/g, '(')
     // only the dash a removed reference left: one with nothing after it but punctuation or the
     // line's end ("\s*" before a lookahead that took "\s" let it back off to nothing, so every
     // spaced dash between two words went too: "the Lord — He is good" lost its dash)
-    .replace(/\s+[-–—·][ \t]*(?=[,.;:!?)\]]|\n|$)/g, '')
+    .replace(/\s+[-–—·~][ \t]*(?=[,.;:!?)\]]|\n|$)/g, '')
     .replace(/\s*\n[\s\n]*/g, (m, off, all) => line || (/[.!?:;…,”’"]$/.test(all.slice(0, off)) ? ' ' : ' / '))
     .replace(/[ \t\u00a0]+/g, ' ')
     .replace(/\s+([,.;:!?])/g, '$1')
-    .replace(/^[\s/]+|[\s/]+$/g, '')
-    .trim();
+    .replace(/^[\s/·–—-]+|[\s/]+$/g, '');
 }
 
 /** Cut `s` to at most `max` characters on a word boundary, keeping the side `keep` names. */
@@ -461,6 +462,7 @@ export function expandCites(rows) {
       : ENTRY_COLLECTIONS.has(row.c) ? { volKey: row.c, entryId: String(row.id) }
         : { volKey: row.c, letterId: String(row.id) };
     if (row.c === 'studies' && !base.studyId) return;
+    const say = row.c === 'studies' ? setQuotes : String;   // a study's names as its own pages set them
     const key = letterKeyOf(base);
     /** @type {Map<number, any>} */
     const byV = new Map();
@@ -473,8 +475,8 @@ export function expandCites(rows) {
       const at = { kind, p: site[2] >= 0 ? site[2] : 0, ve, ...siteCite(site) };
       let e = byV.get(v);
       if (!e) {
-        e = { v, ve, kind, ...base, key, title: String(row.t || ''), ord, at: [] };
-        if (row.st) e.studyTitle = String(row.st);
+        e = { v, ve, kind, ...base, key, title: say(row.t || ''), ord, at: [] };
+        if (row.st) e.studyTitle = say(row.st);
         byV.set(v, e);
         out.push(e);
       } else {

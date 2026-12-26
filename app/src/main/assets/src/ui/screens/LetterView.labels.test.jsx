@@ -23,6 +23,7 @@ import { render, cleanup, fireEvent } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LetterView } from './LetterView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
+import { Segments as RealSegments } from '../components/Segments.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { OnStrip } from '../pager/test-utils.jsx';
 
@@ -241,5 +242,32 @@ describe('LetterView — the ‹ goes back to the results from a search hit (sea
     expect(backBtn().getAttribute('aria-label')).toBe('Back to Volume Five');
     fireEvent.click(backBtn());
     expect(home).toBe(1);
+  });
+});
+
+/* A link in a study's page: the way back is named as the page's own top names it. It said "Back to YAHUSHUA More Than a Man: YahuShua Is
+   The Fulfillment of All Messianic Prophecy (Extensive Bible/Letter Study) · Section Two: …", and "Back to Purity - Bible/Letter Study ·
+   Purity Part Two: …". */
+describe('LetterView — what the way back to a page is called', () => {
+  const LINK = { collection: 'Volume Two', letterTitle: 'The Wide Path' };
+  const names = (title, props) => {
+    let from = null;
+    globalThis.Segments = RealSegments;
+    renderLetter({ ...props, onInAppLink: (_l, f) => { from = f; } }, { ...LETTER, title, blocks: [{ bid: 1, type: 'para', segments: [{ t: 'letter-link', label: 'The Wide Path', link: LINK }] }] });
+    fireEvent.click(document.querySelector('.letter-link-ref'));
+    cleanup();
+    return [from.sourceVolumeLabel, from.sourceLetterTitle];
+  };
+  const study = (volumeLabel) => ({ volKey: 'study', studyMode: true, volumeLabel });
+
+  it('a study by its short name, once', () => {
+    expect(names('Section Two: YahuShua The Messiah, The Son of God', study('YAHUSHUA More Than a Man: YahuShua Is The Fulfillment of All Messianic Prophecy (Extensive Bible/Letter Study)')))
+      .toEqual(['YAHUSHUA More Than a Man', 'Section Two: YahuShua The Messiah, The Son of God']);
+    expect(names('Purity Part Two: Avoiding Sin', study('Purity - Bible/Letter Study'))).toEqual([null, 'Purity Part Two: Avoiding Sin']);
+  });
+
+  it('a letter with its volume, or by its name alone where none is known', () => {
+    expect(names('The Wide Path', { volumeLabel: 'Volume Two' })).toEqual(['Volume Two', 'The Wide Path']);
+    expect(names('The Wide Path', {})).toEqual([undefined, 'The Wide Path']);
   });
 });

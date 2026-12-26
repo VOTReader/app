@@ -71,6 +71,11 @@ import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
 import { landingRange, scrollLandingIntoView, fillsPage, markPlace } from '../utils/landing-mark.js';
+import { announceLanding } from '../utils/scroll-place.js';
+
+/** What a jump has left for the page it opens (utils/nav-handoff.js), and the slot with the key it goes to. */
+const left = () => window.navHandoff;
+const TO = 'pendingScrollHlKey';
 
 /** @typedef {{ key: string, place: string, stop: () => void }} ScrollWait */
 
@@ -85,7 +90,7 @@ const READER_SCROLL = ['wheel', 'touchmove'];
  * @returns {void}
  */
 function endScrollWait(sk, missRef) {
-  if (window.navHandoff.peek('pendingScrollHlKey') === sk) { window.navHandoff.clear('pendingScrollHlKey'); window.navHandoff.clear('pendingScrollText'); }
+  if (left().peek(TO) === sk) { left().clear(TO); left().clear('pendingScrollText'); }
   const miss = missRef.current;
   missRef.current = null;
   if (miss) miss.stop();
@@ -137,7 +142,7 @@ function watchReaderScroll(sk, missRef) {
 function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   // Already scrolled by an earlier pass, cleared by goHome, or replaced by a
   // newer jump: this timer's key is no longer the pending one.
-  if (window.navHandoff.peek('pendingScrollHlKey') !== sk) return;
+  if (left().peek(TO) !== sk) return;
   const here = placeRef.current;
   const miss = missRef.current;
   const waiting = !!miss && miss.key === sk;
@@ -149,13 +154,16 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   if (el) {
     if (!waiting || loaded) {
       // A whole Blessed or WTLB entry is one block, many screens tall: its middle is not the mark.
-      try { scrollLandingIntoView(el, landingRange(el, window.navHandoff.peek('pendingScrollText'))); } catch (_e) { /* scrollIntoView unsupported */ }
+      try { scrollLandingIntoView(el, landingRange(el, left().peek('pendingScrollText'))); } catch (_e) { /* scrollIntoView unsupported */ }
     }
-    if (window.navHandoff.peek('pendingScrollFlash') === sk) { window.navHandoff.clear('pendingScrollFlash'); flashBlock(el); }
+    if (left().peek('pendingScrollFlash') === sk) { left().clear('pendingScrollFlash'); flashBlock(el); }
     endScrollWait(sk, missRef);
   } else if (!waiting) {
     if (miss) miss.stop();
     missRef.current = { key: sk, place: here, stop: watchReaderScroll(sk, missRef) };
+    // A link to the top of a page whose first block is no passage (a study's prophecy cards, a heading, a picture): there is
+    // nothing to scroll to, and the page over the app (utils/opening.js) waited out its 2.5 s.
+    if (sk.endsWith(':0') && here.includes(sk.split(':')[1])) announceLanding(document.querySelector('.pager-page.is-active .screen-scroll'));
   }
 }
 
@@ -269,7 +277,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
       // If we navigated here from the Notes index by tapping a row, the
       // groupId of the note to open was stashed on the window. Consume it
       // and open the NoteSheet now that the source page is rendered.
-      const gid = window.navHandoff.take('pendingOpenNote');
+      const gid = left().take('pendingOpenNote');
       if (gid) {
         // Defer one more tick so DOM marks are in place for the active-state
         followUp(() => {
@@ -282,7 +290,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
       // PEEKED, not taken: the slot is cleared only once the mark is found
       // (see scrollToPendingMark), so a pass over a "Loading…" placeholder
       // leaves it for the re-run the corpus load triggers (sweep v010).
-      const sk = window.navHandoff.peek('pendingScrollHlKey');
+      const sk = left().peek(TO);
       if (sk) followUp(() => scrollToPendingMark(sk, placeRef, scrollMissRef, loaded), 70);
       else { // slot empty (scrolled, goHome, or a jump with no mark): forget any wait
         const w = scrollMissRef.current;

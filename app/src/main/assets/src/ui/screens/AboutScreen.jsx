@@ -55,6 +55,9 @@ const TOOL_POINTS = [
   'Reading works offline, and so does listening to what you download',
 ];
 
+/** A link out of the app, in a credit's words. @param {{ href: string, children: any }} props */
+const Out = ({ href, children }) => <a className="ws3-credit-link" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+
 /** Credits and privacy (ab-credits): privacy first. Shared by About and the first run's Credits and privacy page.
     @param {{ makers: string[] }} props */
 function CreditsBody({ makers }) {
@@ -65,12 +68,12 @@ function CreditsBody({ makers }) {
       <div className="ui-card ws3-credit">
         <p className="ws3-credit-title">{deviceCopy('No account. What you write stays on this phone and in your own backups.')}</p>
         <p className="ws3-credit-text">Recordings and the Garden’s pictures come from the internet, unless you download them.</p>
-        <p className="ws3-credit-text"><a className="ws3-credit-link" href="https://votreader.github.io/app/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
+        <p className="ws3-credit-text"><Out href="https://votreader.github.io/app/privacy.html">Privacy policy</Out></p>
       </div>
       {/* CC-BY obligation for the Scripture Web's cross-reference dataset (AboutScreen.test.jsx pins the first-run copy). */}
       <SectionLabel>Connected verses</SectionLabel>
       <div className="ui-card ws3-credit about-credit">
-        <p className="ws3-credit-title"><a className="ws3-credit-link" href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noopener noreferrer">OpenBible.info</a></p>
+        <p className="ws3-credit-title"><Out href="https://www.openbible.info/labs/cross-references/">OpenBible.info</Out></p>
         <p className="ws3-credit-text">The connections between verses, and the verses readers voted for on each topic. Used under CC-BY.</p>
       </div>
       {/* Songs of the Letters (L8): the consented credits the catalog publishes (never an email), most songs first. */}
@@ -87,13 +90,13 @@ function CreditsBody({ makers }) {
       </div>
       {/* The NET Bible's own terms (netbible.com/copyright): free to use with this line, and an app links the name NET. */}
       <div className="ui-card ws3-credit about-net-credit">
-        <p className="ws3-credit-title"><a className="ws3-credit-link" href="https://netbible.org" target="_blank" rel="noopener noreferrer">NET</a> Bible®</p>
-        <p className="ws3-credit-text">Scripture quoted by permission. Quotations designated (NET) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <a className="ws3-credit-link" href="https://netbible.com" target="_blank" rel="noopener noreferrer">netbible.com</a> All rights reserved.</p>
+        <p className="ws3-credit-title"><Out href="https://netbible.org">NET</Out> Bible®</p>
+        <p className="ws3-credit-text">Scripture quoted by permission. Quotations designated (NET) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <Out href="https://netbible.com">netbible.com</Out> All rights reserved.</p>
       </div>
       {/* The words under a verse (tools/gen-original-words.py): CC BY 4.0, and Strong's Hebrew dictionary CC BY-SA, as our copy of it is. */}
       <div className="ui-card ws3-credit about-words-credit">
         <p className="ws3-credit-title">Hebrew and Greek</p>
-        <p className="ws3-credit-text">The words, their English and their grammar: <a className="ws3-credit-link" href="https://www.stepbible.org" target="_blank" rel="noopener noreferrer">STEPBible.org</a>, Tyndale House Cambridge, CC BY 4.0, adapted. Strong’s dictionaries (1890): Open Scriptures, CC BY-SA.</p>
+        <p className="ws3-credit-text">The words, their English and their grammar: <Out href="https://www.stepbible.org">STEPBible.org</Out>, Tyndale House Cambridge, CC BY 4.0, adapted. Strong’s dictionaries (1890): Open Scriptures, CC BY-SA.</p>
       </div>
     </>
   );

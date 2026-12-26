@@ -58,7 +58,7 @@ function wordsOf({ text, refs }) {
     else if (/[-–—][ \t]*$/.test(out)) out += '\uE001';   // the dash was its own
   }
   out = (out + text.slice(last)).replace(/(?<=[ \t])-(?=[ \t]*\n[ \t]*\S)/g, DASH).replace(/\uE001/g, '');
-  return cleanExcerpt(out.replace(/ ?~? ?\( [A-Z]{3,4}\)/g, ''), '\n').replaceAll(DASH, '-').replace(/^·\s*/, '');   // "~ (John 20:22 NKJV)" without its reference
+  return cleanExcerpt(out, '\n').replaceAll(DASH, '-');
 }
 
 /** Whole sentences of these blocks, a line each where the page has one. @param {any[]} blocks @param {boolean} inline Format B @returns {string} */

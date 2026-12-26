@@ -252,6 +252,29 @@ describe('useDomAnnotationSync — apply pass', () => {
     document.body.removeChild(sc);
   });
 
+  // A shared link to a section of More Than a Man (its first block is a prophecy's cards) or a part of The Lamb of God (a heading)
+  // found no block, and the opening page stood 2.4 s longer over the app: 46 pages.
+  it('a link to the top of a page with no block of that key has landed once the page stands there', () => {
+    const sc = document.createElement('div');
+    sc.className = 'pager-page is-active';
+    sc.innerHTML = '<div class="screen-scroll"><p data-hl-key="letter:mtm-ch2:0:ot:0">In the beginning</p></div>';
+    document.body.appendChild(sc);
+    const landed = vi.fn();
+    sc.addEventListener('vot:landing', landed, true);
+    const go = (key, placeKey) => {
+      navHandoff.set('pendingScrollHlKey', key);
+      const { unmount } = renderHook(() => useDomAnnotationSync(baseProps({ screen: 'bible-study-chapter', placeKey })));
+      act(() => { vi.advanceTimersByTime(80); });
+      unmount();
+    };
+    go('letter:mtm-ch2:0', 'home||||||');                                          // the page before it is still drawn
+    go('letter:mtm-ch2:7', 'bible-study-chapter||||mtm|mtm-ch2');                  // a passage that is not here
+    expect(landed).not.toHaveBeenCalled();
+    go('letter:mtm-ch2:0', 'bible-study-chapter||||mtm|mtm-ch2');
+    expect(landed).toHaveBeenCalledTimes(1);
+    document.body.removeChild(sc);
+  });
+
   describe('pendingScrollHlKey on a cold corpus (sweep v010)', () => {
     /** The mark's block, as the verse DOM renders it once the corpus lands. */
     const mountMark = (key) => {
