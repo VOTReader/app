@@ -59,11 +59,19 @@ describe('passage names as readers type them', () => {
   });
   it('His name as the letters write it opens what the Bible\u2019s printed name does (12-25)', () => {
     for (const name of ['yahushua', 'YahuShua', 'yeshua', 'yahshua']) expect(at(name + ' walks on water')).toBe('matthew 14:22');
-    expect(at('yahushua\u2019s baptism')).toBe('text');
+    expect(at('yahushua\u2019s baptism')).toBe('matthew 3:13');
+    expect(at('yahushua\u2019s mercy')).toBe('text');
     expect(at('baptism of yahushua')).toBe('matthew 3:13');
     expect(at('birth of the messiah')).toBe('luke 2:1');
     expect(at('yahuwah is my shepherd')).toBe('psalms 23');
     expect(at('yahushua')).toBe('text');
+  });
+  it('a story by its two words, the shortest first try (12-25)', () => {
+    expect(at('moses red sea')).toBe('exodus 14');
+    expect(at('peter denial')).toBe('matthew 26:69');
+    expect(at('lot wife')).toBe('genesis 19:15');
+    expect(at('water wine')).toBe('john 2:1');
+    expect(at('gideon three hundred')).toBe('judges 7');
   });
   it('words that only resemble a name stay words', () => {
     expect(at('the')).toBe('text');
