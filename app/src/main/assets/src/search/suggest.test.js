@@ -80,6 +80,12 @@ describe('suggest', () => {
     expect(offer('volume 3')[0]).toMatchObject({ kind: 'place', label: 'Volume Three', go: 'vot-three-index' });
     expect(offer('bookm')[0]).toMatchObject({ kind: 'place', go: 'bookmarks-index' });
   });
+  it('a story and the heading it starts at, of the same name, are offered once (12-25)', () => {
+    /** @type {any} */ (window).VotSearchData = { ...TABLES, NAMED_PASSAGES: [{ keys: ['david kills goliath'], bookId: '1samuel', chapter: 17 }] };
+    const told = suggestNames({ ...ms, _storedFields: new Map([V('1samuel', 17, 41, '1 Samuel 17:41', 'So the Philistine came, and began drawing near to David.', 'David Kills Goliath'), V('mark', 6, 45, 'Mark 6:45', 'Immediately He made His disciples get into the boat.', 'David Kills Goliath')].map((d, i) => [i, d])) });
+    expect(suggest('david k', { ms: null, names: told }).map((s) => s.kind + ' ' + s.at)).toEqual(['passage 1samuel 17:1', 'heading mark 6:45']);
+    /** @type {any} */ (window).VotSearchData = TABLES;
+  });
   it('a verse and a heading say where they are in the page\'s words', () => {
     const where = (/** @type {any} */ d) => 'at ' + d.ref;
     expect(offer('the lord is my', { where })[0].hint).toBe('at Psalms 23:1');

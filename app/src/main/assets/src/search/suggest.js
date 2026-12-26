@@ -120,6 +120,9 @@ function wordOf(ms, w) {
   return best;
 }
 
+/** (a story and the heading it starts at are one: "David Kills Goliath", 1 Samuel 17 and 17:41) @param {Suggestion} s */
+const chapterOf = (s) => (s.at ? s.at.split(':')[0] : s);
+
 /**
  * What the box offers for the letters typed so far, best first.
  * @param {string} query
@@ -186,7 +189,7 @@ export function suggest(query, { ms = null, names = null, side = '', places = []
   for (const full of [false, true]) for (const { score: _, ...s } of found) {
     if (out.length >= ROWS) break;
     const most = s.kind === 'verse' && words.length > 1 ? 3 : MOST[s.kind];
-    if ((!full && (had[s.kind] || 0) >= most) || (full && s.kind === 'word') || out.some((x) => (x.label === s.label && x.hint === s.hint) || (s.at && x.at === s.at))) continue;
+    if ((!full && (had[s.kind] || 0) >= most) || (full && s.kind === 'word') || out.some((x) => (x.label === s.label && (x.hint === s.hint || chapterOf(x) === chapterOf(s))) || (s.at && x.at === s.at))) continue;
     had[s.kind] = (had[s.kind] || 0) + 1;
     out.push(s.kind === 'verse' ? { ...s, label: clause(s.label, words) } : s);
   }

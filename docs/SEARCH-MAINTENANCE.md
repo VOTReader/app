@@ -128,6 +128,14 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 is in the reader's own edition. Of 250 such lines, 98 found their verse first before, 228 after; of 156 of the most quoted lines of the
 NIV, ESV and NLT, 136 before, 151 after (nine of them by hand, `search-words.json` `passages`).
 
+## A story by a sentence (12-25)
+
+`search-words.json` `passages` holds what a passage is called, and what a reader says of it: "jesus feeds the four thousand" beside "feeding of
+the 4000". A line opens the passage only when the whole of it is a name (in any order and any form, `ref-parser.js` `anyOrder`; "is", "was",
+"when" and "story" are passed over; His names count as the Bible prints them), so a name added there touches no other search. An irregular past
+("fed", "slew") is its own name. Of 116 stories told so, 4 opened their passage before and 113 do now; before, 36 had their chapter nowhere
+among the first three verses.
+
 ## A misspelt word (12-25)
 
 - `near-word.js` `nearestWord` names the word meant by three things: what the slip costs (`slipCost`: a letter left out, one

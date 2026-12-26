@@ -26,11 +26,13 @@ import { sound } from './near-word.js';
    beatitudes" found no card (the last was "corrected" to platitudes). A key and a
    query now meet in one shape (passageKey). */
 const PASSAGE_SKIP = new Set(['the', 'a', 'an', 'of', 'on', 'in', 'to', 'and']);
+/** His names as the letters write them, and the one the passages are named by ("yahushua walks on water"). @type {[RegExp, string][]} */
+const PRINTED = [[/^(?:yahushua|yeshua|yahshua|yahusha|yeshu)s?$/, 'jesus'], [/^(?:hamashiach|mashiach|messiah)s?$/, 'christ'], [/^(?:yahuwah|yahweh|yhwh|jehovah|yahuah)s?$/, 'lord']];
 
 /**
  * A named-passage key or a query in the shape they are matched in: lower case, the
  * apostrophes gone, the little words (the, a, an, of, on, in, to, and) dropped, a
- * number word as its digits. "The Lord’s Prayer" and "lords prayer" are one key;
+ * number word as its digits, His names as the Bible prints them. "The Lord’s Prayer" and "lords prayer" are one key;
  * "the ten commandments" and "10 commandments" another.
  * @param {string} s
  * @returns {string}
@@ -41,14 +43,18 @@ export function passageKey(s) {
   const out = [];
   for (const w of words) {
     if (!w || PASSAGE_SKIP.has(w)) continue;
+    const his = PRINTED.find(([restored]) => restored.test(w));
+    if (his) { out.push(his[1]); continue; }
     out.push(D.WORD_NUMS && Object.prototype.hasOwnProperty.call(D.WORD_NUMS, w) ? String(D.WORD_NUMS[w]) : w);
   }
   return out.join(' ');
 }
 
+/** What a story told in a sentence says beside its name: "when jesus was born", "the good samaritan story". */
+const TELLING = /^(?:is|was|when|how|story)$/;
 /** A name of three words or more, in any order and any of their forms: "solomon cut baby half" ("our fathers" is no "our father").
  *  @param {string} key  passageKey's */
-const anyOrder = (key) => { const w = key.split(' '); return w.length > 2 ? '~' + w.map(lemma).sort().join(' ') : key; };
+const anyOrder = (key) => { const w = key.split(' ').filter((x) => !TELLING.test(x)); return w.length > 2 ? '~' + w.map(lemma).sort().join(' ') : w.join(' '); };
 
 /** @type {WeakMap<object, Map<string, any>>} each passage list's keys, in passageKey's shape and in any order */
 const PASSAGE_BY_KEY = new WeakMap();

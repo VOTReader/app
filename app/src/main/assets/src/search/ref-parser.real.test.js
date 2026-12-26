@@ -49,6 +49,22 @@ describe('passage names as readers type them', () => {
     expect(at('the walls of jericho falling')).toBe('joshua 6');
     expect(at('donkey talking')).toBe('text');
   });
+  it('a story told in a sentence, in any tense (12-25)', () => {
+    expect(at('jesus feeds the four thousand')).toBe('matthew 15:32');
+    expect(at('david kills goliath')).toBe('1samuel 17');
+    expect(at('david killed goliath')).toBe('1samuel 17');
+    expect(at('when jesus was born')).toBe('luke 2:1');
+    expect(at('the good samaritan story')).toBe('luke 10:25');
+    expect(at('moses parted the red sea')).toBe('exodus 14');
+  });
+  it('His name as the letters write it opens what the Bible\u2019s printed name does (12-25)', () => {
+    for (const name of ['yahushua', 'YahuShua', 'yeshua', 'yahshua']) expect(at(name + ' walks on water')).toBe('matthew 14:22');
+    expect(at('yahushua\u2019s baptism')).toBe('text');
+    expect(at('baptism of yahushua')).toBe('matthew 3:13');
+    expect(at('birth of the messiah')).toBe('luke 2:1');
+    expect(at('yahuwah is my shepherd')).toBe('psalms 23');
+    expect(at('yahushua')).toBe('text');
+  });
   it('words that only resemble a name stay words', () => {
     expect(at('the')).toBe('text');
     expect(at('our fathers')).toBe('text');
