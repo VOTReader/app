@@ -145,7 +145,7 @@ const PLACE = 'data-led-to';
  * @param {Iterable<Element>} els @returns {() => void} takes it down now (the same nodes may show another chapter next)
  */
 export function markPlace(els) {
-  const on = new Set(Array.from(els, (el) => el.closest('.verse, .verse-row') || el));
+  const on = new Set(Array.from(els, (el) => el.closest('.verse') || el));
   /** @type {Set<Element>} */ const seen = new Set();
   /** @param {Element} el */
   const drop = (el) => { el.removeAttribute(PLACE); on.delete(el); if (io) io.unobserve(el); };

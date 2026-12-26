@@ -183,6 +183,8 @@ describe('the lists around a verse', () => {
     expect(words).toHaveLength(26);
     expect(words[0].getAttribute('aria-checked')).toBe('true');
     expect(card().textContent).toContain('houtōs');
+    // the Greek inside Strong's English is marked as Greek, so it is said as Greek and drawn to the size of the words round it
+    expect([...card().querySelectorAll('span[lang="el"]')].map((e) => e.textContent)).toEqual(['οὕτως', 'οὗτος', 'οὕτω']);
     fireEvent.click(inSheet().getByRole('radio', { name: 'ἠγάπησεν loved' }));
     expect(card().textContent).toContain('to love (in a social or moral sense)');
     expect(card().textContent).toContain('Strong’s G25, ἀγαπάω');
@@ -212,6 +214,7 @@ describe('the lists around a verse', () => {
     expect(list.getByRole('radiogroup', { name: 'Aramaic' }).querySelector('.ow-words').getAttribute('dir')).toBe('rtl');
     fireEvent.click(list.getByRole('radio', { name: /O king$/ }));
     expect(card().textContent).toContain('(Aramaic) corresponding to H4428');
+    expect(card().querySelector('.ow-entry span[lang="he"][dir="rtl"]')).toBeTruthy();
     expect(card().textContent).toContain('times in the Old Testament');
   });
 

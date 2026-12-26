@@ -34,13 +34,20 @@ describe('the Bibles as shipped', () => {
     expect(net.get('luke 22:42') + ' ' + net.get('luke 22:43')).toContain('but yours be done.” [Then an angel');
     expect(web.get('hosea 4:3')).toContain('will waste away, with all living things in her,');
     expect(versesOf('kjv').get('psalms 68:4')).toContain('by his name JAH,');
+    // the 1898 print, where every electronic copy of Young slipped
+    expect(ylt.get('ezekiel 27:33')).toMatch(/Thou hast made rich kings of earth\.$/);
+    expect(ylt.get('deuteronomy 29:16')).toContain('how we dwelt in the land of Egypt');
+    expect(ylt.get('joshua 6:23')).toContain('the young men, the spies, go in');
+    expect(versesOf('ebr').get('genesis 4:14')).toMatch(/^Lo! thou hast driven me out,/);
   });
 
   it('no Bible holds a typewriter\'s dash or a misspelling its publisher has mended', () => {
     const wrong = [...versesOf('ylt')].filter(([, t]) => /--|`/.test(t)).map(([k]) => 'ylt ' + k);
     // the stroke over a vowel for an n or m, lost: "coutrey", "childre", "whe"
     for (const [k, t] of versesOf('gnv')) if (/(?<!\p{L})(whe|childre|brethre|amog|coutrey|hudreth|theselues|foud|seruats?|roud|aud|sones?|com(?:au?n|en|un)\p{L}+|baners|dume)(?!\p{L})/iu.test(t)) wrong.push('gnv ' + k);
-    for (const [k, t] of versesOf('web')) if (/(?<=[\p{L}]\.) \p{Ll}|posession|gulit|siezed/u.test(t)) wrong.push('web ' + k);
+    for (const code of ['web', 'ylt']) for (const [k, t] of versesOf(code)) if (/(?<=[\p{L}]\.) \p{Ll}|posession|gulit|siezed/u.test(t)) wrong.push(code + ' ' + k);
+    // "a another raid", "it’s farthest extent": no such article, and "it’s" is "it is"
+    for (const code of ['nkjv', 'web', 'bsb', 'net', 'hnv']) for (const [k, t] of versesOf(code)) if (/\b(?:a an?other|a a|an an|the the)\b|\bit’s (?:farthest|sound)\b/i.test(t)) wrong.push(code + ' ' + k);
     expect(wrong).toEqual([]);
   });
 
@@ -58,7 +65,7 @@ describe('the Bibles as shipped', () => {
   it('no Bible holds a number where a word was, or a stray space', () => {
     for (const code of EDITIONS.filter((c) => c !== 'orig')) {
       // Young's dash stands free ("rest — !"); everywhere else a space before a mark, or inside a hyphened word, was cut in by a machine.
-      const stray = code === 'ylt' ? /[^—] [,.;:?!]/ : / [,.;:?!)\]]|[([] |\p{L}- \p{Ll}|\p{L} -\p{L}/u;
+      const stray = code === 'ylt' ? /[^—] [,.;:?!]|\] -\p{L}/u : / [,.;:?!)\]]|[([] |\p{L}- \p{Ll}|\p{L} -\p{L}/u;
       const wrong = [...versesOf(code)].filter(([, t]) => (code === 'asv' && /\d/.test(t)) || stray.test(t)).map(([k]) => code + ' ' + k);
       expect(wrong, code).toEqual([]);
     }

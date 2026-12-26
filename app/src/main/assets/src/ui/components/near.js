@@ -44,21 +44,29 @@ export function useUnderButton(btnRef, open) {
 const GAP = 12;    // between the words and the sheet
 const EDGE = 12;   // between the sheet and the window
 
+/** The foot of the page's top bar, which no sheet covers: Search stands in it. 0 where the bar is away (full screen). */
+const barFoot = () => Math.max(0, ...Array.from(document.querySelectorAll('.top-nav'), (bar) => bar.getBoundingClientRect().bottom));
+
+/** Whether a sheet this high can stand under the words or over them, clear of them and of the top bar. Where it cannot (a
+ *  verse in the middle of a laptop's window) it stands at the foot, and the page moves from under it as on a phone
+ *  (SelectionToolbar's clearWords). @param {{ top: number, bottom: number }} words @param {number} height */
+export const standsClear = (words, height) => Math.max(words.top - barFoot(), window.innerHeight - words.bottom) >= height + GAP + EDGE;
+
 /**
  * Under the words; over them when the foot of the window is too near; at the foot when they fill the window. Words
- * scrolled out of sight leave the sheet at the edge they went over.
+ * scrolled out of sight leave the sheet at the edge they went over. The top bar is no room: the sheet stays under it.
  * @param {{ top: number, bottom: number, left: number, right: number }} words
  * @param {{ width: number, height: number }} sheet
- * @param {{ width: number, height: number }} win
+ * @param {{ width: number, height: number, bar?: number }} win  bar: how far down the top bar reaches
  */
 export function nearSpot(words, sheet, win) {
-  const last = win.height - EDGE - sheet.height;
+  const last = win.height - EDGE - sheet.height, first = Math.max(EDGE, Math.min(EDGE + (win.bar || 0), last));
   const under = words.bottom + GAP;
   const over = words.top - GAP - sheet.height;
-  const top = under <= last ? under : over >= EDGE ? over : last;
+  const top = under <= last ? under : over >= first ? over : last;
   const left = (words.left + words.right - sheet.width) / 2;
-  const hold = (/** @type {number} */ v, /** @type {number} */ max) => Math.round(Math.max(EDGE, Math.min(v, max)));
-  return { top: hold(top, last), left: hold(left, win.width - EDGE - sheet.width) };
+  const hold = (/** @type {number} */ v, /** @type {number} */ min, /** @type {number} */ max) => Math.round(Math.max(min, Math.min(v, max)));
+  return { top: hold(top, first, last), left: hold(left, EDGE, win.width - EDGE - sheet.width) };
 }
 
 /**
@@ -77,7 +85,7 @@ export function useNearWords(ref, on, wordsOf) {
       const el = ref.current;
       const box = el && hasRoom() ? words.current() : null;
       if (!el || !box) return;
-      const at = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: window.innerHeight });
+      const at = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: window.innerHeight, bar: barFoot() });
       el.style.setProperty('--near-top', at.top + 'px');
       el.style.setProperty('--near-left', at.left + 'px');
     };

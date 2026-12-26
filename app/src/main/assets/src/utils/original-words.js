@@ -21,14 +21,16 @@ import { tongueOf } from './book-category.js';
 
 /** The Study Bible's Matthew has the plain Matthew's words. @param {string} id */
 const wordsOf = (id) => (id === 'matthew' ? 'matthew-plain' : id);
+/** A book's words and its tongue's dictionary, where they are on the page. @param {string} id @param {string} tongue its letter @returns {any[]} */
+const held = (id, tongue) => { const w = /** @type {any} */ (window); return [w.ORIGINAL_WORDS?.[id], w.STRONGS?.[tongue]]; };
 
 export const OriginalText = {
   /** Put a book's words and its dictionary on the page, once. @param {string} bookId @returns {Promise<any>} */
   load(bookId) {
-    const w = /** @type {any} */ (window), id = wordsOf(bookId), tongue = tongueOf(id);
+    const id = wordsOf(bookId), tongue = tongueOf(id), [book, dict] = held(id, tongue[0]);
     return Promise.all([
-      (w.ORIGINAL_WORDS || {})[id] || new Promise((done, fail) => addScript('src/data/words-' + id + '.js', () => done(id), () => fail(id))),
-      (w.STRONGS || {})[tongue[0]] || new Promise((done, fail) => addScript('src/data/strongs-' + tongue.toLowerCase() + '.js', () => done(id), () => fail(id))),
+      book || new Promise((done, fail) => addScript('src/data/words-' + id + '.js', /** @type {any} */ (done), fail)),
+      dict || new Promise((done, fail) => addScript('src/data/strongs-' + tongue.toLowerCase() + '.js', /** @type {any} */ (done), fail)),
     ]);
   },
 
@@ -37,11 +39,10 @@ export const OriginalText = {
    * @param {import('./verse-about.js').VersePart} part @returns {{ n: number, words: OriginalWord[] }[]}
    */
   verses({ bookId, chapter, verse, verseEnd }) {
-    const w = /** @type {any} */ (window), id = wordsOf(bookId), tongue = tongueOf(id)[0];
-    const book = (w.ORIGINAL_WORDS || {})[id], dict = (w.STRONGS || {})[tongue];
+    const id = wordsOf(bookId), tongue = tongueOf(id)[0], [book, dict] = held(id, tongue);
     if (!book || !dict) return [];
-    const words = book.words || (book.words = book.w.split('\n'));
-    const entries = dict.entries || (dict.entries = dict.e.split('\n'));
+    const words = (book.words ||= book.w.split('\n'));
+    const entries = (dict.entries ||= dict.e.split('\n'));
     return book.c[chapter - 1].split(';').slice(verse - 1, verseEnd).map((/** @type {string} */ line, /** @type {number} */ i) => ({
       n: verse + i,
       words: line.split(' ').map((k) => {

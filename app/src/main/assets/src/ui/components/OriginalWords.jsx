@@ -9,6 +9,9 @@
 
 import { OriginalText } from '../../utils/original-words.js';
 
+/** Hebrew or Greek inside Strong's English, the words of one name together. */
+const IN_ENGLISH = /([\u0370-\u1fff]+(?: [\u0370-\u1fff]+)*)/;
+
 /** @param {{ parts: import('../../utils/verse-about.js').VersePart[], tongue: string, offset?: number, Empty: any }} props  offset: the
  *   place in the first verse's text that was tapped on the page. tongue: the language's name. Empty: UiParts' EmptyState, bundle-d's */
 export function OriginalWords({ parts, tongue, offset = 0, Empty }) {
@@ -31,16 +34,18 @@ export function OriginalWords({ parts, tongue, offset = 0, Empty }) {
 
   const word = words[at];
   const greek = tongue === 'Greek', script = greek ? { lang: 'el' } : { lang: 'he', dir: 'rtl' };
+  /** English with those words marked as their own tongue: read so aloud, and drawn to its size (app.css .ow-card). @param {string} text */
+  const english = (text) => text.split(IN_ENGLISH).map((t, k) => (k % 2 ? <span key={k} {...script}>{t}</span> : t));
   let i = 0;
   return (
     <>
       <div className="verse-sheet-list" ref={listRef}>
-        {state === 'failed' ? <Empty title={'Couldn’t load the ' + tongue} text="Check your connection, then try again." action={{ label: 'Try again', onClick: load }} /> : null}
-        {!state ? <p className="sc-compare-note">Loading…</p> : null}
+        {state === 'failed' && <Empty title={'Couldn’t load the ' + tongue} text="Check your connection, then try again." action={{ label: 'Try again', onClick: load }} />}
+        {!state && <p className="sc-compare-note">Loading…</p>}
         <div role="radiogroup" aria-label={tongue}>
           {verses.map((v, k) => (
             <div key={k} className="ow-words" dir={script.dir}>
-              {verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null}
+              {verses.length > 1 && <sup className="sc-compare-vn">{v.n}</sup>}
               {v.words.map((w) => {
                 const me = i++;
                 return (
@@ -53,17 +58,17 @@ export function OriginalWords({ parts, tongue, offset = 0, Empty }) {
             </div>
           ))}
         </div>
-        {word ? <p className="sc-compare-note">STEPBible.org (CC BY) · Strong’s dictionary, 1890</p> : null}
+        {word && <p className="sc-compare-note">STEPBible.org (CC BY) · Strong’s dictionary, 1890</p>}
       </div>
-      {word ? (
+      {word && (
         <div className="ow-card" aria-live="polite">
           <p><b {...script}>{word.text.replace(/[\u05be\u05c3,.;·]+$/, '')}</b> <i>{word.sound}</i></p>
-          {word.entry ? <p>{word.entry}</p> : null}
-          {word.kjv ? <p className="ow-more">In the King James: {word.kjv}</p> : null}
-          <p className="ow-more">{word.grammar}</p>
-          {word.no ? <p className="ow-more">Strong’s {word.no}, <span {...script}>{word.root}</span> ({word.said}). {word.count === '1' ? 'Only here' : word.count + ' times'} in the {greek ? 'New' : 'Old'} Testament.</p> : null}
+          {word.entry && <p className="ow-entry">{english(word.entry)}</p>}
+          {word.kjv && <p>{english('In the King James: ' + word.kjv)}</p>}
+          <p>{word.grammar}</p>
+          {word.no && <p>{english(`Strong’s ${word.no}, ${word.root} (${word.said}). ${word.count === '1' ? 'Only here' : word.count + ' times'} in the ${greek ? 'New' : 'Old'} Testament.`)}</p>}
         </div>
-      ) : null}
+      )}
     </>
   );
 }

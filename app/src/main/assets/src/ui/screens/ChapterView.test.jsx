@@ -230,6 +230,28 @@ describe('ChapterView: Further study opens the pages the app has', () => {
   });
 });
 
+describe('ChapterView: one drawing of a verse, wherever its notes stand', () => {
+  it('"At the end" and "In the text" draw the same verses in the same block; only what follows a verse differs', () => {
+    globalThis.InlineNotes = () => <div className="inline-notes" />;
+    globalThis.InlineEcho = () => <div className="inline-echo" />;
+    const bk = book();
+    bk.chapters[1].scriptures = [{ ref: '2:1', text: 'Isaiah 7:14' }];
+    /** @param {string} mode */
+    const drawn = (mode) => {
+      const { container, unmount } = renderCh({ mode, showStudy: true, showEchoes: true }, 2, bk);
+      const block = container.querySelector('.verses-block');
+      const verses = [...block.querySelectorAll(':scope > .verse')].map((v) => [v.id, v.querySelector('.verse-num').textContent, v.textContent.trim()]);
+      const after = block.querySelector('#v-1').nextElementSibling;
+      unmount();
+      return { verses, after: after && after.className };
+    };
+    const end = drawn('pdf'), text = drawn('inline');
+    expect(text.verses).toEqual([['v-1', '1 ', '1 first verse'], ['v-2', '2 ', '2 second verse']]);
+    expect(end.verses).toEqual(text.verses);
+    expect([end.after, text.after]).toEqual(['verse', 'inline-notes']);
+  });
+});
+
 describe('ChapterView: a cited scripture opens on the note card', () => {
   const cite = () => act(() => { globalThis.__panelProps.onScriptureClick({ cite: 'John 3:16' }); });
   const card = () => document.querySelector('.note-card.open');

@@ -33,6 +33,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { SelectionToolbar, selectionClearance } from './SelectionToolbar.jsx';
+import { ROOM } from '../components/near.js';
 import { dockTop } from './selection-drag.js';
 import { snapSelectionRange as realSnapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { showToast as realShowToast, hideToast as realHideToast, _resetToasts } from '../../utils/toast.js';
@@ -726,6 +727,22 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     expect(selectAt(block, 710, 763)).not.toBeNull();
     expect(col.scrollTop).toBe(1200);        // 763 + 32 − 595: the words and their end handle sit above the sheet
     expect(col.style.paddingBottom).toBe('');
+  });
+
+  it('in a laptop\'s window the page moves only where the sheet has no place clear of the words, under or over them', () => {
+    const was = window.matchMedia;
+    window.matchMedia = /** @type {any} */ ((/** @type {string} */ q) => ({ matches: q === ROOM }));
+    window.innerHeight = 650;
+    try {
+      for (const [top, bottom, to] of [[200, 260, 1000], [420, 480, 1000], [250, 330, 1056]]) {   // under; over; neither: 330 + 32 − (650 − 320 − 24)
+        const { col, block } = column(1000);
+        const { unmount } = mount();
+        expect(selectAt(block, top, bottom)).not.toBeNull();
+        expect(col.scrollTop, top + ' to ' + bottom).toBe(to);
+        act(() => { window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
+        unmount(); col.remove();
+      }
+    } finally { window.matchMedia = was; }
   });
 
   it('words drawn up the page by their start: the page stays with that start', () => {

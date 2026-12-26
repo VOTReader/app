@@ -23,7 +23,7 @@ import { chosenWords, hasWordChar, nearestWordRange } from './selection-word.js'
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
-import { hasRoom, useNearWords } from '../components/near.js';
+import { hasRoom, standsClear, useNearWords } from '../components/near.js';
 import { stickyCover, READ_DOWN } from '../components/MiniTitleBand.jsx';
 import { lendPlace } from '../../utils/scroll-place.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
@@ -51,6 +51,9 @@ function selectionPlace(info) {
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { byHand } from '../../utils/device-word.js';
+
+/** The words chosen on the page are let go. */
+const dropSelection = () => { window.getSelection().removeAllRanges(); };
 
 /** Does the page show this verse in Hebrew or Greek? Its own lang says so: the Study Bible's Matthew, and a verse whose
  *  edition is still on its way, are in English under the same setting. @param {string} key */
@@ -627,7 +630,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const words = String(sel), home = homeRef.current, stays = !!home && home.col === col && unmoved(home);
       if (home && stays && home.words === words) return;   // the page moves once for them
       const rect = (pick && pick.on || range).getBoundingClientRect();   // a mark can be screens long: the verse he tapped stays in sight, not its first
-      if (!rect || (!rect.width && !rect.height)) return;
+      const room = hasRoom();
+      if (!rect || (!rect.width && !rect.height) || (room && standsClear(rect, h))) return;
       const vh = window.innerHeight;
       const block = findHlContainer(range.endContainer);
       const lh = block ? parseFloat(getComputedStyle(block).lineHeight) : NaN;
@@ -635,7 +639,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const keep = whole ? 'whole' : sel.focusNode === range.startContainer && sel.focusOffset === range.startOffset ? 'start' : 'end';
       const { top } = readingEdges(col), bands = col.getBoundingClientRect().top + stickyCover(col) + AIR, title = col.querySelector('.mini-title');
       const clear = (/** @type {number} */ cover) => selectionClearance({
-        selTop: rect.top, selBottom: rect.bottom, sheetTop: vh - h, viewportH: vh,
+        selTop: rect.top, selBottom: rect.bottom, sheetTop: vh - h - (room ? 24 : 0), viewportH: vh,
         lineH: lh > 0 && isFinite(lh) ? lh : 28, maxScrollDown: col.scrollHeight - col.clientHeight - col.scrollTop,
         maxScrollUp: col.scrollTop, keep, top, cover,
       });
@@ -661,7 +665,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [findHlContainer, unpad]);
   React.useLayoutEffect(() => {
-    if (!visible || !selInfo || hasRoom()) { if (!visible) goHome(); else unpad(); return undefined; }   // with room the sheet stands clear of the words itself
+    if (!visible || !selInfo) { if (!visible) goHome(); else unpad(); return undefined; }
     clearTimeout(homeTimerRef.current);
     const pick = pickRef.current, left = pick ? DOUBLE_TAP_MS - (performance.now() - pick.at) : 0;
     if (left <= 0) { clearWords(); return undefined; }
@@ -1078,7 +1082,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const sel = window.getSelection(), held = !!sel && !sel.isCollapsed;
       mayChoose = !visibleRef.current && !held && !otherSheetOpen();
       // A button of the page, with words chosen before it. (One in the text itself, a footnote's number or an icon, is where a hold may begin.)
-      offWords = held && e.target instanceof Element && !!e.target.closest('button, a, [role="button"]') && !e.target.closest('[data-hl-key], .verse, .verse-line');
+      offWords = held && e.target instanceof Element && !!e.target.closest('button, a, [role="button"]') && !e.target.closest('[data-hl-key], .verse');
       tapTargetRef.current = e.target;
       tapPosRef.current = { x: e.clientX || 0, y: e.clientY || 0 };
       pointerDownTime = performance.now();
@@ -1262,7 +1266,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const planned = marksFor(selInfo);
     // U06.2: a near miss on the wrong colour comes off in one tap, and the mark it replaced is back.
     changeMarks(planned.map((p) => p.key), markedLabel(kind), () => (planned.length && !recolourExactGroups(planned, kind, color) ? addMarks(planned, kind, color) : ''));
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
   }, [selInfo, activeStyle]);
@@ -1286,7 +1290,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       NoteStore.remove(s.gid);   // ANN2: the confirm now discloses this note deletion
     });
     offerUndoRemoved(gone, gone.some((s) => s.note) ? 'Highlight and note removed' : 'Highlight removed');
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
   }, [selInfo, selectionGroups]);
@@ -1305,7 +1309,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // The copy starts inside the tap, while the passage is still selected (utils/copy-share.js copyNow): a browser
     // whose async clipboard never answers used to leave this tap with no "Copied" and no retry sheet.
     const copying = copyNow(text);
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     copying.then((outcome) => {
       if (outcome === 'copied') confirmCopied('Copied');
@@ -1316,7 +1320,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const handleLink = React.useCallback(() => {
     if (!selInfo) return;
     offerFocusReturn(selectionPlace(selInfo));
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     // For multi-container selections anchor the link to the first hl-key container
     var linkInfo = selInfo;
@@ -1359,7 +1363,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // segment actually exists for this groupId.
     const segs = AnnotationStore.getByGroup(groupId);
     if (segs.length === 0) {
-      window.getSelection().removeAllRanges();
+      dropSelection();
       setVisible(false);
       return;
     }
@@ -1375,7 +1379,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       body: existingNote ? existingNote.body : ''
     });
     offerFocusReturn(selectionPlace(selInfo));
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     onNoteRequest && onNoteRequest(groupId, /*startInEditMode=*/true, /*freshGroup=*/createdGroup);
   }, [selInfo, onNoteRequest]);
@@ -1408,7 +1412,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // needs no note. The other link's text is made now: the selection is gone by the time it is tapped.
     const other = offerOther && canSwapLink(source, 'share') ? /** @type {'app' | 'site'} */ (which === 'site' ? 'app' : 'site') : null;
     const otherText = other ? textFor(other) : '';
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     // 'shared' and 'cancelled' stay quiet: the native sheet was the feedback,
     // and closing it on purpose is not an error.
@@ -1462,12 +1466,12 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const handleWeb = React.useCallback(() => {
     const d = webDoorOf(selInfo);
     if (!d) return;
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     /** @type {any} */ (window).__openScriptureWeb(d.start);
   }, [selInfo]);
 
-  const closeSheet = () => { window.getSelection().removeAllRanges(); setVisible(false); };
+  const closeSheet = () => { dropSelection(); setVisible(false); };
   const openAbout = (/** @type {string} */ tab) => {
     if (!verses) return;
     offerFocusReturn(selectionPlace(selInfo));
@@ -1482,7 +1486,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const handleCard = React.useCallback(() => {
     const made = selInfo ? answersCardOf(selInfo, (selInfo.share && selInfo.share.body) || selInfo.text) : null;
     if (!made) return;
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     setCard(made);
   }, [selInfo]);
@@ -1490,7 +1494,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const handleSearch = React.useCallback(() => {
     if (!selInfo) return;
     const text = selInfo.text;
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     // Stash query & route to search screen via global bridge
     window.navHandoff.set('pendingSearchQuery', text);
@@ -1505,7 +1509,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const target = selInfo.listen;
     if (homeRef.current) lendPlace(homeRef.current.col);   // the page goes with the voice from here
     homeRef.current = null;
-    window.getSelection().removeAllRanges();
+    dropSelection();
     setVisible(false);
     startListenFrom(target);
   }, [selInfo]);

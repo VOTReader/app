@@ -242,7 +242,7 @@ describe('putting a book on the page', () => {
     const had = w.ORIGINAL_WORDS;
     w.ORIGINAL_WORDS = undefined;
     asked(/words-/);
-    await expect(OriginalText.load('ruth')).rejects.toBeTruthy();
+    await expect(OriginalText.load('ruth').then(() => 'came', () => 'did not')).resolves.toBe('did not');
     w.ORIGINAL_WORDS = had;
   });
 });

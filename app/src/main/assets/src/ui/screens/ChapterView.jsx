@@ -91,6 +91,7 @@ export function ChapterView(props) {
   // that leaves the anchor set.
   React.useEffect(() => () => { setHighlightedVerses([]); unmark.current(); }, [book.id, chapter.num]);
   const verses = chapter.verses || [];
+  const atEnd = mode === 'pdf';
 
   // Only the page being read counts as read.
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);
@@ -158,68 +159,42 @@ export function ChapterView(props) {
       <div className="page-wrapper">
         {/* data-copy-key: words copied here outside a verse block still name the chapter (utils/passage-copy.js). */}
         <div className="chapter-body" ref={bodyRef} data-copy-key={'study:' + book.id + '-' + chapter.num}>
-          {mode === "pdf" ? (
-            /* ── "At the end": the verses, each with a mark where it has notes, and all the notes after them ── */
-            <>
-              <div className="verses-block">
-                {verses.map((v, vi) => {
-                  const vHlKey = studyHlKey(book.id + '-' + chapter.num, v.n);
-                  const here = showStudy ? notesOnVerse(chapter, v.n) : null;
-                  const notesOpen = !!here && here.count > 0 && openNotes.includes(v.n);
-                  return (
-                    <React.Fragment key={vi}>
-                    <span id={`v-${v.n}`} className="verse">
-                      {/* The space ends the number's word (rs1), as in BibleChapterView. */}
-                      <span className="verse-num">{v.n}{' '}</span>
-                      <HighlightableText text={v.text} hlKey={vHlKey} />
-                      {here && here.count > 0 && <VerseNotesMark verse={v.n} count={here.count} open={notesOpen} onToggle={() => toggleNotes(v.n)} />}
-                      <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
-                      <BookmarkIcon hlKey={vHlKey} />
-                      {' '}
-                    </span>
-                    {notesOpen && <InlineNotes scriptures={here.scriptures} votNotes={here.votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} onStudyOpen={onNavigateToLink ? openStudy : null} hlKeyBase={vHlKey} />}
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-              {showStudy && (
-                <StudyPanels
-                  scriptures={chapter.scriptures || []}
-                  votNotes={chapter.votNotes || []}
-                  onScriptureClick={openCite}
-                  onVotLetterClick={onVotLetterClick}
-                  onStudyOpen={onNavigateToLink ? openStudy : null}
-                  hlKeyBase={studyHlKey(book.id + '-' + chapter.num, 'panel')}
-                />
-              )}
-            </>
-          ) : (
-            /* ── INLINE MODE: notes after each verse ── */
-            <div className="verses-inline">
-              {verses.map((v, vi) => {
-                const { scriptures, votNotes } = getNotesForVerse(chapter, v.n);
-                const echoes = showEchoes ? getEchoesForVerse(chapter, v.n) : { scriptures: [], votNotes: [] };
-                const hasEchoes = echoes.scriptures.length > 0 || echoes.votNotes.length > 0;
-                const vHlKey = studyHlKey(book.id + '-' + chapter.num, v.n);
-                return (
-                  <div key={vi} id={`v-${v.n}`} className="verse-row">
-                    <div className="verse-line">
-                      {/* The space ends the number's word (rs1), as in BibleChapterView. */}
-                      <span className="verse-num">{v.n}{' '}</span>
-                      <HighlightableText text={v.text} hlKey={vHlKey} />
-                      <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
-                      <BookmarkIcon hlKey={vHlKey} />
-                    </div>
-                    {showStudy && (scriptures.length > 0 || votNotes.length > 0) && (
-                      <InlineNotes scriptures={scriptures} votNotes={votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} onStudyOpen={onNavigateToLink ? openStudy : null} hlKeyBase={vHlKey} />
-                    )}
-                    {showStudy && hasEchoes && (
-                      <InlineEcho scriptures={echoes.scriptures} votNotes={echoes.votNotes} />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+          {/* One drawing of a verse, wherever its notes stand. "At the end" (mode "pdf"): a verse with notes ends in a mark that
+              opens them under it, and all of them stand after the chapter. "In the text": they stand under their verse, and the
+              other verses a note belongs to end in the way up to it. */}
+          <div className="verses-block">
+            {verses.map((v, vi) => {
+              const vHlKey = studyHlKey(book.id + '-' + chapter.num, v.n);
+              const here = showStudy ? (atEnd ? notesOnVerse : getNotesForVerse)(chapter, v.n) : { scriptures: [], votNotes: [] };
+              const count = here.scriptures.length + here.votNotes.length;
+              const notesOpen = count > 0 && (!atEnd || openNotes.includes(v.n));
+              const echoes = showStudy && showEchoes && !atEnd && getEchoesForVerse(chapter, v.n);
+              return (
+                <React.Fragment key={vi}>
+                  <span id={`v-${v.n}`} className="verse">
+                    {/* The space ends the number's word (rs1), as in BibleChapterView. */}
+                    <span className="verse-num">{v.n}{' '}</span>
+                    <HighlightableText text={v.text} hlKey={vHlKey} />
+                    {atEnd && count > 0 && <VerseNotesMark verse={v.n} count={count} open={notesOpen} onToggle={() => toggleNotes(v.n)} />}
+                    <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
+                    <BookmarkIcon hlKey={vHlKey} />
+                    {' '}
+                  </span>
+                  {notesOpen && <InlineNotes scriptures={here.scriptures} votNotes={here.votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} onStudyOpen={onNavigateToLink ? openStudy : null} hlKeyBase={vHlKey} />}
+                  {echoes && <InlineEcho {...echoes} />}
+                </React.Fragment>
+              );
+            })}
+          </div>
+          {atEnd && showStudy && (
+            <StudyPanels
+              scriptures={chapter.scriptures || []}
+              votNotes={chapter.votNotes || []}
+              onScriptureClick={openCite}
+              onVotLetterClick={onVotLetterClick}
+              onStudyOpen={onNavigateToLink ? openStudy : null}
+              hlKeyBase={studyHlKey(book.id + '-' + chapter.num, 'panel')}
+            />
           )}
 
           {/* Reading-end sentinel: end of verses/body, before Further Study links,

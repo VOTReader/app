@@ -25,8 +25,8 @@ import { nearestWordRange } from './selection-word.js';
 /** What answers a tap itself. */
 const OWN_TAP = 'a, button, input, textarea, select, summary, label, [role="button"], [role="link"], [role="dialog"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .scripture-ref, .verse-link-icon, .inline-bookmark-icon, .hl-note-icon';
 /** The words of a verse stand in one of these, with its number beside them (BibleChapterView, ChapterView). */
-const VERSE = '.verse, .verse-line';
-const VERSES = '.verses-block, .verses-inline';
+const VERSE = '.verse';
+const VERSES = '.verses-block';
 /** How far off the end of a line, and off the small number, a finger still means them (CSS px). */
 const EDGE = 10;
 /** ... and off the very middle of a verse, a press still is TalkBack's (verseHeld). A finger hardly ever meets it. */

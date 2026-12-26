@@ -466,6 +466,8 @@
         --fs-36:  2.25rem;     --fsc-36:  36px;
         --fs-48:  3rem;        --fsc-48:  48px;
 
+        --verse-gut: min(1.8rem, 10vw);   /* a verse's number stands in it. Past 130 % on a small phone it took the words' room: "commandments" broke 156 times at 170 % */
+
         /* --font-body: THE READING TEXT's font. use-settings.js overwrites this on <html> from settings.fontStyle (Settings >
            Reading font); this value is the default's, the interface's own face. Who wears it: READING TEXT, below. */
         --font-body:     'Source Serif 4 Text', serif;
@@ -2251,7 +2253,7 @@
          the highlight/link toolbar reliably anchors to one data-hl-key. */
       .verses-block .verse {
         display: block; margin-bottom: 0.5rem;
-        padding-inline-start: 1.8rem; position: relative;   /* the number's side: the right one in Hebrew */
+        padding-inline-start: var(--verse-gut); position: relative;   /* the number's side: the right one in Hebrew */
         overflow-wrap: break-word;   /* a long Greek word at the largest text */
       }
       .verses-block .verse .verse-num {
@@ -2363,8 +2365,8 @@
       .verse-notes-mark svg { position: absolute; right: 0; top: 50%; width: 0.72em; height: 0.72em; margin-top: -0.3em; stroke-width: 2.4; transform: rotate(90deg); transition: transform 0.18s ease; }
       .verse-notes-mark.is-open svg { transform: rotate(-90deg); }
       .verse-notes-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-      .verses-block .inline-notes { margin-left: 1.8rem; }
-      .vot-large-text .verses-block .inline-notes { margin-left: 0; }
+      .verses-block :is(.inline-notes, .inline-echo) { margin-left: var(--verse-gut); }   /* under the words, not under the number */
+      .vot-large-text .verses-block :is(.inline-notes, .inline-echo) { margin-left: 0; }
       /* a commentary under its verses, not beside them: a column of one word a line at a large Text Size */
       .vot-large-text :is(.inline-note-plain, .study-panels .scripture-ref-note) { flex-wrap: wrap; row-gap: 2px; }
       .vot-large-text :is(.inline-note-plain .inline-note-cite, .scripture-ref-note .scripture-ref-text) { flex-basis: 100%; }
@@ -2375,10 +2377,6 @@
       .inline-echo-pill:active { background: var(--pressed); }
       .inline-echo-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .inline-echo-pill .echo-arrow { flex: none; color: var(--accent); line-height: 1; }
-
-      .verses-inline { display: flex; flex-direction: column; }
-      .verse-row { margin-bottom: 0.15rem; }
-      .verse-line { display: inline; }
 
       /* ── THE PLACE A LINK LED TO ──
          A thin gold line down the margin beside the words: a passage somebody was sent, a verse a reference or a search opened,
@@ -2665,6 +2663,8 @@
     .ow-words { display:flex; flex-wrap:wrap; gap:8px 14px; padding:4px 0 10px; }
     .ow-word { display:flex; flex-direction:column; align-items:center; min-height:44px; padding:0; border:0; background:none; color:var(--text-1); font-family:var(--font-body); font-size:var(--fs-22); line-height:1.4; }
     .ow-word > :lang(he), .verse:lang(he), .sc-compare-text:lang(he) { font-size:1.2em; }
+    /* No reading font here has Greek, so its letters are the phone's: its stops and commas too, or they stand heavy beside them. The two sans fonts keep theirs. */
+    html:not([style*="sans-serif"]) [lang="el"] { font-family:serif; }
     .ow-word[aria-checked="true"] { color:var(--accent); box-shadow:0 2px 0 var(--accent); }
     .ow-english { max-width:9rem; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:1.3; }
     .ow-card { max-height:55%; overflow-y:auto; box-sizing:border-box; margin:0 calc(-1 * var(--gutter)); padding:12px var(--gutter) calc(var(--dock-sys) + var(--sp-3)); border-top:1px solid var(--line); font-family:var(--font-body); font-size:var(--ts-control); line-height:1.5; }
@@ -2675,10 +2675,13 @@
     .vot-large-text .ow-word { scroll-margin-bottom:46vh; }   /* the card's 45vh: with more, the sheet opened scrolled past its own title */
     .ow-card p { margin:0 0 6px; }
     .ow-card b { color:var(--accent); font-size:var(--fs-24); font-weight:500; }
-    .ow-card i, .ow-card .ow-more { color:var(--text-2); }
-    .ow-card .ow-more { font-size:var(--ts-meta); }
+    .ow-card span:lang(el) { font-size:1.12em; }   /* the phone's serif is drawn smaller than the English round it */
+    .ow-card span:lang(he) { font-size:1.25em; line-height:1; }
+    .ow-card i, .ow-card p:not(:first-child, .ow-entry) { color:var(--text-2); }
+    .ow-card p:not(:first-child, .ow-entry) { font-size:var(--ts-meta); }
     .ow-tile { color:var(--accent); font:500 var(--fs-20)/var(--icon) var(--font-body); }
-    .sc-compare-row { display:grid; grid-template-columns:4rem 1fr; column-gap:8px; padding:10px 0; box-shadow:inset 0 1px 0 var(--hairline); }
+    /* relative: the names a screen reader hears stand in the row. Fastened to the sheet they gave it a scroll of its own, which carried its head away. */
+    .sc-compare-row { position:relative; display:grid; grid-template-columns:4rem 1fr; column-gap:8px; padding:10px 0; box-shadow:inset 0 1px 0 var(--hairline); }
     .sc-compare-get { align-items:center; width:100%; min-height:var(--tap); margin:0; border:0; background:none; font:inherit; text-align:left; cursor:pointer; }
     .sc-compare-get > .sc-compare-ed { padding-top:0; }
     .sc-compare-name { min-width:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); line-height:1.4; }
@@ -2895,11 +2898,11 @@
     @media (prefers-reduced-motion: reduce) { .mini-title, .mini-title.shown { transition: none; transform: none; } }
     /* a chapter's name opens the sheet of chapters (ChapterPicker): the mark stands after the name, which stays in the middle */
     .mini-title.opens { min-height: var(--tap); cursor: pointer; }
-    .hero-title-pick { position: relative; max-width: 100%; margin: 0; padding: 0 28px; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: center; overflow-wrap: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .hero-title-pick::before { content: ''; position: absolute; inset: -4px 0; }   /* 44 px under a finger */
-    .hero-title-pick > span { white-space: nowrap; }
+    .hero-title-pick { position: relative; max-width: 100%; margin: 0; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: center; overflow-wrap: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .hero-title-pick::before { content: ''; position: absolute; inset: -4px -14px; }   /* 44 px under a finger, and the mark */
+    .hero-title-pick > span { position: relative; display: inline-block; white-space: nowrap; }   /* the last word, which the mark stands beside on whichever line it is */
     .hero-title-pick .ui-i, .mini-title.opens .ui-i { color: var(--accent); vertical-align: middle; }
-    .hero-title-pick .ui-i { position: absolute; right: 4px; top: calc(50% - 7px); }
+    .hero-title-pick .ui-i { position: absolute; left: calc(100% + 6px); top: calc(50% - 7px); }
     .mini-title.opens .ui-i { margin-left: 6px; }
     .vot-large-text .hero-title-pick { padding: 0; }   /* the name keeps the whole width, the mark follows its last word */
     .vot-large-text .hero-title-pick .ui-i { position: static; margin-left: 6px; }
@@ -3977,10 +3980,10 @@
        every row hangs at --hang, and .vl, before a line, breaks and pulls it back out (its ::after: a joiner of no width
        brings its end, and the margin on it, to the new row). .vl holds the space between two lines, kept by pre-wrap: without it a copy would join their words.
        The largest text takes a smaller --hang: at size 3 on 360 px, 12vw split twice as many words ("shepherd / ;"). */
-    .verses-block .verse-lines { --gut:1.8rem; --hang:max(6vw, min(2.25 * var(--fs-18), 12vw, 19.5vw - 0.83 * var(--fs-18))); --step:min(var(--fs-18), 4.5vw); padding-inline-start:calc(var(--gut) + var(--hang)); text-indent:calc(-1 * var(--hang)); }
+    .verses-block .verse-lines { --gut:var(--verse-gut); --hang:max(6vw, min(2.25 * var(--fs-18), 12vw, 19.5vw - 0.83 * var(--fs-18))); --step:min(var(--fs-18), 4.5vw); padding-inline-start:calc(var(--gut) + var(--hang)); text-indent:calc(-1 * var(--hang)); }
     .verses-block .verse-lines.is-run { --hang:0px; }   /* a verse that runs on under its title (Poetry in lines is off) */
     .verse-lines > * { text-indent:0; }   /* the indent is the verse's, not its number's, icons' and boxes' (a bookmark was drawn over the last word) */
-    .vl { white-space:pre-wrap; }
+    .vl { white-space:pre-wrap; font-size:0; }   /* the space has no width: beside a title it hung at the row's far end, and the reading light and a choice drew it there */
     .vl mark { all:unset !important; }   /* no color past a line's last word */
     .verses-block .is-stanza:not(:first-child) { margin-top:1.3rem; }
     .vl { --in:0px; }
@@ -3994,7 +3997,7 @@
     .verse-title, .psalm-title { padding-bottom:0.5rem; color:var(--text-2); font-size:0.92em; font-style:italic; line-height:min(1.55, var(--lh-read)); }
     .verse-title:last-child { display:inline; padding:0; }   /* a note under its verse: no box, so a bookmark stands beside its last word; its ::before is the space over it */
     .verse-title:last-child::before { content:''; display:inline-block; height:calc(var(--lh-read) * 0.55em + 0.35em + 0.5rem); }
-    .psalm-title { margin:0; padding-inline-start:1.8rem; }   /* the KJV's: outside the verse */
+    .psalm-title { margin:0; padding-inline-start:var(--verse-gut); }   /* the KJV's: outside the verse */
     .verse-said { color:var(--text-2); font-size:0.92em; font-style:italic; line-height:1.55; }
     .verse-said::before { content:attr(data-said); }
     .has-title > .verse-num { opacity:0; pointer-events:none; }

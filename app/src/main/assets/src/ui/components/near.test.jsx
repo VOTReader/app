@@ -8,7 +8,7 @@ import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 
 vi.stubGlobal('React', React);
-const { ROOM, nearSpot, useUnderButton, useNearWords } = await import('./near.js');
+const { ROOM, nearSpot, standsClear, useUnderButton, useNearWords } = await import('./near.js');
 const CSS = readFileSync(resolve(import.meta.dirname, '../../../app.css'), 'utf8');
 const WIN = { width: 1440, height: 900 };
 const SHEET = { width: 500, height: 300 };
@@ -30,6 +30,22 @@ describe('nearSpot', () => {
   it('waits at the edge its words were scrolled over', () => {
     expect(nearSpot({ top: -900, bottom: -870, left: 600, right: 800 }, SHEET, WIN).top).toBe(12);
     expect(nearSpot({ top: 2000, bottom: 2030, left: 600, right: 800 }, SHEET, WIN).top).toBe(588);
+  });
+});
+
+describe('standsClear', () => {
+  it('says what nearSpot does: a place under the words or over them, clear of the top bar, or none that leaves them free', () => {
+    window.innerHeight = WIN.height;
+    for (const bar of [0, 66]) {
+      document.body.innerHTML = '<nav class="top-nav"></nav>';
+      document.querySelector('.top-nav').getBoundingClientRect = () => /** @type {any} */ ({ bottom: bar });
+      for (let top = 0; top < 880; top += 7) {
+        const words = { top, bottom: top + 110, left: 600, right: 800 }, at = nearSpot(words, SHEET, { ...WIN, bar }).top;
+        expect(at, 'under the bar of ' + bar + ' at ' + top).toBeGreaterThanOrEqual(bar + 12);
+        expect(standsClear(words, SHEET.height), bar + ' ' + top).toBe(at >= words.bottom + 12 || at + SHEET.height + 12 <= words.top);
+      }
+    }
+    document.body.innerHTML = '';
   });
 });
 
