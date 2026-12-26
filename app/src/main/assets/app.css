@@ -2322,7 +2322,9 @@
       @media (hover: hover) { .bottom-nav-card:hover { background: var(--pressed); } }
       .bottom-nav-card.next { text-align: right; }
       .bottom-nav-label { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); overflow-wrap: break-word; }
-      .bottom-nav-title { font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; color: var(--text-1); line-height: 1.35; margin-top: 3px; }
+      .bottom-nav-title { font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; color: var(--text-1); line-height: 1.35; margin-top: 3px; text-wrap: balance; }
+      /* A chapter's number does not stand alone under its book: "1 Corinthians / 1", 123 chapters at 360 px, 44 at 375 */
+      @media (max-width: 400px) { .bottom-nav-card { padding-inline: 10px; } .bottom-nav-title { font-size: var(--fs-16); } }
       .chapter-letters > .ui-group { margin-top: var(--grid-gap); }
       /* What this is, once, under the last thing on the page (WhatThisIs.jsx) */
       .what-this-is { margin-top: var(--sp-8); }

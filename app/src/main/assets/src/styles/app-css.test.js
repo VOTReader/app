@@ -987,3 +987,10 @@ describe('app.css — a mark whose words are not on the page is seen in every Sa
     expect(r).not.toMatch(/text-decoration:/);
   });
 });
+
+describe('app.css — the two cards that end a page', () => {
+  it('on a small phone a chapter\'s number stays beside its book ("1 Corinthians / 1", 123 chapters at 360 px)', () => {
+    expect(ruleBlock(CSS, '.bottom-nav-title')).toContain('text-wrap: balance');
+    expect(CSS).toMatch(/@media \(max-width: 400px\) \{ \.bottom-nav-card \{ padding-inline: 10px; \} \.bottom-nav-title \{ font-size: var\(--fs-16\); \} \}/);
+  });
+});
