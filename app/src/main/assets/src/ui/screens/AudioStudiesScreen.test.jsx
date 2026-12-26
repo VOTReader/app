@@ -85,6 +85,12 @@ describe('the Listening Library hub: one doorway for the studies', () => {
     expect(onOpenStudies).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the door its place while the studies are still coming, so nothing under it moves', () => {
+    installGlobals({ studies: [] });
+    render(<AudioLibraryScreen onBack={noop} onOpenCollection={noop} onOpenVolumes={noop} onOpenSaved={noop} onOpenTrack={noop} onOpenStudies={noop} {...common} />);
+    expect(screen.getByRole('button', { name: /^Studies/ }).querySelector('.ui-door-line').textContent).toBe('\u00a0');
+  });
+
   it('shows no studies row while no study has a recording (a doorway to nothing to hear)', () => {
     installGlobals({ manifest: { 'one:wide-path': [['idWide', 'B']] } });
     render(<AudioLibraryScreen onBack={noop} onOpenCollection={noop} onOpenVolumes={noop} onOpenSaved={noop} onOpenTrack={noop} onOpenStudies={noop} {...common} />);

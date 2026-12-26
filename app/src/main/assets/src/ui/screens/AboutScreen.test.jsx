@@ -206,7 +206,7 @@ describe('AboutScreen — the NET Bible credit', () => {
     const credit = container.querySelector('.about-net-credit');
     expect(credit.textContent).toMatch(/Quotations designated \(NET\) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L\.L\.C\./);
     const links = [...credit.querySelectorAll('a')];
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['NET', 'https://netbible.org'], ['netbible.com', 'https://netbible.com']]);
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['NET Bible®', 'https://netbible.org'], ['netbible.com', 'https://netbible.com']]);
   });
 });
 

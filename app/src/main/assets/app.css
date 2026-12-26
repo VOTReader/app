@@ -5848,7 +5848,8 @@
        row and the tally, then Clear, wrap under it (at 300% the names were one letter wide). */
     .ws3-prog .progress-row-label { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:break-word; }
     .vot-large-text .ws3-prog .progress-row { flex-wrap:wrap; }
-    .vot-large-text .ws3-prog .progress-section-toggle { flex-wrap:wrap; min-width:60%; }
+    .vot-large-text .ws3-prog .progress-section-toggle { flex:1 1 5.8rem; flex-wrap:wrap; min-width:60%; }   /* where the longest name does not fit beside Clear ("Testamen / t", 360 px at 220 %), Clear goes under it */
+    .vot-large-text .ws3-prog .ws3-clear.settings-clear-btn { margin-left:auto; }
     .vot-large-text .ws3-prog .ws3-prog-name { min-width:55%; }
     .vot-large-text .ws3-prog .progress-row-tally { flex-basis:100%; padding-left:calc(var(--icon-sm) + var(--sp-3)); text-align:left; }   /* under the name */
     .ws3-prog-bar.ui-progress { max-width:140px; margin:var(--sp-2) 0 0; }
@@ -8050,7 +8051,8 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 @media (min-width:1024px){
   .screen-layout.ans-wide{--col-max:1120px}
   .ans-landing{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:64px;padding:16px 48px 48px}
-  .ans-rail{display:block;position:sticky;top:24px;align-self:start;max-height:calc(100vh - var(--dock-under-nav) - 48px);max-height:calc(100dvh - var(--dock-under-nav) - 48px);overflow:auto} /* r2: the landing's left column is no longer sticky (it is taller than the screen) */
+  .ans-landing:not(.is-query)>.ans-landing-a{position:sticky;top:0;align-self:start} /* the name and the search stay while the topics go by: the left half of the window stood empty. What a search finds is taller than the window and goes along */
+  .ans-rail{display:block;position:sticky;top:24px;align-self:start;max-height:calc(100vh - var(--dock-under-nav) - 48px);max-height:calc(100dvh - var(--dock-under-nav) - 48px);overflow:auto}
   /* the rail and gap stop at their Text Size 1 sizes (17rem and 3rem of the 18px root): in rem they grew with Text Size and
      took the column (1.6: 490px rail; 3: 918px, a 0px column). From Text Size 2 the page is one column, as on a phone:
      the rail's titles no longer fit it, and the hero's Contents line opens the Contents sheet */

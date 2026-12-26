@@ -90,7 +90,7 @@ function CreditsBody({ makers }) {
       </div>
       {/* The NET Bible's own terms (netbible.com/copyright): free to use with this line, and an app links the name NET. */}
       <div className="ui-card ws3-credit about-net-credit">
-        <p className="ws3-credit-title"><Out href="https://netbible.org">NET</Out> Bible®</p>
+        <p className="ws3-credit-title"><Out href="https://netbible.org">NET Bible®</Out></p>
         <p className="ws3-credit-text">Scripture quoted by permission. Quotations designated (NET) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <Out href="https://netbible.com">netbible.com</Out> All rights reserved.</p>
       </div>
       {/* The words under a verse (tools/gen-original-words.py): CC BY 4.0, and Strong's Hebrew dictionary CC BY-SA, as our copy of it is. */}

@@ -245,8 +245,9 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
           <h2 className="sr-only">Listen to</h2>
           <DoorCard icon="letters" name="The Volumes of Truth" line="The letters, read aloud" onClick={onOpenVolumes} />
           {editions.length ? <DoorCard icon="bible" name="The Bible" line={editions.map(editionShort).join(' · ')} onClick={() => { if (onOpenBible) onOpenBible(); }} /> : null}
-          {studies.recorded > 0 ? (
-            <DoorCard icon="studies" name="Studies" line={(studies.recorded < studies.count ? studies.recorded + ' of ' : '') + studies.count + ' read aloud'} onClick={() => { if (onOpenStudies) onOpenStudies(); }} />
+          {/* its place is kept until the studies' file is here: it came in later and pushed the songs down under the finger */}
+          {studies.recorded || !studies.count ? (
+            <DoorCard icon="studies" name="Studies" line={!studies.count ? '\u00a0' : (studies.recorded < studies.count ? studies.recorded + ' of ' : '') + studies.count + ' read aloud'} onClick={() => { if (onOpenStudies) onOpenStudies(); }} />
           ) : null}
           {onOpenSongs ? <DoorCard icon="songs" name="Songs of the Letters" line={songTotal ? songCountLabel(songTotal) + ' · made by the flock' : 'Made by the flock'} onClick={() => onOpenSongs()} /> : null}
         </div>
