@@ -115,7 +115,8 @@ The weights are 0.85 of the way from the model as published to the taught one, w
     of exceptions; a wrong pair is put right in the rules.
 - Which verses matter most, and each topic's verses (`search-worth.json`): `node tools/build-search-worth.mjs`
   (`--check` says whether it is current). It reads the letters' cites, the Scripture Web's cross references and
-  `tools/vendor/openbible-topic-votes/`.
+  `tools/vendor/openbible-topic-votes/`. Then `node tools/build-kjv-twin.mjs`, always after it: the twin takes its
+  modern verses from this file.
 - The letters' subjects and what readers say of themselves: `tools/letter-topics` (README there), into `search-worth.json` by the same tool. It
   stops when a letter no longer holds the words its passage opens on. **A remembered line is never answered with a subject**: search a sentence
   before adding it, and leave it out if a text says it or nearly. A new letter is in no subject until somebody adds it.
