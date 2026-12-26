@@ -97,43 +97,43 @@
      "rule": "longest of 3 silences in the window   ...a donkey zechariah 9 9 | tuesday night passover yahushua institutes the..."
     },
     "cut": {
-     "asset": "1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch03",
-     "bytes": 7800327,
-     "durationSec": 557.11,
+     "asset": "1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch03_d11e10",
+     "bytes": 9971572,
+     "durationSec": 712.2,
      "startSec": 342.77,
-     "endSec": 899.89
+     "endSec": 1054.97
     }
    },
    {
     "id": "lamb-of-god-ch4",
-    "startSec": 899.89,
+    "startSec": 1054.97,
     "evidence": {
-     "cleared": 76,
-     "fragments": 76,
-     "firstOnset": 904.92,
-     "prevSpeechEnd": 898.06,
-     "prevSpeechEndVia": "fi232 1/2 — John 17",
-     "window": 6.86,
+     "cleared": 46,
+     "fragments": 46,
+     "firstOnset": 1065.48,
+     "prevSpeechEnd": 1053.18,
+     "prevSpeechEndVia": "\"John 18:4-8\", the last words of the arrest (same belt, whisper leg)",
+     "window": 12.3,
      "silence": [
-      898.46,
-      900.69
+      1053.4,
+      1055.77
      ],
-     "silenceSec": 2.23,
-     "runnerUpSec": null,
+     "silenceSec": 2.38,
+     "runnerUpSec": 1.71,
      "frontMatterFirst": [
-      898.06,
-      901.18
+      1055.06,
+      1055.86
      ],
      "frontMatterAgrees": true,
-     "wordsBefore": "in them and i in them john 17",
-     "wordsAfter": "prays in the the garden of gethsemane then",
-     "rule": "longest of 1 silences in the window   ...i in them john 17 | prays in the the garden of..."
+     "wordsBefore": "you want let these others go john 18 4 to 8",
+     "wordsAfter": "late tuesday night early wednesday morning passover yahushua",
+     "rule": "longest silence in the window, by the belt of 2026-09-11: Gethsemane and the arrest are part 3, as the book heads them and the reader reads them (2026-12-25; until then the cut stood at 899.89, before Gethsemane)   ...others go john 18 4 to 8 | late tuesday night early wednesday morning..."
     },
     "cut": {
-     "asset": "1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch04",
-     "bytes": 4361881,
-     "durationSec": 311.51,
-     "startSec": 899.89,
+     "asset": "1jVmEvQUK5zSYJQKJxtyyTGfqr1slxsGY_ch04_26f752",
+     "bytes": 2190634,
+     "durationSec": 156.42,
+     "startSec": 1054.97,
      "endSec": 1211.38
     }
    },

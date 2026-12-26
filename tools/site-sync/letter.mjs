@@ -29,8 +29,8 @@ export function slugOf(title) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
-/** @param {Run} r */
-const styleOf = (r) => (r.b ? 'bold-italic' : r.i ? 'italic' : 'text');
+/** A letter's bold is always bold italic; a study's page tells the two apart (`upright`, studies.mjs). @param {Run & { upright?: boolean }} r */
+const styleOf = (r) => (r.b ? (r.upright ? 'bold' : 'bold-italic') : r.i ? 'italic' : 'text');
 
 /**
  * One run of lines as segments: style changes and footnote marks cut it, a line break is "\n" in the text it stands in,

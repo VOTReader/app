@@ -2,7 +2,7 @@
    real titles from data/bible-studies.js, so a new shape of title shows up
    here before it shows up on a phone. */
 import { describe, it, expect } from 'vitest';
-import { studyTitleParts, chapterTitleParts, studyNextStep, isFigureRow, headingRepeatsName } from './study-titles.js';
+import { studyTitleParts, chapterTitleParts, studyNextStep, isFigureRow, headingRepeatsName, prefaceWord, studyPartCount } from './study-titles.js';
 
 describe('studyTitleParts', () => {
   /** @type {Array<[string, string, { head: string, tail: string, extensive: boolean }]>} */
@@ -58,6 +58,18 @@ describe('chapterTitleParts', () => {
       'The Entire Human Race Was on Death Row, But Capital Punishment is Annulled: In YahuShua']) {
       expect(chapterTitleParts(t)).toEqual({ over: '', name: t });
     }
+  });
+});
+
+describe('a page without a number', () => {
+  it('is a preface, unless its title says what it is', () => {
+    expect(['Introduction', 'Preface', 'A Word Before'].map(prefaceWord)).toEqual(['', '', 'Preface']);
+  });
+  it('is no part of the study', () => {
+    expect(studyPartCount({ chapters: [0, 1, 2, 3, 4].map((num) => ({ num })) })).toBe(4);
+    expect(studyPartCount({ chapters: [{ num: 1 }, { num: 2 }] })).toBe(2);
+    expect(studyPartCount({ parts: [{}, {}, {}], chapters: [{ num: 0 }, { num: 1 }] })).toBe(3);
+    expect(studyPartCount(null)).toBe(0);
   });
 });
 

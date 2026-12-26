@@ -4,7 +4,7 @@
  *
  *   node tools/site-sync/sync.mjs run               look at both sites; bring in what is new or changed; prove it; gate; commit
  *   node tools/site-sync/sync.mjs look              the first step alone: say what is new, write nothing
- *   node tools/site-sync/sync.mjs prove             prove every letter against its page (the first time, one request a letter), and that a run
+ *   node tools/site-sync/sync.mjs prove             prove every letter and study against its page (the first time, one request a letter), and that a run
  *                                                   which found every page changed would change nothing
  *   node tools/site-sync/sync.mjs seen "<page>"...  these pages are level with the app now (a study or a chart carried by hand)
  *
@@ -37,6 +37,7 @@ import { makeVerses } from './scripture.mjs';
 import { look, pageStore } from './look.mjs';
 import { bring, sectionsOf, siteTitle, OWN_PAGES } from './bring.mjs';
 import { proveLetter, provedEntry, unnamed } from './proof.mjs';
+import { STUDY_PAGES, studyOdds } from './studies.mjs';
 import { readRecord, writeRecord, noteRecord } from './record.mjs';
 import { convertAnswers, derive, drawnTexts, gates, message, runner, StepFailed } from './derive.mjs';
 
@@ -67,7 +68,7 @@ function open(o) {
 }
 
 /** Every letter that is not in `skip`, against its page at the revision the app is level with, and every entry of Words To
- * Live By and The Blessed (and the Holy Days' copies) against its section. @param {ReturnType<typeof open>} a @param {Set<string>} skip */
+ * Live By and The Blessed (and the Holy Days' copies) against its section, and the studies that are pages. @param {ReturnType<typeof open>} a @param {Set<string>} skip */
 async function proveAll(a, skip) {
   /** @type {string[]} */ const odd = [];
   let n = 0;
@@ -87,6 +88,12 @@ async function proveAll(a, skip) {
       n++;
       for (const d of provedEntry(x.entry, x.html, a.accepted[x.entry.title])) odd.push('“' + x.entry.title + '” does not agree with its section, ' + d.kind + ': the app has [' + d.app + '], the site [' + d.site + ']');
     }
+  }
+  for (const study of a.corpus.read('bible-studies.js', 'BIBLE_STUDIES')) {
+    const name = /** @type {Record<string, string>} */ (STUDY_PAGES)[study.id], rec = name && a.record.letters[name];
+    if (!rec || skip.has(name)) continue;
+    odd.push(...studyOdds(study, (await a.store.get(name, rec[1], true)).html, a.accepted));
+    n += study.chapters.length;
   }
   return { n, odd };
 }
@@ -142,7 +149,7 @@ export async function run(o, write) {
     }
     if (since) writeFileSync(waitFile, 'null');
     const made = bring(a, seen.news), odd = [...seen.odd, ...made.odd];
-    if (!odd.length && made.done.length) odd.push(...(await proveAll(a, new Set([...[...seen.news.letters, ...seen.news.added].map((x) => x.title), ...seen.news.compilations.map((/** @type {any} */ c) => c.page)]))).odd);
+    if (!odd.length && made.done.length) odd.push(...(await proveAll(a, new Set([...[...seen.news.letters, ...seen.news.added].map((x) => x.title), ...seen.news.compilations.map((/** @type {any} */ c) => c.page), ...seen.news.studies.map((/** @type {any} */ c) => c.title)]))).odd);
     for (const d of made.done) if (d.what !== 'number') o.log(d.what + ': ' + d.title + (d.from ? ' (was ' + d.from + ')' : ''));
     for (const t of seen.topics.changed) o.log('Answers: ' + t);
     if (odd.length) {
@@ -219,7 +226,7 @@ async function main(argv) {
     const { n, odd } = await proveAll(a, new Set());
     odd.push(...await carryAll(a));
     for (const t of odd) o.log(t);
-    o.log(n + ' letters and entries proved, ' + odd.length + ' differences');
+    o.log(n + ' letters, entries and study chapters proved, ' + odd.length + ' differences');
     return odd.length ? ODD : DONE;
   }
   if (what === 'seen' && names.length) {

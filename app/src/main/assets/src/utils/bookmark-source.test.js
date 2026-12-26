@@ -150,6 +150,11 @@ describe('_bookmarkSourceEndpoint', () => {
     expect(_bookmarkSourceEndpoint(kind + ':id9')).toEqual({ type: kind, key: kind + ':id9', letterId: 'id9', entryId: 'id9', screen: kind + '-screen' });
   });
 
+  it('a passage of a Bible study opens in its study: without it the page said "This study is no longer available" (r10)', () => {
+    G.findEntryContext = () => ({ kind: 'study-letter', screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'purity-ch2', title: 'Two' });
+    expect(_bookmarkSourceEndpoint('letter:purity-ch2:4:0-9')).toEqual({ type: 'study-letter', key: 'letter:purity-ch2:4:0-9', letterId: 'purity-ch2', studyId: 'purity', studyChapterId: 'purity-ch2', screen: 'bible-study-chapter' });
+  });
+
   it('an entry key has a null screen when unresolved or when the resolver is not loaded', () => {
     expect(_bookmarkSourceEndpoint('letter:x')).toMatchObject({ type: 'letter', letterId: 'x', screen: null });
     G.findEntryContext = () => null;

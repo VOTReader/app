@@ -27,6 +27,7 @@ const STUBS = {
   'letters-flock.js': 'var LETTERS_FLOCK = []; var LETTERS_FLOCK_PREFACE = null;',
   'hidden-manna.js': 'var HIDDEN_MANNA = [];',
   'holy-days.js': 'var HOLY_DAYS = [];',
+  'bible-studies.js': 'var BIBLE_STUDIES = [];',
   'wtlb-scriptures.js': 'var WTLB_SCRIPTURES = {};',
   'the-blessed.js': 'var THE_BLESSED_SCRIPTURES = {};',
   'matthew-nkjv.js': 'var MATTHEW_NKJV = {};',
@@ -50,6 +51,16 @@ describe('audit-footnotes --check', () => {
     const r = check();
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
+  });
+
+  it('reads the passages a study keeps in its chapters, and a lone verse that begins with its number', () => {
+    const study = (nkjv) => writeFileSync(join(dir, 'bible-studies.js'), 'var BIBLE_STUDIES = ' + JSON.stringify([{ id: 's', chapters: [{ id: 'c', blocks: [], nkjv }] }]) + ';');
+    study({ 'Isaiah 12:1-2': '1. O Lord, I will praise You. 2. Behold, God is my salvation.', 'Isaiah 9:6': 'For unto us a Child is born.' });
+    expect(check().status).toBe(0);
+    study({ 'Isaiah 12:1-2': 'O Lord, I will praise You; Behold, God is my salvation' });
+    expect(check().status).toBe(1);
+    study({ 'Isaiah 9:6': '6. For unto us a Child is born.' });
+    expect(check().status).toBe(1);
   });
 
   it('fails when a collection file is missing', () => {

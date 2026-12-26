@@ -2412,7 +2412,6 @@
     .meta-for { font-size:var(--fs-15); color:var(--cream-muted); margin-bottom:0.2rem; }
     .meta-note { font-size:var(--fs-14); color:var(--gold-dim); font-style:italic; margin-top:0.4rem; }
     .letter-meta .meta-for, .letter-meta .meta-note { white-space:pre-line; }   /* a header line's own break ("…as a Pastor / Even Though…") */
-    .meta-preamble { margin-top:1rem; font-size:var(--fs-15); color:var(--cream-muted); font-style:italic; line-height:1.6; } /* text-plain D02: no hairline above (Corbin 2026-11-26); 1rem keeps the gap the rule and its padding made */
     .meta-addendum { font-size:var(--fs-14); color:var(--gold-dim); font-style:italic; margin-top:0.4rem; }
     .meta-addendum a { color:var(--gold); text-decoration:none; }
     @media (hover: hover) { .meta-addendum a:hover { color:var(--gold-bright); } }
@@ -2492,9 +2491,8 @@
     /* The words a section opens on (studies pass 3): set as an epigraph, a measured block beside a rule in the
        body's italic, where it was a screen of centred 18 px italics before the page began. */
     .section-intro-quote { margin:var(--sp-2) 0 var(--sp-8); text-align:left; } /* text-plain D03: no bar beside the intro, so no indent for one (Corbin 2026-11-26) */
-    .section-intro-text { font-family:var(--font-body); font-size:var(--fs-16); line-height:min(1.7, var(--lh-read)); color:var(--text-1); font-style:italic; margin:0 0 0.9rem; white-space:pre-line; }
+    .section-intro-text { font-family:var(--font-body); font-size:var(--fs-16); line-height:min(1.7, var(--lh-read)); color:var(--text-1); margin:0 0 0.9rem; white-space:pre-line; }   /* upright, as the book has them (2026-12-25) */
     .section-intro-text:last-child { margin-bottom:0; }
-    .section-intro-text .letter-link-ref { font-style:italic; }
     /* The dream a letter interprets (Recompense): its first line is a header line, as the page has it. */
     .is-dream .section-intro-heading { font-size:var(--fs-16); font-weight:400; font-style:italic; line-height:1.5; color:var(--cream-dim); margin-bottom:1.2rem; }
     .prophecy-group { margin:2rem 0 2.5rem; }
@@ -2559,11 +2557,13 @@
     .letter-addendum-head { line-height:1.5; margin-bottom:2.2rem; white-space:normal; } /* each line is a box of its own */
     .letter-addendum-head .addendum-head-line { display:block; }
     /* The header's own type, not the import's all-italic run: upright date / spoken / for lines, a plain italic From. */
-    .letter-addendum-head .italic-text, .letter-addendum-head .bold-italic { color:inherit; font-weight:inherit; }
+    .letter-addendum-head .italic-text, .letter-addendum-head .bold-italic, .letter-addendum-head .bold-text { color:inherit; font-weight:inherit; }
     .letter-addendum-head .meta-date .italic-text, .letter-addendum-head .meta-spoken .italic-text,
     .letter-addendum-head .meta-for .italic-text { font-style:normal; }
     .bold-italic { font-weight:600; font-style:italic; }
+    .bold-text { font-weight:600; font-style:normal; }   /* upright bold: the words that show how a prophecy is fulfilled (More Than a Man) */
     .italic-text { font-style:italic; color:var(--cream-dim); }
+    .fn-note .italic-text { color:inherit; }   /* a reference inside a note in italics stays gold */
     /* ═══ FOOTNOTES ═══ the number in the text, the card a tap opens, the list at the page's end.
        Mechanism: hooks/use-note-place.js and ui/components/NoteCard.jsx, FootnoteListSection.jsx, NoteParts.jsx.
 
@@ -3783,6 +3783,8 @@
     .garden-pair-words { display:flex; flex-direction:column; gap:2px; padding:var(--sp-2) var(--sp-3) 10px; }
     .garden-pair-name { overflow-wrap:break-word; font-family:var(--font-serif); font-size:var(--ts-control); line-height:1.3; text-wrap:balance; }
     .garden-pair-nums { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
+    .garden-web { grid-column:1 / -1; margin-top:var(--sp-3); }   /* the list of pages is a grid */
+    .garden-door > .garden-web { width:min(100%, 300px); margin-top:0; }
     .vot-large-text .garden-pairs { grid-template-columns:1fr; }
     .garden-pages-foot { flex:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-2) var(--sp-4); padding:var(--sp-3) 0 max(var(--sp-3), var(--dock-sys)); border-top:1px solid var(--hairline); }
     .garden-jump-form { display:flex; align-items:center; gap:var(--sp-2); }
@@ -7948,7 +7950,7 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
 .ans-src a .ans-chev{vertical-align:-2px;margin-left:2px}
 .ans-reading .ans-orn{display:flex;align-items:center;justify-content:center;gap:12px;margin:28px 0;color:var(--gold-dim)}
 .ans-reading .ans-orn.is-minor{margin:16px 0}
-u.ans-u{text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:var(--cream-muted)}
+u{text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:var(--cream-muted)}
 .ans-reading .ans-alsosee{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);line-height:1.35} /* line-height: A31 */
 .ans-alsosee.is-multi{line-height:max(48px,1.35em)}.ans-alsosee.is-multi .ans-tb{padding-block:13px} /* several names: 48px rows, and each name's words a 45px+ box line by line (a name split over two lines has no 14px band: its ::before gets no width), still inline, "; " between */
 .ans-alsosee .ans-chev{margin-left:auto}

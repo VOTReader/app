@@ -26,6 +26,9 @@
  */
 import { splitWithHighlight } from './highlight.jsx';
 
+/** A web address too long for the line breaks after a slash, not inside a word. @param {string} text @returns {any} */
+const addressBreaks = (text) => (/\w\.[a-z]+\/\w/.test(text) ? text.split(/(?<=\w\/)(?=\w)/).map((p, i) => <React.Fragment key={i}>{i ? <wbr /> : null}{p}</React.Fragment>) : text);
+
 export function renderTextWithScripRefs(text, baseClassName, onScripClick, highlightText) {
   if (!text) return baseClassName ? <span className={baseClassName}>{text}</span> : text;
   const hasRef = text.includes('{{ref:');
@@ -35,7 +38,8 @@ export function renderTextWithScripRefs(text, baseClassName, onScripClick, highl
       const hl = splitWithHighlight(text, highlightText, "hl");
       if (hl) return baseClassName ? <span className={baseClassName}>{hl}</span> : hl;
     }
-    return baseClassName ? <span className={baseClassName}>{text}</span> : text;
+    const words = addressBreaks(text);
+    return baseClassName ? <span className={baseClassName}>{words}</span> : words;
   }
   const parts = text.split(/(\{\{ref:[^}]+\}\})/g);
   return parts.map((part, i) => {
@@ -56,7 +60,7 @@ export function renderTextWithScripRefs(text, baseClassName, onScripClick, highl
       );
     }
     if (!part) return null;
-    let content = part;
+    let content = addressBreaks(part);
     if (highlightText) {
       const hl = splitWithHighlight(part, highlightText, `hl-${i}`);
       if (hl) content = hl;

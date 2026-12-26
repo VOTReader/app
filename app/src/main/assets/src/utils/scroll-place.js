@@ -39,8 +39,15 @@ export function placeKey(el) { return el.getAttribute('data-hl-key') || el.getAt
 /** @param {string | null} key */
 const named = (key) => { const is = '="' + String(key).replace(/["\\]/g, '\\$&') + '"]'; return '[data-hl-key' + is + ', [data-place' + is; };
 
-/** @param {any} el @param {string | null} key @returns {Element} */
-function blockOf(el, key) { return el.querySelector(named(key)); }
+/**
+ * A paragraph of the column by its key, and the character of it that was character `at`: a study's passage can have another
+ * key now, or be a later part of a longer one (window.__studyMoved, utils/study-mark-moves.js).
+ * @param {any} el @param {string | null} key @param {number} [at] @returns {{ block: Element | null, at: number, moved?: boolean }}
+ */
+function blockOf(el, key, at = 0) {
+  const block = el.querySelector(named(key)), to = !block && window.__studyMoved && window.__studyMoved(String(key), at);
+  return to && to[0] !== key ? { block: el.querySelector(named(to[0])), at: to[1], moved: true } : { block, at };
+}
 
 /** Is a row of a list the only one of its name? A verse or paragraph has its own key. @param {Element} el @param {Element} row */
 export function onlyPlace(el, row) { return !row.hasAttribute('data-place') || el.querySelectorAll(named(placeKey(row))).length === 1; }
@@ -51,7 +58,7 @@ export function onlyPlace(el, row) { return !row.hasAttribute('data-place') || e
  */
 export function anchorContentTop(el, anchorKey) {
   if (!el || !anchorKey) return null;
-  const anchor = blockOf(el, anchorKey);
+  const anchor = blockOf(el, anchorKey).block;
   if (!anchor) return null;
   const r = anchor.getBoundingClientRect();
   if (!hasBox(r)) return null;
@@ -72,7 +79,7 @@ export function isFirstContent(el, anchorKey) {
 
 /** The scrollTop that puts a kept line where it stood. @param {Element} el @param {[string, number, number]} line */
 function lineTop(el, [key, at, off]) {
-  const block = blockOf(el, key), box = block && lineNow(block, at);
+  const now = blockOf(el, key, at), box = now.block && lineNow(now.block, now.at);
   return box ? box.top - el.getBoundingClientRect().top + el.scrollTop - off : null;
 }
 
@@ -103,11 +110,11 @@ export function placeTarget(el, saved) {
   const anchorOff = saved && typeof saved === 'object' && typeof saved.anchorOff === 'number' ? saved.anchorOff : 0;
   const aTop = anchorContentTop(el, anchorKey);
   if (aTop != null) {
-    const height = blockOf(el, anchorKey).getBoundingClientRect().height, page = /** @type {Element} */ (el);
-    const other = saved.anchorH > 0 && Math.abs(height - saved.anchorH) > 1;
-    const line = other && legacyY > 0 && Array.isArray(saved.line) ? lineTop(page, saved.line) : null;
+    const { block, moved } = blockOf(el, anchorKey), height = /** @type {Element} */ (block).getBoundingClientRect().height, page = /** @type {Element} */ (el);
+    const other = moved || saved.anchorH > 0 && Math.abs(height - saved.anchorH) > 1;
+    const line = !other ? null : legacyY > 0 && Array.isArray(saved.line) ? lineTop(page, saved.line) : moved ? lineTop(page, [String(anchorKey), 0, -anchorOff]) : null;
     if (line == null && anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: orTop(legacyY), anchored: true };
-    const y = orTop(Math.round(line != null ? line : aTop + (other ? offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height, bandOf(page)) : anchorOff)));
+    const y = orTop(Math.round(line != null ? line : aTop + (other && saved.anchorH > 0 ? offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height, bandOf(page)) : anchorOff)));
     return { y, anchored: !saved.anchorTail || y <= page.scrollHeight - page.clientHeight + 2 };
   }
   return { y: orTop(legacyY), anchored: false };

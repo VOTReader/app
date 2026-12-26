@@ -33,6 +33,8 @@ beforeEach(() => {
 afterEach(() => {
   navHandoff._resetForTests();
   delete window.__loadVotCorpus;
+  delete window.loadBibleStudies;
+  delete window.__studyPlace;
   delete (/** @type {any} */ (globalThis).__testFec);
 });
 
@@ -66,6 +68,32 @@ describe('useNavigateToLink — a letter link before the letters load (s03.2)', 
     await flush();
     expect(moved.setScreen).not.toHaveBeenCalled();
     expect(toast().classList.contains('show')).toBe(false);
+  });
+
+  it('a mark in a Bible study waits for the studies, and opens its chapter where the words stand now (r10)', async () => {
+    window.__loadVotCorpus = vi.fn(() => Promise.resolve());
+    window.loadBibleStudies = vi.fn(() => {
+      /** @type {any} */ (globalThis).__testFec = () => ({ kind: 'study-letter', screen: 'bible-study-chapter', studyId: 'lamb', studyChapterId: 'lamb-ch4' });
+      window.__studyPlace = (/** @type {any} */ e) => ({ ...e, key: 'letter:lamb-ch3:20', letterId: 'lamb-ch3', studyChapterId: 'lamb-ch3' });
+      return Promise.resolve(true);
+    });
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'lamb-ch4', key: 'letter:lamb-ch4:2', screen: null }); });
+    await flush(); await flush();
+    expect(p.setScreen).toHaveBeenCalledWith('bible-study-chapter');
+    expect(p.setStudyId).toHaveBeenLastCalledWith('lamb');
+    expect(p.setStudyChapterId).toHaveBeenLastCalledWith('lamb-ch3');
+    expect(navHandoff.peek('pendingScrollHlKey')).toBe('letter:lamb-ch3:20');
+  });
+
+  it('says so when the studies cannot load, and never that the place is gone', async () => {
+    window.__loadVotCorpus = vi.fn(() => Promise.resolve());
+    window.loadBibleStudies = vi.fn(() => Promise.resolve(false));
+    const { result } = renderHook(() => useNavigateToLink(makeParams()));
+    act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'lamb-ch4', key: 'letter:lamb-ch4:2', screen: null }); });
+    await flush(); await flush();
+    expect(toast().textContent).toContain('Couldn’t load the letters');
   });
 
   it('says so when the letters cannot load', async () => {

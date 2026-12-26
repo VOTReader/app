@@ -60,7 +60,7 @@ export function read(toks, from, to) {
   }
   return s;
 }
-const names = /** @type {Record<string, string>} */ ({ t: 'plain', i: 'italic', b: 'bold', c: 'small capitals', l: 'a link', T: 'underlined', I: 'italic, underlined', B: 'bold, underlined', C: 'small capitals, underlined', L: 'a link, underlined' });
+const names = /** @type {Record<string, string>} */ ({ t: 'plain', i: 'italic', b: 'bold', h: 'upright bold', c: 'small capitals', l: 'a link', T: 'underlined', I: 'italic, underlined', B: 'bold, underlined', H: 'upright bold, underlined', C: 'small capitals, underlined', L: 'a link, underlined' });
 const sizes = /** @type {Record<string, string>} */ ({ s: ', small', l: ', large' });
 /** How a character of a word is drawn. @param {Token} t @param {number} k */
 const drawn = (t, k) => names[/** @type {string} */ (t.st)[k]] + (sizes[(t.sz || '')[k]] || '');

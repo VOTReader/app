@@ -8,7 +8,8 @@
  *   { w, gap, st, sz, brk, at }
  *                             w    the characters
  *                             gap  white space (or a new line) stands before it
- *                             st   one style letter per character: t plain, i italic, b bold, c small capitals, l a link to a letter;
+ *                             st   one style letter per character: t plain, i italic, b bold italic (a letter's bold is always that), h bold and
+ *                                  upright (the studies'), c small capitals, l a link to a letter;
  *                                  a capital one is underlined
  *                             sz   where a size of type stands in it, one letter per character: s smaller, l larger, - as the rest
  *                             brk  what starts here: 3 a paragraph, 2 a stanza (after an empty line), 1 a line, 0 nothing
@@ -25,7 +26,7 @@ import { decodeEntities, sizeOf, UnknownShape } from './wikitext.mjs';
 /** @typedef {{ w?: string, fn?: string, gap: boolean, st?: string, sz?: string, brk: number, brs?: number, align?: string, at?: any, ats?: any[] }} Token */
 export const PARA = 3, STANZA = 2, LINE = 1;
 
-const STYLE = /** @type {Record<string, string>} */ ({ text: 't', italic: 'i', 'bold-italic': 'b', bold: 'b', caps: 'c', closing: 'i' });
+const STYLE = /** @type {Record<string, string>} */ ({ text: 't', italic: 'i', 'bold-italic': 'b', bold: 'h', caps: 'c', closing: 'i' });
 
 /** Collects characters into tokens. */
 export function tokenizer() {
@@ -157,19 +158,20 @@ export function pageSections(html) {
 /**
  * The words of a piece of rendered HTML.
  * @param {string} html
+ * @param {{ upright?: boolean }} [opt] upright: bold that is not italic is told apart ('h'), as a study's page is read
  * @returns {Token[]}
  */
-export function pageTokens(html) {
+export function pageTokens(html, opt = {}) {
   const t = tokenizer();
   let i = 0, b = 0, u = 0, at = 0, brs = 0, m;
-  /** the open tags that may name a size of type @type {Array<{ tag: string, size?: string }>} */ const sizes = [];
+  /** the open tags that may name a size of type, or underline @type {Array<{ tag: string, size?: string, u?: boolean }>} */ const sizes = [];
   /** the sup or link being skipped, whose words are the site's number for a note */ let skip = '';
   const lines = () => { if (brs) t.break(brs > 1 ? STANZA : LINE, brs); brs = 0; };
   const words = (/** @type {string} */ s) => {
     if (!s || skip) return;
     const text = decodeEntities(s);
     if (text.trim()) lines();
-    const style = b ? 'b' : i ? 'i' : 't', sized = sizes.filter((x) => x.size !== undefined).pop();
+    const style = b ? (opt.upright && !i ? 'h' : 'b') : i ? 'i' : 't', sized = sizes.filter((x) => x.size !== undefined).pop();
     t.text(text, u ? style.toUpperCase() : style, undefined, sized && sized.size);
   };
   const re = new RegExp(HTML.source, 'g');
@@ -191,9 +193,11 @@ export function pageTokens(html) {
     }
     if (tag === 'a' && !close && /\bautonumber\b/.test(attr(a, 'class'))) { lines(); t.mark(attr(a, 'href')); skip = 'a'; continue; }
     if (['span', 'font', 'a', 'small', 'big', 'sup', 'sub', 'blockquote'].includes(tag)) {
-      if (close) { const k = sizes.map((x) => x.tag).lastIndexOf(tag); if (k >= 0) sizes.splice(k, 1); continue; }
+      if (close) { const k = sizes.map((x) => x.tag).lastIndexOf(tag); if (k >= 0 && sizes.splice(k, 1)[0].u) u--; continue; }
       const css = /font-size\s*:\s*([^;]+)/i.exec(attr(a, 'style')), said = tag === 'small' ? 'smaller' : tag === 'big' ? 'larger' : tag === 'font' ? attr(a, 'size') : css ? css[1] : '';
-      sizes.push({ tag, ...(said ? { size: sizeOf(said) } : {}) });
+      const under = /text-decoration\s*:\s*underline/i.test(attr(a, 'style'));
+      if (under) u++;
+      sizes.push({ tag, ...(said ? { size: sizeOf(said) } : {}), ...(under ? { u: true } : {}) });
       continue;
     }
     throw new UnknownShape('a tag this tool does not know on the rendered page', m[0]);

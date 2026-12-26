@@ -480,6 +480,14 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Setter:** `src/utils/nav-handoff.js` — the one Map behind navHandoff's one-shot slots (replaced the old `window.__x = null` hand-offs)
 - **Consumers:** `src/utils/nav-handoff.js`
 
+### `__studyMoved`
+- **Setter:** `src/utils/study-mark-moves.js`, as the Bible studies' data lands — `(key, at)` -> `[key, at]`: where character `at` of a passage stands now, by `moved` in bible-studies.js; what did not move comes back as it was
+- **Consumers:** `src/utils/scroll-place.js` (a reading place kept by an old key)
+
+### `__studyPlace`
+- **Setter:** `src/utils/study-mark-moves.js`, as the Bible studies' data lands — an endpoint whose passage has another key now, with that key and its chapter; any other endpoint as it is
+- **Consumers:** `src/hooks/use-navigate-to-link.js` (a shared link, a passage in a journal entry)
+
 ### `__swCam`
 - **Setter:** `src/ui/screens/ScriptureWebScreen.jsx` — walk-only: the camera and view
 - **Consumers:** the Scripture Web walks (tools/)

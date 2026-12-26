@@ -13,7 +13,7 @@ import { useListView } from '../components/LibraryList.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
 import { countOf } from '../../utils/download-tree.js';
-import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder } from '../../utils/study-titles.js';
+import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder, studyPartCount } from '../../utils/study-titles.js';
 import { studyTime, cardChapterLength } from '../../utils/study-length.js';
 
 /** Between a row's facts: a line that wraps ends with the dot, and never begins with one. */
@@ -54,7 +54,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
 
   /** A section's number in the gutter ('' for one without: the preface). A list whose titles count themselves
       ("Section One: ...", "Part One: ...", or untitled ones named "Part 2") has no gutter. */
-  const counts = (ch) => !ch.title || /^(Section|Part) /.test(names(ch).over);
+  const counts = (ch) => !ch.title || /^(Section|Part) /i.test(names(ch).over);
   const numOf = (ch, list) => (list.every((c) => counts(c) || !(c.num > 0)) ? undefined : (counts(ch) || !(ch.num > 0) ? '' : ch.num));
   const chapterRow = (ch, list) => {
     if (!ch) return null;
@@ -126,7 +126,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
           {onListen ? <div className="hero-play-row"><UiButton small icon="head" onClick={onListen}>Listen</UiButton></div> : null}
         </ContentsHero>
         {nextCard()}
-        <ListGroup label="Contents" aside={[countOf(study.parts ? study.parts.length : order.length, 'part'), studyTime(order, _wpm)].filter(Boolean).join(' · ')}>
+        <ListGroup label="Contents" aside={[countOf(studyPartCount(study), 'part'), studyTime(order, _wpm)].filter(Boolean).join(' · ')}>
           {study.parts ? (
             <>
               {study.prefaceId ? chapterRow(resolveChapter(study.prefaceId), study.parts) : null}

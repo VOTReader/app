@@ -7,7 +7,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { sheetReference } from '../../utils/passage-copy.js';
-import { refHeading, versePassages } from '../../utils/note-view.js';
+import { refHeading, passagesOf } from '../../utils/note-view.js';
 import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../../utils/note-links.js';
 import { webDoorsOf } from '../../utils/web-doors.js';
 import { ensureVerseCites, lettersOf } from '../../utils/scripture-web/verse-cites.js';
@@ -16,7 +16,7 @@ import { itemNoun } from '../../utils/item-noun.js';
 import { readingHost, placeOfTab } from '../../utils/reading-list.js';
 import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
 import { EditionCompare } from './EditionCompare.jsx';
-import { FootnoteNoteText } from './FootnoteNoteText.jsx';
+import { FootnoteNoteText, emphasized } from './FootnoteNoteText.jsx';
 import { VerseWithNumbers } from './VerseWithNumbers.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
@@ -87,7 +87,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
     return { parts, but, n: lettersOf(data, parts, but).length };
   }, [ref]);   // eslint-disable-line react-hooks/exhaustive-deps -- once for each reference shown
   const heading = ref ? refHeading(ref) : null;
-  const passages = ref && verse ? versePassages(verse, ref) : [];
+  const passages = ref && verse ? passagesOf(verse, ref, typeof splitCompoundRef === 'function' ? splitCompoundRef(ref) : [], lookup) : [];
   const many = passages.length > 1;
   const quote = fn && face.link && !ref ? linkedPassage(fn, face.link) : [];
   const doorOf = (/** @type {string} */ label) => (open && label && onGoToRef && typeof splitCompoundRef === 'function' ? splitCompoundRef(label)[0] : null);
@@ -109,7 +109,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
       })}
       {!ref && face.text ? (
         <div className={face.title ? 'note-card-words is-aside' : 'note-card-words'}>
-          {open ? <FootnoteNoteText text={face.text} onRef={onRef} onLetter={openTitle} canOpenLetter={(t) => !!inAppLinkForTitle(t)} /> : face.text}
+          {open ? <FootnoteNoteText text={face.text} segments={face.segments} onRef={onRef} onLetter={openTitle} canOpenLetter={(t) => !!inAppLinkForTitle(t)} /> : emphasized(face.text, face.segments)}
         </div>
       ) : null}
       {quote.length ? <div className="note-card-words is-quote">{quote.map((p, i) => <p key={i}>{p}</p>)}</div> : null}

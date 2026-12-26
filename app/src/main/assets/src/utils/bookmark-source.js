@@ -136,6 +136,8 @@ export function _bookmarkSourceEndpoint(hlKey) {
   }
   if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
     var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
+    // a chapter of a Bible study opens by its study (its marks have a letter's keys)
+    if (ctx && ctx.studyId) return { type: ctx.kind, key: hlKey, letterId: parts[1], studyId: ctx.studyId, studyChapterId: ctx.studyChapterId, screen: ctx.screen };
     return { type: kind, key: hlKey, letterId: parts[1], entryId: parts[1], screen: ctx ? ctx.screen : null };
   }
   if (kind === 'journal') {

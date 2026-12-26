@@ -111,6 +111,17 @@ describe('segmentsDomText is the domain Segments renders', () => {
     expect(run('said:', 'Come')).toBe(' Come');
   });
 
+  it('a star that begins a word, a ">>" and an ellipsis that begins a line stand against it, as the studies set them', () => {
+    const read = (/** @type {string} */ a, /** @type {string} */ b) => segmentsDomText([{ t: 'text', v: a }, { t: 'italic', v: b }]);
+    expect(read('and hades (*', 'Hades is')).toBe('and hades (*Hades is');
+    expect(read('*', 'Also see:')).toBe('*Also see:');
+    expect(read('definitions of these >>', 'emphasized words')).toBe('definitions of these >>emphasized words');
+    expect(read('do not know Me...\n...', 'For I tell you')).toBe('do not know Me...\n...For I tell you');
+    // a star after a word, and an ellipsis that ends one, are the word's
+    expect(read('in Gehenna*', 'means')).toBe('in Gehenna* means');
+    expect(read('Beloved...', 'Come')).toBe('Beloved... Come');
+  });
+
   it('letter-link contributes its label, not its v', () => {
     expect(segmentsDomText([{ t: 'letter-link', label: 'Grafted In', v: 'ignored' }]))
       .toBe('Grafted In');

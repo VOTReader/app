@@ -180,7 +180,7 @@ const VALID_BLOCK_TYPES = new Set([
 ]);
 
 const VALID_SEGMENT_TYPES = new Set([
-  'text', 'italic', 'bold-italic', 'caps', 'fn', 'stanza-break', 'letter-link',
+  'text', 'italic', 'bold-italic', 'bold', 'caps', 'fn', 'stanza-break', 'letter-link',
 ]);
 
 // Footnote types
@@ -416,6 +416,12 @@ export function validateFormatA(letters, opts = {}) {
           } else if (!fn.link && !fn.url && isBareScriptureRef(fn.text)) {
             errors.push(`${fp}: note text "${fn.text}" is a bare scripture reference — the sheet would show it with NO verse content; type it "scripture" with a ref instead`);
           }
+          // Published in bold or italics: the same words again, in segments (FootnoteNoteText.jsx emphasized).
+          if (fn.segments !== undefined && !(Array.isArray(fn.segments)
+            && fn.segments.every((s) => s && ['text', 'bold', 'italic', 'bold-italic'].includes(s.t) && typeof s.v === 'string')
+            && fn.segments.map((s) => s.v).join('') === fn.text)) {
+            errors.push(`${fp}: "segments" must be the words of "text", as text, bold, italic or bold-italic`);
+          }
         }
       }
 
@@ -490,6 +496,7 @@ function validateSegments(segments, pathPrefix, errors, fnRefsUsed) {
       case 'text':
       case 'italic':
       case 'bold-italic':
+      case 'bold':
       case 'caps':
         if (typeof seg.v !== 'string') {
           errors.push(`${sp}: type="${seg.t}" requires "v" (string)`);
@@ -2580,10 +2587,10 @@ function runCli() {
         if (!ch) return null;
         return ch.sections ? ch.sections.flatMap((s) => s.verses || []) : (ch.verses || []);
       };
-      // Compound refs ("Isaiah 40:13; Romans 11:34") split on ';' exactly like
-      // lookupVersesFromBooks — every part must resolve.
-      const resolvesInBible = (ref) => String(ref).split(';').every((part) => {
-        const p = parseRefStr(part.trim());
+      // Compound refs ("Isaiah 40:13; Romans 11:34", "Mark 14:12-16; 22-26") are
+      // split by splitCompoundRef, exactly like lookupVersesFromBooks — every part must resolve.
+      const resolvesInBible = (ref) => { const parts = splitCompoundRef(ref); return parts.length > 0 && !compoundRefGaps(ref).length && parts.every(partInBible); };
+      const partInBible = ({ parsed: p }) => {
         if (!p) return false;
         const bookKey = findBook(p.rawBook);
         const verses = bookKey ? chapterVerses(bookKey, p.chapter) : null;
@@ -2591,7 +2598,7 @@ function runCli() {
         if (p.verse == null) return true; // chapter-only → the whole chapter
         const has = (n) => verses.some((v) => v.n === n);
         return has(p.verse) && (p.verseEnd == null || has(p.verseEnd));
-      });
+      };
       let checked = 0;
       let refErrors = 0;
       const refRe = /\{\{ref:([^}]+)\}\}/g;

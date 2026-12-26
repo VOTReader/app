@@ -56,6 +56,25 @@ export function chapterTitleParts(title, studyHead) {
 }
 
 /**
+ * The word over a study's page that has no number: "Preface", and nothing over one whose own title says what it is
+ * (the website's "Introduction" to The State of the Dead).
+ * @param {string} title
+ * @returns {string}
+ */
+export const prefaceWord = (title) => (/^(introduction|preface)$/i.test(String(title || '').trim()) ? '' : 'Preface');
+
+/**
+ * How many parts a study has: those it is grouped in, else its pages with a number; an introduction or a preface has
+ * none ("PART 1" to "PART 4" of The State of the Dead).
+ * @param {any} study
+ * @returns {number}
+ */
+export function studyPartCount(study) {
+  if (study && study.parts) return study.parts.length;
+  return ((study && study.chapters) || []).filter((/** @type {any} */ c) => c && c.num !== 0).length;
+}
+
+/**
  * A study's chapters in reading order: the preface, then each part's sections; a study without parts is its list.
  * The study's own page (BibleStudyIndex) and the Studies shelf count progress over this one order (intuit-fix #40).
  * @param {any} study

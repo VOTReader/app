@@ -106,5 +106,15 @@
     "why": "The page has a raised number between the two; the app draws a star there, and the next sentence begins after a space."
    }
   ]
+ },
+ "The False Doctrine of “The Trinity” Exposed - The Holy Spirit is Not a Person": {
+  "same": [
+   {
+    "kind": "words",
+    "app": "Peter 1:20-21 (CJB)) ¶ \"Thus those",
+    "site": "Peter 1:20-21 CJB) ¶ \"Thus those",
+    "why": "The edition of a passage stands in brackets in the app, wherever it is named: the card finds the words by it."
+   }
+  ]
  }
 }

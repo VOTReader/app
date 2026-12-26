@@ -20,7 +20,7 @@ import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
 import { AnswersContentsSheet } from '../components/AnswersContents.jsx';
 import { countOf } from '../../utils/download-tree.js';
-import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName } from '../../utils/study-titles.js';
+import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName, prefaceWord } from '../../utils/study-titles.js';
 import { prophecyCardsOf, ProphecyPlace } from '../components/ProphecyGroup.jsx';
 import { StudyFigure, studyFigureKind } from '../components/StudyFigure.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
@@ -133,7 +133,7 @@ export function LetterView(props) {
   /* A02.10: a study names its units as the Studies list does ("6 Parts · Bible Study"; a study grouped in parts
      calls its units chapters): the shim's unitWord. The footers, the hero and the band all say it. */
   const unit = studyMode ? (letter.unitWord || 'Chapter') : 'Letter';
-  const position = letter.num === 0 ? "Preface" : `${unit} ${letter.num}`;
+  const position = letter.num === 0 ? (studyMode ? prefaceWord(letter.title) : "Preface") : `${unit} ${letter.num}`;
   // The band's one line cut a long study title before its position: a study names itself short there.
   const bandLabel = volumeLabel && studyMode && typeof studyShortTitle === 'function' ? studyShortTitle(volumeLabel) : volumeLabel;
   /* Studies pass 3 (hub, 2026-11-18): a study's page names itself in the three levels its contents page uses. The study
@@ -317,7 +317,6 @@ export function LetterView(props) {
           )}
         </div>
       )}
-      {letter.preamble && studyMode && <div className="meta-preamble">{letter.preamble}</div>}
     </>
   );
 

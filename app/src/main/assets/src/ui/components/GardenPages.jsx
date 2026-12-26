@@ -9,6 +9,7 @@
 
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton, ValueTool } from './UiParts.jsx';
+import { GardenWebLinks } from './GardenWebLinks.jsx';
 import { gardenLetterAt, gardenSmall } from '../../utils/garden.js';
 
 /** The left page of each opening: 1, 3, 5 ... 209. */
@@ -53,6 +54,7 @@ export function GardenPages({ open, page, letters, onPick, onClose, size, onSize
             </button>
           );
         })}
+        <GardenWebLinks />
       </div>
       <div className="garden-pages-foot">
         <form className="garden-jump-form" onSubmit={go}>

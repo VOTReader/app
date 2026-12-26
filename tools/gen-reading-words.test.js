@@ -23,6 +23,12 @@ describe('gen-reading-words', () => {
     expect(all.filter((n) => !(Number.isInteger(n) && n > 0))).toEqual([]);
   });
 
+  it('a study counts its prophecy cards, or a plan gives ten sections of More Than a Man on one day as seven minutes (r10)', () => {
+    const [, ...sections] = READING_WORDS.studies['more-than-a-man'];
+    expect(sections.slice(0, 10).reduce((a, n) => a + n, 0)).toBeGreaterThan(120000);
+    expect(sections[5]).toBeGreaterThan(30000);
+  });
+
   it('the build runs it after the index, and the commit hook stages what it writes', () => {
     const build = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).scripts.build;
     expect(build.startsWith('node tools/gen-reading-index.mjs && node tools/gen-reading-words.mjs && ')).toBe(true);

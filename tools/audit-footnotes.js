@@ -12,13 +12,14 @@
      compound      — `A | B` multi-part value (separate render path; skip)
      goldMarkers   — multi-verse, splits cleanly, data HAS explicit markers → clean GOLD ✅
      goldHeuristic — multi-verse, splits cleanly but data has NO markers (sentence-split guess) → gold, but mapping is heuristic ⚠️
-     dup           — multi-verse, splits but a segment text still starts with its own number → GOLD sup + WHITE number (duplication) ❌
+     dup           — multi-verse, splits but a segment text still starts with its own number → GOLD sup + WHITE number (duplication) ❌;
+                     or one verse whose text begins with its own number, printed as text ❌
      whiteBadKey   — ref key has an apparent range but parseRefRange can't read it (label-suffixed key) → all WHITE ❌
      whiteFallback — multi-verse range but split collapsed to one block → all WHITE ❌
 
    COVERAGE (corrected 2026-09-04, data-corpus-7): the FILES table below — the
-   seven volumes, lords-rebuke, letters-timothy, letters-flock, hidden-manna and
-   holy-days — plus the flat dicts in DICT_SOURCES. holy-days.js was in NEITHER
+   seven volumes, lords-rebuke, letters-timothy, letters-flock, hidden-manna,
+   holy-days and the Bible studies' chapters — plus the flat dicts in DICT_SOURCES. holy-days.js was in NEITHER
    list, so its 21 values (18 of them in the two Passover entries) went
    unchecked; it is mixed-format, so the walk reads `nkjv` or `scriptures`.
 
@@ -56,6 +57,8 @@ const FILES = [
   // the walk below reads either. Its 21 values were unchecked until 2026-09-04
   // (data-corpus-7); the two Passover entries alone hold 18 of them.
   { file: 'holy-days.js',       arrayVar: 'HOLY_DAYS',       prefaceVar: null },
+  // A Bible study keeps its passages in its `chapters` (2026-12-25: 185 cards showed only the first verse's number, and no gate saw it).
+  { file: 'bible-studies.js',   arrayVar: 'BIBLE_STUDIES',   prefaceVar: null },
 ];
 
 function loadVar(dataDir, file, varName) {
@@ -80,6 +83,9 @@ function markerCount(text, verseNums) {
 function categorize(ref, text) {
   if (typeof text !== 'string') return 'single';
   if (text.includes(' | ')) return 'compound';
+  // One verse that begins with its own number ("6. For unto us a Child is born"): the number is printed as text.
+  const one = /:(\d+)(?: \([A-Za-z0-9 &]+\))?$/.exec(ref);
+  if (one && new RegExp(`^\\s*${one[1]}\\.?\\s`).test(text)) return 'dup';
   const range = parseRefRange(ref);
   if (!range) {
     return /:\s*\d+\s*[-,]\s*\d+/.test(ref) ? 'whiteBadKey' : 'single';
@@ -117,7 +123,7 @@ export function main(argv = process.argv.slice(2), { dataDir = DATA_DIR, log = c
       letters = loadVar(dataDir, f.file, f.arrayVar);
       if (f.prefaceVar) preface = loadVar(dataDir, f.file, f.prefaceVar);
     } catch (e) { error(`LOAD ERROR ${f.file}: ${e.message}`); loadFailures++; continue; }
-    const all = Array.isArray(letters) ? letters.slice() : [];
+    const all = Array.isArray(letters) ? letters.flatMap((l) => (l && Array.isArray(l.chapters) ? l.chapters : [l])) : [];
     if (preface && typeof preface === 'object') all.push(preface);
     for (const letter of all) {
       // `nkjv` (Format A) and `scriptures` (Format B) are the same ref -> text

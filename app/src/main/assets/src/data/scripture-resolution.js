@@ -146,11 +146,11 @@ export function parseRefStr(str) {
   };
 }
 
-/* A cross-chapter span ("Revelation 21:1-22:5"). parseRefStr can't express two
-   chapters in one result, so the tail is dropped and we navigate to the START
-   verse — the reader lands at the top of the passage and reads on. ZERO refs of
-   this shape ship in the corpus today; this is robustness, not a live fix. */
-const _CROSS_CHAPTER_TAIL = /:(\d+)\s*-\s*\d+\s*:\s*\d+\s*$/;
+/* A cross-chapter span ("Revelation 21:1-22:5"; "Matthew 16:28-17:1-3", as More
+   Than a Man prints it). parseRefStr can't express two chapters in one result,
+   so the tail is dropped and we navigate to the START verse — the reader lands
+   at the top of the passage and reads on. */
+const _CROSS_CHAPTER_TAIL = /:(\d+)\s*-\s*\d+\s*:[\s\d-]+$/;
 /* A comma tail that spells out its own book: at least one letter AND an
    explicit chapter:verse ("Mark 12:27", "Isaiah 45:2 (NKJV)"). The
    chapter:verse requirement is the prose guard — see splitCompoundRef. */
@@ -195,51 +195,37 @@ export function splitCompoundRef(refStr) {
   // 1-char→1-char, so chunk ordinals still line up with the raw string.
   const src = String(refStr).replace(/[–—]/g, '-');
   const out = [];
-  /** @type {string | null} */
-  let carryBook = null;   // last book seen — inherited by a bookless segment
+  /** @type {any} */
+  let last = null;        // the part before — a bookless chunk inherits its book, and its chapter where it names none
   let index = -1;         // chunk ordinal across the whole string
   src.split(';').forEach((segment) => {
-    /** @type {string | null} */
-    let segBook = null;
-    /** @type {number | null} */
-    let segChapter = null;
     segment.split(',').forEach((chunk, i) => {
       index++;
       const text = chunk.trim();
       if (!text) return;
       const base = text.replace(_CROSS_CHAPTER_TAIL, ':$1');
-      /** @type {ReturnType<typeof parseRefStr>} */
-      let parsed = null;
-      if (i === 0) {
-        parsed = parseRefStr(base);
-        if ((!parsed || !parsed.chapter) && carryBook) parsed = parseRefStr(carryBook + ' ' + base);
-      } else {
-        // A comma tail can name its OWN book — "Matthew 22:32, Mark 12:27",
-        // "1 John 2:4, Revelation 12:17, Revelation 14:12". Try it standalone
-        // FIRST. Until 2026-08-04 this branch only handled bookless numeric
-        // tails, so every tail that spelled out a book was silently dropped
-        // and those passages had no tap target at all: 35 of the corpus's 66
-        // compound refs, 56 passages in total. parseRefStr is strict enough
-        // that a prose chunk ("then in the Day of The Lord") still parses to
-        // nothing, so this cannot invent targets out of commas in sentences.
-        // Require an explicit chapter:verse before trying a lettered tail
-        // standalone. parseRefStr's loose book-prefix fallback is happy to
-        // read "through the 144" (out of "…the 144,000…") as a reference, so
-        // prose that merely contains commas would otherwise sprout a bogus
-        // tap target. Every real compound tail in the corpus is Book C:V.
-        if (_TAIL_WITH_BOOK.test(base)) parsed = parseRefStr(base);
-        if ((!parsed || !parsed.chapter) && segBook && segChapter != null && /^\d/.test(base)) {
-          // Bookless tail: inherit the book, and the chapter too UNLESS it
-          // names its own ("Exodus 20:12, 21:17" — matthew.js ships this).
-          parsed = parseRefStr(/^\d+\s*:/.test(base)
-            ? segBook + ' ' + base
-            : segBook + ' ' + segChapter + ':' + base);
-        }
-      }
+      // A comma tail can name its OWN book — "Matthew 22:32, Mark 12:27",
+      // "1 John 2:4, Revelation 12:17, Revelation 14:12". Try it standalone
+      // FIRST. Until 2026-08-04 only bookless numeric tails were handled,
+      // so every tail that spelled out a book was silently dropped
+      // and those passages had no tap target at all: 35 of the corpus's 66
+      // compound refs, 56 passages in total. parseRefStr is strict enough
+      // that a prose chunk ("then in the Day of The Lord") still parses to
+      // nothing, so this cannot invent targets out of commas in sentences.
+      // Require an explicit chapter:verse before trying a lettered tail
+      // standalone. parseRefStr's loose book-prefix fallback is happy to
+      // read "through the 144" (out of "…the 144,000…") as a reference, so
+      // prose that merely contains commas would otherwise sprout a bogus
+      // tap target. Every real compound tail in the corpus is Book C:V.
+      let parsed = i === 0 || _TAIL_WITH_BOOK.test(base) ? parseRefStr(base) : null;
+      // A bookless one inherits the book, and the chapter too UNLESS it names its own ("Exodus 20:12, 21:17",
+      // matthew.js). After a ';' only a range is more verses of that chapter ("Mark 14:12-16; 22-26", More Than
+      // a Man); a lone number is a chapter ("Psalm 22:1; 23").
+      if ((!parsed || !parsed.chapter) && last && /^\d/.test(base)) parsed = parseRefStr(last.rawBook + ' ' + (!/:/.test(base) && (i || (last.verse && /^\d+-/.test(base))) ? last.chapter + ':' : '') + base);
       if (!parsed || !parsed.chapter) return;
       // Whichever chunk supplied a book becomes what later bookless chunks
       // inherit — "Matthew 22:32, Mark 12:27, 13:1" ends at Mark 13:1.
-      if (i === 0 || _TAIL_WITH_BOOK.test(base)) { segBook = parsed.rawBook; segChapter = parsed.chapter; carryBook = parsed.rawBook; }
+      last = parsed;
       out.push({ ref: _partRef(parsed), index, parsed });
     });
   });

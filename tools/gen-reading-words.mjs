@@ -8,7 +8,8 @@
 
    Nobody edits the file and nobody runs this by hand: `npm run build` runs it right after gen-reading-index, and the
    pre-commit hook stages the result. tools/gen-reading-words.test.js fails when the committed file is not what the
-   data gives. The count is the app's own (utils/word-count.js), so a plan, My Progress and autoscroll agree.
+   data gives. The count is the app's own (utils/word-count.js), so a plan, My Progress and autoscroll agree; only a
+   study's prophecy cards, which My Progress leaves out, are counted here, as its contents page does (study-length.js).
 
    Run: node tools/gen-reading-words.mjs            writes the file when it changed
         node tools/gen-reading-words.mjs --check    exit 1 when the committed file is stale */
@@ -17,7 +18,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadGlobals, answersInOrder, NAMES, DATA_DIR } from './gen-reading-index.mjs';
 import { COL_BY_KEY, READING_CHAIN } from '../app/src/main/assets/src/data/scripture-resolution.js';
-import { countItemWords } from '../app/src/main/assets/src/utils/word-count.js';
+import { countItemWords, countCards } from '../app/src/main/assets/src/utils/word-count.js';
 
 export const OUT_FILE = join(DATA_DIR, 'reading-words.js');
 
@@ -39,7 +40,8 @@ export function buildWords(g) {
     letters[volKey] = wordsOf(volKey, preface ? [preface, ...g[col.globalName]] : g[col.globalName]);
   }
   /** @type {Record<string, number[]>} */ const studies = {};
-  for (const s of g.BIBLE_STUDIES) studies[s.id] = wordsOf(s.id, s.chapters);
+  // With a chapter's prophecy cards: they are no reading progress (word-count.js), and hours of the day a plan gives them.
+  for (const s of g.BIBLE_STUDIES) studies[s.id] = wordsOf(s.id, s.chapters).map((n, i) => n + countCards(s.chapters[i]).words);
   return { letters, studies, answers: wordsOf('answers', answersInOrder(g[COL_BY_KEY.get('answers').globalName])) };
 }
 

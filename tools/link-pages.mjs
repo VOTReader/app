@@ -37,6 +37,10 @@ const ENOUGH = 140;
 
 /** The date and the lines under it that stand over a letter, where the corpus keeps them in the text (Answers; Atonement, by its year). */
 const HEAD_LINES = /^(\d+\/\d+\/\d+|\d{4})\s[^.!?]*$/;
+/** The same lines where they stand in one paragraph with the first words (The State of the Dead, Part 5). */
+const HEAD_RUN = /^\d+\/\d+\/\d+\s(?:[^.!?]* \/ )+/;
+/** A line that is only the name of what follows it (Trinity Exposed, Part 1: "Scriptures: None"). */
+const LABEL = /^Scriptures:(\s*None)?$/;
 
 /** The opening words of a page, whole sentences; its date, its headings and the lines under them are not words of it.
  *  @param {any} entry @returns {string} */
@@ -44,9 +48,9 @@ export function openingWords(entry) {
   const blocks = (entry && (entry.paragraphs || entry.blocks)) || [];
   let out = '';
   for (const b of blocks) {
-    const text = cleanExcerpt((entry.paragraphs ? formatBText(b.text) : formatAText(b)).text).replace(/^·\s*/, '');
-    if (HEAD_LINES.test(text) || !/[.!?…,;:]["'”’)\]]*(\s|$)/.test(text)) continue;
-    for (const s of text.match(/[\s\S]+?(?:[.!?…]+["'”’)\]]*(?=\s|$)|$)/g) || []) {
+    const text = cleanExcerpt((entry.paragraphs ? formatBText(b.text) : formatAText(b)).text).replace(/^·\s*/, '').replace(/\( [A-Z]{3,4}\) ?/g, '');   // "(John 20:22 NKJV)" without its reference
+    if (HEAD_LINES.test(text) || LABEL.test(text) || !/[.!?…,;:]["'”’)\]]*(\s|$)/.test(text)) continue;
+    for (const s of text.replace(HEAD_RUN, '').match(/[\s\S]+?(?:[.!?…]+["'”’)\]]*(?=\s|$)|$)/g) || []) {
       if (out.length >= ENOUGH) return out;
       out = (out + ' ' + s.trim()).trim();
     }

@@ -4,7 +4,7 @@
 
 import { renderTextWithScripRefs } from '../../utils/render-text.jsx';
 
-const PIECE_CLASS = { italic: 'italic-text', 'bold-italic': 'bold-italic', text: null };
+const PIECE_CLASS = { italic: 'italic-text', 'bold-italic': 'bold-italic', bold: 'bold-text', text: null };
 
 export function AddendumHeadLines({ lines, onScripClick, highlightText }) {
   return lines.map((line, li) => (

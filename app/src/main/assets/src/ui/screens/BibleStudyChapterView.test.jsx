@@ -25,9 +25,9 @@ const STUDY = {
   id: 's1', slug: 's1', title: 'The Study', locked: false,
   videos: [{ url: 'https://x', label: 'Study-level video' }],
   chapters: [
-    { id: 'ch1', num: 1, title: 'One', part: 1, blocks: [{ type: 'para', segments: [] }] },
-    { id: 'ch2', num: 2, title: 'Two', part: 1, blocks: [] },
-    { id: 'ch3', num: 3, title: 'Three', part: 2, blocks: [], videos: [{ url: 'https://y', label: 'Chapter video' }] },
+    { id: 'ch1', num: 1, title: 'One', blocks: [{ type: 'para', segments: [] }] },
+    { id: 'ch2', num: 2, title: 'Two', blocks: [] },
+    { id: 'ch3', num: 3, title: 'Three', blocks: [], videos: [{ url: 'https://y', label: 'Chapter video' }] },
   ],
 };
 
@@ -71,15 +71,13 @@ describe('BibleStudyChapterView → LetterView audio identity (ruling (4), 2026-
 });
 
 describe('BibleStudyChapterView → LetterView: the chapter as a letter', () => {
-  it('gives the chapter its own part and falls back to the study for what the chapter does not declare', () => {
+  it('falls back to the study for what the chapter does not declare', () => {
     renderView();
     expect(captured.letter.id).toBe('ch2');
-    expect(captured.letter.preamble).toBe('Part 1');
     expect(captured.letter.videos).toEqual(STUDY.videos);
     cleanup();
     renderView('ch3');
     expect(captured.letter.id).toBe('ch3');
-    expect(captured.letter.preamble).toBe('Part 2');
     expect(captured.letter.videos).toEqual([{ url: 'https://y', label: 'Chapter video' }]);
   });
 });

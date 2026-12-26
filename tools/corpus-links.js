@@ -702,8 +702,9 @@ export function checkCorpusLinks(corpus) {
       const s = String(ref);
       if (/[–—]/.test(s)) why = 'an en/em dash in the reference (Permanent Rule 1: ASCII hyphen)';
       else {
-        const parts = /[;,]/.test(s) ? splitCompoundRef(s) : [];
-        for (const part of parts.length > 1 ? parts.map((p) => p.ref) : [s]) {
+        const span = /-\d+:/.test(s);   // into the next chapter ("Matthew 16:28-17:1-3"): the sheet opens it at its first verse
+        const parts = span || /[;,]/.test(s) ? splitCompoundRef(s) : [];
+        for (const part of parts.length > (span ? 0 : 1) ? parts.map((p) => p.ref) : [s]) {
           const p = parseRefStr(part);
           if (!p) { why = `"${part}" does not parse as a reference, so the sheet has no Go to Scripture`; break; }
           const bookKey = findBook(p.rawBook);

@@ -773,6 +773,16 @@ describe('ANN4 — applyNoteIcons normalizes the imperative container', () => {
     document.querySelectorAll('[data-hl-dom]').forEach((c) => c.remove());
   });
 
+  it('a note over passages that stand on two pages now has its sign on each: the page beside is drawn too (r10)', () => {
+    const page = (words) => '<div class="screen-scroll">' + words.map((w, i) => '<p data-hl-dom data-hl-key="letter:' + w + ':' + i + '"><mark class="hl-mark hl-note hl-yellow" data-group-id="gn">' + w + '</mark></p>').join('') + '</div>';
+    const host = document.createElement('div');
+    host.innerHTML = page(['one', 'two']) + page(['three']);
+    document.body.appendChild(host);
+    applyNoteIcons();
+    expect([...host.querySelectorAll('.hl-note-icon')].map((i) => i.closest('p').getAttribute('data-hl-key'))).toEqual(['letter:two:1', 'letter:three:0']);
+    host.remove();
+  });
+
   it('heals fragmented adjacent text nodes (no accumulation across passes)', () => {
     const c = document.createElement('p');
     c.setAttribute('data-hl-dom', '');

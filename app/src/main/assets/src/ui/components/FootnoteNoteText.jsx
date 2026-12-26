@@ -13,6 +13,8 @@
                     opened on the passage.
 
    Every word is the published text, in its order (footnote-note.test.js).
+   A note published in bold or italics has `segments` beside its text, the
+   same words (tools/validate-schemas.js holds them equal): emphasized().
    A note with nothing to follow renders as the plain string it always did.
    The in-body footnote list sits inside a card that scrolls to the bubble on
    a tap, so every control here keeps its click to itself.
@@ -29,15 +31,32 @@ function onKeyActivate(e, go) {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); go(); }
 }
 
+const LOOK = /** @type {Record<string, string>} */ ({ bold: 'bold-text', italic: 'italic-text', 'bold-italic': 'bold-italic' });
+
+/**
+ * A run of a note's text in the emphasis its segments give it.
+ * @param {string} v @param {any[] | undefined} segments  of the whole text @param {number} [at]  where v stands in it
+ * @returns {any}
+ */
+export function emphasized(v, segments, at = 0) {
+  if (!segments) return v;
+  let off = -at;   // where the segment begins, in v
+  return segments.map((s, i) => {
+    const from = off, words = v.slice(Math.max(0, from), Math.max(0, off += s.v.length));
+    return !words ? null : LOOK[s.t] ? <span key={i} className={LOOK[s.t]}>{words}</span> : <React.Fragment key={i}>{words}</React.Fragment>;
+  });
+}
+
 /**
  * @param {{
  *   text: string,
+ *   segments?: any[],
  *   onRef?: ((ref: string) => void) | null,
  *   onLetter?: ((title: string, excerpt: string) => void) | null,
  *   canOpenLetter?: ((title: string) => boolean) | null,
  * }} props
  */
-export function FootnoteNoteText({ text, onRef = null, onLetter = null, canOpenLetter = null }) {
+export function FootnoteNoteText({ text, segments, onRef = null, onLetter = null, canOpenLetter = null }) {
   const rootRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const note = React.useMemo(() => parseFootnoteNote(text), [text]);
   // The flashes' un-light timers: the sheet closing stops them (leak hunt 2026-11-01).
@@ -46,7 +65,7 @@ export function FootnoteNoteText({ text, onRef = null, onLetter = null, canOpenL
     const flashes = flashesRef.current;   // one Set for the note's life
     return () => { flashes.forEach((t) => clearTimeout(t)); flashes.clear(); };
   }, []);
-  if (!hasFollowable(note)) return <>{text}</>;
+  if (!hasFollowable(note)) return <>{emphasized(text, segments)}</>;
 
   /** Bring `sel` into view inside this note, lit for a moment, and focus it. @param {string} sel */
   const jump = (sel) => {
@@ -62,8 +81,11 @@ export function FootnoteNoteText({ text, onRef = null, onLetter = null, canOpenL
   };
   const stop = (/** @type {any} */ e) => e.stopPropagation();
 
+  let at = 0;   // the body's pieces are the text's words in their order
   /** @param {import('../../utils/footnote-note.js').NotePiece} p @param {number} i */
   const piece = (p, i) => {
+    const v = emphasized(p.v, segments, at);
+    at += p.v.length;
     if (p.t === 'mark') {
       return (
         <button key={i} type="button" className="fn-note-mark" data-fn-mark={p.id}
@@ -80,13 +102,13 @@ export function FootnoteNoteText({ text, onRef = null, onLetter = null, canOpenL
     }
     if (p.t === 'ref' && onRef) {
       const go = () => onRef(p.ref);
-      return <span key={i} className="inline-scrip-ref fn-note-ref" role="link" tabIndex={0} onClick={(e) => { stop(e); go(); }} onKeyDown={(e) => onKeyActivate(e, go)}>{p.v}</span>;
+      return <span key={i} className="inline-scrip-ref fn-note-ref" role="link" tabIndex={0} onClick={(e) => { stop(e); go(); }} onKeyDown={(e) => onKeyActivate(e, go)}>{v}</span>;
     }
     if (p.t === 'letter' && onLetter && (!canOpenLetter || canOpenLetter(p.title))) {
       const go = () => onLetter(p.title, p.excerpt);
-      return <span key={i} className="letter-link-ref fn-note-letter" role="link" tabIndex={0} aria-label={`Open ${p.title}`} onClick={(e) => { stop(e); go(); }} onKeyDown={(e) => onKeyActivate(e, go)}>{p.v}</span>;
+      return <span key={i} className="letter-link-ref fn-note-letter" role="link" tabIndex={0} aria-label={`Open ${p.title}`} onClick={(e) => { stop(e); go(); }} onKeyDown={(e) => onKeyActivate(e, go)}>{v}</span>;
     }
-    return <React.Fragment key={i}>{p.v}</React.Fragment>;
+    return <React.Fragment key={i}>{v}</React.Fragment>;
   };
 
   return (

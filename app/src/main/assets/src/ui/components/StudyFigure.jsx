@@ -21,7 +21,7 @@ import { byHand } from '../../utils/device-word.js';
 export function studyFigureKind(src) {
   const s = String(src || '');
   if (s.indexOf('chart') >= 0) return 'chart';
-  if (s.indexOf('study-title-') >= 0 || s.indexOf('study-cover-lamb') >= 0) return 'plate';
+  if (s.indexOf('study-title-') >= 0) return 'plate';
   return 'picture';
 }
 

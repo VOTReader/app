@@ -45,7 +45,7 @@ import { READING_INDEX } from '../data/reading-index.js';
 import { COL_BY_KEY, COL_BY_LETTER_SC, COL_BY_READ_KEY, READING_CHAIN, _boundaryShort } from '../data/scripture-resolution.js';
 import { GARDEN_TOTAL } from './garden.js';
 import { itemNoun, itemNumber } from './item-noun.js';
-import { chapterTitleParts, studyTitleParts } from './study-titles.js';
+import { chapterTitleParts, studyTitleParts, prefaceWord } from './study-titles.js';
 import { titleSlug } from './title-slug.js';
 import { chapterName } from './chapter-name.js';
 
@@ -358,6 +358,6 @@ export function placeName(place) {
   // A one-page study is its own only chapter, titled as the study is: the name is the rest of the title.
   if (page.title === study[1]) return { title: whole.tail || whole.head, sub: '', collection: whole.head };
   const { over, name } = chapterTitleParts(page.title, whole.head);
-  const sub = over || (page.num === 0 ? 'Preface' : (study[3] ? 'Chapter ' : 'Part ') + page.num);
+  const sub = over || (page.num === 0 ? prefaceWord(name) : (study[3] ? 'Chapter ' : 'Part ') + page.num);
   return { title: name, sub: sub === name ? '' : sub, collection: whole.head };
 }

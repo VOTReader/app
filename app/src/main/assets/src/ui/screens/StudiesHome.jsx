@@ -14,7 +14,7 @@ import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { coverageCopy } from '../../utils/audio-coverage.js';
-import { studyTitleParts } from '../../utils/study-titles.js';
+import { studyTitleParts, studyPartCount } from '../../utils/study-titles.js';
 import { studyTime } from '../../utils/study-length.js';
 import { readingChipWpm } from '../components/ReadingMinChip.jsx';
 import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
@@ -50,7 +50,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
   const wpm = readingChipWpm();
   const sizeOf = (s) => {
     const chCount = s.chapters ? s.chapters.length : 0;
-    const displayCount = s.parts ? s.parts.length : chCount;
+    const displayCount = studyPartCount(s);
     if (s.isMatthewStudy) return countOf(chCount, 'chapter') + ' · Study notes';
     if (s.singlePage) return 'Reference';
     return displayCount > 0 ? [countOf(displayCount, 'part'), studyTime(s.chapters || [], wpm)].filter(Boolean).join(' · ') : 'Not ready yet';

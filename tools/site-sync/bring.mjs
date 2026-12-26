@@ -21,6 +21,7 @@ import { wordEdits, putWords, cellsOf } from './words.mjs';
 import { UnknownShape } from './wikitext.mjs';
 import { plain } from './indexes.mjs';
 import { equal } from './patch.mjs';
+import { studyOdds } from './studies.mjs';
 import { SITE_ALIASES, SECTION_ALIASES } from '../../app/src/main/assets/src/utils/site-link.js';
 
 const copy = (/** @type {any} */ v) => JSON.parse(JSON.stringify(v));
@@ -191,6 +192,7 @@ export function bring(ctx, news) {
     const next = copy(study), { cells, tokens } = cellsOf(next.chapters);
     putWords(tokens, cells, edits);
     corpus.put({ file: 'bible-studies.js', name: 'BIBLE_STUDIES' }, next);
+    odd.push(...studyOdds(next, c.now, accepted));
     done.push({ what: 'words', title: study.title, id: study.id, shelf: { index: 'Bible/Letter Studies' }, changes: edits.length });
   });
 

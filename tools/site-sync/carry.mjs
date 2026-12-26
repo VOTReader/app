@@ -173,10 +173,11 @@ const begins = (t, i) => !i || blockOf(t[i]) !== blockOf(t[i - 1]);
 /**
  * The page's blocks, cut and joined to be the app's paragraphs where both have the same words: a paragraph of the app that begins
  * at a line of a page's paragraph is one of its own (`tight`, no gap above it), or at an empty line of a poem; two paragraphs of the
- * page that are one in the app stand in it with an empty line between.
- * @param {any[]} A @param {any[]} B @returns {any[]}
+ * page that are one in the app stand in it with an empty line between; so do those the app ran together, with `whole` (the studies: no
+ * reader's mark in one changes its key).
+ * @param {any[]} A @param {any[]} B @param {boolean} whole @returns {any[]}
  */
-function cutLikeApp(A, B) {
+function cutLikeApp(A, B, whole) {
   const a = blockTokens(A), b = blockTokens(B), pairs = align(a, b), to = new Map(pairs), back = new Map(pairs.map(([x, y]) => [y, x]));
   /** @type {Map<number, Array<{ p: any, tight: boolean }>>} */ const cuts = new Map();
   /** @type {Set<number>} */ const joined = new Set();
@@ -188,6 +189,13 @@ function cutLikeApp(A, B) {
   });
   b.forEach((t, y) => {
     if (!y || !begins(b, y)) return;
+    if (whole) {                                                 // the words before it and its own stand in one paragraph of the app
+      let p = y - 1, n = y;
+      while (p >= 0 && !back.has(p)) p--;
+      while (n < b.length && !back.has(n)) n++;
+      if (p >= 0 && n < b.length && blockOf(b[n]) === blockOf(t) && blockOf(b[p]) === blockOf(b[y - 1]) && blockOf(a[/** @type {number} */ (back.get(p))]) === blockOf(a[/** @type {number} */ (back.get(n))])) joined.add(blockOf(t));
+      return;
+    }
     const x = sameLine(b, a, back, y);
     if (x > 0 && !begins(a, x) && a[x].brk === STANZA) joined.add(blockOf(t));
   });
@@ -200,11 +208,17 @@ function cutLikeApp(A, B) {
     const last = out[out.length - 1];
     if (joined.has(bi) && last && last.type === pieces[0].type && (last.segments || last.lines) && !!last.upright === !!pieces[0].upright) {
       const first = pieces.shift();
-      if (last.lines) last.lines = [...last.lines, [{ t: 'stanza-break' }], ...first.lines]; else last.segments = [...last.segments, { t: 'stanza-break' }, ...first.segments];
+      if (last.lines) last.lines = [...last.lines, [{ t: 'stanza-break' }], ...first.lines]; else last.segments = [...endLine(last.segments), { t: 'stanza-break' }, ...first.segments];
     }
     out.push(...pieces.map((p) => ({ ...p })));
   });
   return out;
+}
+
+/** A paragraph's words with the line break behind them that, with the `stanza-break` after it, leaves an empty line. @param {any[]} segs @returns {any[]} */
+function endLine(segs) {
+  const last = segs[segs.length - 1];
+  return last.t === 'fn' || last.t === 'letter-link' ? [...segs, { t: 'text', v: '\n' }] : [...segs.slice(0, -1), { ...last, v: last.v.trimEnd() + '\n' }];
 }
 
 /**
@@ -242,10 +256,11 @@ function cutBlock(block, p) {
 /**
  * A text of the app with the page's differences carried in.
  * @param {any[]} A the app's blocks @param {any[]} page the page's @param {(d: Named) => boolean} house whether a difference is a house choice, noted either way
+ * @param {boolean} [whole] whether paragraphs the app ran together stay in one, with an empty line between (cutLikeApp)
  * @returns {{ blocks: any[] | null, marks: Array<{ mine?: string, theirs: string }> }} null: nothing about the blocks differs
  */
-function carryText(A, page, house) {
-  const B = cutLikeApp(A, page), a = blockTokens(A), b = blockTokens(B), pairs = align(a, b);
+export function carryText(A, page, house, whole = false) {
+  const B = cutLikeApp(A, page, whole), a = blockTokens(A), b = blockTokens(B), pairs = align(a, b);
   for (const [x, y] of pairs) if (a[x].brk >= STANZA && b[y].brk >= STANZA) b[y].brk = a[x].brk;      // drawn the same (proof.mjs)
   /** @type {import('./diff.mjs').Difference[]} */ const held = [], diffs = differences(a, b, { pairs }).filter((d) => { if (!house(d)) return true; held.push(d); return false; });
   const pairOfB = new Map(pairs.map(([x, y]) => [y, x]));
@@ -267,7 +282,7 @@ function carryText(A, page, house) {
   /** @type {any[]} */ const out = [];
   for (const g of groups) {
     const ai = blocksIn(a, g.a0, g.a1), mine = ai.map((k) => A[k]), theirs = blocksIn(b, g.b0, g.b1).map((k) => B[k]);
-    const here = diffs.filter((d) => d.a0 >= g.a0 && d.a1 <= g.a1 && d.b0 >= g.b0 && d.b1 <= g.b1);
+    const here = diffs.filter((d) => (d.kind === 'style' ? d.a0 < g.a1 && d.a1 > g.a0 : d.a0 >= g.a0 && d.a1 <= g.a1 && d.b0 >= g.b0 && d.b1 <= g.b1));      // (a style may run through several)
     if (!here.length) { out.push(...mine.map((m) => renumbered(m, renumber))); continue; }
     const inPlace = here.every((d) => d.kind === 'words') && wordsInPlace(mine, a, b, here, ai[0]);
     if (inPlace) { out.push(...inPlace.map((m) => renumbered(m, renumber))); continue; }

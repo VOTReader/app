@@ -34,7 +34,7 @@ describe('study-length', () => {
   });
   it('the real studies: More Than a Man is hours, and the progress count still leaves its cards out', () => {
     const man = STUDIES.find((s) => s.id === 'more-than-a-man');
-    expect(man.chapters.reduce((n, c) => n + countCards(c).groups, 0)).toBe(132);
+    expect(man.chapters.reduce((n, c) => n + countCards(c).groups, 0)).toBe(137);   // 132 until 2026-12-25: five of the book's prophecies had no card of their own
     expect(studyTime(man.chapters)).toMatch(/^\d+ h$/);
     expect(countItemWords(man.chapters[5])).toBeLessThan(300);
     expect(cardChapterLength(man.chapters[5])).toMatch(/^25 prophecies · 1 h \d+ min$/);

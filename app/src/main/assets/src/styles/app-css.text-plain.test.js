@@ -55,13 +55,6 @@ function drawnLine(block, side) {
 
 const lines = (cls, side, pseudo) => rulesFor(cls, pseudo).map((r) => [r.sel, drawnLine(r.block, side)]).filter((x) => x[1]);
 
-describe('D02: a letter\'s preamble has no hairline above it', () => {
-  it('.meta-preamble draws no top border', () => {
-    expect(rulesFor('meta-preamble').length).toBeGreaterThan(0);
-    expect(lines('meta-preamble', 'top')).toEqual([]);
-  });
-});
-
 describe('D03: a section intro has no gold bar down its left side', () => {
   it('.section-intro-quote draws no left border and keeps no indent that only made room for one', () => {
     const rules = rulesFor('section-intro-quote');

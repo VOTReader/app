@@ -54,6 +54,10 @@ describe('the pages', () => {
     const long = 'a'.repeat(400) + '.';
     expect(openingWords({ blocks: [{ type: 'para', segments: [{ t: 'italic', v: '2010 Wisdom Given to Timothy\nFor The Lord’s Little Flock, and For All' }] }, { type: 'para', segments: [{ t: 'text', v: 'One.\nTwo!' }] }] })).toBe('One. Two!');
     expect(openingWords({ blocks: [{ type: 'para', segments: [{ t: 'text', v: long + ' More.' }] }] })).toBe(long);   // never cut
+    // the names over a study's lists, and the lines over a letter in one paragraph with it
+    expect(openingWords({ blocks: ['Scriptures: None', 'Scriptures:', 'One. Two!'].map((v) => ({ type: 'para', segments: [{ t: 'text', v }] })) })).toBe('One. Two!');
+    expect(pages.filter((p) => /\( [A-Z]+\)/.test(p.text)).map((p) => p.path)).toEqual([]);
+    expect(pages.filter((p) => /Scriptures: None|^\d+\/\d+\/\d+/.test(p.text)).map((p) => p.path)).toEqual([]);
     expect(pages.filter((p) => /\{\{|\*\*|(^|\s)_/.test(p.text)).map((p) => p.path)).toEqual([]);
   });
 });
@@ -71,7 +75,7 @@ describe('a page’s file', () => {
       expect(Number(meta(html, 'og:image:width'))).toBeGreaterThanOrEqual(300);
       expect(html.length).toBeLessThan(2500);
     }
-    expect(pictureSize(fs.readFileSync(path.join(ASSETS, 'study-cover-lamb.jpg')))).toEqual([837, 484]);
+    expect(pictureSize(fs.readFileSync(path.join(ASSETS, 'study-cover-lamb.jpg')))).toEqual([900, 1275]);
   });
 
   it('a quote or a bracket in a title stays inside its place', () => {

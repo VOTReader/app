@@ -12,8 +12,9 @@ import { alignBlocks } from '../block-ids.mjs';
 
 const ROW = /\[([\d.]+), (-?\d+), (-?\d+), (-?\d+), (\d+)\]/g;
 
-/** For each character of `a`, its place in `b`, or -1. @param {string} a @param {string} b @returns {Int32Array} */
-export function charMap(a, b) {
+/** For each character of `a`, its place in `b`, or -1; a space is where a line's end stands now. @param {string} a0 @param {string} b0 @returns {Int32Array} */
+export function charMap(a0, b0) {
+  const a = a0.replace(/\s/g, ' '), b = b0.replace(/\s/g, ' ');
   const out = new Int32Array(a.length).fill(-1);
   let lo = 0, hi = 0;
   while (lo < a.length && lo < b.length && a[lo] === b[lo]) { out[lo] = lo; lo++; }
@@ -51,6 +52,7 @@ export function carryRows(rows, t) {
       // A mark of Words To Live By ({{nav:note:*}}) is no word: nothing of it is lit.
       while (s > 0 && from[s - 1] < 0 && !/[\s—}]/.test(now[s - 1])) s--;
       while (e < now.length && from[e] < 0 && !/\s/.test(now[e]) && !now.startsWith('{{', e)) e++;
+      while (s < e - 1 && /\s/.test(now[s])) s++;
     }
     out.push('[' + m[1] + ', ' + nb + ', ' + s + ', ' + e + ', ' + m[5] + ']');
   }

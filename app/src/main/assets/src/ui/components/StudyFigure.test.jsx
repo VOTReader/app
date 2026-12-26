@@ -12,7 +12,7 @@ afterEach(() => { cleanup(); });
 describe('StudyFigure', () => {
   it('tells the three kinds apart by the file name', () => {
     expect(studyFigureKind('study-title-part-one-title.jpg')).toBe('plate');
-    expect(studyFigureKind('study-cover-lamb.jpg')).toBe('plate');
+    expect(studyFigureKind('study-cover-lamb.jpg')).toBe('picture');   // the book's cover, a photograph: a plate is inverted in the dark
     expect(studyFigureKind('study-chart-chronology.jpg')).toBe('chart');
     expect(studyFigureKind('study-lamb-supper.jpg')).toBe('picture');
     expect(studyFigureKind('study-cover-mtam.jpg')).toBe('picture');

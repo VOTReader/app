@@ -528,12 +528,15 @@ export function applyNoteIcons() {
   // children), so normalize() can't touch React's DOM — same scope as the
   // applyDOMHighlights normalize. Runs before the insertion points are computed.
   document.querySelectorAll('[data-hl-dom]').forEach(c => c.normalize());
-  const lastByGroup = new Map();
+  // The last mark of a note, on each page that has one: the page beside is drawn too, and a note over two passages of a study
+  // can stand on both (a corpus edit put them in two chapters).
+  const pages = [...document.querySelectorAll('.screen-scroll')], lastByGroup = new Map();
   document.querySelectorAll('[data-hl-dom] mark.hl-note[data-group-id]').forEach(mark => {
-    lastByGroup.set(mark.getAttribute('data-group-id'), mark);
+    lastByGroup.set(pages.indexOf(/** @type {any} */ (mark.closest('.screen-scroll'))) + ' ' + mark.getAttribute('data-group-id'), mark);
   });
   const groupsByTarget = new Map();
-  lastByGroup.forEach((mark, gid) => {
+  lastByGroup.forEach((mark) => {
+    const gid = mark.getAttribute('data-group-id');
     const ip = findNoteIconInsertionPoint(mark);
     const container = mark.closest('[data-hl-key]');
     const hlKey = container ? container.getAttribute('data-hl-key') : '';

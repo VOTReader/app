@@ -19,13 +19,14 @@ export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onI
   };
   return segments.map((seg, i) => {
     // Published smaller or larger than the words around it ("A still small voice."), or underlined: its words alone, drawn so. The
-    // space the guard below puts before them stays outside, as the published line leaves it.
+    // space the guard below puts before them stays outside, as the published line leaves it; between two underlined runs (a bold word
+    // in an underlined passage) the line goes on under it.
     const { size, u, ...plain } = seg;
     if (size || u) {
-      const gap = !NOT_WORDS.test(seg.t) && segmentRenderText(segments, i) !== (seg.v || '') ? ' ' : null;
+      const gap = !NOT_WORDS.test(seg.t) && segmentRenderText(segments, i) !== (seg.v || '') ? ' ' : null, on = u && i > 0 && segments[i - 1].u;
       const words = Segments({ segments: [plain], onFnClick, onScripClick, onLetterClick, onInAppLink, highlightText });
       const sized = size ? <span className={'seg-' + size}>{words}</span> : words;
-      return <React.Fragment key={i}>{gap}{u ? <u>{sized}</u> : sized}</React.Fragment>;
+      return <React.Fragment key={i}>{on ? null : gap}{u ? <u>{on ? gap : null}{sized}</u> : sized}</React.Fragment>;
     }
     if (seg.t === "fn") {
       // A raised gold number, the same in a letter and in a study; its note opens in the card (NoteCard.jsx), which
@@ -70,6 +71,7 @@ export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onI
     // sharing exists to prevent.
     const v = segmentRenderText(segments, i);
     if (seg.t === "bold-italic") return <React.Fragment key={i}>{renderTextWithScripRefs(v, "bold-italic", onScripClick, highlightText)}</React.Fragment>;
+    if (seg.t === "bold") return <React.Fragment key={i}>{renderTextWithScripRefs(v, "bold-text", onScripClick, highlightText)}</React.Fragment>;
     if (seg.t === "italic") return <React.Fragment key={i}>{renderTextWithScripRefs(v, "italic-text", onScripClick, highlightText)}</React.Fragment>;
     if (seg.t === "caps") return <span key={i} style={{ fontWeight: 600, letterSpacing: '0.03em' }}>{v}</span>;
     return <React.Fragment key={i}>{renderTextWithScripRefs(v, null, onScripClick, highlightText)}</React.Fragment>;

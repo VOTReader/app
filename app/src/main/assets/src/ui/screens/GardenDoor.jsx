@@ -7,6 +7,7 @@
    The picture is the Garden's own cover, kept with the app. */
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { UiButton } from '../components/UiParts.jsx';
+import { GardenWebLinks } from '../components/GardenWebLinks.jsx';
 import { pageArrows } from '../pager/page-ends.js';
 import { GARDEN_TOTAL } from '../../utils/garden.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -35,6 +36,7 @@ export function GardenDoor({ onOpen, onBack, onSearch, onSettings, onHistory, th
         </button>
         <UiButton kind="primary" wide onClick={onOpen}>Open the Garden</UiButton>
         <p className="garden-door-note">{GARDEN_TOTAL + ' pictures' + (at > 1 && at <= GARDEN_TOTAL ? '. You were on page ' + at + '.' : '')}</p>
+        <GardenWebLinks />
         <EndNav />
       </div>
     </ScreenLayout>

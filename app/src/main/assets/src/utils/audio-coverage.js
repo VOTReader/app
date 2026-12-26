@@ -92,10 +92,10 @@ export function bibleEditionCoverage(volKey) {
  * How many of a study's chapters carry a recording, and the state that follows.
  * Study audio is keyed "study:<chapterId>" in AUDIO_MANIFEST (chapter ids are
  * `<studyId>-ch<N>`), so a study is counted, not guessed: Lamb of God ships 14
- * of its 16 chapters, and a partly recorded study is still a read-along one —
+ * of its 15 parts, and a partly recorded study is still a read-along one —
  * the count is what makes that honest.
  *
- * @param {{ id?: string, isMatthewStudy?: boolean, chapters?: Array<{ id?: string }>, parts?: Array<{ chapterIds?: string[] }>, prefaceId?: string }} [study]
+ * @param {{ id?: string, isMatthewStudy?: boolean, chapters?: Array<{ id?: string, num?: number }>, parts?: Array<{ chapterIds?: string[] }>, prefaceId?: string }} [study]
  * @returns {{ state: CoverageState, recorded: number, total: number }}
  */
 export function studyCoverage(study) {
@@ -107,11 +107,14 @@ export function studyCoverage(study) {
   }
   const ids = studyChapterIds(study);
   const rows = manifest('AUDIO_MANIFEST');
-  const recorded = rows ? ids.filter((id) => Array.isArray(rows['study:' + id]) && rows['study:' + id].length).length : 0;
+  const has = (/** @type {string} */ id) => !!rows && Array.isArray(rows['study:' + id]) && rows['study:' + id].length > 0;
+  const recorded = ids.filter(has).length;
+  // A preface is no part (studyPartCount), so one that is not read does not make the count less than whole.
+  const unread = ((study && study.chapters) || []).filter((c) => c && c.num === 0 && c.id && !has(c.id)).length;
   return {
     state: recorded ? COVERAGE_READ_ALONG : COVERAGE_NONE,
     recorded,
-    total: ids.length,
+    total: ids.length - unread,
   };
 }
 

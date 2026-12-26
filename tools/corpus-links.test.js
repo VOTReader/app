@@ -53,16 +53,8 @@ const read = (rel) => readFileSync(resolve(SRC, rel), 'utf8');
 const KNOWN_BREAKS = [
   // (letter-link 20, letter-id 3, verse-range 4 and matthew-cite "1 John 3:2" were
   //  fixed in the data the same day, CORPUS_VERSION c76; 39 -> 11.)
-  // ── excerpt (7): the study quotes words its link's letter does not hold, and
-  //    another original letter does (a misattribution: the tap lands elsewhere).
-  { kind: 'excerpt', where: 'bible-studies.js more-than-a-man-ch6 letter-link', target: 'Words To Live By: Part Two::Bear Fruit', should: 'Volume Two::Bear Much Fruit, the Harvest Is Near' },
-  { kind: 'excerpt', where: 'bible-studies.js more-than-a-man-ch6 letter-link', target: 'Volume Five::False Miracles and Lies, Deceived and Ignorant People', should: 'Volume Seven::The Prophets Are Sent Out, True and False; the High-Minded Abased, the Lowly Uplifted... The Great and Terrible Day of The Lord Is Near, and Who Shall Stand' },
-  { kind: 'excerpt', where: 'bible-studies.js more-than-a-man-ch6 letter-link', target: 'Volume Six::Deliverance', should: 'Words To Live By: Part One::Deliverance' },
-  { kind: 'excerpt', where: 'bible-studies.js more-than-a-man-ch6 letter-link', target: 'Volume Seven::I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly', should: 'Volume Three::The Mountains Shall Crumble and Fall Upon the Desolate' },
-  { kind: 'excerpt', where: 'bible-studies.js more-than-a-man-ch6 letter-link', target: 'A Testament Against The World: The Lord\'s Rebuke::Blood Pours Down', should: 'Volume Seven::Captive Children (a Lamentation)' },
-  { kind: 'excerpt', where: 'bible-studies.js more-than-a-man-ch6 letter-link', target: 'Volume Seven::I Can Wait No Longer', should: 'Volume Three::The Mountains Shall Crumble and Fall Upon the Desolate' },
-  // the prayer half is WTLB Two "I Am The Lord's"; the rest is in no original letter (Answers credits it to "Born Again", which lacks it too)
-  { kind: 'excerpt', where: 'bible-studies.js purity-ch1 letter-link', target: 'Volume One::Know That Which Has Been Poured Out, The Word of God' },
+  // (excerpt 7, words quoted from a letter that does not hold them, all in the studies: fixed with corpus 90, whose text is the books' and the
+  //  website's own; 11 -> 4.)
   // ── matthew-note (3): Hidden Manna letters index.html names but hidden-manna.js
   //    never imported; the notes show the badge and no tap.
   { kind: 'matthew-note', where: 'matthew.js chapter 10 note 10:9', target: 'I Have Purged; Behold, I Shall Wipe Away and Restore::I Have Purged; Behold, I Shall Wipe Away and Restore' },
@@ -72,7 +64,7 @@ const KNOWN_BREAKS = [
   { kind: 'matthew-cite', where: 'matthew.js chapter 11 scripture 11:13-14', target: 'Malachi 4:4-6' },
 ];
 // The count the list started at. Lower it as entries go; never raise it.
-const KNOWN_CEILING = 11;
+const KNOWN_CEILING = 4;
 
 const keyOf = (b) => `${b.kind} | ${b.where} | ${b.target}`;
 /** a − b, as multisets of keys. */
@@ -318,9 +310,9 @@ describe('every cross-reference in the corpus resolves', () => {
     // walk stops seeing drops a count far below its floor. (bible-nav: the last {{nav:esther:7}} became {{ref:Esther 7}}, a cite
     // like its neighbours; the shape stays, and the small corpus above still walks it.)
     const FLOORS = {
-      'letter-link': 850, 'letter-id': 1150, excerpt: 2800, 'also-read': 18, attribution: 1600, 'holy-days-source': 16,
+      'letter-link': 850, 'letter-id': 1050, excerpt: 2800, 'also-read': 18, attribution: 1600, 'holy-days-source': 16,
       footnote: 1350, 'inline-cite': 1900, 'bible-nav': 0, 'matthew-note': 600, 'matthew-cite': 175, 'hidden-manna': 650,
-      'verse-range': 14000,
+      'verse-range': 3800,   // 14,000 until corpus 90: six chapters of "More Than a Man" carried 1,822 passages each that nothing named
     };
     expect(Object.keys(FLOORS).sort()).toEqual([...KINDS].sort());
     const low = KINDS.filter((k) => result.checked[k] < FLOORS[k]).map((k) => `${k}: ${result.checked[k]} < ${FLOORS[k]}`);
@@ -339,7 +331,7 @@ describe('every cross-reference in the corpus resolves', () => {
 
   it('the known list only shrinks', () => {
     expect(KNOWN_BREAKS.length).toBeLessThanOrEqual(KNOWN_CEILING);
-    expect(KNOWN_CEILING).toBeLessThanOrEqual(11);
+    expect(KNOWN_CEILING).toBeLessThanOrEqual(4);
     for (const b of KNOWN_BREAKS) expect(KINDS).toContain(b.kind);
   });
 });

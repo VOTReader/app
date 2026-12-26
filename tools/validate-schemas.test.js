@@ -347,6 +347,7 @@ describe('validateFormatA', () => {
               { t: 'text', v: 'a' },
               { t: 'italic', v: 'b' },
               { t: 'bold-italic', v: 'c' },
+              { t: 'bold', v: 'cc' },
               { t: 'caps', v: 'D' },
               { t: 'fn', v: '1' },
               { t: 'letter-link', label: '"Title"', link: { collection: 'Vol 1', letterTitle: 'Title' } },
@@ -361,6 +362,16 @@ describe('validateFormatA', () => {
       });
       const result = validateFormatA([letter]);
       expect(result.errors).toEqual([]);
+    });
+
+    it('a note\'s segments are the words of its text, in bold and italics only', () => {
+      const errorsOf = (/** @type {any[]} */ segments) => validateFormatA([validLetter({
+        blocks: [{ type: 'para', segments: [{ t: 'text', v: 'Word' }, { t: 'fn', v: '1' }] }],
+        footnotes: { '1': { type: 'note', text: 'See also.', segments } },
+      })]).errors;
+      expect(errorsOf([{ t: 'text', v: 'See ' }, { t: 'bold', v: 'also.' }])).toEqual([]);
+      expect(errorsOf([{ t: 'bold', v: 'See' }]).join()).toContain('must be the words of "text"');
+      expect(errorsOf([{ t: 'caps', v: 'See also.' }]).join()).toContain('must be the words of "text"');
     });
 
     it('detects letter-link missing label', () => {

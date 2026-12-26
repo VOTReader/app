@@ -59,6 +59,23 @@ export function versePassages(text, cite) {
 }
 
 /**
+ * The passages of a cite: as the dictionary keeps them (versePassages), or, where the words are the app's own Bible's, each passage by
+ * itself. The Bible gives a cite of several ("Ezekiel 18:4, Ezekiel 18:20", "Mark 14:12-16; 22-26") as one run of words, in which nothing
+ * says where the next begins and the verses of a range are not numbered.
+ * @param {string} text what the lookup says of the whole cite
+ * @param {string} cite
+ * @param {{ ref: string }[]} parts splitCompoundRef(cite)
+ * @param {(ref: string) => string | null} lookup
+ * @returns {{ label: string, text: string }[]}
+ */
+export function passagesOf(text, cite, parts, lookup) {
+  const kept = versePassages(text, cite);
+  if (kept.length > 1 || parts.length < 2) return kept;
+  const each = parts.map((p) => ({ label: p.ref, text: lookup(p.ref) || '' }));
+  return each.map((p) => p.text).join(' ') === text ? each : kept;
+}
+
+/**
  * The Bible reference a note is, when it is nothing else ("Revelation 17", "Also See: John 9:6-7"), or ''.
  * @param {string | null | undefined} text
  */

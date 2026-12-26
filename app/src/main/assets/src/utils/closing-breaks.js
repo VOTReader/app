@@ -19,7 +19,7 @@
 import { segmentRenderText } from './segment-dom-text.js';
 
 const DATE = /^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*$/;
-const PLAIN = new Set(['italic', 'bold-italic', 'text']);
+const PLAIN = new Set(['italic', 'bold-italic', 'bold', 'text']);
 // Where a run of header text starts a new published line. "For" only right after "Spoken to
 // Timothy": "For Timothy and His Wife, and For All Those ..." stays one line.
 const BREAK = /(?<=Spoken to Timothy,?\s)(?=For )|(?<=\S\s)(?=Addendum to )|(?<=\S\s)(?=The Word of The Lord Spoken)/;

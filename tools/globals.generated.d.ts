@@ -780,6 +780,8 @@ interface Window {
   __showAnnChip: any;
   __showMultiNote: any;
   __songsBack: any;
+  __studyMoved: any;
+  __studyPlace: any;
   __swCam: any;
   __turnPage: any;
   __votAudioArbiter: any;

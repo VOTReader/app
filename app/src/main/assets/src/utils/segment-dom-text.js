@@ -27,8 +27,9 @@ const RENDERS_NOTHING = 'stanza-break';
  *  belongs to it (`turn from it: "` + `I will set` must not read `" I will`).
  *  A straight quote opens when a space, bracket or dash stands before it. An em
  *  dash is set tight against the next word, as the letters and the NKJV set it
- *  (`who I really am—` + `the Trumpet Call`; site-sync 2026-12-22). */
-const OPENS = /(?:[([{“‘—]|(?:^|[\s([{—–-])["'])$/;
+ *  (`who I really am—` + `the Trumpet Call`; site-sync 2026-12-22), and so is a star that begins a word, a `>>`
+ *  and an ellipsis that begins a line, as the studies set them (`(*` + `Hades`; 2026-12-25). */
+const OPENS = /(?:[([{“‘—]|(?:^|[\s([{—–-])["'*]|>>|\n\.\.\.)$/;
 /** This segment starts with a CLOSING quote: a curly one, or a straight one
  *  followed by a space, punctuation or the end (`your Seed,` + `" who is`). */
 const CLOSES = /^(?:[”’]|")(?=$|[\s.,;:!?)\]}—–-])/;

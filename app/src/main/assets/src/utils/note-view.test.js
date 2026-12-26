@@ -1,6 +1,6 @@
 /* note-view.test.js: what a footnote is called, and the passage it points at. */
 import { describe, it, expect } from 'vitest';
-import { refHeading, versePassages, loneReference, isPointer, textFragment, passageOf } from './note-view.js';
+import { refHeading, versePassages, passagesOf, loneReference, isPointer, textFragment, passageOf } from './note-view.js';
 
 describe('refHeading', () => {
   it('takes the edition off the reference; one with no tag is the NKJV the corpora hold', () => {
@@ -13,6 +13,22 @@ describe('refHeading', () => {
   });
   it('some other bracket is part of the reference, and claims no edition', () => {
     expect(refHeading('Matthew 1:23 ("God with us")')).toEqual({ name: 'Matthew 1:23 ("God with us")', edition: '' });
+  });
+});
+
+describe('passagesOf', () => {
+  const bible = { 'Mark 14:12-16': '12. Now. 13. And.', 'Mark 14:22-26': '22. And as. 23. Then.', 'Ezekiel 18:4': 'The soul.', 'Ezekiel 18:20': 'The son.' };
+  const lookup = (/** @type {string} */ r) => bible[r] || null;
+  it('the Bible’s one run of words for several passages comes apart, each under its own name', () => {
+    const parts = [{ ref: 'Mark 14:12-16' }, { ref: 'Mark 14:22-26' }];
+    expect(passagesOf('12. Now. 13. And. 22. And as. 23. Then.', 'Mark 14:12-16; 22-26', parts, lookup))
+      .toEqual([{ label: 'Mark 14:12-16', text: '12. Now. 13. And.' }, { label: 'Mark 14:22-26', text: '22. And as. 23. Then.' }]);
+  });
+  it('words a letter keeps itself stand as they are kept', () => {
+    const parts = [{ ref: 'Ezekiel 18:4' }, { ref: 'Ezekiel 18:20' }];
+    expect(passagesOf('Its own words.', 'Ezekiel 18:4, Ezekiel 18:20', parts, lookup)).toEqual([{ label: 'Ezekiel 18:4, Ezekiel 18:20', text: 'Its own words.' }]);
+    expect(passagesOf('Ezekiel 18:4 — a | Ezekiel 18:20 — b', 'Ezekiel 18:4, Ezekiel 18:20', parts, lookup).map((p) => p.text)).toEqual(['a', 'b']);
+    expect(passagesOf('The soul.', 'Ezekiel 18:4', [{ ref: 'Ezekiel 18:4' }], lookup)).toHaveLength(1);
   });
 });
 

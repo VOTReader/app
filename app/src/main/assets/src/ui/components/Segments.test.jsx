@@ -9,6 +9,20 @@ import { segmentsDomText } from '../../utils/segment-dom-text.js';
 afterEach(cleanup);
 const draw = (segments, props = {}) => render(<p><Segments segments={segments} {...props} /></p>).container.firstChild;
 
+describe('Segments: bold', () => {
+  it('stands upright in its own kind, a reference in it still opens, and the page\'s text is the published line', () => {
+    const segs = [{ t: 'text', v: 'Your throne, ' }, { t: 'bold', v: 'O God' }, { t: 'text', v: ', is forever. ' }, { t: 'bold', v: 'Amen (see {{ref:Psalm 45:6}})' }];
+    const opened = [];
+    const p = draw(segs, { onScripClick: (r) => opened.push(r) });
+    expect(p.querySelector('.bold-text').textContent).toBe('O God');
+    expect(p.querySelector('.bold-italic, .italic-text')).toBeNull();
+    p.querySelector('.inline-scrip-ref').click();
+    expect(opened).toEqual(['Psalm 45:6']);
+    expect(p.textContent).toBe('Your throne, O God, is forever. Amen (see Psalm 45:6)');
+    expect(p.textContent).toBe(segmentsDomText(segs));
+  });
+});
+
 describe('Segments: size and underline', () => {
   it('a small and a large run stand in a span of their own, and keep their own kind', () => {
     const segs = [{ t: 'text', v: 'Hear: ' }, { t: 'italic', v: 'A still small voice.', size: 'small' }, { t: 'bold-italic', v: ' I AM LORD!', size: 'large' }];
@@ -42,6 +56,20 @@ describe('Segments: size and underline', () => {
     expect(p.textContent).toBe(segmentsDomText(segs));
     p.querySelector('.seg-small .letter-link-ref').click();
     expect(opened).toHaveLength(1);
+  });
+
+  it('a bold word in an underlined passage: one line under both, the space between them too', () => {
+    const segs = [{ t: 'text', v: 'And ' }, { t: 'text', v: 'He', u: true }, { t: 'bold-italic', v: 'breathed', u: true }, { t: 'text', v: 'on them', u: true }, { t: 'text', v: 'then.' }];
+    const p = draw(segs);
+    expect([...p.querySelectorAll('u')].map((u) => u.textContent)).toEqual(['He', ' breathed', ' on them']);
+    expect(p.textContent).toBe('And He breathed on them then.');
+    expect(p.textContent).toBe(segmentsDomText(segs));
+  });
+
+  it('upright bold is a kind of its own', () => {
+    const p = draw([{ t: 'text', v: 'He is' }, { t: 'bold', v: 'risen' }]);
+    expect(p.querySelector('.bold-text').textContent).toBe(' risen');
+    expect(p.querySelector('.bold-italic')).toBeNull();
   });
 
   it('a run with neither is drawn as it always was', () => {

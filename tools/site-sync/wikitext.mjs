@@ -104,22 +104,25 @@ export function sizeOf(v) {
   return px < 12 ? 'small' : px >= 16 ? 'large' : '';
 }
 
-/** What a <span> or <font> says of its words' size; undefined: nothing. @param {string} tag @param {Record<string, string>} attrs */
+/** What a <span> or <font> says of its words: their size (undefined: nothing), an underline. @param {string} tag @param {Record<string, string>} attrs @returns {{ size?: Size, u?: boolean }} */
 function checkSpan(tag, attrs) {
   /** @type {Size | undefined} */ let size;
+  let u = false;
   for (const [k, v] of Object.entries(attrs)) {
     if (tag === 'font' && k === 'size') { size = sizeOf(v); continue; }
     if (tag === 'span' && k === 'style') {
       for (const [p, val] of Object.entries(styleOf(v))) {
         if (p === 'color' && NEAR_WHITE.test(val)) continue;
         if (p === 'font-size') { size = sizeOf(val); continue; }
+        if (p === 'text-decoration' && val === 'underline') { u = true; continue; }
+        if (p === 'font-family') continue;                       // (one line of a study, in the site's own face but for its name)
         throw new UnknownShape('a span style this tool does not know', p + ': ' + val);
       }
       continue;
     }
     throw new UnknownShape('an attribute this tool does not know on <' + tag + '>', k + '="' + v + '"');
   }
-  return size;
+  return { ...(size === undefined ? {} : { size }), ...(u ? { u } : {}) };
 }
 
 /** @param {Record<string, string>} attrs */
@@ -152,7 +155,7 @@ export function readBlocks(body, opt = {}) {
   const refs = opt.refs || [];
   /** @type {Block[]} */ const blocks = [];
   /** @type {Block | null} */ let cur = null;
-  /** @type {Array<{ tag: string, size?: Size }>} */ const open = [];
+  /** @type {Array<{ tag: string, size?: Size, u?: boolean }>} */ const open = [];
   /** The size the words stand in: the innermost tag's that names one. @returns {{ size?: Size }} */
   const sized = () => { const o = open.filter((x) => x.size !== undefined).pop(); return o && o.size ? { size: o.size } : {}; };
   let i = 0, b = 0, u = 0, wikiI = false, wikiB = false;
@@ -224,7 +227,7 @@ export function readBlocks(body, opt = {}) {
       if (tag === 'p') { cur = null; continue; }
       const k = open.map((o) => o.tag).lastIndexOf(tag);
       if (k < 0) continue;                                      // a stray closing tag: the site's own typo, it draws nothing
-      open.splice(k, 1);
+      if (open.splice(k, 1)[0].u) u--;
       if (tag === 'em' || tag === 'i') i--;
       else if (tag === 'strong' || tag === 'b') b--;
       else if (tag === 'u') u--;
@@ -236,7 +239,7 @@ export function readBlocks(body, opt = {}) {
       case 'em': case 'i': i++; open.push({ tag }); break;
       case 'strong': case 'b': b++; open.push({ tag }); break;
       case 'u': u++; open.push({ tag }); break;
-      case 'span': case 'font': open.push({ tag, size: checkSpan(tag, attrs) }); break;
+      case 'span': case 'font': { const said = checkSpan(tag, attrs); if (said.u) u++; open.push({ tag, ...said }); break; }
       default: throw new UnknownShape('a tag this tool does not know', m[0]);
     }
     if (tag !== 'p' && tag !== 'span' && tag !== 'font' && Object.keys(attrs).length) throw new UnknownShape('an attribute this tool does not know', m[0]);

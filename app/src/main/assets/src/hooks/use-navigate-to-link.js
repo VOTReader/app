@@ -198,16 +198,20 @@ export function useNavigateToLink({
       const movesAtTap = _movesRef.current.count;
       const tabActionsAtTap = _navLinkTabActions;
       Promise.resolve(load()).then(function () {
+        // a chapter of a Bible study has a letter's key and is no letter: its studies too
+        if (endpoint.type === 'letter' && window.loadBibleStudies && !findEntryContext(id, 'letter')) return window.loadBibleStudies().then(function (/** @type {any} */ ok) { if (!ok) throw ok; });
+      }).then(function () {
         if (_movesRef.current.count !== movesAtTap || _navLinkTabActions !== tabActionsAtTap) { noteDone(); return; }
         const ctx = findEntryContext(id, endpoint.type);
         if (!ctx || !ctx.screen) { noteGaveUp('That place is no longer in the app.'); return; }
         noteDone();
-        navigateToLink(Object.assign({}, endpoint, { screen: ctx.screen }), meta);
+        navigateToLink(Object.assign({}, endpoint, { screen: ctx.screen }, ctx.studyId && { type: ctx.kind, studyId: ctx.studyId, studyChapterId: ctx.studyChapterId }), meta);
       }).catch(function () {
         noteGaveUp('Couldn’t load the letters. Check your connection, then tap again.');
       });
       return;
     }
+    if (window.__studyPlace) endpoint = window.__studyPlace(endpoint);   // a study's passage that has another key now
     closeLinkSidebar();
     // Library-origin endpoints (bookmark / note / highlight / underline)
     // carry the source hlKey. Stash the block-container key (strip any

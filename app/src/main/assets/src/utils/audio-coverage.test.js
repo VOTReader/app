@@ -84,6 +84,14 @@ describe('studyCoverage -- counted, not guessed', () => {
     expect(studyCoverageDetail(cov)).toBe('2 of 3 parts');
   });
 
+  it('a preface is no part: one that is not read is not counted as missing', () => {
+    globalThis.AUDIO_MANIFEST = { 'study:lamb-of-god-ch1': [['a', 'V']] };
+    const chapters = [{ id: 'lamb-of-god-ch0', num: 0 }, { id: 'lamb-of-god-ch1', num: 1 }, { id: 'lamb-of-god-ch2', num: 2 }];
+    expect(studyCoverage({ id: 'lamb-of-god', chapters })).toMatchObject({ recorded: 1, total: 2 });
+    globalThis.AUDIO_MANIFEST['study:lamb-of-god-ch2'] = [['b', 'V']];
+    expect(studyCoverageDetail(studyCoverage({ id: 'lamb-of-god', chapters }))).toBeNull();
+  });
+
   it('says no recording when the study has none (the 52 chapters the census counted)', () => {
     globalThis.AUDIO_MANIFEST = { 'study:purity-ch1': [['p', 'V']] };
     const cov = studyCoverage({ id: 'trinity', chapters: [{ id: 'trinity-ch1' }, { id: 'trinity-ch2' }] });

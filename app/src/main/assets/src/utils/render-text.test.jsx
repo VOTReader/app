@@ -24,6 +24,13 @@ describe('renderTextWithScripRefs — plain text (no refs)', () => {
     expect(renderTextWithScripRefs('Grace and peace')).toBe('Grace and peace');
   });
 
+  it('a web address may break after a slash, never inside a word; its text stays the same (r10)', () => {
+    const host = mount(renderTextWithScripRefs('See TheVolumesofTruth.com/Bible/Letter_Studies and and/or'));
+    expect(host.innerHTML).toContain('TheVolumesofTruth.com/<wbr>Bible/<wbr>Letter_Studies');
+    expect(host.textContent).toBe('See TheVolumesofTruth.com/Bible/Letter_Studies and and/or');
+    expect(renderTextWithScripRefs('faith and/or works')).toBe('faith and/or works');
+  });
+
   it('wraps plain text in the base class span', () => {
     const host = mount(renderTextWithScripRefs('Grace and peace', 'note-body'));
     expect(host.innerHTML).toBe('<span class="note-body">Grace and peace</span>');

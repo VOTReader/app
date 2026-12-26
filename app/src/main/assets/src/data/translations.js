@@ -12,6 +12,7 @@
    =================================================================== */
 
 import { addScript } from '../utils/add-script.js';
+import { moveStudyMarks } from '../utils/study-mark-moves.js';
 
 export const _translationPromises = {}; // code -> Promise that resolves when loaded
 export const _translationLoaded = {};   // code -> true once global is available
@@ -79,7 +80,8 @@ export function loadBibleStudies() {
   if (_bibleStudiesPromise) return _bibleStudiesPromise;
   _bibleStudiesPromise = new Promise((resolve) => {
     // its studies are pages a link finds from now on (index.html's link table)
-    addScript('src/data/bible-studies.js', () => { window.__finishVotInit?.(); resolve(true); }, () => {
+    // and the reader's marks go along with the passages that have another key now, before a page of them is drawn
+    addScript('src/data/bible-studies.js', () => { window.__finishVotInit?.(); moveStudyMarks(); resolve(true); }, () => {
       // ERR1: do NOT cache the failed promise — null it so a retry (or the next
       // Studies open) re-attempts the load, instead of stranding the user on a
       // permanent "Letter Studies coming soon." dead-end. Resolve FALSE so the

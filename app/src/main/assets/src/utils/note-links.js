@@ -14,6 +14,8 @@ import { noteLoading, noteDone, noteGaveUp } from './wait-notice.js';
 import { readingHost, placeOfTab } from './reading-list.js';
 import { placeKey } from './reading-order.js';
 
+const ANSWERS_NAME = 'Answers Only God Can Give';
+
 /** The registry, or null before the corpora are on the page. @returns {Map<string, any> | null} */
 function registry() {
   return typeof VOT_LETTER_REGISTRY !== 'undefined' && VOT_LETTER_REGISTRY && typeof VOT_LETTER_REGISTRY.get === 'function' ? VOT_LETTER_REGISTRY : null;
@@ -86,23 +88,27 @@ const here = () => { const host = readingHost(), at = host && placeOfTab(host.ta
 
 /**
  * Follow a link once the page it names is known. The studies' file (4 MB) comes when something asks for it, and a tap on
- * a study before that went nowhere and said nothing (41 links of the letters, until 2026-12-25).
+ * a study before that went nowhere and said nothing (41 links of the letters, until 2026-12-25). A study names a topic of
+ * Answers in its text the same way ("*Also see: Regarding the First Death").
  * @param {any} link @param {(link: any) => void} go
  */
 export function whenKnown(link, go) {
-  if (!toStudy(link) || destOf(link) || typeof loadBibleStudies !== 'function') { go(link); return; }
-  const from = here();
-  noteLoading('Loading the study…');
-  loadBibleStudies().then((/** @type {boolean} */ ok) => {
-    if (!ok) { noteGaveUp('Couldn’t load the study. Check your connection, then tap again.'); return; }
+  const study = toStudy(link), topic = !!link && link.collection === ANSWERS_NAME;
+  const load = !study && !topic || destOf(link) ? null : study ? typeof loadBibleStudies === 'function' && loadBibleStudies : window.__loadAnswersCorpus;
+  if (typeof load !== 'function') { go(link); return; }
+  const from = here(), what = study ? 'the study' : 'the topic';
+  const failed = () => noteGaveUp('Couldn’t load ' + what + '. Check your connection, then tap again.');
+  noteLoading('Loading ' + what + '…');
+  Promise.resolve(load()).then((/** @type {any} */ ok) => {
+    if (ok === false) { failed(); return; }
     noteDone();
-    if (here() === from) go(withStudyPart(link, link.part));
-  });
+    if (here() === from) go(study ? withStudyPart(link, link.part) : link);
+  }, failed);
 }
 
 /** A collection by the name a reader knows it by ("The Lord's Rebuke"). @param {any} link */
 function collectionName(link) {
-  if (link.answers) return 'Answers Only God Can Give';
+  if (link.answers) return ANSWERS_NAME;
   if (link.study) return link.partTitle || 'Bible Study';
   const cols = typeof COLLECTIONS !== 'undefined' && Array.isArray(COLLECTIONS) ? COLLECTIONS : [];
   const col = cols.find((c) => c && c.registryLabel === link.collection);
@@ -122,11 +128,12 @@ function onlyNames(text, heading) {
  *   ref    the reference whose verse it shows, or '' ("Revelation 17" alone is a verse note, whatever its type)
  *   title  the heading: the reference, or the linked page's title; '' when the note's own words are all there is
  *   tag    the quiet word beside it: the verse's edition, or the volume the letter is in
- *   text   the note's own words, '' when they only repeat the title
+ *   text   the note's own words, '' when they only repeat the title; segments: the same words with their bold and italics,
+ *          when the note is published with some
  *   link   the in-app page, for onInAppLink; page: its site title when the link comes from the web address alone
  *   url    the page on the web, or ''
  * @param {any} fn
- * @returns {{ ref: string, title: string, tag: string, text: string, link: any, page: any, url: string }}
+ * @returns {{ ref: string, title: string, tag: string, text: string, segments?: any[], link: any, page: any, url: string }}
  */
 export function noteFace(fn) {
   const url = (fn && fn.url) || '';
@@ -141,10 +148,10 @@ export function noteFace(fn) {
   const page = !link && url ? inAppTitleForUrl(url) : null;
   if (page) link = inAppLinkForTitle(page.title, page.answers, page.part) || (page.answers ? { letterTitle: page.title, answers: true } : null);
   const text = fn.text || '';
-  if (!link) return { ...none, text };
+  if (!link) return { ...none, text, segments: fn.segments };
   const tag = collectionName(link);
   const named = onlyNames(text, [link.letterTitle, tag]);
-  if (!named && !isPointer(text)) return { ...none, text, link, page };
+  if (!named && !isPointer(text)) return { ...none, text, segments: fn.segments, link, page };
   return { ...none, title: link.letterTitle, tag, text: named ? '' : text, link, page };
 }
 

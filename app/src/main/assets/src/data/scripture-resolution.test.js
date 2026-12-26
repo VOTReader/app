@@ -223,6 +223,13 @@ describe('parseRefStr', () => {
 describe('splitCompoundRef', () => {
   const refs = (s) => splitCompoundRef(s).map(p => p.ref);
 
+  it('reads more verses of the same chapter after a semicolon, as the studies’ books write them', () => {
+    expect(refs('Mark 14:12-16; 22-26')).toEqual(['Mark 14:12-16', 'Mark 14:22-26']);
+    expect(refs('Acts 2:9-12; 38-39')).toEqual(['Acts 2:9-12', 'Acts 2:38-39']);
+    expect(refs('Psalm 113; 114')).toEqual(['Psalm 113', 'Psalm 114']);   // a lone number is a chapter
+    expect(refs('Psalm 113; 3-4')).toEqual(['Psalm 113']);                // no verses before it to go on from
+  });
+
   it('a single ref passes through unchanged', () => {
     expect(refs('John 3:16')).toEqual(['John 3:16']);
     expect(refs('Psalms 121:5-8')).toEqual(['Psalms 121:5-8']);
@@ -293,12 +300,23 @@ describe('splitCompoundRef', () => {
     expect(refs('Matthew 5:3-4, 7; John 3:16')).toEqual(['Matthew 5:3-4', 'Matthew 5:7', 'John 3:16']);
     expect(refs('Daniel 9:27, 30; 11:31')).toEqual(['Daniel 9:27', 'Daniel 9:30', 'Daniel 11:31']);
   });
+  it('verses alone after a semicolon are of the chapter before it (More Than a Man: every passage of the reference opens)', () => {
+    expect(refs('Mark 14:12-16; 22-26')).toEqual(['Mark 14:12-16', 'Mark 14:22-26']);
+    expect(refs('John 11:1-5; 17-27; 32-44')).toEqual(['John 11:1-5', 'John 11:17-27', 'John 11:32-44']);
+    expect(refs('Exodus 20:12, 21:17, 19')).toEqual(['Exodus 20:12', 'Exodus 21:17', 'Exodus 21:19']);
+    expect(refs('Isaiah 53; 54')).toEqual(['Isaiah 53', 'Isaiah 54']);
+    // one number alone there is a chapter, as people write it
+    expect(refs('Psalm 22:1; 23')).toEqual(['Psalm 22:1', 'Psalm 23']);
+    expect(refs('Isaiah 53; 54-55')).toEqual(refs('Isaiah 53').concat(refs('Isaiah 54-55')));
+  });
   it('a cross-chapter span emits ONE part navigating to the start', () => {
     // parseRefStr returns null for this shape outright. No such ref ships
     // today — robustness, so the tap opens the passage rather than dying.
     expect(splitCompoundRef('Revelation 21:1-22:5')).toMatchObject([
       { ref: 'Revelation 21:1', parsed: { chapter: 21, verse: 1, verseEnd: null } },
     ]);
+    // as More Than a Man prints it (r10)
+    expect(refs('Matthew 16:28-17:1-3')).toEqual(['Matthew 16:28']);
   });
   it('numbered and Roman-numeral books survive the split', () => {
     expect(refs('1 John 4:4')).toEqual(['1 John 4:4']);

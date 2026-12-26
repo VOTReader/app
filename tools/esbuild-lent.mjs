@@ -26,6 +26,7 @@ export const LENT = [
   'hooks/use-ref-mirror.js',
   'stores/app-flag-stores.js',
   'stores/idb-chunks.js',
+  'stores/journal-mark-rekey.js',
   'stores/journal-media-store.js',
   'utils/add-script.js',
   'utils/answers-retired.js',

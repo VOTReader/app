@@ -182,7 +182,7 @@ export function alignBlocks(oldC, newC) {
     for (let j = n0; j < n1; j++) {
       const wj = words(newC[j]);
       let pick = -1, score = 0.5;
-      for (let i = from; i < o1; i++) { const s = jaccard(wj, words(oldC[i])); if (s >= score) { score = s; pick = i; } }
+      for (let i = from; i < o1; i++) { const s = jaccard(wj, words(oldC[i])); if (s > score || (pick < 0 && s === score)) { score = s; pick = i; } }   // of equals (✦) the first: the last would leave those between without a match
       alike.push(pick >= 0 ? pick : null);
       if (pick >= 0) from = pick + 1;
     }

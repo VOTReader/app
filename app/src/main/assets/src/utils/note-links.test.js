@@ -122,6 +122,24 @@ describe('a study before its file is on the page', () => {
     await Promise.resolve();
     expect(go).not.toHaveBeenCalled();
   });
+  it('a topic of the Answers named in the text: its file comes first, then it opens', async () => {
+    const topic = { collection: 'Answers Only God Can Give', letterTitle: 'Regarding the First Death' }, go = vi.fn();
+    window.__loadAnswersCorpus = vi.fn(async () => { g.VOT_LETTER_REGISTRY = new Map([['Answers Only God Can Give::Regarding the First Death', { id: 't' }]]); });
+    whenKnown(topic, go);
+    expect(go).not.toHaveBeenCalled();
+    expect(said()).toContain('Loading the topic…');
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith(topic));
+    whenKnown(topic, go);                                        // it is there now
+    expect(go).toHaveBeenCalledTimes(2);
+    expect(window.__loadAnswersCorpus).toHaveBeenCalledTimes(1);
+  });
+  it('and says so when it does not come', async () => {
+    window.__loadAnswersCorpus = vi.fn(() => Promise.reject(new Error('offline')));
+    const go = vi.fn();
+    whenKnown({ collection: 'Answers Only God Can Give', letterTitle: 'Regarding the First Death' }, go);
+    await vi.waitFor(() => expect(said()).toContain('Couldn’t load the topic.'));
+    expect(go).not.toHaveBeenCalled();
+  });
   it('any other link, and a study that is there, opens at once', () => {
     lands();
     const go = vi.fn(), letter = { collection: 'Volume Three', letterTitle: 'Death and Deliverance' };

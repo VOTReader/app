@@ -99,6 +99,12 @@ describe('block-ids: giving ids', () => {
     expect(alignBlocks([t('a a a'), t('b c d e f'), t('z z z')], [t('a a a'), t('wholly other text'), t('z z z')])).toEqual([0, 1, 2]);
   });
 
+  it('of blocks that read the same the first is taken, so what stands between two of them keeps its own (the ✦ of a preface)', () => {
+    const t = (s) => JSON.stringify({ type: 'para', segments: [{ t: 'text', v: s }] }), star = JSON.stringify({ type: 'heading', text: '✦' });
+    expect(alignBlocks([t('a a a'), star, t('b c d e'), star, t('g h i j'), star, t('k l m')], [t('a a a'), star, t('b c d e x'), star, t('g h i j y'), star, t('a new one'), t('k l m n')]))
+      .toEqual([0, 1, 2, 3, 4, 5, null, 6]);
+  });
+
   it('a prophecy card\'s lists are lists of their own, under the group\'s id', () => {
     const group = { type: 'prophecy-group', intro: [para('i0')], ot: { blocks: [para('o0'), para('o1')] }, nt: { blocks: [] } };
     const e = epoch(letterFile([para('top'), group]));

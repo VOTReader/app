@@ -376,8 +376,11 @@ describe('endpointFor: the navigateToLink endpoint that opens the paragraph', ()
 
   it('a Bible Study chapter, inside a prophecy group', () => {
     const c = vc.citationsForVerse(graph, vid('john', 3, 16), corpus).find((x) => x.studyId === 'more-than-a-man' && x.sub);
+    // the key names the blocks by their own ids, where they carry one
+    const cards = globals.BIBLE_STUDIES.find((s) => s.id === 'more-than-a-man').chapters.find((x) => x.id === c.chapterId).blocks[c.paragraph];
+    const block = cards[c.sub[0]].blocks[c.sub[1]];
     expect(vc.endpointFor(c)).toEqual({
-      type: 'study-letter', key: `letter:${c.chapterId}:${c.paragraph}:${c.sub[0]}:${c.sub[1]}`,
+      type: 'study-letter', key: `letter:${c.chapterId}:${cards.bid ?? c.paragraph}:${c.sub[0]}:${block.bid ?? c.sub[1]}`,
       studyId: 'more-than-a-man', studyChapterId: c.chapterId, screen: 'bible-study-chapter',
       label: c.title, collection: 'YAHUSHUA More Than a Man',
     });

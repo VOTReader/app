@@ -70,7 +70,8 @@ with `segments`, set apart above the letter; 3 in Volume Two), `heading` (a `tex
 **`sectionIntro`** (optional, before `blocks`): an array of `heading` and `para` blocks shown as a framed lead-in above
 the letter body (`LetterView.jsx`, class `section-intro-quote`). It is read-tracked (`data-read-seg`) and counted by
 `countItemWords`, but not annotatable. Only Volume Seven uses it today.
-**Inline `t` types:** `text`, `italic`, `bold-italic`, `caps`, `fn`, `stanza-break`, `letter-link`
+**Inline `t` types:** `text`, `italic`, `bold-italic`, `bold` (upright; "More Than a Man" sets the words that show how a
+prophecy is fulfilled in it), `caps`, `fn`, `stanza-break`, `letter-link`
 
 **What the website's page has and the words alone do not say** (corpus 89; `validate:data` checks each, `sync.mjs prove` holds each to the page):
 
@@ -100,7 +101,7 @@ in a row takes it for a space (`segmentsReadText`; `segmentsLaidText` keeps the 
 reader's marks and the read-along's words count along the text and stay on their words. A `closing` line's `text` breaks the
 same way (`"Says The Lord, The One who sees,\nThe One who knows."`). An **empty line** starts a new
 `para`. In eleven paragraphs of before December 2026 it stands inside one, as `\n` and then `{ "t": "stanza-break" }`, because
-a new paragraph would have taken the marks behind it away from their words. A letter's poem has its lines in `lines`, not `\n`.
+a new paragraph would have taken the marks behind it away from their words; so it does in the studies (Format D). A letter's poem has its lines in `lines`, not `\n`.
 `node tools/site-sync/sync.mjs prove` holds every line of every letter against the website's page (Volume Two's own layout
 is held to it like the rest).
 
@@ -173,7 +174,34 @@ wording of its mended verses, by which `utils/verse-was.js` finds a mark made on
 
 ## Format D: Bible Studies (bible-studies.js)
 
-Multi-part studies with chapters. Each study has `parts[].chapterIds[]` referencing chapter entries. Lazy-loaded — saves 4.3 MB from cold-boot.
+Multi-part studies with chapters. Each study has `parts[].chapterIds[]` referencing chapter entries. Lazy-loaded, so its megabytes cost no cold boot.
+A chapter is a Format A letter without the header: `id`, `num`, `title`, `blocks`, `footnotes`, `nkjv`, and `sectionIntro` (the words a section
+opens with). Its blocks are Format A's and three more:
+
+| Block | Shape |
+|---|---|
+| `prophecy-group` | `label` (the book's contents name it so), `intro` and the sides `ot`, `nt`, `vot`, each `{ "label", "blocks" }`: one card a side, `para`, `poetry` and `heading` in it. A side the book does not have is left out. |
+| `study-image` | `src`, `alt`: a title plate or a chart (`StudyFigure.jsx`) |
+| `cover-image` | `src` |
+
+A line the book ends by hand is `\n` in a card's passage; in a chapter's own text it is a `tight` paragraph where the app has had a paragraph of its own.
+A passage's reference is `{{ref:...}}`; its card reads the app's own Bible, which numbers the verses, so `nkjv` holds only
+another edition's words, under the reference with its tag (`"Hebrews 10:1-19 (CJB)"`).
+A note published in bold or italics has `segments` beside its `text`: the same words, as `text`, `bold`, `italic` or `bold-italic`.
+`moved` (on the study) says where the words of a passage of before stand now, for the readers' marks, links and reading places on it
+(`utils/study-mark-moves.js`): `"<chapter>:<card>:<side>:<id>"` to the same, for a passage that only has another key, or to a list,
+`["<passage>", [from, length, at], ...]`: `length` characters from `from` of the old text stand at `at` of the passage named before them. A
+fourth number says they were mended and how many characters they are now, a fifth (1) that they are gone and these are the words beside them.
+All are characters of the drawn text (`segmentsDomText`). The table is made by a script from the two texts, once, when a text is set anew;
+nobody edits it by hand, and an old key is never given to a new passage (`tools/block-ids.mjs`).
+
+**Four studies are pages of the website** (The State of the Dead, Grace AND The Law, Trinity Exposed, Purity): words, emphasis, underlines, breaks
+and notes are the page's, read by `tools/site-sync/studies.mjs` and held to it by `sync.mjs prove` and by every run that brings a changed page.
+Bold tells upright (`bold`) from italic (`bold-italic`) there. The page numbers its notes from 1 to its end through all its parts, and so do
+the chapters' `footnotes`. Paragraphs the app ran together before December 2026 stay one block with an empty line between, so no mark changes its key.
+A chapter's `num` is the website's: an introduction or a preface is 0, is no part in any count, and has no "Part" over it. A segment that
+names a topic of the Answers is a `letter-link` with the collection `"Answers Only God Can Give"`; its file is fetched on the tap.
+Two studies are books and have no such page: "More Than a Man" and "The Lamb of God".
 
 ## Letter counts — downloaded vs. live website
 
