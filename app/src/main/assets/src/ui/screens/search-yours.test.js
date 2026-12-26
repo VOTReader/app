@@ -47,6 +47,12 @@ describe('findYours', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:psalms:23:1', label: 'Psalms 23:1' }];   // kept before the app said "Psalm 23"
     for (const typed of ['psalm 23', 'psalms 23', 'psalm 23:1']) expect(findYours(typed, { bookmarks }).map((x) => [x.title, x.where]), typed).toEqual([['Psalm 23:1', 'Bookmark']]);
   });
+  it('a mark in the study Bible says so: its Matthew is not the Bible page\'s', () => {
+    const marks = (key) => ({ notes: [{ groupId: 'n', body: 'pure in heart', keys: [key] }], bookmarks: [{ id: 'b', hlKey: key, label: 'Pure in heart' }] });
+    const where = (key) => findYours('pure in heart', marks(key)).map((x) => x.where).sort();
+    expect(where('study:matthew-5:8')).toEqual(['Bookmark · Matthew 5:8 (Study Bible)', 'Note · Matthew 5:8 (Study Bible)']);
+    expect(where('bible:matthew-plain:5:8')).toEqual(['Bookmark · Matthew 5:8', 'Note · Matthew 5:8']);
+  });
   it('a journal row is the typed line without its marks, then the entry; a title-only hit is the title', () => {
     const r = findYours('christmas', kept);
     expect(r.find((x) => x.id === 'j1')).toMatchObject({ title: 'We talked about Christmas at dinner', where: 'Journal · December', entryId: 'j1' });

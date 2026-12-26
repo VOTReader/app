@@ -12,7 +12,7 @@
 import { foldLower } from '../../utils/fold-accents.js';
 import { typedWords } from '../../utils/list-find.js';
 import { psalmName } from '../../utils/chapter-name.js';
-import { _bookmarkSourceLabel, _bookmarkSourcePlace, _bookmarkSourceNumber, _bookmarkSourceEndpoint } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceLabel, _bookmarkSourcePlace, _bookmarkSourceNumber, _bookmarkSourceEndpoint, studyTag } from '../../utils/bookmark-source.js';
 
 /** Rows the card shows before "Show all N". */
 export const YOURS_SHOWN = 2;
@@ -51,7 +51,7 @@ export function matchedLine(text, q) {
 /** Where a key is: a verse by its reference, a letter as the Bookmarks list says it ("Volume Two · Letter 29"). @param {string} key */
 export function placeOf(key) {
   if (!key) return '';
-  if (/^(?:bible|study):/.test(key)) return _bookmarkSourceLabel(key);
+  if (/^(?:bible|study):/.test(key)) return _bookmarkSourceLabel(key) + studyTag(key);
   const p = [_bookmarkSourcePlace(key), _bookmarkSourceNumber(key)].filter(Boolean).join(' · ');
   return p || _bookmarkSourceLabel(key) || '';
 }
@@ -78,7 +78,7 @@ export function findYours(query, kept) {
   for (const b of kept.bookmarks || []) {
     if (!b || !b.hlKey || !typedWords(b.label || '').includes(typedWords(q))) continue;
     const label = psalmName(b.label).trim();
-    const src = _bookmarkSourceLabel(b.hlKey) || '';
+    const src = (_bookmarkSourceLabel(b.hlKey) || '') + studyTag(b.hlKey);
     const place = placeOf(b.hlKey);
     const where = [src && fold(src) !== fold(label) ? src : '', place === src ? '' : place].filter(Boolean).join(' · ');
     rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: at(_bookmarkSourceEndpoint(b.hlKey), b.text) });
