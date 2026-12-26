@@ -2967,8 +2967,9 @@
        cards' marks, never a highlighter colour a reader's own marks could wear. */
     :root::highlight(vot-find), .hl-each ::highlight(vot-find) { color: #ebc96f; text-decoration: underline; text-decoration-color: #c29f57; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-underline-offset: 20%; }
     :root::highlight(vot-find-current), .hl-each ::highlight(vot-find-current) { color: #0a0803; background-color: #d6b35f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 2px; text-underline-offset: 0.2em; text-underline-offset: 20%; }
-    /* search200 ideas D: what search matched for a typed word, no wash, a dotted underline (= --gold-dim, literal as above) */
-    :root::highlight(vot-find-related), .hl-each ::highlight(vot-find-related) { text-decoration: underline dotted; text-decoration-color: #c29f57; text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; text-underline-offset: 18%; }
+    /* search200 ideas D: what search matched for a typed word, no wash, a dotted underline (= --gold-dim, literal as above).
+       Line, style and color each by its own name: Safari before 26.2 draws nothing of them in one text-decoration */
+    :root::highlight(vot-find-related), .hl-each ::highlight(vot-find-related) { text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: #c29f57; text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; text-underline-offset: 18%; }
     /* Parenthetical inline scripture cite (WTLB/Blessed/trailing refs) */
     .wtlb-cite {
       font-family: var(--font-ui); font-style:italic;
@@ -4012,7 +4013,7 @@
     .search-input::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; display:none; }
     .search-screen { padding-bottom:var(--dock-sys); }
     .search-highlight { background:var(--find-wash); color:var(--cream); border-radius:2px; }
-    .search-related { background:none; color:inherit; text-decoration:underline dotted var(--gold-dim); text-decoration-thickness:1.5px; text-underline-offset:0.18em; text-decoration-skip-ink:none; }
+    .search-related { background:none; color:inherit; text-decoration-line:underline; text-decoration-style:dotted; text-decoration-color:var(--gold-dim); text-decoration-thickness:1.5px; text-underline-offset:0.18em; text-decoration-skip-ink:none; }
     .srch-group-h { font:inherit; position:sticky; top:0; z-index:3; container:srch-head / inline-size; }   /* lw-ui-14d: a size container for the narrow header below */
     .srch-group.collapsed .srch-group-items { display:none; }
     .srch-card-why { margin-top:6px; font-family:var(--font-ui); font-size:var(--fs-13); font-style:italic; line-height:1.3; color:#9a9387; }

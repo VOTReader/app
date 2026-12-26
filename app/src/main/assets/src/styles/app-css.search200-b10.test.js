@@ -284,3 +284,14 @@ describe('B10 item 6 — group headers pin under the search bar while their own 
     expect(decls('.search-screen')['padding-bottom']).toBe('var(--dock-sys)');
   });
 });
+
+describe('a related word\'s dotted line (12-26)', () => {
+  it('has its line, style and color each by its own name: Safari before 26.2 draws nothing of the three in one text-decoration', () => {
+    for (const sel of ['.search-related', ':root::highlight(vot-find-related)']) {
+      const body = RULES.filter((r) => r.selectors.includes(sel)).map((r) => r.body).join(';');
+      expect(body, sel).not.toMatch(/text-decoration\s*:/);
+      expect(body, sel).toMatch(/text-decoration-line\s*:\s*underline/);
+      expect(body, sel).toMatch(/text-decoration-style\s*:\s*dotted/);
+    }
+  });
+});
