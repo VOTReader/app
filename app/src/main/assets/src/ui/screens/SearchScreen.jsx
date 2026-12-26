@@ -180,7 +180,7 @@ export function useImeHideBlur(inputRef, onHide) {
 export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, backLabel = 'Read', searchScope, searchContext, onToggleScope, onCommand, onOpenPlace = null, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
   // Songs of the Letters (L8): ONE row when the LOADED song catalog matches the query — a pure in-memory filter
   // (findSongFamilies, bundle-d). Songs never join the MiniSearch index, so a daily catalog change never forces the
-  // index rebuild; a catalog not yet loaded shows nothing and is not fetched from here.
+  // index rebuild. A catalog not yet loaded is asked for once a search under All has answered (below).
   const songCatalog = typeof SongCatalog !== 'undefined' ? SongCatalog : null;
   useStoreVersion(songCatalog);
   const qTrim = (query || '').trim();
@@ -457,6 +457,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const listMemo = state.memo || memo;
   const answered = typeof state.q === 'string' ? state.q : qTrim;
   const isDone = !!qTrim && buildInfo.ready && state.phase === 'done';
+  const wantSongs = isDone && tab === 'all';
+  React.useEffect(() => {
+    if (wantSongs && songCatalog && !songCatalog.loaded && !songCatalog.error) void songCatalog.load();
+  }, [wantSongs, songCatalog]);
 
   const tabs = React.useMemo(() => tabsOf(state.results, state.passage, here), [state.results, state.passage, here]);
   /** Whether a tab may hold more than it shows: the engine cut its collection, or the whole, short. */
