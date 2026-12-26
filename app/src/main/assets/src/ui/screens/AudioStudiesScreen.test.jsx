@@ -134,13 +134,20 @@ describe('the Studies screen (listen.html au-studies)', () => {
     expect(screen.getByRole('heading', { name: 'Studies' })).toBeTruthy();
     // a study is named as the Studies list names it: its name, less the "- Bible/Letter Study" its title ends in
     expect(titles('With audio')).toEqual(['Purity', STUDIES[1].title]);   // the order of the Studies page (12-22)
-    expect(screen.getByText('3 parts · 2 recorded')).toBeTruthy();
-    expect(screen.getByText('2 parts · all recorded')).toBeTruthy();
+    expect(screen.getAllByText('2 parts · all recorded')).toHaveLength(2);   // the Lamb's preface has no number and is no part
     expect(screen.getByText('2 studies')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open ' + STUDIES[1].title }));
     expect(onOpenStudy).toHaveBeenCalledWith('lamb-of-god');
     fireEvent.click(screen.getByRole('button', { name: 'Play ' + STUDIES[2].title }));
     expect(player.playCollection).toHaveBeenCalledWith({ volKey: 'study', items: STUDIES[2].chapters, collectionLabel: STUDIES[2].title });
+  });
+
+  it('says as many parts as the study itself: The Lamb of God has 15 and a preface, 14 of them read (Astra, 12-25)', () => {
+    const lamb = { ...STUDIES[1], chapters: Array.from({ length: 16 }, (_, n) => ch('lamb-of-god', n, 'Part ' + n)) };
+    const read = Object.fromEntries(lamb.chapters.slice(1, 15).map((c) => ['study:' + c.id, [['x' + c.num, 'B']]]));
+    globalThis.BIBLE_STUDIES = [lamb]; globalThis.AUDIO_MANIFEST = read;
+    render(<AudioStudiesScreen onBack={noop} onOpenStudy={noop} onReadStudy={noop} />);
+    expect(screen.getByText('15 parts · 14 recorded')).toBeTruthy();
   });
 
   it('the Matthew Study Bible is among them: 28 chapters, all recorded, played as his own reading (matthew-13)', () => {

@@ -65,10 +65,17 @@ export function songsPlaceOf(colKey) {
   }).join('>');
 }
 
-/** The scroll key of what is on screen: getScrollKey, with the Songs frame appended on the Songs screen. */
-export function scrollKeyOf(scr, bid, cnum, lid, sid, scid, jid, songsPlace, genrePlace, byLetter) {
+/** Which of its pages a Listen screen shows, as the tab's audioColKey names it: the Songs frame, or whose recordings are
+ *  listed ("two", "bible-nkjv", "study:purity"): with the screen's name alone Volume Two opened where Volume One was left.
+ *  '' on every other screen. @param {string} screen @param {unknown} colKey @returns {string} */
+export function listenPlaceOf(screen, colKey) {
+  return screen === SONGS_SCREEN_NAME ? songsPlaceOf(colKey) : screen === 'audio-library-collection' ? String(colKey || '') : '';
+}
+
+/** The scroll key of what is on screen: getScrollKey, with the Listen screen's page (listenPlaceOf) appended. */
+export function scrollKeyOf(scr, bid, cnum, lid, sid, scid, jid, listenPlace, genrePlace, byLetter) {
   var key = getScrollKey(scr, bid, cnum, lid, sid, scid, jid, genrePlace, byLetter);
-  return scr === SONGS_SCREEN_NAME ? key + '|' + songsPlace : key;
+  return listenPlace ? key + '|' + listenPlace : key;
 }
 
 /** A landing (a verse, a search's words, an Answers section) is made once. A tab that has kept a place in the page since
@@ -106,5 +113,5 @@ export function scrollKeyForTabWith(tab, byLetter) {
   const s = tab && tab.screen;
   if (!s) return 'home';
   return scrollKeyOf(s, tab.bookId, tab.chapterNum, tab.letterId, tab.studyId, tab.studyChapterId, tab.journalEntryId,
-    s === SONGS_SCREEN_NAME ? songsPlaceOf(tab.audioColKey) : '', s === GENRE_SCREEN_NAME ? (tab.genreId || '') : '', byLetter);
+    listenPlaceOf(s, tab.audioColKey), s === GENRE_SCREEN_NAME ? (tab.genreId || '') : '', byLetter);
 }

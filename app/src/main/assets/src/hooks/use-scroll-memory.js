@@ -101,7 +101,7 @@ import { captureAnchor, placeTarget, atTextEnd, announcePlaced } from '../utils/
 import { lineToKeep } from '../utils/page-line.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { pageToTop } from '../utils/page-top.js';
-import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
+import { scrollKeyOf, landingMade, listenPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { isSearchLook } from '../utils/search-visit.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
@@ -374,13 +374,14 @@ export function useScrollMemory({
   listId = null,
 }) {
   const inList = listId ? listId + '/' : '';
-  // The Songs screen's frame (W2-01): '' elsewhere, so no other screen's restore re-fires on an audioColKey change.
-  const songsPlace = screen === SONGS_SCREEN_NAME ? songsPlaceOf(activeTab && activeTab.audioColKey) : '';
+  // The Songs screen's frame (W2-01), or whose recordings are listed: '' elsewhere, so no other screen's restore re-fires
+  // on an audioColKey change.
+  const listenPlace = listenPlaceOf(screen, activeTab && activeTab.audioColKey);
   // The genre page's genre: '' elsewhere, because genreId is sticky on the tab (useSearch clears it on a result,
   // the book and chapter screens keep it for their back link), so its change must re-fire no other screen's restore.
   const genrePlace = screen === GENRE_SCREEN_NAME ? (genreId || '') : '';
   // ── Refs ───────────────────────────────────────────────────────────────
-  const scrollKeyRef = React.useRef(inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC));
+  const scrollKeyRef = React.useRef(inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, COL_BY_LETTER_SC));
   // Last REAL scroll position, stamped on every scroll event. The debounced
   // flush only fires 120 ms after scrolling STOPS — navigating inside that
   // window (tap "next letter" mid-momentum) used to lose the final position
@@ -654,7 +655,7 @@ export function useScrollMemory({
   // shifted the offset — async content / images). Cleanup cancels a stale rAF so a
   // rapid re-fire can't fight the next restore.
   React.useLayoutEffect(() => {
-    const key = inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC);
+    const key = inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, COL_BY_LETTER_SC);
     // NAV-TIME EXACT CAPTURE: commit the live stash for the key being LEFT,
     // before the new screen's restore runs. The debounced flush alone loses
     // any scrolling done within 120 ms of the nav tap (its timeout fires
@@ -696,7 +697,7 @@ export function useScrollMemory({
 
     // A Songs frame pushed on top of the one being left is newly entered: it opens at the top even when it was
     // visited before (W2-01). Returning to a frame (Back, or back onto the screen) restores as everywhere else.
-    const songsPush = !!songsPlace && typeof prevKey === 'string' && prevKey.lastIndexOf(SONGS_SCREEN_NAME + '|', 0) === 0 &&
+    const songsPush = typeof prevKey === 'string' && prevKey.lastIndexOf(SONGS_SCREEN_NAME + '|', 0) === 0 &&
       key.lastIndexOf(prevKey + '>', 0) === 0;
     // One of the reader's own lists, opened anew from the Library or Progress: newest first, from the top. It opened where
     // it was left last week, with what was just made out of sight. The way back from what was opened in it restores;
@@ -739,7 +740,7 @@ export function useScrollMemory({
     // supersedes the restore.
     return startRestore(saved, picked ? atTop : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs; tabSwitchCount re-runs it for a switch at the same index and key (a close, Undo's Reopen). surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
-  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, inList, activeTabIdx, tabSwitchCount]);
+  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, inList, activeTabIdx, tabSwitchCount]);
 
   /** The tab on screen as it is closed, with the place it stands at now: scrolling reaches the tab only when he leaves the
    *  page, and Undo put it back where it was before that (a letter closed at 600 came back at 1768, 12-23). */

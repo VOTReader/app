@@ -1515,6 +1515,20 @@ describe('useScrollMemory — the Songs screens scroll per frame (W2-01)', () =>
   const HUB = { k: 'hub' };
   const LIST = { k: 'list', v: 'col:wtlb1' };
 
+  it('a list of recordings opens at the top however far another was scrolled, and where it was left when it is opened again', () => {
+    const at = (key, scr = 'audio-library-collection') => { tab.audioColKey = key; rerender(baseProps({ screen: scr, letterId: null })); };
+    tab.audioColKey = 'one';
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'audio-library-collection', letterId: null }) });
+    settleRestoreRaf();
+    act(() => { scrollTo(1520); });
+    at('one', 'audio-library-volumes');
+    at('two');
+    expect(el.scrollTop).toBe(0);
+    at('two', 'audio-library-volumes');
+    at('one');
+    expect(el.scrollTop).toBe(1520);
+  });
+
   it('a song page pushed over a scrolled list opens at the top, and Back puts the list where it was', () => {
     tab.audioColKey = route([HUB, LIST]);
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: SONGS, letterId: null }) });

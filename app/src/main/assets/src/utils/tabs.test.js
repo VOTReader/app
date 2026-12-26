@@ -110,6 +110,11 @@ describe('scrollKeyForTab', () => {
     expect(scrollKeyForTab({ screen: 'bible-study-index', studyId: 'purity' })).toBe('bible-study-index-purity');
     expect(scrollKeyForTab({ screen: 'scripture-genre', genreId: 'law' })).toBe('scripture-genre-law');
   });
+  it('a list of recordings keys by whose they are: Volume Two opened where Volume One was left', () => {
+    expect(scrollKeyForTab({ screen: 'audio-library-collection', audioColKey: 'one' })).toBe('audio-library-collection|one');
+    expect(scrollKeyForTab({ screen: 'audio-library-collection', audioColKey: 'study:purity' })).toBe('audio-library-collection|study:purity');
+    expect(scrollKeyForTab({ screen: 'audio-library-volumes', audioColKey: 'one' })).toBe('audio-library-volumes');
+  });
   it('unknown screens fall back to the screen name (or home)', () => {
     expect(scrollKeyForTab({ screen: 'settings' })).toBe('settings');
     expect(scrollKeyForTab({})).toBe('home');

@@ -30,7 +30,8 @@ function studiesList() {
 
 /**
  * How many of a study's chapters have a recording. The study recordings ride
- * the VOT audio manifest under "study:<chapterId>".
+ * the VOT audio manifest under "study:<chapterId>". A preface is not counted, here or in the whole: it has no number
+ * and is no part (utils/study-titles.js studyPartCount), so the Studies page and the study's own list say the same.
  * @param {any} study
  * @returns {number}
  */
@@ -39,7 +40,7 @@ function studyRecordedCount(study) {
   if (!study || !Array.isArray(study.chapters)) return 0;
   if (study.id === MATTHEW_STUDY) return study.chapters.length;
   if (!manifest) return 0;
-  return study.chapters.filter((chapter) => chapter && manifest['study:' + chapter.id]).length;
+  return study.chapters.filter((chapter) => chapter && chapter.num !== 0 && manifest['study:' + chapter.id]).length;
 }
 
 /**
@@ -52,15 +53,16 @@ export function studiesSummary() {
 }
 
 /**
- * "16 parts · 14 recorded", "6 parts · all recorded", or, for a study
- * with no recording yet, just "31 chapters": its Read study badge already
+ * "15 parts · 14 recorded", "6 parts · all recorded", or, for a study
+ * with no recording yet, just "30 chapters": its Read study badge already
  * says there is nothing to hear (Codex critique 5, 2026-09-23), and nobody
  * has promised when there will be.
  * @param {any} study
  * @returns {string}
  */
 function studyCountLine(study) {
-  const total = study && Array.isArray(study.chapters) ? study.chapters.length : 0;
+  const all = (study && study.chapters) || [];
+  const total = all.length - all.filter((/** @type {any} */ c) => c && c.num === 0).length;
   const recorded = studyRecordedCount(study);
   const size = countOf(total, studyUnit(study.id));
   if (recorded === 0) return size;
