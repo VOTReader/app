@@ -3211,8 +3211,10 @@ async function searchTopic(query, options) {
   const at = readReference(query, options || {}) || {};
   if (at.twin) await worthReady();
   if (/^(?:ref-(?:bible|letter)|command)$/.test(at.kind || '')) return searchNamed(query, options);
-  const free = !(options && (options.asTyped || options.scope));
-  const when = free ? readDate(plain) : null;
+  const scope = options && options.scope;
+  // (the Answers page's box is asked in whole questions, its own words being "What does The Lord say about…")
+  const free = !(options && options.asTyped) && (!scope || scope.volumeId === 'answers');
+  const when = free && !scope ? readDate(plain) : null;
   if (when) {
     await ensureReady(options);
     const r = /** @type {any} */ (searchDate(query, when));
@@ -3238,7 +3240,7 @@ async function searchTopic(query, options) {
     const slip = texts && !texts.size ? named || heardSlip(run) : null;
     if (slip) return { ...(await searchTopic(applyCorrections(plain, [slip]), options)), corrections: [slip] };
   }
-  const self = free ? saidOf(plain) : undefined;
+  const self = free && !scope ? saidOf(plain) : undefined;
   const own = self && (await ownWords(query, plain, self, options));
   if (own) return own;
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on

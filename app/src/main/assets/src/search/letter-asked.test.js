@@ -53,6 +53,19 @@ describe('a letter asked for by its subject', () => {
   });
 });
 
+describe('the Answers page\u2019s box, kept to its own texts', () => {
+  const answers = { scope: { volumeId: 'answers' } };
+  it('a question is asked for its topic, as the search does; a book\u2019s box searches the words typed', async () => {
+    const r = await VotSearchMini.search('what does the lord say about lanterns', answers);
+    expect(r.results.map((/** @type {any} */ e) => e.doc.letterId)).toEqual(['regarding-lanterns']);
+    expect(r.asked).toMatchObject({ topic: 'lanterns' });
+    expect((await VotSearchMini.search('what does the lord say about lanterns', { scope: { bookId: 'nehemiah' } })).asked).toBeUndefined();
+  });
+  it('a date is no list of letters there', async () => {
+    expect((await VotSearchMini.search('letter from august 31 2004', answers)).dated).toBeUndefined();
+  });
+});
+
 describe('a date', () => {
   it('is its letters, each with its own; a day none is from has the nearest; a year with none is searched', async () => {
     const r = await VotSearchMini.search('letter from august 31 2004');
