@@ -1,12 +1,14 @@
 /* An index in parts (sr9, 2026-10-14; kept so since 12-23): what the page assembles, from the worker's messages or from
    the bytes they are kept as, is the index MiniSearch.loadJSON makes of the same index's JSON, and no part is large. */
 import { describe, it, expect } from 'vitest';
-import Whole from 'minisearch';   // (the vendored copy leaves out loadJSON and discard)
+import Whole from 'minisearch';   // (the vendored copy leaves out loadJSON and toJSON)
 import MiniSearch from './vendor/minisearch.js';
 import { indexParts, indexAssembler } from './index-transfer.js';
 import { bytesOf, messagesIn } from './bytes.js';
 import { atOnce } from './shares.js';
 
+/** An index's JSON, as MiniSearch itself writes it. */
+const jsonOf = (/** @type {any} */ ms) => JSON.stringify(Whole.prototype.toJSON.call(ms));
 const OPTIONS = { fields: ['title', 'text'], storeFields: ['title', 'text', 'kind'], idField: 'id' };
 const WORDS = ['grace', 'mercy', 'shepherd', 'still', 'waters', 'righteous', 'flourish', 'cedar', 'lebanon', 'love'];
 const docs = Array.from({ length: 9000 }, (_, i) => ({
@@ -30,16 +32,15 @@ const kind = (/** @type {any} */ a) => Object.prototype.toString.call(a);   // (
 describe('an index in parts', () => {
   const built = new Whole(OPTIONS);
   built.addAll(docs);
-  built.discard('d7'); // a discarded document: dirtCount and the maps' gaps travel too
-  const json = JSON.stringify(built);
+  const json = jsonOf(built);
 
   it.each([
     ['handed over', () => crossed(built)],
     ['kept as bytes and read back', () => messagesIn(/** @type {ArrayBuffer} */ (atOnce(bytesOf(indexParts(built))).buffer))],
   ])('%s, it is the index loadJSON makes, its words in the same order', (_how, msgs) => {
     const ms = assembled(msgs());
-    const loaded = /** @type {any} */ (Whole.loadJSON(json, OPTIONS));   // its own: a search takes a discarded text's words out
-    expect(JSON.stringify(ms)).toBe(JSON.stringify(loaded));
+    const loaded = /** @type {any} */ (Whole.loadJSON(json, OPTIONS));
+    expect(jsonOf(ms)).toBe(jsonOf(loaded));
     expect([...ms._index.keys()]).toEqual([...loaded._index.keys()]);
     for (const q of ['shepherd waters', 'cedar', 'letter 450', 'w8999']) {
       expect(ms.search(q).map((/** @type {any} */ r) => r.id)).toEqual(loaded.search(q).map((/** @type {any} */ r) => r.id));
@@ -76,14 +77,14 @@ describe('an index in parts', () => {
     const empty = new MiniSearch(OPTIONS);
     const msgs = crossed(empty);
     expect(msgs).toHaveLength(1);
-    expect(JSON.stringify(assembled(msgs))).toBe(JSON.stringify(Whole.loadJSON(JSON.stringify(empty), OPTIONS)));
+    expect(jsonOf(assembled(msgs))).toBe(jsonOf(Whole.loadJSON(jsonOf(empty), OPTIONS)));
   });
 
   it('stored fields that carry no text cross as they are', () => {
     const noText = { fields: ['title', 'text'], storeFields: ['title', 'kind'], idField: 'id' };
     const ms = new MiniSearch(noText);
     ms.addAll([{ id: 'a', kind: 'verse', title: '', text: 'grace' }, { id: 'c', kind: 'letter', title: 'Letter c', text: 'cedar' }]);
-    expect(JSON.stringify(assembled(crossed(ms), noText))).toBe(JSON.stringify(Whole.loadJSON(JSON.stringify(ms), noText)));
+    expect(jsonOf(assembled(crossed(ms), noText))).toBe(jsonOf(Whole.loadJSON(jsonOf(ms), noText)));
   });
 
   it('a part before the head, and one it does not know, are refused', () => {

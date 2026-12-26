@@ -8,7 +8,10 @@
    ...then take out of the class what search never calls, whole methods only (2 KB and more in each bundle):
    remove, removeAll, discard, discardAll, replace, removeFieldLength, the vacuum* family (maybeAutoVacuum,
    conditionalVacuum, performVacuuming, vacuumConditionsMet, isVacuuming, dirtCount, dirtFactor), termCount, getDefault,
-   autoSuggest, loadJSON(Async), loadJS(Async) (index-transfer.js puts a kept index together).
+   autoSuggest, loadJSON(Async), loadJS(Async), toJSON (index-transfer.js puts a kept index together), removeTerm,
+   warnDocumentChanged, executeWildcardQuery, SearchableMap.fromObject; and with them what names them: the branch of
+   termResults for a document removed, the wildcard's of executeQuery and search, AND_NOT, the vacuum's, the
+   suggestions' and the logger's options.
    ...then PUT THE BANNER BACK, and keep its `/*!`. esbuild's default
    legal-comments=eof keeps a comment only if it opens with the bang form, or if
    it CONTAINS either of the two conventional preservation markers -- which this
@@ -395,15 +398,6 @@ var SearchableMap = class _SearchableMap {
     }
     return tree;
   }
-  /**
-   * Creates a {@link SearchableMap} from the iterable properties of a JavaScript object
-   *
-   * @param object  Object of entries for the {@link SearchableMap}
-   * @return A new {@link SearchableMap} with the given entries
-   */
-  static fromObject(object) {
-    return _SearchableMap.from(Object.entries(object));
-  }
 };
 var trackDown = (tree, key, path = []) => {
   if (key.length === 0 || tree == null) {
@@ -498,7 +492,6 @@ var last = (array) => {
 };
 var OR = "or";
 var AND = "and";
-var AND_NOT = "and_not";
 var MiniSearch = class _MiniSearch {
   /**
    * @param options  Configuration options
@@ -565,13 +558,10 @@ var MiniSearch = class _MiniSearch {
     if ((options === null || options === void 0 ? void 0 : options.fields) == null) {
       throw new Error('MiniSearch: option "fields" must be provided');
     }
-    const autoVacuum = options.autoVacuum == null || options.autoVacuum === true ? defaultAutoVacuumOptions : options.autoVacuum;
     this._options = {
       ...defaultOptions,
       ...options,
-      autoVacuum,
-      searchOptions: { ...defaultSearchOptions, ...options.searchOptions || {} },
-      autoSuggestOptions: { ...defaultAutoSuggestOptions, ...options.autoSuggestOptions || {} }
+      searchOptions: { ...defaultSearchOptions, ...options.searchOptions || {} }
     };
     this._index = new SearchableMap();
     this._documentCount = 0;
@@ -583,9 +573,6 @@ var MiniSearch = class _MiniSearch {
     this._nextId = 0;
     this._storedFields = /* @__PURE__ */ new Map();
     this._dirtCount = 0;
-    this._currentVacuum = null;
-    this._enqueuedVacuum = null;
-    this._enqueuedVacuumConditions = defaultVacuumConditions;
     this.addFields(this._options.fields);
   }
   /**
@@ -862,9 +849,6 @@ var MiniSearch = class _MiniSearch {
         results.push(result);
       }
     }
-    if (query === _MiniSearch.wildcard && searchOptionsWithDefaults.boostDocument == null) {
-      return results;
-    }
     results.sort(byScore);
     return results;
   }
@@ -896,9 +880,6 @@ var MiniSearch = class _MiniSearch {
    * @ignore
    */
   executeQuery(query, searchOptions = {}) {
-    if (query === _MiniSearch.wildcard) {
-      return this.executeWildcardQuery(searchOptions);
-    }
     if (typeof query !== "string") {
       const options2 = { ...searchOptions, ...query, queries: void 0 };
       const results2 = query.queries.map((subquery) => this.executeQuery(subquery, options2));
@@ -959,22 +940,6 @@ var MiniSearch = class _MiniSearch {
   /**
    * @ignore
    */
-  executeWildcardQuery(searchOptions) {
-    const results = /* @__PURE__ */ new Map();
-    const options = { ...this._options.searchOptions, ...searchOptions };
-    for (const [shortId, id] of this._documentIds) {
-      const score = options.boostDocument ? options.boostDocument(id, "", this._storedFields.get(shortId)) : 1;
-      results.set(shortId, {
-        score,
-        terms: [],
-        match: {}
-      });
-    }
-    return results;
-  }
-  /**
-   * @ignore
-   */
   combineResults(results, combineWith = OR) {
     if (results.length === 0) {
       return /* @__PURE__ */ new Map();
@@ -985,52 +950,6 @@ var MiniSearch = class _MiniSearch {
       throw new Error(`Invalid combination operator: ${combineWith}`);
     }
     return results.reduce(combinator) || /* @__PURE__ */ new Map();
-  }
-  /**
-   * Allows serialization of the index to JSON, to possibly store it and later
-   * deserialize it with {@link MiniSearch.loadJSON}.
-   *
-   * Normally one does not directly call this method, but rather call the
-   * standard JavaScript `JSON.stringify()` passing the {@link MiniSearch}
-   * instance, and JavaScript will internally call this method. Upon
-   * deserialization, one must pass to {@link MiniSearch.loadJSON} the same
-   * options used to create the original instance that was serialized.
-   *
-   * ### Usage:
-   *
-   * ```javascript
-   * // Serialize the index:
-   * let miniSearch = new MiniSearch({ fields: ['title', 'text'] })
-   * miniSearch.addAll(documents)
-   * const json = JSON.stringify(miniSearch)
-   *
-   * // Later, to deserialize it:
-   * miniSearch = MiniSearch.loadJSON(json, { fields: ['title', 'text'] })
-   * ```
-   *
-   * @return A plain-object serializable representation of the search index.
-   */
-  toJSON() {
-    const index = [];
-    for (const [term, fieldIndex] of this._index) {
-      const data = {};
-      for (const [fieldId, freqs] of fieldIndex) {
-        data[fieldId] = Object.fromEntries(freqs);
-      }
-      index.push([term, data]);
-    }
-    return {
-      documentCount: this._documentCount,
-      nextId: this._nextId,
-      documentIds: Object.fromEntries(this._documentIds),
-      fieldIds: this._fieldIds,
-      fieldLength: Object.fromEntries(this._fieldLength),
-      averageFieldLength: this._avgFieldLength,
-      storedFields: Object.fromEntries(this._storedFields),
-      dirtCount: this._dirtCount,
-      index,
-      serializationVersion: 2
-    };
   }
   /**
    * @ignore
@@ -1044,14 +963,9 @@ var MiniSearch = class _MiniSearch {
       const fieldTermFreqs = fieldTermData.get(fieldId);
       if (fieldTermFreqs == null)
         continue;
-      let matchingFields = fieldTermFreqs.size;
+      const matchingFields = fieldTermFreqs.size;
       const avgFieldLength = this._avgFieldLength[fieldId];
       for (const docId of fieldTermFreqs.keys()) {
-        if (!this._documentIds.has(docId)) {
-          this.removeTerm(fieldId, docId, derivedTerm);
-          matchingFields -= 1;
-          continue;
-        }
         const docBoost = boostDocumentFn ? boostDocumentFn(this._documentIds.get(docId), derivedTerm, this._storedFields.get(docId)) : 1;
         if (!docBoost)
           continue;
@@ -1093,42 +1007,6 @@ var MiniSearch = class _MiniSearch {
     } else {
       const docs = fieldIndex.get(documentId);
       fieldIndex.set(documentId, (docs || 0) + 1);
-    }
-  }
-  /**
-   * @ignore
-   */
-  removeTerm(fieldId, documentId, term) {
-    if (!this._index.has(term)) {
-      this.warnDocumentChanged(documentId, fieldId, term);
-      return;
-    }
-    const indexData = this._index.fetch(term, createMap);
-    const fieldIndex = indexData.get(fieldId);
-    if (fieldIndex == null || fieldIndex.get(documentId) == null) {
-      this.warnDocumentChanged(documentId, fieldId, term);
-    } else if (fieldIndex.get(documentId) <= 1) {
-      if (fieldIndex.size <= 1) {
-        indexData.delete(fieldId);
-      } else {
-        fieldIndex.delete(documentId);
-      }
-    } else {
-      fieldIndex.set(documentId, fieldIndex.get(documentId) - 1);
-    }
-    if (this._index.get(term).size === 0) {
-      this._index.delete(term);
-    }
-  }
-  /**
-   * @ignore
-   */
-  warnDocumentChanged(shortDocumentId, fieldId, term) {
-    for (const fieldName of Object.keys(this._fieldIds)) {
-      if (this._fieldIds[fieldName] === fieldId) {
-        this._options.logger("warn", `MiniSearch: document with ID ${this._documentIds.get(shortDocumentId)} has changed before removal: term "${term}" was not present in field "${fieldName}". Removing a document after it has changed can corrupt the index!`, "version_conflict");
-        return;
-      }
     }
   }
   /**
@@ -1180,7 +1058,6 @@ var MiniSearch = class _MiniSearch {
     }
   }
 };
-MiniSearch.wildcard = /* @__PURE__ */ Symbol("*");
 var getOwnProperty = (object, property) => Object.prototype.hasOwnProperty.call(object, property) ? object[property] : void 0;
 var combinators = {
   [OR]: (a, b) => {
@@ -1212,11 +1089,6 @@ var combinators = {
       });
     }
     return combined;
-  },
-  [AND_NOT]: (a, b) => {
-    for (const docId of b.keys())
-      a.delete(docId);
-    return a;
   }
 };
 var defaultBM25params = { k: 1.2, b: 0.7, d: 0.5 };
@@ -1239,12 +1111,7 @@ var defaultOptions = {
   processTerm: (term) => term.toLowerCase(),
   fields: void 0,
   searchOptions: void 0,
-  storeFields: [],
-  logger: (level, message) => {
-    if (typeof (console === null || console === void 0 ? void 0 : console[level]) === "function")
-      console[level](message);
-  },
-  autoVacuum: true
+  storeFields: []
 };
 var defaultSearchOptions = {
   combineWith: OR,
@@ -1255,13 +1122,6 @@ var defaultSearchOptions = {
   weights: { fuzzy: 0.45, prefix: 0.375 },
   bm25: defaultBM25params
 };
-var defaultAutoSuggestOptions = {
-  combineWith: AND,
-  prefix: (term, i, terms) => i === terms.length - 1
-};
-var defaultVacuumOptions = { batchSize: 1e3, batchWait: 10 };
-var defaultVacuumConditions = { minDirtFactor: 0.1, minDirtCount: 20 };
-var defaultAutoVacuumOptions = { ...defaultVacuumOptions, ...defaultVacuumConditions };
 var assignUniqueTerm = (target, term) => {
   if (!target.includes(term))
     target.push(term);

@@ -2,12 +2,15 @@
    page it is alive every few seconds, so the page waits out a slow download and gives up only a silent worker. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { handleWorkerMessage } from './worker-ops.js';
-import Whole from 'minisearch';   // (the vendored copy leaves out loadJSON and discard)
+import Whole from 'minisearch';   // (the vendored copy leaves out loadJSON and toJSON)
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { indexAssembler } from './index-transfer.js';
 import { messagesIn } from './bytes.js';
 import { configureSemantic, resetSemantic } from './semantic.js';
+
+/** An index's JSON, as MiniSearch itself writes it. */
+const jsonOf = (/** @type {any} */ ms) => JSON.stringify(Whole.prototype.toJSON.call(ms));
 
 afterEach(() => {
   resetSemantic();
@@ -56,7 +59,7 @@ describe('build', () => {
       const page = new MiniSearch(OPTIONS);
       page.addAll(docs);
       // as a restore of its JSON has it (a term tree assembled in its own order: loadJSON's)
-      expect(JSON.stringify(ms)).toBe(JSON.stringify(Whole.loadJSON(JSON.stringify(page), OPTIONS)));
+      expect(jsonOf(ms)).toBe(jsonOf(Whole.loadJSON(jsonOf(page), OPTIONS)));
       expect(posts.filter((p) => p.done && p.id < 9).map((p) => p.count)).toEqual([1000, 2000, 2300]);
       expect(posts.find((p) => p.id === 9 && p.done)).toMatchObject({ docCount: 2300 });
       expect(put).toHaveBeenCalledTimes(1);
@@ -64,7 +67,7 @@ describe('build', () => {
       expect(res.headers.get('x-vot-index-sig')).toBe('sig-1');
       const kept = indexAssembler(MiniSearch, OPTIONS);
       for (const m of messagesIn(await res.arrayBuffer())) kept.take(m);
-      expect(JSON.stringify(kept.ms)).toBe(JSON.stringify(ms));
+      expect(jsonOf(kept.ms)).toBe(jsonOf(ms));
       // the build is gone once ended
       const again = /** @type {any[]} */ ([]);
       await handleWorkerMessage({ id: 10, op: 'build-end', key: 'k' }, (m) => again.push(m));
