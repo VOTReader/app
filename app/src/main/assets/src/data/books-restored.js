@@ -1,7 +1,7 @@
 // Restored-Name chrome overrides for the 66-book Bible.
 //
 // Structure mirrors BOOKS in books.js but carries ONLY editorial chrome
-// (chapter titles and section headings). Verses are NEVER stored here —
+// (chapter titles, section headings and Revelation's subtitle). Verses are NEVER stored here —
 // the renderer reads verses from BOOKS and chrome from BOOKS_RESTORED
 // when settings.restoredNames is true.
 //
@@ -183,7 +183,7 @@ BOOKS_RESTORED.genesis = {
       sections: [
         { heading: "The Covenant of Circumcision" },
         { heading: "The Sign of Circumcision" },
-        { heading: "Abraham and Sarah Renamed" },
+        { heading: "Sarah Renamed, Isaac Promised" },
         { heading: "Abraham Obeys" }
       ]
     },
@@ -201,7 +201,6 @@ BOOKS_RESTORED.genesis = {
       sections: [
         { heading: "The Angels at Lot's House" },
         { heading: "Lot Flees Sodom" },
-        { heading: "Lot's Wife Becomes a Pillar of Salt" },
         { heading: "Sodom and Gomorrah Destroyed" },
         { heading: "Lot and His Daughters" }
       ]
@@ -482,6 +481,9 @@ BOOKS_RESTORED.genesis = {
 // EXODUS — The Second Book of Moses
 // =========================================================================
 // Name-restoration changes in this book:
+//   Ch 6 section heading: "Moses Speaks Before the Lord"
+//              → "Moses Speaks Before YAHUWAH"
+//       (text: Ex 6:30 "But Moses said before the LORD")
 //   Ch 19 title + section: "The Lord Descends on the Mountain"
 //              → "YAHUWAH Descends on the Mountain"
 //       (text: Ex 19:18-20 "the LORD descended upon it in fire … the LORD came down upon Mount Sinai")
@@ -545,7 +547,7 @@ BOOKS_RESTORED.exodus = {
       sections: [
         { heading: "God Promises Deliverance" },
         { heading: "The Family of Moses and Aaron" },
-        { heading: "Moses and Aaron Before Pharaoh" }
+        { heading: "Moses Speaks Before YAHUWAH" }
       ]
     },
     {
@@ -1550,7 +1552,7 @@ BOOKS_RESTORED["1chronicles"] = {
     { num: 6, title: "The Descendants of Levi · The Cities of the Levites",
       sections: [ { heading: "The Descendants of Levi" }, { heading: "The Temple Musicians and Priests" }, { heading: "The Cities of the Levites" } ] },
     { num: 7, title: "The Northern Tribes",
-      sections: [ { heading: "The Descendants of Issachar" }, { heading: "The Descendants of Benjamin" }, { heading: "Naphtali, Manasseh, and Ephraim" }, { heading: "Ephraim and Asher" } ] },
+      sections: [ { heading: "The Descendants of Issachar" }, { heading: "The Descendants of Benjamin" }, { heading: "Naphtali and Manasseh" }, { heading: "Ephraim and Asher" } ] },
     { num: 8, title: "The Descendants of Benjamin · The Family of Saul",
       sections: [ { heading: "The Descendants of Benjamin" }, { heading: "The Family of Saul" } ] },
     { num: 9, title: "The People Who Returned from Exile · The Family of Saul",
@@ -1767,7 +1769,7 @@ BOOKS_RESTORED.esther = {
     { num: 7, title: "Esther Exposes Haman · Haman Hanged",
       sections: [ { heading: "Esther Exposes Haman" }, { heading: "Haman Hanged" } ] },
     { num: 8, title: "Mordecai's Decree · The Jews Empowered to Defend Themselves",
-      sections: [ { heading: "Mordecai's Decree" }, { heading: "The Jews Empowered to Defend Themselves" } ] },
+      sections: [ { heading: "Esther Pleads for Her People" }, { heading: "The Jews Empowered to Defend Themselves" } ] },
     { num: 9, title: "The Jews Triumph over Their Enemies · The Feast of Purim Established",
       sections: [ { heading: "The Jews Triumph over Their Enemies" }, { heading: "The Feast of Purim Established" } ] },
     { num: 10, title: "The Greatness of Mordecai",
@@ -2436,8 +2438,8 @@ BOOKS_RESTORED.ecclesiastes = {
       sections: [ { heading: "One Fate for All" }, { heading: "Whatever Your Hand Finds to Do" }, { heading: "Wisdom Better Than Strength" } ] },
     { num: 10, title: "Wisdom and Folly",
       sections: [ { heading: "Wisdom and Folly" } ] },
-    { num: 11, title: "Cast Your Bread upon the Waters · Remember Your Creator in Youth",
-      sections: [ { heading: "Cast Your Bread upon the Waters" }, { heading: "Remember Your Creator in Youth" } ] },
+    { num: 11, title: "Cast Your Bread upon the Waters · Rejoice, O Young Man, in Your Youth",
+      sections: [ { heading: "Cast Your Bread upon the Waters" }, { heading: "Rejoice, O Young Man, in Your Youth" } ] },
     { num: 12, title: "Remember Your Creator · Fear God and Keep His Commandments",
       sections: [ { heading: "Remember Your Creator Before the Days of Trouble" }, { heading: "Fear God and Keep His Commandments" } ] }
   ]
@@ -2612,8 +2614,8 @@ BOOKS_RESTORED.isaiah = {
       sections: [ { heading: "Israel's Sin" }, { heading: "The Obedience of the Servant" } ] },
     { num: 51,
       // RESTORED — Is 51:9 "Awake, awake, put on strength, O arm of the LORD"
-      title: "Look to the Rock from Which You Were Hewn · Awake, Awake, Put On Strength",
-      sections: [ { heading: "Look to the Rock from Which You Were Hewn" }, { heading: "The Arm of YAHUWAH Awake" }, { heading: "Awake, Awake, Put On Strength" } ] },
+      title: "Look to the Rock from Which You Were Hewn · Awake, Awake! Stand Up, O Jerusalem",
+      sections: [ { heading: "Look to the Rock from Which You Were Hewn" }, { heading: "The Arm of YAHUWAH Awake" }, { heading: "Awake, Awake! Stand Up, O Jerusalem" } ] },
     { num: 52, title: "How Beautiful Are the Feet of Him Who Brings Good News · The Suffering Servant Lifted Up",
       sections: [ { heading: "Awake, Awake, O Zion" }, { heading: "How Beautiful Are the Feet of Him Who Brings Good News" }, { heading: "The Suffering Servant Lifted Up" } ] },
     { num: 53, title: "He Was Wounded for Our Transgressions · Like a Lamb to the Slaughter",
@@ -2638,7 +2640,7 @@ BOOKS_RESTORED.isaiah = {
       // RESTORED — Is 61:1 "The Spirit of the Lord GOD is upon Me"
       // Note: "Lord GOD" in NKJV = Adonai YHWH; the Spirit here is of YHWH.
       title: "The Spirit of YAHUWAH Is upon Me · The Garment of Praise",
-      sections: [ { heading: "The Spirit of YAHUWAH Is upon Me" }, { heading: "The Garment of Praise" } ] },
+      sections: [ { heading: "The Spirit of YAHUWAH Is upon Me" }, { heading: "They Shall Rebuild the Old Ruins" } ] },
     { num: 62, title: "Zion's New Name · The Coming Salvation",
       sections: [ { heading: "Zion's New Name" }, { heading: "The Coming Salvation" } ] },
     { num: 63,
@@ -3274,8 +3276,8 @@ BOOKS_RESTORED.mark = {
     { num: 4,
       title: "The Parable of the Sower · The Mustard Seed · The Storm Calmed",
       sections: [ { heading: "The Parable of the Sower" }, { heading: "Why YahuShua Speaks in Parables" }, { heading: "The Lamp Under a Basket" }, { heading: "The Seed Growing Secretly" }, { heading: "The Mustard Seed" }, { heading: "Speaking in Parables" }, { heading: "The Storm Calmed" } ] },
-    { num: 5, title: "The Gerasene Demoniac · Jairus's Daughter and the Bleeding Woman",
-      sections: [ { heading: "The Gerasene Demoniac" }, { heading: "Jairus's Daughter and the Bleeding Woman" } ] },
+    { num: 5, title: "A Demon-Possessed Man Healed · Jairus's Daughter and the Bleeding Woman",
+      sections: [ { heading: "A Demon-Possessed Man Healed" }, { heading: "Jairus's Daughter and the Bleeding Woman" } ] },
     { num: 6,
       title: "John the Baptist Beheaded · Feeding the Five Thousand · YahuShua Walks on Water",
       sections: [ { heading: "Rejected at Nazareth" }, { heading: "The Twelve Sent Out" }, { heading: "John the Baptist Beheaded" }, { heading: "Feeding the Five Thousand" }, { heading: "YahuShua Walks on Water" }, { heading: "Healings at Gennesaret" } ] },
@@ -3327,12 +3329,12 @@ BOOKS_RESTORED.luke = {
     { num: 6,
       // "Lord of the Sabbath" stays — title.
       title: "The Twelve Chosen · The Beatitudes and Woes · Love Your Enemies",
-      sections: [ { heading: "Lord of the Sabbath" }, { heading: "The Withered Hand Healed" }, { heading: "The Twelve Chosen" }, { heading: "Healings by the Sea" }, { heading: "The Beatitudes and Woes" }, { heading: "Love Your Enemies" }, { heading: "Do Not Judge" }, { heading: "A Tree Known by Its Fruit" }, { heading: "The Wise and Foolish Builders" } ] },
+      sections: [ { heading: "Lord of the Sabbath" }, { heading: "The Withered Hand Healed" }, { heading: "The Twelve Chosen" }, { heading: "A Great Multitude Healed" }, { heading: "The Beatitudes and Woes" }, { heading: "Love Your Enemies" }, { heading: "Do Not Judge" }, { heading: "A Tree Known by Its Fruit" }, { heading: "The Wise and Foolish Builders" } ] },
     { num: 7,
       title: "The Centurion's Faith · The Widow's Son at Nain Raised · The Sinful Woman Anoints YahuShua's Feet",
       sections: [ { heading: "The Centurion's Faith" }, { heading: "The Widow's Son at Nain Raised" }, { heading: "John the Baptist's Question" }, { heading: "The Sinful Woman Anoints YahuShua's Feet" } ] },
-    { num: 8, title: "The Storm Calmed · The Gerasene Demoniac · Jairus's Daughter and the Bleeding Woman",
-      sections: [ { heading: "The Women Who Followed" }, { heading: "The Parable of the Sower" }, { heading: "The Lamp Under a Basket" }, { heading: "The True Family of YahuShua" }, { heading: "The Storm Calmed" }, { heading: "The Gerasene Demoniac" }, { heading: "Jairus's Daughter and the Bleeding Woman" } ] },
+    { num: 8, title: "The Storm Calmed · A Demon-Possessed Man Healed · Jairus's Daughter and the Bleeding Woman",
+      sections: [ { heading: "The Women Who Followed" }, { heading: "The Parable of the Sower" }, { heading: "The Lamp Under a Basket" }, { heading: "The True Family of YahuShua" }, { heading: "The Storm Calmed" }, { heading: "A Demon-Possessed Man Healed" }, { heading: "Jairus's Daughter and the Bleeding Woman" } ] },
     { num: 9,
       title: "Feeding the Five Thousand · Peter's Confession of HaMashiach · The Transfiguration",
       sections: [ { heading: "The Twelve Sent Out" }, { heading: "Herod's Perplexity" }, { heading: "Feeding the Five Thousand" }, { heading: "Peter's Confession of HaMashiach" }, { heading: "Take Up Your Cross" }, { heading: "The Transfiguration" }, { heading: "The Demon-Possessed Boy Healed" }, { heading: "The Second Passion Prediction" }, { heading: "The Greatest in the Kingdom" }, { heading: "Whoever Is Not Against Us" }, { heading: "Samaritans Reject YahuShua" }, { heading: "The Cost of Following" } ] },
@@ -3455,8 +3457,8 @@ BOOKS_RESTORED["matthew-plain"] = {
       sections: [ { heading: "Giving in Secret" }, { heading: "How to Pray" }, { heading: "Fasting in Secret" }, { heading: "Treasures in Heaven" }, { heading: "Do Not Worry" } ] },
     { num: 7, title: "The Narrow Gate · False Prophets Known by Their Fruit · The Wise and Foolish Builders",
       sections: [ { heading: "Do Not Judge" }, { heading: "Ask, Seek, Knock" }, { heading: "The Narrow Gate" }, { heading: "False Prophets Known by Their Fruit" }, { heading: "I Never Knew You" }, { heading: "The Wise and Foolish Builders" }, { heading: "The Crowds Are Astonished" } ] },
-    { num: 8, title: "The Centurion's Faith · The Storm Calmed · The Gadarene Demoniacs",
-      sections: [ { heading: "A Leper Cleansed" }, { heading: "The Centurion's Faith" }, { heading: "Many Healed at Evening" }, { heading: "The Cost of Following" }, { heading: "The Storm Calmed" }, { heading: "The Gadarene Demoniacs" } ] },
+    { num: 8, title: "The Centurion's Faith · The Storm Calmed · Two Demon-Possessed Men Healed",
+      sections: [ { heading: "A Leper Cleansed" }, { heading: "The Centurion's Faith" }, { heading: "Many Healed at Evening" }, { heading: "The Cost of Following" }, { heading: "The Storm Calmed" }, { heading: "Two Demon-Possessed Men Healed" } ] },
     { num: 9, title: "The Paralytic Forgiven · Matthew Called · Jairus's Daughter and the Bleeding Woman",
       sections: [ { heading: "The Paralytic Forgiven" }, { heading: "Matthew Called" }, { heading: "New Wine and New Wineskins" }, { heading: "Jairus's Daughter and the Bleeding Woman" }, { heading: "Two Blind Men Healed" }, { heading: "A Mute Demoniac Healed" }, { heading: "The Harvest Is Plentiful" } ] },
     { num: 10, title: "The Twelve Sent Out · Not Peace but a Sword",
@@ -3911,7 +3913,7 @@ BOOKS_RESTORED.hebrews = {
       title: "The Sacrifice of HaMashiach Once for All · Hold Fast Your Confession · Do Not Shrink Back",
       sections: [ { heading: "The Sacrifice of HaMashiach Once for All" }, { heading: "One Offering Has Perfected Forever" }, { heading: "Hold Fast Your Confession" } ] },
     { num: 11, title: "Faith Defined · The Faith of the Patriarchs · The Faith of Moses and Beyond",
-      sections: [ { heading: "Faith Defined" }, { heading: "The Faith of Abel, Enoch, and Noah" }, { heading: "The Faith of the Patriarchs" }, { heading: "By Faith They Conquered Kingdoms" } ] },
+      sections: [ { heading: "Faith Defined" }, { heading: "The Faith of Abel, Enoch, and Noah" }, { heading: "The Faith of the Patriarchs" }, { heading: "The Faith of Moses" }, { heading: "By Faith They Conquered Kingdoms" } ] },
     { num: 12, title: "The Great Cloud of Witnesses · The Discipline of Sons · Mount Sinai and Mount Zion",
       sections: [ { heading: "The Great Cloud of Witnesses" }, { heading: "The Discipline of Sons" }, { heading: "Pursue Peace and Holiness" } ] },
     { num: 13,
@@ -4027,8 +4029,10 @@ BOOKS_RESTORED.jude = {
 // =========================================================================
 // Titles like "the Lamb", "Rider on the White Horse", "Son of Man" stay
 // — titles/roles, not Names. Only Ch 22 "Come, Lord Jesus" restores to
-// "Come, Lord YahuShua" (the Name appears in the combo).
+// "Come, Lord YahuShua" (the Name appears in the combo). Of the books' subtitles
+// only this one holds a Name: "The Revelation of Jesus Christ".
 BOOKS_RESTORED.revelation = {
+  subtitle: "The Revelation of YahuShua HaMashiach",
   chapters: [
     { num: 1, title: "Greeting to the Seven Churches · Vision of The Son of Man",
       sections: [ { heading: "Prologue" }, { heading: "Greeting to the Seven Churches" }, { heading: "Vision of The Son of Man" } ] },
@@ -4063,7 +4067,7 @@ BOOKS_RESTORED.revelation = {
     { num: 16, title: "The Seven Bowls of Wrath · Armageddon",
       sections: [ { heading: "The First Bowl" }, { heading: "The Second Bowl" }, { heading: "The Third Bowl" }, { heading: "The Fourth Bowl" }, { heading: "The Fifth Bowl" }, { heading: "The Sixth Bowl: Armageddon" }, { heading: "The Seventh Bowl" } ] },
     { num: 17, title: "The Woman on the Beast · Mystery Babylon · The Defeat of the Beast Foretold",
-      sections: [ { heading: "The Woman on the Beast" }, { heading: "The Mystery of the Beast" }, { heading: "The Defeat of the Beast Foretold" } ] },
+      sections: [ { heading: "The Woman on the Beast" }, { heading: "The Mystery of the Beast" }, { heading: "The Harlot Made Desolate" } ] },
     { num: 18, title: "Babylon Has Fallen · Come Out of Her, My People · The Merchants Weep",
       sections: [ { heading: "Babylon Has Fallen" }, { heading: "Come Out of Her, My People" }, { heading: "The Kings and Merchants Weep" }, { heading: "The Final Fall of Babylon" } ] },
     { num: 19, title: "The Marriage Supper of The Lamb · The Rider on the White Horse · The Beast and False Prophet Cast into the Lake of Fire",

@@ -19,7 +19,7 @@ const verse = (code, book, ch, n) => (TEXT[code][book][String(ch)].find((v) => v
 describe('the registry rows', () => {
   const html = readFileSync(resolve(here, '../../index.html'), 'utf8');
   const row = (id) => (html.match(new RegExp("\\{ id: '" + id + "',[^\\n]*\\}")) || [])[0] || '';
-  it.each([['net', 'NET', 'NET Bible — '], ['ebr', 'EBR', "Rotherham's Emphasized Bible 1902 — "], ['gnv', 'GNV', 'Geneva Bible 1599 — ']])(
+  it.each([['net', 'NET', 'NET Bible — '], ['ebr', 'EBR', 'Rotherham’s Emphasized Bible 1902 — '], ['gnv', 'GNV', 'Geneva Bible 1599 — ']])(
     '%s is in TRANSLATION_OPTIONS under its own name', (id, label, name) => {
       expect(row(id)).toContain("label: '" + label + "'");
       expect(row(id)).toContain(name);        // translationName = the part before " — "

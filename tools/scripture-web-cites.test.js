@@ -229,6 +229,18 @@ function fixture() {
     blocks: [para(text('I alone search the hearts.'), fnm('1')), para(text('I shall restore a pure language.'), fnm('2'))],
     footnotes: { 1: { type: 'note', text: 'Also See: Zephaniah 3:9; Acts 17:30' }, 2: { type: 'scripture', ref: 'Zephaniah 3:9' } },
   };
+  // It answers a question, and the verse is named only in the note it opens with.
+  const italic = (v) => ({ t: 'italic', v });
+  const epsilon = {
+    id: 'epsilon', title: 'Epsilon',
+    blocks: [
+      para(italic('From The Lord, for all. This question was asked regarding John 3:13, where He said, "No one has ascended." How is it so?')),
+      para(italic('Later words in italics name Acts 17:30 and cite nothing.')),
+      para(text('Thus says The Lord: I am He, as in Exodus 35:3.')),
+    ],
+  };
+  // It opens with its own words, not with a note.
+  const zeta = { id: 'zeta', title: 'Zeta', blocks: [para(italic('Thus says The Lord: '), text('you have read John 3:13.'))] };
   const gamma = { id: 'gamma', title: 'Gamma', blocks: [para(text('Blessed are the poor in spirit, says The Lord.'))] };
   const secret = { id: 'secret', title: 'Secret', blocks: [para(text('Hidden words.'), fnm('1'))], footnotes: { 1: { type: 'scripture', ref: 'Psalm 23:1' } } };
   const devotion = {
@@ -275,7 +287,7 @@ function fixture() {
     }],
   };
   const collections = new Map([
-    ['two', { letters: [alpha, beta, delta] }],
+    ['two', { letters: [alpha, beta, delta, epsilon, zeta] }],
     ['seven', { letters: [gamma] }],
     ['wtlb1', { letters: [devotion] }],
     ['hm', { letters: [secret] }],
@@ -322,6 +334,14 @@ describe('extractCites: one site per place a verse is cited', () => {
       { v: vid('acts', 17, 30), p: 0, fn: '1' },
       { v: vid('zephaniah', 3, 9), p: 1, fn: '2' },
     ]);
+  });
+
+  it('a verse named only in the note a letter opens with is cited there, from the sentence that names it (bibles-23)', () => {
+    const note = 'This question was asked regarding John 3:13, where He said, "No one has ascended." How is it so?';
+    expect(at('two/epsilon', () => true)).toEqual([
+      { v: vid('john', 3, 13), ve: vid('john', 3, 13), target: { volKey: 'two', letterId: 'epsilon' }, k: KIND.footnote, p: 0, o: 'From The Lord, for all. '.length, n: note.length },
+    ]);
+    expect(at('two/zeta', () => true)).toEqual([]);
   });
 
   it('a Study Bible note anchors on the words it quotes', () => {
@@ -528,6 +548,14 @@ describe('the shipped asset is what the corpus generates', () => {
     expect(run.status, (run.stderr || '') + (run.stdout || '').slice(-600)).toBe(0);
     expect(run.stdout).toMatch(/^fresh: /m);
   }, 60000);
+
+  it('two Flock letters that name their verse only in the opening note are listed at Exodus 35:3 and John 3:13 (bibles-23)', () => {
+    const { vid } = env();
+    const asset = runInNewContext(readFileSync(resolve(DATA, 'scripture-web-data.js'), 'utf8') + ';SCRIPTURE_WEB_DATA', {});
+    const at = (v) => asset.votCites.filter((r) => r.c === 'flock' && r.s.some((s) => s[0] <= v && v <= (s[5] ?? s[0]))).map((r) => r.id);
+    expect(at(vid('exodus', 35, 3))).toEqual(['kindle-the-flame-of-your-hearts-on-the-sabbath-day']);
+    expect(at(vid('john', 3, 13))).toContain('the-son-of-man-who-is-in-heaven-also-came-from-heaven-and-sits-at-the-right-hand-of-power');
+  });
 
   it('Volume Two\'s anchors resolve to words through the runtime excerpt (all of them: vot-citations.test.js)', () => {
     const asset = runInNewContext(readFileSync(resolve(DATA, 'scripture-web-data.js'), 'utf8') + ';SCRIPTURE_WEB_DATA', {});

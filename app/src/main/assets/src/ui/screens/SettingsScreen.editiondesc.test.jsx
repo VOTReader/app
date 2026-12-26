@@ -3,7 +3,10 @@
    ('kjv') and an internal mark for others ('vot-matthew'), and the picker once printed it: "VOT-MATTHEW text", live
    from c48. It prints none now; the label leads with the translation. These cases read the real sheet. */
 import { describe, it, expect, afterEach } from 'vitest';
-import { act, cleanup } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import {
   setupSettingsGlobals, teardownSettingsGlobals, renderSettings,
 } from './settings-harness.jsx';
@@ -58,5 +61,42 @@ describe('the Bible voice picker never shows a reader an internal id', () => {
     const list = await options();
     expect(descOf(list, 'Planted · X')).toBe('');
     expect(descOf(list, 'No Field')).toBe('');
+  });
+});
+
+/* bibles-20 (12-25): the list said of the HNV "names restored (Yeshua, Mattityahu)". The edition has "Matthew", and "the LORD". */
+describe('the Bible translation list says what is true of each edition', () => {
+  const read = (f) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../..', f), 'utf8');
+  const html = read('index.html');
+  const real = new Function(html.match(/const TRANSLATION_OPTIONS = \[[\s\S]*?\n?\{ id: 'orig'[^\n]*\}\];/)[0] + 'return TRANSLATION_OPTIONS;')();
+
+  it('every name the HNV\u2019s line gives as an example stands in the HNV, and it promises no restored Name', () => {
+    const { desc } = real.find((o) => o.id === 'hnv');
+    const names = desc.match(/\(([^)]+)\)/)[1].split(', ');
+    const hnv = read('src/data/bible-hnv.js');
+    expect(names.length).toBeGreaterThan(1);
+    expect(names.filter((n) => !new RegExp('\\b' + n + '\\b').test(hnv))).toEqual([]);
+    expect(desc).not.toMatch(/restored/i);
+  });
+
+  it('is written with the app\u2019s own apostrophe', () => {
+    expect(real.filter((o) => o.desc.includes("'")).map((o) => o.id)).toEqual([]);
+  });
+
+  it('the page about the Restored editions keeps its verb to the number of what it names', async () => {
+    mount(REAL_EDITIONS);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Bible translation: / })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'About the Restored Name editions' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Three more rules' })); });
+    const rows = [...document.querySelectorAll('.ws4-rn-pair')].map((r) => [...r.children].map((c) => c.textContent).join(' '));
+    expect(rows).toEqual([
+      'Jesus becomes YahuShua',
+      'Jesus Christ becomes YahuShua HaMashiach',
+      'The Christ becomes HaMashiach',
+      'Christ, everywhere else becomes Mashiach',
+      'False christs become false messiahs',
+      'Christ, in John\u2019s notes becomes the Anointed',
+      'Bar-Jesus, Justus stay unchanged',
+    ]);
   });
 });

@@ -1017,7 +1017,7 @@ var MATTHEW_PLAIN = {
     },
     {
       "num": 8,
-      "title": "The Centurion's Faith · The Storm Calmed · The Gadarene Demoniacs",
+      "title": "The Centurion's Faith · The Storm Calmed · Two Demon-Possessed Men Healed",
       "sections": [
         {
           "heading": "A Leper Cleansed",
@@ -1153,7 +1153,7 @@ var MATTHEW_PLAIN = {
           ]
         },
         {
-          "heading": "The Gadarene Demoniacs",
+          "heading": "Two Demon-Possessed Men Healed",
           "verses": [
             {
               "n": 28,

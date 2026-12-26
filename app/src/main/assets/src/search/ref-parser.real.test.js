@@ -28,6 +28,9 @@ describe('passage names as readers type them', () => {
     expect(at('parable of the prodigal son')).toBe('luke 15:11');
     expect(at('the sermon on the mount')).toBe('matthew 5');
     expect(at('fruits of the spirit')).toBe('galatians 5:22');
+    // the app's own headings until 12-25: a reader who remembers one still finds the place
+    expect(at('the gerasene demoniac')).toBe('mark 5:1');
+    expect(at('mordecai\u2019s decree')).toBe('esther 8');
     expect(at('daniel in the lion\u2019s den')).toBe('daniel 6');
     expect(at('four horsemen of the apocalypse')).toBe('revelation 6');
     expect(at('whole armour of god')).toBe('ephesians 6:10');

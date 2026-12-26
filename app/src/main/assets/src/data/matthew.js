@@ -1781,7 +1781,7 @@ var MATTHEW = {
     },
     {
       "num": 8,
-      "title": "The Centurion's Faith · The Storm Calmed · The Gadarene Demoniacs",
+      "title": "The Centurion's Faith · The Storm Calmed · Two Demon-Possessed Men Healed",
       "verses": [
         {
           "n": 1,

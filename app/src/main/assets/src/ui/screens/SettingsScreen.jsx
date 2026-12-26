@@ -618,9 +618,9 @@ const RESTORED_RULES = [
   ['Jesus Christ', 'YahuShua HaMashiach', 'Christ Jesus too: always in the commanded order of the Name.'],
   ['The Christ', 'HaMashiach', '“Ha” is Hebrew for “the” (Matthew 16:16).'],
   ['Christ, everywhere else', 'Mashiach', 'As in “one body in Mashiach” (Romans 12:5). Hebrew never puts “Ha” on a possessed title: “His Mashiach” (Acts 4:26), “the Lord’s Mashiach” (Luke 2:26).'],
-  ['False christs', 'false messiahs', 'A generic plural, not His title. “Antichrist” and “Christian” are unchanged.'],
+  ['False christs', 'false messiahs', 'A generic plural, not His title. “Antichrist” and “Christian” are unchanged.', 'become'],
   ['Christ, in John’s notes', 'the Anointed', 'John’s translation notes render the meaning, so they don’t repeat themselves (John 1:41; 4:25).'],
-  ['Bar-Jesus, Justus', 'unchanged', 'Other bearers of the name are untouched (Acts 13:6; Colossians 4:11), and the KJV’s two Joshua verses (Acts 7:45; Hebrews 4:8) now read “Joshua,” as in the NKJV.'],
+  ['Bar-Jesus, Justus', 'unchanged', 'Other bearers of the name are untouched (Acts 13:6; Colossians 4:11), and the KJV’s two Joshua verses (Acts 7:45; Hebrews 4:8) now read “Joshua,” as in the NKJV.', 'stay'],
 ];
 function TranslationInfoDesc() {
   const [all, setAll] = React.useState(false);
@@ -632,9 +632,9 @@ function TranslationInfoDesc() {
       <p>These editions restore the Name across the New Testament: <strong>1,212 NKJV and 1,217 KJV verses</strong>, each
         checked against the Textus Receptus, the Greek text behind both versions. The Old Testament is not yet restored.</p>
       <div className="ws4-rn-rules">
-        {rules.map(([from, to, why]) => (
+        {rules.map(([from, to, why, verb = 'becomes']) => (
           <div key={from} className="ws4-rn-rule">
-            <div className="ws4-rn-pair"><span className="ws4-rn-from">{from}</span><span className="ws4-rn-arrow">becomes</span><span>{to}</span></div>
+            <div className="ws4-rn-pair"><span className="ws4-rn-from">{from}</span><span className="ws4-rn-arrow">{verb}</span><span>{to}</span></div>
             <div className="ws4-rn-why">{why}</div>
           </div>
         ))}

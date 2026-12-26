@@ -37,8 +37,8 @@ describe('ChapterLetters', () => {
     await near(false);
     expect([ensureVerseCites.mock.calls.length, row()]).toEqual([0, null]);
     await near();
-    expect(row().textContent).toBe('Letters and studies that quote John 38');
-    expect(row().getAttribute('aria-label'), 'said "John 3 8", like the verse').toBe('Letters and studies that quote John 3, 6 letters, 2 studies');
+    expect(row().textContent).toBe('Letters and studies that quote John 39');
+    expect(row().getAttribute('aria-label'), 'said "John 3 9", like the verse').toBe('Letters and studies that quote John 3, 7 letters, 2 studies');
     expect(ios[0].gone).toBe(true);
     const asked = vi.fn();
     window.addEventListener('vot:verse-sheet', asked, { once: true });
@@ -53,7 +53,7 @@ describe('ChapterLetters', () => {
   it('is there at once when the file is already on the page: a page come back to is as long as it was', () => {
     window.VERSE_CITES = CITES;
     render(page(JOHN, false));
-    expect(row().textContent).toBe('Letters and studies that quote John 38');
+    expect(row().textContent).toBe('Letters and studies that quote John 39');
     expect(ios).toEqual([]);
   });
   it('where no letter quotes it, the row says studies, and counts a study once', () => {

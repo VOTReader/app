@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-Fmuj0BqE2ZMle/XRlQnTEIrPc6eZuXipkz7nkGv/w0s=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-rq/pkYnoIqN0DPOYcIjv1sgkYI5c57C5gmH8xwM8Cbg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-QUbIbvgiFJDbcO5yxMVCR50M7IRVRo4oy3tf45ZmS18=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-Fmuj0BqE2ZMle/XRlQnTEIrPc6eZuXipkz7nkGv/w0s=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-rq/pkYnoIqN0DPOYcIjv1sgkYI5c57C5gmH8xwM8Cbg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-0e8uB7s6JNRtQ5rhkCVN5OOWFG5HhXzUQ+wVmTOZIwY=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -647,14 +647,14 @@ const TRANSLATION_OPTIONS = [
 { id: 'web', label: 'WEB', desc: 'World English Bible — modern, public domain · ~2% shorter than NKJV' },
 { id: 'bsb', label: 'BSB', desc: 'Berean Standard Bible — modern literal · ~6% shorter than NKJV' },
 { id: 'net', label: 'NET', desc: 'NET Bible — modern, plain English · ~2% shorter than NKJV' },
-{ id: 'hnv', label: 'HNV', desc: 'Hebrew Names Version — names restored (Yeshua, Mattityahu) · ~2% shorter than NKJV' },
+{ id: 'hnv', label: 'HNV', desc: 'Hebrew Names Version — Hebrew names (Yeshua, Miriam, Yochanan) · ~2% shorter than NKJV' },
 { id: 'kjv', label: 'KJV', desc: 'King James Version 1769 — traditional · ~2% longer than NKJV' },
 { id: 'rkjv', label: 'KJV-R', desc: 'KJV Restored Name — His true Name restored in the New Testament: YahuShua HaMashiach', base: 'kjv' },
 { id: 'gnv', label: 'GNV', desc: 'Geneva Bible 1599 — the English Bible before the King James, in its old spelling · ~2% longer than NKJV' },
 { id: 'asv', label: 'ASV', desc: 'American Standard Version 1901 — classical literal · ~2% longer than NKJV' },
 { id: 'lsv', label: 'LSV', desc: 'Literal Standard Version — uses YHWH for the Name · ~3% longer than NKJV' },
-{ id: 'ylt', label: 'YLT', desc: "Young's Literal Translation 1898 — hyper-literal · ~3% longer than NKJV" },
-{ id: 'ebr', label: 'EBR', desc: "Rotherham's Emphasized Bible 1902 — very literal, uses Yahweh for the Name; commas mark the stressed words · ~2% longer than NKJV" },
+{ id: 'ylt', label: 'YLT', desc: 'Young’s Literal Translation 1898 — hyper-literal · ~3% longer than NKJV' },
+{ id: 'ebr', label: 'EBR', desc: 'Rotherham’s Emphasized Bible 1902 — very literal, uses Yahweh for the Name; commas mark the stressed words · ~2% longer than NKJV' },
 { id: 'rvr', label: 'RVR1960', lang: 'es', desc: 'Reina-Valera 1960 (Español) — the Spanish Bible most Spanish-speaking churches read · book names, headings and menus stay in English' },
 { id: 'orig', label: 'HEB/GK', desc: 'Hebrew and Greek — tap a word for its meaning' }];
 

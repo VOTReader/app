@@ -245,7 +245,7 @@ export function extractCites(input) {
   const skip = input.skip || new Set();
   /** @type {Site[]} */
   let sites = [];
-  /** @type {Set<Site>} the sites that are only a reference named in a note */
+  /** @type {Set<Site>} the sites that are only a reference named in a note, a footnote's or the one a letter opens with */
   const named = new Set();
   const prophecy = [];
   const votLinks = [];
@@ -323,11 +323,29 @@ export function extractCites(input) {
       }
     }
   };
+  // A letter that answers a question about a verse may name it only in the note it opens with, in italics: "This question was
+  // asked regarding John 3:13, where YahuShua said, ...". The cite is the note's words from that sentence on (bibles-23).
+  const openingSites = (entry, target) => {
+    const note = entry.blocks[0];
+    if (!note || !Array.isArray(note.segments) || !note.segments.every((s) => s && (s.t === 'italic' || s.t === 'fn'))) return;
+    const { text } = formatAText(note);
+    for (const ref of refsInNote({ text })) {
+      const o = Math.max(0, ...[...text.slice(0, text.indexOf(ref)).matchAll(/[.!?]["”’)]*\s+/g)].map((m) => m.index + m[0].length));
+      for (const [v, ve] of spansOf(ref)) {
+        const site = { v, ve, target, k: KIND.footnote, p: 0, o, n: text.length - o };
+        sites.push(site);
+        named.add(site);
+        counts.footnote++;
+      }
+    }
+  };
   for (const [volKey, { letters }] of collections) {
     if (skip.has(volKey)) continue;
     for (const entry of letters || []) {
       if (entry && entry.id && Array.isArray(entry.blocks)) {
-        footnoteSites(entry, targetOf(volKey, entry.id), KIND.footnote, `${volKey}/${entry.id}`);
+        const target = targetOf(volKey, entry.id);
+        footnoteSites(entry, target, KIND.footnote, `${volKey}/${entry.id}`);
+        openingSites(entry, target);
       }
     }
   }

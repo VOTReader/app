@@ -1902,7 +1902,12 @@ var BOOKS = {
               {
                 "n": 22,
                 "text": "By faith Joseph, when he was dying, made mention of the departure of the children of Israel, and gave instructions concerning his bones."
-              },
+              }
+            ]
+          },
+          {
+            "heading": "The Faith of Moses",
+            "verses": [
               {
                 "n": 23,
                 "text": "By faith Moses, when he was born, was hidden three months by his parents, because they saw he was a beautiful child; and they were not afraid of the king’s command."
@@ -14517,10 +14522,10 @@ var BOOKS = {
       },
       {
         "num": 5,
-        "title": "The Gerasene Demoniac · Jairus's Daughter and the Bleeding Woman",
+        "title": "A Demon-Possessed Man Healed · Jairus's Daughter and the Bleeding Woman",
         "sections": [
           {
-            "heading": "The Gerasene Demoniac",
+            "heading": "A Demon-Possessed Man Healed",
             "verses": [
               {
                 "n": 1,
@@ -18316,7 +18321,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Healings by the Sea",
+            "heading": "A Great Multitude Healed",
             "verses": [
               {
                 "n": 17,
@@ -18707,7 +18712,7 @@ var BOOKS = {
       },
       {
         "num": 8,
-        "title": "The Storm Calmed · The Gerasene Demoniac · Jairus's Daughter and the Bleeding Woman",
+        "title": "The Storm Calmed · A Demon-Possessed Man Healed · Jairus's Daughter and the Bleeding Woman",
         "sections": [
           {
             "heading": "The Women Who Followed",
@@ -18835,7 +18840,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Gerasene Demoniac",
+            "heading": "A Demon-Possessed Man Healed",
             "verses": [
               {
                 "n": 26,
@@ -23954,7 +23959,12 @@ var BOOKS = {
               {
                 "n": 39,
                 "text": "But this He spoke concerning the Spirit, whom those believing in Him would receive; for the Holy Spirit was not yet given, because Jesus was not yet glorified."
-              },
+              }
+            ]
+          },
+          {
+            "heading": "Division Among the People",
+            "verses": [
               {
                 "n": 40,
                 "text": "Therefore many from the crowd, when they heard this saying, said, “Truly this is the Prophet.”"
@@ -23974,12 +23984,7 @@ var BOOKS = {
               {
                 "n": 44,
                 "text": "Now some of them wanted to take Him, but no one laid hands on Him."
-              }
-            ]
-          },
-          {
-            "heading": "Division Among the People",
-            "verses": [
+              },
               {
                 "n": 45,
                 "text": "Then the officers came to the chief priests and Pharisees, who said to them, “Why have you not brought Him?”"
@@ -25004,7 +25009,12 @@ var BOOKS = {
               {
                 "n": 22,
                 "text": "Philip came and told Andrew, and in turn Andrew and Philip told Jesus."
-              },
+              }
+            ]
+          },
+          {
+            "heading": "The Hour Has Come",
+            "verses": [
               {
                 "n": 23,
                 "text": "But Jesus answered them, saying, “The hour has come that the Son of Man should be glorified."
@@ -25020,12 +25030,7 @@ var BOOKS = {
               {
                 "n": 26,
                 "text": "If anyone serves Me, let him follow Me; and where I am, there My servant will be also. If anyone serves Me, him My Father will honor."
-              }
-            ]
-          },
-          {
-            "heading": "The Hour Has Come",
-            "verses": [
+              },
               {
                 "n": 27,
                 "text": "“Now My soul is troubled, and what shall I say? ‘Father, save Me from this hour’? But for this purpose I came to this hour."
@@ -32711,7 +32716,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Defeat of the Beast Foretold",
+            "heading": "The Harlot Made Desolate",
             "verses": [
               {
                 "n": 15,
@@ -33624,7 +33629,12 @@ var BOOKS = {
               {
                 "n": 5,
                 "text": "For God knows that in the day you eat of it your eyes will be opened, and you will be like God, knowing good and evil.”"
-              },
+              }
+            ]
+          },
+          {
+            "heading": "The Fall",
+            "verses": [
               {
                 "n": 6,
                 "text": "So when the woman saw that the tree was good for food, that it was pleasant to the eyes, and a tree desirable to make one wise, she took of its fruit and ate. She also gave to her husband with her, and he ate."
@@ -33632,12 +33642,7 @@ var BOOKS = {
               {
                 "n": 7,
                 "text": "Then the eyes of both of them were opened, and they knew that they were naked; and they sewed fig leaves together and made themselves coverings."
-              }
-            ]
-          },
-          {
-            "heading": "The Fall",
-            "verses": [
+              },
               {
                 "n": 8,
                 "text": "And they heard the sound of the LORD God walking in the garden in the cool of the day, and Adam and his wife hid themselves from the presence of the LORD God among the trees of the garden."
@@ -34358,12 +34363,7 @@ var BOOKS = {
               {
                 "n": 7,
                 "text": "And as for you, be fruitful and multiply; Bring forth abundantly in the earth And multiply in it.”"
-              }
-            ]
-          },
-          {
-            "heading": "The Rainbow Sign",
-            "verses": [
+              },
               {
                 "n": 8,
                 "text": "Then God spoke to Noah and to his sons with him, saying:"
@@ -34379,7 +34379,12 @@ var BOOKS = {
               {
                 "n": 11,
                 "text": "Thus I establish My covenant with you: Never again shall all flesh be cut off by the waters of the flood; never again shall there be a flood to destroy the earth.”"
-              },
+              }
+            ]
+          },
+          {
+            "heading": "The Rainbow Sign",
+            "verses": [
               {
                 "n": 12,
                 "text": "And God said: “This is the sign of the covenant which I make between Me and you, and every living creature that is with you, for perpetual generations:"
@@ -35306,7 +35311,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Abraham and Sarah Renamed",
+            "heading": "Sarah Renamed, Isaac Promised",
             "verses": [
               {
                 "n": 15,
@@ -35620,7 +35625,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Lot's Wife Becomes a Pillar of Salt",
+            "heading": "Sodom and Gomorrah Destroyed",
             "verses": [
               {
                 "n": 23,
@@ -35637,12 +35642,7 @@ var BOOKS = {
               {
                 "n": 26,
                 "text": "But his wife looked back behind him, and she became a pillar of salt."
-              }
-            ]
-          },
-          {
-            "heading": "Sodom and Gomorrah Destroyed",
-            "verses": [
+              },
               {
                 "n": 27,
                 "text": "And Abraham went early in the morning to the place where he had stood before the LORD."
@@ -39395,16 +39395,16 @@ var BOOKS = {
               {
                 "n": 14,
                 "text": "And may God Almighty give you mercy before the man, that he may release your other brother and Benjamin. If I am bereaved, I am bereaved!”"
+              },
+              {
+                "n": 15,
+                "text": "So the men took that present and Benjamin, and they took double money in their hand, and arose and went down to Egypt; and they stood before Joseph."
               }
             ]
           },
           {
             "heading": "The Brothers Dine with Joseph",
             "verses": [
-              {
-                "n": 15,
-                "text": "So the men took that present and Benjamin, and they took double money in their hand, and arose and went down to Egypt; and they stood before Joseph."
-              },
               {
                 "n": 16,
                 "text": "When Joseph saw Benjamin with them, he said to the steward of his house, “Take these men to my home, and slaughter an animal and make ready; for these men will dine with me at noon.”"
@@ -41151,7 +41151,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Moses and Aaron Before Pharaoh",
+            "heading": "Moses Speaks Before the Lord",
             "verses": [
               {
                 "n": 28,
@@ -56121,7 +56121,12 @@ var BOOKS = {
               {
                 "n": 25,
                 "text": "They also took some of the fruit of the land in their hands and brought it down to us; and they brought back word to us, saying, ‘It is a good land which the LORD our God is giving us.’"
-              },
+              }
+            ]
+          },
+          {
+            "heading": "Israel Refuses to Enter the Land",
+            "verses": [
               {
                 "n": 26,
                 "text": "“Nevertheless you would not go up, but rebelled against the command of the LORD your God;"
@@ -56153,12 +56158,7 @@ var BOOKS = {
               {
                 "n": 33,
                 "text": "who went in the way before you to search out a place for you to pitch your tents, to show you the way you should go, in the fire by night and in the cloud by day."
-              }
-            ]
-          },
-          {
-            "heading": "Israel Refuses to Enter the Land",
-            "verses": [
+              },
               {
                 "n": 34,
                 "text": "“And the LORD heard the sound of your words, and was angry, and took an oath, saying,"
@@ -72214,7 +72214,12 @@ var BOOKS = {
               {
                 "n": 20,
                 "text": "To bring about this change of affairs your servant Joab has done this thing; but my lord is wise, according to the wisdom of the angel of God, to know everything that is in the earth.”"
-              },
+              }
+            ]
+          },
+          {
+            "heading": "Absalom Returns to Jerusalem",
+            "verses": [
               {
                 "n": 21,
                 "text": "And the king said to Joab, “All right, I have granted this thing. Go therefore, bring back the young man Absalom.”"
@@ -72230,12 +72235,7 @@ var BOOKS = {
               {
                 "n": 24,
                 "text": "And the king said, “Let him return to his own house, but do not let him see my face.” So Absalom returned to his own house, but did not see the king’s face."
-              }
-            ]
-          },
-          {
-            "heading": "Absalom Returns to Jerusalem",
-            "verses": [
+              },
               {
                 "n": 25,
                 "text": "Now in all Israel there was no one who was praised as much as Absalom for his good looks. From the sole of his foot to the crown of his head there was no blemish in him."
@@ -82097,7 +82097,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Naphtali, Manasseh, and Ephraim",
+            "heading": "Naphtali and Manasseh",
             "verses": [
               {
                 "n": 13,
@@ -92564,7 +92564,7 @@ var BOOKS = {
         "title": "Mordecai's Decree · The Jews Empowered to Defend Themselves",
         "sections": [
           {
-            "heading": "Mordecai's Decree",
+            "heading": "Esther Pleads for Her People",
             "verses": [
               {
                 "n": 1,
@@ -96958,7 +96958,12 @@ var BOOKS = {
               {
                 "n": 3,
                 "text": "Now prepare yourself like a man; I will question you, and you shall answer Me."
-              },
+              }
+            ]
+          },
+          {
+            "heading": "Where Were You When I Laid the Foundations?",
+            "verses": [
               {
                 "n": 4,
                 "text": "“Where were you when I laid the foundations of the earth? Tell Me, if you have understanding."
@@ -96990,12 +96995,7 @@ var BOOKS = {
               {
                 "n": 11,
                 "text": "When I said, ‘This far you may come, but no farther, And here your proud waves must stop!’"
-              }
-            ]
-          },
-          {
-            "heading": "Where Were You When I Laid the Foundations?",
-            "verses": [
+              },
               {
                 "n": 12,
                 "text": "“Have you commanded the morning since your days began, And caused the dawn to know its place,"
@@ -114314,7 +114314,7 @@ var BOOKS = {
       },
       {
         "num": 11,
-        "title": "Cast Your Bread upon the Waters · Remember Your Creator in Youth",
+        "title": "Cast Your Bread upon the Waters · Rejoice, O Young Man, in Your Youth",
         "sections": [
           {
             "heading": "Cast Your Bread upon the Waters",
@@ -114346,7 +114346,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Remember Your Creator in Youth",
+            "heading": "Rejoice, O Young Man, in Your Youth",
             "verses": [
               {
                 "n": 7,
@@ -117343,7 +117343,12 @@ var BOOKS = {
               {
                 "n": 2,
                 "text": "Open the gates, That the righteous nation which keeps the truth may enter in."
-              },
+              }
+            ]
+          },
+          {
+            "heading": "You Will Keep Him in Perfect Peace",
+            "verses": [
               {
                 "n": 3,
                 "text": "You will keep him in perfect peace, Whose mind is stayed on You, Because he trusts in You."
@@ -117359,12 +117364,7 @@ var BOOKS = {
               {
                 "n": 6,
                 "text": "The foot shall tread it down— The feet of the poor And the steps of the needy.”"
-              }
-            ]
-          },
-          {
-            "heading": "You Will Keep Him in Perfect Peace",
-            "verses": [
+              },
               {
                 "n": 7,
                 "text": "The way of the just is uprightness; O Most Upright, You weigh the path of the just."
@@ -118722,7 +118722,12 @@ var BOOKS = {
               {
                 "n": 2,
                 "text": "“Speak comfort to Jerusalem, and cry out to her, That her warfare is ended, That her iniquity is pardoned; For she has received from the LORD’s hand Double for all her sins.”"
-              },
+              }
+            ]
+          },
+          {
+            "heading": "The Voice in the Wilderness",
+            "verses": [
               {
                 "n": 3,
                 "text": "The voice of one crying in the wilderness: “Prepare the way of the LORD; Make straight in the desert A highway for our God."
@@ -118734,12 +118739,7 @@ var BOOKS = {
               {
                 "n": 5,
                 "text": "The glory of the LORD shall be revealed, And all flesh shall see it together; For the mouth of the LORD has spoken.”"
-              }
-            ]
-          },
-          {
-            "heading": "The Voice in the Wilderness",
-            "verses": [
+              },
               {
                 "n": 6,
                 "text": "The voice said, “Cry out!” And he said, “What shall I cry?” “All flesh is grass, And all its loveliness is like the flower of the field."
@@ -119928,7 +119928,7 @@ var BOOKS = {
       },
       {
         "num": 51,
-        "title": "Look to the Rock from Which You Were Hewn · Awake, Awake, Put On Strength",
+        "title": "Look to the Rock from Which You Were Hewn · Awake, Awake! Stand Up, O Jerusalem",
         "sections": [
           {
             "heading": "Look to the Rock from Which You Were Hewn",
@@ -120005,7 +120005,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "Awake, Awake, Put On Strength",
+            "heading": "Awake, Awake! Stand Up, O Jerusalem",
             "verses": [
               {
                 "n": 17,
@@ -120232,7 +120232,12 @@ var BOOKS = {
               {
                 "n": 8,
                 "text": "With a little wrath I hid My face from you for a moment; But with everlasting kindness I will have mercy on you,” Says the LORD, your Redeemer."
-              },
+              }
+            ]
+          },
+          {
+            "heading": "The Eternal Covenant of Peace",
+            "verses": [
               {
                 "n": 9,
                 "text": "“For this is like the waters of Noah to Me; For as I have sworn That the waters of Noah would no longer cover the earth, So have I sworn That I would not be angry with you, nor rebuke you."
@@ -120240,12 +120245,7 @@ var BOOKS = {
               {
                 "n": 10,
                 "text": "For the mountains shall depart And the hills be removed, But My kindness shall not depart from you, Nor shall My covenant of peace be removed,” Says the LORD, who has mercy on you."
-              }
-            ]
-          },
-          {
-            "heading": "The Eternal Covenant of Peace",
-            "verses": [
+              },
               {
                 "n": 11,
                 "text": "“O you afflicted one, Tossed with tempest, and not comforted, Behold, I will lay your stones with colorful gems, And lay your foundations with sapphires."
@@ -120803,7 +120803,7 @@ var BOOKS = {
             ]
           },
           {
-            "heading": "The Garment of Praise",
+            "heading": "They Shall Rebuild the Old Ruins",
             "verses": [
               {
                 "n": 4,
@@ -129071,7 +129071,12 @@ var BOOKS = {
               {
                 "n": 4,
                 "text": "and the LORD said to him, “Go through the midst of the city, through the midst of Jerusalem, and put a mark on the foreheads of the men who sigh and cry over all the abominations that are done within it.”"
-              },
+              }
+            ]
+          },
+          {
+            "heading": "The Slaughter Begins",
+            "verses": [
               {
                 "n": 5,
                 "text": "To the others He said in my hearing, “Go after him through the city and kill; do not let your eye spare, nor have any pity."
@@ -129079,12 +129084,7 @@ var BOOKS = {
               {
                 "n": 6,
                 "text": "Utterly slay old and young men, maidens and little children and women; but do not come near anyone on whom is the mark; and begin at My sanctuary.” So they began with the elders who were before the temple."
-              }
-            ]
-          },
-          {
-            "heading": "The Slaughter Begins",
-            "verses": [
+              },
               {
                 "n": 7,
                 "text": "Then He said to them, “Defile the temple, and fill the courts with the slain. Go out!” And they went out and killed in the city."
@@ -137986,7 +137986,12 @@ var BOOKS = {
               {
                 "n": 14,
                 "text": "You should not have stood at the crossroads To cut off those among them who escaped; Nor should you have delivered up those among them who remained In the day of distress."
-              },
+              }
+            ]
+          },
+          {
+            "heading": "The Day of the Lord for All Nations",
+            "verses": [
               {
                 "n": 15,
                 "text": "“For the day of the LORD upon all the nations is near; As you have done, it shall be done to you; Your reprisal shall return upon your own head."
@@ -137994,12 +137999,7 @@ var BOOKS = {
               {
                 "n": 16,
                 "text": "For as you drank on My holy mountain, So shall all the nations drink continually; Yes, they shall drink, and swallow, And they shall be as though they had never been."
-              }
-            ]
-          },
-          {
-            "heading": "The Day of the Lord for All Nations",
-            "verses": [
+              },
               {
                 "n": 17,
                 "text": "“But on Mount Zion there shall be deliverance, And there shall be holiness; The house of Jacob shall possess their possessions."
