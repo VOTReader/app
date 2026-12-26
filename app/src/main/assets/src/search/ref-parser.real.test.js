@@ -101,6 +101,10 @@ describe('letters as readers name them', () => {
     expect(letter('v7 preface')).toBe('v7 0');
     expect(letter('V2L5')).toBe('v2 5');
   });
+  it('a book without a preface promises none: its Introduction is an entry, found by its words', () => {
+    for (const q of ['the blessed introduction', 'holy days introduction', 'volume two preface']) expect(parseReference(q).kind, q).toBe('text');
+    for (const q of ['volume one introduction', 'little flock preface']) expect(parseReference(q), q).toMatchObject({ kind: 'ref-letter', isPreface: true });
+  });
 
   it('a collection named in words, with or without "letter", a curly apostrophe or not', () => {
     expect(letter('Timothy letter 3')).toBe('timothy 3');

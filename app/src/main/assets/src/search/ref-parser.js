@@ -348,10 +348,11 @@ function volumeOf(/** @type {string} */ tok) {
   return D.VOLUME_TOKEN_MAP[tok] || null;
 }
 
-/** The reference to letter `tok` (a number, a number word, "preface") of `vc`, or null. */
+/** The reference to letter `tok` (a number, a number word, "preface") of `vc`, or null: a book without a preface has its
+    Introduction as an entry, found by its words ("the blessed introduction"). */
 function letterIn(/** @type {any} */ vc, /** @type {string} */ tok, /** @type {string} */ sep) {
   if (/^(?:preface|intro|introduction|0)$/.test(tok)) {
-    return { kind: 'ref-letter', volumeId: vc.id, volumeScreen: vc.screen, letterNum: 0, letterId: null, isPreface: true, label: vc.label + ' · Preface' };
+    return vc.prefaceVar ? { kind: 'ref-letter', volumeId: vc.id, volumeScreen: vc.screen, letterNum: 0, letterId: null, isPreface: true, label: vc.label + ' · Preface' } : null;
   }
   const n = parseWordNum(tok);
   if (n === null) return null;
