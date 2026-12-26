@@ -29,6 +29,7 @@ const GLOBALS = {
       ...Array.from({ length: 5 }, (_, i) => ({ n: i + 2, text: 'Israel came to the house by the ' + PLACES[i] + ', and a jar the potter shaped stood there.' })),
       // most of the typed run in a row, and two typed content words of four
       { n: 7, text: 'So the potter of this house sat at his wheel all day and sang.' },
+      { n: 40, text: 'And so the lamp of the old watchman was a comfort to them.' },
       ...Array.from({ length: 20 }, (_, i) => ({ n: i + 8, text: 'The flocks lay down by the waters of the valley ' + i + '.' })),
     ] }] }] },
   },
@@ -55,6 +56,11 @@ describe('a quote typed one word off is read wherever it ranks (search200 fix1 s
   it('a text holding half the typed run and few of the typed words is not graded so', async () => {
     const top = refs(await E.search('the potter of this house shaped israel', { scope: { bookId: 'amos' } }));
     expect(top.indexOf('Amos 1:7')).toBeGreaterThan(3);
+  });
+
+  // "the joy of the lord is your shield and fortress": Nehemiah 8:10 was #62, for want of the two words after its run
+  it('a line right to its middle and wrong after it is the verse it began as (12-25)', async () => {
+    expect(refs(await E.search('the lamp of the old watchman was a jar the potter shaped for israel'))[0]).toBe('Amos 1:40');
   });
 
   it('kept to its book, it leads there too', async () => {

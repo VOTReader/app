@@ -17,6 +17,9 @@ import {
   nearPhrase, titleMatch, TITLE_EXACT_BOOST, TITLE_LEAD,
 } from './ranking.js';
 
+/** Typed words in a row that are a quote by themselves. */
+const LONG_RUN = 7;
+
 /** Rank what the words found. @param {any} ctx */
 export async function rankWords(ctx) {
   const { units, scoreMap, termMask, kjvScore, kjvMask, literalHit, answersHits, docLookup, didExpand, corrections, keyword, wanted, p, D, spent, pause } = ctx;
@@ -177,23 +180,32 @@ export async function rankWords(ctx) {
   if (!p.phrase && required > 1 && typedTokens.length >= RUN_MIN + 1) {
     const needCover = required >= 3 ? required - 1 : required;
     const graded = new Set();
+    // A line right to its middle and wrong after it ("the joy of the lord is your shield and fortress"): where no text
+    // holds the whole nearly, the long run is the quote, whatever else its text lacks (Nehemiah 8:10 was #62).
+    /** @type {Set<string>} */ const begun = new Set();
+    const none = !Object.keys(nearOf).some((id) => nearOf[id] >= NEAR_PHRASE_MIN);
     for (let k = 0; k < typedTokens.length; k++) {
       const left = typedTokens.slice(0, k);
       const right = typedTokens.slice(k + 1);
       const side = left.length >= right.length ? left : right;
       if (side.length < RUN_MIN || side.every((t) => STOP.has(t))) continue;
+      const long = none && side.length >= LONG_RUN && side.filter((t) => !STOP.has(t)).length > 1;
       const hs = runHolders(side);
       if (!hs) continue;
       for (const id of hs.keys()) {
         if (graded.has(id) || id in nearOf || scoreMap[id] === undefined) continue;
-        if (popcount((termMask[id] || 0) & requiredMask) < needCover) continue;
+        if (!long && popcount((termMask[id] || 0) & requiredMask) < needCover) continue;
         graded.add(id);
         const d = docLookup[id];
         if (!d) continue;
         const near = eachWording(docTokens(id, d), (t) => nearPhrase(t, typedTokens, STOP));
-        if (near >= NEAR_PHRASE_MIN) { nearOf[id] = near; scoreMap[id] *= 1 + (PHRASE_BOOST - 1) * near * near; }
+        if (near >= NEAR_PHRASE_MIN) { nearOf[id] = near; scoreMap[id] *= 1 + (PHRASE_BOOST - 1) * near * near; if (long) begun.add(id); }
       }
     }
+    // ...and leads, its holders in their own order, as THE RUN HELD WHOLE does below
+    let held = 0, other = 0;
+    if (begun.size) for (const id in scoreMap) { if (begun.has(id)) held = Math.max(held, scoreMap[id]); else other = Math.max(other, scoreMap[id]); }
+    if (held <= other) for (const id of begun) scoreMap[id] *= 1.01 * other / held;
   }
   // One word that means anything among small ones ("for you to embrace me"): the texts holding the typed run exactly.
   // The card marks the run, so its excerpt and the landing go to it, not the word's first place (textQuery.run).
