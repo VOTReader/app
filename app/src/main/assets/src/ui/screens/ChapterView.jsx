@@ -10,7 +10,6 @@ import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
-import { tapToggle } from '../../utils/tap-guard.js';
 import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse.js';
 import { studyHlKey } from '../../utils/hl-keys.js';
 import { studyLinkEndpoint } from '../../utils/study-links.js';
@@ -24,7 +23,7 @@ import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
-import { Headings } from '../components/Headings.jsx';
+import { HeroHeadings } from '../components/Headings.jsx';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 
 export function ChapterView(props) {
@@ -143,20 +142,7 @@ export function ChapterView(props) {
               (tap to hide; the book's subtitle stands in), then Listen and the study-notes switch in words. */}
           <HeroPlace>{heroPlace}</HeroPlace>
           <h1 className="hero-title">{pick.title}</h1>
-          {chapter.title && showChapterTitle && !titleFocusHidden ? (
-            <button type="button" className="hero-title-action rd-hero-sub"
-              onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Tap to hide summary">
-              <Headings text={chapter.title} />
-            </button>
-          ) : (book.subtitle ? <p className="rd-hero-sub">{book.subtitle}</p> : null)}
-          {chapter.title && showChapterTitle && titleFocusHidden && (
-            <button
-              className="hero-subtitle-restore"
-              onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(false))}
-              title="Show summary"
-              aria-label="Show chapter summary"
-            >+ Show summary</button>
-          )}
+          <HeroHeadings text={showChapterTitle && chapter.title} line={book.subtitle} hidden={titleFocusHidden} setHidden={setTitleFocusHidden} what="summary" />
           {/* Matthew parity (2026-08-10): the study screen is a Bible chapter
               too, and the listening desk's title jump can LAND here — a screen
               you can be sent to by the player had no way to start it. Same

@@ -8,6 +8,9 @@ export const apostrophes = (t) => t.replace(/'/g, '’');
 
 const namesOn = () => { const s = typeof StateStore !== 'undefined' ? StateStore.get() : null; return !(s && s.settings && s.settings.restoredNames === false); };
 
+/** A book's headings with the Names restored (books-restored.js), or null: it has none, or the reader wants none. @param {any} on @param {string} bookId */
+export const restoredBook = (on, bookId) => (on && typeof BOOKS_RESTORED !== 'undefined' && BOOKS_RESTORED[bookId]) || null;
+
 /** @param {any} books @param {string} bookId @param {any} num */
 const chapterIn = (books, bookId, num) => {
   const book = books && (bookId === 'matthew' ? books.MATTHEW : books.BOOKS && books.BOOKS[bookId]);

@@ -33,6 +33,7 @@
    internal to the renderer, so it stays a real import. */
 import { resolveAnchor } from './anchor-resolve.js';
 import { isWordChar, isLetterOrDigit } from './word-char.js';
+import { BLOCK_TAGS } from './icon-placement.js';
 import { ANNOTATION_CHROME, chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
@@ -98,12 +99,14 @@ export function snapRangeToWords(text, start, end, boundaries) {
 
 /* The offsets in a [data-hl-key] container's flattened textContent where a HARD
    visual-line break sits — the seams snapRangeToWords must not expand across.
-   Two seam sources, both of which put NO character in textContent between the
-   lines they separate (so the raw string reads two on-screen lines as one run):
+   Two seam sources put NO character in textContent between the lines they
+   separate (so the raw string reads two on-screen lines as one run):
      • a block-level child element boundary — LetterView poetry renders each line
        as its own <div class="poetry-line">; textContent joins them directly.
      • a <br> — WtlbEntryView turns each "\n" soft break into a <br> and drops the
        newline character, so the two lines abut in textContent.
+   A Psalm's title over its verse (.verse-title, VerseLines.jsx) is a third, for chosenWords: "Alef" ends in no stop,
+   and the verse under it is a whole sentence all the same.
    Walks children in document order, accumulating the running text offset, and
    records the offset at every such seam. Inline elements (em/strong/mark/span/
    fn-ref/note-icon…) are recursed WITHOUT a boundary — snapping across an inline
@@ -113,22 +116,17 @@ export function snapRangeToWords(text, start, end, boundaries) {
 export function blockBoundaryOffsets(container) {
   const set = new Set();
   if (!container || container.nodeType !== 1) return set;
-  const isBlock = (el) => /^(DIV|P|LI|BLOCKQUOTE|H\d)$/.test(el.tagName);
+  const breaks = (el) => BLOCK_TAGS.test(el.tagName) || el.className === 'verse-title';
   let off = 0;
   const walk = (node) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
       if (child.nodeType === 3) {            // text node
         off += child.nodeValue.length;
-      } else if (child.nodeType === 1) {     // element
-        if (child.tagName === 'BR') {
-          set.add(off);                      // line break at the running offset
-        } else if (isBlock(child)) {
-          if (off > 0) set.add(off);         // break before this block's text starts
-          walk(child);
-          set.add(off);                      // break after this block's text ends
-        } else {
-          walk(child);                       // inline — recurse, no seam
-        }
+      } else if (child.nodeType === 1) {     // element: an inline one is walked with no seam
+        const own = breaks(child);
+        if (own && off > 0) set.add(off);    // break before its text starts
+        walk(child);
+        if (own) set.add(off);               // and after its text ends
       }
     }
   };
@@ -373,8 +371,7 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
     return <span data-hl-key={hlKey}>{text}</span>;
   }
   // Build sweep boundaries
-  const set = new Set([0, e, ...(lines ? lines.cuts : [])]);
-  valid.forEach(v => { set.add(v.s); set.add(v.e); });
+  const set = new Set([0, e, ...(lines ? lines.cuts : []), ...valid.flatMap(v => [v.s, v.e])]);
   const positions = [...set].sort((x, y) => x - y);
   // Compute segments (each with the active annotations)
   /** @type {Array<{ start: number, end: number, active: any[], noBreakAfter?: boolean }>} */
@@ -429,10 +426,10 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
       if (isWordChar(lastCh) && isWordChar(nextCh)) seg.noBreakAfter = true;
     }
   });
-  // The close of a noted phrase ("man" + ".") goes before its icon, as findNoteIconInsertionPoint has it in the letters.
+  // The close of a noted phrase ("man" + ".", "me" + ".’ ”") goes before its icon, as findNoteIconInsertionPoint has it in the letters.
   const closeAfter = (/** @type {number} */ idx) => {
     const next = noteIconsBySeg.has(idx) && segments[idx + 1];
-    return next && !next.active.length ? /^[.,;:!?…)\]"”’]*/.exec(text.slice(next.start, next.end))[0] : '';
+    return next && !next.active.length ? /^[.,;:!?…)\]"”’]*( [”’])*/.exec(text.slice(next.start, next.end))[0] : '';
   };
   const laid = (/** @type {any[]} */ pieces) => (lines ? lines.arrange(pieces.map((p, i) => [segments[i].start, p])) : pieces);
   return (

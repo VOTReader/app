@@ -78,8 +78,8 @@ function collectInjectedPaths() {
       // VotSearchMini.setReaderWordsSource('search-words.json') — the synonyms and named passages — and
       // setWorthSource('search-worth.json'), the verses that matter most, alike.
       for (const m of src.matchAll(/set(?:ReaderWords|Worth)Source\(\s*['"]([^'"]+)['"]\s*\)/g)) found.add(m[1]);
-      // 'lines-nkjv.json' — where a poem's lines begin, one file an edition (ui/components/VerseLines.jsx FILES).
-      for (const m of src.matchAll(/['"](lines-[a-z]+\.json)['"]/g)) found.add(m[1]);
+      // lines-${edition}.json — where a poem's lines begin, one file an edition (ui/components/VerseLines.jsx fileOf).
+      if (/`lines-\$\{[^}]*\}\.json`/.test(src)) readdirSync(ASSETS).filter((f) => /^lines-[a-z]+\.json$/.test(f)).forEach((f) => found.add(f));
       // fetch('garden-pages.json') — a data file fetched by name (utils/garden.js: the letters of the Garden's pages).
       for (const m of src.matchAll(/\bfetch\(\s*['"]([^'":]+\.json)['"]/g)) found.add(m[1]);
       // garden-small-${sheet}.webp — the Garden's small pictures, a family by number (utils/garden.js gardenSmall).

@@ -13,6 +13,7 @@ import { cutAtWord } from '../../utils/cut-at-word.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
+import { quotesKept } from '../components/VerseLines.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import {
   readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved, NOTE_DRAFT_DELAY_MS,
@@ -122,7 +123,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   }
   const color = note.color || 'yellow';
   const anchor = noteAnchor(note, segs);
-  const truncatedAnchor = anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor;
+  const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor);
 
   // A "fresh" note = opened straight into edit mode with no saved body yet.
   // Discarding one removes the NoteStore record; if this flow also CREATED

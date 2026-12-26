@@ -6,6 +6,7 @@ import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
 import { UiIcon } from './UiIcon.jsx';
 import { Found } from './LibraryList.jsx';
+import { quotesKept } from './VerseLines.jsx';
 
 /** Up to this many letters a note, or the words it is on, stands whole on its row. */
 const SHORT = 160;
@@ -23,7 +24,7 @@ function NoteWords({ text, typed, className, more }) {
     );
   }
   const Exp = typeof JrnExpandable !== 'undefined' ? JrnExpandable : null;
-  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} /> : <span className={className}>{text}</span>;
+  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} /> : <span className={className}>{quotesKept(text)}</span>;
 }
 
 /** The color a note's words are marked in, null for one saved with "No color" (stored as 'blank'). @param {any} note */

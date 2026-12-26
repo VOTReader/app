@@ -9,6 +9,7 @@ import { relativeDate } from '../../utils/dates.js';
 import { keyTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { UiIcon } from './UiIcon.jsx';
+import { quotesKept } from './VerseLines.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 
 export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
@@ -50,7 +51,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
         {rawText && (
           <div className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
             {usingFromFallback && <span className="link-card-from-label">From: </span>}
-            {rawText}
+            {quotesKept(rawText)}
           </div>
         )}
         {isLong && (

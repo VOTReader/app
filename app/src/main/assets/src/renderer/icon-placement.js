@@ -17,7 +17,7 @@ import { isWordChar } from './word-char.js';
 
 var CLOSE_PUNCT = /[.,;:!?)\]}"'…—]/;
 // Block-level tags that break the reading flow: the slide stops at one.
-var BLOCK_TAGS = /^(BR|P|DIV|H[1-6]|LI|BLOCKQUOTE|HR|UL|OL|TR|TD|TH|TABLE|SECTION|ARTICLE|HEADER|FOOTER|NAV|MAIN|FIGURE|FIGCAPTION|PRE|ADDRESS)$/;
+export var BLOCK_TAGS = /^(BR|P|DIV|H[1-6]|LI|BLOCKQUOTE|HR|UL|OL|TR|TD|TH|TABLE|SECTION|ARTICLE|HEADER|FOOTER|NAV|MAIN|FIGURE|FIGCAPTION|PRE|ADDRESS)$/;
 
 /** The skip list both icons share: footnote bubbles, tap-through references, verse-link and note icons. */
 export var ICON_SKIP_RX = /\b(fn-ref|tap-ref|letter-link-ref|verse-link-icon|hl-note-icon)\b/;

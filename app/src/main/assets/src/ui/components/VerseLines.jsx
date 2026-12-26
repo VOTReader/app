@@ -13,7 +13,9 @@
    it is in the verse.
 
    The KJV marks no lines, and its text here lacks the titles its Psalms are printed with (the Reina-Valera's too): its file holds those, and the
-   page sets one above verse 1 (titleOf), outside every verse, so no mark moves.
+   page sets one above verse 1 (titleOf), outside every verse, so no mark moves. It, the Geneva, Young, Rotherham, the LSV and the Reina-Valera have
+   no lines but what stands on a row of its own (tools/bible-rows.tsv): a title, a letter of Psalm 119, the note at the end of a letter.
+   Under or over it the verse runs on, lines asked for or not.
 
    A line that would begin inside a word (words changed since the file was made) leaves its verse a paragraph.
 
@@ -24,12 +26,10 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { keepReadersLine } from '../../utils/keep-line.js';
+import { nowrap } from './UiParts.jsx';
 
-const FILES = /** @type {Record<string, string>} */ ({
-  nkjv: 'lines-nkjv.json', rnkjv: 'lines-nkjv.json', web: 'lines-web.json', hnv: 'lines-hnv.json',
-  asv: 'lines-asv.json', bsb: 'lines-bsb.json', net: 'lines-net.json', kjv: 'lines-kjv.json', rkjv: 'lines-kjv.json',
-  rvr: 'lines-rvr.json',
-});
+/** An edition's file: a restored-name one reads its own Bible's, the Hebrew and Greek have none. @param {string} edition */
+const fileOf = (edition) => (edition && edition !== 'orig' ? `lines-${edition.replace(/^r(?=n?kjv)/, '')}.json` : '');
 /** @typedef {{ books: Record<string, string[]>, restored?: Record<string, string[]>, titles?: Record<string, string[]> }} LinesFile */
 /** @type {Map<string, LinesFile>} */ const files = new Map();
 /** @type {Map<string, Promise<void>>} */ const asked = new Map();
@@ -40,7 +40,7 @@ const FILES = /** @type {Record<string, string>} */ ({
  * @param {string} edition @returns {Promise<void>} settles when they are here, or could not be had
  */
 export function wantLines(edition) {
-  const file = FILES[edition];
+  const file = fileOf(edition);
   if (!file) return Promise.resolve();
   let coming = asked.get(file);
   if (!coming) {
@@ -55,7 +55,7 @@ export function wantLines(edition) {
 /** How long a text that is here waits for its lines before it is drawn (ms): on a phone they come 50 to 200 after it. */
 const WAIT = 400;
 /** @param {string} edition @returns {Promise<void>} its lines are here, or could not be had, or have had their time */
-export const linesBeside = (edition) => (files.has(FILES[edition]) ? Promise.resolve()
+export const linesBeside = (edition) => (files.has(fileOf(edition)) ? Promise.resolve()
   : Promise.race([wantLines(edition), new Promise((r) => { setTimeout(r, WAIT); })]));
 
 /**
@@ -81,13 +81,13 @@ function read(chapter, into) {
 
 /** @param {string} edition @param {string} bookId @param {number} chapter @returns {Map<number, any> | null} */
 function chapterLines(edition, bookId, chapter) {
-  const file = files.get(FILES[edition]);
+  const file = files.get(fileOf(edition));
   if (!file) return null;
   const key = edition + '|' + bookId + '|' + chapter;
   let verses = chapters.get(key);
   if (!verses) {
     verses = read((file.books[bookId] || [])[chapter - 1], new Map());
-    if (edition === 'rnkjv' && file.restored) read((file.restored[bookId] || [])[chapter - 1], verses);
+    if (edition[0] === 'r' && file.restored) read((file.restored[bookId] || [])[chapter - 1], verses);
     if (file.titles) verses.set(0, (file.titles[bookId] || [])[chapter - 1]);
     chapters.set(key, verses);
   }
@@ -115,7 +115,7 @@ export function useChapterLines(edition, bookId, chapter, active = true, lay = k
   const layRef = React.useRef(lay);
   layRef.current = lay;
   React.useEffect(() => {
-    if (drawn.current.lines || !FILES[edition]) return undefined;
+    if (drawn.current.lines || !fileOf(edition)) return undefined;
     const from = performance.now();
     let read = false, live = true;
     const touched = () => { read = true; };
@@ -161,6 +161,7 @@ export const titleOf = (verses) => (verses && verses.get(0)) || '';
 /** @param {string} code "TA18A29" (tools/gen-verse-lines.mjs) @param {number} n @param {string} text @param {boolean} [poem] */
 export function linesFrom(code, n, text, poem = true) {
   /** @type {Map<number, { kind: string, gap: boolean, who?: string, after: string }>} */ const at = new Map();
+  poem = poem && /[ABC+]/.test(code);   // a title and prose: no poem, the verse runs on
   let i = 0, before = '', own = poem;
   for (const [, gap, who, kind, d] of code.matchAll(/(\+?)(?:<([^>]+)>)?([TPABC])(\d*)/g)) {
     i += Number(d || 0);
@@ -170,8 +171,8 @@ export function linesFrom(code, n, text, poem = true) {
     else if (!i || who || kind === 'T' || before === 'T') at.set(i, { kind: kind === 'T' ? 'T' : 'A', gap: false, who, after: before });
     before = kind;
   }
-  /** @type {Set<number>} the spaces lines are parted by */
-  const spaces = new Set([...at.keys()].filter((k) => k && /\s/.test(text[k - 1])).map((k) => k - 1));
+  /** @type {Set<number>} where the space that parts two lines begins (the KJV has two before the note at the end of a letter) */
+  const spaces = new Set([...at.keys()].filter((k) => k && /\s/.test(text[k - 1])).map((k) => text.slice(0, k).trimEnd().length));
   const first = at.get(0);
   if (!first || !own) return null;
   /** @param {[number, any][]} parts the verse's pieces, each with its place: a piece starts at every cut */
@@ -180,7 +181,7 @@ export function linesFrom(code, n, text, poem = true) {
     let space = null, numbered = first.kind !== 'T' && !first.who;
     for (let k = 0; k < parts.length;) {
       const start = parts[k][0], line = at.get(start), inside = [];
-      if (!line) { space = parts[k++][1]; continue; }
+      if (!line) { space = [space, parts[k++][1]]; continue; }
       do inside.push(parts[k++][1]); while (k < parts.length && !at.has(parts[k][0]) && !spaces.has(parts[k][0]));
       const { kind, gap, who, after } = line, box = kind === 'T' ? 'verse-title' : kind === 'P' ? 'verse-prose' : '';
       out.push(<span key={'l' + start} className={'vl vl-' + kind.toLowerCase() + (start ? ' vl-next' : '')}>{space}</span>);
@@ -196,4 +197,23 @@ export function linesFrom(code, n, text, poem = true) {
     return out;
   };
   return { cuts: [...at.keys(), ...spaces], arrange, gap: first.gap, title: !!first.who || (first.kind === 'T' && at.size > 1), run: !poem };
+}
+
+/** Quotation marks that close or open one inside the other ("’ ”"), and the stop before them: a row never begins or ends between them. */
+const PAIR = /([.,;:!?…)]*[’”](?: [’”])+|[“‘](?: [“‘])+)/;
+/** Words with such marks kept together: the same characters, so they copy and are found as they stand. @param {string} text */
+export const quotesKept = (text) => nowrap(text, PAIR);
+
+/**
+ * The same in a verse that takes marks: a verse's lines (or none) with a cut on each side of such a pair, whose pieces go into one span.
+ * @param {ReturnType<typeof linesFrom>} lines @param {string} text
+ */
+export function linesKept(lines, text) {
+  const pairs = [...text.matchAll(new RegExp(PAIR, 'g'))].map((m) => [m.index, m.index + m[0].length]);
+  if (!pairs.length) return lines;
+  const lay = lines ? lines.arrange : (/** @type {[number, any][]} */ parts) => parts.map((p) => p[1]);
+  return { ...lines, cuts: [...(lines ? lines.cuts : []), ...pairs.flat()], arrange: (/** @type {[number, any][]} */ parts) => lay(parts.flatMap((part, i) => {
+    const pair = pairs.find(([from, to]) => part[0] >= from && part[0] < to);
+    return !pair ? [part] : part[0] > pair[0] ? [] : [[part[0], <span key={'q' + part[0]} className="ui-nowrap">{parts.slice(i).filter((p) => p[0] < pair[1]).map((p) => p[1])}</span>]];
+  })) };
 }

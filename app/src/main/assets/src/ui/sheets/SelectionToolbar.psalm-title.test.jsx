@@ -19,10 +19,10 @@ const KEY = 'bible:psalms:23:1';
 const g = /** @type {any} */ (globalThis);
 const NAMES = ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'hlId', 'snapSelectionRange', 'marksWholeVerse', 'ConfirmStrip', 'StateStore'];
 
-const Page = ({ poem = true }) => (
+const Page = ({ poem = true, code = 'TA18A25', text = ONE }) => (
   <>
     <div className="screen-scroll" data-translation="nkjv"><div className="verses-block">
-      <span className="verse"><span className="verse-num">1 </span><HighlightableText text={ONE} hlKey={KEY} lines={linesFrom('TA18A25', 1, ONE, poem)} /> </span>
+      <span className="verse"><span className="verse-num">1 </span><HighlightableText text={text} hlKey={KEY} lines={linesFrom(code, 1, text, poem)} /> </span>
       <span className="verse"><span className="verse-num">2 </span><HighlightableText text={TWO} hlKey="bible:psalms:23:2" /> </span>
     </div></div>
     <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} />
@@ -82,6 +82,15 @@ describe('a psalm\u2019s first verse under its title', () => {
     press('radio', 'pink highlight');
     expect(AnnotationStore.get(KEY)).toHaveLength(1);
     expect(kept()[0][0]).toBe('pink');
+  });
+
+  it('one mark too where the title ends in no stop ("Alef"): the verse keeps its own', () => {
+    const text = 'Alef Bienaventurados los perfectos de camino.';
+    act(() => { AnnotationStore.add(KEY, { id: 'old', groupId: 'old', kind: 'highlight', created: 1, color: 'yellow', start: 0, end: text.length, text }); });
+    render(<Page code="TP5" text={text} />);
+    tap();
+    press('radio', 'green highlight');
+    expect(kept()).toEqual([['green', 5, text.length, text.slice(5)]]);
   });
 
   it('a note on such a mark stays with it when the color changes', () => {

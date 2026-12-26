@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from '../components/UiIcon.jsx';
+import { quotesKept } from '../components/VerseLines.jsx';
 import { bibleHlKey } from '../../utils/hl-keys.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { foldLower } from '../../utils/fold-accents.js';
@@ -395,7 +396,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
                   e.preventDefault(); e.stopPropagation(); handleVerseTap(v.n);
                 }}
               >{v.n + " "}</span>
-              <span className="picker-verse-text">{v.text}</span>
+              <span className="picker-verse-text">{quotesKept(v.text)}</span>
             </p>
             );
           })}

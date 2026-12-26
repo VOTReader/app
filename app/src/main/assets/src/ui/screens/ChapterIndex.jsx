@@ -22,6 +22,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { showReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 import { Headings } from '../components/Headings.jsx';
+import { restoredBook } from '../../utils/chapter-heading.js';
 import { ChapterSheet } from '../components/ChapterPicker.jsx';
 import { StudyIntroduction } from '../components/StudyIntroduction.jsx';
 import { LetterWebLinks } from '../components/LetterSongs.jsx';
@@ -44,15 +45,10 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     const timer = setTimeout(() => showReadersRow(pageRef.current), 120);
     return () => clearTimeout(timer);
   }, []);
-  // The chapter's heading: the restored one when Restored Names is on, none when Chapter Titles is off.
-  const titleOf = (ch) => {
-    if (showChapterTitle === false) return null;
-    if (restoredNames && typeof BOOKS_RESTORED !== 'undefined' && BOOKS_RESTORED[book.id]) {
-      const r = BOOKS_RESTORED[book.id].chapters.find((c) => c.num === ch.num);
-      if (r && r.title) return r.title;
-    }
-    return ch.title || null;
-  };
+  // The chapter's heading and the book's own line: the restored ones when Restored Names is on; no heading when Chapter Titles is off.
+  const restored = restoredBook(restoredNames, book.id);
+  const titleOf = (ch) => (showChapterTitle === false ? null : (restored && (restored.chapters.find((c) => c.num === ch.num) || {}).title) || ch.title || null);
+  const subtitle = (restored && restored.subtitle) || book.subtitle;
   // Wave 0: Back names its real destination ("Gospels", "Studies", ...); "Books" is the legacy fallback.
   const backDest = backLabel || 'Books';
   // "N min", or "N% read · M min left" for a chapter part read (the one shared chip, keyed as the tracker records).
@@ -100,7 +96,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
         actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}
     >
       <div className="sty" ref={pageRef}>
-        <ContentsHero label={eyebrow || 'The Holy Bible'} title={book.title} line={(book.subtitle ? book.subtitle + ' · ' : '') + countOf(chapters.length, piece.toLowerCase())}>
+        <ContentsHero label={eyebrow || 'The Holy Bible'} title={book.title} line={(subtitle ? subtitle + ' · ' : '') + countOf(chapters.length, piece.toLowerCase())}>
           {/* The recorded edition (null = Settings 'Off'): the book from its first chapter, auto-advance carrying
               on; a book the edition's manifest does not carry hides it. */}
           {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, bibleAudio.bookId || book.id) ? <HeroListen {...bibleHero(bibleAudio, { ...book, id: bibleAudio.bookId || book.id })} /> : null}

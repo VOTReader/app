@@ -268,6 +268,22 @@ describe('VersePickerScreen: a selection ending at offset 0 of the next verse', 
     expect(target.key).toBe('bible:genesis:1:1:17-' + V1.length);
   });
 
+  it('words chosen past two closing marks kept on one line (VerseLines.jsx quotesKept) are counted by the verse\'s own characters', () => {
+    vi.useFakeTimers();
+    stubGlobalsRealSnap();
+    const said = 'He said, ‘Go in peace.’ ” And he went his way.';
+    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: said }] }] } });
+    const { container } = render(<VersePickerScreen {...baseProps} />);
+    const words = container.querySelector('.picker-verse-text');
+    expect([...words.querySelectorAll('.ui-nowrap')].map((s) => s.textContent)).toEqual(['.’ ”']);
+    const range = document.createRange();
+    range.setStart(words.firstChild, 10);     // "Go in peace"
+    range.setEnd(words.lastChild, 7);         // " And he"
+    selectRange(range);
+    const target = confirm(container);
+    expect(said.slice(target.charStart, target.charEnd)).toBe('Go in peace.’ ” And he');
+  });
+
   it('with the list filtered, the end steps back to the previous verse SHOWN, not verse n-1', () => {
     vi.useFakeTimers();
     stubGlobalsRealSnap();

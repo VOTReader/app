@@ -66,4 +66,11 @@ describe('chosenWords: a sentence keeps its close', () => {
     expect(marked(words.text, 'Take', 'captive', words.box)).toBe('Take your every thought captive.');
     expect(marked(words.text, 'thought', 'apart', words.box)).toBe('thought captive.That you may be fully set apart!');
   });
+
+  it('a verse under a title that ends in no stop is a whole sentence (Psalm 119 in the Reina-Valera)', () => {
+    const verse = block('<span class="vl vl-t"></span><span class="verse-title">Alef</span><span class="vl vl-p vl-next"> </span>Bienaventurados los perfectos de camino.');
+    expect(marked(verse.text, 'Bien', 'camino', verse.box)).toBe('Bienaventurados los perfectos de camino.');
+    expect(marked(verse.text, 'Alef', 'camino', verse.box)).toBe('Alef Bienaventurados los perfectos de camino.');
+    expect(marked(verse.text, 'los', 'camino', verse.box)).toBe('los perfectos de camino');
+  });
 });

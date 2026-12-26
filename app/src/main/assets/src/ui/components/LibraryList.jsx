@@ -10,6 +10,7 @@
 
 import { UiIcon } from './UiIcon.jsx';
 import { UiButton, ValueTool } from './UiParts.jsx';
+import { quotesKept } from './VerseLines.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
@@ -231,7 +232,7 @@ export function ListNone({ noun, typed, made = { shelves: [], on: '' }, onEveryw
 export function Found({ text, typed }) {
   const spans = typed ? foundSpans(text, typed) : [];
   let at = 0;
-  return <>{spans.map(([from, to]) => { const before = text.slice(at, from); at = to; return <React.Fragment key={from}>{before}<mark className="lib-found">{text.slice(from, to)}</mark></React.Fragment>; })}{text.slice(at)}</>;
+  return <>{spans.map(([from, to]) => { const before = text.slice(at, from); at = to; return <React.Fragment key={from}>{quotesKept(before)}<mark className="lib-found">{text.slice(from, to)}</mark></React.Fragment>; })}{quotesKept(text.slice(at))}</>;
 }
 
 /**

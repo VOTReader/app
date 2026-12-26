@@ -19,6 +19,7 @@ import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/o
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { citedLabel } from '../../utils/passage-copy.js';
+import { quotesKept } from './VerseLines.jsx';
 import { bibleReady, compareEditions, compareParts, readCompare } from '../../utils/edition-compare.js';
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
@@ -31,7 +32,7 @@ export function VerseWords({ verses }) {
         <React.Fragment key={v.n}>
           {i ? ' ' : null}
           {verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null}
-          {v.text}
+          {quotesKept(/** @type {string} */ (v.text))}
         </React.Fragment>
       ))}
     </>

@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-5ccfe2b32c';
+const CACHE_VERSION = 'v1.0.2-7b14205d39';
 const CORPUS_VERSION = 'c90'; // c88->c89 (2026-12-25): the Letters exactly as published: headings, header lines, lines, notes and the notes' Bible words. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '970109b4ee22';
+const WORKER_FINGERPRINT = '1daba042da26';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -84,7 +84,7 @@ const CORE_ASSETS = [
   './search-words.json',
   // Which verses matter most (engine.js setWorthSource), alike: without it a topic's verses come in the words' order.
   './search-worth.json',
-  // Where a poem's lines begin, edition by edition (VerseLines.jsx, tools/gen-verse-lines.mjs; 13-32 KB gzipped each):
+  // Where a poem's lines begin, edition by edition (VerseLines.jsx, tools/gen-verse-lines.mjs; the last four and the KJV's under 3 KB, the others 13-32 KB gzipped each):
   // all of them, so an edition kept on the device has its lines there too. Not CRITICAL: without one its verses are
   // paragraphs, word for word the same.
   './lines-nkjv.json',
@@ -95,6 +95,10 @@ const CORE_ASSETS = [
   './lines-bsb.json',
   './lines-net.json',
   './lines-rvr.json',
+  './lines-gnv.json',
+  './lines-ylt.json',
+  './lines-ebr.json',
+  './lines-lsv.json',
   // The screens bundles e-h and their four screens-*.min.css sheets were
   // lazy and precached best-effort here until lz1 (2026-10-13); their code is
   // in bundle-d and their rules in app.min.css again, both CRITICAL below, so
@@ -367,11 +371,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '49fa8b890fe165cbb40ec906d07312020b5df34a56b6c777482a93ad2d1c4c2a',
-  './dist/app.min.css': 'cdb1a3c938e3a647cbca46a7d2a65dba360501ecc97aa232c70164f476e3225f',
+  './dist/app.min.css': '93761c1dc00c7bd87703d5d7304f52e35c35ed559f69ae280a4f7986337b048c',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '56802f2fc9c75c6a716516aaec90a5a78fb348d1778a35a5129f44c72ba68a7e',
-  './dist/bundle-c.js': 'd06af490cfb27b11196b7ee3ce06b14fd3b08257145cfb85c1c7dcb2666e7a3e',
-  './dist/bundle-d.js': 'ff105c1b1a3b369d7c9f95b9e525e320cb154e4cbc3f2b89a0df11a291275046',
+  './dist/bundle-c.js': '6129fa13f2d4307386873ce58dde3d32c11721438e565848e8033c53cf1f08ed',
+  './dist/bundle-d.js': '87768cdd656726a82a48689c358589f02449be79bdc4ce91d0ddd5b514b7e7ad',
   './dist/bundle-w.js': 'ead1030fe29060bf92b8bf1db3bf86133885fddb8a03427a7d8ad1a0ce0983b6',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -379,12 +383,16 @@ const ASSET_INTEGRITY = {
   './index.html': '49fa8b890fe165cbb40ec906d07312020b5df34a56b6c777482a93ad2d1c4c2a',
   './lines-asv.json': 'dc4b612fb2302a177bdc0b199ad90d801c17bb58630932af3ebeceb5c6db139c',
   './lines-bsb.json': '87ee0bbff0ce3e4a03f64ca0a0f6d13a12557e0c0370138a770945e30b18e8d8',
+  './lines-ebr.json': 'ff519415ac131c3bb0d15e2112d66daa47b728626c064460f1619e115d8faa61',
+  './lines-gnv.json': '5910496b3a71a0898357079b743227b9643a439d4d68049bdf775daf3bf1a9d9',
   './lines-hnv.json': 'c1b5922b3e9cc96618a0639b7f0e6dc4f9535e6ce933b79ec192b9097d74ef67',
-  './lines-kjv.json': '54290c040c06e567084ef4838a1a2e372dacda2c64efa751ad964c7d0f28e588',
+  './lines-kjv.json': '14b35ab179c493c7c616a8041e8200921bd853ebaa68de4527ca5a1d0574a4e3',
+  './lines-lsv.json': '7708077d2d0f136e56c7435aae6a5c7b55e19129faa92074ea5ea2341be18c4d',
   './lines-net.json': '892f66fbbaf3c0e2711a3a34ffdbf65f9798702e90b82bc085d727659e9752c0',
-  './lines-nkjv.json': '59161f0baf89b5923913770dbf02c4d6b0810b403056e7e50bbc1849ae5323c0',
-  './lines-rvr.json': '71e918f4c7c7d5b88475ffcaae2fc1c2d8aa0df5f14e382c97965be5985cc542',
+  './lines-nkjv.json': 'a6f644516664b670457dc870235b5fa6922c18cbc69bdd262db870a33aed0e08',
+  './lines-rvr.json': '5d8a3165b5f340a6074cee2203145a8425e069719ef2387451f502e63676a43f',
   './lines-web.json': 'f4b1fd6814011d337f71ce92d55f41c2783f136561f4182932d75d4ffb672bfb',
+  './lines-ylt.json': '933fa799e43520c16d147b1c08c74f9084569c68059c1957bdbdd1571a3bccb1',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '3676f766a27673db6d2c3b628a74296b86477b5a0f11d72c4f91737b083df35a',

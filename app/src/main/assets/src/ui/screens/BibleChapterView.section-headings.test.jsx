@@ -47,7 +47,7 @@ const GEN1 = { num: 1, title: 'The Creation Week', sections: [
   { heading: 'The First Day: Light', verses: [{ n: 3, text: 'Then God said, “Let there be light”; and there was light.' }] },
 ] };
 const GENESIS = { id: 'genesis', title: 'Genesis', subtitle: 'The First Book of Moses', chapters: [GEN1] };
-const PS119 = { num: 119, title: 'Meditations', sections: [{ letter: 'א', heading: 'ALEPH', verses: [{ n: 1, text: 'Blessed are the undefiled in the way.' }] }] };
+const PS119 = { num: 119, title: 'Meditations', sections: [{ heading: 'Aleph', verses: [{ n: 1, text: 'Blessed are the undefiled in the way.' }] }, { heading: 'Beth', verses: [{ n: 9, text: 'How can a young man cleanse his way?' }] }] };
 const PSALMS = { id: 'psalms', title: 'Psalms', subtitle: 'x', chapters: [PS119] };
 
 const view = (book, chapter, extra = {}) => (
@@ -70,12 +70,34 @@ describe('BibleChapterView — section titles are headings (lw-check-6)', () => 
     expect(document.querySelector('.chapter-body [role="button"]')).toBe(null);
   });
 
-  it("Psalm 119's letter titles are headings too", () => {
-    render(view(PSALMS, PS119));
-    const h = document.querySelector('.section-heading-psalm119');
-    expect(h.getAttribute('role')).toBe('heading');
-    expect(h.getAttribute('aria-level')).toBe('2');
-    expect(h.hasAttribute('title')).toBe(false);
+  /* bibles-8: eight Bibles have the letter in the verse, on a row of its own, and it stood twice there. */
+  it('Psalm 119 has each letter once: ours, or the Bible\'s own where its verse opens with it', async () => {
+    globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV', desc: 'x' }, { id: 'gnv', label: 'GNV', desc: 'x' }];
+    globalThis.BIBLE_GNV = { psalms: { 119: [{ n: 1, text: 'ALEPH. Blessed are those that are vpright.' }, { n: 9, text: 'Wherewith shall a yong man redresse his waye?' }] } };
+    globalThis.fetch = vi.fn(async (/** @type {string} */ file) => ({ ok: true, json: async () => ({ books: file === 'lines-gnv.json' ? { psalms: [...Array(118).fill(''), '1TP7'] } : {} }) }));
+    try {
+      const { rerender } = render(view(PSALMS, PS119));
+      const ours = () => [...document.querySelectorAll('.section-heading')].map((h) => h.textContent);
+      expect(ours()).toEqual(['Aleph', 'Beth']);
+      rerender(view(PSALMS, PS119, { translation: 'gnv' }));
+      await vi.waitFor(() => expect(ours()).toEqual(['Beth']));   // 9 has none of its own here: ours stays
+      expect(document.querySelector('#v-1').textContent).toContain('ALEPH.');
+      rerender(view(PSALMS, { ...PS119, sections: PS119.sections.slice(0, 1) }, { translation: 'gnv', headingsFocusHidden: true }));
+      expect(document.querySelector('.headings-restore'), 'nothing to bring back').toBe(null);
+      rerender(view(PSALMS, PS119, { translation: 'gnv', headingsFocusHidden: true }));
+      expect(document.querySelector('.headings-restore').textContent).toBe('+ Show the section headings');
+    } finally { delete globalThis.BIBLE_GNV; delete globalThis.fetch; }
+  });
+
+  it('with the chapter titles off, Revelation\'s own line has the restored Name when the headings have it (bibles-21)', () => {
+    const REV = { id: 'revelation', title: 'Revelation', subtitle: 'The Revelation of Jesus Christ', chapters: [GEN1] };
+    globalThis.BOOKS_RESTORED = { revelation: { subtitle: 'The Revelation of YahuShua HaMashiach', chapters: [] } };
+    try {
+      const { rerender } = render(view(REV, GEN1, { showChapterTitle: false, restoredNames: true }));
+      expect(document.querySelector('.rd-hero-sub').textContent).toBe('The Revelation of YahuShua HaMashiach');
+      rerender(view(REV, GEN1, { showChapterTitle: false, restoredNames: false }));
+      expect(document.querySelector('.rd-hero-sub').textContent).toBe('The Revelation of Jesus Christ');
+    } finally { delete globalThis.BOOKS_RESTORED; }
   });
 
   it('a tap on a title still hides the headings', () => {

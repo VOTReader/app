@@ -15,6 +15,7 @@ import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { useNearWords } from '../components/near.js';
+import { quotesKept } from '../components/VerseLines.jsx';
 
 /** The box around a mark on the page (all its lines), or the spot that was tapped. @param {any} chip */
 function markBox(chip) {
@@ -132,7 +133,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
           />
         ) : (
           <>
-            {words && <div className="rd-quote">{words}</div>}
+            {words && <div className="rd-quote">{quotesKept(words)}</div>}
             <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
               {STYLES.map(([id, label, word]) => (
                 <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (kind === id || (id === 'highlight' && kind === 'note') ? ' active' : '')}

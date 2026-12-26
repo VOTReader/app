@@ -2,7 +2,7 @@
 /* The lines files fit the texts the app ships: every line begins at a word of its own verse (tools/gen-verse-lines.mjs). */
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { EDITIONS, appText, decode, encode, fileOf, parseChapter, place, problems, readUsfm, titleProblems } from './gen-verse-lines.mjs';
+import { EDITIONS, appText, decode, encode, fileOf, parseChapter, place, problems, readUsfm, rowsOf, titleProblems } from './gen-verse-lines.mjs';
 
 const linesOf = (code, book, chapter, n) => {
   const file = JSON.parse(fs.readFileSync(fileOf(code), 'utf8')), text = appText(code)[book][chapter][n];
@@ -40,7 +40,31 @@ describe('the lines files', () => {
     expect(linesOf('nkjv', 'psalms', 23, 1)).toEqual(['A Psalm of David.', 'The LORD is my shepherd;', 'I shall not want.']);
     expect(linesOf('nkjv', 'isaiah', 53, 5)).toEqual(['But He was wounded for our transgressions,', 'He was bruised for our iniquities;', 'The chastisement for our peace was upon Him,', 'And by His stripes we are healed.']);
     expect(linesOf('nkjv', 'luke', 1, 46)).toEqual(['And Mary said:', '“My soul magnifies the Lord,']);
+    expect(linesOf('nkjv', 'luke', 19, 38)[1], 'an opening mark that stands apart begins the line it opens').toMatch(/^“ ‘Blessed/);
   }, 60000);
+
+  it('hold what stands on a row of its own where the publisher marks no lines: titles, the letters of Psalm 119, the notes of the letters', () => {
+    const count = (code) => {
+      const { books } = JSON.parse(fs.readFileSync(fileOf(code), 'utf8')), of = (chapters) => chapters.flatMap((c) => c.split(';').filter(Boolean));
+      const { psalms = [], ...letters } = books;
+      return [of(psalms.filter((_, i) => i !== 118)).length, of(psalms.slice(118, 119)).length, of(Object.values(letters).flat()).length];
+    };
+    expect(Object.fromEntries(['ylt', 'gnv', 'ebr', 'lsv', 'rvr', 'kjv'].map((c) => [c, count(c)]))).toEqual({
+      ylt: [116, 22, 0], gnv: [116, 22, 14], ebr: [115, 22, 0], lsv: [0, 22, 0], rvr: [0, 22, 0], kjv: [0, 0, 14],
+    });
+    expect(linesOf('ylt', 'psalms', 23, 1)).toEqual(['A Psalm of David.', 'Jehovah [is] my shepherd, I do not lack,']);
+    expect(linesOf('gnv', 'psalms', 119, 9)[0]).toBe('BETH.');
+    expect(linesOf('kjv', 'romans', 16, 27)[1]).toBe('Written to the Romans from Corinthus, and sent by Phebe servant of the church at Cenchrea.');
+    const { restored } = JSON.parse(fs.readFileSync(fileOf('rkjv'), 'utf8')), own = appText('rkjv').romans[16][27];
+    expect(own.slice(parseChapter(restored.romans[15])[27][1].at)).toMatch(/^Written to the Romans from Corinthus/);
+  }, 60000);
+
+  it('and a row that is not its verse\'s first or last words stops the generator', () => {
+    const text = { psalms: { 23: { 1: 'A Psalm of David. The LORD is my shepherd.' } } }, rows = (words) => () => rowsOf('x', text, 'x\tpsalms 23:1\t' + words);
+    expect(rows('A Psalm of David.')()).toEqual({ psalms: { 23: { 1: [{ kind: 'T', at: 0 }, { kind: 'P', at: 18 }] } } });
+    expect(rows('The LORD is my shepherd.')()).toEqual({ psalms: { 23: { 1: [{ kind: 'P', at: 0 }, { kind: 'T', at: 18 }] } } });
+    expect(rows('is my')).toThrow(/neither/);
+  });
 
   it('take no story for a title: in the NET, only the Psalms have titles (Job 1:1-3 stood small, grey and italic)', () => {
     const { books } = JSON.parse(fs.readFileSync(fileOf('net'), 'utf8'));

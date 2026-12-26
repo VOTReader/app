@@ -88,6 +88,22 @@ describe('ChapterIndex — back affordance names the real destination', () => {
   });
 });
 
+/* bibles-21: Revelation's own line said "Jesus Christ" where every heading under it has the restored Name. */
+describe('ChapterIndex — the book\'s own line', () => {
+  const REV = { id: 'revelation', title: 'Revelation', subtitle: 'The Revelation of Jesus Christ', chapters: [{ num: 1, title: 'Greeting' }] };
+  const line = (/** @type {any} */ props) => { const { container } = renderIndex({ book: REV, ...props }); const t = container.textContent; cleanup(); return t; };
+  it('has the restored Name with Restored Names on, as the headings do, and the plain one else', () => {
+    setupGlobals();
+    globalThis.BOOKS_RESTORED = { revelation: { subtitle: 'The Revelation of YahuShua HaMashiach', chapters: [] } };
+    try {
+      expect(line({ restoredNames: true })).toContain('The Revelation of YahuShua HaMashiach');
+      expect(line({ restoredNames: false })).toContain('The Revelation of Jesus Christ');
+      globalThis.BOOKS_RESTORED = {};
+      expect(line({ restoredNames: true })).toContain('The Revelation of Jesus Christ');
+    } finally { delete globalThis.BOOKS_RESTORED; }
+  });
+});
+
 describe('ChapterIndex — current-chapter marker', () => {
   it('marks only the current chapter row as current', () => {
     setupGlobals();

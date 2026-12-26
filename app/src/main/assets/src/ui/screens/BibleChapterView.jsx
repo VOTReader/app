@@ -25,10 +25,10 @@ import { HeroPlace } from '../components/HeroPlace.jsx';
 import { citedLabel } from '../../utils/passage-copy.js';
 import { tongueAt } from '../../utils/book-category.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
-import { linesBeside, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
+import { linesBeside, linesKept, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
 import { keepReadersLine } from '../../utils/keep-line.js';
-import { Headings } from '../components/Headings.jsx';
-import { apostrophes } from '../../utils/chapter-heading.js';
+import { HeroHeadings, Restore } from '../components/Headings.jsx';
+import { apostrophes, restoredBook } from '../../utils/chapter-heading.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 
@@ -173,13 +173,15 @@ export function BibleChapterView(props) {
   // Restored-Name chrome lookup. When settings.restoredNames is on and
   // books-restored.js has an entry for this chapter, swap the chrome.
   // Fall back silently to the standard chrome otherwise.
-  const restoredCh = restoredNames && typeof BOOKS_RESTORED !== "undefined" &&
-  BOOKS_RESTORED[book.id] &&
-  BOOKS_RESTORED[book.id].chapters.find((c) => c.num === chapter.num) || null;
+  const restored = restoredBook(restoredNames, book.id);
+  const restoredCh = restored && restored.chapters.find((c) => c.num === chapter.num) || null;
   const displayChapterTitle = restoredCh && restoredCh.title || chapter.title;
+  const linesAt = (/** @type {any} */ v, vText = translateVerse(book.id, chapter.num, v, translation)) => linesOf(chapterLines, v.n, vText, !!poemLines);
+  /** Is a section's heading drawn? In eight Bibles the verses of Psalm 119 open with their letter: it stands once, theirs. */
+  const headed = (/** @type {any} */ sec) => !!sec.heading && !(book.id === 'psalms' && chapter.num === 119 && (linesAt(sec.verses[0]) || {}).title);
   const getSectionHeading = (si, sec) => {
-    const restored = restoredCh && restoredCh.sections && restoredCh.sections[si];
-    return apostrophes((restored && restored.heading) || sec.heading);
+    const its = restoredCh && restoredCh.sections && restoredCh.sections[si];
+    return apostrophes((its && its.heading) || sec.heading);
   };
   React.useEffect(() => {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
@@ -217,7 +219,6 @@ export function BibleChapterView(props) {
      the top bar once the hero has scrolled away, in the hero's own words ("John 3": one line, without the headings of
      every part of the chapter that ran to two under it). */
   const heroRef = React.useRef(null);
-  const heroTitle = showChapterTitle && !titleFocusHidden && displayChapterTitle ? displayChapterTitle : book.subtitle;
   const pick = useChapterPicker({ name: chapterName(book.title, chapter.num), bookId: book.id, chapter: chapter.num, onPick: onPickChapter, onBook: onIndex });
   const miniTitle = (
     <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={chapterName(book.title, chapter.num)} onOpen={pick.open} />
@@ -263,78 +264,49 @@ export function BibleChapterView(props) {
         }
         return <BackHintPill backHint={backHint} onClick={onTapThroughBack}>{visitRow}{miniTitle}</BackHintPill>;
       })()}
-      {(() => {
-        const titleEffective = showChapterTitle && !titleFocusHidden;
-        const canFocusTitle = showChapterTitle && displayChapterTitle;
-        const hasCuratedTitle = !!displayChapterTitle;
-        const titleText = heroTitle;
-        const titleIsTappable = titleEffective && hasCuratedTitle;
-        // Plain black, no amber banner (Corbin 2026-11-01), like every reading page.
-        return (
-          <>
-          <header className="hero" ref={heroRef}>
-            <div className="hero-content">
-              {/* r-bible (W2h): "John 3" is the title; the chapter's headings are the italic line under it (tap it to
-                  hide it; the book's subtitle stands in). */}
-              <HeroPlace><span data-on-paper={shownTranslation === 'orig' ? tongueAt({ bookId: book.id, chapter: chapter.num }) : citedLabel(translationLabel(shownTranslation))}>The Bible</span></HeroPlace>
-              {/* Corbin 11-16: no translation picker in a chapter's header. The recording's edition says itself here and
-                  offers the one tap back (as the search visit's row does); picking any other stays in the ⋯ menu. */}
-              {recordingTextShown && (
-                <div className="hero-audio-row">
-                  <div className="hero-audio-text" role="status">{translationLabel(translation)} text, to match the recording</div>
-                  <button type="button" className="ui-link hero-audio-own" onClick={inert ? undefined : pickOwn}>Read in {translationLabel(readerTranslation)}</button>
-                </div>
-              )}
-              <h1 className="hero-title">{pick.title}</h1>
-              {titleText ? (titleIsTappable ? (
-                <button type="button" className="hero-title-action rd-hero-sub"
-                  onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Hide the chapter title">
-                  <Headings text={titleText} />
-                </button>
-              ) : <p className="rd-hero-sub"><Headings text={titleText} /></p>) : null}
-              {canFocusTitle && titleFocusHidden && (
-                <button
-                  className="hero-subtitle-restore"
-                  onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(false))}
-                  title="Show the chapter title"
-                  aria-label="Show the chapter title"
-                >+ Show the chapter title</button>
-              )}
-              {/* Recorded Bible edition (comment corrected 2026-08-10): every
-                  shipped edition is one track per CHAPTER, so this pill starts
-                  the book's queue positioned at THIS chapter and auto-advance
-                  runs to the end of the book. (The retired whole-book shape
-                  reached the same chapter by SEEKING via BIBLE_AUDIO_CHAPTERS;
-                  playBibleBook still branches on shape for it.) Mirrors the
-                  letter hero pill; inert peeks keep it (same
-                  pointer-events:none contract). */}
-              {/* Corbin 11-16: "just the listen button and music one" (a chapter has no song pill; a letter's has both). */}
-              {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, heard.id) && (
-                <div className="rd-hero-row">
-                  <HeroListen {...bibleHero(bibleAudio, heard, chapter.num)} />
-                </div>
-              )}
-              {/* A02.2: plain Matthew and the Matthew Study Bible did not know about each other. The plain chapter
-                  opens the same chapter with its study notes (a peek keeps the line, inert, as it keeps Listen). */}
-              {onStudyNotes && (
-                <button type="button" className="hero-study-link" onClick={onStudyNotes}>Read with study notes<UiIcon name="chev" size="sm" className="ui-inline-chev" /></button>
-              )}
+      {/* Plain black, no amber banner (Corbin 2026-11-01), like every reading page. */}
+      <header className="hero" ref={heroRef}>
+        <div className="hero-content">
+          {/* r-bible (W2h): "John 3" is the title; the chapter's headings are the italic line under it (tap it to
+              hide it; the book's subtitle stands in). */}
+          <HeroPlace><span data-on-paper={shownTranslation === 'orig' ? tongueAt({ bookId: book.id, chapter: chapter.num }) : citedLabel(translationLabel(shownTranslation))}>The Bible</span></HeroPlace>
+          {/* Corbin 11-16: no translation picker in a chapter's header. The recording's edition says itself here and
+              offers the one tap back (as the search visit's row does); picking any other stays in the ⋯ menu. */}
+          {recordingTextShown && (
+            <div className="hero-audio-row">
+              <div className="hero-audio-text" role="status">{translationLabel(translation)} text, to match the recording</div>
+              <button type="button" className="ui-link hero-audio-own" onClick={inert ? undefined : pickOwn}>Read in {translationLabel(readerTranslation)}</button>
             </div>
-          </header>
-          </>
-        );
-      })()}
+          )}
+          <h1 className="hero-title">{pick.title}</h1>
+          <HeroHeadings text={showChapterTitle && displayChapterTitle} line={(restored && restored.subtitle) || book.subtitle} hidden={titleFocusHidden} setHidden={setTitleFocusHidden} what="the chapter title" />
+          {/* Recorded Bible edition (comment corrected 2026-08-10): every
+              shipped edition is one track per CHAPTER, so this pill starts
+              the book's queue positioned at THIS chapter and auto-advance
+              runs to the end of the book. (The retired whole-book shape
+              reached the same chapter by SEEKING via BIBLE_AUDIO_CHAPTERS;
+              playBibleBook still branches on shape for it.) Mirrors the
+              letter hero pill; inert peeks keep it (same
+              pointer-events:none contract). */}
+          {/* Corbin 11-16: "just the listen button and music one" (a chapter has no song pill; a letter's has both). */}
+          {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, heard.id) && (
+            <div className="rd-hero-row">
+              <HeroListen {...bibleHero(bibleAudio, heard, chapter.num)} />
+            </div>
+          )}
+          {/* A02.2: plain Matthew and the Matthew Study Bible did not know about each other. The plain chapter
+              opens the same chapter with its study notes (a peek keeps the line, inert, as it keeps Listen). */}
+          {onStudyNotes && (
+            <button type="button" className="hero-study-link" onClick={onStudyNotes}>Read with study notes<UiIcon name="chev" size="sm" className="ui-inline-chev" /></button>
+          )}
+        </div>
+      </header>
       <div className="page-wrapper">
         {/* data-copy-key: words copied here outside a verse (a heading) still
             name the chapter and the reader's translation (utils/passage-copy.js). */}
         <div className="chapter-body" ref={bodyRef} data-copy-key={'bible:' + book.id + ':' + chapter.num} data-translation={shownTranslation}>
-          {showSectionHeadings && headingsFocusHidden && chapter.sections.some((s) => s.heading || s.letter) && (
-            <button
-              className="hero-subtitle-restore headings-restore"
-              onClick={tapToggle(() => setHeadingsFocusHidden && setHeadingsFocusHidden(false))}
-              title="Show the section headings"
-              aria-label="Show the section headings"
-            >+ Show the section headings</button>
+          {showSectionHeadings && headingsFocusHidden && chapter.sections.some(headed) && (
+            <Restore className=" headings-restore" what="the section headings" show={() => setHeadingsFocusHidden && setHeadingsFocusHidden(false)} />
           )}
 
           {(() => {
@@ -347,14 +319,14 @@ export function BibleChapterView(props) {
               // answers with the English NKJV).
               const lent = vText === v.text && isLentVerse(book.id, chapter.num, v.n, translation);
               const verseLang = translationLang(lent ? 'nkjv' : shownTranslation, vText);
-              const lines = linesOf(chapterLines, v.n, vText, !!poemLines);
+              const lines = linesAt(v, vText);
               const verse = (
                 <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.run ? ' is-run' : '') + (lines.title ? ' has-title' : '') : '')}>
                   {/* The space ends the number's word (rs1): "16For" was one word, so a long-press on a verse's
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
                       box (white-space: pre), where it shows nothing. */}
                   <span className="verse-num">{v.n}{' '}</span>
-                  <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={lines} />
+                  <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={linesKept(lines, vText)} />
                   <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
                   <BookmarkIcon hlKey={vHlKey} />
                   {' '}
@@ -375,20 +347,10 @@ export function BibleChapterView(props) {
             }
             return chapter.sections.map((sec, si) => (
               <div key={si} className="section-block">
-                {sec.letter ? (
+                {headed(sec) ? (
                   /* lw-check-6: a section title is a heading under the chapter's h1, not a button (TalkBack spoke
                      "Button, Tap to hide headings" and heading navigation skipped the chapter). A tap still hides
                      them; Settings > Reading > Section headings is the way that needs no tap. */
-                  <div
-                    className="section-heading-psalm119 section-heading-tappable"
-                    onClick={tapToggle(hideHeadings)}
-                    role="heading"
-                    aria-level={2}
-                  >
-                    <span className="hebrew-letter">{sec.letter}</span>
-                    <span className="hebrew-letter-name">{getSectionHeading(si, sec)}</span>
-                  </div>
-                ) : sec.heading ? (
                   <div
                     className="section-heading section-heading-tappable"
                     onClick={tapToggle(hideHeadings)}

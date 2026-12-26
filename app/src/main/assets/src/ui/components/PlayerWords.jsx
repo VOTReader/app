@@ -26,6 +26,7 @@ import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-versio
 import { useFollowWords, useLiveIndex } from '../../hooks/use-live-words.js';
 import { pageWord } from '../../utils/reading-order.js';
 import { UiIcon } from './UiIcon.jsx';
+import { quotesKept } from './VerseLines.jsx';
 
 /** About how many characters a voice reads a second: where the last row ends when no row follows it. */
 const CHARS_PER_SECOND = 14;
@@ -213,7 +214,7 @@ const Paragraph = React.memo(function Paragraph(/** @type {{ para: Para, now: nu
   return (
     <p className={'np-words-p' + (para.kind ? ' is-' + para.kind : '') + (para.tight ? ' is-tight' : '') + (lit ? ' is-now' : '')}>
       {para.n ? <><span className="np-words-n">{para.n}</span>{' '}</> : null}
-      {para.pieces.map((p, i) => (p.row < 0 ? p.t : <span key={i} data-row={p.row} className={p.row === now ? 'is-now' : undefined}>{p.t}</span>))}
+      {para.pieces.map((p, i) => (p.row < 0 ? quotesKept(p.t) : <span key={i} data-row={p.row} className={p.row === now ? 'is-now' : undefined}>{quotesKept(p.t)}</span>))}
     </p>
   );
 });

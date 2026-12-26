@@ -1,0 +1,505 @@
+# What stands on a row of its own in the Bibles whose files mark no lines: a Psalm's title, a letter of Psalm 119, the note at the
+# end of a letter. Edition, verse, the row's own words: those a verse opens with stand above it, those it ends with below.
+# Read by `node tools/gen-verse-lines.mjs --rows`, which writes their places into lines-<edition>.json. No word is added or taken.
+# YLT: the titles of 116 Psalms end where the line of the 1898 print ends (archive.org ENGYLT_DBS_HS), and the letters of Psalm 119
+ylt	psalms 3:1	A Psalm of David, in his fleeing from the face of Absalom his son.
+ylt	psalms 4:1	To the Overseer with Stringed Instruments. — A Psalm of David.
+ylt	psalms 5:1	To the Overseer, 'Concerning the Inheritances.' — A Psalm of David.
+ylt	psalms 6:1	To the Overseer with stringed instruments, on the octave. — A Psalm of David.
+ylt	psalms 7:1	'The Erring One,' by David, that he sung to Jehovah concerning the words of Cush a Benjamite.
+ylt	psalms 8:1	To the Overseer, 'On the Gittith.' A Psalm of David.
+ylt	psalms 9:1	To the Overseer, 'On the Death of Labben.' — A Psalm of David.
+ylt	psalms 11:1	To the Overseer. — By David.
+ylt	psalms 12:1	To the Overseer, on the octave. — A Psalm of David.
+ylt	psalms 13:1	To the Overseer. — A Psalm of David.
+ylt	psalms 14:1	To the Overseer. — By David.
+ylt	psalms 15:1	A Psalm of David.
+ylt	psalms 16:1	A Secret Treasure of David.
+ylt	psalms 17:1	A Prayer of David.
+ylt	psalms 18:1	To the Overseer. — By a servant of Jehovah, by David, who hath spoken to Jehovah the words of this song in the day Jehovah delivered him from the hand of all his enemies, and from the hand of Saul, and he saith: —
+ylt	psalms 19:1	To the Overseer. — A Psalm of David.
+ylt	psalms 20:1	To the Overseer. — A Psalm of David.
+ylt	psalms 21:1	To the Overseer. — A Psalm of David.
+ylt	psalms 22:1	To the Overseer, on 'The Hind of the Morning.' — A Psalm of David.
+ylt	psalms 23:1	A Psalm of David.
+ylt	psalms 24:1	A Psalm of David.
+ylt	psalms 25:1	By David.
+ylt	psalms 26:1	By David.
+ylt	psalms 27:1	By David.
+ylt	psalms 28:1	By David.
+ylt	psalms 29:1	A Psalm of David.
+ylt	psalms 30:1	A Psalm. — A song of the dedication of the house of David.
+ylt	psalms 31:1	To the Overseer. — A Psalm of David.
+ylt	psalms 32:1	By David. — An Instruction.
+ylt	psalms 34:1	By David, in his changing his behaviour before Abimelech, and he driveth him away, and he goeth.
+ylt	psalms 35:1	By David.
+ylt	psalms 36:1	To the Overseer. — By a servant of Jehovah, by David.
+ylt	psalms 37:1	By David.
+ylt	psalms 38:1	A Psalm of David, 'To cause to remember.'
+ylt	psalms 39:1	To the Overseer, to Jeduthun. — A Psalm of David.
+ylt	psalms 40:1	To the Overseer. — A Psalm of David.
+ylt	psalms 41:1	To the Overseer. — A Psalm of David.
+ylt	psalms 42:1	To the Overseer. — An Instruction. By sons of Korah.
+ylt	psalms 44:1	To the Overseer. — By sons of Korah. An Instruction.
+ylt	psalms 45:1	To the Overseer. — 'On the Lilies.' — By sons of Korah. — An Instruction. — A song of loves.
+ylt	psalms 46:1	To the Overseer. — By sons of Korah. 'For the Virgins.' — A song.
+ylt	psalms 47:1	To the Overseer. — By sons of Korah. A Psalm.
+ylt	psalms 48:1	A Song, a Psalm, by sons of Korah.
+ylt	psalms 49:1	To the Overseer. — By sons of Korah. A Psalm.
+ylt	psalms 50:1	A Psalm of Asaph.
+ylt	psalms 51:1	To the Overseer. — A Psalm of David, in the coming in unto him of Nathan the prophet, when he hath gone in unto Bath-Sheba.
+ylt	psalms 52:1	To the Overseer. — An instruction, by David, in the coming in of Doeg the Edomite, and he declareth to Saul, and saith to him, 'David came in unto the house of Ahimelech.'
+ylt	psalms 53:1	To the Overseer. — 'On a disease.' — An instruction, by David.
+ylt	psalms 54:1	To the Overseer with stringed instruments. — An instruction, by David, in the coming in of the Ziphim, and they say to Saul, 'Is not David hiding himself with us?'
+ylt	psalms 55:1	To the Overseer with stringed instruments. — An instruction, by David.
+ylt	psalms 56:1	To the Overseer. — 'On the Dumb Dove far off.' — A secret treasure of David, in the Philistines' taking hold of him in Gath.
+ylt	psalms 57:1	To the Overseer. — 'Destroy not.' — A secret treasure of David, in his fleeing from the face of Saul into a cave.
+ylt	psalms 58:1	To the Overseer. — 'Destroy not.' — A secret treasure, by David.
+ylt	psalms 59:1	To the Overseer. — 'Destroy not,' by David. — A secret treasure, in Saul's sending, and they watch the house to put him to death.
+ylt	psalms 60:1	To the Overseer. — 'Concerning the Lily of Testimony,' a secret treasure of David, to teach, in his striving with Aram-Naharaim, and with Aram-Zobah, and Joab turneth back and smiteth Edom in the valley of Salt — twelve thousand.
+ylt	psalms 61:1	To the Overseer, on stringed instruments. — By David.
+ylt	psalms 62:1	To the Overseer, for Jeduthun. — A Psalm of David.
+ylt	psalms 63:1	A Psalm of David, in his being in the wilderness of Judah.
+ylt	psalms 64:1	To the Overseer. — A Psalm of David.
+ylt	psalms 65:1	To the Overseer. — A Psalm of David. A Song.
+ylt	psalms 66:1	To the Overseer. — A Song, a Psalm.
+ylt	psalms 67:1	To the Overseer, with stringed instruments. — A Psalm, a Song.
+ylt	psalms 68:1	To the Overseer. — A Psalm, a song of David.
+ylt	psalms 69:1	To the Overseer. — 'On the Lilies,' by David.
+ylt	psalms 70:1	To the Overseer, by David. — 'To cause to remember.'
+ylt	psalms 72:1	By Solomon.
+ylt	psalms 73:1	A Psalm of Asaph.
+ylt	psalms 74:1	An Instruction of Asaph.
+ylt	psalms 75:1	To the Overseer. — 'Destroy not.' — A Psalm of Asaph. — A Song.
+ylt	psalms 76:1	To the Overseer with stringed instruments. — A Psalm of Asaph. — A Song.
+ylt	psalms 77:1	To the Overseer, for Jeduthun. — A Psalm of Asaph.
+ylt	psalms 78:1	An Instruction of Asaph.
+ylt	psalms 79:1	A Psalm of Asaph.
+ylt	psalms 80:1	To the Overseer. — 'On the Lilies.' A testimony of Asaph. — A Psalm.
+ylt	psalms 81:1	To the Overseer. — 'On the Gittith.' By Asaph.
+ylt	psalms 82:1	— A Psalm of Asaph.
+ylt	psalms 83:1	A Song, — A Psalm of Asaph.
+ylt	psalms 84:1	To the Overseer. — 'On the Gittith By sons of Korah.' — A Psalm.
+ylt	psalms 85:1	To the Overseer. — By sons of Korah. A Psalm.
+ylt	psalms 86:1	A Prayer of David.
+ylt	psalms 87:1	By sons of Korah. — A Psalm, a song.
+ylt	psalms 88:1	A Song, a Psalm, by sons of Korah, to the Overseer, 'Concerning the Sickness of Afflictions.' — An instruction, by Heman the Ezrahite.
+ylt	psalms 89:1	An instruction, by Ethan the Ezrahite.
+ylt	psalms 90:1	A Prayer of Moses, the man of God.
+ylt	psalms 92:1	A Psalm. — A Song for the sabbath-day.
+ylt	psalms 98:1	A Psalm.
+ylt	psalms 100:1	A Psalm of Thanksgiving.
+ylt	psalms 101:1	A Psalm of David.
+ylt	psalms 102:1	A Prayer of the afflicted when he is feeble, and before Jehovah poureth out his plaint.
+ylt	psalms 103:1	By David.
+ylt	psalms 108:1	A Song, a Psalm of David.
+ylt	psalms 109:1	To the Overseer. — A Psalm of David.
+ylt	psalms 110:1	A Psalm of David.
+ylt	psalms 120:1	A Song of the Ascents.
+ylt	psalms 121:1	A Song of the Ascents.
+ylt	psalms 122:1	A Song of the Ascents, by David.
+ylt	psalms 123:1	A Song of the Ascents.
+ylt	psalms 124:1	A Song of the Ascents, by David.
+ylt	psalms 125:1	A Song of the Ascents.
+ylt	psalms 126:1	A Song of the Ascents.
+ylt	psalms 127:1	A Song of the Ascents, by Solomon.
+ylt	psalms 128:1	A Song of the Ascents.
+ylt	psalms 129:1	A Song of the Ascents.
+ylt	psalms 130:1	A Song of the Ascents.
+ylt	psalms 131:1	A Song of the Ascents, by David.
+ylt	psalms 132:1	A Song of the Ascents.
+ylt	psalms 133:1	A Song of the Ascents, by David.
+ylt	psalms 134:1	A Song of the Ascents.
+ylt	psalms 138:1	By David.
+ylt	psalms 139:1	To the Overseer. — A Psalm by David.
+ylt	psalms 140:1	To the Overseer. — A Psalm of David.
+ylt	psalms 141:1	A Psalm, by David.
+ylt	psalms 142:1	An Instruction of David, a Prayer when he is in the cave.
+ylt	psalms 143:1	A Psalm of David.
+ylt	psalms 144:1	By David.
+ylt	psalms 145:1	Praise by David.
+ylt	psalms 119:1	[Aleph.]
+ylt	psalms 119:9	[Beth.]
+ylt	psalms 119:17	[Gimel.]
+ylt	psalms 119:25	[Daleth.]
+ylt	psalms 119:33	[He.]
+ylt	psalms 119:41	[Waw.]
+ylt	psalms 119:49	[Zain.]
+ylt	psalms 119:57	[Cheth.]
+ylt	psalms 119:65	[Teth.]
+ylt	psalms 119:73	[Yod.]
+ylt	psalms 119:81	[Kaph.]
+ylt	psalms 119:89	[Lamed.]
+ylt	psalms 119:97	[Mem.]
+ylt	psalms 119:105	[Nun.]
+ylt	psalms 119:113	[Samech.]
+ylt	psalms 119:121	[Ain.]
+ylt	psalms 119:129	[Pe.]
+ylt	psalms 119:137	[Tzade.]
+ylt	psalms 119:145	[Koph.]
+ylt	psalms 119:153	[Resh.]
+ylt	psalms 119:161	[Shin.]
+ylt	psalms 119:169	[Taw.]
+# GNV: the titles as BibleGateway's 1599 Geneva sets them on a row of their own (Psalm 39: its "A Psalme of David." is not in our text), the letters of Psalm 119, the notes at the end of the letters
+gnv	psalms 3:1	A Psalme of Dauid, when he fled from his sonne Absalom.
+gnv	psalms 4:1	To him that excelleth on Neginoth. A Psalme of Dauid.
+gnv	psalms 5:1	To him that excelleth upon Nehiloth. A Psalme of Dauid.
+gnv	psalms 6:1	To him that excelleth on Neginoth upon the eight tune. A Psalme of Dauid.
+gnv	psalms 7:1	Shigaion of Dauid, which he sang unto the Lord, concerning the wordes of Chush the sonne of Iemini.
+gnv	psalms 8:1	To him that excelleth on Gittith. A Psalme of Dauid.
+gnv	psalms 9:1	To him that excelleth vpon Muth Laben. A Psalme of Dauid.
+gnv	psalms 11:1	To him that excelleth. A Psalme of Dauid.
+gnv	psalms 12:1	To him that excelleth upon the eight tune. A Psalme of Dauid.
+gnv	psalms 13:1	To him that excelleth. A Psalme of Dauid.
+gnv	psalms 14:1	To him that excelleth. A Psalme of Dauid.
+gnv	psalms 15:1	A Psalme of Dauid.
+gnv	psalms 16:1	Michtam of Dauid.
+gnv	psalms 17:1	The prayer of Dauid.
+gnv	psalms 18:1	To him that excelleth. A Psalme of Dauid the seruant of the Lord, which spake unto the Lord the wordes of this song (in the day that the Lord delivered him from the hande of all his enemies, and from the hand of Saul) and sayd,
+gnv	psalms 19:1	To him that excelleth. A Psalme of Dauid.
+gnv	psalms 20:1	To him that excelleth. A Psalme of Dauid.
+gnv	psalms 21:1	To him that excelleth. A Psalme of Dauid.
+gnv	psalms 22:1	To him that excelleth upon Aiieleth Hasshahar. A Psalme of Dauid.
+gnv	psalms 23:1	A Psalme of David.
+gnv	psalms 24:1	A Psalme of David.
+gnv	psalms 25:1	A Psalme of David.
+gnv	psalms 26:1	A Psalme of David.
+gnv	psalms 27:1	A Psalme of David.
+gnv	psalms 28:1	A Psalme of David.
+gnv	psalms 29:1	A Psalme of David.
+gnv	psalms 30:1	A Psalme or song of the dedication of the house of David.
+gnv	psalms 31:1	To him that excelleth. A Psalme of David.
+gnv	psalms 32:1	A Psalme of David to give instruction.
+gnv	psalms 34:1	A Psalme of Dauid, when he changed his behauiour before Abimelech, who droue him away, and he departed.
+gnv	psalms 35:1	A Psalme of Dauid.
+gnv	psalms 36:1	To him that excelleth. A Psalme of Dauid, the servant of the Lord.
+gnv	psalms 37:1	A Psalme of David.
+gnv	psalms 38:1	A Psalme of Dauid for remembrance.
+gnv	psalms 39:1	To the excellent musician Ieduthun.
+gnv	psalms 40:1	To him that excelleth. A Psalme of David.
+gnv	psalms 41:1	To him that excelleth. A Psalme of Dauid.
+gnv	psalms 42:1	To him that excelleth. A Psalme to give instruction, committed to the sonnes of Korah.
+gnv	psalms 44:1	To him that excelleth. A Psalme to give instruction, committed to the sonnes of Korah.
+gnv	psalms 45:1	To him that excelleth on Shoshannim a song of love to give instruction, committed to the sonnes of Korah.
+gnv	psalms 46:1	To him that excelleth upon Alamoth a song committed to the sonnes of Korah.
+gnv	psalms 47:1	To him that excelleth. A Psalme committed to the sonnes of Korah.
+gnv	psalms 48:1	A song or Psalme committed to the sonnes of Korah.
+gnv	psalms 49:1	To him that excelleth. A Psalme committed to the sonnes of Korah.
+gnv	psalms 50:1	A Psalme of Asaph.
+gnv	psalms 51:1	To him that excelleth. A Psalme of David, when the Prophet Nathan came unto him, after he had gone in to Bath-sheba.
+gnv	psalms 52:1	To him that excelleth. A Psalme of Dauid to giue instruction. When Doeg the Edomite came and shewed Saul, and saide to him, Dauid is come to the house of Abimelech.
+gnv	psalms 53:1	To him that excelleth on Mahalath. A Psalme of David to give instruction.
+gnv	psalms 54:1	To him that excelleth on Neginoth. A Psalme of David, to give instruction. When the Ziphims came and said unto Saul, Is not David hid among us?
+gnv	psalms 55:1	To him that excelleth on Neginoth. A Psalme of David to give instruction.
+gnv	psalms 56:1	To him that excelleth. A Psalme of David on Michtam, concerning the dumme doue in a farre countrey, when the Philistims tooke him in Gath.
+gnv	psalms 57:1	To him that excelleth. Destroy not. A Psalme of David on Michtam. When he fled from Saul in the cave.
+gnv	psalms 58:1	To him that excelleth. Destroy not. A Psalme of David on Michtam.
+gnv	psalms 59:1	To him that excelleth. Destroy not. A Psalme of David on Michtam. When Saul sent and they did watch the house to kill him.
+gnv	psalms 60:1	To him that excelleth upon Shushan Eduth, or Michtam. A Psalme of David to teach. When he fought against Aram Naharaim, and against Aram Zobah, when Joab returned and slew twelve thousand Edomites in the salt valley.
+gnv	psalms 61:1	To him that excelleth on Neginoth. A Psalme of David.
+gnv	psalms 62:1	To the excelletn musician Ieduthun. A Psalme of David.
+gnv	psalms 63:1	A Psalme of David. When he was in the wildernesse of Judah.
+gnv	psalms 64:1	To him that excelleth. A Psalme of David.
+gnv	psalms 65:1	To him that excelleth. A Psalme or song of David.
+gnv	psalms 66:1	To him that excelleth. A song or Psalme.
+gnv	psalms 67:1	To him that excelleth on Neginoth. A Psalme or song.
+gnv	psalms 68:1	To him that excelleth. A Psalme or song of David.
+gnv	psalms 69:1	To him that excelleth upon Shoshannim. A Psalme of David.
+gnv	psalms 70:1	To him that excelleth. A Psalme of David to put in remembrance.
+gnv	psalms 72:1	A Psalme of Salomon.
+gnv	psalms 73:1	A Psalme committed to Asaph.
+gnv	psalms 74:1	A Psalme to give instruction, committed to Asaph.
+gnv	psalms 75:1	To him that excelleth. Destroy not. A Psalme or song committed to Asaph.
+gnv	psalms 76:1	To him that excelleth on Neginoth. A Psalme or song committed to Asaph.
+gnv	psalms 77:1	For the excellent musician Ieduthun. A Psalme committed to Asaph.
+gnv	psalms 78:1	A Psalme to give instruction committed to Asaph.
+gnv	psalms 79:1	A Psalme committed to Asaph.
+gnv	psalms 80:1	To him that excelleth on Shoshannim Eduth. A Psalme committed to Asaph.
+gnv	psalms 81:1	To him that excelleth upon Gittith. A Psalme committed to Asaph.
+gnv	psalms 82:1	A Psalme committed to Aspah.
+gnv	psalms 83:1	A song, or Psalme committed to Asaph.
+gnv	psalms 84:1	To him that excelleth upon Gittith. A Psalme committed to the sonnes of Korah.
+gnv	psalms 85:1	To him that excelleth. A Psalme committed to the sonnes of Korah.
+gnv	psalms 86:1	A prayer of David.
+gnv	psalms 87:1	A Psalme or song committed to the sonnes of Korah.
+gnv	psalms 88:1	A song or Psalme of Heman the Ezrahite to give instruction, committed to the sonnes of Korah for him that excelleth upon Malath Leannoth.
+gnv	psalms 89:1	A Psalme to give instruction, of Ethan the Ezrahite.
+gnv	psalms 90:1	A prayer of Moses, the man of God.
+gnv	psalms 92:1	A Psalme or song for the Sabbath day.
+gnv	psalms 98:1	A Psalme.
+gnv	psalms 100:1	A Psalme of Praise.
+gnv	psalms 101:1	A Psalme of David.
+gnv	psalms 102:1	A prayer of the afflicted, when he shall be in distresse, and pour forth his meditation before the Lord.
+gnv	psalms 103:1	A Psalme of David.
+gnv	psalms 108:1	A song or Psalme of David.
+gnv	psalms 109:1	To him that excelleth. A Psalme of David.
+gnv	psalms 110:1	A Psalme of David.
+gnv	psalms 120:1	A song of degrees.
+gnv	psalms 121:1	A song of degrees.
+gnv	psalms 122:1	A song of degrees, or Psalme of David.
+gnv	psalms 123:1	A song of degrees.
+gnv	psalms 124:1	A song of degrees, or Psalme of David.
+gnv	psalms 125:1	A song of degrees.
+gnv	psalms 126:1	A song of degrees, or Psalme of David.
+gnv	psalms 127:1	A song of degrees, or Psalme of Salomon.
+gnv	psalms 128:1	A song of degrees.
+gnv	psalms 129:1	A song of degrees.
+gnv	psalms 130:1	A song of degrees.
+gnv	psalms 131:1	A song of degrees or Psalme of David.
+gnv	psalms 132:1	A song of degrees.
+gnv	psalms 133:1	A song of degrees or Psalme of David.
+gnv	psalms 134:1	A song of degrees.
+gnv	psalms 138:1	A Psalme of David.
+gnv	psalms 139:1	To him that excelleth. A Psalme of David.
+gnv	psalms 140:1	To him that excelleth. A Psalme of David.
+gnv	psalms 141:1	A Psalme of David.
+gnv	psalms 142:1	A Psalme of David, to give instruction, and a prayer, when he was in the cave.
+gnv	psalms 143:1	A Psalme of David.
+gnv	psalms 144:1	A Psalme of David.
+gnv	psalms 145:1	A Psalme of David of Praise.
+gnv	psalms 119:1	ALEPH.
+gnv	psalms 119:9	BETH.
+gnv	psalms 119:17	GIMEL.
+gnv	psalms 119:25	DALETH.
+gnv	psalms 119:33	HE.
+gnv	psalms 119:41	VAV.
+gnv	psalms 119:49	ZAIN.
+gnv	psalms 119:57	CHETH.
+gnv	psalms 119:65	TETH.
+gnv	psalms 119:73	IOD.
+gnv	psalms 119:81	CAPH.
+gnv	psalms 119:89	LAMED.
+gnv	psalms 119:97	MEM.
+gnv	psalms 119:105	NUN.
+gnv	psalms 119:113	SAMECH.
+gnv	psalms 119:121	AIN.
+gnv	psalms 119:129	PE.
+gnv	psalms 119:137	TSADDI.
+gnv	psalms 119:145	KOPH.
+gnv	psalms 119:153	RESH.
+gnv	psalms 119:161	SCHIN.
+gnv	psalms 119:169	TAV.
+gnv	romans 16:27	‘Written to the Romans from Corinthus, and sent by Phebe, seruaunt of the Church which is at Cenchrea.’
+gnv	1corinthians 16:24	‘The first Epistle to the Corinthians, written from Philippi, and sent by Stephanas, and Fortunatus, and Achaicus, and Timotheus.’
+gnv	2corinthians 13:14	‘The seconde Epistle to the Corinthians, written from Philippi, a citie in Macedonia, and sent by Titus and Lucas.’
+gnv	galatians 6:18	‘Vnto the Galatians written from Rome.’
+gnv	ephesians 6:24	‘Written from Rome vnto the Ephesians, and sent by Tychicus.’
+gnv	philippians 4:23	‘Written to the Philippians from Rome, and sent by Epaphroditus.’
+gnv	colossians 4:18	‘Written from Rome to the Colossians, and sent by Tychicus, and Onesimus.’
+gnv	1thessalonians 5:28	‘The first Epistle vnto the Thessalonians written from Athens.’
+gnv	2thessalonians 3:18	‘The second Epistle to the Thessalonians, written from Athens.’
+gnv	1timothy 6:21	‘The first Epistle to Timotheus, written from Laodicea, which is the chiefest citie of Phrygia Pacaciana.’
+gnv	2timothy 4:22	‘The second Epistle written from Rome vnto Timotheus, the first Bishop elected of the Church of Ephesus, when Paul was presented the second time before the Emperour Nero.’
+gnv	titus 3:15	‘To Titus, elect the first bishoppe of the Church of the Cretians, written from Nicopolis in Macedonia.’
+gnv	philemon 1:25	‘Written from Rome to Philemon, and send by Onesimus a seruant.’
+gnv	hebrews 13:25	‘Written to the Hebrewes from Italie, and sent by Timotheus.’
+# EBR: the titles CrossWire's Rotherham marks as such (115: Psalm 103 has none in it), and the letters of Psalm 119
+ebr	psalms 3:1	A Melody of David, when he fled from before Absolom his son.
+ebr	psalms 4:1	To the Chief Musician: with stringed instruments. A Melody of David.
+ebr	psalms 5:1	To the Chief Musician. For the Flutes. A Melody of David.
+ebr	psalms 6:1	To the Chief Musician, with stringed Instruments upon the eighth. A Melody of David.
+ebr	psalms 7:1	Ode of David: which he sang unto Yahweh, on account of the words of Cush the Benjamite.
+ebr	psalms 8:1	To the Chief Musician. On “the Gittith.” A Melody of David.
+ebr	psalms 9:1	To the Chief Musician. On “Muthlabben.” A Melody of David.
+ebr	psalms 11:1	To the Chief Musician. David’s.
+ebr	psalms 12:1	To the Chief Musician. On the Octave. A Melody of David.
+ebr	psalms 13:1	To the Chief Musician. A Melody of David.
+ebr	psalms 14:1	To the Chief Musician. David’s.
+ebr	psalms 15:1	A Melody of David.
+ebr	psalms 16:1	A Precious Psalm of David.
+ebr	psalms 17:1	A Prayer of David.
+ebr	psalms 18:1	To the chief Musician. Of the servant of Yahweh, of David,—who spake unto Yahweh the words of this song,—in the day when Yahweh had rescued him out of the hand of all his enemies, and out of the hand of Saul;
+ebr	psalms 19:1	To the Chief Musician. A Melody of David.
+ebr	psalms 20:1	To the Chief Musician. A Melody of David.
+ebr	psalms 21:1	To the Chief Musician. A Melody of David.
+ebr	psalms 22:1	To the Chief Musician. On “the Hind of the Dawn.” A Melody of David.
+ebr	psalms 23:1	A Melody of David.
+ebr	psalms 24:1	David’s. A Melody.
+ebr	psalms 25:1	David’s. [An Alphabetical Psalm.]
+ebr	psalms 26:1	David’s.
+ebr	psalms 27:1	David’s.
+ebr	psalms 28:1	David’s.
+ebr	psalms 29:1	A Melody of David.
+ebr	psalms 30:1	A Melody. A Song for the Dedication of the House. David’s.
+ebr	psalms 31:1	To the Chief Musician. A Melody of David.
+ebr	psalms 32:1	David’s. An Instructive Psalm.
+ebr	psalms 34:1	David’s. When he disguised his sanity before Abimelech,—who dismissed him, and he departed. [An Alphabetical Psalm.]
+ebr	psalms 35:1	David’s.
+ebr	psalms 36:1	To the Chief Musician. Of the Servant of Yahweh—of David.
+ebr	psalms 37:1	David’s. [An Alphabetical Psalm.]
+ebr	psalms 38:1	A Melody of David. To bring to Remembrance.
+ebr	psalms 39:1	To the Chief Musician. For Jeduthun. A Melody of David.
+ebr	psalms 40:1	To the Chief Musician. David’s. A Melody.
+ebr	psalms 41:1	To the Chief Musician. A Melody of David.
+ebr	psalms 42:1	To the Chief Musician. An Instructive Psalm for the Sons of Korah.
+ebr	psalms 44:1	To the Chief Musician. For the Sons of Korah. An Instructive Psalm.
+ebr	psalms 45:1	To the Chief Musician. On Shoshannim. For the Sons of Korah. A Psalm of Instruction. A Song of Love.
+ebr	psalms 46:1	To the Chief Musician. For the Sons of Korah, on Alamoth. A Song.
+ebr	psalms 47:1	To the Chief Musician. For the Sons of Korah. A Melody.
+ebr	psalms 48:1	A Melodious Song. For the Sons of Korah.
+ebr	psalms 49:1	To the Chief Musician. For the Sons of Korah. A Melody.
+ebr	psalms 50:1	A Melody of Asaph.
+ebr	psalms 51:1	To the Chief Musician. A Melody of David. When Nathan the Prophet had come to him, after he had gone in unto Bath-sheba.
+ebr	psalms 52:1	To the Chief Musician. A Psalm of Instruction, of David. When Doeg the Edomite went, and told Saul; and said to him,—David, hath entered the house of Ahimelech.
+ebr	psalms 53:1	To the Chief Musician. On Mahalath. A Psalm of Instruction, of David.
+ebr	psalms 54:1	To the Chief Musician: with Stringed Instruments. A Psalm of Instruction, of David. When the Ziphites came and said unto Saul, Is not, David, hiding himself, with us?
+ebr	psalms 55:1	To the Chief Musician: with stringed Instruments. A Psalm of Instruction, of David.
+ebr	psalms 56:1	To the Chief Musician. Upon “The Dove of God from the distant Sea.” David’s. A precious Psalm. When the Philistines seized him in Gath.
+ebr	psalms 57:1	To the Chief Musician. “Do not destroy.” A precious Psalm, of David. When he fled from the face of Saul into the Cave.
+ebr	psalms 58:1	To the Chief Musician. “Do not Destroy.” A precious Psalm, of David.
+ebr	psalms 59:1	To the Chief Musician. “Do not Destroy.” A precious Psalm of David. When Saul sent, and they watched the house, to kill him.
+ebr	psalms 60:1	To the Chief Musician. Upon “The Lily of Testimony.” A precious Psalm of David, to instruct. When he waged war with Aram-neharaim, and with Aram-zobah,—and then Joab returned and smote of Edom in the Valley of Salt, twelve thousand.
+ebr	psalms 61:1	To the Chief Musician. Upon a Stringed Instrument. David’s.
+ebr	psalms 62:1	To the Chief Musician. On Jeduthun—A Melody of David.
+ebr	psalms 63:1	A Melody of David. When he was in the Wilderness of Judah.
+ebr	psalms 64:1	To the Chief Musician. A Melody of David.
+ebr	psalms 65:1	To the Chief Musician. A Melody of David—a song.
+ebr	psalms 66:1	To the Chief Musician. A Melodious Song.
+ebr	psalms 67:1	To the Chief Musician. With stringed Instruments. A Melody, a Song.
+ebr	psalms 68:1	To the Chief Musician. David’s. A Melody, a Song.
+ebr	psalms 69:1	To the Chief Musician. On “The Lilies.” David’s.
+ebr	psalms 70:1	To the Chief Musician. David’s. To call to Remembrance.
+ebr	psalms 72:1	Solomon’s.
+ebr	psalms 73:1	A Melody of Asaph.
+ebr	psalms 74:1	An Instructive Psalm. Asaph’s.
+ebr	psalms 75:1	To the Chief Musician. “Do not Destroy.” A Melody of Asaph, a Song.
+ebr	psalms 76:1	To the Chief Musician. With Stringed Instruments. A Melody of Asaph, a Song.
+ebr	psalms 77:1	To the Chief Musician. On “Jeduthun.” Asaph’s, a Melody.
+ebr	psalms 78:1	An Instructive Psalm. Asaph’s.
+ebr	psalms 79:1	A Melody of Asaph.
+ebr	psalms 80:1	To the Chief Musician. For “the Lilies of Testimony.” Asaph’s. A Melody.
+ebr	psalms 81:1	To the Chief Musician. On “the Gittith.” Asaph’s.
+ebr	psalms 82:1	A Melody of Asaph.
+ebr	psalms 83:1	A Song, a Melody of Asaph.
+ebr	psalms 84:1	To the Chief Musician. On “the Gittith.” For the Sons of Korah. A Melody.
+ebr	psalms 85:1	To the Chief Musician. For the Sons of Korah. A Melody.
+ebr	psalms 86:1	A Prayer. David’s.
+ebr	psalms 87:1	For the Sons of Korah. A Melody, a Song.
+ebr	psalms 88:1	A Song, a Melody. For the Sons of Korah. To the Chief Musician. On “Mahalath.” For alternate Song. An Instructive Psalm. By Heman the Ezrahite.
+ebr	psalms 89:1	An Instructive Psalm, by Ethan the Ezrahite.
+ebr	psalms 90:1	A Prayer by Moses, the Man of God.
+ebr	psalms 92:1	A Melody, a Song, For the Sabbath-day.
+ebr	psalms 98:1	A Melody.
+ebr	psalms 100:1	A Melody for Thanksgiving.
+ebr	psalms 101:1	David’s. A Melody.
+ebr	psalms 102:1	A Prayer for the Humbled One when he is about to faint, and, before Yahweh, poureth out his grief.
+ebr	psalms 108:1	A Song, a Melody: David’s.
+ebr	psalms 109:1	To the Chief Musician. David’s. A Melody.
+ebr	psalms 110:1	David’s. A Melody.
+ebr	psalms 120:1	A Song of Ascents.
+ebr	psalms 121:1	A Song of Ascents.
+ebr	psalms 122:1	A Song of Ascents. David’s.
+ebr	psalms 123:1	A Song of Ascents.
+ebr	psalms 124:1	A Song of Ascents. David’s.
+ebr	psalms 125:1	A Song of Ascents.
+ebr	psalms 126:1	A Song of Ascents.
+ebr	psalms 127:1	A Song of Ascents. Solomon’s.
+ebr	psalms 128:1	A Song of Ascents.
+ebr	psalms 129:1	A Song of Ascents.
+ebr	psalms 130:1	A Song of Ascents.
+ebr	psalms 131:1	A Song of Ascents. David’s.
+ebr	psalms 132:1	A Song of Ascents.
+ebr	psalms 133:1	A Song of Ascents. David’s.
+ebr	psalms 134:1	A Song of Ascents.
+ebr	psalms 138:1	David’s.
+ebr	psalms 139:1	To the Chief Musician, David’s. A Melody.
+ebr	psalms 140:1	To the Chief Musician. A Melody of David.
+ebr	psalms 141:1	A Melody of David.
+ebr	psalms 142:1	An Instructive Psalm of David. When he was in the Cave. A Prayer.
+ebr	psalms 143:1	A Melody of David.
+ebr	psalms 144:1	David’s.
+ebr	psalms 145:1	A Psalm of Praise. David’s.
+ebr	psalms 119:1	[ALEPH.]
+ebr	psalms 119:9	[BETH.]
+ebr	psalms 119:17	[GIMEL.]
+ebr	psalms 119:25	[DALETH.]
+ebr	psalms 119:33	[HE.]
+ebr	psalms 119:41	[WAW.]
+ebr	psalms 119:49	[ZAYIN.]
+ebr	psalms 119:57	[HETH.]
+ebr	psalms 119:65	[TETH.]
+ebr	psalms 119:73	[YODH.]
+ebr	psalms 119:81	[KAPH.]
+ebr	psalms 119:89	[LAMED.]
+ebr	psalms 119:97	[MEM.]
+ebr	psalms 119:105	[NUN.]
+ebr	psalms 119:113	[SAMECH.]
+ebr	psalms 119:121	[AYIN.]
+ebr	psalms 119:129	[PE.]
+ebr	psalms 119:137	[ZADHE.]
+ebr	psalms 119:145	[KOPH.]
+ebr	psalms 119:153	[RESH.]
+ebr	psalms 119:161	[SHIN.]
+ebr	psalms 119:169	[TAU]
+# LSV: the letters of Psalm 119; its publisher sets a Psalm's title inside verse 1, so it stays there
+lsv	psalms 119:1	[ALEPH]
+lsv	psalms 119:9	[BETH]
+lsv	psalms 119:17	[GIMEL]
+lsv	psalms 119:25	[DALETH]
+lsv	psalms 119:33	[HE]
+lsv	psalms 119:41	[WAW]
+lsv	psalms 119:49	[ZAYIN]
+lsv	psalms 119:57	[HETH]
+lsv	psalms 119:65	[TETH]
+lsv	psalms 119:73	[YOD]
+lsv	psalms 119:81	[KAPH]
+lsv	psalms 119:89	[LAMED]
+lsv	psalms 119:97	[MEM]
+lsv	psalms 119:105	[NUN]
+lsv	psalms 119:113	[SAMEKH]
+lsv	psalms 119:121	[AYIN]
+lsv	psalms 119:129	[PE]
+lsv	psalms 119:137	[TSADE]
+lsv	psalms 119:145	[QOF]
+lsv	psalms 119:153	[RESH]
+lsv	psalms 119:161	[SHIN]
+lsv	psalms 119:169	[TAW]
+# RVR1960: the letters of Psalm 119, headings at BibleGateway
+rvr	psalms 119:1	Alef
+rvr	psalms 119:9	Bet
+rvr	psalms 119:17	Guímel
+rvr	psalms 119:25	Dálet
+rvr	psalms 119:33	He
+rvr	psalms 119:41	Vau
+rvr	psalms 119:49	Zain
+rvr	psalms 119:57	Chet
+rvr	psalms 119:65	Tet
+rvr	psalms 119:73	Yod
+rvr	psalms 119:81	Caf
+rvr	psalms 119:89	Lámed
+rvr	psalms 119:97	Mem
+rvr	psalms 119:105	Nun
+rvr	psalms 119:113	Sámec
+rvr	psalms 119:121	Ayin
+rvr	psalms 119:129	Pe
+rvr	psalms 119:137	Tsade
+rvr	psalms 119:145	Cof
+rvr	psalms 119:153	Resh
+rvr	psalms 119:161	Sin
+rvr	psalms 119:169	Tau
+# KJV: the notes at the end of the letters, which eBible's eng-kjv and eng-kjv2006 set after the verse
+kjv	romans 16:27	Written to the Romans from Corinthus, and sent by Phebe servant of the church at Cenchrea.
+kjv	1corinthians 16:24	The first epistle to the Corinthians was written from Philippi by Stephanas, and Fortunatus, and Achaicus, and Timotheus.
+kjv	2corinthians 13:14	The second epistle to the Corinthians was written from Philippi, a city of Macedonia, by Titus and Lucas.
+kjv	galatians 6:18	Unto the Galatians written from Rome.
+kjv	ephesians 6:24	Written from Rome unto the Ephesians by Tychicus.
+kjv	philippians 4:23	It was written to the Philippians from Rome by Epaphroditus.
+kjv	colossians 4:18	Written from Rome to the Colossians by Tychicus and Onesimus.
+kjv	1thessalonians 5:28	The first epistle unto the Thessalonians was written from Athens.
+kjv	2thessalonians 3:18	The second epistle to the Thessalonians was written from Athens.
+kjv	1timothy 6:21	The first to Timothy was written from Laodicea, which is the chiefest city of Phrygia Pacatiana.
+kjv	2timothy 4:22	The second epistle unto Timotheus, ordained the first bishop of the church of the Ephesians, was written from Rome, when Paul was brought before Nero the second time.
+kjv	titus 3:15	It was written to Titus, ordained the first bishop of the church of the Cretians, from Nicopolis of Macedonia.
+kjv	philemon 1:25	Written from Rome to Philemon, by Onesimus a servant.
+kjv	hebrews 13:25	Written to the Hebrews from Italy by Timothy.
+# KJV-R: the same notes, where its verse has words of its own
+rkjv	romans 16:27	Written to the Romans from Corinthus, and sent by Phebe servant of the church at Cenchrea.
+rkjv	1corinthians 16:24	The first epistle to the Corinthians was written from Philippi by Stephanas, and Fortunatus, and Achaicus, and Timotheus.
+rkjv	2corinthians 13:14	The second epistle to the Corinthians was written from Philippi, a city of Macedonia, by Titus and Lucas.
+rkjv	galatians 6:18	Unto the Galatians written from Rome.
+rkjv	ephesians 6:24	Written from Rome unto the Ephesians by Tychicus.
+rkjv	philippians 4:23	It was written to the Philippians from Rome by Epaphroditus.
+rkjv	1thessalonians 5:28	The first epistle unto the Thessalonians was written from Athens.
+rkjv	2thessalonians 3:18	The second epistle to the Thessalonians was written from Athens.
+rkjv	2timothy 4:22	The second epistle unto Timotheus, ordained the first bishop of the church of the Ephesians, was written from Rome, when Paul was brought before Nero the second time.
+rkjv	philemon 1:25	Written from Rome to Philemon, by Onesimus a servant.

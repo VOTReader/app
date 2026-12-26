@@ -2222,7 +2222,7 @@
       .headings-restore {
         margin-bottom: 1.4rem !important;
       }
-      /* Tappable section heading — preserves the .section-heading / .section-heading-psalm119 look entirely */
+      /* Tappable section heading — preserves the .section-heading look entirely */
       .section-heading-tappable {
         cursor: pointer;
         transition: background 0.18s ease, color 0.18s ease;
@@ -2231,12 +2231,8 @@
       .section-heading.section-heading-tappable:active {
         color: var(--gold); background: var(--gold-faint);
       }
-      .section-heading-psalm119.section-heading-tappable:active {
-        background: var(--gold-faint);
-      }
       @media (hover: hover) {
         .section-heading.section-heading-tappable:hover { color: var(--gold); }
-        .section-heading-psalm119.section-heading-tappable:hover { background: var(--gold-faint); }
       }
       /* ── PAGE / CHAPTER BODY ── */
       .page-wrapper {
@@ -3985,7 +3981,7 @@
        The largest text takes a smaller --hang: at size 3 on 360 px, 12vw split twice as many words ("shepherd / ;"). */
     .verses-block .verse-lines { --gut:1.8rem; --hang:max(6vw, min(2.25 * var(--fs-18), 12vw, 19.5vw - 0.83 * var(--fs-18))); --step:min(var(--fs-18), 4.5vw); padding-inline-start:calc(var(--gut) + var(--hang)); text-indent:calc(-1 * var(--hang)); }
     .verses-block .verse-lines.is-run { --hang:0px; }   /* a verse that runs on under its title (Poetry in lines is off) */
-    .verse-lines > .verse-num, .verse-lines > [data-hl-key] * { text-indent:0; }   /* the indent is the verse's, not its icons' and boxes' */
+    .verse-lines > * { text-indent:0; }   /* the indent is the verse's, not its number's, icons' and boxes' (a bookmark was drawn over the last word) */
     .vl { white-space:pre-wrap; }
     .vl mark { all:unset !important; }   /* no color past a line's last word */
     .verses-block .is-stanza:not(:first-child) { margin-top:1.3rem; }
@@ -3998,6 +3994,8 @@
     .verse-title, .verse-prose, .verse-said { display:inline-block; width:calc(100% + var(--hang)); }
     /* A Psalm's title above verse 1; the number stands at the verse's first line, after it. */
     .verse-title, .psalm-title { padding-bottom:0.5rem; color:var(--text-2); font-size:0.92em; font-style:italic; line-height:min(1.55, var(--lh-read)); }
+    .verse-title:last-child { display:inline; padding:0; }   /* a note under its verse: no box, so a bookmark stands beside its last word; its ::before is the space over it */
+    .verse-title:last-child::before { content:''; display:inline-block; height:calc(var(--lh-read) * 0.55em + 0.35em + 0.5rem); }
     .psalm-title { margin:0; padding-inline-start:1.8rem; }   /* the KJV's: outside the verse */
     .verse-said { color:var(--text-2); font-size:0.92em; font-style:italic; line-height:1.55; }
     .verse-said::before { content:attr(data-said); }
@@ -4006,9 +4004,6 @@
     .vl-b + .verse-num-at { --in:var(--step); }
     .vl-c + .verse-num-at { --in:calc(2 * var(--step)); }
     .verse-num-at::before { content:attr(data-n); }
-    .section-heading-psalm119 { display:flex; align-items:center; gap:0.75rem; margin-bottom:0.7rem; padding-bottom:0.4rem; border-bottom:1px solid var(--gold-border); }
-    .hebrew-letter { font-size:var(--fs-48); line-height:1; color:transparent; -webkit-text-stroke:1.5px var(--gold); font-family:var(--font-body); flex-shrink:0; }
-    .hebrew-letter-name { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; color: var(--label); }
 
     /* ── SEARCH ── */
     .search-input::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; display:none; }

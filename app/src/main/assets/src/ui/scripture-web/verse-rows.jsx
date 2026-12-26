@@ -20,6 +20,7 @@ import { verseText } from '../../utils/scripture-web/panel-model.js';
 import { connectedWords, goToVerseLabel, openInReaderLabel } from '../../utils/scripture-web/describe.js';
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { quotesKept } from '../components/VerseLines.jsx';
 
 /** A list longer than this can be put in the Bible's order; a shorter one is seen whole. */
 export const ORDER_FROM = 9;
@@ -87,14 +88,14 @@ export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark
               <span className="sw-vr-ref">{title}</span>
               {note ? <span className="sw-vr-note">{note}</span> : null}
             </span>
-            {!open && text ? <span className="sw-vr-text">{text}</span> : null}
+            {!open && text ? <span className="sw-vr-text">{quotesKept(text)}</span> : null}
           </span>
           <RowChevron open={open} />
         </button>
         {open ? (
           <div className="sw-vr-body">
             {lead}
-            {text ? <p className="sw-vr-full">{text}</p> : null}
+            {text ? <p className="sw-vr-full">{quotesKept(text)}</p> : null}
             {children}
           </div>
         ) : null}
@@ -199,6 +200,6 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
 function FromVerse({ g, verse, translation }) {
   const ref = refOfVerse(g, verse);
   return (
-    <p className="sw-vr-from"><span className="sw-vr-from-ref">{ref.label}</span> {verseText(ref, translation)}</p>
+    <p className="sw-vr-from"><span className="sw-vr-from-ref">{ref.label}</span> {quotesKept(verseText(ref, translation))}</p>
   );
 }

@@ -19,6 +19,8 @@
    is are rows of their own, read in place (verse-rows.jsx).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { quotesKept } from '../components/VerseLines.jsx';
+
 /**
  * @param {{
  *   title: string, text?: string, quote?: string, skin?: 'panel' | 'fallback',
@@ -51,7 +53,7 @@ export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, main
           <span className={c.ref}>{title}</span>
         </span>
         {text ? <span className={c.text} id={described}>{text}</span> : null}
-        {quote ? <span className={c.text + ' sw-row-quote'}>{quote}</span> : null}
+        {quote ? <span className={c.text + ' sw-row-quote'}>{quotesKept(quote)}</span> : null}
       </button>
       {onOpen && (
         <span className="sw-row-actions">

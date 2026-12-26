@@ -271,6 +271,13 @@ describe('PlayerWords: a Bible chapter', () => {
     expect(lit()).toBe('The same was in the beginning with God.');      // verse 3 unproven: 2 holds
     expect(screen.getByRole('button', { name: 'Open the chapter — John 1; playback continues' }).textContent).toBe('Open the chapter');
   });
+
+  it('keeps two closing marks on one line (VerseLines.jsx quotesKept)', () => {
+    globalThis.resolveVerseText = ({ verse }) => (verse === 3 ? 'And, ‘You shall not dash your foot against a stone.’ ”' : '');
+    act(() => { AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'john', label: 'KJV', chapterNum: 1 }); });
+    draw(3, { title: 'John 1' });
+    expect([...box().querySelectorAll('.ui-nowrap')].map((s) => s.textContent)).toEqual(['.’ ”']);
+  });
 });
 
 describe('PlayerWords: Matthew, which the app holds twice (matthew-2)', () => {

@@ -15,9 +15,12 @@
    The restored-name NKJV follows the NKJV, place by place in its own strings. KJV, Geneva, Young, LSV and Rotherham
    mark no lines in theirs. The KJV's file holds the 116 titles of its Psalms, which its text here lacks: words beside
    the verses, not in them, so no verse and no mark moves; the Reina-Valera's likewise. A verse whose words are not the source's is listed, not repaired.
+   What stands on a row of its own in those five and the Reina-Valera (a Psalm's title in the verse, a letter of Psalm 119, the note at
+   the end of a letter) is in tools/bible-rows.tsv, word for word, with where it was read.
 
    Usage:  node tools/gen-verse-lines.mjs --fetch DIR   (the sources, at the sites' own pace: about an hour)
            node tools/gen-verse-lines.mjs --from DIR    (write lines-*.json, and DIR/report.json)
+           node tools/gen-verse-lines.mjs --rows        (no sources needed: the rows of tools/bible-rows.tsv alone)
            node tools/gen-verse-lines.mjs --check       (no sources needed: exit 1 when a file no longer fits its text)
 
    A chapter is one string, its verses parted by ';': the verse's number, then a letter for each line and where it
@@ -53,9 +56,12 @@ const KJV = { 'eng-kjv2006': EBIBLE + 'eng-kjv2006_usfm.zip' };
 const RVR = 'rvr1960';
 /** Where the page names who speaks in the Song of Solomon: five of the HNV's names stood inside its verses until c86. */
 const SAID = ['hnv'];
-export const EDITIONS = ['nkjv', 'rnkjv', ...Object.keys(SOURCES)];
-/** The NKJV's file holds the restored-name NKJV's lines too: `restored`, the verses where they begin elsewhere. */
-export const fileOf = (code) => path.join(ASSETS, `lines-${code === 'rnkjv' ? 'nkjv' : code}.json`);
+/** Those whose rows are told by tools/bible-rows.tsv. */
+const ROWS = ['ylt', 'gnv', 'ebr', 'lsv', 'rvr', 'kjv', 'rkjv'];
+export const EDITIONS = ['nkjv', 'rnkjv', ...Object.keys(SOURCES), ...ROWS];
+/** The NKJV's file holds the restored-name NKJV's lines too: `restored`, the verses where they begin elsewhere. The KJV's likewise. */
+const RESTORED = { rnkjv: 'nkjv', rkjv: 'kjv' };
+export const fileOf = (code) => path.join(ASSETS, `lines-${RESTORED[code] || code}.json`);
 
 /* ── The app's own text ─────────────────────────────────────────────── */
 
@@ -216,12 +222,15 @@ export async function readModule(file) {
 /* ── From a source's pieces to places in the app's string ───────────── */
 
 const LETTER = /[\p{L}\p{N}]/u;
-/** The words of a string: their letters only, and where each begins with the marks that open it (“ ‘ ( [). */
+/** The words of a string: their letters only, and where each begins with the marks that open it (“ ‘ ( [), one that stands apart too ("“ ‘Blessed"). */
 function wordsOf(s) {
   const out = [];
+  let open = -1;
   for (const m of s.matchAll(/[^\s—–]+/g)) {
     const key = [...m[0].normalize('NFC').toLowerCase()].filter((x) => LETTER.test(x)).join('');
-    if (key) out.push({ key, at: m.index });
+    const at = open < 0 ? m.index : open;
+    if (key) out.push({ key, at });
+    open = !key && /^[“‘([]+$/.test(m[0]) ? at : -1;
   }
   return out;
 }
@@ -324,7 +333,7 @@ function write(code, verses, text, source, restored = null) {
   return body.length;
 }
 
-/** The restored-name NKJV's own verses, as the page finds their lines: `restored`, else the NKJV's. */
+/** A restored-name Bible's own verses, as the page finds their lines: `restored`, else the other's. */
 function restoredLines(file, text) {
   const out = {};
   for (const [b, chs] of Object.entries(text)) for (const [c, vs] of Object.entries(chs)) {
@@ -336,7 +345,7 @@ function restoredLines(file, text) {
 
 /** Every way a file can be wrong about the text it stands beside. @returns {string[]} */
 export function problems(code, file = JSON.parse(fs.readFileSync(fileOf(code), 'utf8')), text = appText(code)) {
-  const out = [], json = code === 'rnkjv' ? { books: booksOf(restoredLines(file, text)), text: file.restoredText } : file;
+  const out = [], json = RESTORED[code] ? { books: booksOf(restoredLines(file, text)), text: file.restoredText } : file;
   for (const [b, chs] of Object.entries(json.books)) chs.forEach((s, i) => {
     for (const [n, lines] of Object.entries(parseChapter(s))) {
       const ref = `${code} ${b} ${i + 1}:${n}`, t = text[b]?.[i + 1]?.[n];
@@ -475,6 +484,32 @@ function writeTitles(code, titles, source) {
   console.log(`${code}: ${titles.filter(Boolean).length} titles`);
 }
 
+/** The rows of tools/bible-rows.tsv, or of one like it, as an edition's verses. A row that is not its verse's first or last words is an error. */
+export function rowsOf(code, text, list = fs.readFileSync(path.join(ROOT, 'tools/bible-rows.tsv'), 'utf8')) {
+  const verses = {};
+  for (const [of, ref, words] of list.split(/\r?\n/).map((l) => l.split('\t'))) {
+    if (of !== code) continue;
+    const [, b, c, n] = /^(\S+) (\d+):(\d+)$/.exec(ref), t = text[b]?.[c]?.[n] || '', at = t.trimEnd().length - words.length;
+    if (t.startsWith(words + ' ')) ((verses[b] ||= {})[c] ||= {})[n] = [{ kind: 'T', at: 0 }, { kind: 'P', at: words.length + /^\s+/.exec(t.slice(words.length))[0].length }];
+    else if (at > 0 && t.trimEnd().endsWith(words)) ((verses[b] ||= {})[c] ||= {})[n] = [{ kind: 'P', at: 0 }, { kind: 'T', at }];
+    else throw new Error(`${code} ${ref} neither begins nor ends with "${words}"`);
+  }
+  return verses;
+}
+
+/** Writes them; the titles the KJV's and the RVR's files hold stay as they are. */
+function writeRows() {
+  for (const code of ROWS.filter((c) => !RESTORED[c])) {
+    const text = appText(code), books = booksOf(rowsOf(code, text)), had = fs.existsSync(fileOf(code)) ? JSON.parse(fs.readFileSync(fileOf(code), 'utf8')) : {};
+    const own = Object.keys(RESTORED).find((r) => RESTORED[r] === code), its = own && appText(own), restored = own && booksOf(rowsOf(own, its));
+    const file = { about: (had.titles ? had.about.replace(/ What stands on.*/, '') : 'GENERATED by tools/gen-verse-lines.mjs: do not edit.') + ' What stands on a row of its own in a verse, from tools/bible-rows.tsv.', text: textHash(books, text), books };
+    if (own) Object.assign(file, { restoredText: textHash(booksOf(restoredLines({ books, restored }, its)), its), restored });
+    if (had.titles) file.titles = had.titles;
+    fs.writeFileSync(fileOf(code), JSON.stringify(file).replace(/"(\w[\w-]*)":(?=[[{])/g, '\n"$1":').replace(/(\n"titles":.*)$/s, (t) => t.replace(/","/g, '",\n"')) + '\n');
+    console.log(`${code}: ${Object.values(books).flat().join(';').split(';').filter(Boolean).length} rows, ${fs.statSync(fileOf(code)).size} bytes`);
+  }
+}
+
 /** How many Psalms have a title of their own, in the two editions whose text lacks them. */
 const TITLED = { kjv: 116, rvr: 124 };
 /** Every way a title can be wrong about the text it stands above. @returns {string[]} */
@@ -502,6 +537,7 @@ async function main(argv) {
   }
   writeTitles('kjv', kjvTitles(dir), Object.keys(KJV)[0] + ' (ebible.org)');
   writeTitles('rvr', rvrTitles(dir), 'BibleGateway (RVR1960)');
+  writeRows();
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(reports, null, 1));
 }
 
@@ -509,9 +545,10 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
   const argv = process.argv.slice(2);
   if (argv.includes('--fetch')) await fetchSources(argv[argv.indexOf('--fetch') + 1]);
   else if (argv.includes('--from')) await main(argv);
+  else if (argv.includes('--rows')) writeRows();
   else if (argv.includes('--check')) {
     const bad = [...EDITIONS.flatMap((code) => problems(code)), ...titleProblems('kjv'), ...titleProblems('rvr')];
     if (bad.length) { console.error('[verse-lines] ' + bad.slice(0, 20).join('\n[verse-lines] ') + (bad.length > 20 ? `\n[verse-lines] and ${bad.length - 20} more` : '')); process.exit(1); }
     console.log('[verse-lines] every line stands at a word of its verse');
-  } else { console.error('--fetch DIR | --from DIR | --check'); process.exit(2); }
+  } else { console.error('--fetch DIR | --from DIR | --rows | --check'); process.exit(2); }
 }

@@ -63,6 +63,10 @@ describe('a passage of Scripture in an entry', () => {
     await act(async () => { await Promise.resolve(); });
     expect(bare.textContent).toContain('These verses open once you are online.');
   });
+  it('two closing marks stay on one line (VerseLines.jsx quotesKept)', () => {
+    const c = show({ type: 'verse-block', ref: 'John 15:4', text: 'And, ‘You shall not dash your foot against a stone.’ ”', bookId: 'john', chapter: 15, verse: 4, verseEnd: null });
+    expect([...c.querySelectorAll('.jrn-passage-text .ui-nowrap')].map((s) => s.textContent)).toEqual(['.’ ”']);
+  });
   it('one verse needs neither numbers nor the Bible', () => {
     books = {};
     g.__loadBibleCorpus = vi.fn();

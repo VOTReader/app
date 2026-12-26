@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* A poem's lines are layout only: the verse keeps its characters, its key and its marks, wherever its lines begin. */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -9,6 +9,12 @@ import { render, renderHook, cleanup, act } from '@testing-library/react';
 import { HighlightableText } from '../../renderer/annotation-engine.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
 import { NoteStore } from '../../stores/note-store.js';
+import { VerseWords } from './EditionCompare.jsx';
+import { VerseWithNumbers } from './VerseWithNumbers.jsx';
+import { LinkCard } from './LinkCard.jsx';
+import { Found } from './LibraryList.jsx';
+import { VerseRow } from '../scripture-web/verse-rows.jsx';
+import { ConnectionRow } from '../scripture-web/connection-row.jsx';
 
 const TEXT = 'A Psalm of David. The LORD is my shepherd; I shall not want.', KEY = 'bible:psalms:23:1', CODE = 'TA18A25';
 const mark = (words, over = {}) => { const start = TEXT.indexOf(words); AnnotationStore.add(KEY, { id: words, groupId: words, kind: 'highlight', color: 'gold', start, end: start + words.length, text: words, created: 1, ...over }); };
@@ -244,9 +250,125 @@ describe('the lines of a chapter', () => {
     });
   });
 
-  it('an edition whose publisher marks none asks for no file', () => {
-    globalThis.fetch = vi.fn();
-    renderHook(() => mod.useChapterLines('ylt', 'psalms', 23));
+  it('the Hebrew and Greek asks for no file; every other edition for one that is there', () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: false }));
+    renderHook(() => mod.useChapterLines('orig', 'psalms', 23));
     expect(fetch).not.toHaveBeenCalled();
+    const assets = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), options = readFileSync(resolve(assets, 'index.html'), 'utf8').split('TRANSLATION_OPTIONS = ')[1].split('];')[0];
+    const codes = [...options.matchAll(/\{ id: '(\w+)'/g)].map((m) => m[1]).filter((c) => c !== 'orig');
+    expect(codes.length).toBe(14);
+    for (const code of codes) mod.wantLines(code);
+    const asked = fetch.mock.calls.map((c) => c[0]);
+    expect(asked).toEqual(expect.arrayContaining(['lines-nkjv.json', 'lines-kjv.json', 'lines-ylt.json']));
+    for (const file of asked) expect(existsSync(resolve(assets, file)), file).toBe(true);
+  });
+
+  it('are a restored-name edition\'s own where its words are longer (KJV-R, the note at the end of Romans)', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ books: { romans: ['2PT5;3PT7'] }, restored: { romans: ['2PT9'] } }) }));
+    const page = renderHook(({ code }) => mod.useChapterLines(code, 'romans', 1), { initialProps: { code: 'kjv' } });
+    await settle();
+    expect(page.result.current.get(2)).toBe('PT5');
+    page.rerender({ code: 'rkjv' });
+    expect([page.result.current.get(2), page.result.current.get(3)]).toEqual(['PT9', 'PT7']);
+    expect(fetch.mock.calls).toEqual([['lines-kjv.json']]);
+  });
+});
+
+/* The Geneva, Young, Rotherham, the LSV, the KJV and the Reina-Valera mark no lines, but have words that stand on a row of their own. */
+describe('a verse that runs on with a row of its own', () => {
+  const draw = (code, text, poem) => { const lines = mod.linesFrom(code, 1, text, poem); return { lines, box: render(<HighlightableText text={text} hlKey={KEY} lines={lines} />).container }; };
+
+  it.each([true, false])('its title above it, the verse as any other, lines asked for or not (%s)', (poem) => {
+    const { lines, box } = draw('TP18', TEXT, poem);
+    expect(lines).toMatchObject({ title: true, run: true });
+    expect(box.querySelector('.verse-title').textContent).toBe('A Psalm of David.');
+    expect(box.querySelectorAll('.verse-num-at').length).toBe(1);
+    expect(box.querySelector('.verse-prose')).toBe(null);
+    expect(box.querySelector('[data-hl-key]').textContent).toBe(TEXT);
+  });
+
+  it.each([true, false])('the note at the end of a letter under it, and the verse keeps its number (%s)', (poem) => {
+    const text = 'To God only wise, be glory for ever. Amen.  Written to the Romans from Corinthus.';
+    const { lines, box } = draw('PT44', text, poem);
+    expect(lines).toMatchObject({ title: false, run: true });
+    expect(box.querySelector('.verse-title').textContent).toBe('Written to the Romans from Corinthus.');
+    expect(box.querySelector('.verse-num-at')).toBe(null);
+    expect(box.querySelector('[data-hl-key]').textContent).toBe(text);
+  });
+
+  it('both blanks before that note stand in the break, so a color ends with "Amen.", and one that ends between them loses none', () => {
+    const text = 'Glory for ever. Amen.  Written to the Romans from Corinthus.', { box } = draw('PT23', text);
+    const add = (id, end) => act(() => AnnotationStore.replaceAll({ [KEY]: [{ id, groupId: id, kind: 'highlight', color: 'gold', start: 0, end, text: text.slice(0, end), created: 1 }] }));
+    const marks = () => [...box.querySelectorAll('mark')].map((m) => [m.textContent, !!m.closest('.vl')]);
+    add('whole', text.length);
+    expect(marks()).toEqual([['Glory for ever. Amen.', false], ['  ', true], ['Written to the Romans from Corinthus.', false]]);
+    add('half', 22);
+    expect(marks()).toEqual([['Glory for ever. Amen.', false], [' ', true]]);
+    expect(box.querySelector('[data-hl-key]').textContent).toBe(text);
+  });
+});
+
+/* The NKJV parts two closing marks by a space, where a row may end: the second stood alone on the next row. */
+describe('quotation marks that close one inside the other', () => {
+  const SAID = 'He said, ‘Go in peace.’ ” And he said, “ ‘Amen.” ’ ” So it was.';
+  const together = (box) => [...box.querySelectorAll('.ui-nowrap')].map((s) => s.textContent);
+  const draw = (lines = null) => render(<HighlightableText text={SAID} hlKey={KEY} lines={mod.linesKept(lines, SAID)} />).container;
+
+  it('stay on one row, and the words are the same', () => {
+    const box = draw();
+    expect(together(box)).toEqual(['.’ ”', '“ ‘', '.” ’ ”']);
+    expect(box.querySelector('[data-hl-key]').textContent).toBe(SAID);
+    cleanup();
+    const plain = render(<p>{mod.quotesKept(SAID)}</p>).container;
+    expect(together(plain)).toEqual(['.’ ”', '“ ‘', '.” ’ ”']);
+    expect(plain.textContent).toBe(SAID);
+    expect(mod.quotesKept('‘Yes,’ “he said.”')).toEqual(['‘Yes,’ “he said.”']);
+  });
+
+  it('and so in the Compare list and on a note\'s card', () => {
+    const cards = render(<><div className="cmp"><VerseWords verses={[{ n: 1, text: SAID }]} /></div><div className="card"><VerseWithNumbers text={'4. ' + SAID + ' 5. He went.'} refStr="Exodus 9:4-5" /></div></>).container;
+    expect(together(cards.querySelector('.cmp'))).toHaveLength(3);
+    expect(together(cards.querySelector('.card'))).toHaveLength(3);
+    expect(cards.querySelector('.cmp').textContent).toBe(SAID);
+    expect(cards.querySelector('.card').textContent).toContain(SAID);
+  });
+
+  it('and so wherever a verse is drawn as it stands: the Scripture Web\'s rows, a link\'s card, the lists of marks', () => {
+    globalThis.resolveVerseText = () => SAID;
+    globalThis.bookCategory = () => 'Gospel';
+    const end = (verse) => ({ type: 'bible', key: 'bible:luke:4:' + verse, label: 'Luke 4:' + verse, bookId: 'luke', chapter: 4, verse });
+    const { container } = render(<>
+      <ul className="a"><VerseRow title="Luke 4:11" text={SAID} open={false} onToggle={() => {}} /></ul>
+      <ul className="b"><VerseRow title="Luke 4:11" text={SAID} open onToggle={() => {}} /></ul>
+      <ul className="c"><ConnectionRow title="Luke 4:11" quote={SAID} /></ul>
+      <div className="d"><LinkCard lnk={{ id: 'l', source: end(1), target: end(11) }} hlKey="bible:luke:4:1" /></div>
+      <p className="e"><Found text={SAID} typed="" /></p>
+    </>);
+    for (const at of ['.a .sw-vr-text', '.b .sw-vr-full', '.c .sw-row-quote', '.d .link-card-preview', '.e']) {
+      expect(together(container.querySelector(at)), at).toHaveLength(3);
+      expect(container.querySelector(at).textContent, at).toBe(SAID);
+    }
+    delete globalThis.resolveVerseText; delete globalThis.bookCategory;
+  });
+
+  it('and so in a poem\'s lines, whose places stay', () => {
+    const lines = mod.linesFrom('AB26', 1, SAID), kept = mod.linesKept(lines, SAID);
+    expect(kept.cuts.slice(0, lines.cuts.length)).toEqual(lines.cuts);
+    const box = draw(lines);
+    expect(together(box)).toEqual(['.’ ”', '“ ‘', '.” ’ ”']);
+    expect(box.querySelectorAll('.vl-next').length).toBe(1);
+    expect(mod.linesKept(lines, TEXT)).toBe(lines);
+  });
+
+  it('with a mark that ends between them, and with a note\'s icon after them', () => {
+    const box = draw(), add = (id, start, end) => AnnotationStore.add(KEY, { id, groupId: id, kind: 'highlight', color: 'gold', start, end, text: SAID.slice(start, end), created: 1 });
+    act(() => { add('half', 10, 23); });
+    expect(SAID.slice(10, 23)).toBe('Go in peace.’');
+    expect(together(box)[0]).toBe('.’ ”');
+    expect([...box.querySelectorAll('mark[data-group-id="half"]')].map((m) => m.textContent).join('')).toBe('Go in peace.’');
+    act(() => { AnnotationStore.replaceAll({}); add('noted', 10, 21); NoteStore.replaceAll({ noted: { id: 'noted', groupId: 'noted', keys: [KEY], body: 'x', created: 1 } }); });
+    expect(box.querySelector('.hl-keep').textContent).toBe('peace.’ ”');
+    expect(box.querySelector('[data-hl-key]').textContent).toBe(SAID);
+    act(() => NoteStore.replaceAll({}));
   });
 });

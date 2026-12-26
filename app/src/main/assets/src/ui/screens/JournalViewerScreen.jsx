@@ -8,6 +8,7 @@ import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { versePieces } from '../../utils/passage-verses.js';
 import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
 import { VerseWithNumbers } from '../components/VerseWithNumbers.jsx';
+import { quotesKept } from '../components/VerseLines.jsx';
 import { pressAt, isSliding } from '../../hooks/use-slider.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -215,7 +216,7 @@ function VersePassage({ block, onOpen }) {
   var draw = function(/** @type {string} */ t) {
     if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} />;
     return versePieces(t, verses.filter(function(v) { return v.n >= (b.verse || 1); })).map(function(p, i) {
-      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{p.text}</React.Fragment>;
+      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{quotesKept(p.text)}</React.Fragment>;
     });
   };
   return <Passage text={vb.text} draw={draw} name={vb.cite} onOpen={onOpen} />;
