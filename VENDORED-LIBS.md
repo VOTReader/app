@@ -30,7 +30,7 @@ cd app/src/main/assets && sha256sum react.min.js react-dom.min.js src/search/ven
 |------|-------------------------|-------|------|--------|
 | `react.min.js` | 18.2.0 | 10737 | build input → `dist/bundle-a.js` | `4b4969fa4ef3594324da2c6d78ce8766fbbc2fd121fff395aedf997db0a99a06` |
 | `react-dom.min.js` | 18.2.0-next-9e3b772b8-20220608 | 131882 | build input → `dist/bundle-a.js` | `21758ed084cd0e37e735722ee4f3957ea960628a29dfa6c3ce1a1d47a2d6e4f7` |
-| `src/search/vendor/minisearch.js` | 7.2.0 | 40083 | build input → esbuild into `dist/bundle-d.js` and `dist/bundle-w.js` | `5d0970bea05576d2c0a12613386580e032b054377084a0c2a28837a2544504cd` |
+| `src/search/vendor/minisearch.js` | 7.2.0 | 37649 | build input → esbuild into `dist/bundle-d.js` and `dist/bundle-w.js` | `9d48efbd95fc01e00468bf7f97d65b050b43fdf2e79e7078f3fef8f7cb72d659` |
 
 Versions are self-reported by each blob (the `version="…"` / header string
 each library embeds). Notes per blob:

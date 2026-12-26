@@ -9,7 +9,8 @@
    remove, removeAll, discard, discardAll, replace, removeFieldLength, the vacuum* family (maybeAutoVacuum,
    conditionalVacuum, performVacuuming, vacuumConditionsMet, isVacuuming, dirtCount, dirtFactor), termCount, getDefault,
    autoSuggest, loadJSON(Async), loadJS(Async), toJSON (index-transfer.js puts a kept index together), removeTerm,
-   warnDocumentChanged, executeWildcardQuery, SearchableMap.fromObject; and with them what names them: the branch of
+   warnDocumentChanged, executeWildcardQuery, addAllAsync, SearchableMap.fromObject and .delete (with remove, cleanup,
+   merge; objectToNumericMapAsync, wait); and with them what names them: the branch of
    termResults for a document removed, the wildcard's of executeQuery and search, AND_NOT, the vacuum's, the
    suggestions' and the logger's options.
    ...then PUT THE BANNER BACK, and keep its `/*!`. esbuild's default
@@ -205,14 +206,6 @@ var SearchableMap = class _SearchableMap {
   clear() {
     this._size = void 0;
     this._tree.clear();
-  }
-  /**
-   * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/delete
-   * @param key  Key to delete
-   */
-  delete(key) {
-    this._size = void 0;
-    return remove(this._tree, key);
   }
   /**
    * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/entries
@@ -451,42 +444,6 @@ var createPath = (node, key) => {
   }
   return node;
 };
-var remove = (tree, key) => {
-  const [node, path] = trackDown(tree, key);
-  if (node === void 0) {
-    return;
-  }
-  node.delete(LEAF);
-  if (node.size === 0) {
-    cleanup(path);
-  } else if (node.size === 1) {
-    const [key2, value] = node.entries().next().value;
-    merge(path, key2, value);
-  }
-};
-var cleanup = (path) => {
-  if (path.length === 0) {
-    return;
-  }
-  const [node, key] = last(path);
-  node.delete(key);
-  if (node.size === 0) {
-    cleanup(path.slice(0, -1));
-  } else if (node.size === 1) {
-    const [key2, value] = node.entries().next().value;
-    if (key2 !== LEAF) {
-      merge(path.slice(0, -1), key2, value);
-    }
-  }
-};
-var merge = (path, key, value) => {
-  if (path.length === 0) {
-    return;
-  }
-  const [node, nodeKey] = last(path);
-  node.set(nodeKey + key, value);
-  node.delete(nodeKey);
-};
 var last = (array) => {
   return array[array.length - 1];
 };
@@ -619,33 +576,6 @@ var MiniSearch = class _MiniSearch {
   addAll(documents) {
     for (const document of documents)
       this.add(document);
-  }
-  /**
-   * Adds all the given documents to the index asynchronously.
-   *
-   * Returns a promise that resolves (to `undefined`) when the indexing is done.
-   * This method is useful when index many documents, to avoid blocking the main
-   * thread. The indexing is performed asynchronously and in chunks.
-   *
-   * @param documents  An array of documents to be indexed
-   * @param options  Configuration options
-   * @return A promise resolving to `undefined` when the indexing is done
-   */
-  addAllAsync(documents, options = {}) {
-    const { chunkSize = 10 } = options;
-    const acc = { chunk: [], promise: Promise.resolve() };
-    const { chunk, promise } = documents.reduce(({ chunk: chunk2, promise: promise2 }, document, i) => {
-      chunk2.push(document);
-      if ((i + 1) % chunkSize === 0) {
-        return {
-          chunk: [],
-          promise: promise2.then(() => new Promise((resolve) => setTimeout(resolve, 0))).then(() => this.addAll(chunk2))
-        };
-      } else {
-        return { chunk: chunk2, promise: promise2 };
-      }
-    }, acc);
-    return promise.then(() => this.addAll(chunk));
   }
   /**
    * Returns `true` if a document with the given ID is present in the index and
@@ -1141,18 +1071,6 @@ var objectToNumericMap = (object) => {
   }
   return map;
 };
-var objectToNumericMapAsync = async (object) => {
-  const map = /* @__PURE__ */ new Map();
-  let count = 0;
-  for (const key of Object.keys(object)) {
-    map.set(parseInt(key, 10), object[key]);
-    if (++count % 1e3 === 0) {
-      await wait(0);
-    }
-  }
-  return map;
-};
-var wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 var SPACE_OR_PUNCTUATION = /[\n\r\p{Z}\p{P}]+/u;
 export {
   MiniSearch as default

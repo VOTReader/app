@@ -117,7 +117,7 @@ export function notesSearcher(docs) {
 /** The same searcher, indexed 500 docs a turn so the first search that asks never holds the page for the whole build. @param {Array<any>} docs */
 export async function notesSearcherAsync(docs) {
   const ms = notesIndex();
-  await ms.addAllAsync(docs, { chunkSize: 500 });
+  for (let i = 0; i < docs.length; i += 500) { ms.addAll(docs.slice(i, i + 500)); await new Promise((next) => { setTimeout(next, 0); }); }
   return searcherOver(ms, docs);
 }
 
