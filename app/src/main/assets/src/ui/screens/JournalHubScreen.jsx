@@ -10,6 +10,7 @@ import { EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { canPrint, canShareFiles, canShareText, copyNow, printPage, shareText, shareWithFiles } from '../../utils/copy-share.js';
 import { cardText } from '../../utils/entry-cards.js';
+import { inQuotes } from '../../utils/share-ending.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 import { takeInHand } from '../../utils/memo-draft.js';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
@@ -28,7 +29,7 @@ function sayCopyShare(r) {
 
 /** The entry as text (title, date, body, each card with its link): JournalHelpers.entryAsText. @param {any} entry @param {'copy' | 'share'} action */
 function entryText(entry, action) {
-  return JournalHelpers.entryAsText(entry, (b) => cardText(b, action));
+  return JournalHelpers.entryAsText(entry, (b) => cardText(b, action), inQuotes);
 }
 
 /** The entry's photos as files for the share sheet. @param {any} entry @returns {Promise<File[]>} */

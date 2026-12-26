@@ -102,7 +102,10 @@ describe('Share as a card (O6)', () => {
 
   it('shows a paragraph as the page draws it: marks out, a cite as (X), its breaks kept', () => {
     expect(answersShownText('**Thus says** _The Lord_ {{ref:John 3:16}}\nsecond line')).toBe('Thus says The Lord (John 3:16)\nsecond line');
+    expect(answersShownText('A _wall_{{ref:John 3:16}}, a door,{{ref:John 10:9}} {{ref:John 1:1}}')).toBe('A wall (John 3:16), a door, (John 10:9) (John 1:1)');
+    expect(answersShownText('“{{ref:John 3:16}} says')).toBe('“(John 3:16) says');
     expect(answersCardWords('one two\nthree')).toBe(3);
+    expect(answersCardWords('A wall (John 3:16)'), 'as many as it was with the cite against the word').toBe(answersCardWords('A wall(John 3:16)'));
     expect(answersCardWords(Array(81).fill('w').join(' '))).toBe(81);
   });
 

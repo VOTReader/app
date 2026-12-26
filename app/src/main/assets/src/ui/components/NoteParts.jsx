@@ -89,7 +89,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
   const heading = ref ? refHeading(ref) : null;
   const passages = ref && verse ? passagesOf(verse, ref, typeof splitCompoundRef === 'function' ? splitCompoundRef(ref) : [], lookup) : [];
   const many = passages.length > 1;
-  const quote = fn && face.link && !ref ? linkedPassage(fn, face.link) : [];
+  const quote = linkedPassage(fn, ref ? null : face.link);
   const doorOf = (/** @type {string} */ label) => (open && label && onGoToRef && typeof splitCompoundRef === 'function' ? splitCompoundRef(label)[0] : null);
   const openTitle = onInAppLink ? (/** @type {string} */ t, /** @type {string} */ excerpt) => { const l = inAppLinkForTitle(t); if (l) onInAppLink(excerpt ? { ...l, excerpt } : l); } : null;
 
@@ -101,7 +101,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
         const at = refHeading(p.label), own = at.name !== p.label;   // a passage in another edition than the rest names it
         const name = <>{at.name}{own ? <span className="note-card-tag">{at.edition}</span> : null}</>;
         return (
-          <div key={i} className="note-card-words" data-copy-ref={sheetReference(many && p.label ? p.label + (heading && heading.edition && !own ? ' (' + heading.edition + ')' : '') : ref)}>
+          <div key={i} className="note-card-words" data-copy-ref={sheetReference(!many || !p.label ? ref : !/\d/.test(p.label) && heading ? heading.name + ' (' + p.label + ')' : p.label + (heading && heading.edition && !own ? ' (' + heading.edition + ')' : ''))}>
             {!many || !p.label ? null : door
               ? <button type="button" className="note-card-passage" aria-label={'Read ' + p.label + ' in its chapter'} onClick={() => goToRef(door)}>{name}<UiIcon name="chev" size="sm" /></button>
               : <span className="note-card-passage">{name}</span>}
@@ -114,7 +114,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
           {open ? <FootnoteNoteText text={face.text} segments={face.segments} onRef={onRef} onLetter={openTitle} canOpenLetter={(t) => !!inAppLinkForTitle(t)} /> : emphasized(face.text, face.segments)}
         </div>
       ) : null}
-      {quote.length ? <div className="note-card-words is-quote">{quote.map((p, i) => <p key={i}>{p}</p>)}</div> : null}
+      {quote.words.length ? <div className="note-card-words is-quote" data-copy-key={quote.from}>{quote.words.map((p, i) => <p key={i}>{p}</p>)}</div> : null}
     </>
   );
   const parts = {

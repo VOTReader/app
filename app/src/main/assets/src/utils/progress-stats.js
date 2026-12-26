@@ -20,7 +20,7 @@
    =================================================================== */
 
 import { COL_BY_KEY, COL_BY_READ_KEY, READING_CHAIN, colLetterArr, colPreface } from '../data/scripture-resolution.js';
-import { _bookTitle } from './bookmark-source.js';
+import { _bookTitle, isTextKind } from './bookmark-source.js';
 
 /** Key-version prefix for mark-as-read records (`v1:<bookId>:<item>`). */
 export const READ_VERSION_ID = 'v1';
@@ -329,7 +329,7 @@ export function annotationSourceForKey(hlKey) {
     const book = m[1];
     return { key: 'study:' + book, label: book.charAt(0).toUpperCase() + book.slice(1), collection: 'Study Bible' };
   }
-  if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
+  if (isTextKind(kind)) {
     const id = p[1];
     if (!id) return null;
     const ctx = (typeof findEntryContext === 'function') ? findEntryContext(id, kind) : null;

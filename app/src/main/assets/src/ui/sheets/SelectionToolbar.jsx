@@ -260,7 +260,8 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
 
 
 /** The recolour step of applyHighlight: what happens to the marks whose range
-    exactly matches the new selection, with a sentence's close or without it (`bare`). A recolour never deletes a note (sr14,
+    exactly matches the new selection, with a sentence's close or without it (`bare`), and with a psalm's title before the
+    whole verse or without it (marks until 12-25 took it in). A recolour never deletes a note (sr14,
     sweep batch 2026-10-14 #0: notes are keyed by groupId, and removing the group
     with its note emptied My Notes of it). An unnoted mark is replaced, on the
     blocks chosen only. A noted group whose marks ARE the new marks takes the new style and
@@ -274,7 +275,7 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
     @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
     @returns {boolean} true when a group took the style as it stands (make no new group) */
 function recolourExactGroups(planned, kind, color) {
-  const same = (h, p) => (h.apart ? p.whole : h.start === p.start && (h.end === p.end || h.end === p.bare));
+  const same = (h, p) => (h.apart ? p.whole : (h.start === p.start || (p.whole && h.start < p.start)) && (h.end === p.end || h.end === p.bare));
   const stay = new Set();
   let restyled = false;
   const here = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => !h.dotted && same(h, p)));
@@ -302,7 +303,7 @@ const covers = (h, r) => (!h.dotted || r.whole) && h.start <= r.start && h.end >
 /** The words chosen in a block, as a mark keeps them; `whole`: they are all it has. @param {Element | null} container @param {string} all its textContent @param {number} start @param {number} end */
 const wordsChosen = (container, all, start, end) => {
   const r = chosenWords(container, all, start, end);
-  return { ...r, whole: allWords(all, r.start, r.end) };
+  return { ...r, whole: allWords(container, all, r.start, r.end) };
 };
 
 /** The marks a selection makes: the words chosen in each of its blocks, by the offsets measured when the toolbar rose
@@ -761,7 +762,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // thevolumesoftruth.com — what the document `copy` listener below gives
       // Ctrl+C and the native menus too. Copy and Share use it; all other
       // actions use `text`.
-      const copied = (() => { try { return passageCopy(range); } catch (_e) { return null; } })();
+      const copied = (() => { try { return passageCopy(live); } catch (_e) { return null; } })();
       const selCopyText = (() => {
         if (copied) return copied.text;
         try {

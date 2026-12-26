@@ -17,7 +17,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { isVerseKey } from '../../utils/passage-copy.js';
-import { OFF_PAGE } from '../../utils/reading-range.js';
+import { OFF_PAGE, fromFirstWord } from '../../utils/reading-range.js';
 import { choosePassages } from '../../utils/passage-pick.js';
 import { caretAt } from './selection-drag.js';
 import { nearestWordRange } from './selection-word.js';
@@ -149,8 +149,13 @@ export function holdBetweenLines(target, x, y) {
 }
 
 const WORD = /[\p{L}\p{N}]/u;
-/** Whether these are all the words of a text. @param {string} text @param {number} start @param {number} end */
-export const allWords = (text, start, end) => !WORD.test(text.slice(0, start) + text.slice(end));
+/** Whether these are all the words of a block (a psalm's title is over them, no part). @param {Element | null} el
+ *  @param {string} text its textContent @param {number} start @param {number} end */
+export function allWords(el, text, start, end) {
+  const own = document.createRange();
+  if (el) { own.selectNodeContents(el); fromFirstWord(own, el); }
+  return !WORD.test(text.slice(-String(own).length, start) + text.slice(end));
+}
 
 /** The marks on a block, each where this page draws it: a record has its place in the Bible it was made in, and another has other
  *  words there (annotation-engine.jsx). `apart`: made on the whole verse in another Bible, and drawn over the whole of it here;
@@ -185,7 +190,7 @@ export function versesOfMark(groupId) {
     const el = isVerseKey(key) ? [...document.querySelectorAll('[data-hl-key="' + CSS.escape(key) + '"]')].find((e) => !e.closest(OFF_PAGE) && !e.matches('.hl-note-icon')) : null;
     const [h] = el ? marksOn(el, [ann]) : [];
     // A passage that is on some words of a verse (a dotted line here) is not a mark on whole verses.
-    if (!el || !h || (h.dotted && parts.length > 1) || !allWords(el.textContent || '', h.start, h.end)) return null;
+    if (!el || !h || (h.dotted && parts.length > 1) || !allWords(el, el.textContent || '', h.start, h.end)) return null;
     out.push(/** @type {HTMLElement} */ (el));
   }
   return out.length ? out.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)) : null;

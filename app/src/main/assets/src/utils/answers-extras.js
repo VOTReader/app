@@ -185,14 +185,15 @@ export const ANSWERS_CARD_SITE = 'answersonlygodcangive.com';
 export const ANSWERS_CARD_W = 1080;
 export const ANSWERS_CARD_H = 1350;
 
-/** A Format B paragraph as the page shows it: its marks out, a cite as "(X)", its line breaks kept. */
+/** A Format B paragraph as the page shows it: its marks out, a cite as "(X)" and apart from the word it is written against
+ *  (as passage-copy.js plainText has it), its line breaks kept. */
 export function answersShownText(text) {
-  return answersInlinePieces(text).map((p) => (p.br ? '\n' : p.t)).join('').trim();
+  return answersInlinePieces(String(text || '').replace(/(?<=[^\s([{“‘"'—–_*-][_*]*)(?={{ref:)/g, ' ')).map((p) => (p.br ? '\n' : p.t)).join('').trim();
 }
 
-/** The words a card's passage holds, by the daily pool's own count. */
+/** The words a card's passage holds, by the daily pool's own count: a cite's first word goes with the word before it. */
 export function answersCardWords(passage) {
-  return String(passage || '').split('\n').reduce((n, l) => n + answersWordCount(l), 0);
+  return String(passage || '').replace(/ \(/g, '(').split('\n').reduce((n, l) => n + answersWordCount(l), 0);
 }
 
 /**

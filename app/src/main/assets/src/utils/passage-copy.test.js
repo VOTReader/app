@@ -201,9 +201,38 @@ describe('passageCopy — letters and poems', () => {
       [2, '<span class="vl vl-a"></span>He makes me to lie down in green pastures;<span class="vl vl-a vl-next"> </span>He leads me beside the still waters.']], 'psalms:23');
     const one = block('bible:psalms:23:1'), two = block('bible:psalms:23:2');
     expect(/** @type {any} */ (passageCopy(range(one, 0, two, two.childNodes.length))).body)
-      .toBe('1 A Psalm of David.\nThe LORD is my shepherd;\nI shall not want.\n2 He makes me to lie down in green pastures;\nHe leads me beside the still waters.');
+      .toBe('A Psalm of David.\n1 The LORD is my shepherd;\nI shall not want.\n2 He makes me to lie down in green pastures;\nHe leads me beside the still waters.');
     expect(/** @type {any} */ (passageCopy(range(two, 2, two, two.childNodes.length))).body).toBe('He leads me beside the still waters.');
     expect(plainText(one)).toBe('A Psalm of David.\nThe LORD is my shepherd;\nI shall not want.');
+    // Chosen without its title, as a tap chooses it, the verse has its number too; alone it has none.
+    const words = /** @type {Node} */ (one.querySelector('.verse-num-at')?.nextSibling);
+    expect(/** @type {any} */ (passageCopy(range(words, 0, two, two.childNodes.length))).body).toMatch(/^1 The LORD is my shepherd;\nI shall not want\.\n2 He makes/);
+    expect(/** @type {any} */ (passageCopy(range(words, 0, one, one.childNodes.length))).body).toBe('The LORD is my shepherd;\nI shall not want.');
+    expect(/** @type {any} */ (passageCopy(range(one, 0, one, one.childNodes.length))).body).toBe('A Psalm of David.\nThe LORD is my shepherd;\nI shall not want.');
+  });
+
+  it('the question a letter answers goes out with the answer when both are chosen, and so does the passage over a chapter', () => {
+    document.body.innerHTML = '<div data-copy-key="letter:the-wide-path"><div class="letter-body">'
+      + '<p class="letter-para is-question">Lord, should we worship the Holy Spirit?</p><p class="letter-para" data-hl-key="letter:the-wide-path:0">Thus says The Lord: Beware.</p>'
+      + '<p class="letter-para" data-hl-key="letter:the-wide-path:1">Stumble not.</p></div></div>'
+      + '<div inert=""><p class="is-question">Another letter’s.</p></div>';
+    const q = /** @type {Text} */ (document.querySelector('.is-question')?.firstChild), first = block('letter:the-wide-path:0'), second = block('letter:the-wide-path:1');
+    const out = /** @type {any} */ (passageCopy(range(q, 0, second, 1)));
+    expect(out.body).toBe('Lord, should we worship the Holy Spirit?\n\nThus says The Lord: Beware.\n\nStumble not.');
+    expect(out).toMatchObject({ reference: 'The Wide Path (Volume Two)', keys: ['letter:the-wide-path:0', 'letter:the-wide-path:1'], isPublic: true });
+    expect(/** @type {any} */ (passageCopy(range(q, 19, first, 1))).body, 'from the middle of a word: the whole word').toBe('worship the Holy Spirit?\n\nThus says The Lord: Beware.');
+    expect(/** @type {any} */ (passageCopy(range(first, 0, second, 1))).body, 'not chosen, not taken').toBe('Thus says The Lord: Beware.\n\nStumble not.');
+    expect(/** @type {any} */ (passageCopy(range(q, 0, q, q.length))).body).toBe('Lord, should we worship the Holy Spirit?');
+    document.body.innerHTML = '<div data-copy-key="letter:the-wide-path"><div class="section-intro-quote"><h3>Section</h3><p>Behold, My name.</p><p>A tower.</p></div>'
+      + '<p data-hl-key="letter:the-wide-path:0">One.</p></div>';
+    const box = /** @type {Element} */ (document.querySelector('.section-intro-quote'));
+    expect(/** @type {any} */ (passageCopy(range(box, 0, block('letter:the-wide-path:0'), 1))).body).toBe('Behold, My name.\n\nA tower.\n\nOne.');
+  });
+
+  it('the names over a footnote’s passages stand on lines of their own', () => {
+    const p = document.createElement('div');
+    p.innerHTML = '<div class="note-card-words"><span class="note-card-passage">Joel 2:28</span><span>And it shall come.</span></div><div class="note-card-words"><span class="note-card-passage">Acts 2:17</span><span>In the last days.</span></div>';
+    expect(plainText(p)).toBe('Joel 2:28\nAnd it shall come.\nActs 2:17\nIn the last days.');
   });
 
   it('a mark goes out as the same words selected do: a psalm in its lines, a verse to a line', () => {
@@ -600,7 +629,7 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     p.textContent = 'Receive the gift.';
     document.body.appendChild(p);
     const out = /** @type {any} */ (passageCopy(range(p, 0, p, 1)));
-    expect(out.reference).toBe('Embracing The Gift (Regarding The Holy Days)');
+    expect(out.reference).toBe('Embracing The Gift (Words To Live By: Part One)');
     expect(out.link).toBe(SITE + 'Words_To_Live_By:_Part_One#Embracing_The_Gift:~:text=Receive%20the%20gift%2E');
   });
 
@@ -631,6 +660,13 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     const out = /** @type {any} */ (passageCopy(range(page, 1, page, 5)));
     expect(out.reference).toBe('Thus Says The Lord Regarding Abortion (Answers Only God Can Give)');
     expect(out.link).toBe('https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion#:~:text=Therefore%2C%20thus%20says%20The,Another%20passage%20from%20Pentecost%2E');
+  });
+
+  it('an Answers excerpt in marks of its own, chosen with its source line or the next one, gets no second pair', () => {
+    const page = topic('abortion', ABORTION.paragraphs.map((p, i) => (p.align === 'justify' && i ? '"' + p.text + '"' : p.text)));
+    const text = (/** @type {number} */ a, /** @type {number} */ z) => /** @type {any} */ (passageCopy(range(page, a, page, z))).text.split('\n\nhttps://')[0];
+    expect(text(1, 3)).toBe('"' + ABORTION.paragraphs[1].text + '"\n\n~ [From “Abortion: Murder of the Innocent” ~ Volume 2]');
+    expect(text(1, 6)).not.toMatch(/""/);
   });
 
   /* answers-14, -15 (12-24): nine source lines name less than the website does, and fifteen stand in its other form; the

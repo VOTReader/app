@@ -641,6 +641,7 @@ describe('audio-player media-session', () => {
       it('a Bible chapter names the edition, not the app', () => {
         expect(M._cardArtist(bibleTrack())).toBe('KJV · Biblical Restoration');
         expect(M._cardArtist({ ...bibleTrack(), key: 'bible-web:john-1' })).toBe('WEB');
+        expect(['bible-wop-nkjv', 'bible-tsot-matthew', 'bible-john-film'].map((v) => M._cardArtist({ ...bibleTrack(), key: v + ':x-1' }))).toEqual(['NKJV · The Word of Promise', 'The Scriptures of Truth', 'The Gospel of John']);
       });
 
       it('an unknown Bible edition falls back to the reader, then the app', () => {
@@ -723,6 +724,14 @@ describe('audio-player media-session', () => {
         expect(M._cardArt({ ...letterTrack(), sub: 'Volume One' })).toBe('data:image/png;base64,AAA');
         expect(h.coverArt).toHaveBeenCalledWith('Volume One');
         expect(M._cardArt(letterTrack())).toBe('');
+      });
+
+      it('a Bible’s cover has the name that fits on it, not the picker’s long one', () => {
+        h.coverArt.mockReturnValue('data:image/png;base64,AAA');
+        M._cardArt({ ...bibleTrack(), key: 'bible-wop-nkjv:jonah-1', sub: 'NKJV · The Word of Promise (Dramatized)' });
+        expect(h.coverArt).toHaveBeenLastCalledWith('NKJV · The Word of Promise');
+        M._cardArt({ ...bibleTrack(), key: 'bible-web:john-1', sub: 'WEB' });
+        expect(h.coverArt).toHaveBeenLastCalledWith('WEB');
       });
     });
 

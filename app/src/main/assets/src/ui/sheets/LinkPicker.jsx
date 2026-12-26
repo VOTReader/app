@@ -34,6 +34,7 @@
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { navItemPreview, readLately } from '../../utils/nav-index.js';
+import { isTextKind } from '../../utils/bookmark-source.js';
 import { psalmName } from '../../utils/chapter-name.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
 import { readersBible } from '../../data/translations.js';
@@ -214,9 +215,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       (target.type === 'bible' || target.type === 'study') &&
       (mode === 'excerpt' || !target.verse);
     const needsExcerptPicker =
-      target.type === 'letter' || target.type === 'wtlb' ||
-      target.type === 'blessed' || target.type === 'holy-days' ||
-      target.type === 'study-letter';
+      isTextKind(target.type) || target.type === 'study-letter';
     if (needsVersePicker || needsExcerptPicker) {
       onRequestRefine && onRequestRefine({
         kind: needsVersePicker ? 'verse' : 'excerpt',

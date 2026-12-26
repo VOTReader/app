@@ -9,9 +9,12 @@
  * Hidden Manna is no target: a link to one of its pages is null here and is never named.
  */
 import { buildRegistry } from '../corpus-links.js';
-import { SITE_ALIASES, SECTION_ALIASES, COMPILATION_PAGES, wikiAnchor } from '../../app/src/main/assets/src/utils/site-link.js';
+import { SITE_ALIASES, COMPILATION_PAGES, wikiAnchor } from '../../app/src/main/assets/src/utils/site-link.js';
 import { blockReadText } from '../../app/src/main/assets/src/utils/segment-dom-text.js';
 import { foldSpace } from './wikitext.mjs';
+
+/** Compilation entries whose section the site heads differently. @type {Record<string, string>} */
+export const SECTION_ALIASES = { 'Bound by The Word': 'Back Cover: "Bound by The Word"' };
 
 const plain = (/** @type {string} */ s) => foldSpace(s.replace(/_/g, ' ').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...')).trim().toLowerCase();
 const SITE = /^(?:https?:)?\/\/(?:www\.)?thevolumesoftruth\.com\/(?:index\.php(?:5)?\?title=)?(.*)$/i;

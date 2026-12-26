@@ -178,18 +178,17 @@ export function noteFace(fn) {
 }
 
 /**
- * The passage of the linked letter a note points at, a paragraph an entry, [] when it names none or the letter is
- * not on the page.
+ * The passage of the linked letter a note points at, a paragraph an entry, and the letter's key, so a copy of it names
+ * that letter and not the one the note stands in; no words when it names none or the letter is not on the page.
  * @param {any} fn @param {any} link
- * @returns {string[]}
+ * @returns {{ words: string[], from?: string }}
  */
 export function linkedPassage(fn, link) {
   const frag = textFragment(fn && fn.url);
   const excerpt = (link && link.excerpt) || '';
   const dest = link && (frag || excerpt) ? destOf(link) : null;
-  if (!dest || dest.isStudy || typeof COL_BY_KEY === 'undefined') return [];
-  const col = COL_BY_KEY.get(dest.volKey);
-  const preface = col ? colPreface(col) : null;
-  const letter = col ? colLetterArr(col).find((/** @type {any} */ l) => l.id === dest.id) || (preface && preface.id === dest.id ? preface : null) : null;
-  return passageOf(letter && letter.blocks, { ...(frag || {}), excerpt });
+  const col = dest && !dest.isStudy && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(dest.volKey) : null;
+  if (!col) return { words: [] };
+  const letter = [...colLetterArr(col), colPreface(col)].find((/** @type {any} */ l) => l && l.id === dest.id);
+  return { words: passageOf(letter && letter.blocks, { ...(frag || {}), excerpt }), from: col.kind + ':' + dest.id };
 }

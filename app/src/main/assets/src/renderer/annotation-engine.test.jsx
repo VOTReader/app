@@ -1131,6 +1131,15 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     expect(marksOf(container)[0][1]).toBe('hl-underline hl-blue hl-approx');
   });
 
+  it('React path: a psalm’s title stands over its first verse, so a mark from another Bible begins after it', () => {
+    const WEB = 'A Psalm by David. Yahweh is my shepherd; I shall lack nothing.', words = WEB.slice(18), lines = { cuts: [0, 18, 17], title: true, arrange: (/** @type {any[]} */ ps) => ps.map((p) => p[1]) };
+    const mark = ann({ id: 'a', kind: 'highlight', color: 'green', start: 18, end: 59, created: 1, text: 'The LORD is my shepherd; I shall not want' });
+    const drawn = (/** @type {string} */ key, /** @type {any} */ a) => { store[key] = [a]; const { container } = render(<HighlightableText text={WEB} hlKey={key} edition="web" lines={lines} />); const m = marksOf(container); cleanup(); return m.map((x) => [x[1], x[2]]); };
+    expect(drawn('bible:psalms:23:1', { ...mark, whole: 'nkjv' }), 'the whole verse').toEqual([['hl-green hl-whole', words]]);
+    expect(drawn('bible:psalms:23:1', { ...mark, text: 'I shall not want' }), 'some of its words').toEqual([['hl-underline hl-green hl-approx', words]]);
+    expect(drawn('bible:song-of-solomon:1:2', { ...mark, whole: 1 }).map((x) => x[1]).join(''), 'who speaks is no title').toBe(WEB);
+  });
+
   it('React path: a dotted line hides no mark that stands on its own words, older or newer', () => {
     const mine = { color: 'yellow', start: 0, end: 7, text: 'For God' };
     store['bible:john:3:16'] = [ann({ ...mine, id: 'old', created: 1 }), ann({ id: 'gone', color: 'green', start: 90, end: 109, created: 2, text: 'should not perish' })];

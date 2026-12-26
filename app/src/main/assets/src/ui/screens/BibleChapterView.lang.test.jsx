@@ -97,6 +97,15 @@ describe('BibleChapterView — lang on a Spanish edition\'s verses (es1)', () =>
     rerender(view('nkjv'));
     expect(v().className).toBe('verse');
   });
+  it('the line over the title holds the Bible\'s name for paper: the edition as a copy cites it, the tongue for the Hebrew and Greek', () => {
+    globalThis.OriginalText = { load: vi.fn(() => Promise.resolve()) };
+    globalThis.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'οὕτως γὰρ ἠγάπησεν ὁ θεὸς' }] } };
+    const { container, rerender } = render(view('nkjv'));
+    const said = () => [...container.querySelectorAll('.hero-eyebrow [data-on-paper]')].map((e) => e.textContent + ' · ' + e.getAttribute('data-on-paper'));
+    expect(said()).toEqual(['The Bible · NKJV']);
+    rerender(view('orig'));
+    expect(said()).toEqual(['The Bible · Greek']);
+  });
   it('leaves English editions to the page\'s own language', () => {
     const { container } = render(view('nkjv'));
     expect(container.querySelector('#v-16').hasAttribute('lang')).toBe(false);

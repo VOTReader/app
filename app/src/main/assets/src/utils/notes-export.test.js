@@ -69,6 +69,11 @@ describe('composeNotesExport', () => {
     );
   });
 
+  it('words that are a quotation of their own get no second pair of marks', () => {
+    const notes = [{ _label: 'Ephesians 5:31', fullText: '"For this reason a man shall leave his father and mother."', body: '', updated: NOTE_TS }];
+    expect(composeNotesExport({ title: 'Devotional', notes, resolveLabel: label, now: EXPORT_TS })).toContain('\n> "For this reason a man shall leave his father and mother."\n');
+  });
+
   it('uses the singular "1 note" and defaults the title to Notes', () => {
     const one = [{ _label: 'X', body: 'b', updated: NOTE_TS }];
     const doc = composeNotesExport({ title: '', notes: one, resolveLabel: label, now: EXPORT_TS });

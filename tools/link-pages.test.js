@@ -24,6 +24,13 @@ function sent(html, address, agent = 'Mozilla/5.0 (Linux; Android 15)') {
 }
 
 describe('the pages', () => {
+  it('a letter The Holy Days gathers goes by its own Volume and number, as a copy of it does', () => {
+    const from = (/** @type {string} */ p) => page(p).text.split(' · ').slice(0, 2).join(' · ');
+    expect(from('do-this-in-remembrance-of-me')).toBe('Volume Two · Letter 7');
+    expect(from('walking-in-the-footsteps-of-the-messiahs-passion')).toBe('Volume Four · Letter 20');
+    expect(from('i-am-the-passover-and-the-lamb-the-new-covenant-with-men')).toBe('Volume Two · Letter 4');
+    expect(pages.filter((p) => /Regarding The Holy Days · Letter/.test(p.text)).map((p) => p.path)).toEqual([]);
+  });
   it('every page a link may name has one, and only those', () => {
     const paths = pages.map((p) => p.path);
     expect(new Set(paths).size).toBe(paths.length);
@@ -49,13 +56,42 @@ describe('the pages', () => {
   it('the opening words end where a sentence ends, without the date, the headings or a mark of the file’s', () => {
     expect(openingWords({ paragraphs: [{ text: '_7/5/10_ **From The Lord**\n_For All Those Who Have Ears to Hear_' }, { text: '**A Heading**' }, { text: '_One._{{ref:John 1:1}} Two!' }] })).toBe('One. Two!');
     const long = 'a'.repeat(400) + '.';
-    expect(openingWords({ blocks: [{ type: 'para', segments: [{ t: 'italic', v: '2010 Wisdom Given to Timothy\nFor The Lord’s Little Flock, and For All' }] }, { type: 'para', segments: [{ t: 'text', v: 'One.\nTwo!' }] }] })).toBe('One. Two!');
+    expect(openingWords({ blocks: [{ type: 'para', segments: [{ t: 'italic', v: '2010 Wisdom Given to Timothy\nFor The Lord’s Little Flock, and For All' }] }, { type: 'para', segments: [{ t: 'text', v: 'One.\nTwo!' }] }] })).toBe('One.\nTwo!');
     expect(openingWords({ blocks: [{ type: 'para', segments: [{ t: 'text', v: long + ' More.' }] }] })).toBe(long);   // never cut
     // the names over a study's lists, and the lines over a letter in one paragraph with it
     expect(openingWords({ blocks: ['Scriptures: None', 'Scriptures:', 'One. Two!'].map((v) => ({ type: 'para', segments: [{ t: 'text', v }] })) })).toBe('One. Two!');
     expect(pages.filter((p) => /\( [A-Z]+\)/.test(p.text)).map((p) => p.path)).toEqual([]);
     expect(pages.filter((p) => /Scriptures: None|^\d+\/\d+\/\d+/.test(p.text)).map((p) => p.path)).toEqual([]);
     expect(pages.filter((p) => /\{\{|\*\*|(^|\s)_/.test(p.text)).map((p) => p.path)).toEqual([]);
+  });
+});
+
+// 12-25: "Behold, My name / A tower of strength" stood on 195 cards, a sign no page has.
+describe('the words as published', () => {
+  const para = (/** @type {string} */ v) => ({ type: 'para', segments: [{ t: 'text', v }] });
+  it('a line ends where the page ends it, with no sign for it', () => {
+    expect(openingWords({ blocks: [{ type: 'poetry', lines: [[{ t: 'text', v: 'Behold, My name' }], [{ t: 'text', v: 'A tower of strength.' }]] }, para('One.')] })).toBe('Behold, My name\nA tower of strength.\nOne.');
+    expect(pages.filter((p) => / \/ /.test(p.text)).map((p) => p.path)).toEqual([]);
+    expect(pages.filter((p) => /\n/.test(p.text)).length).toBeGreaterThan(300);
+    const html = pageHtml(page('the-holy-spirit'));
+    expect(meta(html, 'og:description')).toMatch(/a person\?&#10;Thus says The Lord:/);
+    expect(meta(html, 'description')).toMatch(/a person\? Thus says The Lord:/);
+  });
+  it('a letter that answers a question opens with it, whole', () => {
+    expect(page('the-holy-spirit').text).toMatch(/^Volume Two · Letter 5 · These questions were asked of The Lord: Lord, should we worship the Holy Spirit\? Is the Holy Spirit a person\?\nThus says The Lord: /);
+    expect(page('bear-much-fruit').text).toMatch(/because of Your Word\?\n\[The Lord answered\] Beloved, /);
+    for (const id of ['one-truth-one-church', 'do-not-be-tempted']) expect(page(id).text).toMatch(/ · This question was asked of The Lord[^]+\?\nThus says The Lord/);
+    expect(openingWords({ preamble: 'Lord, ' + 'why '.repeat(60) + 'so?', blocks: [para('One.')] }), 'the answer is never left out for a long question').toMatch(/so\?\nOne\.$/);
+  });
+  it('a chapter that is only verses opens with the passage over it, and a letter with its own words', () => {
+    expect(page('more-than-a-man-ch1').text).toMatch(/ · Section One · Behold, My name alone stands throughout the generations/);
+    expect(page('recompense').text).toMatch(/^Volume Seven · Letter 9 · The Day has come, it is here/);
+  });
+  it('keeps a reference that is a word of its sentence, and leaves nothing of one that is not', () => {
+    expect(openingWords({ paragraphs: [{ text: 'The Greek in {{ref:John 14:17}} comes from another word.' }] })).toBe('The Greek in John 14:17 comes from another word.');
+    expect(openingWords({ paragraphs: [{ text: 'He breathed on them. ~ ({{ref:John 20:22}} NKJV)' }] })).toBe('He breathed on them.');
+    expect(openingWords({ paragraphs: [{ text: 'You must be reborn -\nOf the Spirit.' }] })).toBe('You must be reborn -\nOf the Spirit.');
+    expect(pages.filter((p) => /~ \(|\(\s*\)/.test(p.text)).map((p) => p.path)).toEqual([]);
   });
 });
 

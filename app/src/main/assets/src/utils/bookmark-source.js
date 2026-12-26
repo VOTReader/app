@@ -10,6 +10,7 @@
 
    Bundled helpers:
    - _bookTitle
+   - isTextKind
    - _bookmarkSourceLabel
    - _bookmarkSourceEndpoint
    - _bookmarkSourcePlace (W2, the UI pass: where it is, for a row's meta line)
@@ -32,6 +33,9 @@ export function _bookTitle(bookId) {
   const book = BIBLE_BOOKS.find((b) => b[0] === bookId);
   return book ? book[1] : _named(bookId);
 }
+
+/** Whether a key's or an endpoint's kind is one a letter or an entry has (a study's chapter has a letter's). @param {string} kind */
+export const isTextKind = (kind) => /^(letter|wtlb|blessed|holy-days)$/.test(kind);
 
 /** 'the-wide-path' → 'The Wide Path': an id of no book or letter the app holds, for a reader. @param {string} id */
 const _named = (id) => id.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
@@ -68,10 +72,10 @@ export function _bookmarkSourceLabel(hlKey) {
     return bookName + ' ' + chapNum + ' (study notes)';
   }
 
-  if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
+  if (isTextKind(kind)) {
     var id = parts[1];
     if (typeof findEntryContext === 'function') {
-      var ctx = findEntryContext(id, kind === 'letter' ? 'letter' : kind);
+      var ctx = findEntryContext(id, kind);
       if (ctx && ctx.title) return ctx.title;
     }
     return _named(id || '');   // a letter that left the app: a reader is never shown its id
@@ -98,8 +102,8 @@ export function _bookmarkSourcePlace(hlKey) {
   if (!hlKey) return '';
   var parts = hlKey.split(':');
   var kind = parts[0];
-  if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
-    var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind === 'letter' ? 'letter' : kind) : null;
+  if (isTextKind(kind)) {
+    var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
     return ctx && ctx.collection ? ctx.collection : '';
   }
   if (kind === 'bible') {
@@ -141,7 +145,7 @@ export function _bookmarkSourceEndpoint(hlKey) {
     var vn = parseInt(parts[2] || '0', 10);
     if (m) return { type: 'study', key: hlKey, bookId: m[1], chapter: parseInt(m[2], 10), verse: vn > 0 ? vn : null };
   }
-  if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
+  if (isTextKind(kind)) {
     var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
     // a chapter of a Bible study opens by its study (its marks have a letter's keys)
     if (ctx && ctx.studyId) return { type: ctx.kind, key: hlKey, letterId: parts[1], studyId: ctx.studyId, studyChapterId: ctx.studyChapterId, screen: ctx.screen };

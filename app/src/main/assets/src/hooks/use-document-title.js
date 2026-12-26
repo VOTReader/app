@@ -31,8 +31,11 @@ export function useDocumentTitle({ activeTab }) {
     // fall back to the label remembered on the tab (useTabTitleMemo) so the
     // window title doesn't flash a generic "Reading" on a cold boot.
     // [7] a user-set custom tab name outranks the automatic label.
-    const label = (activeTab && activeTab.customTitle)
-      || ((d && !d.resolved && activeTab && activeTab.title) ? activeTab.title : (d && d.title));
+    const own = activeTab && activeTab.customTitle;
+    const at = d && !d.resolved && activeTab && activeTab.title ? activeTab : d;
+    let label = own || (at && at.title);
+    // A preface says whose it is ("The Blessed: Introduction").
+    if (!own && at && at.subtitle && /^(Preface|Introduction)$/.test(label)) label = (activeTab.studyId ? studyShortTitle(at.subtitle) : at.subtitle) + ': ' + label;
     // describeTab's Read (default) label → just the app name; otherwise prefix it.
     if (label && label !== 'Read') title = `${label} — ${APP_NAME}`;
   } catch (_e) { /* describeTab reads lazy corpus globals; fall back to app name */ }

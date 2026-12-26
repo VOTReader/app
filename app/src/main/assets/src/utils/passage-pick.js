@@ -13,7 +13,7 @@
    hands over the function that raises it, and for a finger's tap on a verse (tapPassage).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { readingBlocksIn, readingRange } from './reading-range.js';
+import { fromFirstWord, readingBlocksIn, readingRange } from './reading-range.js';
 import { isVerseKey, passageLabel } from './passage-copy.js';
 import { isShown } from './focus-return.js';
 
@@ -45,7 +45,7 @@ function firstOnGlass(blocks, col) {
 /** @param {Element} first @param {Element} last */
 function choose(first, last) {
   const r = document.createRange();
-  r.setStart(first, 0);
+  fromFirstWord(r, first);
   r.setEnd(last, last.childNodes.length);
   const sel = window.getSelection();
   if (!sel) return false;
@@ -74,7 +74,7 @@ export function passageSteps(info) {
   const at = chosen(info);
   if (!at) return null;
   const all = document.createRange();
-  all.setStart(at.all[at.from], 0);
+  fromFirstWord(all, at.all[at.from]);
   all.setEnd(at.all[at.to], at.all[at.to].childNodes.length);
   return { whole: !!at.range && at.range.toString().trim() === all.toString().trim(), prev: at.from > 0, next: at.to < at.all.length - 1 };
 }

@@ -20,19 +20,20 @@ import { EmptyState } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { copyNow } from '../../utils/copy-share.js';
+import { inQuotes } from '../../utils/share-ending.js';
 import { relativeDate } from '../../utils/dates.js';
 import { ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsRow, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { byHand } from '../../utils/device-word.js';
 /* Fix list 7: copy inside the tap (copyNow) and say how it went; the words wear one pair of quotes, as the list
-   shows them, even when the marked text already opens on a curly quote. */
+   shows them, also where the marked text has its own (utils/share-ending.js). */
 function copyWords(/** @type {string} */ text) {
   const say = (/** @type {string} */ m) => {
     const show = /** @type {any} */ (globalThis).showToast;
     if (typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: m });
   };
-  copyNow('“' + text.replace(/^“|”$/g, '') + '”').then((r) => say(r === 'copied' ? 'Copied' : 'Couldn’t copy'));
+  copyNow(inQuotes(text, true)).then((r) => say(r === 'copied' ? 'Copied' : 'Couldn’t copy'));
 }
 
 /**
@@ -101,7 +102,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
                   return (
                     <div key={it.gid} className="ans-saved-row">
                       <button type="button" className="ans-hit" onClick={() => open(id, it)}>
-                        <span className="ans-hit-snip">{'“' + it.text.replace(/^“|”$/g, '') + '”'}</span>
+                        <span className="ans-hit-snip">{inQuotes(it.text, true)}</span>
                         {it.note ? <span className="ans-hit-src ans-hit-note">{it.note}</span> : null}
                         {/* ODDS1 (a-saved): the source, then when it was marked */}
                         {src || it.created ? <span className="ans-hit-src">{[src, relativeDate(it.created)].filter(Boolean).join(' · ')}</span> : null}

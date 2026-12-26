@@ -121,6 +121,8 @@ const BIBLE_AUDIO_DEFAULT = 'brm-kjv';
  *
  *   assetPrefix  the <prefix><testament>_<bookId>_<NNN> asset-name stem;
  *                bibleAudioAssetUrl maps it to a release tag.
+ *   cover        the edition's name on a lock screen (its picture and second line), where `label` is too long
+ *                or `short` says too little (media-session.js).
  *   books        'all' for a whole-Bible edition, or an explicit array of app
  *                book ids for a partial one. REQUIRED — an edition that does
  *                not say what it covers cannot be checked against what it
@@ -143,6 +145,7 @@ export const BIBLE_AUDIO_EDITIONS = Object.freeze({
   'wop-nkjv': Object.freeze({
     label: 'NKJV · The Word of Promise (Dramatized)',
     short: 'NKJV · Dramatized',
+    cover: 'NKJV · The Word of Promise',
     translation: 'nkjv',
     volKey: 'bible-wop-nkjv',
     assetPrefix: 'wop',
@@ -163,6 +166,7 @@ export const BIBLE_AUDIO_EDITIONS = Object.freeze({
     // (Drive: "18. TSOT New Testament (read by "Bejamin")", Drive's spelling).
     label: 'TSOT · The Scriptures of Truth (read by Benjamin)',
     short: 'Matthew · TSOT',
+    cover: 'The Scriptures of Truth',
     /** One line the Browse row and the Settings picker show under the label. */
     description: 'Corrected Version by Timothy, with The Lord',
     translation: 'vot-matthew',
@@ -187,6 +191,7 @@ export const BIBLE_AUDIO_EDITIONS = Object.freeze({
     // painting nothing, so it ships with audio and no timings.
     label: 'John · The Gospel of John (film audio, no read-along)',
     short: 'John · Film',
+    cover: 'The Gospel of John',
     description: 'Film audio, listening only',
     volKey: 'bible-john-film',
     assetPrefix: 'gjn',

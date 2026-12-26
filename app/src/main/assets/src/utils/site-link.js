@@ -12,11 +12,11 @@
    letter's page by the letter's own title, and 349 of the app's 350 letter
    titles are that name exactly, so no list of links ships: the address is
    built from the title.
-   - SITE_ALIASES / SECTION_ALIASES: the few titles the site spells
-     differently.
+   - SITE_ALIASES: the few titles the site spells differently.
    - COMPILATION_PAGES: Words To Live By and The Blessed are ONE page each,
      an entry a section of it: the page, then "#" and the entry's title as
-     MediaWiki anchors it (wikiAnchor).
+     MediaWiki anchors it (wikiAnchor). Two entries stand on pages of their
+     own, and the section there only links to them (OWN_PAGES).
    - A Letter Study is one page; HUB_PAGES are pages that hold a study's
      description and its PDF rather than its words (the Matthew Study Bible
      among them), so a link there quotes nothing.
@@ -54,10 +54,8 @@ export const SITE_ALIASES = {
   'The False Doctrine of "The Trinity" Exposed - The Holy Spirit is Not a Person': 'The False Doctrine of “The Trinity” Exposed - The Holy Spirit is Not a Person',
 };
 
-/** Compilation entries whose section the site heads differently. @type {Record<string, string>} */
-export const SECTION_ALIASES = {
-  'Bound by The Word': 'Back Cover: "Bound by The Word"',
-};
+/** Entries whose section holds only a link: the words stand on a page of their own. Its name, and the compilation's. @type {Record<string, string>} */
+export const OWN_PAGES = { 'A Psalm of David': 'Words To Live By: Part One', 'Bound by The Word': 'Words To Live By: Part Two' };
 
 /** A compilation's collection name (the app's, or an Answers source line's) → its one page. @type {Record<string, string>} */
 export const COMPILATION_PAGES = {
@@ -113,8 +111,7 @@ export function siteTarget(ctx) {
  */
 export function sourceTarget(title, collection) {
   const compilation = COMPILATION_PAGES[collection];
-  if (compilation) return { page: compilation, anchor: wikiAnchor(SECTION_ALIASES[title] || title) };
-  return pageTarget(title);
+  return compilation && OWN_PAGES[title] !== collection ? { page: compilation, anchor: wikiAnchor(title) } : pageTarget(title);
 }
 
 /** A page title as the site's own links write it ("Words_To_Live_By:_Part_One"). @param {string} title */

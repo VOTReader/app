@@ -14,7 +14,7 @@
 import { SHELVES, COMPILATIONS, KEYS } from './corpus.mjs';
 import { entryOf } from './letter.mjs';
 import { carry, Conflict } from './carry.mjs';
-import { makeLinker } from './links.mjs';
+import { makeLinker, SECTION_ALIASES } from './links.mjs';
 import { proveLetter, proveCompilationEntry, provedEntry, unnamed } from './proof.mjs';
 import { pageSections, pageTokens, formatBTokens } from './tokens.mjs';
 import { wordEdits, putWords, cellsOf } from './words.mjs';
@@ -22,7 +22,7 @@ import { UnknownShape } from './wikitext.mjs';
 import { plain } from './indexes.mjs';
 import { equal } from './patch.mjs';
 import { studyOdds } from './studies.mjs';
-import { SITE_ALIASES, SECTION_ALIASES } from '../../app/src/main/assets/src/utils/site-link.js';
+import { SITE_ALIASES, OWN_PAGES } from '../../app/src/main/assets/src/utils/site-link.js';
 
 const copy = (/** @type {any} */ v) => JSON.parse(JSON.stringify(v));
 /** @param {string} appTitle @returns {string} the page's name on the site */
@@ -31,8 +31,6 @@ const letterWords = (/** @type {any} */ e) => (e.blocks || []).flatMap((/** @typ
 /** The parts of a compilation's page that are no entry of it. */
 const AROUND = /^(Table of Contents|Audio Recordings?|Audio|Videos?|Navigation|Distribution|Share|Related Topics|Conclusion|Preface)$/;
 
-/** Entries whose section holds only a link: the words stand on a page of their own. Its name, and the compilation's. @type {Record<string, string>} */
-export const OWN_PAGES = { 'A Psalm of David': 'Words To Live By: Part One', 'Bound by The Word': 'Words To Live By: Part Two' };
 const isEntry = (/** @type {any} */ e, /** @type {string} */ heading) => [entryName(e), sectionName(e.title)].includes(sectionName(heading));
 
 /** An entry of a compilation and its section of the page, or of the page it has to itself (OWN_PAGES). @param {any[]} entries @param {string} html @returns {Array<{ entry: any, html: string }>} */

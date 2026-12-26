@@ -5,10 +5,12 @@
    Bundled helpers (P5e):
    - _verseRangeLabel
    - noteSourceLabel
+   - noteSourceInFull
    - noteSourceNav
    - noteSourceSegments
    =================================================================== */
 import { chapterName } from './chapter-name.js';
+import { gatheredFrom } from './reading-order.js';
 import { _bookTitle, _bookmarkSourceEndpoint, _bookmarkSourceLabel } from './bookmark-source.js';
 
 /**
@@ -125,6 +127,19 @@ export function noteSourceLabel(note) {
   }
   // The same letter spans multiple block indices: its title is enough
   return _bookmarkSourceLabel(first);
+}
+
+/**
+ * The same for notes that leave the app: a letter's name with its collection, "The Wide Path (Volume Two)", since 25 names
+ * stand for 52 texts; a letter The Holy Days gathers with its own Volume, as a copy names it. Three Introductions share one
+ * key (Words To Live By One and Two, The Blessed): no collection for that.
+ *
+ * @param {NoteShape} note
+ * @returns {string}
+ */
+export function noteSourceInFull(note) {
+  const [kind, id] = ((note.keys || [])[0] || '').split(':'), ctx = id === 'introduction' ? null : findEntryContext(id, kind);
+  return noteSourceLabel(note) + (ctx ? ' (' + (ctx.studyId ? studyShortTitle(ctx.collection) : gatheredFrom(ctx.screen === 'holy-days-entry' && id).collection || ctx.collection) + ')' : '');
 }
 
 /**

@@ -37,6 +37,9 @@ import { ANNOTATION_CHROME, chromeAwareView, refindRange } from './anchor-view.j
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
 
+/** An offset kept inside a text of `len` letters. @param {number} n @param {number} len */
+const within = (n, len) => Math.max(0, Math.min(n, len));
+
 /* Snap an annotation's range to whole WORDS — so a highlight/underline/note never
    lands mid-word, and never swallows the trailing comma/colon/period the drag
    overshot. Both endpoints are treated symmetrically:
@@ -65,8 +68,8 @@ import { annVisible, annAbove } from './mark-overlap.js';
    is untouched. See blockBoundaryOffsets/snapSelectionRange for the DOM side. */
 export function snapRangeToWords(text, start, end, boundaries) {
   if (!text || typeof text !== 'string') return { start, end };
-  start = Math.max(0, Math.min(start, text.length));
-  end = Math.max(0, Math.min(end, text.length));
+  start = within(start, text.length);
+  end = within(end, text.length);
   // A2 + heart-1: word chars are letters in any script with their accents, digits,
   // BOTH apostrophes ("don't"/"don’t") and the hyphen ("self-control") — see
   // word-char.js. Everything else (space, comma, colon, period, superscript verse
@@ -300,7 +303,7 @@ function renderNoteIcon(segIdx, entries, hlKey) {
 }
 
 /* `lines` (VerseLines.jsx): a poem's verse is cut where its lines begin too, and `arrange` sets the pieces out. */
-export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: string, edition?: string, lines?: { cuts: number[], arrange: (parts: [number, any][]) => any } | null }} props */ function HighlightableText({ text, hlKey, edition, lines = null }) {
+export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: string, edition?: string, lines?: { cuts: number[], title?: boolean, arrange: (parts: [number, any][]) => any } | null }} props */ function HighlightableText({ text, hlKey, edition, lines = null }) {
   // Subscribe to AnnotationStore mutations. F1+F2: snapshot the per-KEY
   // version, not the global one — so adding/removing/recoloring an annotation
   // on one verse re-renders only THAT verse, not all 176 in the chapter. A
@@ -334,27 +337,30 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
   // (verify → exact → punctuation-insensitive) and returns null when this
   // rendering genuinely doesn't contain it. The stored record is never modified,
   // so switching back restores it exactly. See renderer/anchor-resolve.js.
+  const e = text.length;
+  // A psalm's title stands over its first verse and is no part of it: a mark on the verse begins after it.
+  const s = lines && /:psalms:\d+:1$/.test(hlKey) && lines.title ? lines.cuts[1] : 0;
   const valid = annotations
     .map(a => {
       const at = window.placeInMended?.(text, a, hlKey, edition) || resolveAnchor(text, a);
-      if (at) return { ann: a, s: Math.max(0, Math.min(at.start, text.length)), e: Math.max(0, Math.min(at.end, text.length)) };
+      if (at) return { ann: a, s: within(at.start, e), e: within(at.end, e) };
       // Its words are not in THIS rendering. The verse is, so the mark stays on
       // it (2026-12-24; until then a verse marked in the NKJV was bare in the
       // KJV): one made on the whole verse is drawn over the whole verse, as it
       // is; one on some of its words is never painted over others, and becomes
       // a dotted line under the verse in its own color. A mark without a color
       // shows nothing but its note, whose icon stays one tap away.
-      if (marksWholeVerse(hlKey, a, edition)) return { ann: { ...a, _whole: 1 }, s: 0, e: text.length };
+      if (marksWholeVerse(hlKey, a, edition)) return { ann: { ...a, _whole: 1 }, s, e };
       const seen = annVisible(a);
       if (!seen && a.kind !== 'note' && !NoteStore.get(a.groupId)) return null;
-      return { ann: { ...a, kind: seen ? 'underline' : 'highlight', color: seen ? a.color : 'blank', _approx: 1 }, s: 0, e: text.length };
+      return { ann: { ...a, kind: seen ? 'underline' : 'highlight', color: seen ? a.color : 'blank', _approx: 1 }, s, e };
     })
     .filter(v => v && v.s < v.e);
   if (valid.length === 0 && !lines) {
     return <span data-hl-key={hlKey}>{text}</span>;
   }
   // Build sweep boundaries
-  const set = new Set([0, text.length, ...(lines ? lines.cuts : [])]);
+  const set = new Set([0, e, ...(lines ? lines.cuts : [])]);
   valid.forEach(v => { set.add(v.s); set.add(v.e); });
   const positions = [...set].sort((x, y) => x - y);
   // Compute segments (each with the active annotations)
@@ -747,8 +753,8 @@ export function applyDOMHighlights() {
     var fullLen = container.textContent.length;
     var view = null;
     sorted = sorted.map(function(a) {
-      var s = Math.max(0, Math.min(a.start, fullLen));
-      var e = Math.max(0, Math.min(a.end, fullLen));
+      var s = within(a.start, fullLen);
+      var e = within(a.end, fullLen);
       if (typeof a.text === 'string' && a.text) {
         if (!view) view = chromeAwareView(container);
         var r = refindRange(view, s, e, a.text);

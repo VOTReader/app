@@ -5,43 +5,39 @@
    bare title and for a note by "[Note]": whoever got an evening of three letters and two chapters had to look each
    one up. A card says here what it holds, and its link opens it (Settings > Sharing decides, as for any passage). */
 
-import { blockId } from './hl-keys.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 import { passageSourceFor } from './passage-copy.js';
-import { namedPassage } from './share-ending.js';
-
-/** @param {string} text the words as a quotation, as the entry's own quotes read */
-const quoted = (text) => { const t = normalizeExcerptDisplay(text).replace(/\s+/g, ' ').trim(); return t ? '\u201c' + t + '\u201d' : ''; };
+import { inQuotes, namedPassage } from './share-ending.js';
 
 /** The card's words, or '' (what it stood for is gone, or it is no card of these). @param {any} b @param {'copy' | 'share'} action */
 export function cardText(b, action) {
-  let key = '', title = '';
-  /** @type {string[] | null} */ let words = null;
+  let title = '';
+  /** @type {string[]} */ let keys = [];   // a page's own key, so it is the page that is named, not whom its first words are quoted from
+  /** @type {(string | undefined)[] | null} */ let words = null;   // what it quotes, then the reader's own
   if (b.type === 'letter-card') {
     const card = JournalHelpers.resolveLetterCard(b.volKey, b.letterId);
     if (!card) return '';
-    const kind = b.volKey === 'study' ? 'letter' : COL_BY_KEY.get(b.volKey).kind;
-    const entry = findEntryContext(b.letterId, kind).entry;
-    key = kind + ':' + b.letterId + ':' + blockId((entry.blocks || entry.paragraphs || [])[0], 0);
+    keys = [(b.volKey === 'study' ? 'letter' : COL_BY_KEY.get(b.volKey).kind) + ':' + b.letterId];
     title = card.title;
-    words = [quoted(b.excerpt)];
+    words = [b.excerpt];
   } else if (b.type === 'chapter-card') {
-    key = 'bible:' + b.bookId + ':' + b.chapter;
+    keys = [(b.isStudy ? 'study:' + b.bookId + '-' : 'bible:' + b.bookId + ':') + b.chapter];
     title = JournalHelpers.resolveChapterCard(b.bookId, b.chapter)?.title || '';
   } else if (b.type === 'note-card') {
     const note = NoteStore.get(b.noteGroupId);
     if (!note) return '';
-    key = (note.keys || [])[0] || '';
+    const all = note.keys || [];
+    keys = all.length > 1 ? [all[0], all[all.length - 1]] : all;
     title = JournalHelpers.resolveNoteCard(b.noteGroupId).title;
-    words = [quoted(note.fullText), note.body ? 'My note: ' + note.body.trim() : ''];
+    words = [note.fullText, note.body ? 'My note: ' + note.body.trim() : ''];
   } else if (b.type === 'bookmark-card') {
     const mark = BookmarkStore.get(b.bookmarkId);
     if (!mark) return '';
-    key = mark.hlKey || '';
+    keys = [mark.hlKey || ''];
     title = JournalHelpers.resolveBookmarkCard(b.bookmarkId).title;
-    words = [quoted(mark.text), (mark.thought || '').trim()];
+    words = [mark.text, (mark.thought || '').trim()];
   }
-  const src = key ? passageSourceFor([key]) : null;
-  words = words && words.filter(Boolean);
-  return src ? namedPassage(src, action, words) : [title, ...(words || [])].filter(Boolean).join('\n');
+  const src = passageSourceFor(keys);
+  const said = words && [inQuotes(normalizeExcerptDisplay(words[0]), src?.excerpts).replace(/\s+/g, ' '), words[1] || ''].filter(Boolean);
+  return src ? namedPassage(src, action, said) : [title, ...(said || [])].filter(Boolean).join('\n');
 }

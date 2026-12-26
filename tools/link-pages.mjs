@@ -21,16 +21,17 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadGlobals } from './gen-reading-index.mjs';
 import { COL_BY_KEY } from '../app/src/main/assets/src/data/scripture-resolution.js';
-import { readingOrder, placeName, MATTHEW_STUDY } from '../app/src/main/assets/src/utils/reading-order.js';
+import { readingOrder, gatheredFrom, placeName, MATTHEW_STUDY } from '../app/src/main/assets/src/utils/reading-order.js';
 import { chapterHeading } from '../app/src/main/assets/src/utils/chapter-heading.js';
 import { PLAN_KINDS } from '../app/src/main/assets/src/data/plan-catalog.js';
 import { GARDEN_TOTAL, gardenLetterAt } from '../app/src/main/assets/src/utils/garden.js';
 import { entryHlBase } from '../app/src/main/assets/src/utils/hl-keys.js';
+import { answersContents } from '../app/src/main/assets/src/utils/answers-contents.js';
 import { formatAText, formatBText, cleanExcerpt } from '../app/src/main/assets/src/utils/scripture-web/vot-citations.js';
 import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets');
-/** The opening words: whole sentences until there are this many letters. A messenger shows 80 to 350 of them. */
+/** The opening words: whole sentences until there are this many letters (a question before them not counted). A messenger shows 80 to 350 of them. */
 const ENOUGH = 140;
 
 /** @typedef {{ path: string, ask: string, title: string, text: string, image?: string, size?: number[] }} LinkPage
@@ -39,24 +40,51 @@ const ENOUGH = 140;
 /** The date and the lines under it that stand over a letter, where the corpus keeps them in the text (Answers; Atonement, by its year). */
 const HEAD_LINES = /^(\d+\/\d+\/\d+|\d{4})\s[^.!?]*$/;
 /** The same lines where they stand in one paragraph with the first words (The State of the Dead, Part 5). */
-const HEAD_RUN = /^\d+\/\d+\/\d+\s(?:[^.!?]* \/ )+/;
+const HEAD_RUN = /^\d+\/\d+\/\d+\s(?:[^.!?\n]*[^.!?…,;:”’"\n]\n)+/;
 /** A line that is only the name of what follows it (Trinity Exposed, Part 1: "Scriptures: None"). */
 const LABEL = /^Scriptures:(\s*None)?$/;
 
-/** The opening words of a page, whole sentences; its date, its headings and the lines under them are not words of it.
- *  @param {any} entry @returns {string} */
-export function openingWords(entry) {
-  const blocks = (entry && (entry.paragraphs || entry.blocks)) || [];
+/** A block's words, line by line as published, without its references. What cleanExcerpt tidies is what a removed one leaves, so a
+ *  dash that ends a line where none stood stays ("be reborn -"), and so does a reference that is a word of its sentence
+ *  ("in John 14:17 comes from the Greek"): no mark before it, words or a colon after it.
+ *  @param {{ text: string, refs: [string, number][] }} block @returns {string} */
+function wordsOf({ text, refs }) {
+  const DASH = '\uE000';
+  let out = '', last = 0;
+  for (const [ref, at] of refs) {
+    out += text.slice(last, at);
+    last = at;
+    if (/[\p{L}\p{N}][ \t]+$/u.test(text.slice(0, at)) && /^(:|[ \t]+\p{L})/u.test(text.slice(at))) out += ref;
+    else if (/[-–—][ \t]*$/.test(out)) out += '\uE001';   // the dash was its own
+  }
+  out = (out + text.slice(last)).replace(/(?<=[ \t])-(?=[ \t]*\n[ \t]*\S)/g, DASH).replace(/\uE001/g, '');
+  return cleanExcerpt(out.replace(/ ?~? ?\( [A-Z]{3,4}\)/g, ''), '\n').replaceAll(DASH, '-').replace(/^·\s*/, '');   // "~ (John 20:22 NKJV)" without its reference
+}
+
+/** Whole sentences of these blocks, a line each where the page has one. @param {any[]} blocks @param {boolean} inline Format B @returns {string} */
+function sentencesOf(blocks, inline) {
   let out = '';
   for (const b of blocks) {
-    const text = cleanExcerpt((entry.paragraphs ? formatBText(b.text) : formatAText(b)).text).replace(/^·\s*/, '').replace(/\( [A-Z]{3,4}\) ?/g, '');   // "(John 20:22 NKJV)" without its reference
-    if (HEAD_LINES.test(text) || LABEL.test(text) || !/[.!?…,;:]["'”’)\]]*(\s|$)/.test(text)) continue;
+    const text = b.type === 'heading' ? '' : wordsOf(inline ? formatBText(b.text) : formatAText(b));
+    if (HEAD_LINES.test(text) || LABEL.test(text) || !/[.!?…,;:]["'”’)\]]*(\s|$)|^\[.+\]$/.test(text)) continue;
+    let gap = '\n';
     for (const s of text.replace(HEAD_RUN, '').match(/[\s\S]+?(?:[.!?…]+["'”’)\]]*(?=\s|$)|$)/g) || []) {
       if (out.length >= ENOUGH) return out;
-      out = (out + ' ' + s.trim()).trim();
+      out = (out + (/^\s*\n/.test(s) ? '\n' : gap) + s.trim()).trim();
+      gap = ' ';
     }
   }
   return out;
+}
+
+/** The opening words of a page, whole sentences; its date, its headings and the lines under them are not words of it. The question a
+ *  letter answers stands before them, and a study's chapter that is only verses opens with the passage over it.
+ *  @param {any} entry @returns {string} */
+export function openingWords(entry) {
+  const heads = new Set(answersContents(entry).sections.map((s) => s.title && s.index));
+  const words = entry.paragraphs ? sentencesOf(entry.paragraphs.filter((/** @type {any} */ _p, /** @type {number} */ i) => !heads.has(i)), true)
+    : sentencesOf(entry.blocks || [], false) || sentencesOf(entry.sectionIntro || [], false);
+  return [entry.preamble, words].filter(Boolean).join('\n');
 }
 
 /** Every page of the reading order a link may name, first block's key each. @returns {LinkPage[]} */
@@ -69,7 +97,7 @@ export function readingPages() {
   for (const s of data.BIBLE_STUDIES) for (const e of s.chapters || []) entries.set('study:' + e.id, { ...e, cover: s.coverImage });
   /** @type {Map<string, LinkPage>} */ const out = new Map();
   for (const p of /** @type {any[]} */ (readingOrder())) {
-    const name = placeName(p);
+    const own = gatheredFrom(p.col === 'holydays' && p.id), name = own.title ? own : placeName(p);   // as a copy names it
     let key = '', title = name.title, from = [name.collection], words = '', image = '';
     if (p.kind === 'bible') {
       key = 'bible:' + p.bookId + ':' + p.chapter + ':1';
@@ -132,7 +160,7 @@ function keyOfEntry(col, e) {
 }
 
 /** @param {string} s */
-const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const attr = (s) => s.replace(/&/g, '&amp;').replace(/\n/g, '&#10;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** A picture's own size, for the messengers that lay a card out before the picture is in: PNG or JPEG. @param {Buffer} b */
 export function pictureSize(b) {
@@ -161,7 +189,7 @@ export function pageHtml(p) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${attr(p.title)} · VOTReader</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="${attr(p.text)}">
+<meta name="description" content="${attr(p.text.replace(/\n/g, ' '))}">
 <meta property="og:site_name" content="VOTReader">
 <meta property="og:type" content="article">
 <meta property="og:title" content="${attr(p.title)}">

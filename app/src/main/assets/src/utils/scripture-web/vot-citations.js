@@ -225,14 +225,14 @@ function sentences(text) {
 }
 
 /**
- * Tidy a slice of the citation domain for a card: line breaks become a space
- * after a sentence's end and " / " inside one (the way verse is quoted in
- * prose), what a removed reference leaves (" - ", " · ", "()", "(Also see )",
+ * Tidy a slice of the citation domain for a card: line breaks become `line`,
+ * else a space after a sentence's end and " / " inside one (the way verse is
+ * quoted in prose), what a removed reference leaves (" - ", " · ", "()", "(Also see )",
  * ";,, )") goes,
  * and whitespace collapses.
- * @param {string} s
+ * @param {string} s @param {string} [line]
  */
-export function cleanExcerpt(s) {
+export function cleanExcerpt(s, line) {
   return String(s)
     .replace(/([,;])(?:\s*[,;])+/g, (m) => (m.includes(';') ? ';' : ','))
     .replace(/\((?:\s|[,;]|also|see|quotes|i\.e\.)*\)/gi, '')   // brackets with only the words that led to one
@@ -241,7 +241,7 @@ export function cleanExcerpt(s) {
     // line's end ("\s*" before a lookahead that took "\s" let it back off to nothing, so every
     // spaced dash between two words went too: "the Lord — He is good" lost its dash)
     .replace(/\s+[-–—·][ \t]*(?=[,.;:!?)\]]|\n|$)/g, '')
-    .replace(/\s*\n[\s\n]*/g, (m, off, all) => (/[.!?:;…,”’"]$/.test(all.slice(0, off)) ? ' ' : ' / '))
+    .replace(/\s*\n[\s\n]*/g, (m, off, all) => line || (/[.!?:;…,”’"]$/.test(all.slice(0, off)) ? ' ' : ' / '))
     .replace(/[ \t\u00a0]+/g, ' ')
     .replace(/\s+([,.;:!?])/g, '$1')
     .replace(/^[\s/]+|[\s/]+$/g, '')

@@ -8736,7 +8736,14 @@ body.light .install-ask-go { color: #fff; }
         margin: 0 !important; padding: 0 !important; overflow: visible !important; contain: none !important; transform: none !important; background: none !important;
       }
       body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .inline-bookmark-icon, .verse-notes-mark, .rd-study-switch,
-      .reading-end ~ :not(.footnote-list), .bottom-nav { display: none !important; }
+      .reading-end ~ :not(.footnote-list), .bottom-nav, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ui-inline-chev) { display: none !important; }
+      /* a chapter says which Bible it is from (on the screen its menu does), a topic whose it is, not the shelf it stands on */
+      [data-on-paper]::after { content: " · " attr(data-on-paper); }
+      .ans-hero::before { content: "Answers Only God Can Give"; display: block; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }
+      [data-copy-key="wtlb:answers-main-page"] .ans-hero::before { display: none; }   /* its own title is that name */
+      /* the dot between a chapter's headings is a ground, which paper leaves out: here it is written, as at large text */
+      .heading-dot { word-spacing: normal; background: none; }
+      .one-heading:not(:last-child)::after { content: "\00a0·"; }
       .screen-scroll * { content-visibility: visible !important; animation: none !important; }
       :is(p, .letter-para, .letter-poetry, li) { orphans: 3; widows: 3; }
       :is(h1, h2, h3, .section-heading, .footnote-list-top) { break-after: avoid; }

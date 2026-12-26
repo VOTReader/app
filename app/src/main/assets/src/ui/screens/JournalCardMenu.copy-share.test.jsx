@@ -80,6 +80,15 @@ describe("a journal entry's menu: Copy as text and Share", () => {
     expect(g.showToast.mock.calls.at(-1)[0].text).toBe('Copied');
   });
 
+  it('a verse that is a quotation of its own goes out in its own marks alone', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    setNav('clipboard', { writeText });
+    const entry = { ...ENTRY, blocks: [{ id: 'b1', type: 'verse-block', ref: 'Ephesians 5:31', text: '"For this reason a man shall leave his father and mother."' }] };
+    render(<JournalCardMenu entry={entry} onClose={() => {}} onOpen={() => {}} onEdit={() => {}} onTogglePin={() => {}} onDelete={() => {}} />);
+    fireEvent.click(screen.getByText('Copy as text'));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('Morning Reflection\nJuly 12, 2026\n\nEphesians 5:31\n"For this reason a man shall leave his father and mother."'));
+  });
+
   it('Share sends the same text to the share sheet; a cancelled sheet says nothing', async () => {
     const share = vi.fn(() => Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })));
     setNav('share', share);

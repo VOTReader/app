@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { COLLECTIONS } from '../data/scripture-resolution.js';
 import {
-  SITE_URL, SITE_ALIASES, SECTION_ALIASES, COMPILATION_PAGES, HUB_PAGES, MATTHEW_STUDY_PAGE,
+  SITE_URL, SITE_ALIASES, OWN_PAGES, COMPILATION_PAGES, HUB_PAGES, MATTHEW_STUDY_PAGE,
   siteTarget, sourceTarget, pageTarget, wikiPath, wikiAnchor, textFragment, siteUrl, collectionName,
 } from './site-link.js';
 import { answersSource, passageSource } from './answers-contents.js';
@@ -97,8 +97,17 @@ describe('site-link — every copy links to a page the site has', () => {
     for (const page of [...Object.values(SITE_ALIASES), ...Object.values(COMPILATION_PAGES), ...HUB_PAGES, MATTHEW_STUDY_PAGE]) {
       expect(PAGES.has(page), page).toBe(true);
     }
-    const anchors = Object.values(COMPILATION_PAGES).flatMap((p) => SITE.sections[p] || []);
-    for (const heading of Object.values(SECTION_ALIASES)) expect(anchors, heading).toContain(wikiAnchor(heading));
+  });
+
+  // The section of "Bound by The Word" and of "A Psalm of David" holds one link and none of the words (12-25).
+  it('an entry whose words stand on a page of their own links to that page', () => {
+    for (const [title, collection] of Object.entries(OWN_PAGES)) {
+      expect(sourceTarget(title, collection)).toMatchObject({ page: title });
+      expect(PAGES.has(title), title).toBe(true);
+      expect((corpus.WTLB_ONE.concat(corpus.WTLB_TWO)).some((e) => e.title === title), title).toBe(true);
+    }
+    expect(sourceTarget('A Psalm of David', 'Volume One')).toMatchObject({ page: 'A Psalm of David' });
+    expect(siteUrl(sourceTarget('Faith', 'Words To Live By: Part One'))).toBe(SITE_URL + 'Words_To_Live_By:_Part_One#Faith');
   });
 });
 

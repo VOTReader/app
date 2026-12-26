@@ -258,6 +258,12 @@ export function _clearMediaSession() {
 // Best-effort like every bridge touch: the PWA has no bridge, older APKs may
 // predate the method, and a native throw must never disturb playback.
 
+/** The edition a Bible recording is of, or undefined. @param {Track} track @returns {any} */
+const _editionOf = (track) => {
+  const key = track && typeof track.key === 'string' ? track.key : '', volKey = key.slice(0, Math.max(0, key.indexOf(':')));
+  return volKey && _isBibleVol(key) ? Object.values(BIBLE_AUDIO_EDITIONS).find((e) => e.volKey === volKey) : undefined;
+};
+
 /**
  * The line under the title on a media card — the web MediaSession "artist" and
  * its native twin. A letter's is the app plus the reader who read it; a Bible
@@ -273,13 +279,8 @@ export function _cardArtist(track) {
   if (_state.waiting && _state.queue[_state.qi] === track) return 'Waiting for a connection';
   // A song's line is its songwriter and VERSION, because eleven takes of one song share its title.
   if (_isSong(track)) return songCredit(track);
-  const key = track && typeof track.key === 'string' ? track.key : '';
-  const divider = key.indexOf(':');
-  if (divider > 0 && _isBibleVol(key)) {
-    const volKey = key.slice(0, divider);
-    const edition = Object.values(BIBLE_AUDIO_EDITIONS).find((entry) => entry && entry.volKey === volKey);
-    if (edition) return edition.short || edition.label;
-  }
+  const edition = _editionOf(track);
+  if (edition) return edition.cover || edition.short || edition.label;
   // The reader, as a lock screen's artist line names one (pl-l5); the app's name stands in when none is known.
   return readerLabel(track.readerCode) || 'The Volumes of Truth';
 }
@@ -321,7 +322,8 @@ function _setCardMetadata(ms, track) {
 
 /**
  * The picture on a media card (pl-l5): a song the catalog knows has its cover (the publisher cuts a 512 px thumb for
- * every song); every other recording gets its collection's cover (cover-art.js). '' when there is none to give.
+ * every song); every other recording gets its collection's cover (cover-art.js), a Bible's by the name that fits on it.
+ * '' when there is none to give.
  * @param {Track} track @returns {string}
  */
 export function _cardArt(track) {
@@ -329,7 +331,7 @@ export function _cardArt(track) {
     const song = songById(songIdOfKey(track.key));
     return song ? songThumbUrl(song, 512) : '';
   }
-  return coverArt(track.sub);
+  return coverArt(_editionOf(track)?.cover || track.sub);
 }
 
 /** @param {Track} track @returns {'song' | 'spoken'} what the native card's buttons are for: prev/next or ±15 */

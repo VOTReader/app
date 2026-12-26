@@ -22,6 +22,7 @@ import {
   ANSWERS_CARD_THEMES, ANSWERS_CARD_MAX_WORDS, ANSWERS_CARD_W, ANSWERS_CARD_H, ANSWERS_CARD_SITE, answersCardWords, answersCardLayout,
 } from '../../utils/answers-extras.js';
 import { shareCanvasImage, copyText } from '../../utils/copy-share.js';
+import { quotedPassage } from '../../utils/share-ending.js';
 import { AnsIcon } from '../components/AnswersParts.jsx';
 
 /** The last theme picked, for the next card this session. */
@@ -118,7 +119,7 @@ export function AnswersCardSheet({ card, onClose }) {
     });
   };
   const copyWords = () => {
-    copyText('“' + card.passage + '”\n' + card.cite + (card.date ? ' · ' + card.date : '') + '\n' + ANSWERS_CARD_SITE).then((out) => {
+    copyText(quotedPassage(card.passage, true) + '\n' + card.cite + (card.date ? ' · ' + card.date : '') + '\n' + ANSWERS_CARD_SITE).then((out) => {
       if (typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: out === 'failed' ? 'Couldn’t copy the words.' : 'Words copied.' });
       if (out !== 'failed') onClose();
     });

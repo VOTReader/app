@@ -33,7 +33,7 @@
    =================================================================== */
 
 /** @typedef {{ kind: 'scripture' | 'letter', place: string, translation: string, title: string, citation: string,
-     siteLink: string, appLink: string }} PassageSource */
+     siteLink: string, appLink: string, excerpts?: boolean }} PassageSource  excerpts: words of an Answers page (quotedPassage) */
 /** @typedef {'copy' | 'share'} ShareAction */
 
 /** Settings > Sharing > From the Scriptures. */
@@ -71,31 +71,48 @@ export function endingChoice(settings, action, kind) {
 }
 
 /** The reader's settings, or null (tests, a cold start). */
-function liveSettings() {
+export function liveSettings() {
   try {
     const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null;
     return s && s.settings ? s.settings : null;
   } catch (_e) { return null; }
 }
 
-/** cp4: words as a quotation, in ASCII double quotes; words that are already one quotation are not quoted twice.
+/** A quotation that opens a line, and one that closes it (a reference may follow): how an excerpt stands on an Answers page. */
+const OPENS = /(^|\n)["“]/, CLOSES = /["”](\s*\([^()]*\))*(\n|$)/;
+
+/** cp4: words as a quotation, in ASCII double quotes; words that are already one quotation are not quoted twice, whatever is
+    quoted inside it and with a reference after it or not.
     Nor does a verse get a second mark where its own quotation goes on past it (Matthew 5:3 opens one that 7:27
     closes) or began before it (5:48); the mark across from a curly one is curly.
-    @param {string} body */
-export function quotedPassage(body) {
-  const b = String(body || '').trim(), marks = [...b.matchAll(/["“”]/g)];
-  if (!b || (marks.length === 2 && /^["“][^]*["”]$/.test(b))) return b;
-  /** @type {number[]} the marks still open */
+    On an Answers page most excerpts have marks of their own, and dates, questions, source lines and "~" stand between them:
+    there the words keep the marks they have, and only an excerpt chosen in part gets the one it lost.
+    @param {string} body @param {boolean} [excerpts] words of an Answers page @param {string} [pair] the marks for words that have none
+    @returns {string} */
+export function quotedPassage(body, excerpts, pair = '""') {
+  const b = String(body || '').trim();
+  if (!b) return b;
+  /** @type {number[]} where the marks still open stand */
   const open = [];
-  let loose = -1;   // the last mark that closes what was not opened here
-  marks.forEach(({ 0: m, index: at }, i) => {
-    if (m === '“' || (m === '"' && /^$|[\s([–—'‘]/.test(b.charAt(at - 1)) && /\S/.test(b.charAt(at + 1)))) open.push(i);
-    else if (open.length) open.pop();
-    else loose = i;
-  });
-  const on = open[0] === 0 && marks[0].index === 0, off = loose >= 0 && marks[loose].index === b.length - 1;
-  return (on ? '' : off && b.endsWith('”') ? '“' : '"') + b + (off ? '' : on && b[0] === '“' ? '”' : '"');
+  let last = -1, loose = -1, own = -2;   // the last mark, the last that closes what was not opened here, the one that closes a mark at the start
+  for (const { 0: m, index: at } of b.matchAll(/["“”]/g)) {
+    last = at;
+    if (m === '“' || (m === '"' && /^$|[\s([–—'‘]/.test(b.charAt(at - 1)) && /\S/.test(b.charAt(at + 1)))) open.push(at);
+    else if (!open.length) loose = at;
+    else if (!open.pop()) own = at;
+  }
+  if (own === last && /^\s*(\([^()]*\))*$/.test(b.slice(own + 1))) return b;
+  let on = open[0] === 0, off = loose === b.length - 1;
+  if (excerpts && (OPENS.test(b) || CLOSES.test(b))) {
+    on = loose < 0 || OPENS.test(b.slice(0, loose));
+    const rest = b.slice(open[0] + 1);   // what is not closed at its end closes over a line "~", as the page has it
+    off = !open.length || CLOSES.test(rest) || /\n~/.test(rest);
+  }
+  return (on ? '' : !off ? pair[0] : b.endsWith('”') ? '“' : '"') + b + (off ? '' : !on ? pair[1] : b[0] === '“' ? '”' : '"');
 }
+
+/** The same in curly marks, as a journal entry, the notes as text and the saved answers have them. @param {string} text @param {boolean} [excerpts] */
+export const inQuotes = (text, excerpts) => quotedPassage(text, excerpts, '“”');
 
 /** The link to add: the chosen one, else the other, else ''. The whole address, https:// included: Discord makes a
     link only of text that starts with it, so a bare "thevolumesoftruth.com/..." (11-28 to 12-21) could not be tapped,
@@ -139,7 +156,7 @@ export function sharedText(words, src, opts) {
   const target = opts.target || (settings && settings.shareLink === 'app' ? 'app' : 'site');
   const end = endingFor(src, choice, target);
   if (!end && !note) return String(words || '').trim();
-  return [quotedPassage(words), note ? 'My note: ' + note : '', end].filter(Boolean).join('\n\n');
+  return [quotedPassage(words, src.excerpts), note ? 'My note: ' + note : '', end].filter(Boolean).join('\n\n');
 }
 
 /** A whole page shared from the ⋯ menu: no words go with it, so it always carries its link. Of the Bible or a study

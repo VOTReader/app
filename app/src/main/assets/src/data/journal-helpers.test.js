@@ -8,6 +8,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { JournalHelpers } from './journal-helpers.js';
+import { inQuotes } from '../utils/share-ending.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('./scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; }, get findEntryContext() { return /** @type {any} */ (globalThis).findEntryContext; } }; });
@@ -194,7 +195,7 @@ describe('entryAsText', () => {
         { id: 'b8', type: 'p', text: '   ' },
       ],
     };
-    expect(JournalHelpers.entryAsText(entry)).toBe([
+    expect(JournalHelpers.entryAsText(entry, null, inQuotes)).toBe([
       'A quiet morning\nJuly 12, 2026',
       'Read John 3:16 and thought about it.',
       'What stayed with me',
@@ -204,6 +205,12 @@ describe('entryAsText', () => {
       '[Photo] \u2014 the lake',
       '[Voice note \u00b7 1:05]',
     ].join('\n\n'));
+  });
+  it('words that are a quotation already get no second pair of marks', () => {
+    const blocks = [{ type: 'verse-block', ref: 'Ephesians 5:31', text: '"For this reason a man shall leave his father and mother."' },
+      { type: 'quote', text: '\u201cBe still\u201d', cite: 'a friend' }, { type: 'journal-excerpt', text: '"I DO NOT KNOW YOU!"', sourceJournalTitle: 'May' }, { type: 'verse-block', ref: 'John 3:16', text: '' }];
+    expect(JournalHelpers.entryAsText({ title: 'T', blocks }, null, inQuotes)).toBe(['T', 'Ephesians 5:31\n"For this reason a man shall leave his father and mother."',
+      '\u201cBe still\u201d \u2014 a friend', '"I DO NOT KNOW YOU!" \u2014 May', 'John 3:16'].join('\n\n'));
   });
   it('no title: the date leads; nothing for no entry', () => {
     const entry = { id: 'e2', title: '', created: new Date(2026, 0, 3).getTime(), blocks: [{ id: 'b', type: 'p', text: 'Just a line.' }] };

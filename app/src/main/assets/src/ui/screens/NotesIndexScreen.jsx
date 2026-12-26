@@ -7,6 +7,7 @@
    bundle-d fills — one copy of each law, and no second module state. */
 import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
 import { composeNotesExport, notesExportFilename, shareNotesExport } from '../../utils/notes-export.js';
+import { noteSourceInFull } from '../../utils/note-source.js';
 import { shareNote } from '../../utils/share-note.js';
 import { clearNoteDraft } from '../../utils/note-draft.js';
 import { deleteNoteWithUndo, noteCanKeepHighlight } from '../../utils/annotation-undo.js';
@@ -253,13 +254,13 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
 
   // "Share as text" — compose the visible list as a markdown document and
   // hand it to the platform share/save path (notes-export.js owns the
-  // format; noteSourceLabel resolves each note's source the same way the
-  // rows render it, degrading to the raw slug when a title can't resolve).
+  // format; noteSourceInFull resolves each note's source the same way the
+  // rows render it, and names a letter's collection too, degrading to the raw slug when a title can't resolve).
   const exportNotes = (title, list) => {
     shareNotesExport({
       title,
       filename: notesExportFilename(title),
-      text: composeNotesExport({ title, notes: list, resolveLabel: noteSourceLabel }),
+      text: composeNotesExport({ title, notes: list, resolveLabel: noteSourceInFull }),
     });
   };
 

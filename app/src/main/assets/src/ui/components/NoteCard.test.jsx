@@ -20,6 +20,7 @@ const VERSES = {
   'Genesis 5:12': 'Cainan lived seventy years.',
   'Matthew 6:12 (The Scriptures of Truth)': 'And forgive us our trespasses.',
   'Matthew 25:41; Jude 1:7': 'Matthew 25:41 (The Scriptures of Truth) — Depart from Me. | Jude 1:7 — as Sodom.',
+  'Revelation 1:18': 'NKJV — I am He who lives. | HNV — and the Living one.',
 };
 const NOTES = {
   1: { type: 'scripture', ref: 'John 14:15-17' },
@@ -33,6 +34,8 @@ const NOTES = {
   9: { type: 'scripture', ref: 'Matthew 6:12 (The Scriptures of Truth)' },
   10: { type: 'scripture', ref: 'Matthew 25:41; Jude 1:7' },
   11: { type: 'note', text: 'See: "Volume Five"', link: { collection: 'Volume Five' } },
+  12: { type: 'scripture', ref: 'Revelation 1:18' },
+  13: { type: 'link', text: 'See: "A Bruised Reed"', link: { collection: 'Volume Five', letterTitle: 'A Bruised Reed', excerpt: 'I shall not break it' } },
 };
 const CITES = new Function(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../data/verse-cites.js'), 'utf8') + ';return VERSE_CITES;')();
 const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
@@ -61,7 +64,7 @@ function Page({ onInAppLink = () => {}, onGoToRef = () => {}, start = null, onLi
   return (
     <div className="screen-scroll">
       <p onClick={onWords}>Words
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
+        {Object.keys(NOTES).map(Number).map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
         <a href="#x" className="a-link" onClick={(e) => { e.preventDefault(); onLink(); }}>a link</a>
         <span className="inline-scrip-ref" onClick={() => setItem({ ref: 'Acts 17:30' })}>Acts 17:30</span>
       </p>
@@ -107,6 +110,22 @@ describe('what the card shows', () => {
     open(10);
     expect([...document.querySelectorAll('.note-card-passage')].map((d) => d.textContent)).toEqual(['Matthew 25:41The Scriptures of Truth', 'Jude 1:7']);
     expect([...document.querySelectorAll('.note-card-words')].map((d) => d.getAttribute('data-copy-ref'))).toEqual(['Matthew 25:41 (The Scriptures of Truth)', 'Jude 1:7 (NKJV)']);
+  });
+  it('one verse in two editions: each copied with the verse, not as "HNV" alone', () => {
+    open(12);
+    expect([...document.querySelectorAll('.note-card-words')].map((d) => d.getAttribute('data-copy-ref'))).toEqual(['Revelation 1:18 (NKJV)', 'Revelation 1:18 (HNV)']);
+  });
+  it('the words of the letter a note points at say whose they are, for whoever copies them', () => {
+    const five = { volKey: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' };
+    vi.stubGlobal('VOT_LETTER_REGISTRY', new Map([['Volume Five::A Bruised Reed', { id: 'a-bruised-reed', volKey: 'five' }]]));
+    vi.stubGlobal('COL_BY_KEY', new Map([['five', five]]));
+    vi.stubGlobal('colLetterArr', () => [{ id: 'a-bruised-reed', title: 'A Bruised Reed', blocks: [{ type: 'para', segments: [{ t: 'text', v: 'A bruised reed I shall not break it.' }] }] }]);
+    vi.stubGlobal('colPreface', () => null);
+    try {
+      open(13);
+      expect($('.note-card-words.is-quote').textContent).toBe('A bruised reed I shall not break it.');
+      expect($('.note-card-words.is-quote').getAttribute('data-copy-key')).toBe('letter:a-bruised-reed');
+    } finally { vi.unstubAllGlobals(); }
   });
   it('its Compare has the NKJV too, which the card itself does not show; a card in the NKJV does not repeat it (notes-15)', async () => {
     window.__ALL_BOOKS = { 'matthew-plain': { id: 'matthew-plain', title: 'Matthew', chapters: [

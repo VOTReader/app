@@ -11,9 +11,8 @@ import { fakeWiki } from './fake-wiki.mjs';
 import { DATA, SHELVES, COMPILATIONS } from './corpus.mjs';
 import { entryOf } from './letter.mjs';
 import { menuPages } from './look.mjs';
-import { OWN_PAGES } from './bring.mjs';
 import { printRecord } from './record.mjs';
-import { HUB_PAGES, MATTHEW_STUDY_PAGE } from '../../app/src/main/assets/src/utils/site-link.js';
+import { HUB_PAGES, MATTHEW_STUDY_PAGE, OWN_PAGES } from '../../app/src/main/assets/src/utils/site-link.js';
 
 const FLOCK = 'Letters to The Lord\'s Little Flock';
 /** A name the app keeps out of every list. */

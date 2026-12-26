@@ -13,10 +13,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SHELVES, COMPILATIONS } from './corpus.mjs';
 import { indexRows, compareIndex, plain } from './indexes.mjs';
-import { siteTitle, OWN_PAGES } from './bring.mjs';
+import { siteTitle } from './bring.mjs';
 import { makeLinker } from './links.mjs';
 import { UnknownShape } from './wikitext.mjs';
-import { HUB_PAGES, MATTHEW_STUDY_PAGE } from '../../app/src/main/assets/src/utils/site-link.js';
+import { HUB_PAGES, MATTHEW_STUDY_PAGE, OWN_PAGES } from '../../app/src/main/assets/src/utils/site-link.js';
 
 const HOLY_DAYS = 'Regarding The Holy Days', STUDIES = 'Bible/Letter Studies', MENU = 'MediaWiki:Sidebar', GARDEN = 'From The Volumes of Truth: A Return to the Garden';
 const ODDS = 'Odds Chart - YahuShua Fulfills Over 200 Messianic Prophecies';

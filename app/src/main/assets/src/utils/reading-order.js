@@ -395,3 +395,7 @@ export function placeName(place) {
   const sub = over || (page.num === 0 ? prefaceWord(name) : (study[3] ? 'Chapter ' : 'Part ') + page.num);
   return { title: name, sub: sub === name ? '' : sub, collection: whole.head };
 }
+
+/** The names of a letter The Holy Days gathers where it belongs, in its Volume; all '' for one that is only in The Holy Days.
+    @param {string | false} id  its id in The Holy Days: "devotion" is another text's in Words To Live By, so false for any other page */
+export const gatheredFrom = (id) => placeName(placeOfKey(twinKeys().get('holy-days:' + id) || ''));

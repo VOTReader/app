@@ -4,7 +4,7 @@
    actions, named by the same passageSourceFor every Copy and Share path uses. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { passageSourceFor } from './passage-copy.js';
-import { sharedText, sharedPage, endingChoice, canSwapLink, quotedPassage, sourceLink, endingFor, SHARE_ENDING_DEFAULTS, SCRIPTURE_CHOICES, LETTER_CHOICES } from './share-ending.js';
+import { sharedText, sharedPage, endingChoice, canSwapLink, quotedPassage, inQuotes, sourceLink, endingFor, SHARE_ENDING_DEFAULTS, SCRIPTURE_CHOICES, LETTER_CHOICES } from './share-ending.js';
 
 const g = /** @type {any} */ (globalThis);
 const W = 'For God so loved the world';
@@ -159,6 +159,32 @@ describe('the uncovered sides: quoting, fallbacks, no settings, no words', () =>
     expect(quotedPassage('Therefore you shall be perfect."')).toBe('"Therefore you shall be perfect."');
     expect(quotedPassage('“Blessed are the poor in spirit.')).toBe('“Blessed are the poor in spirit.”');
     expect(quotedPassage('you shall be perfect.”')).toBe('“you shall be perfect.”');
+  });
+
+  it('quotedPassage: one quotation stays one, whatever is quoted in it and with a reference after it', () => {
+    for (const b of ['“Thus says The Lord: Say, “I am His.” And I shall answer.”', '“I am The Word.” (John 1:1)', '"I am The Word." (John 1:1)(Revelation 19:13)']) expect(quotedPassage(b)).toBe(b);
+    expect(quotedPassage('“One.” He said, “Two.”'), 'two quotations with words between are not one').toBe('"“One.” He said, “Two.”"');
+    expect(quotedPassage('“One.” and more')).toBe('"“One.” and more"');
+  });
+
+  /* An Answers page is excerpts with marks of their own, and their dates, questions and source lines stand between them. Chosen
+     with such a line an excerpt got a second pair in the first form of this (12-25), a whole topic up to twenty-two. */
+  it('quotedPassage: the words of an Answers page keep the marks they have, whatever is chosen with them', () => {
+    const E = (/** @type {string} */ b) => quotedPassage(b, true), from = '\n\n~ [From “The Sabbath” ~ Volume 1]';
+    for (const b of ['“One.”\n~\n“Two “and” three.”', '“One.”\n\n~\n\n“Two.” (John 3:16)', '“One.”\n~\nTwo.', '"One."' + from, '3/29/06 From The Lord\n\n"One.\n\nTwo."', '3/29/06 From The Lord\n\n"One."' + from + '\n\n✦\n\n"Two."',
+      '"One, never closed.' + from]) expect(E(b)).toBe(b);
+    expect(E('One.\n~\nTwo.'), 'without a mark in it: quoted as a whole').toBe('"One.\n~\nTwo."');
+    expect(E('He said “yes” today'), 'nor is a word quoted inside one').toBe('"He said “yes” today"');
+    // chosen in part, an excerpt gets the mark it lost, and only that
+    expect([E('One.”\n~\n“Two.”'), E('“One.”\n~\n“Two'), E('One.”\n~\n“Two')]).toEqual(['“One.”\n~\n“Two.”', '“One.”\n~\n“Two”', '"One.”\n~\n“Two"']);
+    // and that is what a copy of an Answers page sends
+    const src = { kind: /** @type {'letter'} */ ('letter'), place: '', translation: '', title: 'T', citation: '', siteLink: 'https://a.b/T', appLink: '' };
+    expect(sharedText('"One."' + from, { ...src, excerpts: true }, { action: 'copy', settings: {} })).toBe('"One."' + from + '\n\nhttps://a.b/T');
+  });
+
+  it('inQuotes: the same in curly marks (a journal entry, the notes as text, the saved answers)', () => {
+    expect(['Be still', '"For this reason."', '“Be still.”', 'He said “yes”.', '"Blessed are the poor', ''].map((t) => inQuotes(t)))
+      .toEqual(['“Be still”', '"For this reason."', '“Be still.”', '“He said “yes”.”', '"Blessed are the poor"', '']);
   });
 
   it('with no settings store, a throwing store, or a store with no settings, the defaults stand', () => {

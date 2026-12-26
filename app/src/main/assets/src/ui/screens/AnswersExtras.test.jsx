@@ -122,6 +122,11 @@ describe('Saved answers (O5)', () => {
     expect(window.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Copied' }));
     delete navigator.clipboard;
   });
+  it('a passage in marks of its own (the site’s are straight) wears no second pair', () => {
+    stores({ 'wtlb:there-is-no-other:5': [mark('g2', 0, '"I am God, and there is no other."')] });
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
+    expect(document.querySelector('.ans-hit-snip').textContent).toBe('"I am God, and there is no other."');
+  });
 
   it("'Copy the words' says Couldn’t copy when the clipboard refuses", async () => {
     stores(MARKS);

@@ -36,6 +36,13 @@ describe('privacy.html: song votes and Android Auto Backup disclosures', () => {
     expect(html).toMatch(/👎 vote never leaves your device/);
   });
 
+  it('says nowhere that feedback is the one thing that can be sent', () => {
+    const [first] = /<p>VOTReader is a reader[^]*?<\/p>/.exec(html), [children] = /<h2>Children<\/h2>[^]*?<\/p>/.exec(html);
+    expect(first).toMatch(/You can send feedback and a thumbs-up on a song, both described below\./);
+    expect(children).toMatch(/apart from the feedback and the song votes someone chooses to send/);
+    expect(html).not.toMatch(/one thing you can send/);
+  });
+
   it('discloses Android Google Auto Backup scope and exclusions', () => {
     expect(html).toMatch(/Google Auto Backup/);
     expect(html).toMatch(/end-to-end encrypted/);

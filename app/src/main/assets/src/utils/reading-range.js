@@ -60,6 +60,14 @@ export function readingBlocksIn(range) {
     && !el.closest(OFF_PAGE));
 }
 
+/** Begin `r` at the first word of the block `el`. A psalm's title ("A Psalm of David.") opens the block of its first verse in
+    most Bibles (VerseLines.jsx), but it stands over the verse and is no part of it: there the verse begins at its number.
+    @param {Range} r @param {Element} el */
+export function fromFirstWord(r, el) {
+  const at = el.querySelector('[data-hl-key*=":psalms:"] .verse-num-at[data-n="1"]');
+  if (at) r.setStartAfter(at); else r.setStart(el, 0);
+}
+
 /** The part of `range` inside `el`, or null when none of `el` is in it.
     @param {Range} range @param {Node} el @returns {Range | null} */
 export function clipTo(range, el) {
@@ -101,7 +109,7 @@ function verseOfLoneNumber(range) {
 }
 
 /** Both ends of `r` at the edge of the word they stand in. @param {Range} r */
-function toWholeWords(r) {
+export function toWholeWords(r) {
   const s = r.startContainer, e = r.endContainer;
   const a = s.nodeType === 3 ? /** @type {Text} */ (s).data : '', z = e.nodeType === 3 ? /** @type {Text} */ (e).data : '';
   let from = r.startOffset, to = r.endOffset;
@@ -135,5 +143,6 @@ export function readingRange(range) {
   if (!verse) return null;
   const r = /** @type {Document} */ (verse.ownerDocument).createRange();
   r.selectNodeContents(verse);
+  fromFirstWord(r, verse);
   return { range: r, blocks: [verse] };
 }

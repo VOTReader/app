@@ -16,6 +16,8 @@
    =================================================================== */
 
 import { normalizeExcerptDisplay } from './excerpt-display.js';
+import { passageSourceFor } from './passage-copy.js';
+import { inQuotes } from './share-ending.js';
 
 const _MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -120,7 +122,7 @@ export function composeNotesExport({ title, notes, resolveLabel, now }) {
       const anchor = normalizeExcerptDisplay(note.fullText);
       if (anchor) {
         // Blockquote every line so a multi-line anchor stays one quote.
-        parts.push(('“' + anchor + '”').split('\n').map(l => '> ' + l).join('\n'));
+        parts.push(inQuotes(anchor, passageSourceFor(note.keys || [])?.excerpts).split('\n').map(l => '> ' + l).join('\n'));
       }
       const body = (note.body || '').trim();
       if (body) parts.push(body);

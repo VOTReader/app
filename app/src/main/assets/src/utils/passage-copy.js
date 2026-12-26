@@ -28,7 +28,8 @@
      and a paragraph that is its page's next line (.is-tight) a line apart;
      footnote digits and note / link / bookmark icons left out
      (ANNOTATION_CHROME, the one list the annotation recorder uses);
-   - only the reading blocks: the hero, headings, ornaments and nav cards a
+   - only the reading blocks, and the words with no key that stand before
+     them (UNKEYED): the hero, headings, ornaments and nav cards a
      select-all sweeps up are not the passage, and the swipe previews of the
      next and previous chapters (inert clones in the DOM) are never copied;
    - the reference last, on its own line: a Bible range with the reader's
@@ -84,11 +85,12 @@ import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
-import { blockIndexOf } from './hl-keys.js';
+import { blockId, blockIndexOf } from './hl-keys.js';
 import { passageLinkFor } from './passage-link.js';
-import { quotedPassage, sharedText } from './share-ending.js';
+import { gatheredFrom, placeName } from './reading-order.js';
+import { liveSettings, quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
-import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange } from './reading-range.js';
+import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange, fromFirstWord, toWholeWords } from './reading-range.js';
 import { tongueOf } from './book-category.js';
 import { isLentVerse, readersBible, wordsOf } from '../data/translations.js';
 import { placeInMended } from './verse-was.js';
@@ -185,8 +187,7 @@ export function citedLabel(label) {
     Read from Settings at the moment of the copy, like the translation.
     @returns {boolean} */
 export function highlightLinks() {
-  if (typeof StateStore === 'undefined' || !StateStore) return false;
-  try { const s = StateStore.get(); return !!(s && s.settings && s.settings.linkHighlight); } catch (_e) { return false; }
+  return !!liveSettings()?.linkHighlight;
 }
 
 /** Does the Bible reader show this book in the reader's translation? Every
@@ -212,7 +213,9 @@ function isTranslatedBook(id) {
 /** What a copy of these blocks ends with, and where they live on the site.
     A numbered letter is cited with its collection and number, "Volume One,
     Letter 1: Chosen by God" (U07.4); any other letter-family entry by its
-    title and its collection, "Embracing The Gift (Regarding The Holy Days)".
+    title and its collection, "Embracing The Gift (Words To Live By: Part One)".
+    A study's page goes by the names over it, "Purity, Part Two: Avoiding Sin",
+    and a letter The Holy Days gathers by its place in its own Volume.
     @param {string[]} keys  the copied blocks' keys, in reading order
     @returns {Origin} */
 function passageOrigin(keys) {
@@ -244,10 +247,12 @@ function passageOrigin(keys) {
   const ctx = typeof findEntryContext === 'function' ? findEntryContext(p[1], kind) : null;
   if (!ctx || !ctx.title) return none;
   if (ctx.screen === 'answers-entry') return answersOrigin(ctx, keys);
-  const num = ctx.kind === 'letter' && ctx.entry && Number.isInteger(ctx.entry.num) && ctx.entry.num > 0 ? ctx.entry.num : 0;
-  const reference = !ctx.collection ? ctx.title
-    : num ? ctx.collection + ', Letter ' + num + ': ' + ctx.title
-      : ctx.title + ' (' + ctx.collection + ')';
+  const own = ctx.studyId ? placeName({ kind: 'study', studyId: ctx.studyId, chapterId: ctx.studyChapterId }) : gatheredFrom(ctx.screen === 'holy-days-entry' && p[1]);
+  const { title, collection } = own.title ? own : ctx, num = ctx.kind === 'letter' && ctx.entry?.num;
+  const sub = own.title ? own.sub : num > 0 ? 'Letter ' + num : '';
+  const reference = !collection ? title
+    : ctx.studyId || /^L/.test(sub) ? collection + (sub && ', ' + sub) + ': ' + title.replace(/:$/, '')
+      : title + ' (' + collection + ')';
   return { reference, target: siteTarget(ctx), ...letterParts(ctx.title, reference, ctx.entry) };
 }
 
@@ -338,18 +343,19 @@ function declaredOrigin(range) {
   return origin && origin.reference ? origin : null;
 }
 
+/** Where a page's own key opens: a chapter at its first verse, any other page at its first block. @param {string} key */
+function firstOf(key) {
+  if (/^(bible:[^:]+|study):[^:]+$/.test(key)) return key + ':1';
+  const p = key.split(':'), entry = p[2] || typeof findEntryContext !== 'function' ? null : findEntryContext(p[1], p[0])?.entry;
+  return entry ? key + ':' + blockId((entry.blocks || entry.paragraphs || [])[0], 0) : key;
+}
+
 /** SHARE1: an origin as a share-ending source (null when it names nothing), with its website link and the app's
-    link for `key` (the first block).
+    link for `key` (the first block, or the page).
     @param {Origin} origin @param {string} siteLink @param {string | null | undefined} key
     @returns {import('./share-ending.js').PassageSource | null} */
-function sourceOf(origin, siteLink, key) {
-  if (!origin || !origin.reference || !origin.kind) return null;
-  const k = key && /^bible:[^:]+:\d+$/.test(key) ? key + ':1' : key;   // a whole chapter opens at its first verse
-  return {
-    kind: origin.kind, place: origin.place || origin.reference, translation: origin.translation || '',
-    title: origin.title || origin.reference, citation: origin.citation || origin.reference,
-    siteLink: siteLink || '', appLink: (k && passageLinkFor(k)) || '',
-  };
+function sourceOf({ reference, kind, place = '', translation = '', title = '', citation = '', quoteKeys }, siteLink, key) {
+  return reference && kind ? { kind, place, translation, title, citation, excerpts: quoteKeys && true, siteLink, appLink: (key && passageLinkFor(firstOf(key))) || '' } : null;
 }
 
 /** The data-copy-key a range's words are declared under, or ''. @param {Range} range */
@@ -370,7 +376,7 @@ export function passageSourceFor(keys, quote) {
   const list = (keys || []).map((k) => String(k || '').replace(/:\d+-\d+$/, '')).filter(Boolean);
   if (!list.length) return null;
   const origin = passageOrigin(list);
-  const site = origin.target ? siteUrl(origin.target, quote && highlightLinks() ? quote : undefined) || '' : '';
+  const site = siteUrl(origin.target, quote && highlightLinks() ? quote : undefined);
   const source = sourceOf(origin, site, list[0]);
   const verse = quote && list[0].startsWith('bible:') ? document.querySelector('[data-hl-key="' + CSS.escape(list[0]) + '"]') : null;
   const bare = (/** @type {string | null} */ s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -389,7 +395,7 @@ export function pageOnScreen(root = document) {
   const key = host ? host.getAttribute('data-copy-key') || '' : '';
   const origin = key ? passageOrigin([key]) : null;
   if (!host || !origin || (!origin.reference && !origin.target)) return null;
-  const link = origin.target ? siteUrl(origin.target) || '' : '';
+  const link = siteUrl(origin.target);
   const first = host.querySelector('[data-hl-key]');
   return { link, reference: origin.reference,
     source: sourceOf(origin, link, first ? first.getAttribute('data-hl-key') : null) };
@@ -439,8 +445,12 @@ function quoteLines(clips) {
 /** A cite in the running text ("(Colossians 1:16-17)"). The texts write most of them right against the word before, and the
     page keeps them apart with a margin, which plain text has not got. */
 const CITE = '.wtlb-cite, .inline-scrip-ref';
-/** The verses a study note is on ("5:22, 29, 30"), on a line of their own over its words (StudyPanels, InlineNotes). */
-const NOTE_REF = '.scripture-ref-tag, .inline-note-tag, .vot-note-ref, .inline-vot-ref';
+/** The question a letter answers, the passage over a text (LetterView) and the KJV's title over a psalm: no mark is made on
+    them, so they have no key, but what is chosen from them into the text goes out over it. */
+const UNKEYED = '.is-question, .section-intro-quote p, .psalm-title';
+/** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several, on a line of their own over
+    the words (StudyPanels, InlineNotes, NoteParts). */
+const NOTE_REF = '.scripture-ref-tag, .inline-note-tag, .vot-note-ref, .inline-vot-ref, .note-card-passage';
 
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
     a line per line break of the text, per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number
@@ -505,28 +515,31 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
   if (!selected || selected.collapsed) return null;
   const covered = readingRange(selected);
   const range = covered ? covered.range : selected;
-  /** @type {{ el: Element, key: string, body: string, clip: Range, fromTop: boolean }[]} */
+  /** @type {{ el: Element, key: string, clip: Range, fromTop: boolean }[]}  key: null for the words that have none (UNKEYED) */
   const parts = [];
-  readingBlocksIn(range).forEach((el) => {
-    const clip = clipTo(range, el);
-    if (!clip) return;
-    const body = plainText(clip.cloneContents(), numbers);
-    if (!body) return;
+  const add = (/** @type {Range} */ of) => (/** @type {Element} */ el) => {
+    const clip = el.closest(OFF_PAGE) ? null : clipTo(of, el);
+    if (!clip || !plainText(clip.cloneContents(), numbers)) return;
     // Is the block copied from its first word? (nothing but an opening quote before the clip: a mark leaves that out)
     const before = document.createRange();
-    before.setStart(el, 0);
+    fromFirstWord(before, el);
     before.setEnd(clip.startContainer, clip.startOffset);
-    parts.push({ el, key: el.getAttribute('data-hl-key') || '', body, clip, fromTop: !/[\p{L}\p{N}]/u.test(plainText(before.cloneContents())) });
-  });
+    parts.push({ el, key: /** @type {string} */ (el.getAttribute('data-hl-key')), clip, fromTop: !/[\p{L}\p{N}]/u.test(plainText(before.cloneContents())) });
+  };
+  const wide = selected.cloneRange();
+  toWholeWords(wide);
+  document.querySelectorAll(UNKEYED).forEach(add(wide));
+  readingBlocksIn(range).forEach(add(range));
   // share-link (Corbin 2026-11-11, "Append only the link itself"): a named passage with a link is the quoted words,
   // a blank line, then the link alone; with no link the reference stays under the quote.
   // SHARE1 (Corbin 2026-11-12, "make it controllable"): what follows the words is the reader's Copy setting for
   // Scripture or the letters (utils/share-ending.js); the source carries both links for Share's own setting.
-  const ending = (/** @type {string} */ body, /** @type {Origin} */ origin, /** @type {string} */ link, /** @type {string} */ key) => {
-    const source = sourceOf(origin, link, key);
-    return { text: sharedText(body, source, { action: 'copy' }), source };
+  const done = (/** @type {string} */ body, /** @type {Origin} */ origin, /** @type {Range[]} */ clips, /** @type {string} */ key, /** @type {string[]} */ keys, isPublic = true) => {
+    const link = siteUrl(origin.target, quote ? quoteLines(clips) : undefined), source = sourceOf(origin, link, key);
+    return { text: sharedText(body, source, { action: 'copy' }), source, body, reference: origin.reference, link, keys, isPublic };
   };
-  if (!parts.length) {
+  const keys = parts.map((p) => p.key).filter((k) => k !== null);
+  if (!keys.length) {
     // No verse block in it: words a page or a sheet declares a reference for
     // (a heading, an intro quote, a footnote's verse), or none of ours.
     const declared = declaredOrigin(range);
@@ -534,49 +547,27 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
     const frag = range.cloneContents();
     const several = frag.querySelectorAll(VERSE_NUMBER).length > 1;
     const words = declared ? plainText(frag, numbers && several) : '';
-    if (!declared || !words) return null;
-    const link = declared.target ? siteUrl(declared.target, quote ? quoteLines([range]) : undefined) : '';
-    const done = ending(words, declared, link, hostKey(range));
-    return { text: done.text, source: done.source, body: words, reference: declared.reference, link, keys: [], isPublic: true };
+    return declared && words ? done(words, declared, [range], hostKey(range), []) : null;
   }
-  const manyVerses = parts.filter((p) => isVerseKey(p.key)).length > 1;
+  const manyVerses = keys.filter(isVerseKey).length > 1;
   let text = '';
   parts.forEach((p, i) => {
-    let body = p.body;
-    const numEl = numbers && isVerseKey(p.key) ? verseNumberOf(p.el) : null;
-    if (numEl) {
-      const numClip = clipTo(range, numEl);
-      const picked = !!numClip && numClip.toString().trim() !== '';
-      const n = (numEl.textContent || '').trim();
-      // cp4: one verse is named by its reference alone, never numbered.
-      if (n && manyVerses && (picked || p.fromTop)) body = n + ' ' + body;
+    const frag = p.clip.cloneContents(), numEl = numbers && manyVerses && isVerseKey(p.key) ? verseNumberOf(p.el) : null;
+    // cp4: one verse is named by its reference alone, never numbered.
+    if (numEl && (p.fromTop || (clipTo(range, numEl) || '').toString().trim())) {
+      // Where a title opens the verse the number stands after it, as on the page.
+      const at = frag.querySelector('.verse-num-at'), n = (numEl.textContent || '').trim() + ' ';
+      if (at) at.replaceWith(n); else frag.prepend(n);
     }
-    if (i > 0) text += (isVerseKey(parts[i - 1].key) && isVerseKey(p.key)) || p.el.classList.contains('is-tight') ? '\n' : '\n\n';
-    text += body;
+    if (i > 0) text += (isVerseKey(p.key) && isVerseKey(parts[i - 1].key ?? p.key)) || p.el.classList.contains('is-tight') ? '\n' : '\n\n';
+    text += plainText(frag, numbers);
   });
-  // The KJV's psalm title stands over verse 1, in no block of its own: chosen with it, it goes out over it.
-  const first = parts[0].el.closest('.verse'), over = first && first.previousElementSibling;
-  const title = over && over.matches('.psalm-title') ? clipTo(selected, over) : null;
-  if (title) text = plainText(title.cloneContents()) + '\n' + text;
-  const keys = parts.map((p) => p.key);
   const isPublic = PUBLIC_KINDS.has(keys[0].split(':')[0]);
   // A block whose entry cannot be named still carries its page's name.
   let origin = passageOrigin(keys);
   if (!origin.reference && isPublic) origin = declaredOrigin(range) || origin;
   const quoted = origin.quoteKeys;
-  const link = origin.target
-    ? siteUrl(origin.target, quote ? quoteLines(parts.filter((p) => !quoted || quoted.has(p.key)).map((p) => p.clip)) : undefined)
-    : '';
-  const done = ending(text, origin, link, keys[0]);
-  return {
-    text: done.text,
-    source: done.source,
-    body: text,
-    reference: origin.reference,
-    link,
-    keys,
-    isPublic,
-  };
+  return done(text, origin, parts.filter((p) => !quoted || quoted.has(p.key)).map((p) => p.clip), keys[0], keys, isPublic);
 }
 
 /**

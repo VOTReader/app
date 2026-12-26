@@ -438,8 +438,9 @@ export var JournalHelpers = (function() {
   /* lw-data-3 (feature list #6): an entry as plain text, for its menu's Copy as text and Share. The title, the date
      it was written, every block in order in the words a reader sees (marks stripped as in previewText). Text only: a
      photo or voice note is a label with its caption. `cardText(block)` says a card's letter, chapter, note or
-     bookmark with its link (utils/entry-cards.js); '' leaves the card its label. */
-  function entryAsText(entry, cardText) {
+     bookmark with its link (utils/entry-cards.js); '' leaves the card its label. `quoted` sets words in quotation marks,
+     but not a second time (utils/share-ending.js inQuotes). */
+  function entryAsText(entry, cardText, quoted) {
     if (!entry) return '';
     var parts = [];
     var title = plainInline(entry.title);
@@ -458,7 +459,7 @@ export var JournalHelpers = (function() {
           break;
         case 'quote':
           t = plainLines(b.text);
-          if (t) t = '\u201c' + t + '\u201d' + (b.cite ? ' \u2014 ' + plainInline(b.cite) : '');
+          if (t) t = quoted(t) + (b.cite ? ' \u2014 ' + plainInline(b.cite) : '');
           break;
         case 'divider':
           t = '* * *';
@@ -466,12 +467,12 @@ export var JournalHelpers = (function() {
         case 'verse-block': {
           var v = resolveVerseBlock(b.ref, b.text);
           var words = String((v && v.text) || '').replace(/\s+/g, ' ').trim();
-          t = (b.ref || 'Scripture') + (words ? '\n\u201c' + words + '\u201d' : '');
+          t = (b.ref || 'Scripture') + (words && '\n' + quoted(words));
           break;
         }
         case 'journal-excerpt': {
           var ex = String(b.text || '').replace(/\s+/g, ' ').trim();
-          t = ex ? '\u201c' + ex + '\u201d' + (b.sourceJournalTitle ? ' \u2014 ' + b.sourceJournalTitle : '') : '';
+          t = ex && quoted(ex) + (b.sourceJournalTitle ? ' \u2014 ' + b.sourceJournalTitle : '');
           break;
         }
         default:

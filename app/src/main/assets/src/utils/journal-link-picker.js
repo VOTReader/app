@@ -1,6 +1,8 @@
 /* The journal's LinkPicker hand-off (W2c, 2026-11-11): a picked card or excerpt becomes a journal
    block. Moved out of JournalInsertSheet.jsx so the editor's bottom bar can open the excerpt picker. */
 
+import { isTextKind } from './bookmark-source.js';
+
 /** Opens the LinkPicker for a card or an excerpt and hands the journal block it makes to
  * onInsertBlock. Used by the Insert sheet and by the editor's
  * Excerpt button (mock v2 l-jedit). */
@@ -46,7 +48,7 @@ export function targetToJournalBlock(target, item, asExcerpt) {
     }
     return null;
   }
-  if (t === 'letter' || t === 'wtlb' || t === 'blessed' || t === 'holy-days' || t === 'study-letter') {
+  if (isTextKind(t) || t === 'study-letter') {
     var letterId = target.letterId || target.entryId || target.studyChapterId;
     var volKey = t === 'study-letter' ? 'study' : target.volKey;   // a Bible study is no collection: its chapter goes by its own id
     if (!volKey && target.collection && typeof COLLECTIONS !== 'undefined') {

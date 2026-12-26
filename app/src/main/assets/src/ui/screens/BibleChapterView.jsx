@@ -22,6 +22,8 @@ import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
+import { citedLabel } from '../../utils/passage-copy.js';
+import { tongueOf } from '../../utils/book-category.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { linesBeside, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
 import { keepReadersLine } from '../../utils/keep-line.js';
@@ -274,7 +276,7 @@ export function BibleChapterView(props) {
             <div className="hero-content">
               {/* r-bible (W2h): "John 3" is the title; the chapter's headings are the italic line under it (tap it to
                   hide it; the book's subtitle stands in). */}
-              <HeroPlace>The Bible</HeroPlace>
+              <HeroPlace><span data-on-paper={shownTranslation === 'orig' ? tongueOf(book.id) : citedLabel(translationLabel(shownTranslation))}>The Bible</span></HeroPlace>
               {/* Corbin 11-16: no translation picker in a chapter's header. The recording's edition says itself here and
                   offers the one tap back (as the search visit's row does); picking any other stays in the ⋯ menu. */}
               {recordingTextShown && (
