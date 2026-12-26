@@ -32,10 +32,17 @@ describe('the bar', () => {
 
 describe('the covers of Songs', () => {
   it('a name on a song’s card has more room in a wide window', () => {
-    const phone = parseFloat(decls('.sg-face').width), wide = parseFloat(decls('.sg-face', 'min-width: 700px').width);
+    const px = (/** @type {string} */ w) => Number(/^calc\((\d+)px \* var\(--font-scale, 1\)\)$/.exec(w)?.[1]);
+    const phone = px(decls('.sg-face').width), wide = px(decls('.sg-face', 'min-width: 700px').width);
     expect(phone).toBe(94);
     expect(wide).toBeGreaterThanOrEqual(130);   // "Volumes of Truth" on one line
-    expect(CSS.indexOf('.sg-face { width: ' + wide)).toBeGreaterThan(CSS.indexOf('.sg-face { flex'));   // same weight: the later one counts
+    expect(CSS.indexOf('.sg-face { width: calc(' + wide)).toBeGreaterThan(CSS.indexOf('.sg-face { flex'));   // same weight: the later one counts
+  });
+  /* 12-26: "YahuShu / a" at 130 % on 412 px, "Electron / ic" at 150 % on 360: the text grew, the covers did not. */
+  it('a shelf of covers is as wide for its names at 130 % as at 100 %, and a tile of the grid holds "Electronic" at every size', () => {
+    for (const s of ['.sg-face', '.sg-rail > .sg-tile', '.sg-rail.sg-people > .sg-tile']) expect(decls(s).width, s).toMatch(/^calc\(\d+px \* var\(--font-scale, 1\)\)$/);
+    expect(decls('.sg-tiles')['grid-template-columns']).toContain('84px * var(--font-scale, 1)');
+    expect(84).toBeGreaterThanOrEqual(16 * 5.2);   // its width in a 16 px name
   });
 
   /* "Scriptu / re", "CaiAshe / r13" at 300 %. A long word ("Electronic") is 5.6 em wide, a long handle ("penniwoodz") 6. */

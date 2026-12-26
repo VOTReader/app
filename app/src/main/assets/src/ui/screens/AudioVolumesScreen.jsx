@@ -105,7 +105,7 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
             const total = here ? recorded(collection) : 0;
             const all = !!here && !!total && here >= total;
             const part = here && !all ? here + (total ? ' of ' + total : '') + deviceCopy(' on this phone') : '';
-            const meta = !votReady ? 'Loading the recordings…' : !available ? 'No recordings yet'
+            const meta = !votReady ? (window.__votCorpus?.error ? null : 'Loading the recordings…') : !available ? 'No recordings yet'
               : online ? [sizeLine(collection) || (recorded(collection) ? recorded(collection) + ' recordings' : 'Recordings available'), part].filter(Boolean).join(' · ')
                 : all ? 'All ' + total + deviceCopy(' on this phone') : here ? part + ' · go online for the rest' : 'Go online to listen';
             return (

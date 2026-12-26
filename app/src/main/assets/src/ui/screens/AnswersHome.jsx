@@ -612,9 +612,8 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
           {/* 0125 A: Browse, and A-Z as a link at its right (A-Z is a mode of the landing; Back leaves it) */}
           <div className="ans-sechead ans-browse-head">
             <h2 className="ans-h2">{az ? 'All topics, A–Z' : 'Browse'}</h2>
-            {loaded ? (az
-              ? <button type="button" className="ui-link ans-head-link" onClick={leaveAZ}>By group</button>
-              : <button type="button" className="ui-link ans-head-link" onClick={enterAZ}>A–Z</button>) : null}
+            {/* its room is kept while the topics load: without it "Browse" stood 11 px higher, and dropped as they came */}
+            <button type="button" className="ui-link ans-head-link" style={loaded ? undefined : { visibility: 'hidden' }} onClick={az ? leaveAZ : enterAZ}>{az ? 'By group' : 'A–Z'}</button>
           </div>
           {az ? <div id="ans-panel-az"><AZPanel entries={list} meta={meta} onOpenTopic={openTopic} /></div> : browse}
         </div>

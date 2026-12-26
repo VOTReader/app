@@ -51,7 +51,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
   const sizeOf = (s) => {
     const chCount = s.chapters ? s.chapters.length : 0;
     const displayCount = studyPartCount(s);
-    if (s.isMatthewStudy) return countOf(chCount, 'chapter') + ' · Study notes';
+    if (s.isMatthewStudy) return (chCount ? countOf(chCount, 'chapter') + ' · ' : '') + 'Study notes';   // its book is a file of its own: no "0 chapters" while it loads
     if (s.singlePage) return 'Reference';
     return displayCount > 0 ? [countOf(displayCount, 'part'), studyTime(s.chapters || [], wpm)].filter(Boolean).join(' · ') : 'Not ready yet';
   };
@@ -71,7 +71,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     // no recording stays "Text only" (hub 09-22: the row admits it before the tap). The title keeps the sentence.
     const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Listen to ' + detail
       : coverage.state === 'listening-only' ? 'Listen' : 'Listen along';
-    return <>{sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
+    return <>{(sizeOf(s) + ' · ').replaceAll(' · ', '\u00a0· ')}<span className="sty-cov" title={copy.title}>{label}</span></>;
   };
 
   return (
@@ -84,9 +84,6 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
         {/* intuit-fix #65: plain words, no slashes or "VOT" */}
         <ContentsHero label="In-Depth Bible Studies" title="Studies" />
         <PlaceContinue place="studies" history={history} onOpen={onContinue} />
-        {list.length === 0 && studiesLoading && (
-          <div className="sty-note" role="status">Loading the studies…</div>
-        )}
         {list.length === 0 && !studiesLoading && !studiesError && (
           <div className="sty-note">The Letter Studies aren’t ready yet.</div>
         )}
@@ -103,6 +100,8 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
             })}
           </ListGroup>
         )}
+        {/* Under the list too: Matthew's row is always in it, and stood there alone as "All studies" (12-26) */}
+        {studiesLoading && <div className="sty-note" role="status">Loading the studies…</div>}
         {studiesError && !studiesLoading && (
           <div className="sty-note">
             <div role="alert">{list.length === 0 ? "Couldn’t load the studies." : "Some studies couldn’t load."}</div>

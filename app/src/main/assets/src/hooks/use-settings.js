@@ -98,6 +98,12 @@ const DEFAULT_FLIPS = Object.freeze([
 
 /** The text scale from which the app lays out for large text (the root class vot-large-text). */
 export const LARGE_TEXT_SCALE = 1.8;
+/**
+ * ... and on a narrow phone sooner (12-26): 180 % was measured at 412 px, and 360 px at 150 %, a size Android offers, has no more
+ * room: "Testamen / t", a sheet's right column cut off, a button outside its card. By the phone's narrow side, so turning it moves nothing.
+ * index.html's page for a shared link reckons the same.
+ */
+export const largeTextFrom = () => Math.min(LARGE_TEXT_SCALE, (Math.min(screen.width, screen.height) || 999) / 240);
 
 /* SETTINGS NO CODE READS ANY MORE (settings hunt, 2026-11-04). `...savedS` carries every key a profile
    ever saved into every later write and every backup, so a retired key used to live on as a value that
@@ -342,17 +348,15 @@ export function useSettings({ savedSettings, theme }) {
   // work; dropping them by narrowing the deps to [theme, settings] is
   // invisible. Do NOT add the other 6 deps back.
   React.useLayoutEffect(() => {
-    document.body.classList.toggle("light", theme === "light");
+    const root = document.documentElement, flag = (/** @type {string} */ name, /** @type {boolean} */ on) => document.body.classList.toggle(name, on);
+    flag("light", theme === "light");
     // [10] True Black — an OLED modifier on the DARK theme only (surfaces
     // --bg2/--bg3 drop to pure/near black; everything else untouched).
-    document.body.classList.toggle("no-search", settings.searchEnabled === false);
-    document.body.classList.toggle("no-history", settings.historyEnabled === false);
-    document.body.classList.toggle("no-bookmark-nav", settings.showBookmarkNav === false);
-    document.body.classList.toggle("arrows-right", settings.arrowLayout === 'right');
-    document.body.classList.toggle("arrows-left", settings.arrowLayout === 'left');
-    document.body.classList.toggle("arrows-nav", settings.arrowLayout === 'nav');
-    document.body.classList.toggle("arrows-off", settings.arrowLayout === 'off');
-    document.body.classList.toggle("scroll-notch", !!settings.showScrollNotch);
+    flag("no-search", settings.searchEnabled === false);
+    flag("no-history", settings.historyEnabled === false);
+    flag("no-bookmark-nav", settings.showBookmarkNav === false);
+    for (const side of ['right', 'left', 'nav', 'off']) flag("arrows-" + side, settings.arrowLayout === side);
+    flag("scroll-notch", !!settings.showScrollNotch);
     // Reading font — settings.fontStyle holds any READING_FONTS id (was a
     // classic/modern two-state before 2026-07-31) and lands in --font-body,
     // which app.css gives the reading text alone. "classic" (System Serif)
@@ -364,8 +368,8 @@ export function useSettings({ savedSettings, theme }) {
     const customFontsEl = /** @type {HTMLStyleElement | null} */ (document.getElementById("custom-fonts"));
     if (customFontsEl) customFontsEl.disabled = settings.fontStyle === "classic";
     const _face = readingFontCss(settings.fontStyle);
-    if (document.documentElement.style.getPropertyValue("--font-body") !== _face) askReadingFaces(_face);
-    document.documentElement.style.setProperty("--font-body", _face);
+    if (root.style.getPropertyValue("--font-body") !== _face) askReadingFaces(_face);
+    root.style.setProperty("--font-body", _face);
     // WL1/Session-4 — text-size scale. Mirror settings.fontScale onto the
     // --font-scale CSS var on <html>; app.css multiplies it into the root
     // font-size so all rem/em sizing scales (chrome is px-pinned — see the
@@ -379,13 +383,13 @@ export function useSettings({ savedSettings, theme }) {
     const _fs = parseFloat(String(settings.fontScale));
     const _fsSafe = Number.isFinite(_fs) ? Math.min(3, Math.max(0.8, _fs)) : 1;
     // U10.1: a new size keeps the line being read where it was on screen (the same scrollTop threw it ~290 px).
-    const _fsNow = document.documentElement.style.getPropertyValue("--font-scale") || "1";
-    // Wave 3 (J-w3g1.1): one root class for the large sizes (1.8 and up), where gutters, letter-spacing and long
+    const _fsNow = root.style.getPropertyValue("--font-scale") || "1";
+    // Wave 3 (J-w3g1.1): one root class for the large sizes (largeTextFrom), where gutters, letter-spacing and long
     // one-line labels stop fitting a phone; app.css keys its large-text rules on it. Set with the size: after it, the
     // step over 180 % moved the page by screens.
     const _setSize = () => {
-      document.documentElement.style.setProperty("--font-scale", String(_fsSafe));
-      document.documentElement.classList.toggle("vot-large-text", _fsSafe >= LARGE_TEXT_SCALE);
+      root.style.setProperty("--font-scale", String(_fsSafe));
+      root.classList.toggle("vot-large-text", _fsSafe >= largeTextFrom());
     };
     if (_fsNow !== String(_fsSafe)) keepReadersLine(_setSize); else _setSize();
     // Platform mirror — bridge owns the platform branch. Android passes

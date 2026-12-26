@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-yNXQ/iFqldfBMaQsr/hxgslqMILNph8iI6oADB0awZU=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-fBtB9hWWFOdcCX4S4ow+dRg6bkwb1s3v92ikhyrEAPk=' 'sha256-+segFlzVUAK2JqzW0AwF7tndXkFKRrF3AiGakTbf2Jg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-0e8uB7s6JNRtQ5rhkCVN5OOWFG5HhXzUQ+wVmTOZIwY=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-yNXQ/iFqldfBMaQsr/hxgslqMILNph8iI6oADB0awZU=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-ndl7NGdHGfmmRgTsdKZlF0+EQZVl80Db0UA9eEKYJCM=' 'sha256-+segFlzVUAK2JqzW0AwF7tndXkFKRrF3AiGakTbf2Jg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-0e8uB7s6JNRtQ5rhkCVN5OOWFG5HhXzUQ+wVmTOZIwY=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -238,7 +238,7 @@
     var c = document.body.classList, sc, hero, band, at, start = null, own = false;
     if (!c.contains('arrows-nav')) c.add('arrows-off');   /* the app's own default: use-settings.js */
     phoneSize();
-    if (parseFloat(document.documentElement.style.getPropertyValue('--font-scale')) >= 1.8) document.documentElement.classList.add('vot-large-text');   /* use-settings.js LARGE_TEXT_SCALE */
+    if (parseFloat(document.documentElement.style.getPropertyValue('--font-scale')) >= Math.min(1.8, (Math.min(screen.width, screen.height) || 999) / 240)) document.documentElement.classList.add('vot-large-text');   /* use-settings.js largeTextFrom */
     el.innerHTML = '<div class="screen-layout reader"><div class="top-nav opening-bar">VOTReader</div><div class="pager-viewport"><div class="pager-strip"><div class="pager-page is-active"><div class="screen-scroll" tabindex="0">' + html + '</div></div></div></div></div>';
     sc = el.querySelector('.screen-scroll'); hero = sc.querySelector('.hero'); band = sc.querySelector('.mini-title'); at = sc.querySelector('[data-k="' + key + '"]');
     function mark() { if (band && hero) band.classList.toggle('shown', hero.getBoundingClientRect().bottom < sc.getBoundingClientRect().top + band.offsetHeight && sc.scrollTop < start + 12); }

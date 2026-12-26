@@ -60,7 +60,7 @@ describe('StudiesHome -- the read-along badge', () => {
     const badge = badgeOf('Purity');
     expect(badge).toBeTruthy();
     expect(badge.textContent).toBe('Listen along');   // intuit-fix #65: one audio phrase, all 'Listen ...'
-    expect(badge.parentElement.textContent).toBe('2 parts \u00b7 Listen along');
+    expect(badge.parentElement.textContent).toBe('2 parts\u00a0\u00b7 Listen along');
   });
 
   it('marks a partly recorded study read-along AND says how much of it is recorded', () => {
@@ -68,7 +68,7 @@ describe('StudiesHome -- the read-along badge', () => {
     const card = rowOf('Lamb of God');
     // n6-12: a study in parts counts its recorded CHAPTERS - the row already
     // says "1 part", and "1 of 2 parts" beside it contradicted it
-    expect(card.querySelector('.ui-row-meta').textContent).toBe('1 part \u00b7 Listen to 1 of 2 chapters');   // half-baked 10 (main e6a9d2638)
+    expect(card.querySelector('.ui-row-meta').textContent).toBe('1 part\u00a0\u00b7 Listen to 1 of 2 chapters');   // half-baked 10 (main e6a9d2638)
   });
 
   it('(n6-12) a study with no parts counts its parts, which agrees with its row', () => {
@@ -77,7 +77,7 @@ describe('StudiesHome -- the read-along badge', () => {
     window.AUDIO_MANIFEST['study:grace-ch1'] = [['g', 'V']];
     render(<StudiesHome studies={two} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
     const card = rowOf('Grace');
-    expect(card.querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 Listen to 1 of 2');   // the parts named once (studies 12-22)
+    expect(card.querySelector('.ui-row-meta').textContent).toBe('2 parts\u00a0\u00b7 Listen to 1 of 2');   // the parts named once (studies 12-22)
   });
 
   it('a row says how long the study is, its cards in it; the Matthew Study Bible that it has study notes', () => {
@@ -87,8 +87,8 @@ describe('StudiesHome -- the read-along badge', () => {
       { id: 'matthew-study', slug: 'matthew-study', title: 'Matthew Study Bible', isMatthewStudy: true, chapters: [{ id: 'mt-1' }, { id: 'mt-2' }] },
     ];
     render(<StudiesHome studies={studies} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} />);
-    expect(rowOf('Grace').querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 4\u00a0min to\u00a0read \u00b7 Text only');
-    expect(rowOf('Matthew').querySelector('.ui-row-meta').textContent).toBe('2 chapters \u00b7 Study notes \u00b7 Text only');
+    expect(rowOf('Grace').querySelector('.ui-row-meta').textContent).toBe('2 parts\u00a0\u00b7 4\u00a0min\u00a0to\u00a0read\u00a0\u00b7 Text only');
+    expect(rowOf('Matthew').querySelector('.ui-row-meta').textContent).toBe('2 chapters\u00a0\u00b7 Study notes\u00a0\u00b7 Text only');
   });
 
   it('marks a study with no recording, so a listener knows before tapping', () => {
@@ -102,6 +102,22 @@ describe('StudiesHome -- the read-along badge', () => {
     const badge = badgeOf('Purity');
     expect(badge.getAttribute('title')).toMatch(/light/i);
     expect(screen.getAllByText(/^Listen (along|to)/).length).toBe(2);
+  });
+
+  it('while the studies load, the list says so under the rows it has (wave two, 12-26)', () => {
+    const home = (loading) => <StudiesHome studies={STUDIES.slice(0, 1)} studiesLoading={loading} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />;
+    const { rerender } = render(home(true));
+    expect(rowOf('Purity')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Loading the studies…');
+    rerender(home(false));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('while Matthew’s own file loads, its row does not count "0 chapters" (wave two, 12-26)', () => {
+    render(<StudiesHome studies={[{ id: 'matthew-study', slug: 'matthew-study', title: 'Matthew Study Bible', isMatthewStudy: true, chapters: [] }]} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
+    const meta = rowOf('Matthew').querySelector('.ui-row-meta').textContent;
+    expect(meta.startsWith('Study notes')).toBe(true);
+    expect(meta).not.toMatch(/\b0 /);
   });
 
   it('marks the Matthew Study Bible read-along -- its recording is a Bible edition', () => {
@@ -129,7 +145,7 @@ describe('StudiesHome -- the row (second studies pass, 2026-11-12)', () => {
     const row = rowOf('Odds Chart');
     expect(row.querySelector('.ui-row-title').firstChild.textContent).toBe('Odds Chart');
     expect(row.querySelector('.sty-sub').textContent).toBe('YahuShua Fulfills Over 200 Messianic Prophecies');
-    expect(row.querySelector('.ui-row-meta').textContent).toBe('Reference \u00b7 Text only');
+    expect(row.querySelector('.ui-row-meta').textContent).toBe('Reference\u00a0\u00b7 Text only');
     fireEvent.click(row);
     expect(onSelectStudy).toHaveBeenCalledWith('a');
     const locked = rowOf('Soon');

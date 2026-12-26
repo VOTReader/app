@@ -68,7 +68,7 @@ try {
     const cf = document.getElementById('custom-fonts'); if (cf) cf.disabled = false;
     document.documentElement.style.setProperty('--font-body', css);
     document.documentElement.style.setProperty('--font-scale', String(s));
-    document.documentElement.classList.toggle('vot-large-text', s >= 1.8);
+    document.documentElement.classList.toggle('vot-large-text', s >= Math.min(1.8, Math.min(screen.width, screen.height) / 240));   // use-settings largeTextFrom
   }, css, SCALE);
   const click = async (re) => { await page.evaluate((re) => { const b = [...document.querySelectorAll('button,[role=button],.ui-row,.tabbar-tab')].find((x) => x.getBoundingClientRect().width > 0 && new RegExp(re, 'i').test((x.getAttribute('aria-label') || x.textContent).replace(/\s+/g, ' ').trim())); if (b) b.click(); }, re); await sleep(900); };
   const home = async () => { for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await sleep(250); } await click('^Read$'); await click('^Home$'); };

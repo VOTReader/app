@@ -325,20 +325,22 @@ export function answersPlainOf(raw) {
 
 const STOP_RE = /^[,.;:!?…”’"')\]]+/;
 
-/** The marks a run opens with, taken off it as a run of its own ("_, _" after a cite), or null. A link stays whole. @param {any} n */
-function cutStop(n) {
+/** The marks a run opens with ("_, _" after a cite), or at its `end` the word it closes on, taken off it as a run of its own, or null.
+ *  A link stays whole. @param {any} n @param {boolean} [end] */
+function cutOff(n, end) {
   if (!n.k || !/^(b|i|u|small|big)$/.test(n.t)) return null;
-  const first = n.k[0], m = typeof first === 'string' ? STOP_RE.exec(first) : null;
-  const cut = m ? m[0] : first && first.t ? cutStop(first) : null;
+  const at = end ? n.k.length - 1 : 0, kid = n.k[at];
+  const m = typeof kid === 'string' ? (end ? /\S+$/ : STOP_RE).exec(kid) : null;
+  const cut = m ? m[0] : kid && kid.t ? cutOff(kid, end) : null;
   if (!cut) return null;
-  if (m) n.k[0] = first.slice(m[0].length);
-  if (m ? !n.k[0] : !first.k.length) n.k.shift();
+  if (m) n.k[at] = end ? kid.slice(0, m.index) : kid.slice(cut.length);
+  if (m ? !n.k[at] : !kid.k.length) n.k.splice(at, 1);
   return { ...n, k: [cut] };
 }
 
 /**
  * No line breaks between a cite or a link glyph and the mark after it (WtlbEntryView segmentsOf does the same); a glyph
- * keeps the word before it too, or the two would open the next line without it. Wraps characters, adds none.
+ * keeps the word before it too, plain or in italics (129 of 223 are), or it would open the next line without it. Wraps characters, adds none.
  * @param {AnsNode[]} nodes
  * @returns {AnsNode[]}
  */
@@ -355,7 +357,7 @@ function holdMarks(nodes) {
       if (rest) out.push(rest);
       continue;
     }
-    const stop = last && (last.t === 'cite' || last.t === 'hold') ? cutStop(n) : null;
+    const stop = last && (last.t === 'cite' || last.t === 'hold') ? cutOff(n) : null;
     if (stop && last.t === 'cite') out[out.length - 1] = { t: 'hold', k: [last, stop] };
     else if (stop) last.k.push(stop);
     if (stop && !n.k.length) continue;
@@ -364,9 +366,8 @@ function holdMarks(nodes) {
     else if (last && last.t === 'hold') last.k.push(n);
     else if (last && last.t === 'cite') out[out.length - 1] = { t: 'hold', k: [last, n] };
     else {
-      const word = typeof last === 'string' ? (/\S*$/.exec(last) || [''])[0] : '';
-      if (word) { out.pop(); if (last.length > word.length) out.push(last.slice(0, -word.length)); }
-      out.push({ t: 'hold', k: word ? [word, n] : [n] });
+      const word = cutOff({ t: 'b', k: out }, true);   // what stands so far, as one run
+      out.push({ t: 'hold', k: [...(word ? word.k : []), n] });
     }
   }
   return out;

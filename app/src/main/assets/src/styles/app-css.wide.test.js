@@ -87,9 +87,8 @@ describe('#7 what can be clicked answers the mouse', () => {
 });
 
 describe('#9 the journal is written on a page, not across a window', () => {
-  it('from 900 px the bar\'s buttons stand under the page', () => {
-    const rule = block('@media (min-width: 900px) and (min-height: 500px) {\n      body .jrn');
-    expect(rule).toContain('body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }');
+  it('from 768 px, where the page is a column, the bar\'s buttons stand under it: a tablet and a phone on its side too', () => {
+    expect(block('@media (min-width: 768px) { body .jrn-ebar')).toContain('body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }');
   });
 });
 

@@ -538,8 +538,8 @@ export function buildScreenRoutes({
   // The contents pages' utility bar (U rule 11, vot-ui 2026-11-15): Back to Volumes and Search; the page's hero
   // carries the name, which the bar takes over once the hero has scrolled away.
   const _idxBar = () => ({
-    title: '', heroTitle: ([...COL_BY_KEY.values()].find((col) => col && col.indexScreen === screen) || {}).label || '', onBack: backHint ? tapThroughBack : goVolumesHome, backLabel: backHint ? 'Back to ' + backHint.title : 'Back to Volumes',
-    actions: [searchDoor ? <BarAction key="s" icon="search" label="Search" onClick={searchDoor} /> : null],
+    ...(backHint ? _barTo(tapThroughBack, backHint.title) : _barTo(goVolumesHome, 'Volumes'))(),
+    heroTitle: ([...COL_BY_KEY.values()].find((col) => col && col.indexScreen === screen) || {}).label || '',
   });
   // Back to results (search200 UX B1). From a search hit the reader's ‹ went to the
   // parent index (a letter could never get back to its results by the arrows; a Bible
@@ -750,6 +750,8 @@ export function buildScreenRoutes({
   // Entering a Listening Library sub-screen chains the origin so backing out
   // lands on the hub, and the hub's own back still returns to Library/Volumes.
   const _enterAudioSub = (destination) => _goFrom({ screen: 'audio-library' }, destination);
+  /** Opens one list of recordings from the Listen page `from`, where its Back returns. */
+  const _openRecordings = (/** @type {string} */ from) => (/** @type {string} */ vk) => { setAudioColKey(vk); _goFrom({ screen: from }, 'audio-library-collection'); };
   // Songs of the Letters (L2): ONE routed screen whose stack of frames (hub, a list, a song) rides the tab's
   // audioColKey (utils/songs-route.js), so no tab field and no app.jsx line. Opening it sets the stack and the
   // origin Back leaves by; Back pops a frame first. Android Back reaches the same pop through __songsBack.
@@ -939,6 +941,7 @@ export function buildScreenRoutes({
     loadFn?.();
     return _fallbackView({ say: loadingLabel, role: 'status', nav, bar });
   };
+  const _matthewView = (/** @type {any} */ bar = null) => _corpusView(window.__matthewCorpus, window.__loadMatthewCorpus, 'Loading Matthew…', _navTo(goStudiesHome, 'Studies'), bar);
   /**
    * What a letter/entry route renders when the corpus IS loaded and the active
    * letter does not resolve — a persisted tab whose letterId is no longer in
@@ -1524,10 +1527,7 @@ export function buildScreenRoutes({
         backLabel="Back to Listen"
         letterReader={settings.letterReader}
         onSetLetterReader={(/** @type {string} */ v) => updateSetting('letterReader', v)}
-        onOpenCollection={(vk) => {
-          setAudioColKey(vk);
-          _goFrom({ screen: 'audio-library-volumes' }, 'audio-library-collection');
-        }}
+        onOpenCollection={_openRecordings('audio-library-volumes')}
       />
     ),
     // Downloads (listening item 8; downloads brief D3): the Library's Downloads card.
@@ -1548,10 +1548,7 @@ export function buildScreenRoutes({
       <AudioBibleScreen
         onBack={goNavOrigin}
         backLabel="Back to Listen"
-        onOpenEdition={(vk) => {
-          setAudioColKey(vk);
-          _goFrom({ screen: 'audio-library-bible' }, 'audio-library-collection');
-        }}
+        onOpenEdition={_openRecordings('audio-library-bible')}
       />
     ),
     'audio-library-studies': () => (
@@ -1560,8 +1557,7 @@ export function buildScreenRoutes({
         backLabel="Back to Listen"
         onOpenStudy={(studyId) => {
           // A study opens the same recordings screen a collection does, as 'study:<id>'; Matthew's is a Bible edition's.
-          setAudioColKey(studyId === MATTHEW_STUDY ? STUDY_BIBLE_VOL : 'study:' + studyId);
-          _goFrom({ screen: 'audio-library-studies' }, 'audio-library-collection');
+          _openRecordings('audio-library-studies')(studyId === MATTHEW_STUDY ? STUDY_BIBLE_VOL : 'study:' + studyId);
         }}
         onReadStudy={(studyId) => {
           // A study with no recording yet opens to READ (Codex critique 1,
@@ -1584,19 +1580,21 @@ export function buildScreenRoutes({
         }}
       />
     ),
-    'audio-library-collection': () => (
-      <AudioCollectionScreen
-        volKey={audioColKey}
-        onBack={goNavOrigin}
-        backLabel={navOrigin && navOrigin.screen === 'bible-study-index' && navOrigin.label ? navOrigin.label
-          : navOrigin && navOrigin.screen === 'audio-library-volumes' ? 'Back to The Volumes of Truth'
-          : navOrigin && navOrigin.screen === 'audio-library-studies' ? 'Back to Studies'
-          : navOrigin && navOrigin.screen === 'audio-library-bible' ? 'Back to The Bible'
-          : 'Back to Listen'}
-        onOpenText={(track) => _openAudioText(track, 'audio-library-collection')}
-        isItemRead={settings.markAsRead ? (id, chapterNum) => _audioItemRead(audioColKey, id, chapterNum) : null}
-      />
-    ),
+    'audio-library-collection': () => {
+      const from = navOrigin ? navOrigin.screen : '', col = COL_BY_KEY.get(audioColKey);
+      const way = { onBack: goNavOrigin, backLabel: from === 'bible-study-index' && navOrigin.label ? navOrigin.label
+        : 'Back to ' + ({ 'audio-library-volumes': 'The Volumes of Truth', 'audio-library-studies': 'Studies', 'audio-library-bible': 'The Bible' }[from] || 'Listen') };
+      // Which letters are recorded is known with the letters' file: until it is here a volume said "0 recordings", "No recordings here yet" (12-26).
+      if (col && !_votReady) return _corpusView(window.__votCorpus, window.__loadVotCorpus, 'Loading the recordings…', undefined, () => ({ title: col.label, ...way }));
+      return (
+        <AudioCollectionScreen
+          volKey={audioColKey}
+          {...way}
+          onOpenText={(track) => _openAudioText(track, 'audio-library-collection')}
+          isItemRead={settings.markAsRead ? (id, chapterNum) => _audioItemRead(audioColKey, id, chapterNum) : null}
+        />
+      );
+    },
     [SONGS_SCREEN]: () => (
       <AudioSongsScreen
         route={decodeSongsRoute(audioColKey)}
@@ -1622,7 +1620,7 @@ export function buildScreenRoutes({
     ),
     'matthew-idx': () => {
       // Q8.2: MATTHEW lazy-loaded — show loading (or a retry on failure, E1).
-      if (typeof MATTHEW === 'undefined') return _corpusView(window.__matthewCorpus, window.__loadMatthewCorpus, 'Loading Matthew…', _navTo(goStudiesHome, 'Studies'), _barTo(goStudiesHome, 'Studies'));
+      if (typeof MATTHEW === 'undefined') return _matthewView(_barTo(goStudiesHome, 'Studies'));
       // Wave 0: onBack + backLabel mirror the matthew-idx hardware-back
       // branch in use-android-back.js — fromSearch is consumed FIRST (a
       // book-level search result lands here; P1-13), then fromStudies,
@@ -1749,7 +1747,7 @@ export function buildScreenRoutes({
     //    components in src/ui/screens/. ──
     'matthew-ch': () => {
       // Q8.2: MATTHEW lazy-loaded — show loading (or a retry on failure, E1).
-      if (typeof MATTHEW === 'undefined') return _corpusView(window.__matthewCorpus, window.__loadMatthewCorpus, 'Loading Matthew…', _navTo(goStudiesHome, 'Studies'));
+      if (typeof MATTHEW === 'undefined') return _matthewView();
       // The Matthew study cards cross-reference VOT letters; resolveVotLetter only
       // resolves once the VOT corpus has loaded and __finishVotInit has rebuilt
       // VOT_LETTER_REGISTRY. On a cold-boot restore STRAIGHT into Matthew, nothing

@@ -31,6 +31,8 @@ describe('study-length', () => {
     expect(studyTime([{ blocks: [para(230 * 650)] }])).toBe('11 h to read');
     expect(studyTime([])).toBe('');
     expect(studyTime([{ id: 'x' }])).toBe('');
+    // one piece: "9 h / to read" stood on two lines of a study's row (wave two, 12-26)
+    expect(time([{ blocks: [para(230 * 159)] }])).not.toContain(' ');
   });
   it('the real studies: More Than a Man is hours, and the progress count still leaves its cards out', () => {
     const man = STUDIES.find((s) => s.id === 'more-than-a-man');

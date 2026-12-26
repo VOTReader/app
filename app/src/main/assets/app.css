@@ -189,7 +189,7 @@
       }
       .sh-modal:focus { outline: none; }   /* the Home Screen app's first card takes the focus itself at the start */
       .sh-modal .sh-modal-title { margin: 0 2px 10px; }
-      .sh-modal-text { margin: 0 2px 12px; }
+      .sh-modal-text { margin: 0 2px 12px; text-wrap: pretty; }
       .sh-modal-steps {
         margin: 0 2px 14px; padding-left: 1.4rem;
         color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); line-height: 1.5;
@@ -1788,14 +1788,14 @@
       .dl-mark.is-some .dl-mark-ring { stroke:var(--hairline); }
       .dl-mark.is-some .dl-mark-arc { stroke:var(--accent); stroke-width:2.4; }
       .dl-remove-note { color:var(--dl-brick); font-family:var(--font-ui); font-style:normal; font-size:var(--ts-meta); }
-      .dl-level-2 > .dl-row .dl-row-copy { flex-direction:row; align-items:baseline; justify-content:space-between; gap:var(--sp-3); }
+      .dl-level-2 > .dl-row .dl-row-copy { flex-flow:row wrap; align-items:baseline; justify-content:space-between; gap:0 var(--sp-3); }   /* the count goes under the name before the name breaks inside a word ("Gen/esis" at 360 px, 200 %); the rows below too */
       .dl-level-2 > .dl-row .dl-row-copy strong { font-family:var(--font-ui); font-size:var(--ts-value); font-weight:400; }
       .dl-auto .ui-row-title { font-family:var(--font-ui); font-size:var(--ts-control); font-weight:500; }
       .dl-unit .dl-row { min-height:46px; padding-left:var(--sp-1); }
-      .dl-unit .dl-row-main { justify-content:space-between; padding:var(--sp-2) 0; }
+      .dl-unit .dl-row-main { flex-wrap:wrap; justify-content:space-between; row-gap:0; padding:var(--sp-2) 0; }
       .dl-unit-num { flex:0 0 auto; min-width:1.2em; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-variant-numeric:tabular-nums; }
-      .dl-unit-title { flex:1 1 auto; min-width:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); line-height:1.3; overflow-wrap:break-word; text-wrap:pretty; }
-      .dl-unit-meta { flex:0 0 auto; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-variant-numeric:tabular-nums; }
+      .dl-unit-title { flex:1 1 min-content; min-width:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); line-height:1.3; overflow-wrap:break-word; text-wrap:pretty; }
+      .dl-unit-meta { flex:0 0 auto; margin-left:auto; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-variant-numeric:tabular-nums; }
       .dl-reader { display:inline-block; margin-left:var(--sp-2); padding:0 var(--sp-2); border-radius:var(--r-pill); background:var(--surface-3); color:var(--accent); font-family:var(--font-ui); font-style:normal; font-size:var(--ts-label); line-height:1.6; white-space:nowrap; vertical-align:middle; }
       .dl-reader.is-fallback { background:none; box-shadow:inset 0 0 0 1px var(--hairline); color:var(--text-2); }
       .dl-readings { display:flex; flex-wrap:wrap; gap:var(--sp-2); padding:0 var(--sp-3) var(--sp-3) calc(var(--tap) + var(--sp-1)); }
@@ -1846,8 +1846,8 @@
       .dl-icon-btn svg circle { fill:currentColor; stroke:none; }
       .dl-shelf-rows { background:var(--surface-2); padding:0 var(--sp-2) var(--sp-1) var(--card-pad); }
       .dl-shelf-row { display:flex; align-items:center; gap:var(--sp-1); min-height:46px; border-top:1px solid var(--hairline); }
-      .dl-shelf-play { flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-2) 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
-      .dl-shelf-title { flex:1 1 auto; min-width:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); overflow-wrap:anywhere; }
+      .dl-shelf-play { flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 var(--sp-3); padding:var(--sp-2) 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+      .dl-shelf-title { flex:1 1 min-content; min-width:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); overflow-wrap:break-word; }
       .dl-shelf-title .ui-row-meta { display:block; }
       .dl-shelf-size { flex:0 0 auto; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
       .dl-shelf-more { margin:0 0 var(--sp-1); }
@@ -1898,7 +1898,7 @@
       .songs-hero { padding:.55rem 0 1rem; }
       .songs-intro { margin:4px 2px 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
       .songs-outline-action { min-height: var(--btn-h); display: inline-flex; align-items: center; justify-content: center; gap: .6rem; padding: .5rem 1.2rem; border: 1px solid var(--btn-line); border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; cursor: pointer; }
-      .songs-outline-action { background: none; color: var(--btn-text); }
+      .songs-outline-action { background: none; color: var(--btn-text); text-wrap: balance; }   /* "69 / MB" */
       .songs-outline-action svg { width:22px; height:22px; flex:none; }
       .songs-section { margin-top:1.4rem; }
       .song-cover { position:relative; flex:none; width:56px; height:56px; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid var(--gold-border); border-radius:7px; background:var(--bg3); }
@@ -1934,7 +1934,7 @@
       .song-keep-line.is-note { color: var(--cream-dim); font-style: italic; }
       .song-keep-line-label { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: .5rem; }
       .song-keep-line .song-keep-bar { flex: 1 0 100%; }
-      .song-keep-remove-all { margin-top: 10px; }
+      .song-keep-remove-all, .songs-screen > .ui-confirm { margin-top: 10px; }
       .song-keep-restore { margin-top: .9rem; padding: .75rem .9rem; border: 1px solid var(--gold); border-radius: 10px; }
       .song-keep-restore p { margin: 0; color: var(--cream); font-size: var(--fs-16); }
       .song-keep-restore .song-keep-action { margin-top: .6rem; }
@@ -2001,17 +2001,17 @@
       .sg-foot .ui-row-title { font-size: var(--ts-body); }
       .sg-foot .ui-row > .ui-i:first-child { flex: none; color: var(--accent); }
       /* covers three across, or on a shelf that slides */
-      .sg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(96px, 26%), 1fr)); gap: 18px 12px; }
+      .sg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(96px, 84px * var(--font-scale, 1), 26%), 1fr)); gap: 18px 12px; }
       .sg-rail { display: flex; gap: 14px; margin: 0 calc(var(--gutter) * -1); padding: 2px var(--gutter) 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
       .sg-rail::-webkit-scrollbar, .sg-strip::-webkit-scrollbar, .sg-ways-row::-webkit-scrollbar { display: none; }
       .sg-tile { display: block; align-self: start; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      .sg-rail > .sg-tile { flex: none; width: 142px; }
+      .sg-rail > .sg-tile { flex: none; width: calc(142px * var(--font-scale, 1)); }
       .sg-tile-name { display: block; margin-top: 8px; font-family: var(--font-serif); font-size: var(--fs-16); font-weight: 500; line-height: 1.25; overflow-wrap: break-word; }
       .sg-tile-line { display: block; margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: 1.3; overflow-wrap: anywhere; }
       .sg-people > .sg-tile { text-align: center; }
       .sg-people .sg-tile-name { font-size: var(--fs-15); font-weight: 400; }
       .sg-rail.sg-people { gap: 12px; }
-      .sg-rail.sg-people > .sg-tile { width: 92px; }
+      .sg-rail.sg-people > .sg-tile { width: calc(92px * var(--font-scale, 1)); }   /* wider with the reader's text: at 130 % it said "YahuShu / a" */
       .sg-rail.sg-people .sg-cv { width: 84px; margin: 0 auto; }
       .sg-tile.is-current .sg-tile-name, .sg-face.is-current .sg-face-name, .sg-row.is-current .sg-row-title { color: var(--accent); }
       @media (min-width: 700px) { .sg-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sg-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -2032,12 +2032,12 @@
       .sg-card-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.25; }
       .sg-card-n { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
       .sg-faces { margin: 0; padding: 7px 16px 15px; }
-      .sg-face { flex: none; align-self: start; width: 94px; padding: 0 8px 0 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+      .sg-face { flex: none; align-self: start; width: calc(94px * var(--font-scale, 1)); padding: 0 8px 0 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
       .sg-face-name, .sg-face-word { display: block; font-family: var(--font-ui); font-size: var(--fs-13); line-height: 1.28; overflow-wrap: break-word; }
       .sg-face-name { margin-top: 8px; }
       .sg-face-word { color: var(--text-2); }
       .sg-face:disabled, .sg-row.is-unavailable .sg-row-main { opacity: .45; cursor: default; }
-      @media (min-width: 700px) { .sg-face { width: 132px; } }   /* there is room: "YahuShua & The Volumes of Truth" stood in four lines */
+      @media (min-width: 700px) { .sg-face { width: calc(132px * var(--font-scale, 1)); } }   /* there is room: "YahuShua & The Volumes of Truth" stood in four lines */
       .vot-large-text .sg-face { width: clamp(164px, 5.7rem, 66vw); }
       .vot-large-text .sg-face > .sg-cv { max-width: 156px; }
       /* a row: the cover flush in the card's left end */
@@ -2053,7 +2053,8 @@
       .sg-row .sg-edge + .sg-edge { right: -11px; }
       .sg-row-text { flex: 1; min-width: 0; padding: 9px 2px 10px 18px; }
       .sg-row-title, .sg-row-line { display: block; overflow-wrap: anywhere; }
-      .sg-row-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.24; text-wrap: pretty; }
+      .sg-row-title { font-family: var(--font-serif); font-size: min(var(--ts-headline), 6vw);   /* "Righteousnes / s" beside its cover at 360 px, 130 % */
+        font-weight: 500; line-height: 1.24; text-wrap: pretty; }
       .sg-row-line { margin-top: 3px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: 1.32; text-wrap: balance; }
       .sg-row-line + .sg-row-line { margin-top: 1px; }
       .sg-row-line.is-quiet { color: var(--text-3); }
@@ -2391,6 +2392,7 @@
         animation: landed-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
       }
       .letter-para.pulse::before, .letter-poetry.pulse::before { animation: landed-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both, landed-out 0.5s ease-in 3.5s forwards; }
+      .letter-meta:not(:has(> :not(:empty)))::before { content: none; }   /* a page with nothing over its first words (a study's part): its header's lines are all empty */
       [data-led-to="still"]::before { animation: none; }   /* the app taking over from a page that shows the line already (utils/opening.js) */
       @keyframes landed-in { from { transform: scaleY(0); } }
       @keyframes landed-out { to { opacity: 0; } }
@@ -2670,7 +2672,7 @@
     .vot-large-text .verse-sheet:has(.ow-card) { overflow-y:auto; }
     .vot-large-text .verse-sheet > .verse-sheet-list:has(+ .ow-card) { flex:none; overflow:visible; }
     .vot-large-text .ow-card { position:sticky; bottom:0; max-height:45vh; background:var(--sheet); }
-    .vot-large-text .ow-word { scroll-margin-bottom:50vh; }
+    .vot-large-text .ow-word { scroll-margin-bottom:46vh; }   /* the card's 45vh: with more, the sheet opened scrolled past its own title */
     .ow-card p { margin:0 0 6px; }
     .ow-card b { color:var(--accent); font-size:var(--fs-24); font-weight:500; }
     .ow-card i, .ow-card .ow-more { color:var(--text-2); }
@@ -2888,7 +2890,8 @@
     .mini-title-eyebrow { font-family: var(--font-ui); font-size: var(--fsc-12); line-height: 1.3; color: var(--text-2); }
     .mini-title-name { font-family: var(--font-serif); font-size: var(--fsc-16); font-weight: 500; line-height: 1.25; color: var(--text-1); }
     /* Studies pass 3: a long name ("YahuShua Fulfills Over 200 Messianic Prophecies") takes a second line. */
-    .mini-title-name { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .mini-title-name { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      max-width: calc(100% + 1em); margin-inline: -0.5em; padding-inline: 0.5em; }   /* a cut name is centred without its "…", which hangs up to half its width past the line: here is the room, or its last dot was cut */
     @media (prefers-reduced-motion: reduce) { .mini-title, .mini-title.shown { transition: none; transform: none; } }
     /* a chapter's name opens the sheet of chapters (ChapterPicker): the mark stands after the name, which stays in the middle */
     .mini-title.opens { min-height: var(--tap); cursor: pointer; }
@@ -3001,20 +3004,14 @@
        The letter's own text keeps its typography. ═══ */
     .hero { position: relative; overflow: hidden; text-align: center; padding: var(--sp-2) min(1.8rem, max(var(--gutter), 7vw)) 18px; }
     .hero-eyebrow { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-bottom: 5px; overflow-wrap: break-word; }
-    .hero-eyebrow.has-col { display: flex; justify-content: center; white-space: nowrap; }   /* the collection ellipsizes; the position always shows */
-    .hero-eyebrow-col { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .hero-eyebrow-pos, .hero-eyebrow-dot { flex: none; white-space: pre; }
-    /* A study's hero has room for its whole name: two balanced lines, not an ellipsis (studies pass 3). */
-    .hero-eyebrow.has-col.is-study { display: block; text-wrap: balance; }   /* Safari 16 has no balance: there the name alone may wrap, so the arrow stays with the place */
-    .hero-eyebrow.is-study .hero-eyebrow-col { overflow: visible; white-space: normal; }
+    /* The whole name, on two balanced lines where one is too short: "Words To Live By: Part…" could be Part One or Part Two (360 px at
+       130 %, 440 pages). The line may end after the dot; the place is never broken. Safari 16 has no balance: there the name wraps first. */
+    .hero-eyebrow.has-col { text-wrap: balance; }
+    .hero-eyebrow-pos { white-space: pre; }
     /* It opens what the page is part of: the volume's letters, the book's chapters (HeroPlace.jsx). */
     button.hero-eyebrow { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto 5px; padding: 0; border: 0; background: none; cursor: pointer; text-wrap: balance; }   /* balance: its arrow never stands on a line alone */
-    button.hero-eyebrow.has-col:not(.is-study) { display: flex; align-items: center; }
-    .vot-large-text button.hero-eyebrow.has-col { display: block; }   /* a name in full on two lines before "Volume T…" on one */
-    .vot-large-text button.hero-eyebrow .hero-eyebrow-col { overflow: visible; white-space: normal; }
-    .vot-large-text .hero-eyebrow-dot, .hero-eyebrow.is-study .hero-eyebrow-dot { white-space: normal; }   /* the line may end after the dot: "Volume One ·", "Letter 7" */
     button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
-    button.hero-eyebrow > .ui-inline-chev { flex: none; color: var(--accent); }
+    button.hero-eyebrow > .ui-inline-chev { margin-block: -0.3em; vertical-align: middle; color: var(--accent); }   /* no taller than its line: the title stays where it was */
     button.hero-eyebrow:active { color: var(--text-1); }
     .hero-title { font-family: var(--font-serif); font-weight: 500; font-size: min(var(--ts-display), 10vw); line-height: 1.17; color: var(--text-1); margin: 0; overflow-wrap: break-word; hyphens: auto; text-wrap: balance; }
     .hero .hero-play-row, .sty-hero .hero-play-row { margin-top: 14px; }
@@ -3312,7 +3309,7 @@
     .home-root { padding-top: 3px; }
     .top-nav-root > .app-mark { margin: -4px auto 0 0; }
     .home-head { text-align: center; }
-    .home-head > p { margin: 0; }
+    .home-head > p { margin: 0; text-wrap: balance; }
     .home-head > .home-head-1 { color: var(--gold); font-size: min(var(--fs-26), 13vw); line-height: 1.2; letter-spacing: 0.05em; }
     .home-head > .home-head-amp { margin-top: 1px; color: var(--home-amp); font-size: min(var(--fs-24), 12vw); font-style: italic; font-weight: 500; line-height: 1; }
     .home-head > .home-head-2 { color: var(--text-1); font-size: min(var(--fs-20), 11vw); font-style: italic; line-height: 1.3; letter-spacing: 0.02em; }
@@ -3395,7 +3392,7 @@
     /* -- end W3d listen */
     /* buttons: ONE filled (is-primary) a screen; every other is the outline; is-text is words alone. 48 high, small 40, 12 px
        corners. Red only for destroying something, and only its words and its line. */
-    .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: var(--btn-h); padding: 0 16px; border: 1.3px solid var(--btn-line); border-radius: var(--r-pill); background: none; color: var(--btn-text); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer; box-sizing: border-box; transition: background-color var(--press) ease; }
+    .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: var(--btn-h); padding: 0 16px; border: 1.3px solid var(--btn-line); border-radius: var(--r-pill); background: none; color: var(--btn-text); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; line-height: 1.2; white-space: nowrap; text-wrap-style: balance; cursor: pointer; box-sizing: border-box; transition: background-color var(--press) ease; }
     .ui-btn svg { color: inherit; }
     .ui-btn.is-primary { border-color: var(--btn-edge); background: var(--btn); color: var(--btn-ink); }
     .ui-btn.is-text { border-width: 1px; border-color: var(--line); background: none; color: var(--accent); }
@@ -3569,6 +3566,7 @@
     .pl-foot-text { flex: 1; min-width: 0; margin: 0; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; }
     .pl-foot-text > span { display: block; overflow-wrap: break-word; }
     .pl-foot-sub { color: var(--text-2); font-size: var(--fs-14); }
+    .pl-foot-when > .ui-nowrap { display: inline-block; max-width: 100%; white-space: normal; }   /* whole on its line, but never on under the button */
     /* the plan's page: the days read, today, the days ahead */
     .pl-days + .pl-today, .pl-today + .pl-days { margin-top: var(--apart); }
     .pl-day-list, .pl-reads { margin: 0; padding: 0; list-style: none; }
@@ -5346,7 +5344,7 @@
     .select-sheet-options[role="radiogroup"] > .select-sheet-option:not(.selected) .select-sheet-option-main::after { position: absolute; top: 50%; right: var(--card-pad); margin-top: -11px; }
     .select-sheet-option-meta { flex-shrink: 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); letter-spacing: 0; text-transform: none; white-space: nowrap; }
     .select-sheet-option-desc { margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: 1.45; }
-    .select-sheet-group { position: relative; display: block; margin: 0; padding: 14px var(--card-pad) 4px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
+    .select-sheet-group { position: relative; display: block; margin: 0; padding: 14px 2px 4px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
     .select-sheet-group::after { content: none; }
     /* an action sheet's rows (ActionSheet) and its confirm foot */
     .ui-sheet-action .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-body); font-weight: 500; }
@@ -5743,7 +5741,7 @@
     .ws2-pic-line { fill:currentColor; opacity:.7; }
     .ws2-pic-dot { fill:var(--accent); }
     .ws2-sheet-sub { padding:0 0 var(--sp-3); }
-    .ws2-sheet-foot { padding:var(--sp-3) var(--gutter) var(--sp-5); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
+    .ws2-sheet-foot { padding:var(--sp-3) 4px var(--sp-5); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     .ws2-font-preview { margin:0 0 var(--sp-3); padding:var(--card-pad); border-radius:var(--r-card); background:var(--surface-2); }
     .ws2-font-preview p { margin:0; }
     .ws2-font-sample { color:var(--text-1); font-size:var(--ts-headline); line-height:var(--lh-headline); }
@@ -5772,6 +5770,7 @@
     .move-step-text > .ui-btn { margin-top:var(--sp-3); }
     .move-step-text > .move-step-done { display:flex; align-items:center; gap:var(--sp-1); margin-top:var(--sp-2); color:var(--accent); }
     .move-note { padding-top:var(--sp-3); border-top:1px solid var(--hairline); }
+    .move-note + .move-note { margin-top:var(--sp-3); }
     .ws3-nav:disabled { opacity:.5; }
     .ws3-nav .ws2-opt-lead { margin-right:0; }
     .ws3-meter .ui-progress { display:block; }
@@ -5894,10 +5893,8 @@
     .ui-row.is-link .ui-row-title { white-space: pre-line; overflow-wrap: break-word; }   /* a study's name over two lines, as Timothy's Matthew prints it */
     .related-section > .ui-group + .ui-label, .related-section > * + .letter-songs-card { margin-top: var(--label-above); }
     .related-more { display: flex; width: fit-content; margin: var(--apart) auto 0; }   /* Show all N topics, under the Related Topics cards */
-    .ui-row.ws3-version { gap:var(--sp-3); padding-right:var(--card-pad); }
-    .ws3-version .ui-row-text { flex:1; min-width:0; }
-    .vot-large-text .ui-row.ws3-version { flex-wrap:wrap; }   /* beside the button, "Version" stood a letter a line */
-    .vot-large-text .ws3-version > .ui-row-text { flex-basis:100%; }
+    .ui-row.ws3-version { flex-wrap:wrap; gap:var(--sp-3); padding-right:var(--card-pad); }   /* rem: with larger text the button goes under the words; beside it "Version" stood a letter a line, at 360 px from 130 % on */
+    .ws3-version .ui-row-text { flex:1 1 7rem; min-width:0; }
     .ws3-about-build { margin:var(--sp-4) 0 0; color:var(--text-3); font-family:var(--font-ui); font-size:var(--ts-label); text-align:center; }
     .ws3-credit { margin-bottom:var(--sp-2); }
     .ws3-credit-title { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:var(--lh-headline); }
@@ -6326,10 +6323,7 @@
     .vot-large-text .ws1-settings .settings-select-trigger { margin: 0; padding-left: 0; }   /* under the name, in line with it */
     .vot-large-text .settings-select-trigger.is-bare { flex: none; }   /* only its arrow (the value is the line under the name): it stays at the name's right */
     .vot-large-text .settings-select-trigger .settings-row-value { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; overflow: visible; }
-    .vot-large-text .txtsize-controls { flex-wrap: wrap; padding: 0 12px; }
-    .vot-large-text .txtsize-controls .txtsize-slider { flex: 1 1 100%; }
-    .vot-large-text .ws1-txtsize .txtsize-controls { flex-wrap: nowrap; }
-    .vot-large-text .ws1-txtsize .txtsize-controls .txtsize-slider { flex: 1 1 auto; }
+    .vot-large-text .txtsize-controls { padding: 0 12px; }   /* one row still: its buttons do not grow, and wrapped they stood over and under the slider */
     /* lw-ui-13: at 320 px / 300 % "300%" and Reset (which does not shrink) did not fit one line and Reset ran past the card:
        the row wraps, and Reset keeps the right edge on its own line. */
     .vot-large-text .ws1-txtsize-foot { flex-wrap: wrap; }
@@ -7685,12 +7679,16 @@
          --cream-dim 18.6:1, --cream-muted 12.1:1, --gold 12.6:1; light card
          #e6dece with #150a04 15.5:1, #3a2510 10.2:1, --gold 5.4:1.
          ══════════════════════════════════════════════════════════════════ */
-      .tour-dim { position: fixed; z-index: 320; background: rgba(0,0,0,0.62); }
-      body.light .tour-dim { background: rgba(20,14,4,0.5); }
+      .tour-dim, .tour-ring { --tour-shade: rgba(0,0,0,0.62); }
+      body.light :is(.tour-dim, .tour-ring) { --tour-shade: rgba(20,14,4,0.5); }
+      .tour-dim { position: fixed; z-index: 320; background: var(--tour-shade); }
       .tour-ring {
         position: fixed; z-index: 321; pointer-events: none;
         border: 2px solid var(--accent); border-radius: 16px;   /* round the 12 px corners it stands clear of */
       }
+      /* the four shades leave a square hole: its corners, outside the round ring, stood bright on the dim page */
+      .tour-ring::before { content: ''; position: absolute; inset: -2px; --at: transparent 16px, var(--tour-shade) 16.5px;
+        background: radial-gradient(circle at 100% 100%, var(--at)) 0 0, radial-gradient(circle at 0 100%, var(--at)) 100% 0, radial-gradient(circle at 100% 0, var(--at)) 0 100%, radial-gradient(circle at 0 0, var(--at)) 100% 100%; background-size: 16px 16px; background-repeat: no-repeat; }
       .tour-arrow { position: fixed; z-index: 322; width: 0; height: 0; border: 10px solid transparent; pointer-events: none; }
       .tour-arrow.up { border-bottom-color: var(--gold-border); }
       .tour-arrow.down { border-top-color: var(--gold-border); }
@@ -8333,6 +8331,8 @@ body.autoscroll-on .ans-runhead{visibility:hidden}
 .ans-q::before{content:"";position:absolute;inset:-10px -3px}
 .ans-q-more{vertical-align:middle}
 .ans-landing .ans-browse-head{margin-top:0;padding-top:10px} /* inside the block, so A-Z opens with it clear of the bar */
+/* While the topics load, "Start here" has its place (the row's height, its two lines): the page below moved down 94 px as they came */
+.ans-landing .ans-browse:not(:has(.ans-start-row))::before{content:"";display:block;height:calc(24px + 1.35*min(var(--fs-18),7vw) + var(--ts-meta)*var(--lh-meta));box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface-1)}
 /* Corbin 11-28 "Get rid of the list of the number of topics": no count under the name; a lone chevron at the tile's
    right edge, on the numeral's line, says it opens and takes no width from the name (it fits one line as before).
    Large text puts it at the end of the row (A25). */
@@ -8483,7 +8483,7 @@ button.ans-runhead.is-under::after{content:none}
 :is(.ans-media-page,.ans-saved-page,.ans-foot) .ans-sechead .ans-h2,.ans-foot-k{margin:0;font-family:var(--font-ui);font-size:var(--ts-label);line-height:var(--lh-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color: var(--label)}
 :is(.ans-media-page,.ans-saved-page,.ans-foot) .ans-count{font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
 .ans-media-page{padding-top:4px}
-.ans-media-page .ans-gallery{display:grid;grid-template-columns:1fr 1fr;gap:var(--grid-gap)}
+.ans-media-page .ans-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.5rem,34%)),1fr));gap:var(--grid-gap)} /* two across while a title's longest word fits: at 150 % "Resurrection" was cut off */
 .ans-media-page .ans-thumb{display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;border: 1px solid var(--line); border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1)}
 .ans-media-page .ans-thumb img{display:block;width:100%;height:112px;object-fit:cover}
 .ans-media-page .ans-thumb .ans-thumb-t{display:block;padding:10px 12px 0;font-family:var(--font-serif);font-size:var(--ts-body);line-height:1.25;font-weight:var(--fw-name)}
@@ -8718,8 +8718,8 @@ body.light .install-ask-go { color: #fff; }
     @media (min-width: 600px) and (max-width: 767.98px) and (min-height: 500px) { .screen-layout > .top-nav-root { margin-inline: max(0px, calc((100% - 36rem) / 2)); } }   /* half a laptop's window, a small tablet */
     /* The journal's page (journal-styles.js, which loads later: hence the body): Insert, Photo and Voice stand under the page
        instead of at the window's far left. A mouse's scroll bar keeps 10 px at each side. */
+    @media (min-width: 768px) { body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); } }
     @media (min-width: 900px) and (min-height: 500px) {
-      body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }
       body .jrn-fab { right: max(22px, calc((100% - min(45rem, var(--col-max))) / 2 + var(--gutter))); }   /* under the entries' right edge (.lib-screen) */
     }
     /* On its side a phone's keyboard leaves room for the words only. */
@@ -8777,10 +8777,10 @@ body.light .install-ask-go { color: #fff; }
       mark.hl-mark { cursor: pointer; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
-        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-box-main, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
+        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
         .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-current="true"]) { background-color: var(--hover); }
-      .ui-row:has(> .ui-row-main:hover), .hlx-row-wrap:has(> .hlx-row:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
+      .ui-row:has(> .ui-row-main:hover), .hlx-row-wrap:has(> .hlx-row:hover), .dl-row:has(> .dl-row-main:hover), .pl-box-row:has(> .pl-box-main:hover), :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),
         .note-card-back, .note-card-x, .lib-search-clear, .rd-field-clear, .ui-notice-x, .settings-step-btn, .audio-manager-round):hover:not(:disabled) { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
       :is(.note-row, .jrn-card, .ui-card.sty-next, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }

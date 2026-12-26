@@ -291,6 +291,16 @@ describe('useSettings — SEC-3 font-scale clamp (hostile .votbak values)', () =
       mount({ savedSettings: { fontScale: input } });
       expect(document.documentElement.classList.contains('vot-large-text')).toBe(on);
     });
+
+  // 12-26: at 360 px and 150 % (a size Android offers) "Testamen / t", a cut column, a button outside its card
+  it.each([[360, 780, '1.5', true], [360, 780, '1.4', false], [780, 360, '1.5', true], [390, 844, '1.7', true], [390, 844, '1.6', false], [412, 915, '1.7', false], [412, 915, '1.8', true], [820, 1180, '1.7', false], [1920, 1080, '1.7', false]])(
+    'a screen of %i x %i at %s: laid out for large text %j', (w, h, input, on) => {
+      vi.stubGlobal('screen', { width: w, height: h });
+      try {
+        mount({ savedSettings: { fontScale: input } });
+        expect(document.documentElement.classList.contains('vot-large-text')).toBe(on);
+      } finally { vi.unstubAllGlobals(); }
+    });
 });
 
 // review of 12-24: over 180 % the page moved by one and a half to four screens; every other step kept the line

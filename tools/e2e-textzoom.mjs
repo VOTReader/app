@@ -124,8 +124,8 @@ try {
     await page.goto(runBase, { waitUntil: 'load' });
     await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
     await sleep(700);
-    // The app sets the root class vot-large-text with the scale from 1.8 up (use-settings LARGE_TEXT_SCALE); so does the walk.
-    const setScale = () => page.evaluate((s) => { document.documentElement.style.setProperty('--font-scale', String(s)); document.documentElement.classList.toggle('vot-large-text', s >= 1.8); }, scale);
+    // The app sets the root class vot-large-text with the scale, from 1.8 up or sooner on a narrow phone (use-settings largeTextFrom); so does the walk.
+    const setScale = () => page.evaluate((s) => { document.documentElement.style.setProperty('--font-scale', String(s)); document.documentElement.classList.toggle('vot-large-text', s >= Math.min(1.8, Math.min(screen.width, screen.height) / 240)); }, scale);
     await setScale();
     // A control that is not there fails: a click that missed kept the walk on the page before, measured twice under two names.
     const click = async (l) => { const hit = await page.evaluate((l) => { const b = [...document.querySelectorAll('button,[role=button]')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim().replace(/\s+/g, ' ')).startsWith(l) && b.getBoundingClientRect().width > 0); if (b) b.click(); return !!b; }, l); if (!hit) fail(`${scale} ${width}: nothing to press is named "${l}"`); await sleep(600); await setScale(); await sleep(150); };

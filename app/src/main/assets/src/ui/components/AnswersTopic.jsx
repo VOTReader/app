@@ -98,7 +98,8 @@ function renderNodes(nodes, pi, kb) {
     const tag = TAGS[n.t];
     if (tag) return h(tag[0], { key, className: tag[1] }, kids);
     if (n.t === 'br') return <br key={key} />;
-    if (n.t === 'hold') return <span key={key} className={'cite-hold' + (typeof n.k[0] === 'string' ? ' has-word' : n.k[1] && /** @type {any} */ (n.k[1]).t !== 'bare' ? ' has-stop' : '')}>{kids}</span>;
+    // held: a cite or a sign (they alone carry data) and the mark after it, or the word a sign stands behind
+    if (n.t === 'hold') return <span key={key} className={'cite-hold' + (/** @type {any} */ (n.k[0]).d ? (n.k[1] && /** @type {any} */ (n.k[1]).t !== 'bare' ? ' has-stop' : '') : ' has-word')}>{kids}</span>;
     if (n.t === 'ext') return <AnsIcon key={key} name="ext" className="ans-ext" />;
     // A cite's and a link's words sit in span.ans-tb, drawn above every target's 14px band (app.css): where two
     // bands overlap (links on adjacent lines, the names of an "Also see:" line) a tap on a link's own words is

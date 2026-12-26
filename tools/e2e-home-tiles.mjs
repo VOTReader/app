@@ -55,7 +55,7 @@ try {
           faceLoaded = (await document.fonts.load(`500 16px '${face}'`, 'Scriptures')).some((x) => x.status === 'loaded' && !/^U\+2017/i.test(x.unicodeRange));
         }
         document.documentElement.style.setProperty('--font-scale', String(scale));
-        document.documentElement.classList.toggle('vot-large-text', scale >= 1.8);
+        document.documentElement.classList.toggle('vot-large-text', scale >= Math.min(1.8, Math.min(screen.width, screen.height) / 240));   // use-settings largeTextFrom
         await document.fonts.ready; await new Promise((x) => setTimeout(x, 150));
         const tiles = [...document.querySelectorAll('.ui-door')];
         const cols = new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().left))).size;

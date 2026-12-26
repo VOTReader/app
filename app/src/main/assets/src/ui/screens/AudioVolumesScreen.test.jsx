@@ -145,6 +145,15 @@ describe('AudioVolumesScreen', () => {
     expect(screen.getByRole('button', { name: /Volume One/ }).textContent).toContain('Loading the recordings…');
   });
 
+  it('once that file has failed to come, no row says it is loading for ever (wave two, 12-26)', () => {
+    installGlobals({ votManifest: false });
+    window.__votCorpus = { loaded: false, error: true };
+    try {
+      renderScreen();
+      expect(screen.getByRole('button', { name: /Volume One/ }).textContent).not.toContain('Loading');
+    } finally { delete window.__votCorpus; }
+  });
+
   it('Letter voice (here since 12-22, from the Listen tab) states the current choice and opens the voice picker in place; a pick sets it', () => {
     const onSetLetterReader = vi.fn();
     globalThis.useModalRegistry = () => {};

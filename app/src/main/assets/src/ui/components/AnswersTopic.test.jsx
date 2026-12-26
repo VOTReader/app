@@ -420,6 +420,25 @@ describe('AnswersTopic — a paragraph as the website draws it', () => {
     expect(cls('there-is-no-other', 72)).toContainEqual(['cite-hold has-word', 'COME!']);
     expect(cls('regarding-israel', 29)).toContainEqual(['cite-hold has-stop', '(2 Corinthians 3:14-16)...']);
   });
+  it('a sign keeps the word before it in italics, bold or underlined too: at 360 px 129 of 223 could open a line alone', () => {
+    let signs = 0; const alone = [];
+    for (const e of A) for (const i of Object.keys((M[e.id] || {}).bareLinks || {})) {
+      const el = para(e, Number(i), M[e.id]);
+      for (const a of el.querySelectorAll('a.ans-bare')) {
+        signs++;
+        const hold = a.closest('.cite-hold'), first = hold && hold.firstChild;
+        if (!first || first === a) alone.push(e.id + ':' + i);
+        // one word, or the end of one: what is held must not become a line of its own
+        else if (hold.classList.contains('has-word')) expect(first.textContent.trim(), e.id + ':' + i).toMatch(/^\S+$/);
+      }
+      if (answersParaPlan(e, M[e.id], Number(i)).kind === 'p') expect(el.textContent, e.id + ':' + i).toBe(answersPlainOf(e.paragraphs[i].text));
+      cleanup();
+    }
+    expect(signs).toBeGreaterThan(200);
+    expect(alone).toEqual([]);
+    const held = para(byId.get('regarding-prophets-true'), 1, M['regarding-prophets-true']).querySelector('.cite-hold.has-word');
+    expect(held.innerHTML).toMatch(/^<em>LORD\.<\/em><a /);
+  });
   it('a long word breaks after its slashes, never inside a word', () => {
     const e = byId.get('regarding-prophets-true');
     const el = para(e, 133, M[e.id]);

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { pageOf, everyPage } from './first-words.mjs';
 import { publicPassageKey } from '../app/src/main/assets/src/utils/passage-link.js';
 import { phoneTextScale, seedTextScale } from '../app/src/main/assets/src/utils/phone-text-scale.js';
-import { LARGE_TEXT_SCALE } from '../app/src/main/assets/src/hooks/use-settings.js';
+import { LARGE_TEXT_SCALE, largeTextFrom } from '../app/src/main/assets/src/hooks/use-settings.js';
 import { landOpening, failOpening } from '../app/src/main/assets/src/utils/opening.js';
 
 const HTML = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/index.html'), 'utf8');
@@ -119,6 +119,15 @@ describe('what he sees', () => {
       await open('?p=letter:x:1', SITE);
       expect(document.documentElement.style.getPropertyValue('--font-scale'), px + ' px').toBe(app);
       expect(document.documentElement.classList.contains('vot-large-text'), px + ' px').toBe(Number(app) >= LARGE_TEXT_SCALE);
+      document.documentElement.classList.remove('vot-large-text');
+      window.__votOpening.close();
+    }
+    // ... and lays out for large text where the app does, on a narrow phone too
+    for (const [w, h, px] of [[360, 780, 25.5], [390, 844, 28], [390, 844, 27.2], [412, 915, 28]]) {
+      vi.stubGlobal('screen', { width: w, height: h });
+      window.getComputedStyle = () => ({ fontSize: px + 'px', width: '0px' });
+      await open('?p=letter:x:1', SITE);
+      expect(document.documentElement.classList.contains('vot-large-text'), w + ' at ' + px).toBe(Number(document.documentElement.style.getPropertyValue('--font-scale')) >= largeTextFrom());
       document.documentElement.classList.remove('vot-large-text');
       window.__votOpening.close();
     }

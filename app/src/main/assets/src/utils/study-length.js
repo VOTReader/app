@@ -9,7 +9,7 @@
 import { countItemWords, countCards, readingMinutes } from './word-count.js';
 import { countOf, formatLength } from './download-tree.js';
 
-/** A number and its unit never part at a line's end. @param {string} s */
+/** A number and its unit never part at a line's end, nor a length and its words ("9 h / to read"). @param {string} s */
 const whole = (s) => s.split(' ').join('\u00a0');
 
 /**
@@ -23,7 +23,7 @@ export function studyTime(chapters, wpm = null) {
   const words = chapters.reduce((n, ch) => n + countItemWords(ch) + countCards(ch).words, 0);
   const min = readingMinutes(words, wpm || undefined);
   if (!min) return '';
-  return whole(formatLength((min < 180 ? min : Math.round(min / 60) * 60) * 60)) + ' ' + whole('to read');   // past three hours the minutes say nothing
+  return whole(formatLength((min < 180 ? min : Math.round(min / 60) * 60) * 60) + ' to read');   // past three hours the minutes say nothing
 }
 
 /**

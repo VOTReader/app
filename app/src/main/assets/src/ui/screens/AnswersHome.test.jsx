@@ -234,6 +234,11 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect(document.querySelectorAll('.ans-tablet').length).toBe(10);
     expect(document.querySelector('.ans-start-row, .ans-group-row')).toBeNull();
     expect(screen.queryByRole('button', { name: 'A–Z' })).toBeNull();
+    // ...but its room is kept, so "Browse" does not drop when the topics come (wave two, 12-26)
+    expect(document.querySelector('.ans-browse-head .ans-head-link').style.visibility).toBe('hidden');
+    cleanup();
+    render(<AnswersHome {...base} />);
+    expect(document.querySelector('.ans-browse-head .ans-head-link').style.visibility).toBe('');
   });
 
   // 10-22 sweep, Discovery views 6: before the sidecar lands the index's row says its sentence less its count

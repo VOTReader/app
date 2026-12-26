@@ -10,7 +10,7 @@
  * read 18.02:1, the walk's own calibration).
  *
  * This test applies the light theme exactly as use-settings.js does
- * (`document.body.classList.toggle("light", ...)`, asserted below against the
+ * (`flag("light", ...)` on the body, asserted below against the
  * source so the mechanism cannot drift), resolves each chrome element's
  * declared colour through the cascade one level (jsdom 30 cascades custom
  * properties but does not substitute var() into `color`), and asserts the
@@ -106,7 +106,8 @@ describe('the Scripture Web chrome reads on its black canvas in the light theme 
   });
 
   it('applies the theme the way use-settings.js does (the mechanism under test)', () => {
-    expect(USE_SETTINGS).toMatch(/document\.body\.classList\.toggle\("light",\s*theme === "light"\)/);
+    expect(USE_SETTINGS).toContain('=> document.body.classList.toggle(name, on);');
+    expect(USE_SETTINGS).toContain('flag("light", theme === "light");');
   });
 
   // The calmer dark (2026-09-25) moved --ink-cream-dim from #f2ede5 (18.02:1) to #e0d9cc; spec 4.1
