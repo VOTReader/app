@@ -994,3 +994,12 @@ describe('app.css — the two cards that end a page', () => {
     expect(CSS).toMatch(/@media \(max-width: 400px\) \{ \.bottom-nav-card \{ padding-inline: 10px; \} \.bottom-nav-title \{ font-size: var\(--fs-16\); \} \}/);
   });
 });
+
+describe('app.css — a contents row on a phone', () => {
+  it('its time stands under its name ("Blessed Are Those Who Serve Me as I Have Loved Them" took five lines beside it at 360 px)', () => {
+    const at = CSS.indexOf('.sty-row:has(> .ui-row-value) { display: grid;');
+    expect(at).toBeGreaterThan(0);
+    expect(CSS.slice(CSS.lastIndexOf('@media', at), at)).toMatch(/^@media \(max-width: 480px\) \{\s*$/);
+    expect(ruleBlock(CSS, '.sty-row:has(> .ui-row-value)')).toContain('grid-template-areas: "text chev" "val chev"');
+  });
+});
