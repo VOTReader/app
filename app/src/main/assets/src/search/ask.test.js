@@ -28,6 +28,15 @@ describe('readAsk: the topic a question asks for', () => {
     expect(topic('what verse says do not be anxious')).toBe('do not be anxious');
     expect(topic('the verse that says be still and know')).toBe('be still and know');
   });
+  it('one verse asked for by its words or its subject, and who said a line', () => {
+    for (const q of ['bible verse god is love', "what's the verse god is love", 'find the verse god is love', 'where is god is love in the bible']) {
+      expect(readAsk(q), q).toEqual({ topic: 'god is love', side: 'scriptures', kind: 'line' });
+    }
+    expect(readAsk('find the verse about hope')).toEqual({ topic: 'hope', side: 'scriptures', kind: 'topic' });
+    expect(readAsk('who said judge not')).toEqual({ topic: 'judge not', side: null, kind: 'line' });
+    expect(readAsk('volumes of truth christmas')).toEqual({ topic: 'christmas', side: 'volumes', kind: 'topic' });
+    for (const q of ['bible verse', 'find the passage', 'who said']) expect(readAsk(q), q).toBeNull();
+  });
   it('who or what something is', () => {
     expect(readAsk('who is melchizedek')).toEqual({ topic: 'melchizedek', side: null, kind: 'what' });
     expect(topic('what is the unforgivable sin')).toBe('unforgivable sin');

@@ -21,6 +21,8 @@ const TEXTS = String.raw`(?:letters?|answers?|entr(?:y|ies)|volumes?)`;
 /** "where is the", "is there a", "which", "that", "find the": what stands before them. */
 const WHICH = String.raw`(?:(?:where\s+(?:is|are|was|can\s+i\s+find)|(?:is|are|was)\s+there|do\s+(?:you|we)\s+have|(?:which|what)(?:\s+(?:is|are|was))?|find|looking\s+for|i\s+(?:need|want))\s+)?(?:(?:the|a|an|any|that|those|some|all)\s+)*`;
 const WANTED = String.raw`(?:(?:show|give|find|tell|send)\s+me\s+)?(?:(?:the|a|any|all|some|good|best)\s+)*`;
+/** "bible verse", "find the verse", "what's the scripture": one verse asked for. */
+const THE_VERSE = String.raw`(?:(?:find|show\s+me|give\s+me|(?:what|where)(?:['’]?s|\s+(?:is|was)))\s+(?:(?:the|that|a)\s+)?(?:bible\s+)?|(?:the\s+)?bible\s+)(?:verse|scripture|passage)(?:\s+(?:verse|passage))?\s+`;
 
 /** @typedef {'scriptures'|'volumes'|null} Side */
 /** Each opening that is not the topic, the side it names, and what follows it when that is no topic: a line of a text,
@@ -43,6 +45,12 @@ const OPENINGS = [
   [new RegExp(`^${WANTED}(?:scriptures?|verses?|${BIBLE})\\s+(?:${ABOUT}|for)\\s+`), 'scriptures'],
   [new RegExp(`^${WANTED}passages?\\s+${ABOUT}\\s+`)],
   [new RegExp(`^${WANTED}(?:letters?|answers|entries|topics?|volumes)\\s+(?:about|on|regarding|concerning)\\s+`), 'volumes'],
+  // "find the verse about hope"; "bible verse god is love", "what's the verse", "where is judge not in the bible", "who said"
+  [new RegExp(`^${THE_VERSE}(?:about|on|for)\\s+`), 'scriptures'],
+  [new RegExp(`^${THE_VERSE}`), 'scriptures', 'line'],
+  [/^where\s+(?:is|are|was)\s+(?=.*\s+in\s+(?:the\s+)?bible$)/, 'scriptures', 'line'],
+  [/^who\s+said\s+/, null, 'line'],
+  [/^(?:the\s+)?volumes\s+of\s+truth\s+/, 'volumes'],
   /* A LETTER ASKED FOR BY ITS SUBJECT (2026-12-23): "where is the letter about abortion", "which letter talks about hell", "the
      letter where god speaks about tithing", "is there a letter about divorce". Only "letters about" was read, and of ten such
      ways to ask, seven subjects each, none was; the first text was the subject's own in 2 of 7. */
