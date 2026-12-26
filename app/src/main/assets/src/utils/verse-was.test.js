@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { render, cleanup } from '@testing-library/react';
 import React from 'react';
 import { placeInMended } from './verse-was.js';
+import { resolveAnchor } from '../renderer/anchor-resolve.js';
 import { versesOf, unmend } from '../../../../../../tools/bible-mends.mjs';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../data');
-const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'hnv', 'rvr'];
+const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'hnv', 'rvr', 'net', 'gnv'];
 /** code -> [key 'genesis:4:17', the words before, the words now][] */
 const mended = {};
 
@@ -40,7 +41,7 @@ describe('marks on a verse whose words were mended', () => {
     expect(now.slice(at.start, at.end)).toBe('encourage your');
   });
 
-  it('every mark of five words, in each mended verse of nine Bibles, keeps every word that is still there', () => {
+  it('every mark of five words, in each mended verse of eleven Bibles, keeps every word that is still there', () => {
     let marks = 0;
     const lost = [], other = [];
     const words = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
@@ -76,6 +77,13 @@ describe('marks on a verse whose words were mended', () => {
     const [kjv, was, is] = mended.kjv[0], at = [...was.matchAll(/[^\s]+/g)].map((m) => ({ start: m.index, end: m.index + m[0].length, text: m[0] })).find((m) => is.slice(m.start, m.end) !== m.text);
     expect(placeInMended(is, at, 'bible:' + kjv, 'rkjv')).toEqual(placeInMended(is, at, 'bible:' + kjv, 'kjv'));
     expect(placeInMended(is, at, 'bible:' + kjv, 'rkjv')).not.toBe(null);
+  });
+
+  it('Young\'s two hyphens are a dash now: a mark over them stands on the dash, and nothing is kept for it', () => {
+    const now = versesOf('ylt').get('genesis 1:1'), before = now.replace('—', '--'), start = before.indexOf('the earth');
+    expect(window.BIBLE_YLT_WAS['genesis:1:1']).toBeUndefined();
+    const at = resolveAnchor(now, { start, end: before.length, text: before.slice(start) });
+    expect(now.slice(at.start, at.end)).toMatch(/^the earth\b/);
   });
 
   it('never stands on a sign alone', () => {

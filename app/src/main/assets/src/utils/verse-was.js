@@ -2,7 +2,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    verse-was: a mark made before its verse's words were mended (2026-12-24)
    ═══════════════════════════════════════════════════════════════════════
-   Every Bible here was held against its publisher, and some 1,400 verses got other words by it (tools/bible-mends.mjs). A
+   Every Bible here was held against its publisher, and some 2,400 verses got other words by it (tools/bible-mends.mjs). A
    mark is kept by its words, so one on a word that was mended would be found no more. Each Bible's file therefore carries
    what stood in those verses (BIBLE_ASV_WAS). The mark is looked for in the old wording, and its place there is its place
    here: "make they name great" (ASV, Genesis 12:2) is "make thy name great" now. Nothing stored is rewritten.
@@ -12,7 +12,7 @@ import { resolveAnchor } from '../renderer/anchor-resolve.js';
 
 /** The restored-name Bibles are their own only where the Name stands: the rest is the NKJV's and the KJV's. @type {Record<string, string>} */
 const UNDER = { RNKJV: 'NKJV', RKJV: 'KJV' };
-const EDITIONS = ['NKJV', 'KJV', 'ASV', 'EBR', 'YLT', 'LSV', 'WEB', 'HNV', 'RVR'];
+const EDITIONS = ['NKJV', 'KJV', 'ASV', 'EBR', 'YLT', 'LSV', 'WEB', 'HNV', 'RVR', 'NET', 'GNV'];
 
 /** What stood in a verse before it was mended, and its places. @param {string} edition 'NKJV' @param {string} hlKey @param {string} text the verse now
  *  @returns {{ was: [number, string, string][], then: string } | null} null: never mended, or another Bible's verse */

@@ -6,14 +6,15 @@
  * Every verse of every edition was held against its publisher. What was wrong here (a word a scan misread, a chapter a
  * module file had half turned into another Bible, a letter of Psalm 119 at the end of the verse before) is mended by a
  * list an edition, tools/bible-mends/<code>.tsv: verse, the words that stood here, the publisher's; its '#' lines name the
- * source. A form of the edition or a publisher's later revision is no slip and stands in no list.
+ * source. A form of the edition or a publisher's later revision is no slip and stands in no list. A row whose verse is '*'
+ * is a sign the whole text has wrong (Young's "--"): every one is mended, before the other rows are looked for.
  *
  *   node tools/bible-mends.mjs [code ...]   put the lists on a text that is still as it came (after a regen-*)
  *   node tools/bible-mends.mjs --check      each book against its sum in tools/bible-sums.json, without the sources
  *   node tools/bible-mends.mjs --sums       write the sums, after a change that was meant
  *
  * A mark is kept by its words and their place in the verse. So a file also carries what stood in its mended verses
- * (BIBLE_ASV_WAS: verse -> [place now, words then, words now], only where letters changed): utils/verse-was.js finds a mark
+ * (BIBLE_ASV_WAS: verse -> [place now, words then, words now], only where a word changed): utils/verse-was.js finds a mark
  * made on the old wording by it.
  */
 import fs from 'node:fs';
@@ -73,11 +74,13 @@ export function listOf(code) {
   return out;
 }
 
-const letters = (/** @type {string} */ s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/** What a mark is found by: the words, with their capitals ("they" would go to another "they" once its own is "They"), and the
+ *  one sign renderer/anchor-resolve.js does not pass over. */
+const words = (/** @type {string} */ s) => String(s.match(/[\p{L}\p{N}`]+/gu));
 
 /**
  * One verse with its places mended. @param {string} text @param {[string, string][]} places @param {string} verse
- * @returns {{ text: string, was: [number, string, string][] | null }} `was`: how to get back, null where no letter changed
+ * @returns {{ text: string, was: [number, string, string][] | null }} `was`: how to get back, null where every word is as it was
  */
 export function mendVerse(text, places, verse) {
   let out = '', from = 0;
@@ -99,7 +102,7 @@ export function mendVerse(text, places, verse) {
     from = at + before.length;
   }
   out += text.slice(from);
-  return { text: out, was: letters(out) === letters(text) ? null : was };
+  return { text: out, was: words(out) === words(text) ? null : was };
 }
 
 /** The wording a mended verse had. @param {string} text @param {[number, string, string][]} was */
@@ -118,13 +121,17 @@ const wasLine = (/** @type {string} */ code, /** @type {Record<string, any>} */ 
 
 /** Puts an edition's list on its text and writes its file. @param {string} code @returns {number} verses mended */
 function apply(code) {
-  const list = listOf(code), verses = versesOf(code);
+  const { '*': every = [], ...list } = listOf(code), verses = versesOf(code);
   /** @type {Record<string, any>} */ const was = {};
   /** @type {Record<string, [string, string]>} */ const changed = {};
+  for (const [verse, text] of verses) {
+    const now = every.reduce((t, [before, after]) => t.replaceAll(before, after), text);
+    if (now !== text) changed[verse] = [text, now];
+  }
   for (const [verse, places] of Object.entries(list)) {
     const text = verses.get(verse);
     if (text === undefined) throw new Error(`${code} ${verse}: no such verse`);
-    const m = mendVerse(text, places, code + ' ' + verse);
+    const m = mendVerse(changed[verse]?.[1] ?? text, places, code + ' ' + verse);
     changed[verse] = [text, m.text];
     if (m.was) was[verse.replace(/[ :]/g, ':')] = m.was;
   }
@@ -159,7 +166,8 @@ export function problems(codes = EDITIONS) {
   for (const code of codes) {
     const verses = versesOf(code), have = sumsOf(verses), should = want[code] || {};
     for (const b of new Set([...Object.keys(should), ...Object.keys(have)])) if (have[b] !== should[b]) out.push(`${code} ${b}: other words than its publisher's text had here`);
-    const list = listOf(code), was = pick(read(filesOf(code)[0]), nameOf(code) + '_WAS') || {};
+    const { '*': every = [], ...list } = listOf(code), was = pick(read(filesOf(code)[0]), nameOf(code) + '_WAS') || {};
+    for (const [verse, text] of every.length ? verses : []) if (every.some(([before]) => text.includes(before))) out.push(`${code} ${verse}: a sign its list has mended everywhere`);
     for (const [verse, places] of Object.entries(list)) {
       const key = verse.replace(/[ :]/g, ':'), now = verses.get(verse) || '';
       const before = was[key] ? unmend(now, was[key]) : null;

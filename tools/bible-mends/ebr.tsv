@@ -15,6 +15,7 @@ genesis 30:31	Thou shall	Thou shalt
 genesis 30:33	thou shall	thou shalt
 genesis 36:10	name	names
 genesis 38:8	fulfill	fulfil
+genesis 39:8	lord's	lord’s
 genesis 39:8	house, - but,	house,—but,
 genesis 42:13	the and	the land
 genesis 50:3	to fulfill	to fulfil
@@ -162,6 +163,8 @@ ruth 4:10	dwelling- place,—Witnesses,	dwelling-place,—Witnesses,
 1samuel 26:2	Zip.	Ziph.
 1samuel 30:24	mutter?	matter?
 2samuel 1:19	plumes—slain!	places—slain!
+2samuel 2:16	"Field	“Field
+2samuel 2:16	Plotters"	Plotters”
 2samuel 2:16	Gideon.	Gibeon.
 2samuel 3:2	press	pass
 2samuel 4:6	fro	far
@@ -368,7 +371,11 @@ psalms 50:1	culled	called
 psalms 50:23	show	shew
 psalms 51:1	favorable	favourable
 psalms 53:2	showed	shewed
+psalms 56:1	"The	“The
+psalms 56:1	Sea."	Sea.”
 psalms 56:1	Show	Shew
+psalms 57:1	"Do	“Do
+psalms 57:1	destroy."	destroy.”
 psalms 57:1	Cave. Show	Cave. Shew
 psalms 57:1	God, Show	God, Shew
 psalms 59:5	show	shew
@@ -387,6 +394,8 @@ psalms 77:9	show	shew
 psalms 78:11	showed	shewed
 psalms 78:50	leveled	levelled
 psalms 78:71	sucking	suckling
+psalms 80:1	"the	“the
+psalms 80:1	Testimony."	Testimony.”
 psalms 80:1	rock,	flock,
 psalms 83:5	solemnize—	solemnise—
 psalms 83:10	become	became
@@ -845,3 +854,64 @@ revelation 3:3	shall	shalt
 revelation 13:3	marveled	marvelled
 revelation 15:1	marvelous,—seven	marvellous,—seven
 revelation 15:3	marvelous,	marvellous,
+# the pages of the print (archive.org): a hyphen at a line's end read as a dash, and the curly quotation marks of the print, for which a typewriter's stood here
+genesis 6:3	age—abiding	age-abiding
+genesis 11:9	"Confusion"	“Confusion”
+genesis 16:11	"God hearkeneth"	“God hearkeneth”
+genesis 21:31	"oath well"	“oath well”
+exodus 16:15	"that"	“that”
+exodus 16:15	"That"	“That”
+numbers 11:3	"A Burning"	“A Burning”
+numbers 13:24	"Cluster-ravine"	“Cluster-ravine”
+numbers 20:13	"Contention"	“Contention”
+numbers 21:3	"Utter Destruction"	“Utter Destruction”
+numbers 32:41	"The encampments of Jair"	“The encampments of Jair”
+numbers 33:49	"The acacia-meadows"	“The acacia-meadows”
+deuteronomy 6:16	"The place of proving"	“The place of proving”
+ruth 1:20	"Sweet"	“Sweet”
+ruth 1:20	"Bitter"	“Bitter”
+1samuel 1:20	"Heard of God"	“Heard of God”
+1samuel 23:28	"the Cliff of Separation"	“the Cliff of Separation”
+1chronicles 4:9	"he causes pain"	“he causes pain”
+psalms 8:1	"the Gittith."	“the Gittith.”
+psalms 9:1	"Muthlabben."	“Muthlabben.”
+psalms 22:1	"the Hind of the Dawn."	“the Hind of the Dawn.”
+psalms 58:1	"Do not Destroy."	“Do not Destroy.”
+psalms 59:1	"Do not Destroy."	“Do not Destroy.”
+psalms 60:1	"The Lily of Testimony."	“The Lily of Testimony.”
+psalms 69:1	"The Lilies."	“The Lilies.”
+psalms 75:1	"Do not Destroy."	“Do not Destroy.”
+psalms 77:1	"Jeduthun."	“Jeduthun.”
+psalms 81:1	"the Gittith."	“the Gittith.”
+psalms 84:1	"the Gittith."	“the Gittith.”
+psalms 88:1	"Mahalath."	“Mahalath.”
+isaiah 8:1	"Speed-spoil-hurry-prey"	“Speed-spoil-hurry-prey”
+isaiah 57:6	torrent—valley	torrent-valley
+isaiah 59:8	well—being	well-being
+isaiah 62:4	"My	“My
+isaiah 62:4	her"	her”
+isaiah 62:4	"married"	“married”
+jeremiah 20:3	"Terror-round-about"	“Terror-round-about”
+jeremiah 20:10	"A terror round about!"	“A terror round about!”
+ezekiel 39:11	"The valley of the multitude of Gog."	“The valley of the multitude of Gog.”
+ezekiel 39:16	"To the multitude"	“To the multitude”
+daniel 5:26	"Reckoned-up"	“Reckoned-up”
+daniel 5:27	"Weighed"	“Weighed”
+daniel 5:28	"Snatched-away"	“Snatched-away”
+hosea 1:6	"Uncompassionated"	“Uncompassionated”
+hosea 1:9	[="No people of mine"	[=“No people of mine”
+hosea 1:9	["No people of mine"	[“No people of mine”
+hosea 2:1	"O my people"	“O my people”
+hosea 2:1	"O compassionated one"	“O compassionated one”
+hosea 2:15	"trouble"	“trouble”
+hosea 2:16	"My husband"	“My husband”
+hosea 2:16	"Mine owner"	“Mine owner”
+hosea 2:22	"Whom GOD scattereth,"	“Whom GOD scattereth,”
+hosea 2:22	"Whom GOD soweth"	“Whom GOD soweth”
+hosea 2:23	"Lo-ruhamah"	“Lo-ruhamah”
+hosea 2:23	"Lo-ammi"	“Lo-ammi”
+mark 10:17	age—abiding	age-abiding
+1corinthians 16:22	"accursed"	“accursed”
+1corinthians 16:22	"The Lord, cometh"	“The Lord, cometh”
+hebrews 3:1	High—priest	High-priest
+revelation 9:11	"Destroyer"	“Destroyer”

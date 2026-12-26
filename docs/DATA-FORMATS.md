@@ -178,8 +178,10 @@ the generator again, or that verse's lines may begin at the wrong word. No CORPU
 
 ### What was wrong in a Bible, and stays mended (tools/bible-mends/)
 
-Every verse of every edition was held against its publisher on 2026-12-24. What differed by a slip is in
-`tools/bible-mends/<code>.tsv` (verse, the words that stood here, the publisher's; its `#` lines name the source), and
+Every verse of every edition was held against its publisher on 2026-12-24, the Geneva word by word against BibleGateway's
+and the print of 1599 a day later. What differed by a slip is in
+`tools/bible-mends/<code>.tsv` (verse, the words that stood here, the publisher's; its `#` lines name the source; a row for
+the verse `*` is a sign the whole text has wrong, such as Young's two hyphens for a dash), and
 `tools/bible-mends.mjs` puts it on a text made anew. `npm run check:bibles` holds each book against its sum in
 `tools/bible-sums.json`: a word that changes unmeant is refused. An edition's file also carries `BIBLE_<CODE>_WAS`, the old
 wording of its mended verses, by which `utils/verse-was.js` finds a mark made on it.

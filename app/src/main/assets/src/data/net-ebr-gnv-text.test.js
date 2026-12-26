@@ -66,8 +66,8 @@ describe('the words', () => {
   it('carries none of the slips the sources have', () => {
     expect(verse('net', 'zechariah', 1, 18)).toMatch(/^Once again I looked/);        // "(2:1 ) Once again"
     expect(verse('net', 'proverbs', 28, 1).charCodeAt(0)).toBe(65);                  // a Greek capital alpha stood for the A
-    expect(verse('ebr', 'genesis', 11, 9)).toContain('Babel [="Confusion"]; because');
-    expect(verse('ebr', 'revelation', 9, 11)).toContain('Abaddon [="Destroyer"]');
+    expect(verse('ebr', 'genesis', 11, 9)).toContain('Babel [=“Confusion”]; because');
+    expect(verse('ebr', 'revelation', 9, 11)).toContain('Abaddon [=“Destroyer”]');
     expect(verse('ebr', 'genesis', 24, 21)).toContain('had prospered his way, or not.');
     expect(verse('gnv', 'psalms', 75, 1)).toContain('committed to Asaph.');
   });
@@ -77,7 +77,8 @@ describe('the words', () => {
     for (const [book, chapters] of Object.entries(TEXT[code])) {
       for (const [ch, verses] of Object.entries(chapters)) {
         for (const { n, text: t } of verses) {
-          if (/[<>{}|\\^~_+@#*`¶–]/.test(t) || /\(\d+:\d+\)/.test(t)
+          if (/[<>{}|\\^~_+@#*`¶–]/.test(t) || /\(\d+:\d+[a-z]?\)/.test(t)
+            || /"|'|--/.test(t) || /[.,;:?!]['’”]?[’”]\p{L}|[.,;:?!][“‘]|\d\p{L}/u.test(t)     // a typewriter's signs; "LORD.”That", "said:“By", "12,000Edomites"
             || /[a-z][A-Z]/.test(t) || /[a-z][.,;:!?][A-Za-z]/.test(t)     // "toAsaph", "Yahweh:A calamity"
             || /\s{2}|^\s|\s$/.test(t) || / [,;:.!?)\]]/.test(t)
             || /([,;:])\1/.test(t) || /[,;]\.(?!\.)/.test(t)) bad.push(`${book} ${ch}:${n} ${t.slice(0, 90)}`);
