@@ -243,6 +243,14 @@ describe('Spanish book names (Reina-Valera 1960, es1)', () => {
     expect(at('judgs 3')).toBe('judges 3');       // one edit from "judas" too
     expect(at('deuter 3')).toBe('deuteronomy 3'); // two from "ester"
   });
+
+  // Every other month listed the letters of its date: "March 7, 2010" opened Mark 7, and "June 6, 2011" said "There is no Jude 6".
+  it('a month is no slip of a book', () => {
+    for (const q of ['march 7 2010', 'March 7, 2010', 'march 2010', 'march 28', 'june 6 2011', 'June 2011', 'june 6', 'may 5 2011', 'july 5 2010']) expect([q, at(q)]).toEqual([q, 'text']);
+    expect(at('Mar 7:20')).toBe('mark 7:20');
+    expect(at('Marh 7:20')).toBe('mark 7:20');
+    expect(at('Jud 6')).toBe('jude 1:6');
+  });
 });
 
 describe('a book named with its saint (reading2-3)', () => {

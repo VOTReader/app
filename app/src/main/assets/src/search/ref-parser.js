@@ -218,6 +218,7 @@ export function nearBookToken(raw, withVerse) {
   const t = String(raw || '').toLowerCase().replace(/\s+/g, '');
   const letters = t.replace(/^[123]/, '');
   if (!/^[a-z]+$/.test(letters) || letters.length < 3 || (letters.length === 3 && !withVerse)) return null;
+  if (t === 'march' || t === 'june') return null;   // months: "March 7, 2010" was Mark 7, "June 6, 2011" Jude 6
   if (D.VOLUME_TOKEN_MAP && D.VOLUME_TOKEN_MAP[t]) return null;   // the Volumes' own words ("vol", "v7")
   const keys = Object.keys(D.BOOK_ABBREVS);
   const budget = letters.length <= 3 ? 0 : letters.length <= 5 ? 1 : 2;
