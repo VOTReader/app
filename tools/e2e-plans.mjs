@@ -253,6 +253,8 @@ const CASES = {
       return seen;
     };
     await reader({ runs: [three], sound: 2 }); await intoPlan();
+    // Every letter has its recording since 12-25, so this one's is taken away.
+    await d.page.evaluate(() => { delete /** @type {any} */ (window).AUDIO_MANIFEST['flock:a-division-in-spirit']; });
     const seen = await heard('The end of day 1'); await shot('letters');
     check(seen.length === 3 && !seen.includes('A Division in Spirit'), 'a letter with no recording is passed over', seen);
     const w = await d.where(); check(w.parts === 'done - done', 'and is not checked off; the ones heard are', w.parts);

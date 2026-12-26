@@ -127,7 +127,12 @@ export async function openReader(o = {}) {
     /** A finger drawn across the page. @param {'next' | 'prev'} way @param {{ ms?: number, y?: number, wait?: number }} [s] */
     async swipe(way, { ms = 130, y = 0.55, wait = 750 } = {}) {
       const a = way === 'next' ? w * 0.85 : w * 0.15, b = way === 'next' ? w * 0.15 : w * 0.85, c = await d.page.createCDPSession();
-      const at = (/** @type {string} */ type, /** @type {number | null} */ x) => c.send('Input.dispatchTouchEvent', { type, touchPoints: x === null ? [] : [{ x, y: h * y }] });
+      // A row that scrolls sideways (the covers of a letter's songs) keeps the finger for itself: the page is turned beside it.
+      const free = await d.page.evaluate((/** @type {number} */ x, /** @type {number} */ y0) => [y0, 0.3, 0.42, 0.68, 0.8].find((f) => {
+        for (let e = document.elementFromPoint(x, innerHeight * f); e; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1) return false;
+        return true;
+      }) || y0, a, y);
+      const at = (/** @type {string} */ type, /** @type {number | null} */ x) => c.send('Input.dispatchTouchEvent', { type, touchPoints: x === null ? [] : [{ x, y: h * free }] });
       await at('touchStart', a); for (let i = 1; i <= 8; i++) { await at('touchMove', a + (b - a) * i / 8); await sleep(ms / 8); } await at('touchEnd', null);
       await c.detach(); await sleep(wait);
     },

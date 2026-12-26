@@ -167,7 +167,18 @@ try {
       // line clamp is a design choice for long titles, so it fails only when the column is under
       // 4em — narrower than a word — which is the crush, not the clamp.
       const crushed = clipped.filter((e) => e.scrollWidth > e.clientWidth * 1.5 || (e.scrollHeight > e.clientHeight * 1.5 && e.clientWidth < 4 * parseFloat(getComputedStyle(e).fontSize))).map((e) => `${e.textContent.trim().slice(0, 24)} ${e.clientWidth}x${e.clientHeight} of ${e.scrollWidth}x${e.scrollHeight}`);
-      const boxes = els.map((e) => ({ e, r: e.getBoundingClientRect() }));
+      // Only the part of a control that shows can lie on another: what a scrolling box holds ends at that box's edge (the note
+      // window's Notebook row, half scrolled under the line over Cancel and Save, was listed as lying on both, 2026-12-26).
+      const shown = (e) => {
+        let { left, top, right, bottom } = e.getBoundingClientRect();
+        for (let n = e; n && n !== document.body; n = n.parentElement) {
+          const cs = getComputedStyle(n);
+          if (n !== e && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) { const q = n.getBoundingClientRect(); left = Math.max(left, q.left); top = Math.max(top, q.top); right = Math.min(right, q.right); bottom = Math.min(bottom, q.bottom); }
+          if (cs.position === 'fixed') break;
+        }
+        return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+      };
+      const boxes = els.map((e) => ({ e, r: shown(e) }));
       const overlaps = [];
       // lw-ui-18: a control drawn ON another on purpose is not two controls colliding: a card's own ⋯ and × above
       // its full-card Switch button (TabsOverview), a field's search / clear button inside the field (Answers,
