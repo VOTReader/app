@@ -147,6 +147,17 @@ are the engine's misses to fix with general rules.
   "born again" and "lost sheep" always did: the passage's card, and the letter so titled the first text under it. The reader
   sees both at once. The rule: a title case passes under a named passage's card when its text is the first one there.
 
+
+
+## 2026-12-25: three parallels
+
+- **t055** (Mark 11:9, "crowds in front and behind shouting hosanna as he rode in"), near: Matthew 21:9. The same entry, the
+  crowds before and behind and the same cry.
+- **t320** (Words To Live By One, "Keep Watch", "stay alert because nobody knows when the lord will come back"), near: Matthew
+  24:42, "Watch therefore, for you do not know what day your Lord is coming", which the entry's line is.
+- **t156** (Volume Seven, "My Word Is Fire", "i alone am god the lord of hosts nobody else besides me"), near: Isaiah 44:6, "the
+  LORD of hosts: 'I am the First and I am the Last; Besides Me there is no God'", which says each part of it.
+
 ## 2026-12-25: corpus 90, the studies as the site has them now
 
 - **tri e077, n046; hunt tit-25, tit-27, tit-28**, reworded. The site retitled these chapters ("The True Chronology Chart" is "The
@@ -157,3 +168,10 @@ are the engine's misses to fix with general rules.
   study's chapter now bears that title, and it leads.
 - **The 500's floor for its fresh rows is 93 (94).** One sealed row no longer leads. Its own text is the same in c89 and c90; the
   110 texts c90 changes stand around it. Counted, not read.
+
+## 2026-12-25: the taught meaning model
+
+- **Three of the 500's floors are one lower**: gist 28 (29), unitgist 17 (18), cross 16 (17). Two rows: t390 ("god angry that nations worship
+  what they made...": the Answers topic, a reprint, leads its original) and t497 ("woe to those who lead the little ones astray and harm
+  children": Volume Three, Letter 5 leads). The model gains more than it gives: 589 of the whole set (584), and of 1,436 searches in
+  people's own words 1,002 first (956), 107 outside the first ten (182).

@@ -8,7 +8,7 @@
    quote typed nearly right, and the held texts re-sorted by rank. The model itself is a mock;
    the passage math (bestWindow, lemma) runs real. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { meaningFirst, bestPassageFirst, meaningFuse, MEANING_FILTERED } from './stage-meaning.js';
+import { meaningFirst, bestPassageFirst, meaningFuse, sureMeaning, MEANING_FILTERED } from './stage-meaning.js';
 import { kjvEncode } from './tokenize.js';
 import { lemma } from './passage.js';
 
@@ -85,6 +85,8 @@ function makeFuseCtx(o = {}) {
     units: o.units ?? unitsFor(['god', 'lives', 'among', 'israel']),
     termMask: o.termMask ?? {},
     nearOf: o.nearOf ?? {},
+    runAt: o.runAt ?? {},
+    topicWorth: o.topicWorth,
     STOP,
     named: o.named ?? (() => false),
     keptDocs: o.keptDocs ?? new Set(),
@@ -277,21 +279,43 @@ describe('meaningFuse', () => {
 
   it('a quote found first is not re-ordered and the model never runs', async () => {
     mockSemanticDocs.mockResolvedValue([{ id: 'a1', score: 0.9, start: 2 }]);
-    const ctx = makeFuseCtx({ nearOf: { l1: 0.8 }, out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
+    const ctx = makeFuseCtx({ nearOf: { l1: 1 }, runAt: { l1: 0 }, out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
     expect(await meaningFuse(ctx)).toBeNull();
     expect(mockSemanticDocs).not.toHaveBeenCalled();
     expect(ctx.sem).toBeNull();
+    expect(ctx.sure).toBeUndefined();
     expect(ctx.meaningLater).toBe(false);
     expect(ctx.out.map((e) => e.doc.id)).toEqual(['l1', 'a1']);
   });
 
-  it('a keyword search without a frame reads no meaning', async () => {
+  it('a quote found nearly keeps its order, and the model is asked for a sure place (2026-12-25)', async () => {
     mockSemanticDocs.mockResolvedValue([{ id: 'a1', score: 0.9, start: 2 }]);
-    const ctx = makeFuseCtx({ keyword: true, out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
+    const ctx = makeFuseCtx({ nearOf: { l1: 0.8 }, out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
     expect(await meaningFuse(ctx)).toBeNull();
-    expect(mockSemanticDocs).not.toHaveBeenCalled();
+    expect(ctx.out.map((e) => e.doc.id)).toEqual(['l1', 'a1']);
     expect(ctx.sem).toBeNull();
-    expect(ctx.meaningLater).toBe(false);
+    expect(ctx.sure.sides).toEqual(['volumes']);
+    expect(ctx.sure.found.map((s) => s.id)).toEqual(['a1']);
+  });
+
+  it('a keyword search of one or two words reads no meaning, one of three asks for a sure place', async () => {
+    mockSemanticDocs.mockResolvedValue([{ id: 'a1', score: 0.9, start: 2 }]);
+    const two = makeFuseCtx({ keyword: true, wanted: 'god israel', out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
+    expect(await meaningFuse(two)).toBeNull();
+    expect(mockSemanticDocs).not.toHaveBeenCalled();
+    expect(two.sem).toBeNull();
+    expect(two.meaningLater).toBe(false);
+    const three = makeFuseCtx({ keyword: true, wanted: 'everyone has sinned', out: [entry(DOCS.l1, 9)] });
+    await meaningFuse(three);
+    expect(three.sem).toBeNull();
+    expect(three.sure.found).toHaveLength(1);
+  });
+
+  it('a topic has its verses: no sure place, and a keyword one is not asked', async () => {
+    const ctx = makeFuseCtx({ keyword: true, wanted: 'fear of death', topicWorth: () => 1, out: [entry(DOCS.l1, 9)] });
+    await meaningFuse(ctx);
+    expect(mockSemanticDocs).not.toHaveBeenCalled();
+    expect(ctx.sure).toBeUndefined();
   });
 
   it('a model not ready yet leaves the words’ order and says the meaning comes later', async () => {
@@ -301,7 +325,7 @@ describe('meaningFuse', () => {
     expect(await meaningFuse(ctx)).toBeNull();
     expect(ctx.sem).toBeNull();
     expect(ctx.meaningLater).toBe(true);
-    expect(mockSemanticDocs).toHaveBeenCalledWith('god lives among israel', 'kjv', undefined);
+    expect(mockSemanticDocs).toHaveBeenCalledWith('god lives among israel', 'kjv', MEANING_FILTERED);
   });
 
   it('a swapped index mid-run starts the search over', async () => {
@@ -328,7 +352,7 @@ describe('meaningFuse', () => {
   it('a rare word makes a small lead sure', async () => {
     mockSemanticDocs.mockResolvedValue([{ id: 'a1', score: 0.9, start: 10 }, { id: 'l1', score: 0.87, start: 5 }]);
     const ctx = makeFuseCtx({ wanted: 'disbanded god lives among', units: unitsFor(['disbanded', 'god', 'lives', 'among']),
-      termMask: { a1: 1 }, out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
+      termMask: { a1: 1, l1: 0 }, out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
     await meaningFuse(ctx);
     expect(ctx.out[0].doc.id).toBe('a1');
   });
@@ -336,9 +360,17 @@ describe('meaningFuse', () => {
   it('the same small lead without the rare word does not lead', async () => {
     mockSemanticDocs.mockResolvedValue([{ id: 'a1', score: 0.9, start: 10 }, { id: 'l1', score: 0.87, start: 5 }]);
     const ctx = makeFuseCtx({ wanted: 'disbanded god lives among', units: unitsFor(['disbanded', 'god', 'lives', 'among']),
-      termMask: {}, out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
+      termMask: { a1: 0, l1: 0 }, out: [entry(DOCS.l1, 9), entry(DOCS.a1, 5)] });
     await meaningFuse(ctx);
     expect(ctx.out[0].doc.id).toBe('l1');
+  });
+
+  it('a text the words did not find is read for the rare word', async () => {
+    const docs = { ...DOCS, a1: { ...DOCS.a1, text: 'the disbanded ones shall gather again' } };
+    mockSemanticDocs.mockResolvedValue([{ id: 'a1', score: 0.9, start: 10 }, { id: 'l1', score: 0.87, start: 5 }]);
+    const ctx = makeFuseCtx({ docs, wanted: 'disbanded god lives among', units: unitsFor(['disbanded']), termMask: { l1: 0 }, out: [entry(DOCS.l1, 9)] });
+    await meaningFuse(ctx);
+    expect(ctx.out[0].doc.id).toBe('a1');
   });
 
   it('a quote typed nearly right keeps its place over an unsure meaning', async () => {
@@ -369,5 +401,34 @@ describe('meaningFuse', () => {
     await meaningFuse(ctx);
     expect(MEANING_FILTERED).toBe(300);
     expect(mockSemanticDocs).toHaveBeenCalledWith('god lives among israel', 'kjv', MEANING_FILTERED);
+  });
+});
+
+describe('sureMeaning: the model\u2019s best second at the latest, its next fifth (2026-12-25)', () => {
+  const docs = Object.fromEntries([...['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'best', 'next', 'copy'].map((id) => [id, { id, kind: 'verse', corpus: 'scriptures', text: id }]),
+    ...['l1', 'l2', 'letter'].map((id) => [id, { id, kind: 'letter', corpus: 'volumes', text: id }]), ['topic', { id: 'topic', kind: 'answers', corpus: 'volumes', text: 'topic' }]]);
+  const run = (/** @type {string[]} */ ids, /** @type {Array<[string, number]>} */ found, sides = ['scriptures', 'volumes'], fresh = (/** @type {any} */ _d) => true) => {
+    const ctx = makeFuseCtx({ docs, out: ids.map((id) => entry(docs[id])), fresh });
+    ctx.sure = { sides, found: found.map(([id, score]) => ({ id, score, start: 7 })) };
+    sureMeaning(ctx);
+    return ctx.out;
+  };
+  const ids = (/** @type {any[]} */ out) => out.map((e) => e.doc.id);
+
+  it('from wherever they stood, or from nowhere, each side in its own places', () => {
+    expect(ids(run(['v1', 'l1', 'v2', 'v3', 'l2', 'v4', 'v5', 'best'], [['best', 0.8], ['letter', 0.7], ['next', 0.6]])))
+      .toEqual(['v1', 'l1', 'best', 'v2', 'letter', 'v3', 'next', 'v4', 'v5', 'l2']);
+  });
+  it('one that stands higher stays, and a side left out or without texts has none', () => {
+    expect(ids(run(['best', 'v1', 'next', 'v2'], [['best', 0.8], ['next', 0.7]]))).toEqual(['best', 'v1', 'next', 'v2']);
+    expect(ids(run(['v1', 'v2'], [['letter', 0.8], ['best', 0.7]], ['volumes']))).toEqual(['v1', 'v2']);
+  });
+  it('of two it cannot tell apart the original comes, and a letter opens at the passage', () => {
+    const out = run(['l1', 'l2'], [['topic', 0.8], ['letter', 0.795]]);
+    expect(ids(out)).toEqual(['l1', 'letter', 'l2', 'topic']);
+    expect(out[1].placeStart).toBe(7);
+  });
+  it('a copy the results leave out takes no place', () => {
+    expect(ids(run(['v1', 'v2'], [['copy', 0.8], ['best', 0.79]], ['scriptures'], (d) => d.id !== 'copy'))).toEqual(['v1', 'best', 'v2']);
   });
 });

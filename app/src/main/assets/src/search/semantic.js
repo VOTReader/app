@@ -6,8 +6,8 @@
    "as long as users don't ever need to upgrade or run into limits". A reader
    often remembers what a passage SAYS, not its words ("god says he lives among
    israel and his people will never be ashamed"); the words search cannot see
-   that. This runs bge-small-en-v1.5 (int8 ONNX, onnxruntime-web on wasm, one
-   thread) on the query, and compares its vector with one vector per passage
+   that. This runs bge-small-en-v1.5, taught with these texts (int8 ONNX,
+   onnxruntime-web on wasm, one thread; docs/SEARCH-MAINTENANCE.md) on the query, and compares its vector with one vector per passage
    (semantic/units-<hash>.bin, built offline by tools/build-semantic.py from the same
    model file). Everything is on the device: no account, no key, no network
    once the files are in (the APK bundles them; the PWA fetches them once, in

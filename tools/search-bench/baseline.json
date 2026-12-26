@@ -7,19 +7,19 @@
   "crossover": 40,
   "exact": 77,
   "firstwords": 25,
-  "gist": 29,
+  "gist": 28,
   "middle": 50,
   "misremembered": 75,
   "paraphrase": 59,
   "rare": 48,
   "title": 34,
   "typos": 25,
-  "unitgist": 18
+  "unitgist": 17
  },
  "group": {
   "answers": 57,
   "bible": 107,
-  "cross": 17,
+  "cross": 16,
   "letters": 183,
   "studies": 38,
   "words": 78

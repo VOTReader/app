@@ -77,6 +77,24 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 4. Sealed rows (the 500's held and fresh, tri's held and fresh, ladder sealed, `real/refind.json`'s `held`) are counted,
    never read, printed or tuned on. Score them once per idea, after dev says go.
 
+## The meaning model
+
+`semantic/meaning-*.onnx` is BAAI/bge-small-en-v1.5 (MIT), taught with these texts (12-25): for each passage five lines a reader might
+type for it, written by a language model, 264,000 in all, and a verse's KJV wording beside its NKJV; fifteen minutes on one graphics
+card. No search of a bench was among them.
+The weights are 0.85 of the way from the model as published to the taught one, which kept more of what it knew than the whole way.
+
+- Through the whole engine, of 879 searches in people's own words: the right text first in 632 (604 before), in the first five in 801 (743),
+  outside the first ten in 59 (102). Of 557 more, sealed until the day it shipped: first 370 (352), first five 488 (461), outside the first
+  ten 48 (80); a verse in one's own words first in 36 of 77 (23).
+- What it costs: a verse alike in meaning now and then leads where the words alone had the text wanted (`errata.md`, 12-25).
+- It spreads its scores wider, so what it cannot tell apart (`MEANING_TIE`) is wider too. A new model needs those looked at again.
+- **A sure place** (`sureMeaning`): the model's best text of a side stands second there at the latest and its next one fifth, unless the first
+  says the typed words in a row. "everyone has sinned" had Romans 3:23 past the 90th, though the model had it first.
+- **Passages** (`tools/semantic-units.mjs`): a verse, or three sentences; none runs from one excerpt of an Answers topic into the next or
+  holds the date, address or source line between, and a last sentence the passage before holds is none ("Says The Lord.").
+- A changed model means every reader fetches it and the pack once more (on Wi-Fi). Let it go out with a corpus change that needs a new pack anyway.
+
 ## Rebuilding after the corpus changes
 
 - Meaning pack: `node tools/semantic-units.mjs units.json && python tools/build-semantic.py units.json`. A passage
@@ -213,6 +231,11 @@ among the first three verses.
   into the first five: 7 searches of 446 won, 7 lost, at every weight tried.
 - **What a verse is worth, for a passage or a quote.** It helps a word or a topic, where the words cannot say which verse
   is meant. On stories it put famous verses over the story's own.
+
+- **For the taught model (12-25), each no better or worse on the open rows:** a heavier vote for questions; an original taking the score of the
+  reprint it is printed in; an excerpt's heading left out, or made to stand for the words under it; a credit for a text's second passage;
+  titles, headings or short lines weighed 7 % lighter; a wider or narrower margin before the model is sure; an original that
+  says the typed words twice as fully lifted before the one a topic's thickest line is from (two rows won, seven lost).
 
 ## Making new test queries
 

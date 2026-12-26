@@ -7,6 +7,7 @@
    on-device model (src/search/semantic.js) comparing the query with every
    passage's vector. A passage ("unit") is one verse, or three sentences of any
    other text (stride two, so each sentence sits in two units), or a title.
+   No passage runs from one excerpt into the next, nor holds the heading between.
    Each unit names its document by unitKey (stable across index builds and
    translations) and where it starts in the document's indexed text, so a hit
    the meaning found lands on that passage.
@@ -19,6 +20,18 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { docs as buildDocs, unitKey, ASSETS } from './search-bench/corpus.mjs';
+
+/** What stands between a text's excerpts and is no word of them: the divider, the letter an excerpt is from, and the
+    date and address it opens with ("~ [From “Obedience” ~ ...]", "7/5/10 From The Lord ... Ears to Hear"). */
+const BETWEEN = /✦|~ \[[^\]✦]{0,300}\]|(?:\d+\/\d+\/\d+\S*|\b(?:19|20)\d\d)\s+(?:From|Wisdom|An?|The)\s[^✦]{0,300}?\bEars to Hear\b/g;
+/** Where each excerpt of a text starts and ends: an Answers topic is many, most other texts one. */
+export function excerpts(text) {
+  const out = [];
+  let at = 0;
+  for (const m of text.matchAll(BETWEEN)) { if (text.slice(at, m.index).trim()) out.push({ start: at, end: m.index }); at = m.index + m[0].length; }
+  if (text.slice(at).trim()) out.push({ start: at, end: text.length });
+  return out;
+}
 
 /** Sentence spans of a text, the way the units cut it: on sentence ends and the ✦ separator. */
 function sentenceSpans(text) {
@@ -48,12 +61,17 @@ export async function semanticUnits() {
     const text = String(d.text || '');
     if (!text.trim()) continue;
     if (d.kind === 'verse') { units.push({ k: ki, s: 0, t: text.replace(/\s+/g, ' ').trim() }); continue; }
-    const sp = sentenceSpans(text);
-    if (!sp.length) units.push({ k: ki, s: 0, t: text.slice(0, 600).replace(/\s+/g, ' ').trim() });
-    for (let i = 0; i < sp.length; i += 2) {
-      const last = sp[Math.min(i + 2, sp.length - 1)];
-      units.push({ k: ki, s: sp[i].start, t: text.slice(sp[i].start, last.end).replace(/\s+/g, ' ').trim() });
+    let any = false;
+    for (const x of excerpts(text)) {
+      const sp = sentenceSpans(text.slice(x.start, x.end));
+      // (a last sentence left alone is in the passage before it already: "Says The Lord." is no passage)
+      for (let i = 0; i === 0 ? sp.length > 0 : i + 1 < sp.length; i += 2) {
+        const last = sp[Math.min(i + 2, sp.length - 1)];
+        units.push({ k: ki, s: x.start + sp[i].start, t: text.slice(x.start + sp[i].start, x.start + last.end).replace(/\s+/g, ' ').trim() });
+        any = true;
+      }
     }
+    if (!any) units.push({ k: ki, s: 0, t: text.slice(0, 600).replace(/\s+/g, ' ').trim() });
     if (d.title) units.push({ k: ki, s: -1, t: String(d.title) });
   }
   return { keys, units };

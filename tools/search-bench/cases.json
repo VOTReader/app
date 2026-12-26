@@ -902,8 +902,9 @@
    "chapter": 11,
    "verse": 9,
    "sentence": "Then those who went before and those who followed cried out, saying: “Hosanna! ‘Blessed is He who comes in the name of the LORD!’",
-   "q": "crowds in front and behind shouting hosanna as he rode in"
-  },
+   "q": "crowds in front and behind shouting hosanna as he rode in",
+      "errata": { "date": "2026-12-25", "near": ["bible/matthew:21:9"], "log": "Matthew 21:9 tells the same entry, the crowds before and behind and the cry" }
+    },
   {
    "id": "t056",
    "held": false,
@@ -2361,8 +2362,9 @@
    "title": "My Word Is Fire",
    "blockIdx": 0,
    "sentence": "For I am God alone, The Only Lord of Hosts; there is none besides Me.",
-   "q": "i alone am god the lord of hosts nobody else besides me"
-  },
+   "q": "i alone am god the lord of hosts nobody else besides me",
+      "errata": { "date": "2026-12-25", "near": ["bible/isaiah:44:6"], "log": "Isaiah 44:6 says each part: the LORD of hosts, no God besides Me" }
+    },
   {
    "id": "t157",
    "held": false,
@@ -4702,8 +4704,9 @@
    "title": "Keep Watch",
    "blockIdx": 0,
    "sentence": "Therefore keep watch, for you know not the time of The Lord’s coming.",
-   "q": "stay alert because nobody knows when the lord will come back"
-  },
+   "q": "stay alert because nobody knows when the lord will come back",
+      "errata": { "date": "2026-12-25", "near": ["bible/matthew:24:42"], "log": "Matthew 24:42 says the same: watch, for no one knows when the Lord comes" }
+    },
   {
    "id": "t321",
    "held": false,

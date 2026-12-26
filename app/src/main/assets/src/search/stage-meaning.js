@@ -5,7 +5,7 @@
    ctx.units, ctx.termMask, ctx.nearOf, ctx.STOP, ctx.named, ctx.keptDocs, ctx.allowed, ctx.fresh, ctx.alignHeld,
    ctx.alignedSo, ctx.admittedDocs, the scope (ctx.corpusFilter, ctx.scopeBookId, ctx.scopeVolumeId), the index and
    KJV wording the words were read with (ctx.inUse, ctx.twinInUse; ctx.rerun searches again on new ones), ctx.eng.
-   WRITES ctx.sem (the model's texts, best first; null when it did not run) and ctx.meaningLater; re-orders ctx.out
+   WRITES ctx.sem (the model's texts, best first; null when it did not run), ctx.sure (sureMeaning) and ctx.meaningLater; re-orders ctx.out
    (bestPassageFirst, meaningFirst) and adds the model's best texts to it.
    Returns null to go on, or what the search returns when it started over. */
 
@@ -14,6 +14,7 @@ import { popcount, joinApostropheS, nearPhrase, NEAR_PHRASE_MIN } from './rankin
 import { lemma, bestWindow } from './passage.js';
 import { semanticDocs, semanticStatus } from './semantic.js';
 import { ALIGN_HELD } from './stage-align.js';
+import { sideOf } from './page-order.js';
 
 /* THE BEST PASSAGE (search benchmark, 2026-10-05). A remembered sentence in the reader's own words
    shares only a few words with the text, and a long topic holds those few somewhere, far apart: it
@@ -51,6 +52,8 @@ const MEANING_REACH = 30;
 const MEANING_ADD = 10;
 /** How many of the model's best documents a search kept to a collection or scope reads (else semanticDocs' 60). */
 export const MEANING_FILTERED = 300;
+/** The texts fused with the words' order. */
+const MEANING_DOCS = 60;
 const MEANING_K = 10;
 /** The meaning's weight when no passage holds any of the query; it falls as the words hold more (1 - held). */
 const MEANING_WEIGHT = 2;
@@ -58,8 +61,12 @@ const MEANING_WEIGHT = 2;
 const MEANING_SURE = 0.04;
 /** What a clear first adds to its key: past any order the two ranks give (at most 0.1 + 0.2), short of a named title's 1. */
 const MEANING_SURE_LEAD = 0.5;
-/** Texts the model ranks this near (cosine) it cannot tell apart: 0.006-0.014 gained, none lost, on the benchmark. */
-const MEANING_TIE = 0.012;
+/** Texts the model ranks this near (cosine) it cannot tell apart: 0.006-0.014 gained, none lost, on the benchmark; the
+    taught model (2026-12-25) spreads its scores half as wide again. */
+const MEANING_TIE = 0.02;
+/** ...and the words' scores this near: neither knows which is meant. */
+const WORDS_TIE = 0.97;
+const TIE_REACH = 10;
 /** Two copies of one passage score alike to the float: a reprint is no next text. */
 const MEANING_SAME = 1e-4;
 /* THE LEAD AGREES WITH THE RARE WORDS (search200 sweep, meaning-fusion, 2026-10-22). The clear first's lead was read
@@ -147,6 +154,13 @@ export function meaningFirst(eng, out, idOf, sem, named, held, admit, rare) {
     w / (MEANING_K + (semRank.get(idOf.get(e)) ?? 1e6)) + (idOf.get(e) === sure ? MEANING_SURE_LEAD : 0);
   const keyed = top.map((e, i) => ({ e, i, k: key(e, i) }));
   keyed.sort((a, b) => b.k - a.k);
+  // Two texts neither the words nor the model can tell apart: the original before the one that reprints it.
+  const near = new Map(sem.map((s) => [s.id, s.score]));
+  const alike = (/** @type {any} */ a, /** @type {any} */ b) => Math.abs((near.get(idOf.get(a)) ?? 2) - (near.get(idOf.get(b)) ?? -2)) <= MEANING_TIE &&
+    Math.min(a.score, b.score) >= WORDS_TIE * Math.max(a.score, b.score) && !named(a.doc) === !named(b.doc);
+  for (let j = 1; j < Math.min(keyed.length, TIE_REACH); j++) {
+    for (let r = j; r > 0 && alike(keyed[r - 1].e, keyed[r].e) && tierOf(idOf.get(keyed[r].e) || '') < tierOf(idOf.get(keyed[r - 1].e) || ''); r--) [keyed[r - 1], keyed[r]] = [keyed[r], keyed[r - 1]];
+  }
   for (const e of top) {
     const st = semStart.get(idOf.get(e));
     if (st == null || st < 0 || e.doc.kind === 'verse') continue;
@@ -206,10 +220,58 @@ export function bestPassageFirst(eng, out, idOf, units, stop, named) {
   return held;
 }
 
+/* THE MEANING'S BEST HAS A SURE PLACE (2026-12-25). "everyone has sinned", "obey the government" and "jesus is the only way to
+   god" gave texts holding those words, and Romans 3:23, Romans 13:1 and John 14:6 stood past the 90th though the model had each
+   first: a short search never asked it, and two orders fused leave a text only one of them knows far down. The model's first
+   text of a side now stands second there at the latest, its next one fifth. Of 879 open searches 22 more have the text wanted in the
+   first five, none fewer. A side whose first text says the typed words in a row has its text, and a topic has its verses. */
+/** Where they stand at the latest. */
+const SURE_AT = [2, 5];
+/** Words typed that say something ("sin", "holy spirit" name a subject). */
+const SURE_WORDS = 3;
+/** Words in a row found whole are a quote: no other text is meant. */
+const QUOTE_WORDS = 6;
+/** Give the model's best texts of each side their places (ctx.sure, below), once the originals have theirs. @param {any} ctx */
+export function sureMeaning(ctx) {
+  const { out, idOf, sure, fresh } = ctx;
+  if (!sure) return;
+  const { index, reshapeDoc, ORIGINAL_TIER } = ctx.eng;
+  const tier = (/** @type {any} */ s) => ORIGINAL_TIER[s.f.kind] ?? 5;
+  for (const side of sure.sides) {
+    /** @type {number[]} */ const at = [];
+    out.forEach((/** @type {any} */ e, /** @type {number} */ i) => { if (sideOf(e.doc) === side) at.push(i); });
+    if (!at.length) continue;
+    const list = at.map((i) => out[i]);
+    /** @type {any[]} */ const pool = sure.found.map((/** @type {any} */ s) => ({ ...s, f: index().getStoredFields(s.id) })).filter((/** @type {any} */ s) => s.f && sideOf(s.f) === side);
+    for (const place of SURE_AT) {
+      for (let e = null; !e && pool.length;) {
+        // two it cannot tell apart: the original before its reprint (MEANING_TIE)
+        let k = 0;
+        for (let j = 1; j < pool.length && pool[0].score - pool[j].score <= MEANING_TIE; j++) if (tier(pool[j]) < tier(pool[k])) k = j;
+        const s = pool.splice(k, 1)[0];
+        const i = list.findIndex((x) => idOf.get(x) === s.id);
+        e = i >= 0 ? list[i] : null;
+        if (e && i < place) break;
+        if (e) list.splice(i, 1);
+        else if (fresh(s.f)) {   // (one the results leave out, Matthew's other copy, takes no place)
+          e = { score: 0, doc: reshapeDoc(s.f), terms: [] };
+          idOf.set(e, s.id);
+          if (e.doc.kind !== 'verse' && s.start >= 0) e.placeStart = s.start;
+        }
+        if (e) list.splice(place - 1, 0, e);
+      }
+    }
+    // in the places the side had, what was added after them all
+    const more = list.splice(at.length);
+    at.forEach((i, k) => { out[i] = list[k]; });
+    out.push(...more);
+  }
+}
+
 /** Fuse the meaning's order with the words'. @param {any} ctx */
 export async function meaningFuse(ctx) {
   const { out, idOf, p, parsed, keyword, frame, wanted, units, termMask, nearOf, STOP, named, keptDocs, allowed, fresh, alignHeld, alignedSo, admittedDocs,
-    corpusFilter, scopeBookId, scopeVolumeId, inUse, twinInUse, rerun } = ctx;
+    corpusFilter, scopeBookId, scopeVolumeId, inUse, twinInUse, rerun, runAt } = ctx;
   const { index, twinRead, isStopTerm, docFreq, docTokens, eachWording, unitId } = ctx.eng;
   /** A title named keeps its place, and so does what the admission placed (and the quotes it left above it). */
   const namedOr = keptDocs.size ? (/** @type {any} */ d) => keptDocs.has(d) || named(d) : named;
@@ -237,26 +299,42 @@ export async function meaningFuse(ctx) {
   // The index the words were read from. While the model runs, a build for another edition (the reader
   // changed translation) can swap its own in: from then on this search reads nothing more by id, since
   // that index would hand back the other edition's text. The words' results stand alone.
-  if (meantToo && !p.phrase && !quoted && parsed.kind === 'text') {
+  const fused = meantToo && !p.phrase && !quoted && parsed.kind === 'text';
+  const typed = kjvEncode(String(wanted)).length;
+  // (or is the title named)
+  const says = (/** @type {any} */ e) => (idOf.get(e) || '') in runAt || admittedDocs.has(e.doc);
+  const sides = p.phrase || parsed.kind !== 'text' || ctx.topicWorth || typed < SURE_WORDS || !out.length || (typed >= QUOTE_WORDS && says(out[0])) ? []
+    : ['scriptures', 'volumes'].filter((side) => { const e = out.find((/** @type {any} */ x) => sideOf(x.doc) === side); return !!e && !says(e); });
+  if (fused || sides.length) {
     // The model reads what the reader wants, not what they ruled out: no -word, and +word as the word.
     const meant = String(wanted);
-    // Kept to a collection or scope, the model's best of everything may hold few of its texts: it reads further.
-    sem = await semanticDocs(meant, unitId, corpusFilter || scopeBookId || scopeVolumeId ? MEANING_FILTERED : undefined);
-    meaningLater = !sem && semanticStatus().status !== 'ready';
+    // Kept to a collection, a scope or a side, the model's best of everything may hold few of its texts: it reads further.
+    let found = await semanticDocs(meant, unitId, MEANING_FILTERED);
+    meaningLater = !found && semanticStatus().status !== 'ready';
     /* A KJV wording taken up while the model ran (adoptTwin: the file loaded late) dropped the originals and the
        store this search read with, and originalsFirst below would read the originals anew in one block, under the
        reader's typing, in the new wording. It starts over on the new wording, as at a page's turn (pause). */
     if (index() === inUse && twinRead() !== twinInUse) return rerun();
-    if (index() !== inUse) sem = null;
-    if (sem) sem = sem.filter((s) => { const f = index().getStoredFields(s.id); return !!f && allowed({ ...f, id: s.id }); });
+    if (index() !== inUse) found = null;
+    const may = (/** @type {any} */ s) => { const f = index().getStoredFields(s.id); return !!f && allowed({ ...f, id: s.id }); };
+    if (found && fused) sem = (corpusFilter || scopeBookId || scopeVolumeId ? found : found.slice(0, MEANING_DOCS)).filter(may);
     const wordsFirst = out[0];
     if (sem && sem.length) {
       // the rare typed words (MEANING_RARE_DF): a word's forms count with it, its synonyms do not
       const dfOf = new Map();
       for (const u of units) if ((u.literal || u.form) && u.origin < 31 && !isStopTerm(u.term)) dfOf.set(u.origin, Math.max(dfOf.get(u.origin) || 0, docFreq(u.term)));
+      const rare = units.filter((/** @type {any} */ u) => u.literal && u.origin < 31 && !isStopTerm(u.term) && dfOf.get(u.origin) <= MEANING_RARE_DF && docFreq(u.term) > 0);
       let rareMask = 0;
-      for (const u of units) if (u.literal && u.origin < 31 && !isStopTerm(u.term) && dfOf.get(u.origin) <= MEANING_RARE_DF && docFreq(u.term) > 0) rareMask |= 1 << u.origin;
-      meaningFirst(ctx.eng, out, idOf, sem, namedOr, held, fresh, (id) => (termMask[id] || 0) & rareMask);
+      for (const u of rare) rareMask |= 1 << u.origin;
+      /** The rare words a text holds: a text the words did not find (it lacks one of them) is read for them. */
+      const rareIn = (/** @type {string} */ id) => {
+        if (!rareMask || termMask[id] !== undefined) return (termMask[id] || 0) & rareMask;
+        const f = index().getStoredFields(id);
+        let m = 0;
+        if (f) eachWording(docTokens(id, f), (t) => { for (const u of rare) if (kjvEncode(u.term).every((x) => t.includes(x))) m |= 1 << u.origin; return 0; });
+        return m;
+      };
+      meaningFirst(ctx.eng, out, idOf, sem, namedOr, held, fresh, rareIn);
     }
     /* A QUOTE TYPED NEARLY RIGHT KEEPS ITS PLACE OVER AN UNSURE MEANING (search200 fix1, scope cause 5). Kept to a
        scope that hides the texts holding the typed run whole, the words' best passage held most of the quote
@@ -281,6 +359,7 @@ export async function meaningFuse(ctx) {
       kept.sort((x, y) => rank(x) - rank(y));
       for (let s = 0; s < slots.length; s++) out[slots[s]] = kept[s];
     }
+    if (found && sides.length) ctx.sure = { sides, found: found.filter(may) };
   }
   ctx.sem = sem;
   ctx.meaningLater = meaningLater;

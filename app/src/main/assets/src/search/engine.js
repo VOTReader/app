@@ -50,7 +50,7 @@ import { searchUnits } from './stage-units.js';
 import { matchWords } from './stage-match.js';
 import { typoFallback } from './stage-typo.js';
 import { alignQuote, ALIGN_HELD } from './stage-align.js';
-import { meaningFuse, MEANING_FILTERED } from './stage-meaning.js';
+import { meaningFuse, sureMeaning, MEANING_FILTERED } from './stage-meaning.js';
 import { originalsStage } from './stage-originals.js';
 import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
@@ -1237,7 +1237,7 @@ function docFreq(term) {
    of it holding most of the typed words, not on its first ("every preacher speaks blasphemy and
    every church altar is corrupted" opened a sentence above "blasphemy is heard from every pulpit"). */
 const LAND_REACH = 3;
-const LAND_MARGIN = 0.06;
+const LAND_MARGIN = 0.04;
 /** The sentences of a matched passage read for the one the typed words point at. */
 const LAND_SENTENCES = 3;
 /** A comma or a word taken from the lines above moves a passage this far at most. */
@@ -1245,13 +1245,14 @@ const LAND_NUDGE = 16;
 /** What stands before a passage: the pack cuts them at sentences, and at an Answers excerpt's heading (tools/semantic-units.mjs). */
 const PASSAGE_OPENS = /(?:[.!?;\u2726\]]["\u201d\u2019)]*|Ears to Hear)\s*$/;
 /**
- * The start of the sentence, among a passage's first LAND_SENTENCES, holding most of the typed words
- * (the first of equals); the passage's own start when none holds one.
+ * The start of the sentence, among a passage's first LAND_SENTENCES, holding most of the typed words, each by how rare it
+ * is ("the church is estranged from god": the sentence saying estranged, not the one saying church and know); the first of
+ * equals, and the passage's own start when none holds one.
  * A place inside a sentence is one the text has moved from since the pack was made (c89 took the first paragraph of
  * the Letters from Timothy): the sentences around it are read, as far as a passage goes.
  * @param {string} text
  * @param {number} start  the passage's start
- * @param {Set<string>} words  the typed content words, as lemmas
+ * @param {Map<string, number>} words  the typed content words, as lemmas, and what each weighs
  * @param {boolean} [packs]  the place is the pack's own (an original's line may open anywhere)
  */
 function sentenceAt(text, start, words, packs = false) {
@@ -1271,7 +1272,7 @@ function sentenceAt(text, start, words, packs = false) {
   let best = start;
   let most = 0;
   for (const sp of spans || read(start).slice(0, LAND_SENTENCES)) {
-    const held = new Set(kjvEncode(sp.text).map(lemma).filter((l) => words.has(l))).size;
+    const held = [...new Set(kjvEncode(sp.text).map(lemma))].reduce((n, l) => n + (words.get(l) || 0), 0);
     if (held > most) { most = held; best = sp.at; }
   }
   return best;
@@ -1302,7 +1303,7 @@ function meaningLanding(out, idOf, sem, terms, byTitle) {
   /* ...but not one a title named (search200 R1, the S22 look, 2026-10-18): a title typed with its collection's name
      ("...Words To Live By Part Two") opened its entry at the top, and was moved to the first sentence saying "one" or
      "two", a few lines down; the card quoted that sentence. A text found by its title, or a heading, opens on it. */
-  const words = new Set(terms.flatMap((t) => kjvEncode(t)).filter((w) => !isStopTerm(w)).map(lemma));
+  const words = new Map(terms.flatMap((t) => kjvEncode(t)).filter((w) => !isStopTerm(w)).map((w) => [lemma(w), Math.log(1 + (msIndex.documentCount || 1) / (docFreq(w) + 1))]));
   if (!words.size) return;
   for (const e of out) {
     if (byTitle && byTitle.has(e)) continue;
@@ -1966,6 +1967,13 @@ function typedAlts(/** @type {Array<{term:string, origin:number, literal?:boolea
   for (const t of filtered) for (const w of kjvEncode(t)) add(w, nearWords(w).flatMap((x) => kjvEncode(x)));
   return m;
 }
+/** The originals a reprint's passage is printed from, by the runs they share, most first.
+ * @param {string} text  @param {number} start  @param {(ids:string[]|undefined) => string[]} lower  the originals among some texts */
+function passageFrom(text, start, lower) {
+  /** @type {Map<string, number>} */ const votes = new Map();
+  eachShingle(kjvEncode(text.slice(start, start + MEANING_SPAN)), (h) => { for (const x of lower(textsUnder(SHINGLES, h))) votes.set(x, (votes.get(x) || 0) + 1); });
+  return [...votes].filter(([, n]) => n >= MEANING_VOTES).sort((a, b) => b[1] - a[1]).map(([x]) => x);
+}
 /**
  * Move each original ahead of a reprint of it near the top (in place).
  * @param {Array<{score:number, doc:any, terms?:string[], meaningStart?:number}>} out  ranked, best first (meaningStart: meaningFirst's matched passage)
@@ -2107,10 +2115,8 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
     // A reprint the meaning brought up (meaningFirst noted the passage it matched): that passage's
     // own runs name its original, with no typed word in it to cut an excerpt by.
     if (!found && typeof e.meaningStart === 'number' && e.meaningStart >= 0) {
-      /** @type {Map<string, number>} */ const votes = new Map();
-      eachShingle(kjvEncode(e.doc.text.slice(e.meaningStart, e.meaningStart + MEANING_SPAN)), (h) => { for (const x of lower(textsUnder(SHINGLES, h))) votes.set(x, (votes.get(x) || 0) + 1); });
-      for (const [x, n] of votes) if (n < MEANING_VOTES) votes.delete(x);
-      if (votes.size) found = keep([...votes.keys()].sort((a, b) => /** @type {number} */ (votes.get(b)) - /** @type {number} */ (votes.get(a))));
+      const from = passageFrom(e.doc.text, e.meaningStart, lower);
+      if (from.length) found = keep(from);
     }
     if (!found && e.doc.kind === 'answers') {
       const id = idOf.get(e) || '';
@@ -3062,6 +3068,7 @@ async function searchWords(query, options) {
   Object.assign(ctx, { typedQ, topical: !!options._topic && options._side !== 'volumes', inScope, perVolume, capped });
   originalsStage(ctx);
   keepTopic(ctx);   // (and once an original has taken its reprint's place)
+  sureMeaning(ctx);
   // THE RESULTS FINISHED, cut to the limit, landed and marked: search/stage-finish.js
   Object.assign(ctx, { limit, phraseToks, S, sem, byWords });
   { const r = await finishResults(ctx); if (r) return r; }

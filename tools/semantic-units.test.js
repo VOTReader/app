@@ -14,7 +14,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { semanticUnits, fingerprint } from './semantic-units.mjs';
+import { semanticUnits, fingerprint, excerpts } from './semantic-units.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -99,5 +99,19 @@ describe('semanticUnits', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('excerpts', () => {
+  const cut = (/** @type {string} */ t) => excerpts(t).map((x) => t.slice(x.start, x.end).trim());
+
+  it('a text of one piece is itself', () => {
+    expect(cut('Thus says The Lord: Peace. Be still.')).toEqual(['Thus says The Lord: Peace. Be still.']);
+  });
+
+  it('an Answers topic is its excerpts, without the letter each is from or the address it opens with', () => {
+    const topic = 'Suicide 9/3/05 From YahuShua HaMashiach, Our Lord and Savior The Word of The Lord Spoken to Timothy For All Those Who Have Ears to Hear "For to kill is to kill." ~ [From \u201cTwice Murdered\u201d ~ Volume 2] \u2726 ' +
+      '6/28/06 From The Lord, Our God and Savior The Word of The Lord Spoken to Timothy For The Lord\u2019s Little Flock, and For All Those Who Have Ears to Hear I soften the hearts of men. ~ [From \u201cObedience\u201d ~ Letters to The Lord\u2019s Little Flock]';
+    expect(cut(topic)).toEqual(['Suicide', '"For to kill is to kill."', 'I soften the hearts of men.']);
   });
 });

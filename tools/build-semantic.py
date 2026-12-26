@@ -1,7 +1,7 @@
 """tools/build-semantic.py: embed every search passage with the shipped on-device model (path to 500, step 1, 2026-10-05).
 
 The app's meaning search (src/search/semantic.js) compares a query's vector with one vector per passage. This writes
-those vectors, computed by the SAME model file the app runs (semantic/bge-small-en-v1.5-int8.onnx, onnxruntime on the CPU, a few
+those vectors, computed by the SAME model file the app runs (the one .onnx in semantic/, onnxruntime on the CPU, a few
 minutes; no GPU, no network), and the SAME WordPiece vocabulary the app tokenizes with (semantic/vocab.txt).
 
   node tools/semantic-units.mjs units.json && python tools/build-semantic.py units.json
@@ -22,7 +22,8 @@ was built from (semantic-units.mjs --check passes):
 
   python tools/build-semantic.py --hashes-only units.json
 
-A changed model embeds every passage (its vectors are another space); --fresh embeds every passage regardless.
+A changed model embeds every passage (its vectors are another space); --fresh embeds every passage regardless. To change
+it, put the new file in semantic/ in the old one's place (docs/SEARCH-MAINTENANCE.md, "The meaning model").
 """
 import hashlib, json, os, re, sys, time
 
@@ -34,7 +35,7 @@ OUT = os.environ.get('SEMANTIC_OUT') or SEM
 # the shipped pack's text hashes (above); written only with the shipped pack
 HASHES = os.path.join(ROOT, 'tools', 'semantic-units.hashes')
 HASH_HEX = 16
-MODEL = 'bge-small-en-v1.5-int8.onnx'
+MODEL = next(f for f in sorted(os.listdir(SEM)) if f.endswith('.onnx'))  # named by its bytes, as the units are: the PWA keeps it for good
 DIM = 384
 MAX_TOKENS = 256
 # The model learned His name as "Jesus": passages read it so, as the query does (semantic.js meaningText).
