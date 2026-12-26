@@ -1,8 +1,8 @@
 {
- "pass": 480,
- "strict": 369,
- "top5": 492,
- "found": 499,
+ "pass": 483,
+ "strict": 367,
+ "top5": 499,
+ "found": 500,
  "style": {
   "crossover": 40,
   "exact": 77,
@@ -10,20 +10,20 @@
   "gist": 28,
   "middle": 50,
   "misremembered": 75,
-  "paraphrase": 59,
+  "paraphrase": 64,
   "rare": 48,
   "title": 34,
   "typos": 25,
   "unitgist": 17
  },
  "group": {
-  "answers": 57,
-  "bible": 107,
+  "answers": 58,
+  "bible": 108,
   "cross": 16,
-  "letters": 183,
-  "studies": 38,
+  "letters": 184,
+  "studies": 39,
   "words": 78
  },
  "fresh": 93,
- "unsealed": 11
+ "unsealed": 13
 }

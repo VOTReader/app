@@ -1,25 +1,25 @@
 {
  "refindOpen": {
   "n": 414,
-  "first": 306,
-  "top3": 354,
-  "top5": 375,
-  "top10": 395,
-  "none": 0
+  "first": 310,
+  "top3": 365,
+  "top5": 388,
+  "top10": 403,
+  "none": 1
  },
  "refindHeld": {
   "n": 243,
-  "first": 174,
-  "top3": 205,
-  "top5": 221,
-  "top10": 230,
+  "first": 175,
+  "top3": 208,
+  "top5": 223,
+  "top10": 234,
   "none": 0
  },
  "topic": {
   "n": 50,
   "first": 47,
   "top3": 49,
-  "top5": 49,
+  "top5": 50,
   "top10": 50,
   "none": 0
  },
@@ -33,16 +33,16 @@
  },
  "question": {
   "n": 30,
-  "first": 21,
-  "top3": 22,
-  "top5": 26,
-  "top10": 28,
-  "none": 0
+  "first": 23,
+  "top3": 26,
+  "top5": 27,
+  "top10": 27,
+  "none": 1
  },
  "letter": {
   "n": 28,
   "first": 25,
-  "top3": 26,
+  "top3": 25,
   "top5": 27,
   "top10": 27,
   "none": 0
@@ -66,15 +66,15 @@
  "side": {
   "n": 18,
   "first": 10,
-  "top3": 13,
-  "top5": 17,
-  "top10": 17,
+  "top3": 14,
+  "top5": 16,
+  "top10": 16,
   "none": 0
  },
  "frame": {
   "n": 140,
-  "first": 61,
-  "top3": 62,
+  "first": 70,
+  "top3": 70,
   "top5": 140,
   "top10": 140,
   "none": 0
