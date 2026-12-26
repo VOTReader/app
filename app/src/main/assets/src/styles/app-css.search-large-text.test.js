@@ -167,6 +167,6 @@ describe('the names on Search', () => {
   });
   it('a suggestion\'s hint takes the next line when the name needs the row', () => {
     expect(decls('.srch-suggest-item')['flex-wrap']).toBe('wrap');
-    expect(decls('.srch-suggest-label').flex).toBe('1 1 11em');
+    expect(decls('.srch-suggest-label').flex).toBe('1 1 auto');   // by the name's own length: rows of a like length stand alike
   });
 });

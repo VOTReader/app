@@ -4092,7 +4092,7 @@
     .srch-row-t { flex:1; min-width:0; }
     .srch-row > svg:last-child { flex:none; color:var(--text-3); }
     /* What is offered as it is typed (SrchSuggest.jsx): the thing, and where it is; a long hint goes under a long name. */
-    .srch-suggest-label { flex:1 1 11em; min-width:0; font-family:var(--font-serif); font-size:var(--ts-body); font-weight:500; line-height:1.35; }
+    .srch-suggest-label { flex:1 1 auto; min-width:0; font-family:var(--font-serif); font-size:var(--ts-body); font-weight:500; line-height:1.35; }
     .srch-suggest-hint { flex:0 1 auto; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
     .srch-suggest-item { flex-wrap:wrap; gap:2px 14px; min-height:50px; }
     .srch-suggest { margin:12px var(--gutter) 0; background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-card); overflow:hidden; }
