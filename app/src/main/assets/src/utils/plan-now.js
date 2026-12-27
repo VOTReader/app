@@ -25,7 +25,7 @@
 
 import {
   runStatus, dayItems, planDays, itemsWords, minutesFor, dayNum, dateOf, todayKey, isReadingDay, missedDates, nthReadingDay, readingDaysBetween,
-  schedule, dayDoneOn, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds,
+  schedule, dayDoneOn, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds, finishIfDone,
 } from '../data/plan-engine.js';
 import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.js';
 import { listOf } from '../data/plan-builder.js';
@@ -176,8 +176,10 @@ function fits(run, date, words, now) {
  */
 export function settle(run, now) {
   if (run.status !== 'running' || run.paused) return run;
-  let out = run;
   const today = todayKey(now);
+  // Its last readings were checked while it was stopped, or in two windows, neither of which saw them all: it is finished.
+  let out = /** @type {PlanRun} */ (finishIfDone(run, lastRead(run) || today));
+  if (out !== run) return out;
   if (!Object.keys(run.ticks || {}).length && run.start < today) out = startToday({ ...run, start: dateOf(/** @type {number} */ (dayNum(today)) + 1) }, now);
   const pace = out.pace;
   if (!pace || pace.mode !== 'by' || !pace.date) return out;
