@@ -206,7 +206,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'chapter', bookId: 'john', chapterNum: 3 });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'john', chapter: 3 },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
     // The dwell-gate / last-read bookkeeping stays (navigateToLink doesn't do it).
     expect(props.setActiveReadKey).toHaveBeenCalledWith('john', expect.any(Function));
@@ -218,8 +218,15 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     for (const [screen, name] of [['volumes-home', 'Volumes'], ['scriptures-home', 'The Bible'], ['library', 'Yours']]) {
       const { routes, props } = makeRoutes({ screen });
       routes.history().props.onSelect({ type: 'chapter', bookId: 'john', chapterNum: 3 });
-      expect(props.navigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: name, silent: true });
+      expect(props.navigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: name, silent: true, resume: true });
     }
+  });
+
+  // The page after one he has finished is no return (2026-12-27): read before, it opened on its last line, as he had left it.
+  it('the page after a finished one is opened to be read, not where he left it once', () => {
+    const { routes, props } = makeRoutes({ screen: 'home' });
+    routes.home().props.onContinue({ type: 'chapter', bookId: 'john', chapterNum: 4, next: true });
+    expect(props.navigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: 'Read', silent: true });
   });
 
   it('matthew chapter entry → { type: "bible", bookId: "matthew" } endpoint', () => {
@@ -227,7 +234,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'chapter', bookId: 'matthew', chapterNum: 5 });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'matthew', chapter: 5 },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
   });
 
@@ -254,7 +261,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
       routes.history().props.onSelect({ type: 'letter', letterId: 'three-a', volume: 2 });
       expect(props.navigateToLink).toHaveBeenCalledWith(
         { screen: 'vot-three-letter', letterId: 'three-a' },
-        { sourceLetterTitle: 'History', silent: true },
+        { sourceLetterTitle: 'History', silent: true, resume: true },
       );
       expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:three', expect.any(Function));
     });
@@ -264,7 +271,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
       routes.history().props.onSelect({ type: 'letter', letterId: 'wide-path', volume: 1 });
       expect(props.navigateToLink).toHaveBeenCalledWith(
         { screen: 'vot-one-letter', letterId: 'wide-path' },
-        { sourceLetterTitle: 'History', silent: true },
+        { sourceLetterTitle: 'History', silent: true, resume: true },
       );
     });
 
@@ -275,7 +282,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
       // ("This letter is no longer available"), never some other letter.
       expect(props.navigateToLink).toHaveBeenCalledWith(
         { screen: 'vot-letter', letterId: 'gone' },
-        { sourceLetterTitle: 'History', silent: true },
+        { sourceLetterTitle: 'History', silent: true, resume: true },
       );
     });
 
@@ -290,7 +297,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
       await Promise.resolve(); await Promise.resolve();
       expect(props.navigateToLink).toHaveBeenCalledWith(
         { screen: 'vot-three-letter', letterId: 'three-a' },
-        { sourceLetterTitle: 'History', silent: true },
+        { sourceLetterTitle: 'History', silent: true, resume: true },
       );
     });
   });
@@ -300,7 +307,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'letter', letterId: 'wide-path', volumeScreen: 'vot-one-index', volume: 2 });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { screen: 'vot-one-letter', letterId: 'wide-path' },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
   });
 
@@ -309,7 +316,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'study-chapter', studyId: 'purity', studyChapterId: 'ch1' });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'study-letter', studyId: 'purity', studyChapterId: 'ch1' },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
     expect(props.setActiveReadKey).toHaveBeenCalledWith('study:purity', expect.any(Function));
   });
@@ -319,7 +326,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'study-chapter', studyId: 'gone', studyChapterId: 'ch1' });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'study-letter', studyId: 'gone', studyChapterId: 'ch1' },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
     expect(props.setGenreId).toHaveBeenCalledWith(null);
     expect(props.setActiveReadKey).toHaveBeenCalledWith('study:gone', expect.any(Function));

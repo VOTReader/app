@@ -1397,10 +1397,11 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
       tab.fromLetterStack = [{ sourceScreen: 'bible-ch' }];
       open({ screen: 'studies-home' }, 1200, { fromLetterStack: [] });          // Back from the list its link opened
       expect(el.scrollTop).toBe(1200);
-      for (const sourceScreen of ['home', 'history', 'library']) {
+      // The rows of the History, and every Continue: Home's, a place's own, the button in the bar of a contents page.
+      for (const sourceScreen of ['home', 'history', 'library', 'volumes-home', 'scriptures-home', 'studies-home', 'bible-idx', 'vot-one-index']) {
         tab.fromLetterStack = [];
-        open({ screen: sourceScreen }, 1200, { fromLetterStack: [{ sourceScreen, silent: true }] });
-        expect(el.scrollTop).toBe(1200);
+        open({ screen: sourceScreen }, 1200, { fromLetterStack: [{ sourceScreen, silent: true, resume: true }] });
+        expect(el.scrollTop, sourceScreen).toBe(1200);
       }
       delete tab.fromLetterStack;
       open({ screen: 'settings' }, 1200);

@@ -455,6 +455,13 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     expect(p.pushFromLetter.mock.calls[0][0]).toMatchObject({ sourceLetterTitle: 'John 2', picked: true });
   });
 
+  it('says of a page he comes back to that he does', () => {
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'journal', entryId: 'e1' }, { sourceLetterTitle: 'Volumes', silent: true, resume: true }); });
+    expect(p.pushFromLetter.mock.calls[0][0]).toMatchObject({ sourceLetterTitle: 'Volumes', silent: true, resume: true });
+  });
+
   it('without meta the back-stack entry has null titles and is not silent', () => {
     const p = makeParams();
     const { result } = renderHook(() => useNavigateToLink(p));

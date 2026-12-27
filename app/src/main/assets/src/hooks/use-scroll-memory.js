@@ -111,8 +111,6 @@ const OWN_LISTS = new Set(['notes-index', 'highlights-index', 'bookmarks-index',
 
 /** Where a page is picked to be read, by scroll key: a book's chapters, a volume's letters, the shelves, Answers' lists. */
 const CONTENTS = /^(bible-idx-|matthew-idx$|bible-study-index-|scripture-genre-|(scriptures|studies|answers)-home$|answers-(group-|saved$))/;
-/** Opened from these a page is one he goes back to, whatever way it is called: it opens where he left it, read or not. */
-const RETURNS = new Set(['home', 'history', 'library']);
 
 // ── scrollPositions LRU bound (Wave 0) ─────────────────────────────────────
 // The per-tab scrollPositions map grew MONOTONICALLY forever — every screen
@@ -739,10 +737,11 @@ export function useScrollMemory({
     else if (saved && saved !== own) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
     // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
     // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
-    // Back, another tab, the app opened again, Continue reading and the lists of what he has read return to a page: exactly there.
+    // Back, another tab, the app opened again, Continue reading and the lists of what he has read (resume) return to a page:
+    // exactly there.
     const stack = (activeTab && activeTab.fromLetterStack) || [];
     const picked = goesTo && (
-      now > was ? !RETURNS.has(stack[now - 1].sourceScreen)
+      now > was ? !stack[now - 1].resume
         : CONTENTS.test(prevKey) || COL_BY_INDEX_SC.has(prevKey) || prevKey === 'search' && isSearchLook({ ...activeTab, screen, bookId, chapterNum, letterId, studyId, studyChapterId }));
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
