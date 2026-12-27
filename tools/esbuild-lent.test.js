@@ -6,7 +6,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import { execFileSync } from './test-spawn.js'; // esbuild does not run in a page's environment
-import { HANDED_FUNCTIONS, HANDED_METHODS, LENT, OF_THE_PAGE, SHORT, THERE, handedOver, optionsOf, ownNames, settle, settleOurs, shortNamesIn } from './esbuild-lent.mjs';
+import { HANDED_FUNCTIONS, HANDED_METHODS, LENT, OF_THE_PAGE, SHORT, THERE, handedOver, optionsOf, ownNames, readOnce, settle, settleOurs, shortNamesIn } from './esbuild-lent.mjs';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
 const read = (/** @type {string} */ p) => readFileSync(resolve(ASSETS, p), 'utf8');
@@ -124,6 +124,14 @@ describe('modules bundle-d takes from bundle-b', () => {
     const file = 'app/src/ui/jsx-inject.js';
     expect(optionsOf(['in.js', '--inject:' + file, '--inject:a.js']).inject, "esbuild's own inject would count each name in every file").toEqual(['a.js']);
     for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, /\b__(?:jsx|use[A-Z])/.test(read(f))]).toEqual([f, false]);
+  });
+
+  it('what bundle-b put on the page bundle-d reads off it once, and has a short name for from then on', () => {
+    const d = read('dist/bundle-d.js'), names = handedOver();
+    expect(d, 'a file that has one of them bare and no import of it: another plugin loaded it').not.toMatch(new RegExp('\\b' + readOnce('')));
+    expect(names.filter((n) => new RegExp('(?<![\\w$."])' + n.replace(/\$/g, '\\$') + '(?![\\w$:"])').test(d)), 'still in full at a use').toEqual([]);
+    for (const n of ['StateStore', 'PlatformBridge', 'JournalHelpers', 'useFocusTrap']) expect(d).toMatch(new RegExp('var [\\w$]+=[\\w$]+\\.' + n + ';'));
+    expect(read('dist/bundle-b.js')).not.toMatch(new RegExp('\\b' + readOnce('')));
   });
 
   it('asks an object for a name of its own the short way', () => {
