@@ -213,13 +213,14 @@ export function missedNote(run, now) {
   if (!missed.length) return null;
   const n = missed.length, you = 'You missed ' + (n === 1 ? 'a day' : count(n, 'day'));
   const date = (/** @type {string} */ k) => nearDate(k, now);
-  const pace = run.pace;
-  if (pace && pace.mode === 'by' && pace.date) {
+  const by = run.pace && run.pace.mode === 'by' ? run.pace.date : '';
+  // Read ahead, it is done before that date: a missed day moves the finish as in any other plan, and nothing has to give way.
+  if (by && st.projected >= by) {
     const min = minutesFor(st.perDay.words), was = minutesFor(setWords(run));
     if (min <= was) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
     const keep = daysAt(run, st.day, setWords(run));
     const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was }, at, keep);
-    return { days: n, text: you + '. To finish by ' + date(pace.date) + ' it is ' + count(min, 'minute') + ' a day now.',
+    return { days: n, text: you + '. To finish by ' + date(by) + ' it is ' + count(min, 'minute') + ' a day now.',
       other: { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(runStatus(stay(run, now), now).projected), change: stay } };
   }
   const before = hasEmptyDays(run) ? run.target : dateOf(nthReadingDay(run, /** @type {number} */ (dayNum(missed[0])), st.total - st.day - 1));
@@ -227,7 +228,7 @@ export function missedNote(run, now) {
   if (later <= 0) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
   const words = st.perDay.words;
   return { days: n, text: you + ', so it finishes ' + (later === n ? (n === 1 ? 'a day' : count(n, 'day')) + ' later.' : date(st.projected) + ' now.'),
-    other: fits(run, before, words, now) ? { text: 'Finish ' + date(before) + ' instead', change: (r, at) => changePace(r, { mode: 'by', date: before, words }, at) } : null };
+    other: !by && fits(run, before, words, now) ? { text: 'Finish ' + date(before) + ' instead', change: (r, at) => changePace(r, { mode: 'by', date: before, words }, at) } : null };
 }
 
 // ── the plan today ───────────────────────────────────────────────────────
