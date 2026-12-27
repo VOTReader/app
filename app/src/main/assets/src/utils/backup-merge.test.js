@@ -263,6 +263,16 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     expect('vot-journal' in mergeBackup(M, B).stores).toBe(false);
   });
 
+  it('two plans put together by hand are two, whatever they are called inside; the same one twice is one', () => {
+    const own = (/** @type {string} */ id, /** @type {string} */ book, /** @type {number} */ n, /** @type {number} */ read) => ({ id, plan: 'custom', name: book, start: isoDay(T0), status: 'running', created: T0, updated: T0,
+      tracks: [{ kind: 'bible', by: 'words', items: Array.from({ length: n }, (_, i) => ({ k: book + ':' + (i + 1), w: 600 })) }], segs: [], weekdays: Array(7).fill(true),
+      ticks: Object.fromEntries(Array.from({ length: read }, (_, i) => [book + ':' + (i + 1), isoDay(T0 + i * DAY)])) });
+    const A = { 'vot-reading-plans': [own('p1', 'genesis', 50, 3)] }, B = { 'vot-reading-plans': [own('p2', 'romans', 16, 5), own('p3', 'genesis', 50, 4)] };
+    const res = mergeBackup(A, B), plans = after(A, res)['vot-reading-plans'];
+    expect(plans.map((/** @type {any} */ p) => [p.id, p.name, Object.keys(p.ticks).length])).toEqual([['p1', 'genesis', 4], ['p2', 'romans', 5]]);
+    expect(res.counts.added.plans).toBe(1);
+  });
+
   it('plan ticks and read marks only ever grow; a plan both sides run is one, with the ticks of both', () => {
     for (const seed of SEEDS) {
       const r = rng(seed);
