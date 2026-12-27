@@ -775,7 +775,8 @@ function daysForPace(run, pace, startN, items) {
   if (pace.mode === 'items') return Math.max(1, Math.ceil(items.length / Math.max(1, Math.floor(Number(pace.n) || 1))));
   const end = dayNum(pace.date || '');
   if (end == null || end < startN) return 1;
-  return Math.max(1, readingDaysBetween(run, startN, end));
+  // One reading a day is the least a plan asks for: with fewer left than days, it is done before its date.
+  return Math.max(1, Math.min(items.length, readingDaysBetween(run, startN, end)));
 }
 
 /** Where each track's items from day `d` on begin. @param {PlanRun} run @param {number} d @returns {number[]} */

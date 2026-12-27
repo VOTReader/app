@@ -56,6 +56,14 @@ describe('2. a shorter Length or a Finish-by date never crams the rest into one 
     const next = changeWeekdays(run, [false, true, true, true, true, true, false], now);
     expect(leftOf(next, now).days).toBe(before);
   });
+  it('a day off, on a Finish-by plan read ahead, comes with no other day off', () => {
+    let run = newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'count', items: bibleItems().slice(0, 10) }], pace: { mode: 'by', date: '2026-12-31' } }, at('2026-12-22'));
+    for (let d = 0; d < 6; d++) run = readDay(run, d, '2026-12-22');
+    const now = at('2026-12-23'), next = changeWeekdays(run, [false, true, true, true, true, true, true], now);
+    expect([run, next].map((r) => runStatus(r, now).projected)).toEqual(['2026-12-26', '2026-12-26']);
+    expect(leftOf(next, now)).toEqual({ days: 4, today: 1 });
+  });
+
   it('Keep my daily amount moves a Finish-by date with the finish, so a weekday change after it does not cram', () => {
     let run = bibleYear(at('2026-10-01'), { pace: { mode: 'by', date: '2027-09-30' } });
     run = readDays(run, '2026-10-01', 5);

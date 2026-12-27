@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { changeContents, withNewLetters, withTail } from './plan-edit.js';
 import { planNow, settle } from './plan-now.js';
-import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace } from '../data/plan-engine.js';
+import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, dayNum, dateOf, todayKey } from '../data/plan-engine.js';
 import { bibleItems, collectionItems, startPlan, wholeCollections } from '../data/plan-catalog.js';
 import { picksOfRun, picksTracks, picksWhole, picksName } from '../data/plan-builder.js';
 
@@ -110,6 +110,14 @@ describe('What you read, changed on a running plan', () => {
     expect([paused.status, planNow(paused, NOW).state]).toEqual(['paused', 'paused']);
     const done = change(clone(R.partway), (p) => p.filter((x) => x.id === 'matthew-plain').map((x) => ({ ...x, some: [1, 2, 3, 4, 5, 6, 7, 8] })));
     expect(planNow(done, NOW).state).toBe('finished');
+  });
+
+  it('Ruth for Genesis, by a date seven weeks off: one a day and done sooner, no day without a reading', () => {
+    const date = dateOf(dayNum(todayKey(NOW)) + 49);
+    const run = newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('genesis') }], pace: { mode: 'by', date } }, NOW);
+    const ruth = change(run, () => [{ t: 'b', id: 'ruth', some: null }]);
+    expect(keys(ruth, 0, totalDays(ruth))).toEqual([1, 2, 3, 4].map((n) => ['ruth:' + n]));
+    expect(ruth.pace).toEqual({ mode: 'by', date });
   });
 
   it('is as long from day 1 again as it is now', () => {
