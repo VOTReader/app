@@ -118,8 +118,7 @@ export function blockPlainText(block, labelOf) {
   var t = block && typeof block.text === 'string' ? block.text : '';
   var titleOf = labelOf === undefined ? inlineLinkLabel : labelOf;
   return t.replace(INLINE, function(_m, bold, ital, ref, kind, data) {
-    if (bold != null) return bold;
-    if (ital != null) return ital;
+    if (bold || ital) return blockPlainText({ text: bold || ital }, labelOf);   // marks inside marks are drawn too
     if (ref != null) return ref.trim();
     if (kind == null) return _m;
     var label = titleOf ? titleOf(kind, String(data).trim()) : null;
