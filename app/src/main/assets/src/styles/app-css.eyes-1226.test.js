@@ -40,7 +40,8 @@ describe('a line that breaks', () => {
     expect(rule('.sh-modal-text')).toContain('text-wrap: pretty');
   });
   it('the day a plan ends never runs on under Start', () => {
-    expect(rule('.pl-foot-when > .ui-nowrap')).toMatch(/display: inline-block; max-width: 100%; white-space: normal/);
+    expect(rule('.pl-foot-text')).toMatch(/flex: 1; min-width: 0/);   // a line of its own beside the button (12-27), which breaks where it has to
+    expect(rule('.pl-foot-text > span')).toMatch(/display: block; overflow-wrap: break-word/);
   });
   it('"Version" keeps its room: the button beside it goes under it first', () => {
     expect(rule('.ui-row.ws3-version')).toContain('flex-wrap:wrap');

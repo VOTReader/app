@@ -175,7 +175,7 @@ describe('leaks — Reading plans', () => {
   });
   it('choosing what to read', async () => {
     plans();
-    await leakFree('PlanChoose', screenOf, (r) => { fireEvent.click(r.getByRole('radio', { name: /Choose for yourself/ })); });
+    await leakFree('PlanChoose', screenOf, (r) => { fireEvent.click(r.getByRole('button', { name: /Choose for yourself/ })); });
   });
 });
 

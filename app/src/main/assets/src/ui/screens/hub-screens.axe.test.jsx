@@ -197,7 +197,9 @@ describe('axe — Reading plans and the plan builder', () => {
 
   it('no plan yet', async () => {
     plans();
-    screenOf();
+    const { getByRole } = screenOf();
+    await check();
+    fireEvent.click(getByRole('button', { name: /^The Volumes of Truth/ }));
     await check();
   });
 

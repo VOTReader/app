@@ -118,6 +118,6 @@ describe('a link to a plan', () => {
     const o = props.setNavOrigin.mock.calls.pop()[0];
     expect(o.screen).toBe('reading-plans');
     expect(o.plansAt).toMatchObject({ stack: [{ v: 'home' }, { v: 'start' }, { v: 'choose' }], draft: { draft: { kind: 'own' }, picks: [{ id: 'ruth' }] } });
-    expect(planNavStack()).toEqual([{ v: 'home' }, { v: 'start' }]);
+    expect(planNavStack(), 'that plan, ready to start').toEqual([{ v: 'begin' }]);
   });
 });

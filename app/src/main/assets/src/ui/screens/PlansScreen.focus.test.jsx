@@ -18,8 +18,8 @@ import { PlansScreen } from './PlansScreen.jsx';
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
 const press = async (el) => { fireEvent.keyDown(el, { key: 'Enter' }); el.focus(); fireEvent.click(el); await settle(); };
 const button = (name) => screen.getByRole('button', { name });
-/** Start the plan the start page begins with. */
-const start = async () => { await press(button(/^Start/)); };
+/** A new plan of the Bible, from the start page. */
+const start = async () => { await press(button(/^The Bible/)); await press(button(/^Start/)); };
 const heading = () => { const h = document.activeElement; return h && h.tagName === 'H1' ? h.textContent : h && h.outerHTML.slice(0, 90); };
 
 function App() {
@@ -203,7 +203,7 @@ describe('focus follows the reader through Reading plans', () => {
 
   it('how much a day is a slider with a name, and its value is said once', async () => {
     render(<App />);
-    await press(button('Reading plans'));
+    await press(button('Reading plans')); await press(button(/^The Bible/));
     const s = screen.getByRole('slider', { name: 'How much a day' });
     expect(s.getAttribute('aria-valuetext')).toMatch(/minutes a day, .*finishes /);
   });

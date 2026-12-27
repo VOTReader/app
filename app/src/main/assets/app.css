@@ -3557,7 +3557,6 @@
     :root { --pl-warm: #000; --pl-frame: #000; --pl-frame-ink: #ece6db; --pl-frame-dim: #c9bfab; --pl-frame-gold: #d6b35f; --pl-frame-line: rgba(214,179,95,0.8); }
     body.light { --pl-warm: #ead9b8; --pl-frame: #1b2d2f; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); }
     .pl-page { padding-bottom: 40px; font-family: var(--font-ui); }
-    .pl-page > .pl-seg { margin-top: 12px; }
     .pl-page > .ui-btn { margin-top: var(--apart); }
     .pl-ends { display: grid; gap: var(--apart); margin-top: var(--label-above); }
     .pl-ends > .ui-btn { border-width: 1px; border-color: var(--line); }   /* quieter than Read and Pause; Delete is told by its color */
@@ -3616,8 +3615,10 @@
     .pl-rows { margin-top: var(--apart); }
     .pl-head + .pl-rows { margin-top: 0; }
     .pl-rows .ui-row-meta { white-space: normal; text-wrap: pretty; }
-    /* the foot that stays: Start, and what is chosen */
-    .pl-foot { position: sticky; bottom: calc(var(--dock-player) + var(--dock-sys)); z-index: 3; display: flex; align-items: center; gap: 14px; max-width: 36rem; margin: 0 auto; padding: 12px var(--gutter); border-top: 1px solid var(--hairline); box-sizing: border-box; background: var(--bg); font-family: var(--font-ui); }
+    /* the foot that stays: Start, and what is chosen; at the bottom under a short page too */
+    .plans-screen > .screen-scroll { display: flex; flex-direction: column; }
+    .plans-screen > .screen-scroll > * { flex: none; }
+    .pl-foot { position: sticky; bottom: calc(var(--dock-player) + var(--dock-sys)); z-index: 3; display: flex; align-items: center; gap: 14px; width: 100%; max-width: 36rem; margin: auto auto 0; padding: 12px var(--gutter); border-top: 1px solid var(--hairline); box-sizing: border-box; background: var(--bg); font-family: var(--font-ui); }
     /* the column ends a little over the bar (or the player): the foot stands on it all the way down, as it does higher up (.dl-footer above) */
     body.tabbar-on .pl-foot { margin-bottom: -16px; }
     body.tabbar-on.audio-bar-open .pl-foot { margin-bottom: calc(-0.75rem - 2px); }
@@ -3625,7 +3626,6 @@
     .pl-foot-text { flex: 1; min-width: 0; margin: 0; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; }
     .pl-foot-text > span { display: block; overflow-wrap: break-word; }
     .pl-foot-sub { color: var(--text-2); font-size: var(--fs-14); }
-    .pl-foot-when > .ui-nowrap { display: inline-block; max-width: 100%; white-space: normal; }   /* whole on its line, but never on under the button */
     /* the plan's page: the days read, today, the days ahead */
     .pl-days + .pl-days { margin-top: var(--apart); }
     .pl-day-list, .pl-reads { margin: 0; padding: 0; list-style: none; }

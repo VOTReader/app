@@ -1,16 +1,16 @@
 /* ═══════════════════════════════════════════════════════════════════════
    PlansScreen — Reading plans: one app screen, a few pages
    ═══════════════════════════════════════════════════════════════════════
-   The pages are PlanStart (and choosing), PlanPage, PlanDays, PlanChange and
-   the list below; utils/plan-nav.js holds where the reader is among them. Reading
-   itself is not here: a reading opens in the reader, inside the plan's frame
-   (ui/components/PlanMode.jsx).
+   The pages are PlanStart (what to read; choosing; PlanBegin), PlanPage,
+   PlanDays, PlanChange and the list below; utils/plan-nav.js holds where the
+   reader is among them. Reading itself is not here: a reading opens in the
+   reader, inside the plan's frame (ui/components/PlanMode.jsx).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { UiButton, ListGroup, whole, nowrap } from '../components/UiParts.jsx';
 import { asRead } from '../components/PlanParts.jsx';
-import { PlanStart, PlanChoose, PlanChooseFoot, newDraft, runOfDraft } from './PlanStart.jsx';
+import { PlanStart, PlanBegin, PlanChoose, PlanChooseFoot, newDraft, runOfDraft } from './PlanStart.jsx';
 import { PlanPage, DeletePlan } from './PlanPage.jsx';
 import { PlanChange } from './PlanChange.jsx';
 import { PlanDays } from './PlanDays.jsx';
@@ -22,7 +22,7 @@ import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
 import { announcePlaced } from '../../utils/scroll-place.js';
 import { picksOfRun, picksName, picksTracks, picksWhole } from '../../data/plan-builder.js';
-import { runName } from '../../data/plan-catalog.js';
+import { planKind, runName } from '../../data/plan-catalog.js';
 import { totalDays } from '../../data/plan-engine.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
@@ -116,13 +116,17 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   // The bar's name: a page's own, or the one of its heading, once that has scrolled away.
   /** @type {any} */ let body = null, foot = null, title = '', hero = '';
   if (view.v === 'start') {
-    body = <PlanStart draft={draft} onDraft={setDraft} now={now} isRead={isRead} onChoose={() => { setPicks(draft.picks); pushPlanView({ v: 'choose' }); }}
+    hero = 'A reading plan';
+    body = <PlanStart draft={draft} now={now} onKind={(kind) => { if (kind !== draft.kind) setDraft({ ...draft, kind, pace: null }); pushPlanView({ v: 'begin' }); }} onChoose={() => { setPicks(draft.picks); pushPlanView({ v: 'choose' }); }} />;
+  } else if (view.v === 'begin') {
+    hero = (planKind(draft.kind) || {}).name || picksName(draft.picks);
+    body = <PlanBegin draft={draft} onDraft={setDraft} now={now} isRead={isRead}
       onStart={() => { const next = runOfDraft(draft, new Date(), isRead); if (!next) return; saveRun(next); setDraft(newDraft()); started(next.id); if (typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation(); }} />;
   } else if (view.v === 'choose') {
-    title = 'Choose what to read';
+    title = 'What to read';
     const now2 = picks || draft.picks;
     body = <PlanChoose picks={now2} onPicks={(f) => setPicks((p) => f(p || draft.picks))} />;
-    foot = <PlanChooseFoot picks={now2} onUse={() => { setDraft({ ...draft, kind: 'own', picks: now2, pace: null }); setPicks(null); popPlanView(); }} />;
+    foot = <PlanChooseFoot picks={now2} onUse={() => { setDraft({ ...draft, kind: 'own', picks: now2, pace: null }); setPicks(null); pushPlanView({ v: 'begin' }); }} />;
   } else if (view.v === 'contents' && run) {
     title = 'What you read';
     const was = picksOfRun(run), now2 = picks || was;

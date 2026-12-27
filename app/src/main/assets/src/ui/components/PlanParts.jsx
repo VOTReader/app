@@ -77,13 +77,12 @@ export function DayReadings({ readings, now, onOpen, onToggle, here = '' }) {
   </>);
 }
 
-/** One choice of several: a name, a quiet line, and at the right its circle, or a chevron while choosing it opens a page.
- * @param {{ on: boolean, name: string, line?: any, opens?: boolean, onClick: () => void }} props */
-export function PickRow({ on, name, line, opens = false, onClick }) {
+/** One choice of several: a name, a quiet line, and its circle. @param {{ on: boolean, name: string, line?: any, onClick: () => void }} props */
+export function PickRow({ on, name, line, onClick }) {
   return (
     <button type="button" role="radio" aria-checked={on} className="pl-pick" onClick={onClick}>
       <span className="pl-pick-text"><span className="pl-pick-name">{name}</span>{line ? <span className="pl-pick-line">{line}</span> : null}</span>
-      {opens && !on ? <UiIcon name="chev" size="sm" className="pl-chev" /> : <span className="pl-radio" aria-hidden="true" />}
+      <span className="pl-radio" aria-hidden="true" />
     </button>
   );
 }
