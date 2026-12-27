@@ -17,7 +17,7 @@ import { changeContents } from '../../utils/plan-edit.js';
 import { usePlans, useNow, saveRun, changeRun } from '../../utils/plan-runs.js';
 import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
-import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
+import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft, keepPlanNav } from '../../utils/plan-nav.js';
 import { announcePlaced } from '../../utils/scroll-place.js';
 import { picksOfRun, picksName, picksTracks, picksWhole } from '../../data/plan-builder.js';
 import { runName } from '../../data/plan-catalog.js';
@@ -55,6 +55,8 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   const [only, setOnly] = React.useState(''), one = running.length === 1 ? running[0].id : running.length ? '' : only;
   if (one !== only) setOnly(one);
   const read = !running.length && only && store ? store.get(only) : null;
+  // Named in the tab's pages, so that it is there again after another tab, as its card in the overview shows it.
+  React.useEffect(() => { if (read && read.status === 'finished') keepPlanNav(read.id); }, [read]);
   const shown = (/** @type {any} */ x) => planPageOf(x, read && read.status === 'finished' ? [read] : running);
   // What a page is by now: a plan removed meanwhile (another tab, a restore) is the list; one finished or stopped meanwhile (its last
   // reading heard to the end, another tab) has nothing left to change, and is its own page.
@@ -67,7 +69,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   // The pages right under it that are this same page (Home's row, a plan just started, one that ended here) are one with it: Back passes them all.
   let same = 1;
   while (same < stack.length) { const u = seen(stack[stack.length - 1 - same]); if (u.v !== view.v || u.id !== view.id) break; same++; }
-  const inner = same < stack.length;
+  const inner = same < stack.length, depth = stack.length - same;
   const back = () => { setPicks(null); if (!inner || !popPlanView(same)) onBack(); };
   // The phone's Back goes back one page here, as the bar's does (hooks/use-android-back.js).
   // A link's plan over the pages he was on (`over`): Back is those pages, and the screen stays.
@@ -91,7 +93,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
       raf = requestAnimationFrame(() => el.addEventListener('scroll', keep, { passive: true }));
     });
     return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', keep); };
-  }, [at, stack.length]);   // eslint-disable-line react-hooks/exhaustive-deps -- a page's own mount; kept is that page's
+  }, [at, depth]);   // eslint-disable-line react-hooks/exhaustive-deps -- a page's own mount; kept is that page's
   const started = (/** @type {string} */ id) => resetPlanViews([{ v: 'home' }, { v: 'plan', id }]);
 
   /** @type {any} */ let body = null, foot = null, title = '';
@@ -128,7 +130,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
     body = <PlansList running={running} earlier={earlier} now={now} />;
   }
   return (
-    <ScreenLayout key={at + ':' + stack.length} className="plans-screen"
+    <ScreenLayout key={at + ':' + depth} className="plans-screen"
       utility={{ title, onBack: back, backLabel: inner ? 'Back' : backLabel, actions }}>
       {body}{foot}
     </ScreenLayout>

@@ -12,6 +12,7 @@ import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
 import { changePace, dayItems, newRun, tickItem, todayKey } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
 import { longDate } from '../../utils/plan-now.js';
+import { setReadingHost } from '../../utils/reading-list.js';
 import { guardDoubleTaps } from '../../utils/tap-guard.js';
 import { PlansScreen } from './PlansScreen.jsx';
 
@@ -106,6 +107,25 @@ describe('the last reading of the only plan, checked off by its circle', () => {
     await press(button(/^Back to Yours|^Yours/));
     await press(button('Reading plans'));
     expect(heading()).toBe('A reading plan');
+  });
+});
+
+describe('the last reading checked off, and the tab left for another', () => {
+  it('its page is there when he comes back to the tab, as its card in the overview shows it', async () => {
+    ReadingPlanStore.put(newRun({ id: 'jude', plan: 'custom', name: 'Jude', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'jude:1', w: 600 }] }], pace: { mode: 'days', n: 1 } }, new Date()));
+    let tab = { id: 'a', screen: 'reading-plans' };
+    setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
+    try {
+      const { unmount } = render(<PlansScreen isRead={() => false} onBack={() => {}} />); await settle();
+      await press(screen.getByRole('checkbox'));
+      const card = screen.getByRole('region', { name: 'You finished it' });
+      expect(document.activeElement).toBe(card);
+      await act(async () => { ReadingPlanStore.put({ ...ReadingPlanStore.get('jude') }); }); await settle();   // drawn again: the page and its focus stay
+      expect(document.activeElement).toBe(card);
+      unmount();
+      render(<PlansScreen isRead={() => false} onBack={() => {}} />); await settle();
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jude');
+    } finally { setReadingHost(null); }
   });
 });
 
