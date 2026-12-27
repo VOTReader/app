@@ -499,6 +499,13 @@ describe('AnswersHome — search (f06)', () => {
       expect(count()).toBe('Searching…');
       await act(async () => { end.rej(new Error('no index')); });
       expect(screen.getByText('Nothing in Answers for “new moon and sabbath”.')).toBeTruthy();
+      // a slip of the pen ("abomnation") has its closest topics at once: on a slow line the wait is a minute long
+      fireEvent.change(field(), { target: { value: 'abomnation' } });
+      expect(screen.getByText('Closest topics')).toBeTruthy();
+      cleanup(); resetAnswersLanding(); init.mockClear();
+      render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: 'abomnation' } });
+      expect([count(), init.mock.calls.length, texts('.ans-results .ans-box .ans-row-title')[0]]).toEqual(['Searching…', 1, 'Regarding What is an Abomination to The Lord']);
       // words it finds by itself wait for nothing
       fireEvent.change(field(), { target: { value: 'sabbath' } });
       expect(count()).not.toBe('Searching…');

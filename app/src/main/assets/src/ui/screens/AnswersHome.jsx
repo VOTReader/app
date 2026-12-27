@@ -230,7 +230,7 @@ const SearchAllRow = (/** @type {{ q: string, onClick: (q: string) => void }} */
 );
 
 /** f06: the results, one group per topic, its first hit under it; f06b when nothing answers. */
-function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibrary, onChip }) {
+function Results({ entries, results, titleOnly, waits, query, onOpenTopic, onSearchLibrary, onChip }) {
   const [all, setAll] = React.useState(() => landing().all);
   React.useEffect(() => { keepLanding({ all }); }, [all]);
   const prev = React.useRef(query);
@@ -238,23 +238,24 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
   const q = query.trim();
   const loading = !!titleOnly;
   const groups = loading ? titleOnly : (results ? results.groups : []);
+  const close = groups.length || (loading && !waits) ? [] : answersClosest(entries, q, answersShortTitle);
+  const closest = close.length ? (
+    <>
+      <div className="ans-sechead"><h2 className="ans-h2">Closest topics</h2></div>
+      <div className="ans-box">
+        {close.map((e) => <AnsRow key={e.id} title={<LeadTitle title={e.title} />} sub={answersPlaceOf(entries, e.id)} onClick={() => onOpenTopic(e.id, null, 'Answers')} />)}
+      </div>
+    </>
+  ) : null;
   if (!loading && !groups.length) {
-    const close = answersClosest(entries, q, answersShortTitle);
     const everything = onSearchLibrary ? <div className="ans-box"><SearchAllRow q={q} onClick={onSearchLibrary} /></div> : null;
     return (
       <div className="ans-results" role="status">
         <p className="ans-empty">Nothing in Answers for “{q}”.</p>
         {/* a word spelled almost like a topic comes first; else the way on, where the letters or the Bible may speak of it */}
-        {close.length ? null : everything}
-        {close.length ? (
-          <>
-            <div className="ans-sechead"><h2 className="ans-h2">Closest topics</h2></div>
-            <div className="ans-box">
-              {close.map((e) => <AnsRow key={e.id} title={<LeadTitle title={e.title} />} sub={answersPlaceOf(entries, e.id)} onClick={() => onOpenTopic(e.id, null, 'Answers')} />)}
-            </div>
-            {everything}
-          </>
-        ) : (
+        {closest}
+        {everything}
+        {closest ? null : (
           <>
             <div className="ans-sechead"><h2 className="ans-h2">What does The Lord say about…</h2></div>
             <div className="ans-chips">
@@ -297,6 +298,7 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
       {more > 0 ? (
         <button type="button" className="ans-tile-btn ans-more-btn" aria-expanded="false" onClick={() => setAll(true)}>{'Show ' + pl(more, 'more topic')}</button>
       ) : null}
+      {closest}
       {onSearchLibrary ? (
         <>
           <div className="ans-sechead"><h2 className="ans-h2">Everywhere else</h2></div>
@@ -620,7 +622,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
             )}
           </section>
           {isQuery && loaded ? (
-            <Results entries={list} results={pending ? null : results} titleOnly={pending ? titleOnly : null} query={pending ? query : deferred}
+            <Results entries={list} results={pending ? null : results} titleOnly={pending ? titleOnly : null} waits={waits} query={pending ? query : deferred}
               onOpenTopic={openTopic} onSearchLibrary={onSearchLibrary} onChip={chip} />
           ) : recentMode ? (
             <div className="ans-results ans-recent">
