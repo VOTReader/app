@@ -24,16 +24,16 @@ import { bibleReady, compareEditions, compareParts, readCompare } from '../../ut
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
 
-/** Verses one after another, numbered when the passage has more than one.
+/** Verses one after another, numbered when the passage has more than one; one the edition leaves out says so in its place.
  *  @param {{ verses: { n: number, text: string | null }[], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
 export function VerseWords({ verses, place }) {
   return (
     <>
-      {verses.filter((v) => v.text).map((v, i) => (
+      {verses.map((v, i) => (
         <React.Fragment key={v.n}>
           {i ? ' ' : null}
           {verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null}
-          {quotesKept(/** @type {string} */ (v.text), place && place + v.n)}
+          {v.text ? quotesKept(v.text, place && place + v.n) : <span className="sc-compare-none">Not in this translation</span>}
         </React.Fragment>
       ))}
     </>
@@ -49,7 +49,7 @@ function CompareVerses({ code, text }) {
       {text.map((part) => (
         <p key={part.label} className="sc-compare-text" data-copy-ref={part.label + ' (' + citedLabel(translationLabel(code)) + ')'} dir="auto" lang={translationLang(code, part.verses.map((v) => v.text).join())}>
           {many ? <span className="sc-compare-part">{part.label + ' '}</span> : null}
-          {part.verses.some((v) => v.text) ? <VerseWords verses={part.verses} place={placeOf(part.label)} /> : <span className="sc-compare-none">Not in this translation</span>}
+          <VerseWords verses={part.verses} place={placeOf(part.label)} />
         </p>
       ))}
     </>
