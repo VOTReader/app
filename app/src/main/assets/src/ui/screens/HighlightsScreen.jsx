@@ -14,19 +14,10 @@ import { foldLower } from '../../utils/fold-accents.js';
 import { Found, ListSearch, ListLine, ListNone, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { _HL_COLOR_HEX, _hlColorHex } from '../components/NoteRow.jsx';
 
 /* The screen's CSS is app.css's "W2 LIBRARY FAMILY: Highlights" block (the UI pass moved it out of the old injected
    sheet, so the static sheet's tooling sees it). */
-
-/* Canonical palette order + display hex (mirrors HL_COLORS). 'cyan'
-   is a legacy alias for teal kept so old marks still resolve. */
-export var _HL_COLOR_ORDER = ['yellow', 'green', 'pink', 'red', 'orange', 'blue', 'purple', 'teal', 'brown', 'gray'];
-export var _HL_COLOR_HEX = {
-  yellow: '#ffd700', green: '#76ff03', pink: '#ff4081', red: '#f44336',
-  orange: '#ff9100', blue: '#2196f3', purple: '#ba68c8', teal: '#00bcd4',
-  brown: '#8d6e63', gray: '#9e9e9e', cyan: '#00bcd4'
-};
-export function _hlColorHex(c) { return _HL_COLOR_HEX[c] || '#ffd700'; }
 
 /* Flatten AnnotationStore into one row per groupId. */
 export function _collectMarks() {
@@ -156,7 +147,7 @@ export function HighlightsScreen(props) {
   var presentColors = useMemo(function() {
     var seen = {};
     marks.forEach(function(m) { seen[m.color === 'cyan' ? 'teal' : m.color] = 1; });
-    return _HL_COLOR_ORDER.filter(function(c) { return seen[c]; });
+    return Object.keys(_HL_COLOR_HEX).filter(function(c) { return seen[c]; });
   }, [marks]);
 
   var made = useMadeList({
