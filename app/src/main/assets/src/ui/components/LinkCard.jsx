@@ -12,6 +12,12 @@ import { UiIcon } from './UiIcon.jsx';
 import { quotesKept } from './VerseLines.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 
+/** The verses an end stands at, by the keys of the first and the last: a tap on their Hebrew or Greek opens them. @param {any} end */
+const versesOf = ({ key, verseEnd }) => {
+  const [, at, first, last = verseEnd] = /^(bible:[^:]+:\d+:)(\d+)(?:-(\d+))?/.exec(key) || [];
+  return at ? at + first + (last ? ' ' + at + last : '') : '';
+};
+
 export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const [expanded, setExpanded] = React.useState(false);
   // confirmRemove: false | true — governs the tap-confirm strip (§11.1: no instant delete).
@@ -51,7 +57,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
         {rawText && (
           <div className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
             {usingFromFallback && <span className="link-card-from-label">From: </span>}
-            {quotesKept(rawText, (usingFromFallback ? thisSide : other).key)}
+            {quotesKept(rawText, versesOf(usingFromFallback ? thisSide : other))}
           </div>
         )}
         {isLong && (

@@ -83,4 +83,14 @@ describe('LinkCard controls', () => {
     expect(words(target.key)).toEqual([['ὁ πιστεύων', 'bible:john:3:18', 'button']]);   // From John 3:18
     expect(words(source.key)).toEqual([['ὁ πιστεύων', 'bible:john:3:18', 'button']]);   // no words at the other end: this one's stand in
   });
+
+  it('...and of several verses it opens them all, however the end keeps them (12-27: the tap closed every sheet and showed nothing)', () => {
+    const at = 'bible:john:3:', target = { type: 'bible', key: 'bible:ephesians:6:5', bookId: 'ephesians', chapter: 6, verse: 5, label: 'Ephesians 6:5' };
+    const opens = (/** @type {string} */ key, /** @type {any} */ more) => { const lnk = { id: 'g', target, source: { type: 'bible', key, bookId: 'john', chapter: 3, verse: 18, label: 'John 3', text: 'ἡ κρίσις', ...more } };
+      return render(<LinkCard lnk={lnk} hlKey={target.key} onNavigate={() => {}} />).container.querySelector('.link-card-preview [lang=el]').getAttribute('data-ow'); };
+    expect(opens(at + '18-19')).toBe(at + '18 ' + at + '19');                 // chosen
+    expect(opens(at + '18-19:5-90')).toBe(at + '18 ' + at + '19');            // a part of them
+    expect(opens(at + '18', { verseEnd: 19 })).toBe(at + '18 ' + at + '19');  // typed
+    expect(opens('bible:john:3', { verse: null })).toBe(null);                // a whole chapter: no word to open
+  });
 });
