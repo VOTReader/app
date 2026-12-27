@@ -190,7 +190,7 @@ describe('describeTab', () => {
       expect(describeTab({ screen: 'journal-editor' })).toEqual({ title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true });
       expect(describeTab({ screen: 'notes-index' })).toEqual({ title: 'Notes', subtitle: 'What you wrote as you read', resolved: true });
       expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: 'Passages you joined', resolved: true });
-      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Places you marked', resolved: true });
+      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Letters and chapters you marked', resolved: true });
       expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights', subtitle: 'The words you marked', resolved: true });
       expect(describeTab({ screen: 'library' })).toEqual({ title: 'Yours', subtitle: 'What you wrote and marked', resolved: true });
       expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: 'How far you are', resolved: true });

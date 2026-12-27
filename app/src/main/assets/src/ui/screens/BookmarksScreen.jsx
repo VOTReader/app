@@ -15,7 +15,6 @@ import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmar
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
-import { opensAtLine } from '../components/bookmark-place.js';
 import { dotLine } from '../../utils/dot-line.js';
 import { useCorporaVersion } from '../../hooks/use-store-version.js';
 import { foldLower } from '../../utils/fold-accents.js';
@@ -60,13 +59,10 @@ export function BookmarkRow({ bkm, source = '', typed = '', onNavigate, onMenu }
   var sourceLabel = source || srcLabel(bkm.hlKey);
   var words = bookmarkWords(bkm, sourceLabel);
   var date = (typeof relativeDate === 'function') ? relativeDate(bkm.updated || bkm.created) : '';
-  // feat-audit 2: a bookmark below a page's top says where it opens, on its own line above the place and date.
-  var opens = opensAtLine(bkm);
   var rest = dotLine([words.where], date);   // wraps whole (.bkm-row in app.css): neither the place nor the date is cut
-  var thought = String(bkm.thought || '').trim();
   return (
     <ListRow noLead className="bkm-row" title={<Found text={words.name} typed={typed} />}
-      meta={thought || opens ? <>{thought ? <span className="bkm-row-thought"><Found text={thought} typed={typed} /></span> : null}{opens ? <span className="bkm-row-opens">{opens}</span> : null}{rest}</> : rest}
+      meta={bkm.thought ? <><span className="bkm-row-thought"><Found text={bkm.thought} typed={typed} /></span>{rest}</> : rest}
       onClick={function() { if (onNavigate) onNavigate(bkm); }}
       menu={{ label: 'Bookmark options: ' + words.name, onClick: function() { if (onMenu) onMenu(bkm); } }} />
   );
@@ -78,15 +74,16 @@ export function BookmarkRowActionSheet({ bkm, onClose, onNavigate, onRename, onD
   if (!bkm) return null;
   var source = srcLabel(bkm.hlKey);
   var words = bookmarkWords(bkm, source);
-  var thought = bkm.thought && String(bkm.thought).trim();
+  // An older version kept several places on one page: each is still here to go to.
+  var places = (bkm.places || []).length > 1 ? bkm.places : [null];
   return (
     <ActionSheet open={!!bkm} onClose={onClose} title={words.name} sub={words.where || undefined} portal className="ui-row-sheet"
       actions={[
-        { id: 'open', icon: 'book', label: 'Open', onSelect: function() { onNavigate(bkm); } },
+        ...places.map(function(p, i) { return { id: 'open' + (i || ''), icon: 'book', label: p ? 'Open at ' + p.name : 'Open', onSelect: function() { onNavigate(bkm, p); } }; }),
         { id: 'rename', icon: 'pen', label: 'Rename', onSelect: function() { onRename(bkm); } },
         { id: 'delete', icon: 'trash', label: 'Delete bookmark', danger: true, onSelect: function() { onDelete(bkm); } },
       ]}>
-      {thought ? <p className="bkm-thought">{thought}</p> : null}
+      {bkm.thought ? <p className="bkm-thought">{bkm.thought}</p> : null}
     </ActionSheet>
   );
 }
@@ -125,18 +122,17 @@ export function BookmarksScreen(props) {
   var closeRename = React.useCallback(function() { setRenaming(null); }, [setRenaming]);
   var closeDelete = React.useCallback(function() { setDeleting(null); }, [setDeleting]);
 
-  /* One list and one source label per bookmark per store version (sweep W69): a fresh slice per
+  /* One list and one source label per bookmark per store version (sweep W69): a fresh list per
      render kept the memo below from ever holding, and the search and every row each resolved the
      label again (a corpus or journal lookup). */
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live array
-  var allBookmarks = useMemo(function() { return BookmarkStore.all().slice(); }, [bkmVer]);
   var corpora = useCorporaVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store's version, and named again when the letters land (corpora)
+  var allBookmarks = useMemo(function() { return BookmarkStore.all(); }, [bkmVer, corpora]);
   var sourceOf = useMemo(function() {
     var m = new Map();
     allBookmarks.forEach(function(bkm) { var t = srcLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
     return m;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
-  }, [allBookmarks, corpora]);
+  }, [allBookmarks]);
 
   // Fix list #17: Name sorts by the name the row shows (a bookmark with no label shows its place's name), numbers as numbers.
   var named = function(bkm) { return bookmarkWords(bkm, sourceOf.get(bkm).text).name; };
@@ -147,11 +143,13 @@ export function BookmarksScreen(props) {
   });
   var displayBookmarks = made.shown;
 
-  var navigateToBookmark = function(bkm) {
-    var endpoint = srcEndpoint(bkm.hlKey);
+  /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line. */
+  var navigateToBookmark = function(bkm, place) {
+    var at = place || (bkm.places || [])[0];
+    var endpoint = srcEndpoint(at ? at.key : bkm.hlKey);
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
-      onNavigateToSource(Object.assign({}, endpoint, { text: bkm.text || '' }), { sourceLetterTitle: 'Bookmarks' });
+      onNavigateToSource(at ? Object.assign({}, endpoint, { text: at.text }) : endpoint, { sourceLetterTitle: 'Bookmarks' });
     }
   };
 

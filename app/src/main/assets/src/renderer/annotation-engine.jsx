@@ -705,7 +705,7 @@ export function annDomSig(anns) {
 
 export function applyDOMHighlights() {
   // (U8) Scope the sweep to [data-hl-dom] containers at query time — matching
-  // applyDOMLinks / applyDOMBookmarks. This drops a DEAD guard: the previous
+  // applyDOMLinks. This drops a DEAD guard: the previous
   // code computed a `mark.hl-mark / childElementCount / mark.hl-dom`
   // querySelector expression, then gated on data-hl-dom TWICE (the inner check
   // inside the computed branch duplicated the unconditional outer one),

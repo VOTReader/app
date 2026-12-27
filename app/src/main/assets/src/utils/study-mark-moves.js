@@ -184,7 +184,7 @@ export function moveMarks(g, name, placesOf) {
     if (late) { const off = late.subscribe(() => { if (late.isReady()) { off(); queueMicrotask(() => moveMarks(g, name, placesOf)); } }); }
     const places = placesOf();
     if (late) return;
-    for (const n in stores) data[n] = stores[n]?.all();
+    for (const n in stores) data[n] = n === 'bookmarks' ? stores[n]?.records() : stores[n]?.all();   // every record, not one for a page
     const next = studyMarksMoved(places, data);
     for (const n in stores) if (next[n]) stores[n].replaceAll(next[n]);
     if (next.moved) g.DiagnosticLog?.note(name, 'moved ' + next.moved);

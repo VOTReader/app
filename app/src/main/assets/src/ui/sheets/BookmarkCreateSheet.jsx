@@ -84,11 +84,9 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
   if (!pending) return null;
 
   function commit() {
-    // The "thought" free-text feature was removed (owner call, 2026-07-12);
-    // an existing thought on a legacy record passes through untouched so an
-    // edit never destroys old data. The record's own words (`text`) are left alone too.
+    // The name only: a thought written before 2026-07-12 and the words of an old line bookmark stay as they are.
     answered();
-    onConfirm({ editId: pending.editId, label: label.trim(), thought: pending.currentThought || '' });
+    onConfirm({ editId: pending.editId, label: label.trim() });
   }
 
   function handleDelete() {
@@ -115,7 +113,6 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
           <div className="ui-sheet-head">
             <h2 className="ui-sheet-title" id="bookmark-create-title">Edit bookmark</h2>
             {whereLine(pending) && <div className="ui-sheet-sub bkm-create-source">{whereLine(pending)}</div>}
-            {pending.opensAt && <div className="ui-sheet-sub bkm-create-opens">{pending.opensAt}</div>}
           </div>
           <div className="ui-field is-square rd-field">
           <input
@@ -128,7 +125,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
               if (e.key === 'Enter') { e.preventDefault(); if (canSave) commit(); }
               else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
             }}
-            placeholder="A short name for this place"
+            placeholder="Bookmark name"
             aria-label="Bookmark name"
             maxLength={200}
           />

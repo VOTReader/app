@@ -13,6 +13,7 @@ import { inQuotes } from '../utils/share-ending.js';
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('./scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; }, get findEntryContext() { return /** @type {any} */ (globalThis).findEntryContext; } }; });
 vi.mock('../stores/note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return /** @type {any} */ (globalThis).NoteStore; } }; });
+vi.mock('../stores/bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return /** @type {any} */ (globalThis).BookmarkStore; } }; });
 
 const g = /** @type {any} */ (globalThis);
 
@@ -220,5 +221,17 @@ describe('entryAsText', () => {
     const cards = { title: '', created: entry.created, blocks: [{ type: 'letter-card', volKey: 'two', letterId: 'x' }, { type: 'bookmark-card', bookmarkId: 'gone' }] };
     expect(JournalHelpers.entryAsText(cards, (b) => (b.type === 'letter-card' ? 'The Letter\nhttps://a.b/c' : ''))).toBe('January 3, 2026\n\nThe Letter\nhttps://a.b/c\n\n[Bookmark]');   // a card in its caller's words, else its label
     expect(JournalHelpers.entryAsText(list)).toBe('January 3, 2026\n\nPraying for\nMom\nthe new house');   // written as lines, copied as lines
+  });
+});
+
+/* Corbin 12-26: one bookmark is shown for a page, and a card names a record by its id: made on a line before then, it opens there. */
+describe('refKeyToEndpoint: a bookmark\'s card', () => {
+  afterEach(() => { delete g.BookmarkStore; delete g._bookmarkSourceEndpoint; });
+  it('opens at the record the card names, not at another of the page', () => {
+    g._bookmarkSourceEndpoint = (/** @type {string} */ key) => ({ type: 'letter', key });
+    g.BookmarkStore = { records: () => [null, { id: 'b1', hlKey: 'letter:x:4', text: 'Walk in My ways' }, { id: 'b2', hlKey: 'letter:x' }] };
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:b1')).toEqual({ type: 'letter', key: 'letter:x:4', text: 'Walk in My ways' });
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:b2')).toEqual({ type: 'letter', key: 'letter:x' });
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:gone')).toBeNull();
   });
 });

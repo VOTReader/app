@@ -59,7 +59,6 @@ beforeEach(() => {
   // What annotation-engine.jsx:324 really renders. The key IS the point here.
   globalThis.HighlightableText = ({ text, hlKey }) => <span data-hl-key={hlKey}>{text}</span>;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
   globalThis.StudyPanels = () => null;

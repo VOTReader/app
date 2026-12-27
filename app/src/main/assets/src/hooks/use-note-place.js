@@ -33,7 +33,7 @@ import { STUDY_TEXT } from '../utils/note-view.js';
 const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture';
 /** What a tap in the page can mean besides "put it away". */
 const LIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], .letter-link-ref, .tap-ref,'
-  + ' .verse-link-icon, .inline-bookmark-icon, .inline-link-icon, .hl-note-icon, mark.hl-mark';
+  + ' .verse-link-icon, .inline-link-icon, .hl-note-icon, mark.hl-mark';
 /** A tap this fresh is the one that opened the card; an older one (Back, reopening a note) is not. */
 const TAP_MS = 1200;
 /** Air between the lit words and the card, and under the top bar. */

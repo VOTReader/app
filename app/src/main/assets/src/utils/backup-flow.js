@@ -27,6 +27,7 @@ import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { deviceCopy } from './device-word.js';
+import { pagesMarked } from './hl-keys.js';
 import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
 
 /** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
@@ -774,7 +775,7 @@ export function createBackupFlow(ctx) {
           if (parsed.stores && typeof parsed.stores === 'object') {
             const annData = parsed.stores['vot-annotations'];
             const annKeys = annData && typeof annData === 'object' ? Object.keys(annData).length : 0;
-            const bkms = Array.isArray(parsed.stores['vot-bookmarks']) ? parsed.stores['vot-bookmarks'].length : 0;
+            const bkms = pagesMarked(parsed.stores['vot-bookmarks']).size;
             const jrn = parsed.stores['vot-journal'] && Array.isArray(parsed.stores['vot-journal'].list)
               ? parsed.stores['vot-journal'].list.length : 0;
             if (annKeys) summaryParts.push(`${annKeys} marked passages`);

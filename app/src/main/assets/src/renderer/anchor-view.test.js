@@ -15,8 +15,8 @@ const block = (html) => {
 afterEach(() => { document.body.innerHTML = ''; });
 
 describe('ANNOTATION_CHROME', () => {
-  it('names the five chrome classes', () => {
-    expect(ANNOTATION_CHROME).toBe('.fn-ref, .hl-note-icon, .verse-link-icon, .inline-bookmark-icon, .inline-link-icon');
+  it('names the four chrome classes', () => {
+    expect(ANNOTATION_CHROME).toBe('.fn-ref, .hl-note-icon, .verse-link-icon, .inline-link-icon');
   });
 });
 

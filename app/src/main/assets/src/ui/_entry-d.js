@@ -106,7 +106,6 @@ import { HistoryEntryCard } from './components/HistoryEntryCard.jsx';
 import { NoteRow } from './components/NoteRow.jsx';
 import { LinkCard } from './components/LinkCard.jsx';
 import { LinkIcon } from './components/LinkIcon.jsx';
-import { BookmarkIcon } from './components/BookmarkIcon.jsx';
 import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
 import { TabBar } from './components/TabBar.jsx';
 import { StorageHealthBanner } from './components/StorageHealthBanner.jsx';
@@ -130,7 +129,7 @@ import { ChapterIndex } from './screens/ChapterIndex.jsx';
 import { ScripturesHome } from './screens/ScripturesHome.jsx';
 // What the always-present app shell mounts (BookmarksScreen is imported below
 // with the other screens you go to).
-import { _bookTitle, _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../utils/bookmark-source.js';
+import { _bookTitle, _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkWords } from '../utils/bookmark-source.js';
 import { BookmarkPopover } from './sheets/BookmarkPopover.jsx';
 
 // ── Sheets ──────────────────────────────────────────────────────────────
@@ -272,7 +271,7 @@ Object.assign(window, {
   ConfirmStrip,
   SrchCard, SrchSnippet, SrchGroup,
   SettingsRow, SelectField, FontPickerRow, VolumeLetterIndex, HistoryEntryCard,
-  NoteRow, LinkCard, LinkIcon, BookmarkIcon,
+  NoteRow, LinkCard, LinkIcon,
   AudioPlayerBar, TabBar,
   StorageHealthBanner, Safari7DayModal, IosPwaWelcomeCard,
   AppShellOverlays, AppShellSheets, AnnotationDomSync,
@@ -283,7 +282,7 @@ Object.assign(window, {
   HomeScreen,
   ChapterIndex,
   ScripturesHome,
-  _bookmarkSourceLabel, _bookmarkSourceEndpoint, BookmarkPopover,
+  _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkWords, BookmarkPopover,
   // Sheets
   MultiNotePopover,
   NotebookPickerSheet, NoteSheet,

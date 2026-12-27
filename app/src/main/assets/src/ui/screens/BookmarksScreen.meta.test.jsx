@@ -1,8 +1,11 @@
 // @ts-nocheck
 // Fix list #20: a bookmark's place line was cut with an ellipsis, so its date read "2 …". Since 12-22 the line wraps: place and date whole.
-import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
-import { BookmarkRow } from './BookmarksScreen.jsx';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import * as ReactDOM from 'react-dom';
+import { BookmarkRow, BookmarksScreen } from './BookmarksScreen.jsx';
+import { BookmarkStore } from '../../stores/bookmark-store.js';
+import { _bookmarkWords, _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../../utils/bookmark-source.js';
 
 afterEach(() => { cleanup(); delete globalThis.relativeDate; delete globalThis._bookmarkSourceLabel; });
 
@@ -29,20 +32,51 @@ describe('BookmarkRow: a Bible place', () => {
   it('with no name of its own: the verse is the title, the testament under it', () => { expect(meta('')).toBe('Old Testament · 2 days ago'); });
 });
 
-/* feat-audit 2 (hub ruling 11-28): a bookmark below a page's top says where it opens, in the list as in the popover. */
-describe('BookmarkRow: where a bookmark opens', () => {
-  it('a place half-way down a letter shows its Opens at line, and the date stays whole', () => {
-    globalThis.relativeDate = () => '1 min ago';
-    globalThis._bookmarkSourceLabel = () => 'The Wide Path';
-    const { container } = render(<BookmarkRow bkm={{ id: 'b', hlKey: 'letter:x:4', label: 'The Wide Path', text: 'In the beginning was the Word and the Word was with God', created: 1, updated: 1 }} />);
-    const opens = container.querySelector('.ui-row-meta .bkm-row-opens');
-    expect(opens && opens.textContent).toBe('Opens at \u201cIn the beginning was the Word and the\u2026\u201d');
-    expect(container.querySelector('.ui-row-meta').textContent).toMatch(/1\u00a0min\u00a0ago$/);
+/* Corbin 12-26: a bookmark is a whole letter or chapter. One made on a line before then still opens at the line, and a page that
+   holds several has each in its row's menu. */
+describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
+  const G = globalThis;
+  let list, opened;
+  beforeEach(() => {
+    G.ReactDOM = ReactDOM;
+    G._bookmarkWords = _bookmarkWords; G._bookmarkSourceLabel = _bookmarkSourceLabel; G._bookmarkSourceEndpoint = _bookmarkSourceEndpoint;
+    G.ScreenLayout = ({ children }) => children;
+    opened = vi.fn();
+    localStorage.clear();
+    BookmarkStore._resetForTests({ forceLoaded: true });
+    list = (recs) => { BookmarkStore.replaceAll(recs); G.BookmarkStore = BookmarkStore; return render(<BookmarksScreen onBack={() => {}} onNavigateToSource={opened} />).container; };
   });
-  it('a bookmark at a page\'s top has no such line', () => {
-    globalThis.relativeDate = () => '1 min ago';
-    globalThis._bookmarkSourceLabel = () => 'The Wide Path';
-    const { container } = render(<BookmarkRow bkm={{ id: 'b', hlKey: 'letter:x', label: 'The Wide Path', created: 1, updated: 1 }} />);
-    expect(container.querySelector('.bkm-row-opens')).toBeNull();
+  afterEach(() => { ['ReactDOM', '_bookmarkWords', '_bookmarkSourceLabel', '_bookmarkSourceEndpoint', 'ScreenLayout', 'BookmarkStore'].forEach((k) => { delete G[k]; }); });
+  const names = (root) => [...root.querySelectorAll('.bkm-row .ui-row-title')].map((r) => r.textContent);
+  const menu = (root) => { fireEvent.click(root.querySelector('.bkm-row button[aria-label^="Bookmark options"]')); return [...document.querySelectorAll('.ui-sheet-action .ui-row-title')].map((r) => r.textContent); };
+
+  it('several on one page are one row; it opens at the newest, and its menu at each', () => {
+    const root = list([
+      { id: 'a', hlKey: 'bible:john:3:16', label: 'Love', created: 1, updated: 1 },
+      { id: 'b', hlKey: 'bible:john:3:3', label: 'Born again', thought: 'For Anna', created: 2, updated: 2 },
+      { id: 'c', hlKey: 'bible:ruth:1', label: 'Ruth 1', created: 3, updated: 3 },
+    ]);
+    expect(names(root)).toEqual(['Ruth 1', 'Born again\u00a0· Love']);
+    expect(root.querySelector('.bkm-row-thought').textContent).toBe('For Anna');
+    fireEvent.click([...root.querySelectorAll('.bkm-row .ui-row-title')][1]);
+    expect(opened.mock.calls[0][0]).toMatchObject({ type: 'bible', key: 'bible:john:3:3', bookId: 'john', chapter: 3, verse: 3 });
+    fireEvent.click(root.querySelectorAll('button[aria-label^="Bookmark options"]')[1]);
+    expect([...document.querySelectorAll('.ui-sheet-action .ui-row-title')].map((r) => r.textContent)).toEqual(['Open at verse 3', 'Open at verse 16', 'Rename', 'Delete bookmark']);
+    fireEvent.click(screen.getByText('Open at verse 16'));
+    expect(opened.mock.calls[1][0]).toMatchObject({ key: 'bible:john:3:16', verse: 16 });
+  });
+
+  it('one on a paragraph opens there, with its words; its menu says Open', () => {
+    const root = list([{ id: 'a', hlKey: 'letter:the-wide-path:4', label: 'The Wide Path', text: 'Walk in My ways', created: 1, updated: 1 }]);
+    expect(menu(root)).toEqual(['Open', 'Rename', 'Delete bookmark']);
+    fireEvent.click(screen.getByText('Open'));
+    expect(opened.mock.calls[0][0]).toMatchObject({ key: 'letter:the-wide-path:4', text: 'Walk in My ways' });
+  });
+
+  it('one on the whole page opens the page: no place in it is named', () => {
+    const root = list([{ id: 'a', hlKey: 'letter:the-wide-path', label: 'The Wide Path', created: 1, updated: 1 }]);
+    fireEvent.click(root.querySelector('.bkm-row .ui-row-title'));
+    expect(opened.mock.calls[0][0]).toMatchObject({ key: 'letter:the-wide-path' });
+    expect(opened.mock.calls[0][0].text).toBeUndefined();
   });
 });

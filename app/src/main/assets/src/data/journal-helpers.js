@@ -567,7 +567,8 @@ export var JournalHelpers = (function() {
       return { type: 'bible', key: refKey, bookId: parts[0], chapter: parseInt(parts[1] || '0', 10) };
     }
     if (kind === 'bookmark') {
-      var b = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.get(rest) : null;
+      // the record the card names: one made on a line, before 12-26, opens there
+      var b = BookmarkStore.records().find(function(r) { return !!r && r.id === rest; });
       if (!b || typeof _bookmarkSourceEndpoint !== 'function') return null;
       var bkmAt = _bookmarkSourceEndpoint(b.hlKey);
       return bkmAt && b.text ? Object.assign({}, bkmAt, { text: b.text }) : bkmAt;

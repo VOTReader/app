@@ -998,7 +998,7 @@ describe('tap-to-seek', () => {
      root container, long after the native click has already bubbled past this
      component's native listener. So their stopPropagation cannot save them:
      the seek fires first. Only the selector can. */
-  it.each(['verse-link-icon', 'inline-bookmark-icon', 'hl-note-icon'])(
+  it.each(['verse-link-icon', 'hl-note-icon'])(
     'a tap on .%s does not seek the audio', (cls) => {
       mount(); play(); clockTo(2);
       caretAtChar(0, 20);

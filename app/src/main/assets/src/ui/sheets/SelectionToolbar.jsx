@@ -1531,9 +1531,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   }, [selInfo]);
 
 
-  // feat-audit 1 (hub ruling 11-28): no Bookmark here. A bookmark is a place, made from the top bar; marking a line
-  // is what a highlight is for and saying something about it is what a note is for. Old line bookmarks keep their
-  // margin icon, popover and list row (dom-bookmarks.js, BookmarksScreen).
+  // feat-audit 1 (hub ruling 11-28): no Bookmark here. A bookmark is the whole page, made from the top bar; marking a
+  // line is what a highlight is for and saying something about it is what a note is for.
 
   if (card) return <AnswersCardSheet card={card} onClose={() => setCard(null)} />;
   if (about) {

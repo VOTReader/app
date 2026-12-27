@@ -162,7 +162,7 @@ export function describeTab(tab) {
   if (s === 'journal-editor') return { title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true };
   if (s === 'notes-index') return { title: 'Notes', subtitle: 'What you wrote as you read', resolved: true };
   if (s === 'links-index') return { title: 'Links', subtitle: 'Passages you joined', resolved: true };
-  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Places you marked', resolved: true };
+  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Letters and chapters you marked', resolved: true };
   if (s === 'highlights-index') return { title: 'Highlights', subtitle: 'The words you marked', resolved: true };
   if (s === 'library') return { title: 'Yours', subtitle: 'What you wrote and marked', resolved: true };
   if (s === 'my-progress') return { title: 'Progress', subtitle: 'How far you are', resolved: true };

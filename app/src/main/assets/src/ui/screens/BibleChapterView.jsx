@@ -328,7 +328,6 @@ export function BibleChapterView(props) {
                   <span className="verse-num">{v.n}{' '}</span>
                   <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={linesKept(lines, vText)} />
                   <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
-                  <BookmarkIcon hlKey={vHlKey} />
                   {' '}
                 </span>
               );

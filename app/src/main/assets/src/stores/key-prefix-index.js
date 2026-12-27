@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════
    KEY-PREFIX INDEX — getForKeyPrefix without a whole-store scan
    ═══════════════════════════════════════════════════════════════
-   LinkStore and BookmarkStore.getForKeyPrefix filtered the whole store on
+   LinkStore.getForKeyPrefix (and the bookmarks' lookup) filtered the whole store on
    every call, and the reading view calls them once per paragraph on every
    page turn and mark edit (the pre-mounted neighbour pages included), and
-   LinkIcon/BookmarkIcon once per verse: paragraphs x records string tests
+   LinkIcon once per verse: paragraphs x records string tests
    per pass, a hitch on every turn in a library of thousands (sweep W69).
 
    This indexes a store's records under every colon-boundary prefix of
