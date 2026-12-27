@@ -672,8 +672,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     if (from < 0) {
       // No place is current: › goes on from what is in view and ‹ back from it; from the top, to the first and to the last.
       const sc = root.closest('.screen-scroll'), top = sc ? viewOf(root, sc).top : 0;
-      const below = places.findIndex((p) => { const r = p.ranges.length ? rectOf(p.ranges[0]) : null; return !r || r.top >= top; });
-      from = (below < 0 ? places.length : below) - (delta > 0 ? 1 : 0);
+      from = places.filter((p) => p.ranges.length && /** @type {any} */ (rectOf(p.ranges[0]) || 0).top < top).length - (delta > 0 ? 1 : 0);
     }
     curRef.current = (from + delta + places.length) % places.length;
     steppedRef.current = true;

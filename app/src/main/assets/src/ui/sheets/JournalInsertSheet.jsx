@@ -13,7 +13,7 @@ import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { countOf } from '../../utils/download-tree.js';
 import { noteSourceLabel } from '../../utils/note-source.js';
-import { _bookmarkSourceLabel, bookmarkSaid, bookmarkSought } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceLabel, bookmarkSaid, bookmarkSought, saidAt } from '../../utils/bookmark-source.js';
 
 /** The note picker lists the newest this many (a long list is slow to draw). */
 var NOTE_PICKER_CAP = 200;
@@ -179,7 +179,7 @@ export function JournalInsertSheet(props) {
     // A copy: all() is the store's live cache, and its next save would persist this order.
     var bms = BookmarkStore.all().slice().sort(newestFirst);
     return found(filterByText(bms, function(b) {
-      return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey)].concat((b.places || []).map(function(p) { return _bookmarkSourceLabel(p.key); })).join(' ');
+      return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey), ...(b.places || []).map(saidAt)].join(' ');
     }).map(function(b) {
       return pick(b.id, psalmName(b.label) || 'Bookmark', _bookmarkSourceLabel(b.hlKey), function() { chooseBookmark(b); });
     }), bms.length, 'No bookmarks yet.');

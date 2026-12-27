@@ -160,10 +160,9 @@ export function _bookmarkWords(recs, hlKey) {
  * @param {any[]} rows newest first @param {string} typed @param {(row: any) => string} said @param {(row: any) => string} keyOf
  */
 export function bookmarkSought(rows, typed, said, keyOf) {
-  const q = typedWords(typed), place = q ? placeNamed(typed) : null;
-  if (!q) return undefined;
-  return rows.find((r) => said(r).split('\n').some((s) => typedWords(s) === q)) || (place && rows.find((r) => place.is(keyOf(r))))
-    || findInList(rows, typed, (r) => foldLower(said(r)))[0];
+  const q = typedWords(typed), place = placeNamed(typed);
+  return q ? rows.find((r) => said(r).split('\n').some((s) => typedWords(s) === q)) || (place && rows.find((r) => place.is(keyOf(r))))
+    || findInList(rows, typed, (r) => foldLower(said(r)))[0] : undefined;
 }
 
 /**
