@@ -100,6 +100,12 @@ describe('tabContentKey', () => {
       expect(tabContentKey({ screen: 'journal-viewer', journalEntryId: 'j1' }))
         .not.toBe(tabContentKey({ screen: 'journal-viewer', journalEntryId: 'j2' }));
     });
+    it('Reading plans: two plans stay apart, and its first page keys as before', () => {
+      const at = (/** @type {any[]} */ ...stack) => tabContentKey({ screen: 'reading-plans', plansAt: { stack: [{ v: 'home' }, ...stack] } });
+      expect(at({ v: 'plan', id: 'r1' })).not.toBe(at({ v: 'plan', id: 'r2' }));
+      expect(at({ v: 'plan', id: 'r1' })).toBe(at({ v: 'list' }, { v: 'plan', id: 'r1' }));
+      expect(at()).toBe('reading-plans|||||||');
+    });
     it('never holds a newline (use-thumbnails joins the live keys with one)', () => {
       expect(tabContentKey({ screen: 'search', searchQuery: 'grace\nmercy' })).not.toMatch(/[\r\n]/);
     });
