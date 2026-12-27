@@ -140,6 +140,15 @@ function _underWay(key) {
   });
 }
 
+/** Another tab's restore may sleep, and say nothing: the backup lock taken at two looks a second apart is one under way
+ *  (a tab that tidies up holds it for a moment). @param {number} [first] */
+function _look(first) {
+  void backupLockBusy().then((busy) => {
+    if (!busy || !_stop) return;
+    if (first) setTimeout(_look, 1000); else { _underWay('lock'); _sync(); }
+  });
+}
+
 /** @param {any} data */
 function _onMessage(data) {
   if (!data || typeof data !== 'object' || typeof data.from !== 'string' || data.from === _pageId()) return;
@@ -152,7 +161,7 @@ function _onMessage(data) {
   };
   if (data.kind === 'changing') _underWay(key);
   else if (data.kind === 'changed') { end(); _changed = true; }
-  else if (data.kind === 'unchanged') end();
+  else if (data.kind === 'unchanged') { end(); if (_changing.delete('lock')) _look(1); }   // it was that one's, or not
   else return;
   _sync();
 }
@@ -188,11 +197,7 @@ export function watchOtherTabs() {
   _tell('asking');
   let marker = null;
   try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* no storage */ }
-  const look = (/** @type {any} */ first) => { void backupLockBusy().then((busy) => {
-    if (!busy || !_stop) return;
-    if (first) setTimeout(look, 1000); else { _underWay('lock'); _sync(); }
-  }); };
-  if (marker) look(1);
+  if (marker) _look(1);
   _stop = () => {
     if (offVersion) offVersion();
     if (ch) ch.removeEventListener('message', onMessage);
