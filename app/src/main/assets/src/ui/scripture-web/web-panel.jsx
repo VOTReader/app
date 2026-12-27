@@ -54,6 +54,7 @@ import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf, threadEnds } from '../../utils/scripture-web/focus-state.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { openingUp, whenOpened } from '../../utils/opening.js';
 import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
@@ -92,6 +93,17 @@ function useCorpusVersion(name) {
   return React.useSyncExternalStore(subscribe, () => {
     const c = /** @type {any} */ (window)[name];
     return c && typeof c.getVersion === 'function' ? c.getVersion() : 0;
+  });
+}
+
+/** The panel takes the keyboard. A link's card can come up while the opening page is still over the app, where nothing
+ * takes it: then once that has gone, unless the reader has put it elsewhere. @param {HTMLElement} el */
+function takeFocus(el) {
+  const late = openingUp();
+  whenOpened(() => {
+    const a = document.activeElement;
+    if (late && a && a !== document.body) return;
+    try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
   });
 }
 
@@ -422,9 +434,7 @@ export function WebPanel(props) {
     el.style.setProperty('--sw-scrolled', String(Math.min(1, top / bandH)));
     setScrolled(top > 1);
     const a = document.activeElement;
-    if (firstRef.current || !a || a === document.body) {
-      try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
-    }
+    if (firstRef.current || !a || a === document.body) takeFocus(el);
     firstRef.current = false;
     // the path opens on where the reader is, with the stops that led there above it
     const at = key === 'path' && bodyRef.current ? bodyRef.current.querySelector('.sw-vr.is-here') : null;
