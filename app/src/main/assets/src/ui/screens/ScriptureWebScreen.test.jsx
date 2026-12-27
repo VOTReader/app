@@ -757,6 +757,49 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(later.container.querySelector('.sw-sheet')).toBeNull();
     });
 
+    /* The same trip from further in: the card came back at its top with what was open in it shut, and a reader who had
+       not yet taken up "Where you left off" was put on that path, so the next verse they opened joined it. */
+    const trip = async (view, name, props = {}) => {   // "Open in reader", and "Back to The Scripture Web"
+      fireEvent.click(screen.getByRole('button', { name }));
+      view.unmount();
+      DRAWN.length = 0;
+      return mount(props, threaded);
+    };
+    it('it finds the card as it was left: how far down it was read, and the stop open in the path', async () => {
+      const first = await gone();
+      fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
+      await wait(40);
+      const stop = (c) => { const r = c.querySelector('.sw-vr.is-open .sw-vr-ref'); return r && r.textContent; };
+      const head = [...first.container.querySelectorAll('.sw-stops .sw-vr-head')].find((h) => /Genesis 2:552/.test(h.textContent));
+      if (stop(first.container) !== 'Genesis 2:552') fireEvent.click(head);
+      await wait(20);
+      expect(stop(first.container), 'PRECONDITION: a stop is open').toBe('Genesis 2:552');
+      const body = first.container.querySelector('.sw-panel-body');
+      body.scrollTop = 90;
+      fireEvent.scroll(body);
+      const { container } = await trip(first, 'Open in reader: Genesis 2:552');
+      expect(container.querySelector('.sw-panel').getAttribute('data-mode')).toBe('path');
+      expect(stop(container)).toBe('Genesis 2:552');
+      expect(container.querySelector('.sw-panel-body').scrollTop).toBe(90);
+    });
+
+    it('a reader on no path yet is on none when they come back, and what they put away stays away', async () => {
+      await gone();
+      cleanup();
+      for (const put of [false, true]) {
+        const first = await mount({}, threaded);
+        if (put) fireEvent.click(screen.getByRole('button', { name: 'Put this away' }));
+        for (let i = 0; i < 40; i++) await pressFrame('+');
+        await pickNearby();
+        const { container } = await trip(first, 'Open in reader: Genesis 2:552');
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        await wait(20);
+        const pill = container.querySelector('.sw-path-pill');
+        expect(pill && pill.textContent).toBe(put ? null : 'Where you left off: Genesis 2:5101');
+        cleanup();
+      }
+    });
+
     /* sw1 (audit-web 10-05): under the baseline each chapter's bar is as TALL as the chapter is long, and was
        drawn 0.8 of the chapter WIDE, so zoomed in a long chapter (Psalm 119) became a large grey block. */
     it('the chapter-length bars stay thin at every zoom below the verse ticks (their height is the length)', async () => {
@@ -1048,10 +1091,10 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       chunkSize: 256,
     });
     const LETTERS = ['The First', 'The Second', 'The Third', 'The Fourth', 'The Fifth'];
-    const stubMyWeb = (links = []) => {
+    const stubMyWeb = (links = [], letters = LETTERS) => {
       vi.stubGlobal('LinkStore', { all: () => links, subscribe: () => () => {}, getVersion: () => 1 });
       vi.stubGlobal('COLLECTIONS', [{ volKey: 'rebuke', label: 'Rebuke',
-        letters: LETTERS.map((title, i) => ({ id: 'r' + i, title })) }]);
+        letters: letters.map((title, i) => ({ id: 'r' + i, title })) }]);
       vi.stubGlobal('READING_CHAIN', ['rebuke']);
       vi.stubGlobal('colLetterArr', (col) => col.letters);
     };
@@ -1179,6 +1222,41 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       await settle(60);
       expect(ppv() / zoomed, 'the canon\'s zoom is back').toBeCloseTo(1, 2);
       expect(DRAWN[DRAWN.length - 1].camX, 'and its place').toBeCloseTo(xz, 1);
+    });
+
+    it('each web, and the Volumes rail, is where it was on Back from the reader too', async () => {
+      stubMyWeb([{ id: 'l1',
+        source: { type: 'bible', key: 'bible:genesis-plain:1:5', bookId: 'genesis-plain', chapter: 1, verse: 5, label: 'Genesis 1:5' },
+        target: { type: 'bible', key: 'bible:genesis-plain:1:900', bookId: 'genesis-plain', chapter: 1, verse: 900, label: 'Genesis 1:900' } }],
+      Array.from({ length: 200 }, (_, i) => 'Letter ' + i));   // enough of them to zoom in on
+      const first = await mount({ settings: seen }, threaded);
+      const root = () => document.querySelector('.sw-root'), at = (name) => Number(root().getAttribute(name));
+      const fit = at('data-ppv-css');
+      for (let k = 0; k < 10; k++) fireEvent.keyDown(root(), { key: '+' });
+      await settle(40);
+      const canon = at('data-ppv-css');
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+      await settle(60);
+      const railFit = at('data-ppv-vot');
+      // a touch on the top half: the keys drive the Volumes rail
+      const ev = (type) => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 31, pointerType: 'touch', clientX: 400, clientY: 10 });
+      await act(async () => { root().dispatchEvent(ev('pointerdown')); root().dispatchEvent(ev('pointerup')); await pause(40); });
+      for (let k = 0; k < 3; k++) fireEvent.keyDown(root(), { key: '+' });
+      await settle(40);
+      fireEvent.click(screen.getByRole('button', { name: 'List' }));
+      await settle(20);
+      fireEvent.click(first.container.querySelector('.sw-list .sw-choice-row'));
+      await settle(400);
+      const rail = at('data-ppv-vot');
+      expect([canon / fit > 3, rail / railFit > 1.5], 'PRECONDITION: both zoomed in').toEqual([true, true]);
+      fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 1:900' }));
+      first.unmount();
+      await mount({ settings: seen }, threaded);
+      await settle(60);
+      expect(at('data-ppv-vot') / rail, 'the Volumes rail').toBeCloseTo(1, 2);
+      fireEvent.click(screen.getByRole('radio', { name: 'Scripture Web' }));
+      await settle(400);
+      expect(at('data-ppv-css') / canon, 'the Scripture Web').toBeCloseTo(1, 2);
     });
 
     it('w4: the density hint does not outlive the switch to My Web', async () => {
@@ -2285,7 +2363,8 @@ describe('a door in opens the Scripture Web, whatever web the reader last left f
     delete HTMLCanvasElement.prototype.clientWidth;
     delete HTMLCanvasElement.prototype.clientHeight;
   });
-  const myWebPlace = () => ({ mode: 'personal', cam: { x: 10, ppv: 1, total: 100, y: 0 }, focus: focusStateOf(), detail: null });
+  const myWebPlace = () => ({ mode: 'personal', cam: { x: 10, ppv: 1, total: 100, y: 0 }, camV: null, cams: {}, focus: focusStateOf(),
+    detail: null, row: -1, pathStop: -1, way: [], trail: null, off: true, putAway: -1 });
   const focusStateOf = () => ({ arc: -1, hover: -1, range: null, lit: null, litKey: '' });
 
   it('control: with no start, the resume point holds (back from the reader lands in My Web)', async () => {
