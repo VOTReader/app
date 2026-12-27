@@ -55,9 +55,10 @@ typecheck; read the counts in `log-tests.txt`); `before.sh TEST-FILES` (the new 
 | `1518c8e` | The `offset` in a words file is read; those songs' lines stood about 0.4 s early |
 | `c55ae70` | "Sung by several" has one card for each letter with everyone who sings it (36, was 30); numbers match the page behind them; a person's page counts only theirs; rows that read alike say their length |
 
-Each was pushed after the song and player tests (at the last one 65 files, 1,500 tests), the build with its ceilings,
-typecheck and eslint; its new tests failed on the commit before. The git hooks were skipped (`--no-verify`). Not run
-yet: the whole test run, `smoke:ci`, `npm run gates`. The browser walks last ran at `a553032`.
+At `c55ae70`, which holds all twenty, the song and player tests (65 files, 1,500 tests), the build with its ceilings,
+typecheck and eslint pass, and its new tests fail on the commit before. The git hooks were skipped (`--no-verify`). Not
+run yet: the whole test run, `smoke:ci`, `npm run gates`. The browser walks last ran at `a553032`; of `c55ae70` only the
+lists were looked at, in Chrome at 390.
 
 ## 2. In no commit yet: the app
 
@@ -75,13 +76,13 @@ yet: the whole test run, `smoke:ci`, `npm run gates`. The browser walks last ran
 All in `songs-catalog-findings.draft.tsv`, a line for each song with how it is known: 290 lines, 268 sure, 22 doubtful.
 
 - **Cut off in the middle, sure (3):** `2d3c00f49697` I Am The Amen (8:00.0, stops at word 705 of 914), `31756f69405b` My God, my God, You are Holy! (657 of 1,171), `598bb15fccc7` Untitled (430 of 1,171).
-- **One recording shown twice, sure (9):** a nameless copy without times beside the named one: `9d21ef2b7951`, `0b3d95439082`, `cef999a773f0`, `24a0ef97e7a2`, `23a2357fecc1`, `959465e1f142`, `a5784f7a4303`, `1a4a5fca437a`, `f18481ab387d`. Five hidden songs name no double though it is there: `367bac265955`, `70da8a2863fa`, `8308345e485b`, `c8ef1918e833`, `ddf1f5fe4864`. The 378 doubles the catalog names are right.
+- **One recording shown twice, sure (9):** a nameless copy without times beside the named one: `9d21ef2b7951`, `0b3d95439082`, `cef999a773f0`, `24a0ef97e7a2`, `23a2357fecc1`, `959465e1f142`, `a5784f7a4303`, `1a4a5fca437a`, `f18481ab387d`. Five hidden songs name no double though it is there: `367bac265955`, `70da8a2863fa`, `8308345e485b`, `c8ef1918e833`, `ddf1f5fe4864`. Of the 378 doubles the catalog names 373 are proved by the sound, the other five are other mixes of the one named.
 - **Songwriter and times missing that their hidden double has, sure (3):** `3ec73208aec6`, `74f94491cd91`, `d1f466064d85`.
 - **Letter missing, sure (11):** eight Spanish translations, and three songs that sing two entries and name one (`dabe84124a1d`, `5de8a286290a`, `a428d7d12961`). No song stands under a wrong letter.
 - **Words written down by ear, sure (20):** "I am here" for "I am He", "sun" for "Son". The recordings sing the letter's own words; the right ones are in `times-words/`. `1c8e2e3ff254` has no words file at all.
 - **Line times wrong, sure:** `6d9e521a88ab` from 1:10 on, `c9b8d720e76c` three lines; four stand early as a whole: `41928875b747` 1.9 s, `ed620a9bf28f` 0.85, `0f609ad04bae` 0.75, `5b7c92ef7535` 0.64. An `offset` would mend the last three, but only for app versions from `1518c8e` on.
 - **Times missing or impossible, sure:** 138 songs have one published line that holds several of the letter's; others have none, or begin before 0:00.
-- **Doubtful (22):** five whose music breaks off after the last word, five hidden though they are no double (three are the only song of their letter), eight about the letter named, three nameless ones that look like a known person's, one about its words.
+- **Doubtful (22):** five whose music breaks off after the last word, four hidden though they are no double (three of them the only song of their letter), one plain reading called sung, eight about the letter named, three nameless ones that look like a known person's, one about its words.
 - **For whoever publishes the catalog:** copy the new field `pt` from the sorter's `sorted.json` onto each song, as with `w`, `k`, `g`.
 
 ## 4. Tried and dropped
@@ -97,7 +98,8 @@ All in `songs-catalog-findings.draft.tsv`, a line for each song with how it is k
 
 ## 5. Not done yet
 
-- Listening: about 64 songs (partly in a letter's words, or published without words), six for the larger program, and pieces of six songs (listed at the end of `record.md`). The programs still run here; on a new machine they go on with what is missing.
+- The helper's pictures (`lost/shots`, 21 MB) are not on this branch; its scripts make them again.
+- Listening: about 60 songs (partly in a letter's words, or published without words), six for the larger program, and pieces of six songs (listed at the end of `record.md`). The programs still run here; on a new machine they go on with what is missing.
 - The seven points of section 2, each a commit of its own.
 - Checks over everything: whole test run, `smoke:ci`, `npm run gates`, the walks in both engines at 360, 390, 1280 with a mouse, 180 % text and light, since `c55ae70`.
 - The finished table as `songs-catalog-findings.tsv`, the words files and four pictures before and after, in a last commit of its own; then the final report with every finding.
