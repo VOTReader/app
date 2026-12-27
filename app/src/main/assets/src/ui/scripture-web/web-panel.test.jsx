@@ -577,6 +577,17 @@ describe('verse mode: John 3:16', () => {
       expect(props.lightThreads.mock.calls.at(-1)[0]).toEqual([from.index]);
     });
 
+    // Of John 3:16-18 only verse 16 was known: gone on from verse 17, the row back said nothing, and a filter took it away.
+    it('a passage left by a later verse: the row back to that verse is the one', () => {
+      const end = JOHN_3_16 + 2, on = pm.threadsFrom(g, JOHN_3_16, end, 'famous').rows.find((r) => r.hereVerse === JOHN_3_16 + 1 && r.otherVerse > g.to[0]);
+      let t = arrive(EMPTY_TRAIL, { verse: JOHN_3_16, label: 'John 3:16-18', open: { mode: 'verse', verse: JOHN_3_16, verseEnd: end } });
+      t = arrive(t, { verse: on.otherVerse, label: on.other.label, open: { mode: 'verse', verse: on.otherVerse }, via: { arc: on.index } },
+        { verse: on.hereVerse, label: on.here.label, open: { mode: 'verse', verse: on.hereVerse } });
+      const { panel } = mount({ detail: found({ kind: 'verse', verse: on.otherVerse }), masks: masksOf({ testament: 'oo' }), journey: journeyOf(t) });
+      expect(heads(panel).map((h) => [h.querySelector('.sw-vr-ref').textContent, (h.querySelector('.sw-vr-note') || {}).textContent]))
+        .toEqual([['John 3:17', 'you came from here']]);
+    });
+
     it('a filter closes the row it hides, and leaves one it keeps', () => {
       const nt = newTestamentStart(g), weak = rows.find((r) => r.otherVerse < nt), near = rows.find((r) => r.otherVerse >= nt);
       const masks = masksOf({ testament: 'on' });

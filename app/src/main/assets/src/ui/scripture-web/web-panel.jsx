@@ -51,10 +51,10 @@ import {
   passageText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
-import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
+import { litKeyOf, threadEnds } from '../../utils/scripture-web/focus-state.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { visitedOf } from './use-journey.js';
+import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
@@ -473,7 +473,10 @@ export function WebPanel(props) {
   // of a verse's or a chapter's threads, those the filters leave, and always the one the reader came along;
   // "Show all" lists the rest with them, until the filters change (place.listed: `all` is the citations' own, CitedSection)
   const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
-  const cameFrom = before ? before.verse : -1;
+  // (a passage: the verse his line sets out from, use-journey.js arrive)
+  const via = g && before && here.via, line = via ? threadEnds(g, via.prophecy ? g.count + via.arc : via.arc) : [];
+  const near = line.find((v) => v !== here.verse && v >= before.verse && v <= endOf(before));
+  const cameFrom = !before ? -1 : near === undefined ? before.verse : near;
   const under = density + (masks ? masks.key : '');
   if (place.listed !== under) place.listed = '';
   const [, redraw] = React.useState(0);
