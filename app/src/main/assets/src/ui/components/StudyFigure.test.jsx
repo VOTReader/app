@@ -63,7 +63,7 @@ describe('StudyFigure', () => {
       for (const [k, v] of Object.entries({ offsetWidth: w, offsetHeight: h, offsetLeft: (width - w) / 2, offsetTop: (height - h) / 2 })) Object.defineProperty(img, k, { value: v, configurable: true });
     };
     const twice = (x, y) => { for (let k = 0; k < 2; k++) for (const type of ['pointerDown', 'pointerUp']) fireEvent[type](stage, { pointerId: 1, clientX: x, clientY: 138 + y }); };
-    const at = () => { const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(img.style.transform); return m && { left: img.offsetLeft + Number(m[1]), top: img.offsetTop + Number(m[2]), scale: Number(m[3]) }; };
+    const at = () => { const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(img.style.transform); const px = (/** @type {string} */ s, from) => Math.round((from + Number(s)) * 1e6) / 1e6; return m && { left: px(m[1], img.offsetLeft), top: px(m[2], img.offsetTop), scale: Number(m[3]) }; };
     lay(390, 648, 390, 292);
     twice(20, 324);   // the left edge, half way down: that spot stays under the finger
     expect(at()).toEqual({ left: -30, top: -41, scale: 2.5 });
