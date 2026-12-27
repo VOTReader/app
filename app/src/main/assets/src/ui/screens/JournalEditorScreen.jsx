@@ -1355,7 +1355,8 @@ export function JournalEditorScreen(props) {
   }
   // An app update waits for a photo (B14, 12-27): the picker of a page that has gone hands it to nobody, and while it is made smaller it
   // is in memory alone. From the tap on Photo until the last one picked is in the entry, or until the picker has closed without one:
-  // it says so itself since Chrome 113, and before that the next touch of the page does.
+  // it says so itself since Chrome 113. Before that a touch of the page does, but not at once: he touches it while the picker is slow to
+  // come, or as it closes and the photos are on their way.
   var photoHoldRef = useRef(/** @type {(() => void) | null} */ (null));
   function letUpdateGo() {
     if (photosInFlightRef.current || !photoHoldRef.current) return;
@@ -1364,10 +1365,12 @@ export function JournalEditorScreen(props) {
   }
   function handleInsertImage() {
     var input = fileInputRef.current;
+  function askTouch() { window.addEventListener('pointerdown', touched, { capture: true, once: true }); }
+  function touched() { setTimeout(function() { if (document.hasFocus()) letUpdateGo(); else askTouch(); }, 10000); }
     if (!input) return;
     if (!photoHoldRef.current) photoHoldRef.current = holdUpdateReload('photo');
     input.oncancel = letUpdateGo;
-    window.addEventListener('pointerdown', letUpdateGo, { capture: true, once: true });
+    askTouch();
     input.click();
   }
   function handleInsertAudio() {
