@@ -145,8 +145,6 @@ const TABLE = {
   activeFill: { hex: '#242424', alpha: 1 },                      // the active segment
   activeBorder: { hex: '#D6B35F', alpha: 0.70, width: 1 },       // the active segment; the go-to result chip
   scrim: { hex: '#000000', alpha: 0.65 },                        // the top scrim's dark end (#000000A6), to transparent
-  gotoFill: { hex: '#000000', alpha: 0.96 },
-  gotoRow: { hex: '#242424', alpha: 1 },                         // the keyboard-selected suggestion
   panel: { hex: '#000000', alpha: 1 },                           // opaque, pinned under .sw-root: never cream (#18); WEB3: the app's sheet fill (--surface-1 dark), as the other families' sheets
   panelEdge: { hex: '#3A301A', alpha: 1, width: 1 },
   hairline: { hex: '#241E10', alpha: 1, width: 1 },              // section rules in the panel
