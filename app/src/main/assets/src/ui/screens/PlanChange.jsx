@@ -10,6 +10,7 @@ import { saveRun, changeRun, stopped } from '../../utils/plan-runs.js';
 import { told } from '../../utils/plan-now.js';
 import { supported as canRemind } from '../../utils/plan-reminder.js';
 import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
+import { canTell } from '../../utils/download-gate.js';
 
 /** What the plan has left to read, and over how many days. @param {import('../../data/plan-engine.js').PlanRun} run @param {Date} now */
 function leftOf(run, now) {
@@ -46,7 +47,8 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
       <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
       <ListGroup className="pl-rows">
         <ListRow noLead title="What you read" meta={picksName(picksOfRun(run))} onClick={onContents} chevron />
-        <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={run.autoAudio !== false} onClick={() => saveRun({ ...run, autoAudio: run.autoAudio === false, updated: Date.now() })} />
+        {/* It waits for Wi-Fi (auto-download.js): only where the phone can tell, as the Downloads page has its own. */}
+        {canTell() ? <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={run.autoAudio !== false} onClick={() => saveRun({ ...run, autoAudio: run.autoAudio === false, updated: Date.now() })} /> : null}
         {run.remind && canRemind() ? <ListRow noLead title={'Daily reminder at ' + run.remind} meta="Once you turn it off, you can’t turn it on again" switchOn onClick={() => { const { remind: _off, ...rest } = run; saveRun({ ...rest, updated: Date.now() }); }} /> : null}
       </ListGroup>
       <ListGroup className="pl-rows">
