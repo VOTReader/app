@@ -142,6 +142,24 @@ describe('formatSelection — B / I / Scripture marks', () => {
     const out = f('one\ntwo', 0, 7, 'italic').text;
     expect(out.match(/_([^_\n]+?)_/g)).toEqual(['_one_', '_two_']);
   });
+  it('a button pressed again takes its own marks off words that carry the other one too', () => {
+    const words = 'one two three';
+    for (const [first, second] of [['bold', 'italic'], ['italic', 'bold']]) {
+      const one = f(words, 4, 7, first), both = f(one.text, one.start, one.end, second);
+      const off = f(both.text, both.start, both.end, first);
+      expect(off).toEqual(f(words, 4, 7, second));
+      expect(f(off.text, off.start, off.end, second)).toEqual({ text: words, start: 4, end: 7 });
+    }
+  });
+  it('Italic pressed again on several lines takes the marks off every one of them', () => {
+    const words = 'first line\n\n  second line\nthird';
+    const on = f(words, 6, words.length, 'italic');
+    expect(on.text).toBe('first _line_\n\n  _second line_\n_third_');
+    expect(f(on.text, on.start, on.end, 'italic')).toEqual({ text: words, start: 6, end: words.length });
+    // one line in italics already, the others not: all of them, once
+    expect(f('_one_\ntwo', 0, 9, 'italic').text).toBe('_one_\n_two_');
+    expect(f('**one**\n_**two**_', 0, 17, 'italic').text).toBe('_**one**_\n_**two**_');
+  });
 });
 
 describe('search ignores accents (i18n-text-n4)', () => {
