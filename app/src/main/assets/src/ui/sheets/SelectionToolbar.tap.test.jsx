@@ -569,6 +569,22 @@ describe('what a tap already does stays as it was', () => {
     expect(/** @type {HTMLElement} */ (sheet()).style.pointerEvents).toBe('');
   });
 
+  // 12-27: the sheet did not know of a first tap that was not its own, and rose over the full screen with the second.
+  it.each([
+    ['the voice has the first (it jumps there)', (/** @type {Element} */ page) => page.addEventListener('click', (e) => e.preventDefault(), { once: true })],
+    ['the first stops a rolling page', (/** @type {Element} */ page) => page.dispatchEvent(new Event('scroll'))],
+  ])('two taps are full screen, and choose nothing, when %s', (_, first) => {
+    render(<Reader />);
+    first(/** @type {Element} */ (document.querySelector('.screen-scroll')));
+    tap(verse(2), { wait: 380 });
+    act(() => { pointer(verse(2), 'pointerdown', 'touch'); document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: { x: 50, y: 50 } })); });
+    tap(verse(2));
+    expect(sheet()).toBeNull();
+    act(() => { vi.advanceTimersByTime(1000); });
+    tap(verse(2));
+    expect(name()).toBe('John 3:2');
+  });
+
   it('a mark on some words opens the mark; one on whole verses chooses those verses', () => {
     const group = (/** @type {any[]} */ list) => { g.AnnotationStore.getByGroup = () => list; };
     render(<Reader />);
