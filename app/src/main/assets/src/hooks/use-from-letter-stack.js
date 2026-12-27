@@ -88,7 +88,7 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
-import { anchorAfterBack } from '../utils/scroll-key.js';
+import { anchorAfterBack, scrollKeyForTabWith } from '../utils/scroll-key.js';
 import { announceLanding, announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { hlDomChanged } from '../utils/hl-dom-changed.js';
@@ -129,18 +129,21 @@ export function reopenFootnoteOf(entry) {
  * (VerseSheet: its list, as far down as it was; SelectionToolbar hears 'vot:verse-sheet' once the page is there).
  * A link inside one page changed no page, so Back restores none (use-scroll-memory), and once he has read on to another
  * page it restores where he left this one: the place it was followed from is put back here, once (the scroll-restore
- * writer of the scrollTop lease, use-autoscroll.js), and a restore under way gives way to it.
+ * writer of the scrollTop lease, use-autoscroll.js), and a restore under way gives way to it. So is `leftAt` (use-scroll-memory)
+ * where he has turned the pages back onto the one the link stands in: it is the page on screen already.
  * @param {any} entry  the fromLetterStack entry Back takes
  */
 export function reopenFrom(entry) {
   const note = reopenFootnoteOf(entry);
   if (note) window.navHandoff.set('reopenFootnote', note);
   if (entry.sourceSheet) setTimeout(() => window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: entry.sourceSheet })), 0);
-  if (entry.sourcePlace) setTimeout(() => {
+  const [key, left] = entry.turned && entry.leftAt || [];
+  const place = entry.sourcePlace || (key && key === scrollKeyForTabWith(entry.destSnapshot, COL_BY_LETTER_SC) ? left : null);
+  if (place) setTimeout(() => {
     const el = column();
     if (!el) return;
     announceLanding(el);
-    el.scrollTop = placeTarget(el, entry.sourcePlace).y;
+    el.scrollTop = placeTarget(el, place).y;
     announcePlaced(el);
   }, 0);
 }
