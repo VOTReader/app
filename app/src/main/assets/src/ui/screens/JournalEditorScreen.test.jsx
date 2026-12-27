@@ -1245,6 +1245,26 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     } finally { vi.useRealTimers(); }
   });
 
+  // 2026-12-27: a page that goes writes no draft of words the disk holds. These it held once, and a save of others is on its way there.
+  it('a change taken back as the page goes: the draft has the words as they stand, whatever the save before it does', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const type = (/** @type {string} */ value) => fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      JournalStore.whenSaved = () => new Promise(() => {});
+      type('body, and a slip'); await act(async () => { vi.advanceTimersByTime(1300); await Promise.resolve(); });
+      expect(JournalStore.get(entry.id).blocks[0].text).toBe('body, and a slip');
+      type('body');
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      const draft = JSON.parse(localStorage.getItem('vot-journal-draft')).drafts[entry.id];
+      expect(draft.blocks[0].text).toBe('body');
+      expect(draft.durable).toBeUndefined();
+    } finally { vi.useRealTimers(); }
+  });
+
   it('a draft says how the page last saw the entry only where that is known to be on the disk: on a full phone the words typed are all there is', async () => {
     const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
     const draft = () => (JSON.parse(localStorage.getItem('vot-journal-draft') || '{"drafts":{}}').drafts)[entry.id];
