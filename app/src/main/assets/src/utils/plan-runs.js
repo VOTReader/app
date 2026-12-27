@@ -10,7 +10,7 @@
    The run store is bundle-b's ReadingPlanStore, read at call time.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { todayKey, pauseRun, resumeRun, newRun, againPace, totalDays } from '../data/plan-engine.js';
+import { todayKey, dayNum, pauseRun, resumeRun, newRun, againPace, totalDays } from '../data/plan-engine.js';
 import { runName, migrateRp1, isMovedRp1 } from '../data/plan-catalog.js';
 import { planNow, settle, told, answered, lastRead } from './plan-now.js';
 import { oneADay } from './plan-pace.js';
@@ -170,14 +170,21 @@ export function planLine(running, now) {
   return { id, label: 'Reading plan', title: v.title, sub: v.name + ' · ' + v.when, done: false };
 }
 
+/** With no other plan: one whose last reading was read outside it, today or yesterday, until its row is opened. The page after a
+ *  plan's last day says it; this one's reader has not been there. @param {PlanRun[]} earlier usePlans' @param {Date} now */
+export function overLine(earlier, now) {
+  const r = earlier.find((x) => x.status === 'finished' && /** @type {any} */ (x).seen === false && /** @type {number} */ (dayNum(todayKey(now))) - (dayNum(x.finished || '') ?? 0) < 2);
+  return r ? { id: r.id, label: 'Reading plan', title: 'You finished it', sub: runName(r), done: true, next: undefined } : null;
+}
+
 /** planLine for a component, with its two taps: open, the plan's own page; read, today's next reading, in the plan (null: none waits).
  * @param {string} [except] a plan left out: the one whose day has just ended */
 export function usePlanLine(except = '') {
-  const now = useNow(), { running } = usePlans();
-  const line = planLine(except ? running.filter((r) => r.id !== except) : running, now);
+  const now = useNow(), { running, earlier } = usePlans();
+  const line = planLine(except ? running.filter((r) => r.id !== except) : running, now) || overLine(earlier.filter((r) => r.id !== except), now);
   if (!line) return null;
   const { id, next } = line;
-  return { ...line, open: () => { const h = planHost(); if (h) h.openPlans([{ v: 'plan', id }]); }, read: next ? () => openReading(id, next.day, next.k) : null };
+  return { ...line, open: () => { const h = planHost(), over = earlier.find((r) => r.id === id); if (over) saveRun({ ...over, seen: true }); if (h) h.openPlans([{ v: 'plan', id }]); }, read: next ? () => openReading(id, next.day, next.k) : null };
 }
 
 /**

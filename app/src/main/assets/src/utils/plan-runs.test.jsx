@@ -154,6 +154,30 @@ describe('planLine: Home\'s own row for the plan', () => {
   });
 });
 
+describe('a plan ended by a reading made outside it', () => {
+  /** John, every chapter but the last read. */
+  const john = (over) => { let r = startPlan('john', new Date(NOW.getTime() - 20 * 864e5)); for (const it of r.tracks[0].items.slice(0, 20)) r = tickItem(r, it.k, '2026-12-21', 1); return { ...r, countAnywhere: true, ...over }; };
+  const row = () => renderHook(() => usePlanLine()).result;
+  it('says on Home that he finished it, until he opens it', () => {
+    ReadingPlanStore.put(john());
+    const line = row();
+    expect(line.current.title).toBe('John 21');
+    act(() => ReadingPlanStore.noteRead('john', 21));
+    const { id } = ReadingPlanStore.all()[0];
+    expect([line.current.title, line.current.sub, line.current.done, line.current.read]).toEqual(['You finished it', 'John', true, null]);
+    act(() => line.current.open());
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id }]);
+    expect([line.current, ReadingPlanStore.get(id).seen]).toEqual([null, true]);
+  });
+  it('not when its end was said, nor days later, nor over a plan that goes on', () => {
+    const end = (seen, on) => ({ ...john(), status: 'finished', finished: on, seen });
+    const says = (...runs) => { ReadingPlanStore.replaceAll(runs); const l = row().current; return l && l.title; };
+    const [today, yesterday, before] = [0, 1, 2].map((n) => todayKey(new Date(NOW.getTime() - n * 864e5)));
+    expect([says(end(false, today)), says(end(false, yesterday)), says(end(false, before)), says(end(true, today)), says(end(undefined, today))]).toEqual(['You finished it', 'You finished it', null, null, null]);
+    expect(says(end(false, today), clone(R.donetoday))).toBe('Day 7 is done');
+  });
+});
+
 describe('a plan can be deleted', () => {
   it('is gone from the plans, and Undo brings it back as it was', () => {
     ReadingPlanStore.replaceAll([clone(R.stopped), clone(R.ontrack)]);
