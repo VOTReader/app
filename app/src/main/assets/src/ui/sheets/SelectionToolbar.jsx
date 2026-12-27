@@ -66,14 +66,19 @@ const LINK_SIGN = '.inline-link-icon, .verse-link-icon';
 /** The Undo toast's word for a new mark (U06.2). @param {string} kind */
 const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Wavy underline added' : 'Highlighted');
 
-/** Focus to `el`, and the chosen words stay chosen. Safari lets go of a selection as soon as something that does not hold it
-    takes the focus (WebKit, clearSelectionIfNeeded): the toolbar rose, took the focus, had no words any more and left again
-    (Brianna, 12-23). @param {HTMLElement} el */
-function focusKeepingWords(el) {
+/** The words chosen now, to choose again once the focus has moved. Safari lets go of a selection as soon as something that
+    does not hold it takes the focus (WebKit, clearSelectionIfNeeded): the toolbar rose, took the focus, had no words any more
+    and left again (Brianna, 12-23). @returns {() => void} */
+const heldWords = () => {
   const sel = window.getSelection();
   const was = sel && sel.rangeCount && !sel.isCollapsed ? { a: sel.anchorNode, ao: sel.anchorOffset, f: sel.focusNode, fo: sel.focusOffset } : null;
+  return () => { if (sel && was && was.a && was.f && (!sel.rangeCount || sel.isCollapsed)) sel.setBaseAndExtent(was.a, was.ao, was.f, was.fo); };
+};
+/** Focus to `el`, and the chosen words stay chosen. @param {HTMLElement} el */
+function focusKeepingWords(el) {
+  const again = heldWords();
   el.focus({ preventScroll: true });
-  if (sel && was && was.a && was.f && (!sel.rangeCount || sel.isCollapsed)) sel.setBaseAndExtent(was.a, was.ao, was.f, was.fo);
+  again();
 }
 
 /** The focus to one of the sheet's own buttons; not on an iPhone, where the words and their handles go with it (below). @param {any} el */
@@ -1331,10 +1336,18 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       e.preventDefault();
     };
 
+    // Tab goes on to the next button, and Safari let go of the words, and so of the sheet the button was in.
+    const onTab = (/** @type {KeyboardEvent} */ e) => {
+      if (e.key !== 'Tab' || !visibleRef.current) return;
+      const again = heldWords();
+      document.addEventListener('focusin', again);
+      setTimeout(() => document.removeEventListener('focusin', again));
+    };
+
     // A mouse pressed on words already chosen drags them (the browser's own, into another window), and no lift is told: its end is the lift.
     const heard = Object.entries(/** @type {Record<string, any>} */ ({
       selectionchange: onSelectionChange, pointerdown: onPointerDown, pointerup: onPointerUp, touchend: onPointerUp, touchcancel: onTouchCancel,
-      click: onClick, contextmenu: onContextMenu, copy: onCopy, dragend: onPointerUp, [FULLSCREEN_GESTURE_EVENT]: onFullscreenGesture,
+      click: onClick, contextmenu: onContextMenu, copy: onCopy, dragend: onPointerUp, keydown: onTab, [FULLSCREEN_GESTURE_EVENT]: onFullscreenGesture,
     }));
     heard.forEach(([type, on]) => document.addEventListener(type, on));
     window.addEventListener('click', onSpentClick, true);   // first of all: before any sheet's own listener
