@@ -274,6 +274,43 @@ describe('a tap on a verse', () => {
     expect(words()).toBe('');
   });
 
+  // Corbin 12-27: "add the + to the verse sheet"
+  it('the + takes the next verse as well; the sheet stays a tap\u2019s, and the steps for the voice stay folded', () => {
+    render(<Reader />);
+    tap(verse(2));
+    const more = () => within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Add the next verse' });
+    const press = () => { act(() => { pointer(more(), 'pointerdown', 'touch'); pointer(more(), 'pointerup', 'touch'); fireEvent.click(more()); }); act(() => { vi.advanceTimersByTime(400); }); };
+    expect(more().closest('.sel-head'), 'where a finger sees it').toBeTruthy();
+    press();
+    expect(name()).toBe('John 3:2-3');
+    expect(words()).toContain(V[1]);
+    expect(words()).toContain(V[2]);
+    const steps = /** @type {Element} */ (/** @type {HTMLElement} */ (sheet()).querySelector('.sel-steps'));
+    expect(steps.className).toBe('sel-steps');
+    expect(/** @type {Element} */ (steps.querySelector('[aria-live]')).textContent, 'and the voice hears what is chosen now').toMatch(/^John 3:2-3: /);
+    press();
+    expect(name()).toBe('John 3:2-4');
+    expect(more().getAttribute('aria-disabled'), 'the last verse of the chapter').toBe('true');
+    press();
+    expect(name()).toBe('John 3:2-4');
+    tap(verse(1));
+    expect(name(), 'a tap goes to that verse alone, as before').toBe('John 3:1');
+    expect(words()).toBe(V[0]);
+    expect(more().getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('the + goes past a study note between two verses, and has nothing to add where only notes follow', () => {
+    render(<><div className="screen-scroll">
+      <p data-hl-key="study:matthew-5:22">But I say to you.</p><p data-hl-key="study:matthew-5:22-s1">A note.</p>
+      <p data-hl-key="study:matthew-5:23">Therefore if you bring your gift.</p><p data-hl-key="study:matthew-5:panel-s1">Another note.</p>
+    </div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} /></>);
+    tap(/** @type {Element} */ (document.querySelector('[data-hl-key="study:matthew-5:22"]')));
+    const more = () => within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Add the next verse' });
+    act(() => { fireEvent.click(more()); });
+    expect(name()).toBe('Matthew 5:22-23');
+    expect(more().getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('a tap beside the verses puts the sheet away; the page can be scrolled under it', () => {
     render(<Reader />);
     tap(verse(2));

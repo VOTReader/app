@@ -18,7 +18,7 @@ import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
-import { startSelectionDrag, selectionDragging, columnShifted, liveColumnOf, readingEdges, caretAt, appleTouch } from './selection-drag.js';
+import { startSelectionDrag, selectionDragging, columnShifted, chosenByPage, liveColumnOf, readingEdges, caretAt, appleTouch } from './selection-drag.js';
 import { chosenWords, hasWordChar, nearestWordRange } from './selection-word.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -219,12 +219,12 @@ function selectionName(words) {
 }
 
 /** The toolbar's first row (utils/passage-pick.js): from one word to the whole verse, on to the next, and the next as
-    well. For the voice and the keyboard: drawn only while the keyboard is on it or once a step was taken (app.css
-    .sel-steps: a press by TalkBack is no keyboard's, and the row folded away under it), since a finger drags the handles. The line over it says the chosen words again after each step (aria-live without role="status":
-    TalkBack says "status" for an empty one).
-    @param {{ info: any, words: string, said: boolean, onStep: (step: 'whole' | 'next' | 'prev' | 'more') => void }} props */
-function PassageSteps({ info, words, said, onStep }) {
-  const at = React.useMemo(() => { try { return passageSteps(info); } catch (_e) { return null; } }, [info]);
+    well (`more`: over verses the + beside their name does that, for everyone). For the voice and the keyboard: drawn only
+    while the keyboard is on it or once a step was taken (app.css .sel-steps: a press by TalkBack is no keyboard's, and the
+    row folded away under it), since a finger taps the verse it means. The line over it says the chosen words again after
+    each step (aria-live without role="status": TalkBack says "status" for an empty one).
+    @param {{ info: any, at: ReturnType<typeof passageSteps>, words: string, said: '' | 'words' | 'row', more: boolean, onStep: (step: 'whole' | 'next' | 'prev' | 'more') => void }} props */
+function PassageSteps({ info, at, words, said, more, onStep }) {
   // "Whole verse" stays once it was offered: pressing it must not take the button from under the focus.
   const part = React.useRef(false);
   if (at && !at.whole) part.current = true;
@@ -234,12 +234,12 @@ function PassageSteps({ info, words, said, onStep }) {
     <button type="button" className="ui-btn is-small" data-step={step} aria-disabled={off || undefined} onClick={off ? undefined : () => onStep(step)}>{label}</button>
   );
   return (
-    <div className={'sel-steps' + (said ? ' is-open' : '')} role="group" aria-label={'Choose another ' + unit}>
+    <div className={'sel-steps' + (said === 'row' ? ' is-open' : '')} role="group" aria-label={'Choose another ' + unit}>
       <span className="sr-only" aria-live="polite">{said && !appleTouch(window) ? words : ''}</span>
       {part.current ? button('whole', 'Whole ' + unit, at.whole) : null}
       {button('prev', 'Previous ' + unit, !at.prev)}
       {button('next', 'Next ' + unit, !at.next)}
-      {button('more', 'Add the next ' + unit, !at.next)}
+      {more ? button('more', 'Add the next ' + unit, !at.more) : null}
     </div>
   );
 }
@@ -380,6 +380,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     return () => window.removeEventListener('vot:verse-sheet', again);
   }, []);
   const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
+  const steps = React.useMemo(() => { try { return visible && selInfo ? passageSteps(selInfo) : null; } catch (_e) { return null; } }, [visible, selInfo]);
   const words = React.useMemo(() => (visible && selInfo ? passageWords(selInfo) : ''), [visible, selInfo]);
   React.useEffect(() => { onChosen(words); }, [words, onChosen]);
   const { letters: quoting } = useLettersCiting(visible && verses ? verses.parts : null);
@@ -439,18 +440,18 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const handRef = React.useRef('');                                                      // the last pointer's type
   const takeFocusRef = React.useRef(/** @type {'' | 'sheet' | 'steps'} */ (''));
   const raiseRef = React.useRef(/** @type {(() => void) | null} */ (null));               // computeAndShow, below
-  const [said, setSaid] = React.useState(false);                                          // a step was taken: say what is chosen now
+  const [said, setSaid] = React.useState(/** @type {'' | 'words' | 'row'} */ (''));       // a step was taken: say what is chosen now ('row': and keep the steps drawn)
   React.useEffect(() => {
     const how = takeFocusRef.current;
     takeFocusRef.current = '';
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
-    if (!visible) { setSaid(false); return; }
+    if (!visible) { setSaid(''); return; }
     if (!how || !el || (how === 'sheet' && appleTouch(window))) return;
     const to = /** @type {HTMLElement} */ ((how === 'steps' && el.querySelector('.sel-steps [data-step="next"]:not([aria-disabled])')) || el);
     focusKeepingWords(to);
   }, [visible]);
   React.useEffect(() => {
-    onPassageChosen(() => { takeFocusRef.current = 'steps'; steppedRef.current = String(window.getSelection()); setSaid(true); if (raiseRef.current) raiseRef.current(); });
+    onPassageChosen(() => { takeFocusRef.current = 'steps'; steppedRef.current = String(window.getSelection()); setSaid('row'); if (raiseRef.current) raiseRef.current(); });
     // Focus comes back to the verse it was about (above): Enter there raises the toolbar for it again.
     const onEnter = (/** @type {KeyboardEvent} */ e) => {
       const on = e.target instanceof Element ? e.target : null;
@@ -464,9 +465,21 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   /** @param {'whole' | 'next' | 'prev' | 'more'} step */
   const takeStep = (step) => {
     if (!stepPassage(step, selInfo)) return;
+    chosenByPage();
     steppedRef.current = step === 'more' ? '' : String(window.getSelection());   // the one just added is what he looks for
-    setSaid(true);
+    setSaid('row');
     suppressRef.current = false;   // this press changes the words itself: held back, the old ones were said first
+    if (raiseRef.current) raiseRef.current();
+  };
+  /** The + beside the verses' name (Corbin 12-27): the next verse as well. What it chose is as a tap's: the sheet stays, the
+   *  page brings the verse just added clear of it, and a tap on any verse goes to that one alone. */
+  const addNext = () => {
+    if (!stepPassage('more', selInfo, hasRoom())) return;
+    chosenByPage();
+    const r = /** @type {Selection} */ (window.getSelection()).getRangeAt(0);
+    pickRef.current = { on: findHlContainer(r.endContainer), first: r.startContainer, words: String(window.getSelection()), at: performance.now() - DOUBLE_TAP_MS };   // no second tap to wait for
+    setSaid((s) => s || 'words');
+    suppressRef.current = false;
     if (raiseRef.current) raiseRef.current();
   };
   // The toast lane sits just above this sheet while it is up (app.css body:has(.sel-toolbar)): --sel-sheet-h is how far
@@ -1626,10 +1639,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         />
       ) : (
       <>
-      <PassageSteps info={selInfo} words={words} said={said} onStep={takeStep} />
+      <PassageSteps info={selInfo} at={steps} words={words} said={said} more={!verses} onStep={takeStep} />
       {verses && (
         <div className="sel-head">
-          <span className="sel-head-ref">{verses.label}{selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
+          <span className="sel-head-ref">{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
+          {steps && <button type="button" className="sel-head-x is-more" onClick={steps.more ? addNext : undefined} aria-disabled={!steps.more || undefined} aria-label="Add the next verse"><UiIcon name="plus" /></button>}
           <button type="button" className="sel-head-x" onClick={closeSheet} aria-label="Close"><UiIcon name="x" /></button>
         </div>
       )}

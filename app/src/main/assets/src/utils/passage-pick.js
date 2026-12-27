@@ -68,15 +68,24 @@ function chosen(info) {
   return from < 0 || to < 0 ? null : { all, from, to, range: at && at.range };
 }
 
+/** Where "the next as well" goes to: the block after; after a verse the next verse, past a study note between the two, and
+ *  never a note at the chapter's end. @param {{ all: Element[], to: number }} at @returns {number} all.length: there is none */
+function nextToAdd({ all, to }) {
+  const isVerse = (/** @type {Element} */ el) => isVerseKey(el.getAttribute('data-hl-key') || '');
+  let i = to + 1;
+  if (isVerse(all[to])) while (i < all.length && !isVerse(all[i])) i++;
+  return i;
+}
+
 /** What the toolbar offers from here. `whole`: every word of the blocks it is in is chosen.
- *  @param {any} info @returns {{ whole: boolean, prev: boolean, next: boolean } | null} */
+ *  @param {any} info @returns {{ whole: boolean, prev: boolean, next: boolean, more: boolean } | null} */
 export function passageSteps(info) {
   const at = chosen(info);
   if (!at) return null;
   const all = document.createRange();
   fromFirstWord(all, at.all[at.from]);
   all.setEnd(at.all[at.to], at.all[at.to].childNodes.length);
-  return { whole: !!at.range && at.range.toString().trim() === all.toString().trim(), prev: at.from > 0, next: at.to < at.all.length - 1 };
+  return { whole: !!at.range && at.range.toString().trim() === all.toString().trim(), prev: at.from > 0, next: at.to < at.all.length - 1, more: nextToAdd(at) < at.all.length };
 }
 
 /** Where the last choice was, so that marking goes on from there. */
@@ -97,7 +106,7 @@ export function choosePassage(own = null) {
 /** A tap on the verse `own` (ui/sheets/verse-tap.js): chosen whole, and it alone. One verse, one sheet: with the sheet up
  *  (`info`, the toolbar's selInfo) the sheet goes to the verse tapped and the one before it is let go (Corbin 12-23; it used to
  *  be taken in with it, and two lit verses under one sheet read as two sheets open). A tap on the verse that is chosen
- *  lets it go. Several verses are taken with a hold and its handles.
+ *  lets it go. Several verses are taken with the + beside the sheet's name (Corbin 12-27; stepPassage 'more'), or a hold and its handles.
  *  @param {Element} own @param {any} [info] @returns {boolean} false: no verse is chosen any more */
 export function tapPassage(own, info = null) {
   const keys = keysOf(info);
@@ -109,18 +118,20 @@ export function tapPassage(own, info = null) {
 export function choosePassages(verses) { return choose(verses[0], verses[verses.length - 1]); }
 
 /** All of the block(s) the selection is in, the one after or before instead, or the next one too.
- *  @param {'whole' | 'next' | 'prev' | 'more'} step @param {any} info @returns {boolean} */
-export function stepPassage(step, info) {
+ *  @param {'whole' | 'next' | 'prev' | 'more'} step @param {any} info
+ *  @param {boolean} [show] false: the sheet brings it in sight itself, and takes the page back after (SelectionToolbar clearWords)
+ *  @returns {boolean} */
+export function stepPassage(step, info, show = true) {
   const at = chosen(info);
   if (!at) return false;
   const from = step === 'next' ? at.to + 1 : step === 'prev' ? at.from - 1 : at.from;
-  const to = step === 'more' ? at.to + 1 : step === 'whole' ? at.to : from;
+  const to = step === 'more' ? nextToAdd(at) : step === 'whole' ? at.to : from;
   if (from < 0 || to >= at.all.length) return false;
   if (!choose(at.all[from], at.all[to])) return false;
   const el = at.all[step === 'more' ? to : from], b = el.getBoundingClientRect();
   const col = el.closest('.screen-scroll'), c = col && col.getBoundingClientRect();
   // Off the glass, or partly: it comes to the middle (a paragraph longer than the glass, to its top).
-  if (c && el.scrollIntoView && (b.top < c.top || b.bottom > c.bottom)) el.scrollIntoView({ block: b.height > c.height * 0.6 ? 'start' : 'center' });
+  if (show && c && el.scrollIntoView && (b.top < c.top || b.bottom > c.bottom)) el.scrollIntoView({ block: b.height > c.height * 0.6 ? 'start' : 'center' });
   return true;
 }
 
