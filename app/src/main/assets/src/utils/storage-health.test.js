@@ -705,6 +705,22 @@ describe('write-path integration', () => {
     expect(StorageHealth.getReport()).toMatchObject({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'full' });
   });
 
+  it('over an open sheet, which dims the strip, a toast says it: once until a save lands, and not where the sheet says it itself', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    const sheet = document.body.appendChild(document.createElement('div'));
+    sheet.setAttribute('aria-modal', 'true');
+    StorageHealth.onWriteFailure(new Error('x'));                              // no writer: the recorder, in its own words
+    expect(showToast).not.toHaveBeenCalled();
+    for (let i = 0; i < 3; i++) StorageHealth.onWriteFailure(new Error('x'), 'vot-notes');
+    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Your last change wasn’t saved.', ariaLive: 'assertive' }));
+    await StorageHealth.onWriteSuccess('vot-notes');
+    StorageHealth.onWriteFailure(new Error('x'), 'vot-notes');
+    expect(showToast).toHaveBeenCalledTimes(2);
+    sheet.remove();
+  });
+
   it('a save that lands says the database is open: a later failure is not called "closed"', async () => {
     StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
     await StorageHealth.assess();

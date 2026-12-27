@@ -336,7 +336,7 @@ export const IDBAdapter = (function () {
         const born = new Promise(function (res) { res(getValue(db.transaction('meta').objectStore('meta'), 'born')); });
         if (!again) { _db = db; resolve(db); born.then(function (b) { _born = b; }, function () { /* no mark: not taken back later */ }); return; }
         born.then(function (b) {
-          if (b !== _born) throw new Error('another database');
+          if (b !== _born || _dbPromise !== p) throw new Error('another database, or closed meanwhile');
           _db = db; resolve(db);
         }).catch(function (err) { db.close(); reject(err); });
       };

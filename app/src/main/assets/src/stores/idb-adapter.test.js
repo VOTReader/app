@@ -621,6 +621,21 @@ describe('a database the browser created fresh, or closed', () => {
       other._resetForTests();
     });
 
+    it('another tab closes it while it opens again: nobody is handed the dead connection, and the next save opens its own', async () => {
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      const db = await IDBAdapter.open();
+      const real = indexedDB.open.bind(indexedDB);
+      vi.spyOn(indexedDB, 'open').mockImplementationOnce((...a) => {
+        const r = real(...a);
+        r.addEventListener('success', () => queueMicrotask(() => r.result.onversionchange({})));
+        return r;
+      });
+      end(db);
+      await expect(IDBAdapter.open()).rejects.toThrow('closed meanwhile');
+      await IDBAdapter.put('vot-notes', 'v', { a: 2 });
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ a: 2 });
+    });
+
     it('a database from before the mark is the same database without one', async () => {
       await IDBAdapter.open();
       await IDBAdapter.delete('meta', 'born');

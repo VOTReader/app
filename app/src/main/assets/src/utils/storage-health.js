@@ -619,7 +619,8 @@ function _checkBeforeWrite(bytes) {
  *   name (a journal photo or memo: the reader was told, nothing waits in memory) is cleared by
  *   any landed save, as before W11.
  * The strip under the bar says it on every page until a save lands (StorageHealthBanner). A toast said the same words over
- * the text, again every eight seconds while reading went on.
+ * the text, again every eight seconds while reading went on; now it speaks only over an open sheet, which dims the strip,
+ * and once until a save lands.
  */
 /**
  * lw-data-9: the cause of a refused write, in the three kinds the reader is told apart.
@@ -700,7 +701,12 @@ function _onWriteFailure(err, writer) {
   }
   _bump();
   _assess();
+  if (writer && !_told && document.querySelector('[aria-modal="true"]')) {
+    _told = true;
+    showToast({ id: 'vot-toast-writefail', className: 'vot-toast', text: 'Your last change wasn’t saved.', durationMs: 8000, ariaLive: 'assertive' });
+  }
 }
+let _told = false;
 
 /**
  * Called after a successful IDB write when a prior failure was recorded.
@@ -720,7 +726,7 @@ function _onWriteSuccess(writer) {
   _writeFailedThisSession = false;
   _writeFailKind = null;
   _unknownWriteFailure = false;
-  _dbClosed = false;                                   // a save landed: the database is open
+  _dbClosed = _told = false;                           // a save landed: the database is open
   return _assess();
 }
 
@@ -1036,7 +1042,7 @@ function _resetForTests(opts) {
   _writeFailedThisSession = false;
   _writeFailKind = null;
   _unknownWriteFailure = false;
-  _dbClosed = false;
+  _dbClosed = _told = false;
   _failedWriters = new Set();
   _sessionDismissals = new Set();
   _lastAssessedAt = 0;
