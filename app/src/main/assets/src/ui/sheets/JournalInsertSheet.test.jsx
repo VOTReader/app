@@ -124,6 +124,21 @@ describe('bookmark drill', () => {
     expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('v30');
   });
 
+  it('of a page marked more than once, the card names the one that was searched for', () => {
+    const was = { z: { hlKey: 'bible:john:3:3', label: 'Zebra' }, l: { hlKey: 'bible:john:3:16', label: 'Love', thought: 'For Anna' }, o: { hlKey: 'bible:john:3:30', label: 'Otter' } };
+    const places = [{ key: 'bible:john:3:30' }, { key: 'bible:john:3:16' }, { key: 'bible:john:3:3' }];
+    window.BookmarkStore = { all: () => [{ id: 'o', ids: ['z', 'l', 'o'], label: 'Otter · Love · Zebra', thought: 'For Anna', places }], own: (id) => ({ id, ...was[id] }) };
+    const put = (typed) => {
+      const { onInsertBlock } = mountSheet();
+      fireEvent.click(screen.getByText('Bookmark'));
+      fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: typed } });
+      fireEvent.click(screen.getByText('Otter · Love · Zebra'));
+      cleanup();
+      return onInsertBlock.mock.calls[0][0].bookmarkId;
+    };
+    expect(['zebra', 'anna', 'otter', 'zebra love', ''].map(put)).toEqual(['z', 'l', 'o', 'o', 'o']);
+  });
+
   it('search filters rows', () => {
     window.BookmarkStore = { all: () => [
       { id: 'a', label: 'Psalm 23' }, { id: 'b', label: 'Isaiah 40' },

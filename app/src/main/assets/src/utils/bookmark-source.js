@@ -14,6 +14,7 @@
    - _bookmarkSourceLabel
    - _bookmarkSourceEndpoint
    - _bookmarkWords (the name and the words of a page's bookmark, for BookmarkStore)
+   - bookmarkPlace (where on its page it opens)
    - _bookmarkSourcePlace (W2, the UI pass: where it is, for a row's meta line)
    =================================================================== */
 
@@ -21,6 +22,8 @@ import { itemNumber } from './item-noun.js';
 import { chapterName } from './chapter-name.js';
 import { placeName } from './reading-order.js';
 import { pageKeyOf, sharedIdOf } from './hl-keys.js';
+import { foldLower } from './fold-accents.js';
+import { findInList } from './list-find.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
@@ -123,9 +126,9 @@ function _said(b, title) {
 /**
  * A page's bookmark in words, from every record an older version may have kept on the page (stores/bookmark-store.js): the
  * names the reader gave them, or the page's title; what he wrote on them; and the lines and paragraphs they were made on,
- * for opening the page there. Two in one paragraph are one place.
+ * for opening the page there, with what he said of each. Two in one paragraph are one place.
  * @param {any[]} recs newest first @param {string} hlKey the page's
- * @returns {{ label: string, thought: string, places: { key: string, text: string, name: string }[] }}
+ * @returns {{ label: string, thought: string, places: { key: string, text: string, name: string, said: string }[] }}
  */
 export function _bookmarkWords(recs, hlKey) {
   const title = _bookmarkSourceLabel(hlKey), said = recs.map((b) => _said(b, title));
@@ -134,11 +137,23 @@ export function _bookmarkWords(recs, hlKey) {
   /** @type {Map<string, any>} */ const places = new Map();
   recs.forEach((b, i) => {
     const parts = b.hlKey.replace(/:\d+-\d+$/, '').split(':'), at = parts.join(':'), verse = /^(bible|study)$/.test(parts[0]) && parseInt(parts[parts[0] === 'bible' ? 3 : 2], 10);
-    if (parts.length < (parts[0] === 'bible' ? 4 : 3) || places.has(at)) return;
+    if (parts.length < (parts[0] === 'bible' ? 4 : 3)) return;
+    const his = once([said[i].name, said[i].words, b.thought], '\n'), here = places.get(at);
+    if (here) { here.said = once([here.said, his], '\n'); return; }
     const words = _line(b.text || said[i].words || said[i].name).split(' ').slice(0, 8).join(' '), name = verse ? 'verse ' + verse : words && '“' + words + '”';
-    places.set(at, { key: b.hlKey, text: b.text || '', name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
+    places.set(at, { key: b.hlKey, text: b.text || '', said: his, name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
   });
   return { label: once(said.map((s) => s.name), '\u00a0· ') || title, thought: once(said.map((s) => s.words).concat(recs.map((b) => b.thought)), '\n'), places: [...places.values()] };
+}
+
+/**
+ * Where on its page a bookmark opens: at the newest line it was made on, or the one whose own words were searched for (by
+ * the lists' rule). None for one made on the whole page.
+ * @param {any} bkm @param {string} typed @returns {{ key: string, text: string } | undefined}
+ */
+export function bookmarkPlace(bkm, typed) {
+  const places = /** @type {any[]} */ (bkm.places || []);
+  return findInList(places, typed, (p) => foldLower(p.said))[0] || places[0];
 }
 
 /* ── Where a bookmark (or any hlKey) is, beyond its own name ─────────

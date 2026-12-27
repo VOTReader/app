@@ -11,7 +11,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkPlace } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
@@ -129,7 +129,7 @@ export function BookmarksScreen(props) {
 
   /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line. */
   var navigateToBookmark = function(bkm, place) {
-    var at = place || (bkm.places || [])[0];
+    var at = place || bookmarkPlace(bkm, searchQuery);
     var endpoint = _bookmarkSourceEndpoint(at ? at.key : bkm.hlKey);
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
