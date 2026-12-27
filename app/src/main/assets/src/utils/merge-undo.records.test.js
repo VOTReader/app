@@ -3,6 +3,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, afterEach } from 'vitest';
 import { beginRestoreUndo, endRestoreUndo, confirmRestoreUndo, dropRestoreUndo, settleDeadTries, readUndoRecords, topUndo, saveMergeUndo, dropMergeUndo, dropOldUndo, applyMergeUndo, MERGE_UNDO_KEEP_MS } from './merge-undo.js';
+import { mergeForRestore } from './data-safety.js';
 
 const T = Date.now() - 60000;
 let LIB = /** @type {Record<string, any>} */ ({});
@@ -23,6 +24,18 @@ describe('lw-data-16 records', () => {
     expect(again.pre).toEqual({ a: 'orig-a', b: 'now-b' });
     expect(again.ls).toEqual({ 'vot-state': 'S' });
     expect((await readUndoRecords()).length).toBe(1);
+  });
+
+  it('what was written between the two tries joins the copy, by the kind of restore it was; the rest of the half state does not', async () => {
+    const at = (id, body, updated) => ({ [id]: { groupId: id, body, created: 1, updated } });
+    LIB = { 'vot-notes': at('mine', 'my note', 5), 'vot-state': 'orig' };
+    const first = await beginRestoreUndo(['vot-notes', 'vot-state'], env, T + 1000, { kind: 'merge', file: 'F' });
+    await endRestoreUndo(first.id, 'failed');
+    LIB = { 'vot-notes': { ...at('mine', 'my', T + 1500), ...at('theirs', 'from the file', 7), ...at('new', 'since', T + 1600) }, 'vot-state': 'half' };
+    const joined = { ...at('mine', 'my', T + 1500), ...at('new', 'since', T + 1600) };
+    const again = await beginRestoreUndo(['vot-state'], { ...env, join: mergeForRestore }, T + 2000, { kind: 'merge', file: 'F' });
+    expect(again.pre).toEqual({ 'vot-notes': joined, 'vot-state': 'orig' });
+    expect((await readUndoRecords())[0].pre).toEqual({ 'vot-notes': joined, 'vot-state': 'orig' });
   });
 
   it('a try that died (still running) is continued the same way; one that landed, or another file, starts its own record on top', async () => {

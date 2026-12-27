@@ -56,7 +56,7 @@ function _underImportLock(names, opts, onCopy, apply) {
   const lock = typeof g.withImportLock === 'function' ? g.withImportLock : (/** @type {() => Promise<any>} */ op) => op();
   const result = lock(async () => {
     let rec;
-    try { rec = await beginRestoreUndo(names, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore }, Date.now(), opts); }
+    try { rec = await beginRestoreUndo(names, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, join: g.DataSafety && g.DataSafety.mergeForRestore }, Date.now(), opts); }
     catch (e) { copyFailed = true; throw e; }
     onCopy(rec);
     let out;
