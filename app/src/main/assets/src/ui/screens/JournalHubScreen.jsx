@@ -9,6 +9,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { canPrint, canShareFiles, canShareText, copyNow, printPage, shareText, shareWithFiles } from '../../utils/copy-share.js';
+import { foundSpans, typedWords } from '../../utils/list-find.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { inQuotes } from '../../utils/share-ending.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';

@@ -52,7 +52,6 @@ export const LENT = [
   'utils/keep-line.js',
   'utils/kjv-visit.js',
   'utils/landing-mark.js',
-  'utils/list-find.js',
   'utils/marked-forms.js',
   'utils/metered-link.js',
   'utils/native-memo-recovery.js',

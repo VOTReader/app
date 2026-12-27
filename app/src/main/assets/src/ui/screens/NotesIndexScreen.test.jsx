@@ -17,6 +17,7 @@ import * as ReactDOM from 'react-dom';
 import { NotesIndexScreen, noteText } from './NotesIndexScreen.jsx';
 import { NoteRow } from '../components/NoteRow.jsx';
 import { navHandoff } from '../../utils/nav-handoff.js';
+import { findInList } from '../../utils/list-find.js';
 import { noteSourceSegments } from '../../utils/note-source.js';
 import { _resetToasts } from '../../utils/toast.js';
 

@@ -7,6 +7,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { ListNone, ListSearch, monthOf, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
+import { findInList, typedWords } from '../../utils/list-find.js';
 import { entryReadRef, headingOf, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { readingProgress } from '../components/ReadingMinChip.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';

@@ -4,6 +4,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
+import { nearFound } from '../../utils/list-find.js';
 import { UiIcon } from './UiIcon.jsx';
 import { Found } from './LibraryList.jsx';
 import { quotesKept } from './VerseLines.jsx';
