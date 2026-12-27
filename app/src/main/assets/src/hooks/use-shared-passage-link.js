@@ -130,10 +130,11 @@ function openKey(win, key, navigateToLink, final) {
     if (ep && ep.screen) return null;
     const studies = typeof win.loadBibleStudies === 'function' ? win.loadBibleStudies
       : (typeof loadBibleStudies === 'function' ? loadBibleStudies : null);
-    return studies ? Promise.resolve().then(studies).catch(() => null) : null;
+    // false: their file did not come (data/translations.js), which is no word on the link
+    return studies ? Promise.resolve().then(studies).then((/** @type {any} */ ok) => { if (ok === false) throw ok; }) : null;
   };
   const ask = (/** @type {boolean} */ again) => {
-    Promise.resolve(typeof load === 'function' ? load(again) : null).then(() => Promise.resolve(studiesToo()).then(go), () => {
+    Promise.resolve(typeof load === 'function' ? load(again) : null).then(studiesToo).then(go, () => {
       const told = failOpening({
         text: 'Couldn’t load these words. Check your connection.',
         under: 'VOTReader did not finish loading. Check the connection and try again.',   // index.html's mount script says the same
