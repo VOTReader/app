@@ -85,6 +85,22 @@ describe('NoteSheet while reading', () => {
     page.remove();
   });
 
+  // 2026-12-27: the button pressed goes with what it did, and the focus fell on the page behind the open sheet: a voice
+  // read from the top there and never said the question.
+  it('after Save, after Delete is pressed and after its question, the focus is still in the sheet', () => {
+    setupStores({ body: 'Mine' });
+    render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
+    const press = (/** @type {string} */ name) => { const b = screen.getByRole('button', { name }); b.focus(); fireEvent.click(b); };
+    press('Save');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Note' }));
+    press('Delete');
+    expect(document.activeElement).toBe(screen.getByText('Delete this note?'));
+    press('Cancel');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Note' }));
+    press('Edit');
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+  });
+
   it('a place written in the note opens, with the note’s page to come back to', () => {
     setupStores({ body: 'Compare with Isa. 40:31.' });
     window._bookmarkSourceLabel = () => 'The Wide Path';
