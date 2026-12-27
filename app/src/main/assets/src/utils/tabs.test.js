@@ -272,7 +272,7 @@ describe('describeTab', () => {
         'scriptures-home', 'volumes-home', 'audio-library', 'studies-home', 'garden-view',
         'search', 'history', 'settings', 'about', 'library', 'my-progress',
         'journal-home', 'journal-viewer', 'journal-editor', 'notes-index',
-        'links-index', 'bookmarks-index', 'highlights-index', 'home',
+        'links-index', 'bookmarks-index', 'highlights-index', 'home', 'reading-plans', 'plan-end',
         'answers-home', 'answers-az', 'answers-subject', 'answers-group', 'answers-media', 'answers-saved',
       ];
       for (const screen of corpusIndependent) {
@@ -286,6 +286,13 @@ describe('describeTab', () => {
 
 /* n177: Back names where it goes. */
 describe('navOriginLabel', () => {
+  // Settings, History and Search opened from the page that ends a plan's day said "Back to Read", and its tab was "Read" (12-27).
+  it('the page after a plan\u2019s day is a reading plan\u2019s, by its day; never by the name he gave the plan', () => {
+    expect(describeTab({ screen: 'plan-end', letterId: 'plan-end:rp_x1:2', listId: 'plan:rp_x1:2' })).toEqual({ title: 'Reading plan', subtitle: 'Day 3', resolved: true });
+    expect(navOriginLabel({ screen: 'plan-end', letterId: 'plan-end:rp_x1:1233' })).toBe('Reading plan');
+    expect(describeTab({ screen: 'plan-end', letterId: 'plan-end:rp_x1:1233' }).subtitle).toBe('Day 1,234');
+  });
+
   it('no origin is Read; a corpus-free screen is named as its tab would be', () => {
     expect(navOriginLabel(null)).toBe('Read');
     expect(navOriginLabel({ screen: 'reading-plans' })).toBe('Reading plans');
