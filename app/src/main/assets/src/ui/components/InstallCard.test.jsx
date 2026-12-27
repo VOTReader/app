@@ -66,6 +66,13 @@ describe('InstallSteps: the numbered steps', () => {
   const titles = () => [...document.querySelectorAll('.install-step-title')].map((x) => x.textContent);
   const notes = () => [...document.querySelectorAll('.install-step-note')].map((x) => x.textContent);
   const watch = () => document.querySelector('.install-steps a');
+  it('the row names the place its steps lead to: a phone\'s home screen, or this computer, a Mac\'s Safari too (it said home screen, and its steps the Dock)', () => {
+    for (const [on, says] of [['iphone', 'Put it on your home screen'], ['samsung', 'Put it on your home screen'], ['macSafari', 'Put it on this computer'], ['chromeMac', 'Put it on this computer']]) {
+      ua = UA[on];
+      expect(render(<InstallRow />).getByRole('button', { name: /Install VOTReader/ }).textContent, on).toContain(says);
+      cleanup();
+    }
+  });
   it('iPhone: numbered steps, a picture only where it is of this app; Done closes them', () => {
     openRow();
     const sheet = document.querySelector('.install-steps');

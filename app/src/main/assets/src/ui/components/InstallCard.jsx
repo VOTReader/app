@@ -226,7 +226,7 @@ export function InstallRow({ Row = ListRow }) {
     } else if (outcome !== 'dismissed') setStepsFor(PROMPT_FALLBACK());
   };
   if (!flow || (installed && !_isAndroid())) return null;
-  const computer = flow === 'desktop' || (flow === 'prompt' && !/Android|iPhone|iPad/.test(_ua()));
+  const computer = flow === 'desktop' || flow === 'mac-safari' || (flow === 'prompt' && !/Android|iPhone|iPad/.test(_ua()));
   const meta = /^in-app/.test(flow) ? 'Open in your browser first' : computer ? 'Put it on this computer' : 'Put it on your home screen';
   return (
     <>
