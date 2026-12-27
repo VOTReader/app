@@ -412,9 +412,10 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     const keep = () => {
       if (!graph) return;
       const was = readSavedSpot() || { filters: null, trail: null };
-      const trail = grewRef.current || (walkedRef.current && JSON.stringify(was.trail) === seenRef.current) ? snapRef.current() : was.trail;
+      const mine = grewRef.current || (walkedRef.current && JSON.stringify(was.trail) === seenRef.current);
+      const trail = mine ? snapRef.current() : was.trail;
       saveSpot(setHereRef.current ? spotRef.current : was.filters, trail);
-      seenRef.current = JSON.stringify(trail);
+      if (mine) seenRef.current = JSON.stringify(trail);
       setHereRef.current = walkedRef.current = grewRef.current = false;
     };
     const hidden = () => { if (document.visibilityState === 'hidden') keep(); };

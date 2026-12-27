@@ -673,6 +673,23 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
       });
 
+      it('nor when it was put away in between: the path it found there is still the other’s', async () => {
+        await gone();
+        const put = () => {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+          try { document.dispatchEvent(new Event('visibilitychange')); } finally { delete document.visibilityState; }
+        };
+        put();
+        const own = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        const further = { ...own, stops: [...own.stops, { id: 2, verse: 300, label: 'Genesis 1:301', parent: 1, last: -1, open: { mode: 'verse', verse: 300 } }], at: 2 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail: further }));   // the other window walked on
+        put();
+        fireEvent.click(screen.getByRole('button', { name: 'Back to Genesis 2:552' }));   // back along its own path
+        await wait(400);
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
+      });
+
       it('"Clear every path" is kept as well: nothing comes back the next time', async () => {
         await gone();
         fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
