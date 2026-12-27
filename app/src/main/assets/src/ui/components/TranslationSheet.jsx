@@ -18,24 +18,29 @@ export const TranslationSheet = (props) => (props.open ? <Choosing {...props} />
 /** @param {Parameters<typeof TranslationSheet>[0]} props */
 function Choosing({ value, onChange, onClose, children, ...rest }) {
   const all = translationOptions().map((o) => o.id);
-  const [shown, setShown] = React.useState(shownTranslations);
+  const shown = shownTranslations();
   const [edit, setEdit] = React.useState(false);
-  const was = React.useRef(shown).current;
-  const own = React.useRef(shown);   // his own list: a second tap on a chip gives it back
+  // The list as this visit found it, as it left it last, and his own, which a second tap on a chip gives back. An Undo that still
+  // stands over the sheet may change it meanwhile: then the visit begins from there.
+  const visit = React.useRef({ was: shown, last: shown, own: shown }).current;
+  if (visit.last.join() !== shown.join()) visit.was = visit.last = visit.own = shown;
   const door = React.useRef(/** @type {any} */ (null));
   /** @param {string[]} ids */
   const withRead = (ids) => all.filter((id) => id === value || ids.includes(id));
   /** @param {string[]} ids */
-  const show = (ids) => { setShown(withRead(ids)); saveShown(withRead(ids)); };
+  const show = (ids) => saveShown(visit.last = withRead(ids));
   const best = withRead(recommendedTranslations());
   const sets = /** @type {[string, string[]][]} */ ([['Recommended', best], ['All ' + all.length, all]]).slice(+(best.length === all.length));   // no more than those in the app: one word for it
   const on = (/** @type {string[]} */ ids) => ids.join() === shown.join();
 
   const close = () => {
-    const [off, more] = [[was, shown], [shown, was]].map(([a, b]) => a.filter((id) => !b.includes(id)));
+    const { was } = visit, [off, more] = [[was, shown], [shown, was]].map(([a, b]) => a.filter((id) => !b.includes(id)));
     const n = off.length + more.length, now = shown.join();
     if (n) showUndoToast('vot-toast-translations', off.length && more.length ? 'Translations changed'
-      : (n > 1 ? n + ' translations' : translationLabel(off[0] || more[0])) + (more.length ? ' added' : ' removed'), () => saveShown(was), {
+      : (n > 1 ? n + ' translations' : translationLabel(off[0] || more[0])) + (more.length ? ' added' : ' removed'), () => {
+      const now = shownTranslations();
+      saveShown(all.filter((id) => off.includes(id) || (now.includes(id) && !more.includes(id))));
+    }, {
       // Undone, or changed again since: that one's own end sees to it.
       onHide: () => setTimeout(() => { if (shownTranslations().join() === now) void OfflineEditions.tidy(); }),
     });
@@ -51,8 +56,8 @@ function Choosing({ value, onChange, onClose, children, ...rest }) {
         <div className="ui-chips trans-lists">
           {sets.map(([name, ids]) => (
             <Chip key={name} on={on(ids)} onClick={() => {
-              if (!sets.some(([, s]) => on(s))) own.current = shown;
-              show(on(ids) ? own.current : ids);
+              if (!sets.some(([, s]) => on(s))) visit.own = shown;
+              show(on(ids) ? visit.own : ids);
             }}>{name}</Chip>
           ))}
           <button ref={door} type="button" className="ui-link" onClick={() => setEdit(!edit)}>{edit ? 'Done' : 'Edit'}</button>
