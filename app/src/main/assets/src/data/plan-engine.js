@@ -213,10 +213,12 @@ function toRanges(dates) {
  * past day was a rest day depends on the target (a reader behind it gets no rest day), so judging the past against
  * the new one turned rest days into missed days and missed days into rest days. `after` gets the rest days up to
  * yesterday as `before` had them (its own earlier pins included). A plan read day after day before and after is
- * returned unchanged. @param {PlanRun} before @param {PlanRun} after @param {Date} now @returns {PlanRun}
+ * returned unchanged, but for a weekday it did not read on and now does: the ones behind him were days off, not missed.
+ * @param {PlanRun} before @param {PlanRun} after @param {Date} now @returns {PlanRun}
  */
 function pinRests(before, after, now) {
-  if (after === before || (!hasEmptyDays(before) && !before.rested && !hasEmptyDays(after))) return after;
+  const more = (after.weekdays || []).some((v, i) => v && !(before.weekdays || [])[i]);
+  if (after === before || (!hasEmptyDays(before) && !before.rested && !hasEmptyDays(after) && !more)) return after;
   const today = /** @type {number} */ (dayNum(todayKey(now)));
   const startN = dayNum(before.start);
   if (startN == null || today <= startN) return after;
@@ -231,8 +233,8 @@ function pinRests(before, after, now) {
   const from = was ? Math.max(startN, /** @type {number} */ (dayNum(was.until))) : startN;
   for (let n = from; n < today; n++) {
     const key = dateOf(n);
-    if (!(spread || was) || (was && was.off.has(key))) continue;
-    if (!isReadingDay(nopause, n)) off.push(key); else if (restedOn(before, n, memo)) dates.push(key);
+    if (!(spread || was || more) || (was && was.off.has(key))) continue;
+    if (!isReadingDay(nopause, n)) off.push(key); else if ((spread || was) && restedOn(before, n, memo)) dates.push(key);
   }
   const offRanges = toRanges([...new Set(off)].sort());
   return { ...after, rested: { until: dateOf(Math.max(today, was ? /** @type {number} */ (dayNum(was.until)) : today)), ranges: toRanges(dates), ...(offRanges.length ? { off: offRanges } : {}) } };
