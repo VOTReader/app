@@ -40,6 +40,9 @@ import { pageMenu } from '../utils/page-menu.js';
 const _OWNS_ALL_KEYS = '[role="dialog"], [role="alertdialog"], [role="menu"]';
 const _OWNS_ARROWS = '[role="menubar"], [role="radiogroup"], [role="tablist"], [role="listbox"]';
 
+/** Find in this letter: its row in the ⋯ menu and its open bar (FindInUnit.jsx). */
+const FIND = 'find-in-unit';
+
 /** The arrows inside a group of radio buttons, and along a row of tabs: there the tab come to is opened, and Up and Down
  *  stay the page's. @param {KeyboardEvent} e */
 export function moveInRadios(e) {
@@ -70,7 +73,9 @@ const searchBox = () => document.querySelector('.search-input');
 
 /** Ctrl+F. @returns {boolean} whether anything here can find */
 function findOnPage() {
-  const inUnit = (pageMenu() || []).find((it) => it.key === 'find-in-unit');
+  const asked = /** @type {HTMLInputElement | null} */ (document.querySelector('.find-pill-input'));
+  if (asked) { asked.focus(); asked.select(); return true; }   // asked again: the words are ready to be typed over
+  const inUnit = (pageMenu() || []).find((it) => it.key === FIND);
   if (inUnit) { inUnit.onSelect(); return true; }
   const page = livePage();
   const field = /** @type {HTMLInputElement | null} */ (searchBox() || (page && page.querySelector('input[type="search"], input[enterkeyhint="search"]')));
@@ -107,12 +112,12 @@ export function useDesktopKeyboard() {
       const el = /** @type {any} */ (e.target);
       const tag = el && el.tagName;
       const find = (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'f' || e.key === 'F');
-      if (find && el && el.matches && el.matches('.find-pill-input')) { e.preventDefault(); el.select(); return; }   // asked again: the words are ready to be typed over
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable);
+      if (typing && !(find && el.matches('.find-pill-input'))) return;
       // W42: a key a control already handled, or one meant for an open sheet or
       // menu, never also turns the chapter or opens Search behind it.
-      // A footnote that stands beside its line covers no words: the keys stay with the page.
-      if (e.defaultPrevented || pageCovered()) return;
+      // A footnote that stands beside its line covers no words, nor does the bar of Find: the keys stay with the page.
+      if (e.defaultPrevented || pageCovered(FIND)) return;
       const inside = (/** @type {string} */ sel) => !!(el && typeof el.closest === 'function' && el.closest(sel));
       if (inside(_OWNS_ALL_KEYS)) return;
 
