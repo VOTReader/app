@@ -24,7 +24,8 @@ import { passageTextBefore } from '../../utils/answers-contents.js';
 import { answersAnchorPara, answersMetaFor } from '../../utils/answers-sections.js';
 import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
-import { MiniTitleBand, stickyCover, HAND } from '../components/MiniTitleBand.jsx';
+import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { NoteCard } from '../components/NoteCard.jsx';
 import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
@@ -201,11 +202,10 @@ export function WtlbEntryView(props) {
     const again = () => { clearTimeout(timer); timer = setTimeout(land, 150); };
     const his = () => window.removeEventListener('vot-hl-dom', again);
     window.addEventListener('vot-hl-dom', again);
-    HAND.forEach((t) => window.addEventListener(t, his, { capture: true, passive: true }));
+    const noHand = hearAll(window, HAND_DOWN, his);
     const fadeTimer = setTimeout(() => { setLandedPara(-1); setLandedOff(null); clearLanding(); his(); }, 4000);
     return () => {
-      clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); his();
-      HAND.forEach((t) => window.removeEventListener(t, his, true));
+      clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); his(); noHand();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.paragraphs is corpus data; entry.id identifies the entry (same contract as the refAnalysis memo above)
   }, [surpriseAnchor, entry.id, ansReady]);
