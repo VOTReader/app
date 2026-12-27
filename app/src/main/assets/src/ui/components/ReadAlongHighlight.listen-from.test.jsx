@@ -246,6 +246,21 @@ describe('window.__votListenFrom: play the unit on screen from a chosen clause',
     expect(AudioPlayer.getState().time).toBe(30);
   });
 
+  /* Romans 16:25-27 on a page in the WEB: its recording reads them at the end of chapter 14, and 16 stops at 24. The chapter
+     played from its top, or went on from where it was paused, without a word. */
+  it('nothing from there on is read: says so, and a paused voice stays paused', () => {
+    globalThis.AUDIO_SYNC = { ['one:' + ID]: [[12.0, 0, 0, 28, 0]] };
+    render(<Host />);
+    const said = () => { const t = document.getElementById('vot-listen-toast'), text = t && t.textContent; if (t) t.remove(); return text; };
+    act(() => { LF().start(letterHlKey(ID, 1), 40); });
+    expect(said()).toBe('Couldn’t start the recording here.');
+    tick(13);
+    act(() => { AudioPlayer.toggle(); });
+    act(() => { LF().start(letterHlKey(ID, 1), 40); });
+    expect(said()).toBe('Couldn’t start the recording here.');
+    expect([AudioPlayer.getState().status, AudioPlayer.getState().time]).toEqual(['paused', 13]);
+  });
+
   /* Sweep v23: the place is found in the timings, and with the read-along off they are never fetched. The toolbar
      still offered Listen from here; start() could only fall back to the host's plain Listen, so the voice began at
      the top (or the resume point), and on a unit already playing it restarted it. The waiting landing then lapsed
