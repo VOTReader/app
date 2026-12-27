@@ -136,20 +136,21 @@ const arr = (v) => (Array.isArray(v) ? v : []);
  */
 export function summarize(stores) {
   const s = obj(stores);
-  const state = obj(s['vot-state']);
+  const state = obj(s['vot-state']), marks = Object.values(obj(s['vot-annotations'])).flatMap(arr), marked = arr(s['vot-bookmarks']);
   return {
-    highlights: new Set(Object.values(obj(s['vot-annotations'])).flatMap(arr).map((a) => a && (a.groupId || a.id))).size,
+    highlights: new Set(marks.map((a) => a && (a.groupId || a.id))).size,
     notes: Object.keys(obj(s['vot-notes'])).length,
     links: arr(s['vot-links']).length,
-    bookmarks: pagesMarked(s['vot-bookmarks']).size,
+    bookmarks: pagesMarked(marked).size,
     journal: arr(obj(s['vot-journal']).list).length,
     notebooks: arr(obj(s['vot-notebooks']).list).length + arr(obj(s['vot-journal-notebooks']).list).length,
     readMarks: Object.keys(obj(state.readItems)).length,
     history: arr(s['vot-history']).length,
+    records: [marks.length, 0, 0, marked.length],   // in the order of `parts`
   };
 }
 
-/** @param {ReturnType<typeof summarize>} m */
+/** @param {any} m */
 export function score(m) {
   return m.highlights + m.notes + m.links + m.bookmarks + 3 * m.journal + m.notebooks + Math.floor(m.readMarks / 10);
 }
@@ -161,14 +162,17 @@ const parts = (m) => [m.highlights, m.notes, m.links, m.bookmarks, 3 * m.journal
  * True when `now` looks like a loss against `then`: the whole score, or any one
  * category that weighed MIN_SCORE or more, fell under half. Per category so a
  * single store's loss (all 55 highlights, the rest intact) is not hidden by the
- * total, and its snapshot never becomes the newest.
- * @param {ReturnType<typeof summarize>} then @param {ReturnType<typeof summarize>} now
+ * total, and its snapshot never becomes the newest. Highlights and bookmarks are
+ * judged by their records too, where more than two of them went: four over three
+ * verses each are twelve, and one or two are taken away by hand.
+ * @param {any} then @param {any} now
  */
 export function looksDamaged(then, now) {
   const before = score(then);
   if (before >= MIN_SCORE && score(now) < before / 2) return true;
   const a = parts(then), b = parts(now);
-  return a.some((v, i) => v >= MIN_SCORE && b[i] < v / 2);
+  return a.some((v, i) => v >= MIN_SCORE && b[i] < v / 2)
+    || (then.records || []).some((/** @type {number} */ v, /** @type {number} */ i) => v >= MIN_SCORE && now.records[i] < v / 2 && a[i] - b[i] > 2);
 }
 
 /** data-3: the names of the stores whose record cannot be read at all. @returns {Set<string>} */
