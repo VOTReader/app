@@ -332,6 +332,8 @@ describe('the tab that was changing the library is gone', () => {
 /* Review of wave-b (2026-12-27): a tab opened while another one's restore ran was never told. An entry written and saved
    in it went under the restore's own write, and since 0f306ec the editor, which had seen it on the disk, kept no copy. */
 describe('a tab that starts while another one changes the library', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
   /** Tab A: what other-tabs.js does there, by hand, its Restore under way. @param {string[]} ops */
   const tabA = (ops) => other.addEventListener('message', (e) => { if (e.data.kind === 'asking') for (const op of ops) other.postMessage({ kind: 'changing', from: 'tab-a', op }); });
 
@@ -398,9 +400,11 @@ describe('a tab that starts while another one changes the library', () => {
     await startBeside([]);
     other.postMessage({ kind: 'changing', from: 'tab-c', op: 'import' });
     other.postMessage({ kind: 'unchanged', from: 'tab-c', op: 'import' });
-    await vi.advanceTimersByTimeAsync(1500);
+    for (let ms = 0; ms < 1500; ms += 100) {
+      await vi.advanceTimersByTimeAsync(100);
+      expect(StorageHealth.getReport().libraryElsewhere, ms + ' ms on').toBe('changing');
+    }
     vi.useRealTimers();
-    expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
   });
 
   it('is not held by a tab that starts with it and tidies up after that dead restore for a moment', async () => {
