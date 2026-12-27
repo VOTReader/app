@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
    SongParts — the small shared pieces of Songs of the Letters (bundle-d)
    ═══════════════════════════════════════════════════════════════════════
-   The cover, the round play button, the length clock, the icons and the
-   select sheet every songs surface draws with: the mini-player bar, the
+   The cover, the round play button, the icons and the select sheet every
+   songs surface draws with: the mini-player bar, the
    listening desk and the Songs screens.
 
    The build rules come from the approved pictures (calls/ai-music/mockups,
@@ -12,6 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { songThumbUrl, songById, SONGS_HOST, SongCatalog, songTrack } from '../../utils/song-catalog.js';
+import { songClock } from '../../utils/song-people.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { PlayIcon, PauseIcon, audioLibraryStore } from './AudioShelf.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
@@ -26,21 +27,6 @@ import { ActionSheet } from './SelectField.jsx';
 import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { collectionOf, lettersOfKey } from '../../utils/collection-pages.js';
-
-/**
- * A length in seconds as the pictures print it: 4:12 (1:02:05 past an hour).
- * @param {unknown} value @returns {string}
- */
-export function songClock(value) {
-  // Fix list 46: no length in the catalog prints nothing ('Collection · 0:00' read as a song of no length).
-  if (!(Number(value) > 0)) return '';
-  const total = Math.max(0, Math.round(Number(value) || 0));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const ss = (s < 10 ? '0' : '') + s;
-  return h ? h + ':' + (m < 10 ? '0' : '') + m + ':' + ss : m + ':' + ss;
-}
 
 /**
  * "1 song", "1,082 songs" — the count words every songs label uses.

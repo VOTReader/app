@@ -7,12 +7,12 @@
    finding are the same page. */
 
 import { deviceCopy } from '../../utils/device-word.js';
-import { SongCatalog } from '../../utils/song-catalog.js';
+import { SongCatalog, bySong } from '../../utils/song-catalog.js';
 import { formatSongBytes, oneOfEach } from '../../utils/song-keep.js';
 import { SongVotes } from '../../utils/song-votes.js';
 import { playlistLink, shareSongs } from '../../utils/song-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
-import { bySong, faceOf, groupOf, keyName, keyOf, listOf, placeName, placesIn, songLine, songsOf, tellApart } from '../../utils/song-places.js';
+import { countOf, faceOf, groupOf, keyName, keyOf, listOf, placeName, placesIn, songLine, tellApart } from '../../utils/song-places.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { EmptyState, ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
@@ -87,7 +87,7 @@ export function SongsStrip({ v, onGo }) {
       ) : null}
       {open ? (
         <PickSheet title={STRIP_OF[group]} value={v} onPick={onGo} onClose={() => setOpen(false)}
-          options={places.map((p) => ({ k: p.v, name: p.name, n: group === 'yours' ? 0 : SongCatalog.leadsOf(songsOf(p.v)).length }))} />
+          options={places.map((p) => ({ k: p.v, name: p.name, n: group === 'yours' ? 0 : countOf(p.v) }))} />
       ) : null}
     </>
   );
@@ -179,7 +179,7 @@ export function SongsList({ frame, library, onPush, onReplaceTop, onBrowse = nul
         <div className="sg-acts">
           <UiButton small icon="play" onClick={() => playList(leads, label)}>Play all</UiButton>
           {rows.length > 1 ? <UiButton small icon="shuffle" onClick={() => playList(leads, label, true)}>Shuffle</UiButton> : null}
-          {sized ? <SongsTake pkey={key} name={label} songs={songs} library={library} noteKey={noteKey} onMore={() => onPush({ k: 'down' })} /> : null}
+          {sized ? <SongsTake pkey={key} name={label} songs={songs} n={rows.length} library={library} noteKey={noteKey} onMore={() => onPush({ k: 'down' })} /> : null}
         </div>
       ) : null}
       {sized && songs.length ? <TakeLine songs={songs} noteKey={noteKey} /> : null}
@@ -226,19 +226,19 @@ export function SongsFind({ query, onPush }) {
     /** @type {any[]} */
     const sung = [];
     const named = SongCatalog.rankFamilies((q ? findSongFamilies(q, '', sung) : []).filter((f) => sung.indexOf(f) < 0));
-    const line = (/** @type {string} */ label) => (/** @type {any} */ f) => songLine(SongCatalog.versionsOf(f), { group: 'find', several: true, label });
+    const lines = (/** @type {any[]} */ fams, /** @type {string} */ label) => fams.flatMap((f) => bySong(SongCatalog.versionsOf(f)).map((l) => songLine(l, { group: 'find', several: true, label })));
     const exact = named.filter((f) => songNameIs(f.t, q));
     const has = (/** @type {string} */ g) => (q ? placesIn(g).filter((p) => p.v !== 'set:noname' && songNameIs(p.name, q, true)) : []);
     return {
       people: has('person'), lists: ['word', 'sound', 'own', 'col'].flatMap(has),
-      rows: tellApart([...exact, ...named.filter((f) => exact.indexOf(f) < 0)].map(line('Songs')).concat(SongCatalog.rankFamilies(sung).map(line('From a letter with these words')))),
+      rows: tellApart(lines([...exact, ...named.filter((f) => exact.indexOf(f) < 0)], 'Songs').concat(lines(SongCatalog.rankFamilies(sung), 'From a letter with these words'))),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the catalog and the letters by their versions
   }, [q, SongCatalog.getVersion(), letters, near]);
   if (!q) return null;
   const places = (/** @type {string} */ label, /** @type {any[]} */ list, round = '') => (list.length ? (
     <ListGroup label={label} className={'sg-places' + round}>
-      {list.map((p) => <ListRow key={p.v} one lead={<CoverStack song={faceOf(p.v)} className="ui-row-lead" />} title={p.name} value={songCountLabel(SongCatalog.leadsOf(songsOf(p.v)).length)} onClick={() => onPush({ k: 'list', v: p.v })} />)}
+      {list.map((p) => <ListRow key={p.v} one lead={<CoverStack song={faceOf(p.v)} className="ui-row-lead" />} title={p.name} value={songCountLabel(countOf(p.v))} onClick={() => onPush({ k: 'list', v: p.v })} />)}
     </ListGroup>
   ) : null);
   return (

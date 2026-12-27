@@ -345,7 +345,7 @@ describe('AudioLibraryScreen -- the read-along badge', () => {
   /* Songs of the Letters (L2): one row under the Volumes, the real count once the catalog is in. */
   it('offers Songs of the Letters as a row that names its songs and opens the hub', () => {
     const load = vi.fn(() => Promise.resolve(true));
-    globalThis.SongCatalog = { loaded: false, subscribe: () => () => {}, getVersion: () => 0, load, familiesFor: () => [] };
+    globalThis.SongCatalog = { loaded: false, subscribe: () => () => {}, getVersion: () => 0, load, count: () => 0 };
     globalThis.songCountLabel = (n) => n.toLocaleString('en-US') + (n === 1 ? ' song' : ' songs');
     const onOpenSongs = vi.fn();
     const first = renderScreen({ onOpenSongs });
@@ -354,7 +354,7 @@ describe('AudioLibraryScreen -- the read-along badge', () => {
     expect(row.textContent).toContain('Made by believers');
     first.unmount();
 
-    globalThis.SongCatalog = { loaded: true, subscribe: () => () => {}, getVersion: () => 1, load, familiesFor: () => Array.from({ length: 1082 }, () => ({})) };
+    globalThis.SongCatalog = { loaded: true, subscribe: () => () => {}, getVersion: () => 1, load, count: () => 1082 };
     renderScreen({ onOpenSongs });
     row = screen.getByRole('button', { name: /Songs of the Letters/ });
     expect(row.textContent).toContain('1,082 songs\u00a0· made by believers');   // the Songs page's own number: a song in several versions is one

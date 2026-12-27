@@ -6,6 +6,7 @@ import {
   areTakes,
   cleanSongSwaps,
   normalizeSongFilter,
+  placeIn,
   seededShuffle,
   songById,
   songQueue,
@@ -75,7 +76,7 @@ function _listLabel(label) { return (typeof label === 'string' && label.trim().s
 function _placed(desc, id) {
   const songs = songQueue(desc), song = songById(id);
   if (!song || songs.some((s) => s.id === id)) return desc;
-  const own = desc.one && songs.find((s) => s.f === song.f);
+  const own = desc.one && songs[placeIn(songs, song)];
   return own ? { ...desc, swaps: { [own.id]: id } } : { ...desc, startKey: 'song:' + id };
 }
 

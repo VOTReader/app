@@ -14,6 +14,7 @@
 import { deviceCopy } from '../../utils/device-word.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { NetStatus } from '../../utils/net-status.js';
+import { areTakes, placeIn } from '../../utils/song-catalog.js';
 import { SongKeep } from '../../utils/song-keep.js';
 import { personName, personWord, songFaces, songPart } from '../../utils/song-people.js';
 import { usePlayerShape, useStoreVersion } from '../../hooks/use-store-version.js';
@@ -41,7 +42,8 @@ export function queueOf(leads, song, label) {
     if (!here.length || here.length > BY_NAME) return { filter: {}, onePerFamily: true, label };
     leads = here;
   }
-  const at = !song || leads.some((s) => s.id === song.id) ? -1 : leads.findIndex((s) => s.f && s.f === song.f);
+  let at = !song || leads.some((s) => s.id === song.id) ? -2 : placeIn(leads, song);
+  if (at === -1) at = leads.findIndex((s) => areTakes(s, song));
   return { ids: leads.map((s, i) => (i === at && song ? song.id : s.id)), label };
 }
 

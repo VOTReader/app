@@ -7,7 +7,7 @@
    A cover opens its list; a list is one page further and nothing lies behind it but the song itself (SongsList). */
 
 import { SongCatalog } from '../../utils/song-catalog.js';
-import { WORD_ONLY, castLine, faceOf, leadsNow, placeName, placesIn, songLine, songOfTheDay, songsOf } from '../../utils/song-places.js';
+import { WORD_ONLY, castLine, countOf, faceOf, leadsNow, placeName, placesIn, severalLine, songLine, songOfTheDay, songsOf } from '../../utils/song-places.js';
 import { ListRow } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { songCountLabel } from '../components/SongParts.jsx';
@@ -67,9 +67,8 @@ export function SongsFront({ onPush }) {
   const { playingId, active } = useSongNow();
   const offline = !useSongsOnline();
   const list = (/** @type {string} */ v) => onPush({ k: 'list', v });
-  const only = leadsNow(songsOf('set:only'));
-  const today = songOfTheDay(), several = leadsNow(songsOf('set:several'));
-  const card = React.useMemo(() => (today.length ? songLine(today, { group: 'word', several: true }) : null), [today]);
+  const only = leadsNow('set:only'), several = leadsNow('set:several');
+  const today = songOfTheDay(), card = React.useMemo(() => (today.length ? severalLine(today) : null), [today]);
   const fresh = songsOf('top:new'), own = placesIn('own').concat({ v: 'set:all', name: placeName('set:all') });
   const slide = useSlide('top:new');
   const openToday = useLatestFn((/** @type {any} */ song) => openSong(song, several, placeName('set:several')));
@@ -100,7 +99,7 @@ export function SongsFront({ onPush }) {
       <SongsPart title="In the flock’s own words" />
       <SongTiles places={own} onPick={list} />
       <div className="ui-group sg-foot"><ListRow lead={<UiIcon name="dl" />} one title="Download everything, or a part" onClick={() => onPush({ k: 'down' })} /></div>
-      <p className="sg-made">{songCountLabel(SongCatalog.familiesFor({}).length, 'AI song', 'AI songs') + ', made by believers.'}</p>
+      <p className="sg-made">{songCountLabel(SongCatalog.count(), 'AI song', 'AI songs') + ', made by believers.'}</p>
     </div>
   );
 }
@@ -109,6 +108,6 @@ export function SongsFront({ onPush }) {
 export function SongsPeople({ onPush }) {
   return (
     <SongTiles places={placesIn('person')} onPick={(v) => onPush({ k: 'list', v })} className="sg-tiles sg-people"
-      line={(v) => songCountLabel(SongCatalog.leadsOf(songsOf(v)).length)} />
+      line={(v) => songCountLabel(countOf(v))} />
   );
 }
