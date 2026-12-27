@@ -596,6 +596,18 @@ describe('AnswersHome — A–Z (f05)', () => {
     expect(NB(panel.querySelector('.ans-row .ans-row-sub').textContent)).toBe('Prophets, witnesses & gifts · 22 passages');
   });
 
+  it('says where its Back leads: to Answers, and from there to Read', () => {
+    const onBack = vi.fn();
+    render(<AnswersHome {...base} onBack={onBack} />);
+    expect(navProps.backLabel).toBe('Read');
+    fireEvent.click(screen.getByRole('button', { name: 'A–Z' }));
+    expect(navProps.backLabel).toBe('Answers');
+    fireEvent.click(screen.getByTestId('nav-back'));
+    expect(document.getElementById('ans-panel-az')).toBeNull();
+    expect(onBack).not.toHaveBeenCalled();
+    expect(navProps.backLabel).toBe('Read');
+  });
+
   /* The last letter is too short to reach the strip at the end of the list: the scroll reader saw V
      there and took the strip off the W just tapped. Geometry is stubbed: jsdom lays nothing out. */
   it('a tapped last letter stays current through a long travel and at the end, until the reader moves the page', async () => {

@@ -575,7 +575,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
 
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, true)}
-      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears ? 'Answers' : carried !== null ? 'Search' : 'Read',
+      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears || azBack ? 'Answers' : carried !== null ? 'Search' : 'Read',
         field: asking ? field : null,
         actions: [onSearch && !asking ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className={'ans-page ans-landing' + (isQuery || recentMode ? ' is-query' : '') + (asking ? ' is-asking' : '')} ref={pageRef}>
