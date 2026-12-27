@@ -318,7 +318,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
   /** Close one card: it goes, then the rest close up. @param {string} id @param {number} [dx] where a swipe left it, in px */
   const close = (id, dx = 0) => {
     const c = e.card(id); const i = now.current.tabs.findIndex((t) => t.id === id);
-    if (i < 0 || e.busy) return;
+    if (i < 0 || e.busy || blank) return;
     const w = glassW();
     const a = c ? move(c, dx ? [{ transform: `translateX(${dx}px)`, opacity: 0.8 }, { transform: `translateX(${Math.sign(dx) * w}px)`, opacity: 0 }]
       : [{ transform: 'none', opacity: 1 }, { transform: 'scale(0.86)', opacity: 0 }], { duration: GONE_MS, easing: 'ease-out' }) : null;
@@ -423,7 +423,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       if (!on) return;
       eatClick();
       const far = Math.abs(dx) > w * 0.4 || (Math.abs(v) > 0.45 && Math.sign(v) === Math.sign(dx) && Math.abs(dx) > 24);
-      if (far) close(id, dx); else back();
+      if (far && !blank) close(id, dx); else back();
     };
     const cancel = (/** @type {PointerEvent} */ m) => { if (m.pointerId === pid) { end(); back(); } };
     document.addEventListener('pointermove', moveTo, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', cancel, true);

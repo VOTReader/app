@@ -188,6 +188,11 @@ it('a lone Home offers nothing to close; with a name of its own, or beside anoth
     return seen;
   };
   expect(await offers([{ id: 'h', screen: 'home' }])).toEqual([false, false, false]);
+  render(<Tabs list={/** @type {any[]} */ ([{ id: 'h', screen: 'home' }])} />); act(() => setTabsOpen(true)); await settled();
+  fireEvent.keyDown(screen.getByRole('button', { name: /^Page h/ }), { key: 'Delete' });
+  await frame(goes); await settled();
+  expect([app, document.querySelector('.vot-toast.show')], 'nor by the Delete key').toEqual([{ tabs: 'h', on: 'h' }, null]);
+  act(() => setTabsOpen(false)); cleanup();
   expect(await offers([{ id: 'h', screen: 'home', customTitle: 'Mine' }])).toEqual([true, true, true]);
   expect(await offers([{ id: 'h', screen: 'home' }, { id: 'b', screen: 'letter', letterId: 'b' }])).toEqual([true, true, true]);
 });
