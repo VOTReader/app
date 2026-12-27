@@ -737,6 +737,19 @@ describe('a long press is handlers().hold, and a taken one is no tap', () => {
     took = false;
     expect(menu()).toBe(false);
   });
+
+  // it was a tap as well: a right click on a book's name flew into the book, with its filter on besides, or (where the menu
+  // event comes before the button is up) with no filter and no menu
+  it('a right click is no tap, in either order browsers send it', () => {
+    const { root } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const hold = vi.fn(() => true), spot = { pointerType: 'mouse', button: 2, clientX: 300, clientY: 500 };
+    attach(root, { handlers: () => handlersWith(hold) });
+    const send = { down: () => pointerEvent('pointerdown', spot), up: () => pointerEvent('pointerup', spot), menu: () => new MouseEvent('contextmenu', { bubbles: true, cancelable: true, ...spot }) };
+    ['down', 'menu', 'up', 'down', 'up', 'menu'].forEach((k) => root.dispatchEvent(send[k]()));
+    expect(hold, 'a Mac\'s and Linux\'s order, then Windows\'').toHaveBeenCalledTimes(2);
+    expect(TAPS.tap).not.toHaveBeenCalled();
+  });
 });
 
 let TAPS = { tap: vi.fn(), doubleTap: vi.fn(), hover: vi.fn(), hold: vi.fn() };
