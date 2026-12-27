@@ -263,8 +263,8 @@ function _writePart(key, name, v) {
 
 /** @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed', tries: number }} UndoRecord */
 
-/** @param {UndoRecord | null | undefined} r @param {number} [now] */
-export const isFreshUndo = (r, now = Date.now()) => !!r && now - (+r.at || 0) < MERGE_UNDO_KEEP_MS;
+/** @param {UndoRecord | null | undefined} r */
+export const isFreshUndo = (r) => !!r && Date.now() - (+r.at || 0) < MERGE_UNDO_KEEP_MS;
 
 /** Every live record, oldest first (too-old ones, and ones a part of which is lost, are dropped on the way). @returns {Promise<UndoRecord[]>} */
 export async function readUndoRecords() {
