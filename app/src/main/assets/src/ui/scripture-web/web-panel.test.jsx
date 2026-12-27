@@ -956,6 +956,12 @@ describe('letter mode', () => {
     expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ bookId: 'matthew-plain', chapter: 1, verse: 23 }));
   });
 
+  it('a chapter of a Bible Study is opened as a study, as it is where it is cited', () => {
+    const study = g.votEdges.find((e) => e.studyId).key;
+    const open = (/** @type {string} */ letterKey) => { cleanup(); return mount({ detail: found({ kind: 'letter', letterKey }) }).panel.querySelector('.sw-verses .sw-act').textContent; };
+    expect([open(study), open('two/the-lord-comes-nigh')]).toEqual(['Open study', 'Open letter']);
+  });
+
   it('a card opened from another offers the way back to it, without moving the camera', () => {
     const parent = { ...arcOf(ARC), far: 'to' };
     const d = { ...found({ kind: 'letter', letterKey: 'two/the-lord-comes-nigh' }), parent };
