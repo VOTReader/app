@@ -10,7 +10,7 @@ import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopp
 import { planNow } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
-import { missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays } from '../data/plan-engine.js';
+import { missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays, untickItem } from '../data/plan-engine.js';
 import { startPlan } from '../data/plan-catalog.js';
 import { mergePlanStore } from '../stores/store-merge.js';
 
@@ -79,6 +79,14 @@ describe('a plan read to its end is finished, however it got there', () => {
     ReadingPlanStore.replaceAll([goOn(read(stopped(psalms(), NOW), 0, 150), NOW)]);
     keep();
     expect(over()).toEqual(END);
+  });
+  it('stopped, and the rest checked off on its page: it said "Waiting for you", with nothing left', () => {
+    const off = stopped(read(psalms(), 0, 149), NOW), k = off.tracks[0].items[149].k, done = tickItem(off, k, '2026-12-21', NOW.getTime());
+    ReadingPlanStore.replaceAll([done]);
+    keep();
+    expect(over()).toEqual(END);
+    const back = untickItem(done, k, NOW);   // a circle tapped by mistake: stopped, as it was, not running again
+    expect([back.status, back.finished, planNow(back, NOW).line]).toEqual(['stopped', undefined, 'Stopped on December 22, at day 30 of 30']);
   });
   it('its last readings read in two windows', () => {
     const was = read(psalms(), 0, 148), here = read(was, 148, 149), there = read(was, 149, 150);
