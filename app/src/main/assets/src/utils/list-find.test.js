@@ -93,6 +93,7 @@ describe('foundSpans and nearFound', () => {
   it('or each word, at the start of a word, none over another', () => {
     expect(marked('The Lord is my shepherd', 'shepherd lord')).toEqual(['Lord', 'shepherd']);
     expect(marked('Psalms 123:1', '23 psalms')).toEqual(['Psalms']);
+    expect(foundSpans('The Lord is my shepherd', 'shepherd lord', true)).toEqual([]);
     expect(marked('nothing here', 'zebra')).toEqual([]);
   });
   it('a long text gives the piece around the hit, cut between words', () => {
