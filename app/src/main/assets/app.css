@@ -7457,9 +7457,10 @@
     .sw-root.sw-legend-row .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); align-self: auto; }
     .sw-root.sw-legend-row .sw-wbot .sw-legend-line { flex-wrap: wrap; row-gap: 6px; max-width: calc(100% + 14px); }
     .sw-root.sw-legend-up .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); align-self: auto; }
-    .sw-root.sw-cues-off .sw-wbot .sw-legend-line { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+    .sw-root.sw-cues-off .sw-wbot .sw-legend-line { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; transition: none; }
+    .sw-root.sw-cues-off .sw-wbot .sw-legend-line .sw-chip { transition: none; }   /* gone at once: a chip's ease kept it drawn over Go to and Filters */
     .sw-root.sw-cues-1 .sw-wbot .sw-legend-line > :nth-child(n + 2),
-    .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3) { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+    .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3) { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; transition: none; }
     /* hidden controls: the key stays, the bar's buttons go; "Show controls" keeps the corner */
     .sw-root.sw-chrome-hidden .sw-wbot > :not(.sw-legend) { visibility: hidden; }
     .sw-root.sw-chrome-hidden .sw-wpills { display: none; }
