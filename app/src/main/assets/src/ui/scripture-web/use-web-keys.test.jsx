@@ -232,8 +232,22 @@ describe('plus and minus keep what is chosen where it is', () => {
       expect(at(kept)).toBeCloseTo(x, 6);
     }
   });
+  // and so on My Web, on the rail the keys move: + twice took John 3:16 off the Bible with its link's card still open
+  it('on My Web a link\'s or a note\'s foot on that rail, the nearer of two, and an opened stretch\'s middle', () => {
+    const personal = { votRail: null, graph: { aRail: [0, 0], bRail: [1, 0], aPos: [JOHN, 900], bPos: [150, 25600] }, underlay: { versePos: [5800], votPos: [300] } };
+    for (const [focus, rail, kept] of /** @type {any[]} */ ([[{ arc: 0 }, 'bottom', JOHN], [{ arc: 0 }, 'top', 150], [{ arc: 1 }, 'bottom', 25600],
+      [{ arc: 0, underlay: true }, 'bottom', 5800], [{ arc: 0, underlay: true }, 'top', 300], [{ shelf: { rail: 0, lo: JOHN - 10, hi: JOHN + 10 } }, 'bottom', JOHN]])) {
+      const cam = { x: 15551, ppv: 0.03, total: 31102, y: 0 }, top = { x: 200, ppv: 2, total: 500, y: 0 }, on = rail === 'top' ? top : cam;
+      const m = mountKeys({ modeRef: { current: 'personal' }, lastRailRef: { current: rail }, personalRef: { current: personal }, camRef: { current: cam }, camVRef: { current: top },
+        viewRef: { current: { W, H: 600, DPR: 1 } }, focusRef: { current: focusState(focus) } });
+      const x = verseToX(on, W, kept + 0.5), zoom = on.ppv;
+      m.keys().onKeyDown(rootKey('+'));
+      expect(on.ppv).toBeGreaterThan(zoom);
+      expect(verseToX(on, W, kept + 0.5), rail + ' ' + kept).toBeCloseTo(x, 6);
+    }
+  });
   it('nothing chosen, or out of sight, or a card with no one place: the middle of the view stays', () => {
-    for (const [range, detail, ppv] of /** @type {any[]} */ ([[null, null, 0.03], [[JOHN, JOHN], null, 1], [null, { kind: 'link', verses: [JOHN, -1] }, 0.03]])) {
+    for (const [range, detail, ppv] of /** @type {any[]} */ ([[null, null, 0.03], [[JOHN, JOHN], null, 1], [null, { kind: 'letter' }, 0.03]])) {
       const { cam, press } = web(range, detail, ppv);
       press('+');
       expect(cam.x).toBeCloseTo(15551, 6);
