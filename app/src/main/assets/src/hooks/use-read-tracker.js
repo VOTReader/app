@@ -69,7 +69,10 @@
    a completion-time sample is biased toward exactly the 600-wpm
    ceiling on every fits-viewport page. The cleanup reports the FINAL
    activeMs via ReadingStatsStore.recordPaceSample, which also rejects
-   sessions that ended at the minimum (walk-away noise). How long the
+   sessions that ended at the minimum (walk-away noise). A visit that
+   goes on from an earlier one gives none: nobody knows how much of what
+   was read then was read again. Half a letter one day and all of it the
+   next came out at 56 words a minute, not 131. How long the
    page stayed open after it counted as read goes with it (moreMs), as
    far as mostMs allows: "Time spent reading" said a fifth of what a
    reader of short entries had spent (2026-12-27).
@@ -145,7 +148,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var pieces = [];
     var totalWords = 0;       // sum over every key ever seen this visit
     var creditedWords = 0;
-    var earlierWords = 0;     // of those, the ones an earlier sitting read
+    var earlier = false;      // some of those were read in an earlier sitting
     var earlierMs = 0;        // ... and the time it had for them
     var keptMs = 0;           // the time the record was last kept with
     var countedMs = 0;        // the time it was counted as read with
@@ -219,7 +222,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var credit = (p, as) => {
       p.since = as;
       creditedWords += p.words;
-      if (as === EARLIER) earlierWords += p.words;
+      if (as === EARLIER) earlier = true;
     };
 
     /** The time spent on the page, a page left open on a desk not for hours. */
@@ -367,8 +370,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // A COMPLETED read reports its true end-of-visit pace here — see the
       // header's pace-sampling note.
       if (completedFired) {
-        var own = totalWords - earlierWords;
-        _record('recordPaceSample', { key: trackKeySnapshot, words: own, activeMs: Math.round(activeMs), requiredMs: leastMs(own), moreMs: spent() - countedMs });
+        _record('recordPaceSample', { key: trackKeySnapshot, words: earlier ? 0 : totalWords, activeMs: Math.round(activeMs), requiredMs: leastMs(totalWords), moreMs: spent() - countedMs });
       }
     };
     // placeKey identifies the VISIT: navigation to another chapter remounts

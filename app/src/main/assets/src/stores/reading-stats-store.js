@@ -349,6 +349,7 @@ export var ReadingStatsStore = extendStore(
      * samples where the reader demonstrably kept reading past the minimum
      * become evidence.
      *
+     * No words: no evidence (a page read in two sittings).
      * `moreMs`: how long the page stayed open after it was counted, which is
      * time spent reading too (use-read-tracker.js).
      *
