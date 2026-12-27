@@ -106,6 +106,18 @@ describe('tabContentKey', () => {
       expect(at({ v: 'plan', id: 'r1' })).toBe(at({ v: 'list' }, { v: 'plan', id: 'r1' }));
       expect(at()).toBe('reading-plans|||||||');
     });
+    it('Reading plans: its first page is the one plan running, as the screen shows it', () => {
+      const at = (/** @type {any[]} */ ...stack) => tabContentKey({ screen: 'reading-plans', plansAt: { stack: [{ v: 'home' }, ...stack] } });
+      const g = /** @type {any} */ (globalThis), was = g.ReadingPlanStore; let runs = [{ id: 'r1' }];
+      g.ReadingPlanStore = { get: () => null, active: () => runs };
+      try {
+        expect(at()).toBe(at({ v: 'plan', id: 'r1' }));
+        expect(tabContentKey({ screen: 'reading-plans' })).toBe(at());
+        runs = [{ id: 'r1' }, { id: 'r2' }];
+        expect(at()).toBe(at({ v: 'list' }));
+        expect(at()).not.toBe(at({ v: 'plan', id: 'r1' }));
+      } finally { g.ReadingPlanStore = was; }
+    });
     it('never holds a newline (use-thumbnails joins the live keys with one)', () => {
       expect(tabContentKey({ screen: 'search', searchQuery: 'grace\nmercy' })).not.toMatch(/[\r\n]/);
     });
