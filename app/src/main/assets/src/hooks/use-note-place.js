@@ -8,7 +8,7 @@
      - the number or reference the card was opened from is lit
        (data-note-open, an attribute React does not own) while it is open;
      - it is never under the card: the page glides just enough to lift it
-       clear, again when the card grows;
+       clear, again when the card grows or the phone is turned;
      - a tap on the page's words puts the card away and does nothing else; a
        tap on another number or reference shows that one; a tap on the lit
        one puts it away, unless it is the second of a double tap; a link or
@@ -234,12 +234,16 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     const grown = typeof ResizeObserver === 'function' ? new ResizeObserver(keepClear) : null;
     if (grown) grown.observe(card);
+    // The phone turned: the page is put back at its place in the resize (use-scroll-memory.js), and Safari's engine has told the
+    // card its new size before that.
+    window.addEventListener('resize', keepClear);
     return () => {
       document.removeEventListener('click', onTap, true);
       document.removeEventListener('selectionchange', onSelect);
       document.removeEventListener('touchmove', byHand, true);
       document.removeEventListener('wheel', byHand, true);
       document.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', keepClear);
       if (grown) grown.disconnect();
     };
   }, [open, rail, cardRef, keepClear, standLevel]);

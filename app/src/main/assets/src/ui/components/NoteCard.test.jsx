@@ -367,6 +367,21 @@ describe('the card and the page', () => {
     expect(card()).not.toBeNull();
     delete window.__scrollLiftPending;
   });
+  /* Safari's engine gives the card its new size first and says "resize" after, in which the page goes back to its place: the
+     number was under the card there at every place tried (2026-12-27). */
+  it('the phone turned: once the page is at its place again, the number is lifted clear of the card', () => {
+    open(1);
+    const page = $('.screen-scroll');
+    page.scrollBy = vi.fn();
+    Object.defineProperty($('.note-card'), 'offsetTop', { configurable: true, value: 186 });
+    num(1).getBoundingClientRect = () => ({ top: 186, bottom: 204, left: 0, right: 9, width: 9, height: 18 });
+    fireEvent(window, new Event('resize'));
+    expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 36 }));   // 204 + 18 - 186
+    fireEvent.click($('.note-card-x'));
+    page.scrollBy.mockClear();
+    fireEvent(window, new Event('resize'));
+    expect(page.scrollBy).not.toHaveBeenCalled();
+  });
   it('"In the text", from the list, brings the number into view with its note, and "Back to the list" returns', () => {
     render(<Page />);
     const page = $('.screen-scroll');
