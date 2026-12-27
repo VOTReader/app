@@ -117,6 +117,21 @@ describe('useReadTracker — headline regressions vs the old trigger', () => {
 });
 
 describe('useReadTracker — vectors', () => {
+  it('what stands in a closed section of a topic is not read, though it has a box as if it were open', () => {
+    root = buildContent(2, 45);
+    const shut = document.createElement('div');
+    shut.setAttribute('hidden', 'until-found');
+    root.lastChild.before(shut);
+    shut.appendChild(root.lastChild);
+    mount(root);
+    vi.advanceTimersByTime(60000);
+    expect(complete).not.toHaveBeenCalled();
+    shut.removeAttribute('hidden');        // he opens it, and the page is longer by it
+    show(shut.firstChild);
+    vi.advanceTimersByTime(3000);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
   it('required time scales with content (1200 words → 2 minutes, not 8 seconds)', () => {
     root = buildContent(12, 100);          // 1200 words → 120000ms required
     mount(root);
