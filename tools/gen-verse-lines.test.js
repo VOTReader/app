@@ -66,10 +66,12 @@ describe('the lines files', () => {
     expect(rows('is my')).toThrow(/neither/);
   });
 
-  it('take no story for a title: in the NET, only the Psalms have titles (Job 1:1-3 stood small, grey and italic)', () => {
+  it('take no story for a title: in the NET, only the Psalms have titles (Job 1:1-3 stood small, grey and italic), and Lamentations its letters', () => {
     const { books } = JSON.parse(fs.readFileSync(fileOf('net'), 'utf8'));
     const titled = Object.entries(books).filter(([, chapters]) => chapters.some((c) => /T/.test(c || ''))).map(([b]) => b);
-    expect(titled).toEqual(['psalms']);
+    expect(titled).toEqual(['psalms', 'lamentations']);
+    expect(linesOf('net', 'lamentations', 1, 1)[0]).toBe('א (Alef)');
+    expect(linesOf('net', 'psalms', 119, 9)[0]).toBe('ב (Bet)');
   });
 });
 

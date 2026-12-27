@@ -69,8 +69,8 @@ describe('marks on a verse whose words were mended', () => {
     // of the older manuscripts. Nothing stored is lost by it: its note stays on the verse.
     expect(lost.filter(([, left]) => !left)).toEqual([]);
     expect(lost.length).toBeLessThan(60);
-    // The Bibles taken anew say much in other words: of these many marks there, one in 600 has nothing left to stand on.
-    expect(marks).toBeGreaterThan(50_000);
+    // The three Bibles taken anew say much in other words: of these many marks there, one in 600 has nothing left to stand on.
+    expect(marks).toBeGreaterThan(70_000);
     expect(anew.filter((here) => !here).length).toBeLessThan(120);
   }, 60_000);
 
@@ -82,6 +82,7 @@ describe('marks on a verse whose words were mended', () => {
   };
 
   it('stands on the words the publisher has for them now', () => {
+    expect(nowOn('net', 'deuteronomy:6:4', 'Listen, Israel', 'Listen, Israel')).toBe('Hear, O Israel');     // the table keeps the words, not the comma
     expect(nowOn('bsb', 'genesis:2:14', 'Hiddekel')).toBe('the Tigris');
     // no space at its end, where the word after it went out
     expect(nowOn('bsb', '1samuel:1:6', 'her viciously')).toBe('her');
