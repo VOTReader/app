@@ -54,6 +54,7 @@ import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
 import { useCutText } from '../../hooks/use-cut-text.js';
 import { useStudies } from '../../hooks/use-lazy-corpus.js';
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
@@ -79,22 +80,6 @@ let corpus = null;
 function corpusNow() {
   if (!corpus) corpus = windowCorpus(typeof window !== 'undefined' ? window : globalThis);
   return corpus;
-}
-
-/**
- * A lazy corpus's version (index.html's __makeLazyLoader: subscribe / getVersion), so the panel
- * re-renders when it lands. 0 where the loader is absent (tests).
- * @param {string} name  '__bibleCorpus' | '__votCorpus'
- */
-function useCorpusVersion(name) {
-  const subscribe = React.useCallback((/** @type {() => void} */ cb) => {
-    const c = /** @type {any} */ (window)[name];
-    return c && typeof c.subscribe === 'function' ? c.subscribe(cb) : () => {};
-  }, [name]);
-  return React.useSyncExternalStore(subscribe, () => {
-    const c = /** @type {any} */ (window)[name];
-    return c && typeof c.getVersion === 'function' ? c.getVersion() : 0;
-  });
 }
 
 /** What the panel shows for an open card. @param {any} d */
@@ -419,8 +404,8 @@ export function WebPanel(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new card is the trigger, not the band's height
   }, [key, ref]);
 
-  const bibleV = useCorpusVersion('__bibleCorpus');
-  const votV = useCorpusVersion('__votCorpus');
+  const bibleV = useStoreVersionByName('__bibleCorpus');
+  const votV = useStoreVersionByName('__votCorpus');
   const studiesHere = typeof BIBLE_STUDIES !== 'undefined';
 
   // the mode's model, read at render; read again when a corpus or the Studies land (one shape per

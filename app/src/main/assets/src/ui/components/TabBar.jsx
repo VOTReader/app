@@ -38,11 +38,6 @@ function useRootClass(name) {
   );
 }
 
-/** A flag store's or controller's version, so a change re-renders the bar. @param {any} store */
-function useVersion(store) {
-  useStoreVersion(store);
-}
-
 /** Scroll the page's scroller to the top (the lit tab, tapped again on its root). */
 function scrollPageTop() {
   const el = typeof __scrollEl !== 'undefined' ? /** @type {any} */ (__scrollEl) : null;
@@ -75,7 +70,7 @@ export function TabBarView({ lit, onTab = () => {} }) {
 export function TabBar({ screen, onOpen }) {
   const g = /** @type {any} */ (globalThis);
   const about = typeof g.AboutSeenFlagStore !== 'undefined' ? g.AboutSeenFlagStore : null;
-  useVersion(about);
+  useStoreVersion(about);
   const keyboardUp = useRootClass('kb-up');
   const firstRunAbout = screen === 'about' && !!about && typeof about.is === 'function' && !about.is();
   const shown = barShown({ screen, firstRunAbout, keyboardUp });

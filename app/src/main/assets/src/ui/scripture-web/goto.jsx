@@ -44,6 +44,7 @@ import { threadsTouching, threadsKept, refOfVerse, xToVerse } from '../../utils/
 import { connectionsText } from '../../utils/scripture-web/describe.js';
 import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
 import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { spendPress } from './gestures.js';
 
 /**
@@ -107,10 +108,6 @@ function offsetBox(el) {
   if (!el || !el.offsetParent) return null;
   return { l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight };
 }
-
-/** The lazy Bible corpus's signal (window.__bibleCorpus), typeof-guarded: inert where it is absent. */
-const subscribeBible = (cb) => (typeof window.__bibleCorpus !== 'undefined' ? window.__bibleCorpus.subscribe(cb) : () => {});
-const bibleCorpusVersion = () => (typeof window.__bibleCorpus !== 'undefined' ? window.__bibleCorpus.getVersion() : 0);
 
 const NO_GOTO = Object.freeze({
   button: null, box: null, isOpen: false,
@@ -279,9 +276,9 @@ export function useGoTo(web) {
   }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, flyTo, seekTo, say]);
 
   // a verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes
-  // the text when it does (review 2026-10-18; the signal hooks/use-lazy-bundles.js reads). The
+  // the text when it does (review 2026-10-18). The
   // version is a dependency the memo's body never names: verseText reads the corpus itself
-  const bibleVersion = React.useSyncExternalStore(subscribeBible, bibleCorpusVersion);
+  const bibleVersion = useStoreVersionByName('__bibleCorpus');
   const rows = React.useMemo(() => {
     if (!isOpen || !graph) return [];
     const v = viewRef && viewRef.current;
