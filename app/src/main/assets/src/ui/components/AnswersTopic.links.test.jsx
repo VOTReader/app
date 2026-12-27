@@ -130,6 +130,21 @@ describe('AnswersTopic — an "Also see:" line opens each of its links', () => {
     expect(n).toBe(8);
   });
 
+  // The commandment's sheet, from the line over the title, lists the page's own topic too: the tap opened the page over
+  // itself, and its Back, "Back to" the page he stood on, changed nothing.
+  it('the commandment\'s sheet over a topic opens the others, and leads to its own top', () => {
+    const own = 'god-speaks-about-adultery-of-the-heart', other = 'god-speaks-regarding-adultery-committed-against-him';
+    const calls = page(byId.get(own));
+    const pick = (id) => {
+      fireEvent.click([...document.querySelectorAll('button')].find((b) => /Seventh Commandment/.test(b.textContent)));
+      fireEvent.click([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes(byId.get(id).title)));
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    };
+    pick(own);
+    pick(other);
+    expect(calls).toEqual([['jump', 0], ['topic', other, null]]);
+  });
+
   it('an "Also see:" line keeps its words: the same textContent decorated and plain', () => {
     for (const [e, i] of ALSO) {
       const plain = render(<div><AnswersPara entry={e} meta={null} metaAll={null} byId={byId} i={i} landed={false} first={false} ts2={false} secIdx={null} /></div>);

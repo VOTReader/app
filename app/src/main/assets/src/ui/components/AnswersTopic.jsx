@@ -824,7 +824,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       {sheet && sheet.kind === 'cmd' && entries ? (
         <CommandmentSheet shelf={sheet.shelf} meta={metaAll} tall={ts2} onClose={() => setSheet(null)}
           onStep={(n) => { const c = answersBrowseShelves(entries).commandments.find((x) => x.num === n); if (c) setSheet({ kind: 'cmd', shelf: c }); }}
-          onOpenTopic={(id) => { setSheet(null); nav.openTopic(id, null); }} onGoToRef={nav.goToRef ? (ref) => { setSheet(null); nav.goToRef(ref); } : undefined} />
+          onOpenTopic={(id) => { setSheet(null); openLink({ kind: 'topic', id }); }} onGoToRef={nav.goToRef ? (ref) => { setSheet(null); nav.goToRef(ref); } : undefined} />
       ) : null}
       {sheet && sheet.kind === 'card' ? <AnswersCardSheet card={sheet.card} onClose={() => setSheet(null)} /> : null}
       {sheet && sheet.kind === 'chart' ? (
