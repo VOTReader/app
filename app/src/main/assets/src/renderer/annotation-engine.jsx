@@ -37,7 +37,7 @@ import { BLOCK_TAGS } from './icon-placement.js';
 import { ANNOTATION_CHROME, chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
-import { marksAt } from './mark-keys.js';
+import { alsoKeys, marksAt } from './mark-keys.js';
 
 /** An offset kept inside a text of `len` letters. @param {number} n @param {number} len */
 const within = (n, len) => Math.max(0, Math.min(n, len));
@@ -546,11 +546,15 @@ export function applyNoteIcons() {
   // applyDOMHighlights normalize. Runs before the insertion points are computed.
   document.querySelectorAll('[data-hl-dom]').forEach(c => c.normalize());
   // The last mark of a note, on each page that has one: the page beside is drawn too, and a note over two passages of a study
-  // can stand on both (a corpus edit put them in two chapters). So does each copy of a study note (mark-keys.js).
-  const pages = [...document.querySelectorAll('.screen-scroll')], lastByGroup = new Map();
+  // can stand on both (a corpus edit put them in two chapters). So can both copies of a study note
+  // (mark-keys.js): a copy of a block already met begins the note's marks anew, a second block beside it does not.
+  const pages = [...document.querySelectorAll('.screen-scroll')], lastByGroup = new Map(), met = /** @type {Record<string, any>} */ ({});
   document.querySelectorAll('[data-hl-dom] mark.hl-note[data-group-id]').forEach(mark => {
-    const copy = mark.closest('[data-hl-also]');
-    lastByGroup.set(pages.indexOf(/** @type {any} */ (mark.closest('.screen-scroll'))) + ' ' + (copy ? copy.getAttribute('data-hl-key') : '') + ' ' + mark.getAttribute('data-group-id'), mark);
+    const block = mark.closest('[data-hl-key]'), id = pages.indexOf(/** @type {any} */ (mark.closest('.screen-scroll'))) + ' ' + mark.getAttribute('data-group-id');
+    let run = met[id] ||= { n: 0, keys: [] };
+    if (alsoKeys(block).some((k) => run.keys.includes(k))) run = met[id] = { n: run.n + 1, keys: [] };
+    run.keys.push(block && block.getAttribute('data-hl-key'));
+    lastByGroup.set(id + ' ' + run.n, mark);
   });
   const groupsByTarget = new Map();
   lastByGroup.forEach((mark) => {
