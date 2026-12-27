@@ -3,27 +3,16 @@
    ══════════════════════════════════════════════════════════════════════
    ES module. Bundled into bundle-b via _entry-b.js.
 
-   Previously lived as direct localStorage access in
-   use-reading-position-nav.js (a useRef-cached object map + a
-   saveProphecyCardStates helper). Migrated to IDB-backed CachedStore
-   so the W2.4 LS-clearing pass doesn't strip it.
-
    Data shape: `Record<string, boolean>` where the key is
    "chapterId:blockIndex:cardType" and the value is true (expanded) or
    false (collapsed by hand). Absent = expanded: ProphecyCard opens a
    card with nothing saved, so a collapse must be kept as `false`
    (W2.3b.1 dropped it, and every closed card reopened after a reload).
-   Typical size: <10 KB across a heavy reader's usage.
 
    API:
      ProphecyCardsStore.getAll()    → Record<string, boolean>
-     ProphecyCardsStore.getOne(k)   → boolean
-     ProphecyCardsStore.setOne(k,v) → void
-     ProphecyCardsStore.setAll(m)   → void  (whole-map replacement —
-                                              the consumer batches
-                                              changes via a ref then
-                                              flushes once per gesture;
-                                              keeps true and false)
+     ProphecyCardsStore.setAll(m)   → void  (the whole map: use-reading-position-nav.js batches changes in a
+                                              ref, then saves it once per gesture)
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
@@ -45,35 +34,6 @@ export const ProphecyCardsStore = extendStore(
     getAll() {
       const data = this._load();
       return Object.assign(/** @type {ProphecyCardsData} */ ({}), data || {});
-    },
-
-    /**
-     * True when the card is saved expanded; false when saved collapsed or
-     * not saved (a card with nothing saved opens: read getAll for that).
-     * @param {string} key
-     * @returns {boolean}
-     */
-    getOne(key) {
-      const data = this._load();
-      return !!(data && data[key]);
-    },
-
-    /**
-     * Set the boolean for one key (false keeps the card collapsed); any
-     * other falsy value forgets it (back to expanded). Idempotent.
-     * @param {string} key
-     * @param {boolean} value
-     * @returns {void}
-     */
-    setOne(key, value) {
-      if (!key) return;
-      if (this._shouldDefer('setOne', key, value)) return;
-      const data = this._load();
-      if (value === false) data[key] = false;
-      else if (value) data[key] = true;
-      else delete data[key];
-      this._save();
-      this._bump();
     },
 
     /**
