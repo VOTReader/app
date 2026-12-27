@@ -60,6 +60,7 @@ import { showsStop } from './use-web-selection.js';
 import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -759,9 +760,7 @@ export function WebPanel(props) {
       data-mode={mode} data-lens-on={mode === 'list' ? (lensOn ? '1' : '0') : undefined}
       data-scrolled={scrolled ? '1' : undefined} data-trail={bar ? '1' : undefined}>
       <button type="button" className="sw-sheet-close" onClick={onClose} aria-label={closeLabel}>
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-          <path d="M18 6L6 18M6 6l12 12" />
-        </svg>
+        <UiIcon name="x" />
       </button>
       {bar ? <PathBar journey={journey} atHere={bar.atHere} inPath={bar.inPath} onPath={() => openPanel({ mode: 'path' })} /> : null}
       {/* a document inside the dialog (w4 quality hunt): the screen's root is role="application"

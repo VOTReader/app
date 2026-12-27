@@ -18,6 +18,7 @@ import { filterMasks, filterLabels, filtersOn, setFilterMasks, NO_FILTERS, DISTA
   from '../../utils/scripture-web/filters.js';
 import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 import { bucketDrawCount } from '../../utils/scripture-web/decode.js';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 /** @typedef {import('../../utils/scripture-web/filters.js').WebFilters} WebFilters */
 
@@ -234,9 +235,7 @@ export function FilterSheet({ web, graph, density, chooseDensity }) {
         <button type="button" className="sw-filter-clear" disabled={!web.on && density === 'famous'} onClick={clearAll}>Clear all</button>
         <button type="button" className="sw-btn sw-btn-icon sw-filter-close" aria-label="Close the filters"
           onClick={() => web.setSheetOpen(false)}>
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <UiIcon name="x" />
         </button>
       </div>
       {/* WA6 (w-filters): one row per choice, Distance first with each band's colour, Show only and the books last */}
