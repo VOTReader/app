@@ -181,7 +181,9 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     };
 
     var flushProgress = function(force, cands) {
-      if (!trackKeySnapshot || completedFired || byKey.size === 0) return;
+      // Marked as read by hand, or heard to its end, on this visit (useReadProgress): the visit's frontier is not written
+      // over that. It was, on the way out, and the contents page said "48% read" of a letter just marked as read.
+      if (!trackKeySnapshot || completedFired || byKey.size === 0 || window.__readClaimed === trackKeySnapshot) return;
       /** @type {number[]} */
       var credited = [];
       // No more words than the time on the page allows: a short letter stands whole on the screen, and a second's
@@ -324,6 +326,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // visit). (trackKeySnapshot, not the live meta — the view's own
       // cleanup may have nulled the global first.)
       flushProgress(true, lastCands);
+      window.__readClaimed = null;   // the claim was this visit's
       // A COMPLETED read reports its true end-of-visit pace here — see the
       // header's pace-sampling note.
       if (completedFired && totalWords > 0) {
