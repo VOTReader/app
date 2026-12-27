@@ -129,10 +129,12 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
   const closeRef = React.useRef(onClose);
   closeRef.current = onClose;
 
+  const sentRef = React.useRef(0);   // where this card has sent the page
   const light = React.useCallback((/** @type {HTMLElement | null} */ el) => {
     if (anchorRef.current) anchorRef.current.removeAttribute('data-note-open');
     anchorRef.current = el;
     byHandRef.current = false;
+    sentRef.current = 0;
     if (el) el.setAttribute('data-note-open', '');
   }, []);
 
@@ -147,7 +149,9 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
     if (under <= 0 || room <= 0) return;
     const by = Math.min(under, room);
-    _lifted += by;
+    const to = page.scrollTop + by;
+    _lifted += to - Math.max(page.scrollTop, sentRef.current);   // asked again while the page still glides there: one lift, not two
+    sentRef.current = to;
     page.scrollBy({ top: by, behavior: scrollBehavior() });
   }, [cardRef]);
 
