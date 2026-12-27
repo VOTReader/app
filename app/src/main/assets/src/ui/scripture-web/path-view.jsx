@@ -29,6 +29,7 @@ import { isVerseStop, stopOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseRow, VerseActs, RowChevron } from './verse-rows.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { Glyph } from './Glyph.jsx';
 
 /** A side path names this many of its stops before "and n more". */
 const SIDE_NAMED = 3;
@@ -72,7 +73,7 @@ export function parentOf(journey, webMode, detail, listOpen) {
 export function BackLink({ name, onBack, className = '' }) {
   return (
     <button type="button" className={'sw-pbar-back' + className} onClick={onBack} aria-label={backToLabel(name)}>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+      <Glyph d="M15 18l-6-6 6-6" />
       <span>{name}</span>
     </button>
   );

@@ -45,6 +45,7 @@ import { connectionsText } from '../../utils/scripture-web/describe.js';
 import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
 import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
 import { spendPress } from './gestures.js';
+import { Glyph } from './Glyph.jsx';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -57,6 +58,9 @@ import { spendPress } from './gestures.js';
 
 /** The hint under the rows (spec 4.5). */
 export const GOTO_HINT = 'Type a book, a chapter or a verse';
+
+/** The magnifying glass, on the bar's button and in the box's field. */
+const GLASS = 'M4 10.5a6.5 6.5 0 1013 0 6.5 6.5 0 10-13 0M15.5 15.5l5 5';
 
 /** At most this many rows: PC, and the phone (its keyboard takes the rest). */
 export const GOTO_ROWS = 5;
@@ -453,9 +457,7 @@ export function useGoTo(web) {
     <button type="button" ref={buttonRef} className="sw-btn sw-goto-btn"
       aria-label="Go to a book, chapter or verse" title="Go to ( / )" aria-haspopup="dialog" aria-expanded={isOpen}
       onClick={() => (isOpen ? close() : open())}>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" />
-      </svg>
+      <Glyph size={20} d={GLASS} />
       Go to
     </button>
   );
@@ -473,9 +475,7 @@ export function useGoTo(web) {
     <div className={'sw-goto' + (compact ? ' is-compact' : '')} ref={boxRef} role="dialog" aria-modal="true" aria-label="Go to"
       style={boxStyle}>
       <div className="sw-goto-field">
-        <svg className="sw-goto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" />
-        </svg>
+        <Glyph className="sw-goto-icon" size={20} d={GLASS} />
         <input ref={inputRef} className="sw-goto-input" type="search" value={query}
           placeholder="Book, chapter or verse" aria-label="Go to a book, chapter or verse"
           role="combobox" aria-expanded={rows.length > 0} aria-controls="sw-goto-list" aria-autocomplete="list"
@@ -486,7 +486,7 @@ export function useGoTo(web) {
         {query ? (
           <button type="button" className="sw-goto-clear" aria-label="Clear" onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setQuery(''); setSel(0); if (inputRef.current) inputRef.current.focus(); }}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M17 7L7 17M7 7l10 10" /></svg>
+            <Glyph d="M17 7L7 17M7 7l10 10" />
           </button>
         ) : null}
       </div>
@@ -506,8 +506,7 @@ export function useGoTo(web) {
                 {row.sub ? <span className="sw-goto-sub">{row.sub.charAt(0).toUpperCase() + row.sub.slice(1)}</span> : null}
                 {row.text ? <span className="sw-goto-text">{row.text}</span> : null}
               </span>
-              <svg className="sw-goto-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              <Glyph className="sw-goto-chev" d="M9 6l6 6-6 6" />
             </li>,
           ])}
         </ul>

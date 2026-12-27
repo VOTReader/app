@@ -60,6 +60,7 @@ import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { Glyph } from './Glyph.jsx';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -140,12 +141,7 @@ export function cardOnWay(way, key) {
 }
 
 function Chevron({ open }) {
-  return (
-    <svg className={'sw-chev' + (open ? ' is-open' : '')} viewBox="0 0 24 24" width="18" height="18" fill="none"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
+  return <Glyph className={'sw-chev' + (open ? ' is-open' : '')} d="M9 6l6 6-6 6" />;
 }
 
 /** A section with a tracked-caps head; `collapsible` makes the head a disclosure button. The head
@@ -190,13 +186,8 @@ function PanelHead({ over, title, meta }) {
 }
 
 /** An open book, the mark of every "open it in the reader" button (WA5). */
-const BOOK_PATH = (
-  <React.Fragment>
-    <path d="M12 6.5C10.3 5.2 7.9 4.8 4 5v13c3.9-.2 6.3.2 8 1.5 1.7-1.3 4.1-1.7 8-1.5V5c-3.9-.2-6.3.2-8 1.5z" /><path d="M12 6.5v13" />
-  </React.Fragment>
-);
 function BookIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{BOOK_PATH}</svg>;
+  return <Glyph className="sw-act-icon" size={16} d="M12 6.5C10.3 5.2 7.9 4.8 4 5v13c3.9-.2 6.3.2 8 1.5 1.7-1.3 4.1-1.7 8-1.5V5c-3.9-.2-6.3.2-8 1.5zM12 6.5v13" />;
 }
 /** A section head with a quiet note at its right (WA5: "12 of 266", "7 places"). */
 function SplitTitle({ words, note }) {
@@ -204,11 +195,11 @@ function SplitTitle({ words, note }) {
 }
 /** Three lines, the mark of "Verses it cites" and of the list (WA5). */
 function ListIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></svg>;
+  return <Glyph className="sw-act-icon" size={16} d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />;
 }
 /** A mortarboard, the mark of "Open study" (WA5, w-cited). */
 function StudyIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z" /><path d="M6.5 11v5c3 2.2 8 2.2 11 0v-5" /></svg>;
+  return <Glyph className="sw-act-icon" size={16} d="M2.5 9L12 4.5 21.5 9 12 13.5zM6.5 11v5c3 2.2 8 2.2 11 0v-5" />;
 }
 
 /**
