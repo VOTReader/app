@@ -128,6 +128,17 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
   });
 });
 
+/* A shared passage of a topic he has folded opened at the page's top, a row of Yours at its end: the words were not drawn. */
+it('a landing in a section of a topic he has folded opens it, as the browser\'s own find does, and then goes there', () => {
+  document.body.innerHTML = '<div class="screen-scroll"><div class="ans-fold" hidden="until-found"><p id="w">words</p></div></div>';
+  const fold = /** @type {any} */ (document.querySelector('.ans-fold')), el = /** @type {any} */ (document.getElementById('w'));
+  const order = [];
+  fold.addEventListener('beforematch', () => order.push('opened'));
+  el.scrollIntoView = () => order.push(fold.hasAttribute('hidden') ? 'gone there while shut' : 'gone there');
+  scrollLandingIntoView(el, null, 'instant');
+  expect(order).toEqual(['opened', 'gone there']);
+});
+
 /* 2026-12-22 (TalkBack, S22): a search result opened at its sentence, and the voice began at the title, screens above. */
 describe('the voice and the keyboard land where the eye does', () => {
   const open = (inner = '<p id="w">the found words</p>') => {
