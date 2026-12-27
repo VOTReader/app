@@ -335,6 +335,18 @@ export function pageRef(ref, code) {
   return ref;
 }
 
+/* Two verses that some Bibles print the other way round than the NKJV: the first of the two, and those Bibles. */
+const _TURNED = /** @type {Record<string, [number, string[]]>} */ ({ 'philippians:1': [16, ['asv', 'bsb', 'net', 'ebr']], 'matthew-plain:23': [13, ['web', 'hnv']] });
+
+/**
+ * The number under which the Bible `to` has the words that are verse n in `from`: n, but where the two change places (_TURNED).
+ * @param {string} bookId @param {number} chapter @param {number} n @param {string} from @param {string} to
+ */
+export function numberIn(bookId, chapter, n, from, to) {
+  const [first, those] = _TURNED[editionBookId(bookId) + ':' + chapter] || [0, []];
+  return those.includes(from) !== those.includes(to) && (n === first || n === first + 1) ? 2 * first + 1 - n : n;
+}
+
 /** A chapter as an edition divides it, under its own numbers: undefined until it is in memory.
  *  @param {string} bookId @param {number} chNum @param {string} code @returns {{ n: number, text: string }[] | undefined} */
 export const editionChapter = (bookId, chNum, code) => /** @type {any} */ (window)['BIBLE_' + code.toUpperCase()]?.[bookId]?.[chNum];

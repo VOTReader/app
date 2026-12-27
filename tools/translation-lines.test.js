@@ -5,14 +5,34 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { translationLines, wholeBibles } from './translation-lines.js';
+import { inTheApp, translationLines, wholeBibles } from './translation-lines.js';
+import { versesOf } from './bible-mends.mjs';
 import { editionFiles } from '../app/src/main/assets/src/utils/offline-editions.js';
+import { numberIn } from '../app/src/main/assets/src/data/translations.js';
 import { BIBLE_AUDIO_EDITIONS } from '../app/src/main/assets/src/utils/audio-track.js';
 
 const TOOLS = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(TOOLS, '../app/src/main/assets');
 const read = (file) => readFileSync(resolve(ASSETS, file), 'utf8');
 const SUMS = JSON.parse(readFileSync(resolve(TOOLS, 'bible-sums.json'), 'utf8'));
+
+/** Two verses side by side that a Bible prints the other way round than the NKJV, told by the words only one of the two has there (so in English
+ *  alone): 'philippians 1:16' for 16 and 17. */
+const long = (text) => new Set(text.toLowerCase().match(/\p{L}{4,}/gu)), KNOWN = new Map();
+let pairs = null;
+function turned(id) {
+  pairs ||= [...versesOf('nkjv')].map(([at, text]) => [at, long(text)]).map(([at, a], i, all) => {
+    const [next, b] = all[i + 1] || ['', new Set()];
+    return { at, next, only: [[...a].filter((w) => !b.has(w)), [...b].filter((w) => !a.has(w))] };
+  });
+  if (!KNOWN.has(id)) {
+    const own = new Map([...versesOf(id)].map(([at, text]) => [at, long(text)]));
+    const has = (at, words) => words.filter((w) => own.get(at).has(w)).length;
+    KNOWN.set(id, pairs.filter(({ at, next, only: [a, b] }) => own.has(at) && own.has(next)
+      && Math.min(has(at, b), has(next, a)) > 1 + Math.max(has(at, a), has(next, b))).map((p) => p.at));
+  }
+  return KNOWN.get(id);
+}
 
 /** What stands between this list and an app that is right, each in a line that says what to do. */
 function missing(lines) {
@@ -32,6 +52,10 @@ function missing(lines) {
         if (!(Math.abs(o.mb - mb) / mb < 0.03)) say(`its size is mb: ${mb.toFixed(2)}`);
         if (!read(files[0]).includes(`var BIBLE_${o.id.toUpperCase()} = `)) say(`${files[0]} does not set BIBLE_${o.id.toUpperCase()}`);
         if (!worker.includes(`'${files[0]}': '`)) say('the service worker does not know its text yet: npm run build');
+        for (const at of turned(o.id)) {
+          const [, book, chapter, n] = /^(\S+) (\d+):(\d+)$/.exec(at);
+          if (numberIn(book, +chapter, +n, 'nkjv', o.id) !== +n + 1) say(`prints ${at} and ${+n + 1} the other way round than the NKJV, which _TURNED in src/data/translations.js has to say`);
+        }
       }
     }
     if (o.id !== 'orig') {
@@ -88,6 +112,13 @@ describe('the one list of translations (TRANSLATION_OPTIONS, index.html)', () =>
     expect(but({ label: 'NKJV' })).toContain('another line has the same id or label');
     expect(but({ desc: 'Modern' })).toContain("its desc has to be 'Name of the translation — what it is, in a few words'");
     expect(but({ credit: 'From [here](http://example.com)' })).toContain('its credit links to http://example.com');
+  });
+
+  it('two verses that change places are found by their words, and only where they do', () => {
+    const found = Object.fromEntries(lines.map((o) => [o.id, o.id === 'nkjv' ? [] : turned(o.id)]).filter(([, at]) => at.length));
+    for (const id of ['bsb', 'net', 'asv', 'ebr']) if (inTheApp(id)) expect(found[id], id).toEqual(['philippians 1:16']);
+    for (const id of ['web', 'hnv']) if (inTheApp(id)) expect(found[id], id).toEqual(['matthew-plain 23:13']);
+    for (const id of ['kjv', 'gnv', 'lsv', 'ylt', 'rkjv', 'rnkjv', 'orig']) expect(found[id], id).toBeUndefined();
   });
 
   it('a page without the list is no empty list', () => {
