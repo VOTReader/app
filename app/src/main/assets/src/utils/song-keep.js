@@ -46,6 +46,7 @@ import { OfflineAudio } from './offline-audio.js';
 import { downloadsWait, onGateChange } from './download-gate.js';
 import { askToKeepStorage, inIosTab } from './keep-storage.js';
 import { phoneSize } from './format-bytes.js';
+import { isQuotaError } from './disk-full.js';
 
 /** Permanent Rule 5's guard: a song is 2-7 MB; nothing larger is ever read into memory to be kept. */
 const MAX_SONG_BYTES = 40e6;
@@ -631,8 +632,7 @@ async function _storeChecked(id, key, url, expected, st, stop) {
         await st.put({ id: k, blob, bytes: expected, sha256: sha, keptAt });
       } catch (e) {
         if (_halted) await stop(false);
-        const quota = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
-        throw new Error(quota ? 'space' : 'check');
+        throw new Error(isQuotaError(e) ? 'space' : 'check');
       }
     };
     await putAt(key);

@@ -22,6 +22,7 @@ import { writeValue, foldRows, commitNow, PIECES_PER_TX } from '../stores/idb-ch
 import { RESTORE_INFLIGHT_KEY, parseRestoreMarker } from './restore-marker.js';
 import { withBackupLockIfFree } from './backup-lock.js';
 import { copyNoteDrafts } from './note-draft.js';
+import { isQuotaError } from './disk-full.js';
 
 export const MERGE_UNDO_DB = 'vot-merge-undo';
 const STORE = 'v';
@@ -35,7 +36,7 @@ export const MERGE_UNDO_KEEP_MS = 24 * 3600 * 1000;
 /** How often, and how many times, an Undo on a full phone looks whether the room its photos left is there yet. */
 const ROOM_WAIT_MS = 500, ROOM_TRIES = 24;
 /** A write refused for want of room (Safari says no more than that the transaction was aborted). @param {any} e */
-const _noRoom = (e) => !!e && (e.name === 'QuotaExceededError' || e.name === 'AbortError' || e.code === 22);
+const _noRoom = (e) => isQuotaError(e) || (!!e && e.name === 'AbortError');
 /** The meta record that holds the Liked Songs votes (song-votes-backup.js SONG_VOTES_META). */
 const VOTES_META = 'song-votes';
 

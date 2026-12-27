@@ -29,11 +29,7 @@ import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock } from './backup-lock.j
 import { storesSkippedWith } from './backup-related.js';
 import { deviceCopy } from './device-word.js';
 import { copyNoteDrafts } from './note-draft.js';
-
-/** lw-data-9: a write refused because the disk (the origin's quota) is full. @param {any} e @returns {boolean} */
-function _isQuotaError(e) {
-  return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(String(e.message || '')));
-}
+import { isQuotaError } from './disk-full.js';
 
 /**
  * @typedef {{ store: any, method: string }} ExportableEntry
@@ -883,7 +879,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
       } catch (e) {
         importFailures += 1;
         mediaFailed += 1;
-        if (_isQuotaError(e)) mediaNoRoom = true;
+        if (isQuotaError(e)) mediaNoRoom = true;
         backupWarn('media import failed for', id, e);
       }
     }
@@ -1119,7 +1115,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
       } catch (e) {
         importFailures += 1;
         mediaFailed += 1;
-        if (_isQuotaError(e)) mediaNoRoom = true;
+        if (isQuotaError(e)) mediaNoRoom = true;
         backupWarn('media staging failed for', entry.id, e);
       }
     }
