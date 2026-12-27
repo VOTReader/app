@@ -1397,7 +1397,7 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
     origClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     g._bookTitle = (/** @type {string} */ id) => (id === 'john' ? 'John' : id);
     g.StateStore = { get: () => ({ settings: { translation: 'rnkjv' } }) };
-    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }];
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' }];
   });
   afterEach(() => {
     if (origClipboard) Object.defineProperty(navigator, 'clipboard', origClipboard);

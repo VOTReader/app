@@ -11,7 +11,7 @@
    device keeps nothing (a page no worker controls), each is fetched so.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { editionVerse, readersBible, translationOptions } from '../data/translations.js';
+import { baseOf, editionVerse, readersBible } from '../data/translations.js';
 import { OfflineEditions, editionCodes, editionUrl } from './offline-editions.js';
 import { editionBookId, findBook, splitCompoundRef } from '../data/scripture-resolution.js';
 
@@ -100,12 +100,6 @@ function _android() {
 }
 
 /** @param {string} code */
-function _baseOf(code) {
-  const o = translationOptions().find((x) => x && x.id === code);
-  return (o && o.base) || null;
-}
-
-/** @param {string} code */
 function _inMemory(code) { return !!(/** @type {any} */ (window))['BIBLE_' + code.toUpperCase()]; }
 
 /**
@@ -121,7 +115,7 @@ export function compareEditions(nkjv = false) {
   const shown = nkjv ? ['nkjv'] : [];
   const missing = [];
   for (const code of editionCodes()) {
-    const base = _baseOf(code);
+    const base = baseOf(code);
     if (there(code) && (!base || base === 'nkjv' || there(base))) shown.push(code);
     else if (st.phase === 'unsupported' || st.missing.includes(code) || (base && st.missing.includes(base))) missing.push(code);
   }
@@ -153,7 +147,7 @@ async function _readFile(code) {
 export async function readCompare(cite, parts, codes, onRow, isLive = () => true) {
   /** @type {Record<string, any>} */
   const borrowed = {};
-  const later = (/** @type {number} */ i) => codes.slice(i + 1).map(_baseOf);
+  const later = (/** @type {number} */ i) => codes.slice(i + 1).map(baseOf);
   for (let i = 0; i < codes.length; i++) {
     if (!isLive()) return;
     const code = codes[i];
@@ -161,7 +155,7 @@ export async function readCompare(cite, parts, codes, onRow, isLive = () => true
     let text = _done.get(key) || null;
     if (!text) {
       try {
-        const need = [code, _baseOf(code)].filter((c) => c && c !== 'nkjv' && !_inMemory(/** @type {string} */ (c)) && !borrowed[/** @type {string} */ (c)]);
+        const need = [code, baseOf(code)].filter((c) => c && c !== 'nkjv' && !_inMemory(/** @type {string} */ (c)) && !borrowed[/** @type {string} */ (c)]);
         for (const c of /** @type {string[]} */ (need)) borrowed[c] = await _readFile(c);
         // An overlay over an edition in memory but not loaded through it (KJV-R over a freed KJV) reads the same.
         text = compareText(parts, code, borrowed);

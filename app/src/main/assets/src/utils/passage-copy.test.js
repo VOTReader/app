@@ -18,7 +18,7 @@ const g = /** @type {any} */ (globalThis);
 beforeEach(() => {
   g._bookTitle = (/** @type {string} */ id) => ({ john: 'John', psalms: 'Psalms', 'matthew-plain': 'Matthew' })[id] || id;
   g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'rnkjv' } }) };
-  g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }, { id: 'kjv', label: 'KJV' }];
+  g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' }, { id: 'kjv', label: 'KJV' }];
   g.findEntryContext = (/** @type {string} */ id) => ({
     'the-wide-path': { title: 'The Wide Path', collection: 'Volume Two', screen: 'vot-letter' },
     'faith': { title: 'Faith', collection: 'Words To Live By: Part One', screen: 'wtlb-one-entry' },
@@ -754,7 +754,7 @@ describe('tests-9 item 13 — the uncovered branches', () => {
   it('translationTag: no options list, or an unknown edition, cites NKJV', () => {
     delete g.TRANSLATION_OPTIONS;
     expect(translationTag('bible:john:3:16')).toBe(' (NKJV)');
-    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }, { id: 'kjv', label: 'KJV' }];
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' }, { id: 'kjv', label: 'KJV' }];
     g.StateStore = { get: () => ({ settings: { translation: 'xyz' } }) };
     expect(translationTag('bible:john:3:16')).toBe(' (NKJV)');
   });

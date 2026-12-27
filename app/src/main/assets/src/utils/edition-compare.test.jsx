@@ -12,11 +12,12 @@ import { editionBookId } from '../data/scripture-resolution.js';
 import { bibleReady, compareParts, compareText, compareEditions, readCompare, parseEditionFile, _resetCompareForTests } from './edition-compare.js';
 import { OfflineEditions, editionUrl } from './offline-editions.js';
 import { EditionCompare } from '../ui/components/EditionCompare.jsx';
+import { translationLines, wholeBibles } from '../../../../../../tools/translation-lines.js';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OPTIONS = [
   { id: 'nkjv', label: 'NKJV', desc: 'New King James Version — default' },
-  { id: 'rnkjv', label: 'NKJV-R', desc: 'NKJV Restored Name — x' },
+  { id: 'rnkjv', label: 'NKJV-R', desc: 'NKJV Restored Name — x', base: 'nkjv' },
   { id: 'web', label: 'WEB', desc: 'World English Bible — x' },
   { id: 'hnv', label: 'HNV', desc: 'Hebrew Names Version — x' },
   { id: 'kjv', label: 'KJV', desc: 'King James Version 1769 — x' },
@@ -422,10 +423,7 @@ describe('parseEditionFile', () => {
   });
 
   it('reads every shipped edition file to the object its script defines', () => {
-    const html = readFileSync(resolve(ASSETS, 'index.html'), 'utf8');
-    const block = /const TRANSLATION_OPTIONS = \[([\s\S]*?)\];/.exec(html)[1];
-    const ids = [...block.matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]).filter((id) => id !== 'nkjv');
-    for (const id of ids) {
+    for (const { id } of translationLines().filter((o) => o.id !== 'nkjv')) {
       const data = parseEditionFile(readFileSync(resolve(ASSETS, 'src/data/bible-' + id + '.js'), 'utf8'));
       const first = data.genesis || data['matthew-plain'];
       expect(first, id).toBeTruthy();
@@ -437,7 +435,7 @@ describe('parseEditionFile', () => {
     const books = readFileSync(resolve(ASSETS, 'src/data/books.js'), 'utf8');
     const ids = ['matthew', ...[...books.matchAll(/^ {2}"?([a-z0-9]+)"?: \{$/gm)].map((m) => m[1])];
     expect(ids.length).toBe(66);
-    for (const code of ['web', 'bsb', 'hnv', 'kjv', 'asv', 'lsv', 'ylt', 'rvr']) {
+    for (const code of wholeBibles()) {
       const data = parseEditionFile(readFileSync(resolve(ASSETS, 'src/data/bible-' + code + '.js'), 'utf8'));
       expect(ids.filter((b) => !data[editionBookId(b)]), code).toEqual([]);
     }

@@ -27,9 +27,10 @@
 
 import { keepReadersLine } from '../../utils/keep-line.js';
 import { nowrap } from './UiParts.jsx';
+import { baseOf } from '../../data/translations.js';
 
-/** An edition's file: a restored-name one reads its own Bible's, the Hebrew and Greek have none. @param {string} edition */
-const fileOf = (edition) => (edition && edition !== 'orig' ? `lines-${edition.replace(/^r(?=n?kjv)/, '')}.json` : '');
+/** An edition's file: one written over another reads that one's, the Hebrew and Greek have none. @param {string} edition */
+const fileOf = (edition) => (edition && edition !== 'orig' ? `lines-${baseOf(edition) || edition}.json` : '');
 /** @typedef {{ books: Record<string, string[]>, restored?: Record<string, string[]>, titles?: Record<string, string[]> }} LinesFile */
 /** @type {Map<string, LinesFile>} */ const files = new Map();
 /** @type {Map<string, Promise<void>>} */ const asked = new Map();
@@ -87,7 +88,7 @@ function chapterLines(edition, bookId, chapter) {
   let verses = chapters.get(key);
   if (!verses) {
     verses = read((file.books[bookId] || [])[chapter - 1], new Map());
-    if (edition[0] === 'r' && file.restored) read((file.restored[bookId] || [])[chapter - 1], verses);
+    if (file.restored && baseOf(edition)) read((file.restored[bookId] || [])[chapter - 1], verses);
     if (file.titles) verses.set(0, (file.titles[bookId] || [])[chapter - 1]);
     chapters.set(key, verses);
   }

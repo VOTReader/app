@@ -42,6 +42,7 @@ import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { keepView, useTabView } from '../../utils/tab-view.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { openWrite } from '../../utils/write-door.js';
+import { translationOptions } from '../../data/translations.js';
 
 /** The install, named by what it does as the tasks are; a tap opens the steps for this browser. @param {any} props */
 const InstallTask = ({ icon: _icon, title, meta, ...row }) => (/^Put /.test(meta) ? <ListRow {...row} noLead title={meta} /> : <ListRow {...row} noLead title={title} meta={meta} />);
@@ -67,6 +68,19 @@ function Tasks({ able }) {
 
 /** A link out of the app, in a credit's words. @param {{ href: string, children: any }} props */
 const Out = ({ href, children }) => <a className="ws3-credit-link" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+
+/** What the translations owe their makers, from their own lines (index.html, `credit`): a card for each thing said, under
+    the names it is said of. Its [words](address) are links. */
+function TranslationCredits() {
+  /** @type {Map<string, string[]>} */ const said = new Map();
+  for (const o of translationOptions()) if (o.credit) said.set(o.credit, [...(said.get(o.credit) || []), o.label]);
+  return [...said].map(([credit, names]) => (
+    <div key={credit} className="ui-card ws3-credit">
+      <p className="ws3-credit-title">{names.join(' and ')}</p>
+      <p className="ws3-credit-text">{credit.split(/\[(.+?)\]\((.+?)\)/).map((s, i, all) => (i % 3 === 1 ? <Out key={i} href={all[i + 1]}>{s}</Out> : i % 3 ? null : s))}</p>
+    </div>
+  ));
+}
 
 /** Credits and privacy (ab-credits): privacy first. Shared by About and the first run's Credits and privacy page.
     @param {{ makers: string[] }} props */
@@ -94,15 +108,7 @@ function CreditsBody({ makers }) {
         {makers.length ? <p className="ws3-credit-text">With songs by {makers.join(', ')}, and others of the flock.</p> : null}
       </div>
       <SectionLabel>Bible translations</SectionLabel>
-      <div className="ui-card ws3-credit">
-        <p className="ws3-credit-title">The Restored Name editions</p>
-        <p className="ws3-credit-text">NKJV-R and KJV-R were prepared with AI assistance and machine-checked against the Greek.</p>
-      </div>
-      {/* The NET Bible's own terms (netbible.com/copyright): free to use with this line, and an app links the name NET. */}
-      <div className="ui-card ws3-credit about-net-credit">
-        <p className="ws3-credit-title"><Out href="https://netbible.org">NET Bible®</Out></p>
-        <p className="ws3-credit-text">Scripture quoted by permission. Quotations designated (NET) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <Out href="https://netbible.com">netbible.com</Out> All rights reserved.</p>
-      </div>
+      <TranslationCredits />
       {/* The words under a verse (tools/gen-original-words.py): CC BY 4.0, and Strong's Hebrew dictionary CC BY-SA, as our copy of it is. */}
       <div className="ui-card ws3-credit about-words-credit">
         <p className="ws3-credit-title">Hebrew and Greek</p>

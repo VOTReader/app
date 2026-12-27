@@ -2,10 +2,11 @@
 /* Every Bible keeps its publisher's words: the sums, the lists, and a text that drifts is found (tools/bible-mends.mjs). */
 import { describe, it, expect } from 'vitest';
 import { EDITIONS, problems, versesOf, sumsOf, listOf, mendVerse, unmend } from './bible-mends.mjs';
+import { translationLines } from './translation-lines.js';
 
 describe('the Bibles as shipped', () => {
   it('every book of every Bible has the words it was given, and every mend stands', () => {
-    expect(EDITIONS).toHaveLength(15);
+    expect(EDITIONS).toEqual(translationLines().map((o) => o.id));
     expect(problems()).toEqual([]);
   }, 60_000);
 

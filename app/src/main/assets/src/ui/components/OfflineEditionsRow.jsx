@@ -9,7 +9,7 @@
 
 import { useSettingsFind } from './settings-find.jsx';
 import { SetRowText } from './SettingsRow.jsx';
-import { OfflineEditions, editionCodes, editionBytes, formatEditionBytes, useOfflineEditions } from '../../utils/offline-editions.js';
+import { OfflineEditions, editionCodes, editionsSize, useOfflineEditions } from '../../utils/offline-editions.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** @param {{ translation?: string }} props the picked edition: a new pick re-reads the caches */
@@ -21,7 +21,7 @@ export function OfflineEditionsRow({ translation }) {
   const f = useSettingsFind(deviceCopy('translations editions on this phone offline download all only nkjv'));
   if (phase === 'unknown' || phase === 'unsupported') return null;
   const count = editionCodes().length;
-  const size = formatEditionBytes(editionBytes(missing));
+  const size = editionsSize(missing);
 
   // WS2 settings (st-read): "Editions on this phone", the mock's short line, and the download as a small pill.
   /** @type {string} */

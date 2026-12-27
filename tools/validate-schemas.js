@@ -33,6 +33,7 @@ import { deltaRuns } from './scripture-web-lib.mjs';
 // The SAME counting module the app ships (word-count.js) — the baseline gate
 // and every in-app display derive from one definition, so they cannot drift.
 import { countItemWords, countTextWords } from '../app/src/main/assets/src/utils/word-count.js';
+import { translationLines } from './translation-lines.js';
 
 // Consume Format B inline markup the SAME way WtlbEntryView.renderLine does
 // (same splitter → no drift), returning the VISIBLE text. A leftover `_` or `**`
@@ -2113,28 +2114,11 @@ const FORMAT_D_FILES = [
 // verse maps share one shape (table below); matthew.js (MATTHEW Study Bible)
 // and matthew-nkjv.js (ref->text dict) are single objects handled inline in
 // the CLI Format E section.
-/** @type {Array<{file: string, varName: string, sparse?: boolean}>} */
-const FORMAT_E_TRANSLATIONS = [
-  { file: 'bible-asv.js', varName: 'BIBLE_ASV' },
-  { file: 'bible-bsb.js', varName: 'BIBLE_BSB' },
-  { file: 'bible-hnv.js', varName: 'BIBLE_HNV' },
-  { file: 'bible-kjv.js', varName: 'BIBLE_KJV' },
-  { file: 'bible-lsv.js', varName: 'BIBLE_LSV' },
-  { file: 'bible-web.js', varName: 'BIBLE_WEB' },
-  { file: 'bible-ylt.js', varName: 'BIBLE_YLT' },
-  // Reina-Valera 1960, Spanish (tools/regen-rvr.js, es1 2026-10-14): KJV verse numbering, every verse.
-  { file: 'bible-rvr.js', varName: 'BIBLE_RVR' },
-  // The NET Bible, Geneva 1599 and Rotherham 1902 (tools/regen-net-ebr-gnv.py, 2026-12-23): KJV verse numbering.
-  { file: 'bible-net.js', varName: 'BIBLE_NET' },
-  { file: 'bible-gnv.js', varName: 'BIBLE_GNV' },
-  { file: 'bible-ebr.js', varName: 'BIBLE_EBR' },
-  // The Hebrew Old Testament and the Greek New (tools/gen-original-words.py, 2026-12-23): KJV verse numbering, every verse.
-  { file: 'bible-orig.js', varName: 'BIBLE_ORIG' },
-  // Restored-Name NT overlays (tools/gen-restored-nt.mjs) — sparse: only
-  // changed verses; completeness is skipped, subset-vs-reference is enforced.
-  { file: 'bible-rnkjv.js', varName: 'BIBLE_RNKJV', sparse: true },
-  { file: 'bible-rkjv.js', varName: 'BIBLE_RKJV', sparse: true },
-];
+// Every translation of the app's one list but the NKJV (Format C above). All follow the KJV's verse numbering. One with a
+// base is a Restored-Name NT overlay (tools/gen-restored-nt.mjs) — sparse: only changed verses; completeness is
+// skipped, subset-vs-reference is enforced.
+const FORMAT_E_TRANSLATIONS = translationLines().filter((o) => o.id !== 'nkjv')
+  .map((o) => ({ file: `bible-${o.id}.js`, varName: 'BIBLE_' + o.id.toUpperCase(), sparse: !!o.base }));
 
 /**
  * Load a Format A data file via vm.runInNewContext and return the

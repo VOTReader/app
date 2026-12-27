@@ -10,6 +10,7 @@ import { readFileSync } from 'fs';
 import { runInNewContext } from 'vm';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { inTheApp } from '../../../../../../tools/translation-lines.js';
 
 const dataDir = dirname(fileURLToPath(import.meta.url));
 function loadVar(file, varName) {
@@ -18,8 +19,9 @@ function loadVar(file, varName) {
   return sb[varName];
 }
 
-const rnkjvMap = loadVar('bible-rnkjv.js', 'BIBLE_RNKJV');
-const rkjvMap = loadVar('bible-rkjv.js', 'BIBLE_RKJV');
+const HERE = inTheApp('rnkjv', 'rkjv');
+const rnkjvMap = HERE && loadVar('bible-rnkjv.js', 'BIBLE_RNKJV');
+const rkjvMap = HERE && loadVar('bible-rkjv.js', 'BIBLE_RKJV');
 const kjvRef = loadVar('bible-kjv.js', 'BIBLE_KJV');
 const BOOKS = loadVar('books.js', 'BOOKS');
 const MATTHEW_PLAIN = loadVar('matthew-plain.js', 'MATTHEW_PLAIN');
@@ -47,7 +49,7 @@ function* overlayVerses(map) {
   }
 }
 
-describe('Restored-Name overlays — structure', () => {
+describe.skipIf(!HERE)('Restored-Name overlays — structure', () => {
   it('carry only New Testament books (OT untouched, out of scope)', () => {
     for (const k of Object.keys(rnkjvMap)) expect(ntBooks.has(k), `rnkjv book ${k}`).toBe(true);
     for (const k of Object.keys(rkjvMap)) expect(ntBooks.has(k), `rkjv book ${k}`).toBe(true);
@@ -74,7 +76,7 @@ describe('Restored-Name overlays — structure', () => {
   });
 });
 
-describe('Restored-Name overlays — no Name token left behind', () => {
+describe.skipIf(!HERE)('Restored-Name overlays — no Name token left behind', () => {
   it('no un-protected Jesus/Christ/Messias/Messiah remains in any restored verse', () => {
     for (const [label, map] of [['rnkjv', rnkjvMap], ['rkjv', rkjvMap]]) {
       for (const v of overlayVerses(map)) {
@@ -99,7 +101,7 @@ describe('Restored-Name overlays — no Name token left behind', () => {
   });
 });
 
-describe('Restored-Name overlays — golden verses', () => {
+describe.skipIf(!HERE)('Restored-Name overlays — golden verses', () => {
   it('the Name pair: Matthew 1:1', () => {
     expect(verseOf(rnkjvMap, 'matthew-plain', '1', 1)).toBe('The book of the genealogy of YahuShua HaMashiach, the Son of David, the Son of Abraham:');
     expect(verseOf(rkjvMap, 'matthew-plain', '1', 1)).toContain('YahuShua HaMashiach');

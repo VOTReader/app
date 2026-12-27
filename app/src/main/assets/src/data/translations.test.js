@@ -63,7 +63,7 @@ describe('translateVerse — sparse overlay base chain', () => {
   beforeEach(() => {
     globalThis.TRANSLATION_OPTIONS = [
       { id: 'nkjv', label: 'NKJV', desc: 'x' },
-      { id: 'rnkjv', label: 'NKJV-R', desc: 'x' },
+      { id: 'rnkjv', label: 'NKJV-R', desc: 'x', base: 'nkjv' },
       { id: 'kjv', label: 'KJV', desc: 'x' },
       { id: 'rkjv', label: 'KJV-R', desc: 'x', base: 'kjv' },
     ];
@@ -189,7 +189,7 @@ describe('translateVerse — sparse overlay base chain', () => {
    THE THREE THINGS AN EVICTION MUST NOT TAKE, and only the first is obvious:
 
      1. the reader's SELECTION                       translations.js translateVerse
-     2. its registry BASE                            _baseOf: KJV-R falls back to KJV,
+     2. its registry BASE                            baseOf: KJV-R falls back to KJV,
                                                      so evicting KJV while KJV-R is
                                                      selected reads undefined and every
                                                      overlay miss silently becomes NKJV
