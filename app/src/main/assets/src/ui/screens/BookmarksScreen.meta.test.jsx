@@ -80,4 +80,21 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
     expect(opened.mock.calls[0][0]).toMatchObject({ key: 'letter:the-wide-path' });
     expect(opened.mock.calls[0][0].text).toBeUndefined();
   });
+
+  it('a name given to an old one is its name, however long, and also where it holds the word the bookmark was made on', () => {
+    const long = 'The letter Anna read to us on the evening before we moved out of the old house by the river';
+    for (const [rec, name] of [
+      [{ hlKey: 'letter:the-wide-path:4', label: 'The Wide Path' }, long],
+      [{ hlKey: 'letter:the-wide-path:4:10-19', label: 'Walk in My ways', text: 'My ways' }, 'About My ways, for Anna'],
+    ]) {
+      const root = list([{ id: 'a', created: 1, updated: 1, ...rec }]);
+      menu(root);
+      fireEvent.click(screen.getByText('Rename'));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Bookmark name' }), { target: { value: name } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(names(root)).toEqual([name]);
+      expect(root.querySelector('.bkm-row-thought')).toBeNull();
+      cleanup();
+    }
+  });
 });

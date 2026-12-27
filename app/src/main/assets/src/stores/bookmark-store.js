@@ -25,6 +25,7 @@
                            //   a block of it, with an optional range
                            //   ("letter:the-wide-path:2:10-40")
        label:   string,    // the page's title, or the name the reader gave it
+       named?:  true,      // he gave it since 2026-12-26: no guess is made whether it is a name (_bookmarkWords)
        thought: string,    // what he wrote on it, until 2026-07-12
        text?:   string,    // the words of the line or paragraph it was made on
                            //   (2026-10-13 to 2026-12-26)
@@ -45,6 +46,7 @@ import { pageKeyOf, pagesMarked } from '../utils/hl-keys.js';
  *   id: string,
  *   hlKey: string,
  *   label: string,
+ *   named?: boolean,
  *   thought?: string,
  *   text?: string,
  *   created: number,
@@ -163,7 +165,7 @@ export const BookmarkStore = extendStore(
       if (this._shouldDefer('update', id, patch)) return;
       const bkm = this.get(id);
       if (!bkm) return;
-      this._cache = this._load().map((b) => (b && bkm.ids.includes(b.id) ? { ...b, ...patch, updated: _stamp(b) + 1 } : b));
+      this._cache = this._load().map((b) => (b && bkm.ids.includes(b.id) ? { ...b, ...patch, ...(patch.label && { named: true }), updated: _stamp(b) + 1 } : b));
       this._save();
       this._bump();
     },

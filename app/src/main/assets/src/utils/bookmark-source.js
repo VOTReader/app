@@ -104,18 +104,19 @@ const _line = (s) => String(s || '').replace(/\s+/g, ' ').trim();
  * What a record's label says beyond its page: a name, or words that may be the text's own. The app wrote a label itself:
  * the page's title, or the words of the line the bookmark was made on (117 of them and '...' at most), and the reader
  * could change it. Its words are no name and are left out. Where it cannot be told (the line was not kept before
- * 2026-10-13, and one or two words brought their sentence along) they are shown, beneath the title.
+ * 2026-10-13, and one or two words brought their sentence along) they are shown, beneath the title. One marked `named` is
+ * the reader's own, whatever it looks like.
  * @param {any} b @param {string} title
  * @returns {{ name?: string, words?: string }}
  */
 function _said(b, title) {
   const label = _line(b.label), text = _line(b.text), range = /:(\d+)-(\d+)$/.exec(b.hlKey), size = label.length;
-  if (!label || (size === 120 && label.endsWith('...')) || (range && label === text)) return {};
+  if (!label || (!b.named && ((size === 120 && label.endsWith('...')) || (range && label === text)))) return {};
   const own = title.toLowerCase();
   if ([own, own.replace('psalm ', 'psalms '), own + ' (study)', 'bookmark', 'chapter bookmark', 'letter bookmark', 'bookmark in ' + own].includes(label.toLowerCase())) return {};
   const spare = range ? Number(range[2]) - Number(range[1]) - size : 0;
-  const quoted = text ? range && text.split(' ').length < 3 && label.includes(text)
-    : range ? size > 20 && spare >= 0 && spare < 8 : size > 60 && b.hlKey !== pageKeyOf(b.hlKey);
+  const quoted = !b.named && (text ? range && text.split(' ').length < 3 && label.includes(text)
+    : range ? size > 20 && spare >= 0 && spare < 8 : size > 60 && b.hlKey !== pageKeyOf(b.hlKey));
   return quoted ? { words: label } : { name: label };
 }
 
