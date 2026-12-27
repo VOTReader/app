@@ -247,6 +247,17 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
   }
   const sheet = () => (document.querySelector('.merge-result') || { textContent: '' }).textContent;
 
+  // Another tab saves nothing while the Undo runs: an entry written there is in its draft alone.
+  it('what was written down since the restore began stays through its Undo, beside the drafts from before', async () => {
+    const drafts = (o) => localStorage.setItem('vot-journal-draft', JSON.stringify({ v: 2, drafts: o }));
+    const before = { title: 'Before', blocks: [], ts: 1 }, since = { title: 'Since', blocks: [], ts: Date.now() + 60000 };
+    drafts({ j_1: before, j_2: before });
+    await replace(fileA);
+    drafts({ j_2: since });
+    await undoFromSheet('Undo');
+    expect(JSON.parse(localStorage.getItem('vot-journal-draft')).drafts).toEqual({ j_1: before, j_2: since });
+  });
+
   it('an Undo the phone dies in is offered again at every boot until it is answered, though nothing it put in localStorage reached the disk', async () => {
     await replace(fileA);
     await undoThatDies();
