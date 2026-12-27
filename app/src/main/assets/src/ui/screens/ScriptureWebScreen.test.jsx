@@ -1122,6 +1122,15 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     const settle = async (ms = 40) => { await act(async () => { await pause(ms); }); };
     const seen = { swGuideSeen: true, swEmptyDismissed: true };
 
+    it('Filters left open are closed by My Web, as the cards are: they do not spring open on the way back', async () => {
+      stubMyWeb();
+      const { container } = await mount({ settings: seen }, threaded);
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      expect(container.querySelector('.sw-filter-sheet'), 'PRECONDITION').not.toBeNull();
+      for (const web of ['My Web', 'Scripture Web']) { fireEvent.click(screen.getByRole('radio', { name: web })); await settle(60); }
+      expect(container.querySelector('.sw-filter-sheet')).toBeNull();
+    });
+
     /* v5: the mode buttons closed the sheet but kept focusRef, and a link's index from My Web
        went to the canon renderer as focusArc: canon thread 0 spotlit, the rest at focus-dim
        ink, nothing open for Escape or Back to close. */
