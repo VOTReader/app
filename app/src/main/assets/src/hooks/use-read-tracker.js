@@ -124,6 +124,11 @@ var mostMs = (words) => words * 600 + 30000;
 
 /** @typedef {{ words: number, all: number, since: number }} Piece  words: `all` of them, none while folded shut; since: when it came on the screen, 0 while it is not on it; then READ or EARLIER */
 
+/** The visit that counts now, told that its page is not read after all. @type {((key: string) => void) | null} */
+var onUnread = null;
+/** Undo (useReadProgress): if it is the page on the screen, its counting begins anew. @param {string} key */
+export function readUndone(key) { onUnread?.(key); }
+
 /** Ask the reading record: a bare global, typeof-guarded (cluster-B idiom). @param {string} what @param {...any} args */
 function _record(what, ...args) {
   return typeof ReadingStatsStore === 'undefined' ? null : /** @type {any} */ (ReadingStatsStore)[what]?.(...args);
@@ -165,6 +170,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var below = false;
     var trackKeySnapshot = /** @type {string | null} */ (null);
     var readBefore = false;   // when the visit began
+    var undone = false;
 
     // Current candidates in document order, excluding [inert] subtrees
     // (portaled peek clones must never contribute) and the study notes opened
@@ -267,6 +273,24 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       return candidates(root);
     };
 
+    // After an Undo the page marked itself read again a few seconds later, and of one he had read before nothing he read on was
+    // kept. Are there words left to read, what he read counts on with them (a mark made by mistake); where there are none, he
+    // goes through it anew.
+    var unread = (/** @type {string} */ key) => {
+      if (key !== (trackKeySnapshot || window.__readTrackerMeta?.key)) return;
+      trackKeySnapshot = key;
+      if (completedFired || creditedWords >= totalWords * COVERAGE_REQUIRED) {
+        byKey.clear();
+        lastCands = [];
+        totalWords = creditedWords = activeMs = earlierMs = keptMs = 0;
+        completedFired = earlier = false;
+      }
+      reportedCount = 0;
+      begun = false;
+      readBefore = undone = resumed = true;
+    };
+    onUnread = unread;
+
     var sweep = () => {
       // Self-arm: only reading views bind the completion bridge. On every
       // other screen this line is the entire cost of the tracker.
@@ -309,6 +333,11 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         restoreSettled = true;
         lastTick = null;
         return;
+      }
+      // After an Undo it counts once its end is off the screen: what he reads on is kept then, and read to its end it marks itself.
+      if (undone && !begun) {
+        if (atTextEnd(root, root.scrollTop)) { lastTick = null; return; }
+        begun = true;
       }
       var now = performance.now();
       if (lastTick != null) activeMs += Math.min(now - lastTick, TICK_CAP_MS);
@@ -379,6 +408,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // visit). (trackKeySnapshot, not the live meta — the view's own
       // cleanup may have nulled the global first.)
       flushProgress(true);
+      if (onUnread === unread) onUnread = null;
       window.__readClaimed = null;   // the claim was this visit's
       // A COMPLETED read reports its true end-of-visit pace here — see the
       // header's pace-sampling note.

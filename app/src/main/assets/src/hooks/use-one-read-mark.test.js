@@ -232,13 +232,17 @@ describe('"Undo" beside "Read", and the reading plans (2026-12-27)', () => {
 
   describe('with the page on the screen, where the read detector\u2019s seconds run on', () => {
     /** @type {any} */ let visit, el;
-    /** The letter opened, the real detector on it: 40 words in the first of `screens` screens. */
+    /** The letter opened, the real detector on it: 40 words in each of `screens` screens. */
     function open(result, screens = 1) {
       el = document.body.appendChild(document.createElement('div'));
-      const p = el.appendChild(document.createElement('p')), rect = (top, height) => ({ top, bottom: top + height, height, left: 0, right: 360, width: 360 });
-      p.setAttribute('data-hl-key', '0'); p.textContent = 'word '.repeat(40);
+      const rect = (top, height) => ({ top, bottom: top + height, height, left: 0, right: 360, width: 360 });
+      for (let s = 0; s < screens; s++) {
+        const p = el.appendChild(document.createElement('p'));
+        p.setAttribute('data-hl-key', String(s)); p.textContent = 'word '.repeat(40);
+        p.getBoundingClientRect = () => rect(100 + 800 * s - el.scrollTop, 200);
+      }
       Object.defineProperties(el, { clientHeight: { value: 800 }, scrollHeight: { value: 800 * screens } });
-      el.getBoundingClientRect = () => rect(0, 800); p.getBoundingClientRect = () => rect(100 - el.scrollTop, 200);
+      el.getBoundingClientRect = () => rect(0, 800);
       globalThis.__scrollEl = el;
       const marks = (payload) => result.current.markRead('volume-three', 'unleavened', payload);
       visit = renderHook(() => { useMarkAsRead(true, marks, 'v1:' + KEY); useReadTracker({ current: el }, false, 'x'); });
@@ -274,7 +278,7 @@ describe('"Undo" beside "Read", and the reading plans (2026-12-27)', () => {
 
     it('it is read when he moves on through the page, opens it again, or marks it after all', async () => {
       const ways = {
-        moves: () => { el.scrollTop = 300; el.dispatchEvent(new Event('scroll')); pass(1); el.scrollTop = 900; el.dispatchEvent(new Event('scroll')); },
+        moves: () => { for (const y of [300, 800, 1600]) { el.scrollTop = y; el.dispatchEvent(new Event('scroll')); pass(2); } },
         again: (result) => { close(); open(result); },
         marks: (_result, mark) => mark('volume-three', 'unleavened'),
       };

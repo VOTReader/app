@@ -30,7 +30,7 @@
 import 'fake-indexeddb/auto'; // the real store below writes
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useReadTracker } from './use-read-tracker.js';
+import { useReadTracker, readUndone } from './use-read-tracker.js';
 import { ReadingStatsStore as realStats } from '../stores/reading-stats-store.js';
 
 let layouts = 0;      // every change of a rect is a new layout: another scrollHeight
@@ -672,6 +672,90 @@ describe('useReadTracker — a page read in two goes (2026-12-27)', () => {
     vi.advanceTimersByTime(13000);
     expect(complete).toHaveBeenCalledTimes(1);
     h.unmount();
+  });
+});
+
+/* Read through, marked by hand a moment before the page would have marked itself, and undone: two to seven seconds later it
+   marked itself read. Of a letter opened again at its end and undone, nothing he then read on was kept. */
+describe('useReadTracker — after Undo (2026-12-27)', () => {
+  const KEY = 'v1:test:item';
+  const kept = () => realStats.getProgress(KEY);
+  beforeEach(() => { realStats._resetForTests({ forceLoaded: true }); /** @type {any} */ (globalThis).ReadingStatsStore = realStats; });
+  /** A letter of 300 words (30 s) with its end on the screen, all of it read but for a few seconds; and a way to scroll it.
+   *  @param {boolean} read whether it was marked as read before */
+  const atItsEnd = (read) => {
+    window.__readTrackerMeta = { key: KEY, read };
+    root = buildContent(6, 50);
+    const end = root.appendChild(document.createElement('div'));
+    end.className = 'reading-end';
+    const to = (/** @type {number} */ y) => { root.scrollTop = y; setRect(end, 3900 - y, 1); };
+    to(3200);
+    const h = mount(root);
+    vi.advanceTimersByTime(25000);
+    return { h, to };
+  };
+  /** What unmarkRead does (useMarkAsRead.js). */
+  const undo = (key = KEY) => { readUndone(key); realStats.clearProgress(key); };
+
+  it('the page does not mark itself read while he stays where he is, and keeps nothing of it; one that marked itself neither', () => {
+    let { h } = atItsEnd(false);
+    expect(complete).not.toHaveBeenCalled();
+    undo();
+    vi.advanceTimersByTime(120000);
+    h.unmount(); root.remove();
+    expect(complete).not.toHaveBeenCalled();
+    expect(kept()).toBeNull();
+    ({ h } = atItsEnd(false));
+    vi.advanceTimersByTime(10000);
+    expect(complete).toHaveBeenCalledTimes(1);
+    undo();
+    vi.advanceTimersByTime(120000);
+    h.unmount();
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(kept()).toBeNull();
+  });
+
+  it('what he reads on above its end is kept, of a page read before too, and gone through again it marks itself', () => {
+    const { h, to } = atItsEnd(true);
+    undo();
+    vi.advanceTimersByTime(60000);         // at its end: no time and no words of it
+    paras(root).slice(2).forEach(hide);
+    to(1500);
+    vi.advanceTimersByTime(18000);
+    expect(kept()).toMatchObject({ b: 6, c: [0, 1] });
+    paras(root).forEach(show);
+    vi.advanceTimersByTime(14000);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].activeMs).toBeLessThan(33000);
+    h.unmount();
+  });
+
+  it('a mark made by mistake at the foot of a letter half read: what he had read counts on with the rest', () => {
+    window.__readTrackerMeta = { key: KEY };
+    root = buildContent(6, 50);
+    const end = root.appendChild(document.createElement('div'));
+    end.className = 'reading-end';
+    const at = (/** @type {number} */ y, /** @type {number[]} */ on) => { root.scrollTop = y; setRect(end, 3900 - y, 1); paras(root).forEach((p, i) => (on.includes(i) ? show : hide)(p)); };
+    at(0, [0, 1, 2]);
+    const h = mount(root);
+    vi.advanceTimersByTime(16000);
+    at(3200, []);
+    vi.advanceTimersByTime(1000);
+    undo();
+    vi.advanceTimersByTime(60000);         // at its foot: nothing
+    expect(complete).not.toHaveBeenCalled();
+    at(1500, [3, 4, 5]);
+    vi.advanceTimersByTime(18000);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0]).toMatchObject({ words: 300, coverage: 1 });
+    h.unmount();
+  });
+
+  it('of another page (one in a list) it changes nothing here', () => {
+    atItsEnd(false);
+    undo('v1:test:other');
+    vi.advanceTimersByTime(10000);
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 });
 
