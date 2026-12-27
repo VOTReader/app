@@ -465,6 +465,20 @@ describe('in the companion rail', () => {
     later(() => fireEvent.click(num(1)));
     expect(card()).toBeNull();
   });
+  /* It stands at the end of the document: "Read chapter" was 44 Tabs from its number, the page carried along (2026-12-27). */
+  it('Tab from its number goes into it, and past its last button on in the page', () => {
+    render(<Page />);
+    num(1).focus();
+    fireEvent.click(num(1));
+    const stops = [...card().querySelectorAll('button')];
+    expect(fireEvent.keyDown(num(2), { key: 'Tab' })).toBe(true);                      // from anywhere else the page's own way
+    expect(fireEvent.keyDown(num(1), { key: 'Tab', shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(num(1), { key: 'Tab' })).toBe(false);
+    expect(document.activeElement).toBe(stops[0]);
+    stops[stops.length - 1].focus();
+    expect(fireEvent.keyDown(stops[stops.length - 1], { key: 'Tab' })).toBe(true);
+    expect(document.activeElement).toBe(num(1));
+  });
   it('stands level with the number it was opened from, higher only where it would run off the foot', () => {
     render(<Page />);
     const levelAt = (/** @type {number} */ top, /** @type {number} */ height) => {
