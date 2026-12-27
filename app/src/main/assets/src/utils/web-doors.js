@@ -8,7 +8,7 @@
 
 import { webStartOfRef } from './scripture-web/ref-parse.js';
 
-/** The start the web opens on for one reference (its verse, or its chapter), or null when the routes have no door
+/** The start the web opens on for one reference (its verses, or its chapter), or null when the routes have no door
  * (window.__openScriptureWeb, screen-routes.jsx) or it names no Bible place. @param {string} ref */
 function startOf(ref) {
   const open = typeof window !== 'undefined' ? /** @type {any} */ (window).__openScriptureWeb : null;

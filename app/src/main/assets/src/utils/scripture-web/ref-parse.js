@@ -369,9 +369,9 @@ export function startPlace(g, start) {
 /**
  * A reader's reference as the web's start (the doors in: a footnote's "Isaiah 13:11", a sheet's
  * cite), read by the app's own parser: its first passage (a compound's tail and a translation tag
- * read past), as a verse, or a chapter, or a book. Null when it names no Bible place.
+ * read past), as a verse, a passage within a chapter, a chapter, or a book. Null when it names no Bible place.
  * @param {string | null | undefined} refStr
- * @returns {{ verse: { bookId: string, chapter: number, verse: number } } | { book: string, chapter?: number } | null}
+ * @returns {{ verse: { bookId: string, chapter: number, verse: number, verseEnd?: number } } | { book: string, chapter?: number } | null}
  */
 export function webStartOfRef(refStr) {
   // Permanent Rule 1: a range's dash is a hyphen before anything parses it
@@ -383,6 +383,6 @@ export function webStartOfRef(refStr) {
   if (r.kind === 'ref-book') return { book: r.bookId };
   if (r.kind !== 'ref-bible' || !r.chapter) return null;
   return r.verseStart
-    ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart } }
+    ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart, verseEnd: r.chapterEnd ? undefined : r.verseEnd } }
     : { book: r.bookId, chapter: r.chapter };
 }
