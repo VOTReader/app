@@ -23,7 +23,7 @@ describe('app.css — the leading of the words read', () => {
     expect(css).toContain('padding:calc((1.9 - var(--lh-row)) * 0.5em) 0;');
   });
   it('beside the page a note\'s card is narrow: its actions stay one to a line, and only a card on the page makes two columns', () => {
-    const rules = css.split('\n').filter((l) => l.includes('.note-acts:has(> :nth-child(4))'));
+    const rules = css.split('\n').filter((l) => l.includes('.vot-large-text') && l.includes('.note-acts:has(> :nth-child(4))'));
     expect(rules).toHaveLength(2);
     rules.forEach((l) => expect(l).toContain('.vot-large-text :is(.note-card:not(.rail), .footnote-list-more) .note-acts'));
   });

@@ -98,3 +98,14 @@ describe('#4 a root\'s bar stands over its cards', () => {
     expect(RAW).toContain('--root-col: min(36rem, var(--col-max));');   // at text size 1.8, 36rem is wider than the column of cards
   });
 });
+
+/* "CompareScripture Web": four names in a row need 19.5rem, and a card beside the page has them from about 1920 px up (seen at 1420
+   to 1728 in both engines, 2026-12-27). */
+describe('#4 a note beside the page', () => {
+  it('its four actions stand one to a line until there is room for them in a row', () => {
+    expect(block('@container note-foot (max-width: 12.9rem)')).toMatch(/\.note-acts:has\(> :nth-child\(3\)\) \{ flex-direction:column;/);
+    const four = block('@container note-foot (max-width: 19.5rem)');
+    expect(four).toMatch(/\.note-acts:has\(> :nth-child\(4\)\) \{ flex-direction:column;/);
+    expect(four).toMatch(/\.note-acts:has\(> :nth-child\(4\)\) \.note-act \{ flex:none; flex-direction:row;/);
+  });
+});
