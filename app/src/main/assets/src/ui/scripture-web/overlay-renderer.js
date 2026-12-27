@@ -1175,7 +1175,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
   const wArrow = measure.width(ctx, font, '‹');
   const bookOf = (x) => g.chapters[g.chapterOfVerse[Math.max(0, Math.min(g.total - 1, x))]][0];
   const left = bookOf(Math.floor(xToVerse(cam, W, gutter)));
-  const last = bookOf(v1);
+  const last = bookOf(v1 - 1);   // v1 is the first verse past the edge
   const list = [];
   const zones = L.zones;
   const isZone = (b) => zones.includes(b);
