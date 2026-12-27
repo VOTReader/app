@@ -30,7 +30,7 @@ export const ORPHAN_ALLOW = new Map([
 ]);
 
 /** "file name" pairs whose export is read by no file, with the reason it must stay. ui/jsx-inject.js needs none: it takes its names out of
- *  React in one go (`export const { … } = React`), a form not read here; the build puts them into the files that use them. */
+ *  React and the others in one go (`export const { … } = React`), a form not read here; the build puts them into the files that use them. */
 export const EXPORT_ALLOW = new Map(/** @type {[string, string][]} */ ([]));
 
 const posix = (p) => p.split(sep).join('/');

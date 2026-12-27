@@ -106,13 +106,17 @@ describe('modules bundle-d takes from bundle-b', () => {
     for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, /typeof (?:window|document|navigator)[<>]"u"/.test(read(f))]).toEqual([f, false]);
   });
 
-  it('what the app takes from React most often has one short name in bundle-b and in bundle-d, handed out by the file that goes into them', () => {
-    const file = 'src/ui/jsx-inject.js', names = Object.keys(SHORT), inject = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(optionsOf(['in.js', '--inject:app/' + file]).define).toMatchObject({ 'React.createElement': '__jsx', 'React.Fragment': '__jsxFrag', 'React.useState': '__useState' });
+  it('what the app asks React, Array, Math and Object for most often has one short name in a bundle, handed out by the file that goes into it', () => {
+    const file = 'src/ui/jsx-inject.js', inject = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(SHORT).toMatchObject({ 'React.createElement': '__jsx', 'React.Fragment': '__jsxFrag', 'React.useState': '__useState', 'Array.isArray': '__isArray', 'Math.max': '__max', 'Object.keys': '__keys' });
+    expect(optionsOf(['in.js', '--inject:app/' + file]).define).toEqual(SHORT);
     expect(optionsOf(['in.js']).define).toBeUndefined();
-    expect(Object.fromEntries([...inject.matchAll(/(\w+): (__\w+)/g)].map((m) => [m[1], m[2]]))).toEqual(SHORT);
-    expect(inject, 'the build would read it as the name itself').not.toMatch(new RegExp('React\\.(?:' + names.join('|') + ')\\b'));
-    for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, new RegExp('\\bReact\\.(?:' + names.join('|') + ')\\b').test(read(f))]).toEqual([f, false]);
+    const handed = [...inject.matchAll(/\{([^}]*)\} = (\w+);/g)].flatMap(([, names, of]) => [...names.matchAll(/(\w+): (__\w+)/g)].map((m) => [of + '.' + m[1], m[2]]));
+    expect(Object.fromEntries(handed)).toEqual(SHORT);
+    expect(new Set(Object.values(SHORT)).size, 'no two under one name').toBe(handed.length);
+    const long = new RegExp('\\b(?:' + Object.keys(SHORT).join('|').replaceAll('.', '\\.') + ')\\b');
+    expect(inject, 'the build would read it as the name itself').not.toMatch(long);
+    for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, long.exec(read(f))]).toEqual([f, null]);
   });
 
   it('a file gets the short names it uses and no others, and none stands in the bundle without its import', () => {
@@ -121,9 +125,11 @@ describe('modules bundle-d takes from bundle-b', () => {
     expect(shortNamesIn('export const A = () => <>a</>;', true)).toEqual(['__jsx', '__jsxFrag']);
     expect(shortNamesIn('React.createElement(React.Fragment, null, myReact.useId())', false)).toEqual(['__jsx', '__jsxFrag']);
     expect(shortNamesIn('React.useReducer(f, 0)', false)).toEqual([]);
+    expect(shortNamesIn('Math.max(...Object.keys(o).map(Number)); Math.sqrt(2)', false)).toEqual(['__max', '__keys']);
     const file = 'app/src/ui/jsx-inject.js';
     expect(optionsOf(['in.js', '--inject:' + file, '--inject:a.js']).inject, "esbuild's own inject would count each name in every file").toEqual(['a.js']);
-    for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, /\b__(?:jsx|use[A-Z])/.test(read(f))]).toEqual([f, false]);
+    const left = new RegExp('\\b(?:' + Object.values(SHORT).join('|') + ')\\b');
+    for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, left.exec(read(f))]).toEqual([f, null]);
   });
 
   it('what bundle-b put on the page bundle-d reads off it once, and has a short name for from then on', () => {
