@@ -122,6 +122,8 @@ export function attachWebGestures(el, deps) {
   // pointers that zoom (their ids). lastTap: the first tap of a possible double, with the undo
   // of what it opened.
   let drag = null, pinch = null, moved = false, lastTap = null;
+  // pressed: the control last pressed; stray: the press now down is the second tap of a double on it, and it had gone
+  let pressed = null, stray = false;
   // caught: the press now down stopped a glide (w4 device check). Like a native scroller's
   // catch it is no tap, and no first tap of a double, however still it lifts.
   let caught = false;
@@ -173,13 +175,17 @@ export function attachWebGestures(el, deps) {
     moved = true;
   };
 
-  /** The second tap of a double, when this is one: close to the first and soon after it, by the finger's own clock (the
-   * page can come to it late, busy with the card the first one opened). It takes back what the first tap opened (A1: the
+  /** Whether this is the second tap of a double: close to the first (its event, `e`) and soon after it, by the finger's
+   * own clock (the page can come to it late, busy with the card the first one opened). */
+  const second = (e, first) => !!first && e.timeStamp - first.e.timeStamp < DOUBLE_TAP_MS
+    && Math.hypot(e.clientX - first.e.clientX, e.clientY - first.e.clientY) <= DOUBLE_TAP_PX;
+
+  /** The second tap of a double on the web, when this is one. It takes back what the first tap opened (A1: the
    * card, the chosen line, the stop on the path), so a double-tap only zooms: on My Web, the rail under the finger (its
    * Volumes rail has a camera of its own). Answers whether it was one. */
   const doubled = (e) => {
     const pt = loc(e), first = lastTap;
-    if (!first || e.timeStamp - first.t >= DOUBLE_TAP_MS || Math.hypot(pt.x - first.x, pt.y - first.y) > DOUBLE_TAP_PX) return false;
+    if (!second(e, first)) return false;
     lastTap = null;
     if (first.undo) first.undo();
     const c = camAt(pt.y);
@@ -189,12 +195,19 @@ export function attachWebGestures(el, deps) {
   };
 
   const down = (e) => {
+    // Two quick taps on a control: the second is no press on what the first one left there (the thread under the
+    // hint's ×, the menu under the card's, List where Filters stood). The like of it, drawn anew, is pressed again
+    // (two quick Backs).
+    const on = e.target.closest && e.target.closest(SW_CHROME_SELECTOR);
+    stray = second(e, pressed) && on !== pressed.on && !(on && on.className === pressed.kind);
+    if (stray) return;
+    pressed = on && { e, on, kind: on.className };
     // A tap on the chrome is the chrome's alone. Without this, pressing
     // "Essential" also picked whatever thread happened to run beneath the
     // button — the pointer events bubble up from the button into this
     // root-level gesture surface (the on-device double-activation report).
     // But the card a tap just opened can lie under the finger: the second tap of a double is no press on it.
-    if (isChromeTarget(e.target)) { doubled(e); return; }
+    if (on) { doubled(e); return; }
     if (e.button > 1) return;   // a right click is `menu`'s, below
     // setPointerCapture throws NotFoundError if the pointer is already gone
     // (or synthetic). Losing capture costs us nothing — the document-level
@@ -326,7 +339,9 @@ export function attachWebGestures(el, deps) {
     if (pointers.size >= 2) seedPinch();
     else handOff();
   };
+  const click = (e) => { if (stray && e.detail) { e.stopPropagation(); e.preventDefault(); } };   // (the keyboard's has no detail)
   const up = (e) => {
+    if (pressed) pressed.e = e;
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     clearHold();
@@ -345,7 +360,7 @@ export function attachWebGestures(el, deps) {
     } else if (!moved) {
       if (!doubled(e)) {
         const pt = loc(e), h = handlers();
-        lastTap = { t: e.timeStamp, x: pt.x, y: pt.y, undo: h.snapshot ? h.snapshot() : null };
+        lastTap = { e, undo: h.snapshot ? h.snapshot() : null };
         h.tap(pt.x, pt.y);
       }
     } else {
@@ -396,6 +411,7 @@ export function attachWebGestures(el, deps) {
     schedule();
   };
   el.addEventListener('pointerdown', down);
+  el.addEventListener('click', click, true);
   el.addEventListener('pointermove', move);
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', cancel);
@@ -417,6 +433,7 @@ export function attachWebGestures(el, deps) {
     clearHold();
     el.removeEventListener('contextmenu', menu);
     el.removeEventListener('pointerdown', down);
+    el.removeEventListener('click', click, true);
     el.removeEventListener('pointermove', move);
     el.removeEventListener('pointerup', up);
     el.removeEventListener('pointercancel', cancel);
