@@ -349,7 +349,7 @@ export var JournalHelpers = (function() {
     }
     return {
       title: title,
-      eyebrow: 'My Note',
+      eyebrow: 'Note',
       body: n.body || anchor
     };
   }
