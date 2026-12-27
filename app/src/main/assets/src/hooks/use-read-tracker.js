@@ -160,8 +160,9 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var reportedCount = 0;
     var restoreSettled = false;
     // A page he had read, opened below its top (Back to it from the chapter of a note, a link into it, the app opened again on
-    // it), is one he has come back to, until he goes up there and begins it again.
+    // it), is one he has come back to, until he goes up there and begins it again: to its first line, from below it.
     var begun = false;
+    var below = false;
     var trackKeySnapshot = /** @type {string | null} */ (null);
     var readBefore = false;   // when the visit began
 
@@ -319,7 +320,6 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var rootRect = root.getBoundingClientRect();
       var rootH = rootRect.height;
       var at = root.scrollTop;
-      if (!begun && at < rootH / 8) begun = !atTextEnd(root, at);
       var size = rootRect.width + ' ' + rootH + ' ' + root.scrollHeight;
       var measure = size !== measuredAt;
       measuredAt = size;
@@ -349,6 +349,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
           else if (now - p.since >= SEGMENT_CREDIT_MS) credit(p, READ);
         });
       }
+
+      var first = cands[0].top;
+      if (!begun && (at < rootH / 8 || (below && at <= first))) begun = !atTextEnd(root, at);
+      if (at > first) below = true;
 
       var coverage = creditedWords / totalWords;
       if (!completedFired && coverage >= COVERAGE_REQUIRED && earlierMs + activeMs >= leastMs(totalWords)) {

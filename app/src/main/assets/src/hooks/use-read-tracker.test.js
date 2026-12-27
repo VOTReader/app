@@ -384,7 +384,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       paras(root).slice(2).forEach(hide);
       const end = root.appendChild(document.createElement('div'));
       end.className = 'reading-end';
-      const to = (/** @type {number} */ y) => { root.scrollTop = y; setRect(end, endsAt - y, 1); };
+      const to = (/** @type {number} */ y) => { root.scrollTop = y; setRect(end, endsAt - y, 1); setRect(paras(root)[0], 294 - y, 50); };   // the text begins under the page's head
       to(places[0]);
       const h = mount(root);
       for (const y of places) { to(y); vi.advanceTimersByTime(6000); }
@@ -401,6 +401,14 @@ describe('useReadTracker — frontier + pace plumbing', () => {
 
     it('gone back up to its top he reads it again, and it is', () => {
       expect(keeps(true, 3900, 3200, 40)).toBe(true);
+    });
+
+    /* "Watch" begins 294 px down: gone up as far as its first line, and read half again, nothing was kept (2026-12-27). */
+    it('gone back up as far as its first line, too, but not where it only opens there', () => {
+      expect(keeps(true, 3900, 3200, 150)).toBe(true);
+      expect(keeps(true, 3900, 3200, 330)).toBe(false);
+      expect(keeps(true, 3900, 150)).toBe(false);        // Back to a note in its first lines
+      expect(keeps(true, 3900, 150, 250)).toBe(false);
     });
 
     it('nor on one that opens in its middle: Back from the chapter of a note, a link into it, the app opened again', () => {
