@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { AudioPlayer } from '../../utils/audio-player.js';
+import { AudioPlayer, AUDIO_TOAST_ID } from '../../utils/audio-player.js';
 import { adoptSongCatalog, _resetSongCatalogForTests } from '../../utils/song-catalog.js';
 import { SONG_FIXTURE, TAKES_FIXTURE, VERBATIM_FIXTURE } from '../../utils/song-catalog.fixture.js';
 import { AudioPlayerBar } from './AudioPlayerBar.jsx';
@@ -298,6 +298,38 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     expect(AudioPlayer.getState().time).toBe(0);
     at(11);
     expect(lit(desk)).toBeNull();
+  });
+
+  const toast = () => (document.getElementById(AUDIO_TOAST_ID) || { textContent: '' }).textContent;
+  const sung = (/** @type {Element} */ desk) => [...desk.querySelectorAll('.sp-text .is-sung')].map((n) => n.textContent);
+
+  it('words without times do not look as if a tap went to them, and a tap says so', async () => {
+    adoptSongCatalog(catalog({ aaaaaaaaaaa1: { lyr: 2 }, aaaaaaaaaaa2: { lyr: 1 } }));
+    playFamilyA();
+    const desk = openDesk();
+    await settled();
+    expect(sung(desk)).toEqual(['Come, love awaits you', 'The door is open wide']);
+    fireEvent.click(within(desk).getByRole('button', { name: /^Next version: / }));
+    const line = await within(desk).findByText('Plain words one');
+    expect(sung(desk)).toEqual([]);
+    at(3);
+    fireEvent.click(line);
+    expect(toast()).toBe('This song can’t jump to a line yet');
+    expect(el().currentTime).toBe(3);
+  });
+
+  it('a line of the letter that this version leaves out is quiet, and a tap on it says so instead of doing nothing', async () => {
+    const para = (/** @type {string} */ v) => ({ type: 'para', segments: [{ t: 'text', v }] });
+    globalThis.colLetterArr = () => [{ id: 'the-wide-door', title: 'The Wide Door', blocks: [para('Come, love awaits you.'), para('Nobody is sent away.'), para('The door is open wide.')] }];
+    adoptSongCatalog(catalog({ aaaaaaaaaaa1: { src: { c: 'h', k: 'letter', id: 'wtlb1:the-wide-door' } } }));
+    playFamilyA();
+    const desk = openDesk();
+    const line = await within(desk).findByText('Nobody is sent away.');
+    expect(sung(desk)).toEqual(['Come, love awaits you.', 'The door is open wide.']);
+    at(3);
+    fireEvent.click(line);
+    expect(toast()).toBe('Not sung in this version');
+    expect(el().currentTime).toBe(3);
   });
 
   it('"2 versions" lays all of them out by who made them; one plays, the sheet stays; a song\'s versions can all be played', async () => {
