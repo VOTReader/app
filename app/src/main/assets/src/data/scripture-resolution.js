@@ -232,59 +232,26 @@ export function splitCompoundRef(refStr) {
 // first "Co…"). Keys are despaced+lowercased to match `q`; VALUES are the
 // despaced canonical id/title — a value that matches no book is harmless (it
 // just falls through to the prefix pass), so the table is fail-safe.
+// A book's name, then its short ones and the Spanish ones (Reina-Valera 1960, es1); findBook folds accents first, so
+// "Génesis" / "Isaías" match. Génesis, Job, Joel, Daniel, Amós, Nahúm match exactly.
 /** @type {Record<string, string>} */
-export const BOOK_ALIASES = {
-  gen: 'genesis', ge: 'genesis', exod: 'exodus', exo: 'exodus', ex: 'exodus',
-  lev: 'leviticus', lv: 'leviticus', num: 'numbers', nu: 'numbers', nm: 'numbers',
-  deut: 'deuteronomy', deu: 'deuteronomy', dt: 'deuteronomy',
-  josh: 'joshua', jos: 'joshua', judg: 'judges', jdg: 'judges', jud: 'jude',
-  rut: 'ruth', ru: 'ruth',
-  '1sam': '1samuel', '2sam': '2samuel', '1sa': '1samuel', '2sa': '2samuel',
-  '1kgs': '1kings', '2kgs': '2kings', '1ki': '1kings', '2ki': '2kings',
-  '1chr': '1chronicles', '2chr': '2chronicles', '1ch': '1chronicles', '2ch': '2chronicles',
-  ezr: 'ezra', neh: 'nehemiah', est: 'esther', esth: 'esther',
-  ps: 'psalms', psa: 'psalms', psalm: 'psalms', pss: 'psalms',
-  prov: 'proverbs', pro: 'proverbs', prv: 'proverbs',
-  eccl: 'ecclesiastes', ecc: 'ecclesiastes', qoh: 'ecclesiastes',
-  song: 'songofsolomon', sos: 'songofsolomon', sng: 'songofsolomon',
-  isa: 'isaiah', is: 'isaiah', jer: 'jeremiah', je: 'jeremiah',
-  lam: 'lamentations', ezek: 'ezekiel', ezk: 'ezekiel', eze: 'ezekiel',
-  dan: 'daniel', dn: 'daniel',
-  hos: 'hosea', joe: 'joel', jl: 'joel', amo: 'amos', am: 'amos',
-  oba: 'obadiah', obad: 'obadiah', jon: 'jonah', mic: 'micah',
-  nah: 'nahum', hab: 'habakkuk', zep: 'zephaniah', zeph: 'zephaniah',
-  hag: 'haggai', zec: 'zechariah', zech: 'zechariah', mal: 'malachi',
-  mt: 'matthew', matt: 'matthew', mk: 'mark', mar: 'mark', mrk: 'mark',
-  lk: 'luke', luk: 'luke', jn: 'john', act: 'acts',
-  rom: 'romans', ro: 'romans',
-  '1cor': '1corinthians', '2cor': '2corinthians', '1co': '1corinthians', '2co': '2corinthians',
-  gal: 'galatians', ga: 'galatians', eph: 'ephesians',
-  phil: 'philippians', php: 'philippians', pp: 'philippians',
-  col: 'colossians',
-  '1thess': '1thessalonians', '2thess': '2thessalonians', '1th': '1thessalonians', '2th': '2thessalonians',
-  '1tim': '1timothy', '2tim': '2timothy', '1ti': '1timothy', '2ti': '2timothy',
-  tit: 'titus', phlm: 'philemon', phm: 'philemon',
-  heb: 'hebrews', jas: 'james', jam: 'james', jm: 'james',
-  '1pet': '1peter', '2pet': '2peter', '1pe': '1peter', '2pe': '2peter',
-  '1jn': '1john', '2jn': '2john', '3jn': '3john', '1jo': '1john', '2jo': '2john', '3jo': '3john',
-  rev: 'revelation', re: 'revelation', rv: 'revelation',
-  // Spanish names (Reina-Valera 1960, es1); findBook folds accents first, so
-  // "Génesis" / "Isaías" match. Génesis, Job, Joel, Daniel, Amós, Nahúm match exactly.
-  exodo: 'exodus', levitico: 'leviticus', numeros: 'numbers', deuteronomio: 'deuteronomy',
-  josue: 'joshua', jueces: 'judges', '1reyes': '1kings', '2reyes': '2kings',
-  '1cronicas': '1chronicles', '2cronicas': '2chronicles', esdras: 'ezra', nehemias: 'nehemiah',
-  ester: 'esther', salmos: 'psalms', salmo: 'psalms', proverbios: 'proverbs', eclesiastes: 'ecclesiastes',
-  cantares: 'songofsolomon', cantardeloscantares: 'songofsolomon', isaias: 'isaiah', jeremias: 'jeremiah',
-  lamentaciones: 'lamentations', ezequiel: 'ezekiel', oseas: 'hosea', abdias: 'obadiah', jonas: 'jonah',
-  miqueas: 'micah', habacuc: 'habakkuk', sofonias: 'zephaniah', hageo: 'haggai', zacarias: 'zechariah',
-  malaquias: 'malachi', mateo: 'matthew', marcos: 'mark', lucas: 'luke', juan: 'john', hechos: 'acts',
-  romanos: 'romans', '1corintios': '1corinthians', '2corintios': '2corinthians', galatas: 'galatians',
-  efesios: 'ephesians', filipenses: 'philippians', colosenses: 'colossians',
-  '1tesalonicenses': '1thessalonians', '2tesalonicenses': '2thessalonians', '1timoteo': '1timothy',
-  '2timoteo': '2timothy', tito: 'titus', filemon: 'philemon', hebreos: 'hebrews', santiago: 'james',
-  '1pedro': '1peter', '2pedro': '2peter', '1juan': '1john', '2juan': '2john', '3juan': '3john',
-  judas: 'jude', apocalipsis: 'revelation',
-};
+export const BOOK_ALIASES = Object.fromEntries(`
+  genesis gen ge, exodus exod exo ex exodo, leviticus lev lv levitico, numbers num nu nm numeros,
+  deuteronomy deut deu dt deuteronomio, joshua josh jos josue, judges judg jdg jueces, ruth rut ru, 1samuel 1sam 1sa,
+  2samuel 2sam 2sa, 1kings 1kgs 1ki 1reyes, 2kings 2kgs 2ki 2reyes, 1chronicles 1chr 1ch 1cronicas,
+  2chronicles 2chr 2ch 2cronicas, ezra ezr esdras, nehemiah neh nehemias, esther est esth ester,
+  psalms ps psa psalm pss salmos salmo, proverbs prov pro prv proverbios, ecclesiastes eccl ecc qoh eclesiastes,
+  songofsolomon song sos sng cantares cantardeloscantares, isaiah isa is isaias, jeremiah jer je jeremias,
+  lamentations lam lamentaciones, ezekiel ezek ezk eze ezequiel, daniel dan dn, hosea hos oseas, joel joe jl, amos amo am,
+  obadiah oba obad abdias, jonah jon jonas, micah mic miqueas, nahum nah, habakkuk hab habacuc, zephaniah zep zeph sofonias,
+  haggai hag hageo, zechariah zec zech zacarias, malachi mal malaquias, matthew mt matt mateo, mark mk mar mrk marcos,
+  luke lk luk lucas, john jn juan, acts act hechos, romans rom ro romanos, 1corinthians 1cor 1co 1corintios,
+  2corinthians 2cor 2co 2corintios, galatians gal ga galatas, ephesians eph efesios, philippians phil php pp filipenses,
+  colossians col colosenses, 1thessalonians 1thess 1th 1tesalonicenses, 2thessalonians 2thess 2th 2tesalonicenses,
+  1timothy 1tim 1ti 1timoteo, 2timothy 2tim 2ti 2timoteo, titus tit tito, philemon phlm phm filemon, hebrews heb hebreos,
+  james jas jam jm santiago, 1peter 1pet 1pe 1pedro, 2peter 2pet 2pe 2pedro, 1john 1jn 1jo 1juan, 2john 2jn 2jo 2juan,
+  3john 3jn 3jo 3juan, jude jud judas, revelation rev re rv apocalipsis
+`.split(',').flatMap((row) => { const [book, ...names] = row.trim().split(' '); return names.map((name) => [name, book]); }));
 
 /**
  * The book id an edition file keys a book under. A cite's "Matthew" finds the VOT study book (`matthew`, first in
