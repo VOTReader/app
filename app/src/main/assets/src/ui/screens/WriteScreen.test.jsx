@@ -32,7 +32,7 @@ describe('WriteScreen', () => {
     expect([...container.querySelectorAll('.section-label, .ui-label')].map((x) => x.textContent)).toEqual([]);
     expect(screen.queryAllByRole('switch')).toEqual([]);
     expect([...container.querySelectorAll('input, textarea')].map((x) => x.type)).toEqual(['textarea', 'file']);
-    expect(screen.getByText('The page you were on, the app version and your device type go with it.')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/go with it/);   // Corbin 2026-12-27: "Get rid of this line"
     expect(button('Send').disabled).toBe(true);
     type('The page jumps.');
     expect(button('Send').disabled).toBe(false);
