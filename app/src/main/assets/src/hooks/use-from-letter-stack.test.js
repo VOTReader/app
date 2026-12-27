@@ -238,8 +238,10 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
     } finally { seen.mockRestore(); vi.useRealTimers(); }
   });
 
-  it('a page turned to from there is reading on', () => {
-    expect(follow(john, { turned: true }).aside).toBe(false);
+  it('a page turned to from there is reading on, and so is the first one when he turns back to it', () => {
+    const landed = 'bible/john/3';   // what the first turn leaves on the entry (utils/reading-list.js wayAfterTurn)
+    expect(follow(john, { landed, turned: 1 }).aside).toBe(false);
+    expect(follow(john, { landed, turned: 0 }).aside, 'Continue named the page he had only glanced at').toBe(false);
   });
 });
 
