@@ -261,7 +261,7 @@ export function buildDocs(options) {
     // overlay (KJV-R -> KJV), skips blank verses and follows versification
     // aliases. Reading only window['BIBLE_<CODE>'] indexed the NKJV for every verse
     // KJV-R does not override and dropped the HNV's blank ones (v07-04).
-    const xlate = (translation !== 'nkjv' && typeof translateVerse === 'function') ? translateVerse : null;
+    const xlate = (translation !== 'nkjv' && typeof window.translateVerse === 'function') ? window.translateVerse : null;
     const altData = (translation !== 'nkjv' && !xlate) ? window['BIBLE_' + translation.toUpperCase()] : null;
     const bookIds = Object.keys(BOOKS);
     for (let bi = 0; bi < bookIds.length; bi++) {
