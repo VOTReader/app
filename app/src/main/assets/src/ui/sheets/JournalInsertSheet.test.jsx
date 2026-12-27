@@ -11,6 +11,7 @@
    stores are stubbed as the bare globals the sheet reads. */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import '../../../search-data.js';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { JournalInsertSheet } from './JournalInsertSheet.jsx';
@@ -154,6 +155,7 @@ describe('bookmark drill', () => {
     expect(card([{ id: 'his', hlKey: 'bible:romans:8:3', label: 'Love letter', updated: 1 }, { id: 'app', hlKey: 'bible:romans:8:28:0-' + line.length, label: line, text: line, updated: 2 }], 'Love letter', 'love')).toBe('his');
     const annas = [{ id: 'anna', hlKey: 'bible:luke:15:3', label: 'Anna', updated: 1 }, { id: 'read', hlKey: 'bible:luke:15:24', label: 'Read to Anna', updated: 2 }];
     expect(['anna', 'read'].map((typed) => card(annas, 'Read to Anna · Anna', typed))).toEqual(['anna', 'read']);
+    expect(card(annas, 'Read to Anna · Anna', 'luke 15:3'), 'the verse it was made on finds it').toBe('anna');
   });
 
   it('search filters rows', () => {

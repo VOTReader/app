@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Fix list #20: a bookmark's place line was cut with an ellipsis, so its date read "2 …". Since 12-22 the line wraps: place and date whole.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import '../../../search-data.js';
 import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { BookmarkRow, BookmarksScreen } from './BookmarksScreen.jsx';
@@ -98,6 +99,22 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
       { id: 'b', hlKey: 'bible:luke:15:24', label: 'Anna and her wedding', created: 2, updated: 2 },
     ];
     expect(['Anna ', 'ann', 'wedding'].map((typed) => at(luke, typed))).toEqual(['bible:luke:15:3', 'bible:luke:15:24', 'bible:luke:15:24']);
+  });
+
+  it('the verse one was made on still finds it, and opens there', () => {
+    const root = list([
+      { id: 'a', hlKey: 'bible:john:3:3', label: 'Born again', created: 1, updated: 1 },
+      { id: 'b', hlKey: 'bible:john:3:30', label: 'Otter by the river', created: 2, updated: 2 },
+      { id: 'c', hlKey: 'bible:ruth:1', label: 'Ruth 1', created: 3, updated: 3 },
+    ]);
+    const opens = (typed) => {
+      fireEvent.change(root.querySelector('input[type="search"]'), { target: { value: typed } });
+      const row = root.querySelector('.bkm-row .ui-row-title');
+      if (!row) return 'none';
+      fireEvent.click(row);
+      return opened.mock.lastCall[0].verse;
+    };
+    expect(['john 3:3', 'John 3:30', 'john 3:1-5', 'john 3:16', 'john 3'].map(opens)).toEqual([3, 30, 3, 'none', 30]);
   });
 
   it('one on a paragraph opens there, with its words; its menu says Open', () => {
