@@ -614,8 +614,9 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       } catch (_e) { res = 'error:exception'; }
       if (res !== 'ok') {
         PlatformBridge.endAudioSession();
+        var cannot = res === 'error:unsupported-codec' || res === 'error:no-MediaRecorder';   // asking again would change nothing
         setError(
-          res === 'error:unsupported-codec'
+          cannot
             ? 'This browser can’t record. Try another browser.'
             : res === 'error:no-stream'
               ? 'The microphone wasn’t allowed. Allow it, then try again.'
@@ -623,7 +624,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
                 ? _micDeniedText()
                 : NOT_STARTED
         );
-        askAgainRef.current = res !== 'error:unsupported-codec';
+        askAgainRef.current = !cannot;
         setStage('error');
         return;
       }
