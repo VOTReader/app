@@ -246,7 +246,7 @@ function stopWaiting() {
 
 /** How Download everything stands: the run, and which files were handed over this session. */
 function allState() {
-  return { busy: _all.busy, at: _all.at, total: _all.total, waiting: _all.waiting, stopping: _all.stop, started: _started };
+  return { busy: _all.busy, at: _all.at, total: _all.total, waiting: _all.waiting, started: _started };
 }
 
 /** Test seam. */

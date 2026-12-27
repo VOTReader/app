@@ -545,7 +545,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the opening the focus came with
   }, []);
 
-  const plan = planOf(off, allUnits, wanted, _secondsOf, voice);
+  const plan = planOf(off, allUnits, wanted, voice);
   const free = off.freeBytes();
   const [asking, setAsking] = React.useState(false);
 

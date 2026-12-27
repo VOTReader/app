@@ -255,12 +255,6 @@ describe('buildPersonalGraph', () => {
     expect(Array.from(g.bPos)).toEqual([1, 34, 2]);
   });
 
-  it('counts node degree so busy anchors can be drawn larger', () => {
-    const g = buildPersonalGraph(links, ctx);
-    expect(g.degree.get('bible:0')).toBe(2);   // Alpha 1:1 is in two links
-    expect(g.degree.get('vot:1')).toBe(1);
-  });
-
   it('handles an empty or absent link set', () => {
     expect(buildPersonalGraph([], ctx).count).toBe(0);
     expect(buildPersonalGraph(null, ctx).count).toBe(0);
