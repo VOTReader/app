@@ -929,6 +929,9 @@ describe("My Web's cards: a shelf, one of Timothy's threads, the reader's own li
     expect(byText(/^Go to this verse$/)).toHaveLength(1);
     fireEvent.click(byLabel(/^Open in reader: The Lord Comes Nigh$/)[0]);
     expect(props.onOpen).toHaveBeenCalledWith(link().target);
+    cleanup();
+    const psalm = mount({ detail: { ...link(), source: end('psalms', 23, 1, 'Psalms 23:1') }, mode: 'personal' });
+    expect(psalm.panel.querySelector('.sw-verse-ref').textContent, 'one of the Psalms, as everywhere').toBe('Psalm 23:1');
   });
 
   it('the threads as near the tap are listed under the one it opened', () => {
