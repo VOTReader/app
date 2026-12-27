@@ -438,10 +438,12 @@ export function mergeWords(base, ours, theirs) {
   return { title: (ours.title || '') === (base.title || '') ? theirs.title : ours.title, blocks: mergeParts(base.blocks, ours.blocks, theirs.blocks) };
 }
 
-/** The journal: `{ list: entry[] }`, where an entry changed in two windows keeps what was written in each. */
+/** The journal: `{ list: entry[] }`, where an entry changed in two windows keeps what was written in each. `gone` is what
+ *  either window deleted, and when (journal-store.js remove): the last fifty. */
 export function mergeJournalStore(base, ours, theirs) {
   const B = _byId(_obj(base).list), O = _byId(_obj(ours).list), T = _byId(_obj(theirs).list);
-  return { list: mergeListStore(base, ours, theirs).list.map((/** @type {any} */ r) => {
+  const gone = Object.entries({ ..._obj(_obj(theirs).gone), ..._obj(_obj(ours).gone) }).sort((x, y) => y[1] - x[1]).slice(0, 50);
+  return { ...(gone.length ? { gone: Object.fromEntries(gone) } : null), list: mergeListStore(base, ours, theirs).list.map((/** @type {any} */ r) => {
     const b = B.get(r.id), o = O.get(r.id), t = T.get(r.id);
     if (!b || !o || !t || !_changed(b, o) || !_changed(b, t)) return r;
     // Newer than either: a window that holds one of the two has to see that this is another.

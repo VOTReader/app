@@ -578,6 +578,19 @@ describe('one journal entry written in two windows', () => {
   });
 });
 
+describe('what was deleted from the journal is remembered, and when', () => {
+  const e = (id) => ({ id, title: id, blocks: [], created: 1, updated: 1 });
+  it('by both windows, the last fifty; a journal nothing was deleted from is as it was', () => {
+    const base = { list: [e('a'), e('b')] };
+    expect(mergeJournalStore(base, base, base)).toEqual(base);
+    expect(mergeJournalStore(base, { list: [e('b')], gone: { a: 5 } }, { list: [e('a')], gone: { b: 7 } })).toEqual({ list: [], gone: { a: 5, b: 7 } });
+    const many = Object.fromEntries(Array.from({ length: 80 }, (_, i) => ['g' + i, i + 1]));
+    const kept = mergeJournalStore(base, { ...base, gone: { late: 99 } }, { ...base, gone: many }).gone;
+    expect(Object.keys(kept)).toHaveLength(50);
+    expect(kept).toMatchObject({ late: 99, g79: 80 });
+  });
+});
+
 describe('one note written in two windows', () => {
   const n = (body, updated, more) => ({ g: { groupId: 'g', body, color: 'yellow', updated, ...more } });
   it('keeps the words of both, and the rest of the newer one', () => {

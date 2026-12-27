@@ -66,6 +66,26 @@ describe('restoreJournalDrafts', () => {
     expect(JournalStore.get('j_gone')).toBeFalsy();
   });
 
+  // Chrome writes localStorage to the disk seconds after the page did: a phone that dies in between holds the draft as it
+  // was while he wrote, and neither that it was saved nor that it went with its entry.
+  it('an entry deleted just before the phone died stays deleted, though its old draft is still on the disk', () => {
+    const e = JournalStore.add({ title: 'Diary', blocks: p('all he wrote') });
+    const onDisk = { [e.id]: { title: 'Diary', blocks: p('all he'), was: { title: 'Diary', blocks: p('all') }, mood: null, ts: Date.now(), n: 'a' } };
+    JournalStore.remove(e.id);
+    put(onDisk);
+    restoreJournalDrafts();
+    expect(JournalStore.get(e.id)).toBeFalsy();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('what is written into it after that, in a window still open on it, comes back', () => {
+    const e = JournalStore.add({ title: 'Diary', blocks: p('before') });
+    JournalStore.remove(e.id);
+    put({ [e.id]: { title: 'Diary', blocks: p('before, and after'), mood: null, ts: Date.now() + 5, n: 'a' } });
+    restoreJournalDrafts();
+    expect(JournalStore.get(e.id).blocks[0].text).toBe('before, and after');
+  });
+
   it('still not stored: the draft stays for the next start; under the fence nothing is touched', async () => {
     put({ j_new: { title: 'Again', blocks: p('x'), mood: null, ts: Date.now(), n: 'a' } });
     setStoreWriteFence(true);
