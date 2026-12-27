@@ -163,6 +163,28 @@ describe('TourOverlay', () => {
     expect(door.style.scrollMarginTop).toBe('');
   });
 
+  // The page's own restore puts a page that has just opened at its top, a moment after the tour brought the thing into sight:
+  // for 0.3 s the ring stood on another card, and the tour's own went off the screen.
+  it('a thing put back out of sight is brought in again in the next frame', () => {
+    const moved = /** @type {any} */ (Element.prototype.scrollIntoView), tiles = [...page.querySelectorAll('.home-tile')];
+    const at = (/** @type {number} */ y) => tiles.forEach((el, i) => { const top = y + 100 * i; el.getBoundingClientRect = () => /** @type {any} */ ({ left: 20, top, right: 340, bottom: top + 80, width: 320, height: 80 }); });
+    at(900);
+    TourController.attachNav({});
+    moved.mockImplementation(() => at(100));
+    render(<TourOverlay />);
+    act(() => TourController.start());
+    expect(moved).toHaveBeenCalledTimes(1);
+    at(900);
+    wait(40);
+    expect(rings()).toEqual(['14 94 332 92', '14 194 332 92']);
+    expect(moved).toHaveBeenCalledTimes(2);
+    // and where the page cannot bring it, it is not asked for in every frame
+    moved.mockImplementation(() => {});
+    at(900);
+    wait(200);
+    expect(moved).toHaveBeenCalledTimes(3);
+  });
+
   describe('a task', () => {
     const open = () => { render(<TourOverlay />); act(() => TourController.show('hear')); wait(100); };
     const finger = (/** @type {number} */ x, /** @type {number} */ y) => { act(() => { document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: x, clientY: y })); }); };

@@ -94,7 +94,7 @@ export function TourOverlay() {
     const held = cardRef.current;
     if (held && !held.contains(document.activeElement)) /** @type {HTMLElement} */ (held.querySelector('.primary')).focus({ preventScroll: true });
     const since = Date.now();
-    let raf = 0, scrolledAt = 0, last = '';
+    let raf = 0, scrolledAt = 0, stood = 0, last = '';
     /** @type {HTMLElement | null} */ let moved = null;
     const look = () => {
       raf = requestAnimationFrame(look);
@@ -114,12 +114,14 @@ export function TourOverlay() {
         // Too tall a pair to leave the card any room, even at the top of the page: the first of them stands for both.
         if (rings.length > 1 && !placeTourCard({ vw, vh, ring: { ...ring, top: Math.min(ring.top, bar) }, w, h }).clear) { rings = [rings[0]]; ring = rings[0]; }
         const seen = ring.top >= bar && ring.top + ring.height <= footOf(els, vh);
-        if (bar && !(seen && placeTourCard({ vw, vh, ring, w, h }).clear) && Date.now() - scrolledAt > SCROLL_EVERY_MS) {
+        // Not where the last call left it: the page has put itself back (its own restore, as it opens), and is called again at once.
+        if (bar && !(seen && placeTourCard({ vw, vh, ring, w, h }).clear) && (rings[0].top !== stood || Date.now() - scrolledAt > SCROLL_EVERY_MS)) {
           scrolledAt = Date.now();
           moved = el;
           el.style.scrollMarginTop = Math.ceil(bar + PAD + 4 - scrollerTop(el)) + 'px';
           el.scrollIntoView({ block: 'start', inline: 'nearest' });
           rings = els.slice(0, rings.length).map((e) => ringAround(e, vw, vh));
+          stood = rings[0].top;
         }
       }
       const at = placeTourCard({ vw, vh, ring: rings.length ? hull(rings) : null, w, h });
