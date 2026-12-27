@@ -98,7 +98,7 @@ describe('tab-view', () => {
     expect(viewsOver({ screen: 'home' })).toBe('');
     // A contents list he opens on another visit opens on the row he is in (utils/reader-row.js).
     expect(viewsOver({ screen: 'search', views: { contents: { list: 'genesis', row: 3 } } })).toBe('');
-    expect(viewsOver({ screen: 'home', views: { contents: { list: 'genesis', row: 3 } } })).toBe('contents');
+    for (const screen of ['home', 'scriptures-home', 'scripture-genre', 'volumes-home', 'studies-home']) expect(viewsOver({ screen, views: { contents: { list: 'genesis', row: 3 } } })).toBe('contents');
     expect(leadsBackTo({ screen: 'about', navOrigin: { screen: 'library', returnOrigin: { screen: 'settings' } } }, 'settings')).toBe(true);
   });
 });

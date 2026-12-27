@@ -4,7 +4,7 @@ import { keepView, viewOf } from './tab-view.js';
 /* A contents list opens on the reader's own row. The row comes to the middle of the screen on the way in, unless it
    already stands there whole: then the page keeps still, title and all. (Volume One opened 15 px down, its first line cut
    by the bar, to centre a row that was in plain sight; 2026-12-22.)
-   It comes while it is news: in a list the tab did not show last, or not since Home (tab-view.js, viewsOver), and in one he
+   It comes while it is news: in a list the tab did not show last, or that he has gone up from since (tab-view.js, viewsOver), and in one he
    has read on in since. A list he comes back to stands where he left it (use-scroll-memory.js): the row came every time, and
    Search and Back from among the last chapters of Genesis landed on chapter 3 (2026-12-27). There a part of the row on the
    screen is enough: tapped half under the bar, it came to the middle, and the list with it. */

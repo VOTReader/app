@@ -85,9 +85,12 @@ export function leadsBackTo(tab, screen) {
 
 /** Screens a visit starts from. */
 export const FRESH = new Set(['home', 'library']);
+/** And those a contents list is opened from, the first pages: volumes-home, scriptures-home, studies-home. */
+const ABOVE = /home$|^library$|^scripture-genre$/;
 /**
  * The records the reader is done with, by name: Settings and About open on their first page unless he comes back to them;
- * the Bible on the testament of his last chapter, Answers on its first page, and a contents list on the row he is in, once he has been Home.
+ * the Bible on the testament of his last chapter and Answers on its first page once he has been Home, a contents list on the row he is in
+ * once he has gone up from it: tapped again among the books, Psalms opened at its top, his 96th nine thousand px below (12-27).
  * @param {any} tab @returns {string}
  */
 export function viewsOver(tab) {
@@ -95,7 +98,8 @@ export function viewsOver(tab) {
   if (!isRecord(v)) return '';
   const over = [];
   for (const s of ['settings', 'about']) if (v[s] && tab.screen !== s && (FRESH.has(tab.screen) || !leadsBackTo(tab, s))) over.push(s);
-  if (FRESH.has(tab.screen)) for (const s of ['scriptures-home', 'answers-home', 'contents']) if (v[s]) over.push(s);
+  if (FRESH.has(tab.screen)) for (const s of ['scriptures-home', 'answers-home']) if (v[s]) over.push(s);
+  if (v.contents && ABOVE.test(tab.screen)) over.push('contents');
   return over.join(' ');
 }
 
