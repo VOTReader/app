@@ -25,7 +25,7 @@
 
 import {
   runStatus, dayItems, planDays, itemsWords, minutesFor, dayNum, dateOf, todayKey, isReadingDay, missedDates, nthReadingDay, readingDaysBetween,
-  schedule, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds, finishIfDone,
+  schedule, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds, finishIfDone, tickedOn,
 } from '../data/plan-engine.js';
 import { bookTitle, bookAt, chapterCount, runName, collectionItems, wholeCollections, nounOf } from '../data/plan-catalog.js';
 export { nounOf };
@@ -177,7 +177,8 @@ function fits(run, date, words, now) {
 export function settle(run, now) {
   const today = todayKey(now);
   // Its last readings were checked while it was stopped, or in two windows, neither of which saw them all: it is finished.
-  let out = /** @type {PlanRun} */ (finishIfDone(run, lastRead(run) || today));
+  const last = lastRead(run);
+  let out = /** @type {PlanRun} */ (finishIfDone(run, last && last < today ? last : today));
   if (out !== run || run.status !== 'running' || run.paused) return out;
   if (!Object.keys(run.ticks || {}).length && run.start < today) out = startToday({ ...run, start: dateOf(/** @type {number} */ (dayNum(today)) + 1) }, now);
   const pace = out.pace;
@@ -302,7 +303,7 @@ export function planNow(run, now) {
 function build(run, now) {
   const st = standing(run, now), today = todayKey(now);
   // On a day off only what he read of it today makes it today's.
-  const begun = st.todayItems.some((it) => (run.ticks || {})[it.k] >= today);
+  const begun = st.todayItems.some(tickedOn(run.ticks || {}, /** @type {number} */ (dayNum(today))));
   const state = run.status === 'stopped' ? 'stopped' : st.finished ? 'finished' : st.paused ? 'paused' : st.notStarted ? 'soon' : st.doneToday ? 'done'
     : (st.spreadOn && st.spreadOn > today) || (!begun && !isReadingDay(run, /** @type {number} */ (dayNum(today)))) ? 'rest' : 'today';
   const items = st.todayItems, readings = items.map((it) => readingOf(run, it));

@@ -439,6 +439,10 @@ export function isDayDone(run, d) {
 }
 const dayDone = isDayDone;
 
+/** Which readings were ticked on day `n`: dated so, or a day later, after a flight west over the date line. A tick dated later still was
+ *  made with the clock wrong. @param {Record<string, string>} ticks @param {number} n @returns {(it: PlanItem) => boolean} */
+export function tickedOn(ticks, n) { const on = [dateOf(n), dateOf(n + 1)]; return (it) => on.includes(ticks[it.k]); }
+
 /**
  * The date day d was finished on: its latest dated tick. '' when it is done only by credited (undated) ticks, null
  * when it is not done. @param {PlanRun} run @param {number} d @returns {string | null}
@@ -490,11 +494,12 @@ export function runStatus(run, now) {
   let last = day - 1;
   while (last >= 0 && !dayItems(run, last).length) last--;
   const gap = day - 1 - last;   // empty days between the last day with readings and the portion
-  // A day finished today: one before `day` holds a tick dated today, or tomorrow after a flight west over the date line. Not always
-  // the last one: a day read ahead, earlier, may stand behind it.
+  // A day finished today: one before `day` holds a tick of today's. Not always the last one: a day read ahead, earlier, may stand
+  // behind it.
   // A finished plan whose last days are empty is not "done today" (as on 03d0ea090): the day just read is not its last.
   let doneToday = false;
-  if (!todayTicked && !(finished && gap)) for (let d = last; d >= 0 && !doneToday; d--) doneToday = dayItems(run, d).some((it) => ticks[it.k] >= dateOf(today));
+  const readToday = tickedOn(ticks, today);
+  if (!todayTicked && !(finished && gap)) for (let d = last; d >= 0 && !doneToday; d--) doneToday = dayItems(run, d).some(readToday);
   const paused = run.status === 'paused' || !!run.paused;
   const startN = dayNum(run.start);
   const notStarted = !finished && startN != null && today < startN;
@@ -1045,14 +1050,15 @@ export function markOn(run, dateKey, now) {
 }
 
 /** A run whose every day is read is finished: on the day of its latest reading (the one checked off last may be dated back, "Count
- *  it"), not before `dateKey`. A stopped one too (its last readings checked off on its page); `seen: false` until its finish page is
- *  opened (FIXB). */
+ *  it"), not before `dateKey`, nor in the future (a reading made with the clock wrong). A stopped one too (its last readings checked
+ *  off on its page); `seen: false` until its finish page is opened (FIXB). */
 export function finishIfDone(run, dateKey) {
   if (run.status === 'finished') return run;
   // Every reading stands on a day, so this needs no cut (and bundle-b, where the store ticks, holds none).
   const ticks = run.ticks || {};
   if (!run.tracks.every((t) => t.items.every((it) => it.k in ticks))) return run;
-  return { ...run, status: 'finished', finished: Object.values(ticks).reduce((a, b) => (b > a ? b : a), dateKey), seen: false };
+  const saved = todayKey(new Date(run.updated || 0));
+  return { ...run, status: 'finished', finished: Object.values(ticks).reduce((a, b) => (b > a && b <= saved ? b : a), dateKey), seen: false };
 }
 
 // ── start where I am (n354b, hub call 2026-10-23) ────────────────────────
