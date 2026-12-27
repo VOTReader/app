@@ -125,15 +125,26 @@ describe('useReadProgress — audio listen bridge: Bible chapters', () => {
 
   it('adds on top of a chapter already read in the reader — one ledger', () => {
     const { result } = renderHook(() => useReadProgress({
-      savedReadItems: { 'v1:matthew:5': 2 }, markAsReadEnabled: true,
+      savedReadItems: { 'v1:jonah:4': 2 }, markAsReadEnabled: true,
     }));
-    act(() => window.__votAudioListened('bible-wop-nkjv', 'matthew', 5));
-    expect(result.current.readItems['v1:matthew:5']).toBe(3);
-    // One recording, two pages: the Bible's Matthew counts it too. The Scriptures of Truth is the Study Bible's alone.
-    expect(result.current.readItems['v1:matthew-plain:5']).toBe(1);
+    act(() => window.__votAudioListened('bible-wop-nkjv', 'jonah', 4));
+    expect(result.current.readItems['v1:jonah:4']).toBe(3);
+  });
+
+  /* 12-27: the KJV's Matthew 5, heard, was Matthew 5 of the Study Bible read as well: its page said "Read", My Progress counted it,
+     and Continue on the Studies page went on to Matthew 6. That text has a recording of its own and is heard in no other. */
+  it('Matthew: a recording of the Bible is read on the Bible\'s page alone, The Scriptures of Truth on the Study Bible\'s', () => {
+    HistoryStore._resetForTests({ forceLoaded: true });
+    const visit = (/** @type {string} */ bookId, /** @type {number} */ chapterNum) => HistoryStore.add({ type: 'chapter', bookId, chapterNum });
+    visit('matthew', 5); visit('matthew-plain', 5); visit('matthew', 6); visit('matthew-plain', 6);
+    const finished = () => HistoryStore.list().filter((e) => e.done).map((e) => e.bookId + ' ' + e.chapterNum);
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => window.__votAudioListened('bible-brm-kjv', 'matthew', 5));
+    expect(result.current.readItems).toEqual({ 'v1:matthew-plain:5': 1 });
+    expect(finished()).toEqual(['matthew-plain 5']);
     act(() => window.__votAudioListened('bible-tsot-matthew', 'matthew', 6));
-    expect(result.current.readItems).toMatchObject({ 'v1:matthew:6': 1 });
-    expect(result.current.readItems['v1:matthew-plain:6']).toBeUndefined();
+    expect(result.current.readItems).toEqual({ 'v1:matthew-plain:5': 1, 'v1:matthew:6': 1 });
+    expect(finished()).toEqual(['matthew 6', 'matthew-plain 5']);
   });
 
   it('claims nothing when no chapter is named (a whole-book recording)', () => {
