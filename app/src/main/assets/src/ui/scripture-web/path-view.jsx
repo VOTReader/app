@@ -28,6 +28,7 @@ import { canShareText, copyText, shareText } from '../../utils/copy-share.js';
 import { isVerseStop, stopOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseRow, VerseActs, RowChevron } from './verse-rows.jsx';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 /** A side path names this many of its stops before "and n more". */
 const SIDE_NAMED = 3;
@@ -124,7 +125,7 @@ export function PathPill({ journey, put, onPut, onPath }) {
         <span className="sw-left-words">Where you left off: </span>{stopName(left)}
       </button>
       <button type="button" className="sw-btn sw-btn-icon" aria-label="Put this away" onClick={() => onPut(left.id)}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        <UiIcon name="x" size="sm" />
       </button>
     </div>
   );
