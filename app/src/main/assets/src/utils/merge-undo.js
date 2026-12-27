@@ -361,7 +361,8 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
   return rec;
 }
 
-/** The restore's last step, under the same lock: landed or failed. @param {string} id @param {'failed' | 'landed'} status */
+/** The restore's last step, under the same lock: landed or failed. An Undo's first: running, so the next boot finds one
+ *  the phone died in. @param {string} id @param {UndoRecord['status']} status */
 export async function endRestoreUndo(id, status) {
   const hit = (await _all()).find((x) => x.rec.id === id);
   if (!hit) return;
@@ -412,7 +413,7 @@ export async function settleDeadTries(bootMarker) {
       await _writeSt(KEY, { status: killed ? 'running' : 'failed', seq: legacy.rec.seq, tries: 1, file: ANY_FILE });
     }
     const dead = (await _all()).filter((x) => x.rec.status === 'running' && isFreshUndo(x.rec));
-    for (const x of dead) await endRestoreUndo(x.rec.id, 'failed');
+    for (const x of dead) await endRestoreUndo(x.rec.id, 'failed').catch(() => { /* a full disk: offered all the same */ });
     return dead.map((x) => ({ ...x.rec, status: /** @type {'failed'} */ ('failed') }));
   } catch (_e) { return []; }
 }

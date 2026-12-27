@@ -206,6 +206,37 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     expect(LIB).toEqual(ORIGINAL);
   });
 
+  it('an Undo the phone dies in is offered again at the next boot, though nothing it put in localStorage reached the disk', async () => {
+    await replace(fileA);
+    await boot();
+    const undo = await screen.findByRole('button', { name: 'Undo' }, { timeout: 2000 });
+    // The page dies between two parts: the write never returns, the browser lets go of the lock with the tab, and
+    // Chrome, which writes localStorage seconds late, had neither the result nor the marker on the disk.
+    const put0 = G.IDBAdapter.put, locks = navigator.locks;
+    const alone = { request: async (_n, o, fn) => (fn || o)({}), query: async () => ({ held: [], pending: [] }) };
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: alone });
+    G.IDBAdapter.put = async (store, key, v) => (store === 'vot-notes' ? new Promise(() => {}) : put0(store, key, v));
+    await act(async () => { fireEvent.click(undo); await new Promise((r) => setTimeout(r, 120)); });
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+    G.IDBAdapter.put = put0;
+    localStorage.clear();
+    expect(LIB).not.toEqual(ORIGINAL);          // half of each library
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('an Undo refused before it wrote anything stays on offer, now and at the next boot', async () => {
+    await replace(fileA);
+    await boot();
+    const put0 = G.IDBAdapter.put;
+    G.IDBAdapter.put = async () => { throw new DOMException('full', 'QuotaExceededError'); };
+    await tap('Undo');
+    expect(await screen.findByRole('button', { name: 'Undo' }, { timeout: 2000 })).toBeTruthy();
+    G.IDBAdapter.put = put0;
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
   /** An old build (before lw-data-16) left its single copy under key 'pre' and the restore marker it set after it. */
   async function seedOldBuildCopy(at, markerAt) {
     const db = await new Promise((res, rej) => { const q = indexedDB.open('vot-merge-undo', 1); q.onupgradeneeded = () => q.result.createObjectStore('v'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
