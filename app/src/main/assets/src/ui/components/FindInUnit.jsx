@@ -278,7 +278,7 @@ function readingAt(root, segs) {
   const edge = sr.top + sr.height * 0.08;
   for (const s of segs) {
     const el = s.node.parentElement;
-    if (!el) continue;
+    if (!el || el.closest(FOLDED)) continue;   // a closed section's words have boxes as if they stood there
     const r = el.getBoundingClientRect();
     if (r.bottom > edge && (r.top !== 0 || r.bottom !== 0)) return s.start;
   }

@@ -210,6 +210,22 @@ describe('Find in this topic: its folded sections', () => {
     expect(shut()).toEqual([true, false, true]);   // the one he ended at stays open
   });
 
+  it('the find starts from where he reads: what is closed above it has boxes as if it stood there', () => {
+    render(<FoldHost />);
+    fireEvent.click(document.querySelectorAll('button')[1]);   // he reads in the second
+    const [, , two] = [...document.querySelectorAll('[data-hl-key]')];
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      if (this.matches('.screen-scroll')) return new DOMRect(0, 0, 390, 800);
+      return this === two || this.closest('[hidden]') ? new DOMRect(0, 40, 390, 360) : new DOMRect(0, -60, 390, 40);
+    });
+    try {
+      openFromMenu();
+      typeIn('flood');
+      expect(count()).toBe('2 of 2');
+      expect(shut()).toEqual([true, false, true]);
+    } finally { box.mockRestore(); }
+  });
+
   it('"Fold sections" switched off under the find: it goes on', () => {
     const r = render(<FoldHost />);
     openFromMenu();
