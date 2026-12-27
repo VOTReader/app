@@ -195,7 +195,7 @@ export function attachWebGestures(el, deps) {
     // root-level gesture surface (the on-device double-activation report).
     // But the card a tap just opened can lie under the finger: the second tap of a double is no press on it.
     if (isChromeTarget(e.target)) { doubled(e); return; }
-    if (e.button > 0) return;   // a right click is `menu`'s, below
+    if (e.button > 1) return;   // a right click is `menu`'s, below
     // setPointerCapture throws NotFoundError if the pointer is already gone
     // (or synthetic). Losing capture costs us nothing — the document-level
     // listeners still see the move — but letting it throw here would abort
@@ -211,7 +211,7 @@ export function attachWebGestures(el, deps) {
     // a third finger while two pinch is registered (its up must not tap) but steers nothing
     if (pinch) return;
     if (pointers.size >= 2) { seedPinch(); return; }
-    moved = false;
+    moved = e.button === 1;   // the wheel's button drags, and its click is no tap
     caught = gliding;
     const dc = camAt(pt.y);
     // The elevator (landing 14): deps.lift(xCss, yCss) answers a function of
