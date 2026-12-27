@@ -90,7 +90,7 @@ describe('a Replace\'s result', () => {
     localStorage.setItem('vot.journalRekey', '2');
     const g = /** @type {any} */ (globalThis);
     g.IDBAdapter = { put: vi.fn(async () => {}), delete: vi.fn(async () => {}) };
-    g.JournalMediaStore = { allIds: async () => ['m1', 'm-backup'], delete: vi.fn(async () => {}) };
+    g.JournalMediaStore = { allIds: async () => ['m1', 'm-backup'], list: async () => [{ id: 'm1' }, { id: 'm-backup' }], delete: vi.fn(async () => {}) };
     render(<MergeResultSheet />);
     expect(await screen.findByText('Backup restored')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' }).className).toMatch(/\bis-primary\b/);
@@ -155,7 +155,7 @@ describe('a Replace\'s result', () => {
     const toast = vi.fn(); /** @type {any} */ (globalThis).showToast = toast;
     const g = /** @type {any} */ (globalThis);
     g.IDBAdapter = { put: vi.fn(async () => { throw new Error('quota'); }), delete: vi.fn(async () => {}) };
-    g.JournalMediaStore = { allIds: async () => [], delete: async () => {} };
+    g.JournalMediaStore = { allIds: async () => [], list: async () => [], delete: async () => {} };
     const x = { token: 'x', at: Date.now(), names: ['vot-notes'], pre: { 'vot-notes': {} }, mediaBefore: [], votes: null, kind: /** @type {'replace'} */ ('replace') };
     await saveMergeUndo(x);   // lw-data-16: Undo acts only on a record that is there
     expect(await runMergeUndo(x)).toBe(false);
@@ -195,7 +195,7 @@ describe('MergeResultSheet', () => {
     const toast = vi.fn(); /** @type {any} */ (globalThis).showToast = toast;
     const g = /** @type {any} */ (globalThis);
     g.IDBAdapter = { put: vi.fn(async () => {}), delete: vi.fn(async () => {}) };
-    g.JournalMediaStore = { allIds: async () => [], delete: async () => {} };
+    g.JournalMediaStore = { allIds: async () => [], list: async () => [], delete: async () => {} };
     render(<MergeResultSheet />);
     const undo = await screen.findByRole('button', { name: 'Undo' });
     let held; const isHeld = new Promise((r) => { held = r; });

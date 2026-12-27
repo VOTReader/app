@@ -90,7 +90,7 @@ beforeEach(() => {
     put: async (store, key, v) => { if (key === 'v') LIB[store] = clone(v); },
     delete: async (store, key) => { if (key === 'v') delete LIB[store]; },
   });
-  put('JournalMediaStore', { allIds: async () => [], delete: async () => {} });
+  put('JournalMediaStore', { allIds: async () => [], list: async () => [], delete: async () => {} });
   put('showToast', vi.fn());
   put('hideToast', () => {});
   put('setStoreWriteFence', vi.fn());
@@ -422,7 +422,7 @@ describe('what was written since a restore stays through its Undo', () => {
     media = new Set();
     LIB['vot-journal'] = { list: [] };
     write(entry('mine', 'his own', 1));
-    put('JournalMediaStore', { allIds: async () => [...media], delete: async (id) => { media.delete(id); } });
+    put('JournalMediaStore', { allIds: async () => [...media], list: async () => [...media].map((id) => ({ id })), delete: async (id) => { media.delete(id); } });
     put('DataSafety', { mergeForRestore });
     G.applyImportPayload.mockImplementation(land);
   });
@@ -581,7 +581,7 @@ describe.each(BUILDS)('lw-data-17: a phone updated mid-restore from old build %s
 describe('an Undo that fails', () => {
   it('part way: the stores stay fenced, the other tabs hear it changed, and the page reloads to offer Undo again', async () => {
     await seedState(BUILDS[BUILDS.length - 1], 'landed');
-    G.JournalMediaStore.allIds = async () => { throw new Error('disk i/o'); };
+    G.JournalMediaStore.list = async () => { throw new Error('disk i/o'); };
     G.announceLibraryChange = vi.fn();
     await boot();
     await tap('Undo');
@@ -590,7 +590,7 @@ describe('an Undo that fails', () => {
     expect(G.announceLibraryChange).toHaveBeenLastCalledWith('changed', undefined);
     expect(G.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/Undo didn’t finish/) }));
     await vi.waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1), { timeout: PARTIAL_RELOAD_MS + 2000 });
-    G.JournalMediaStore.allIds = async () => [];
+    G.JournalMediaStore.list = async () => [];
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
