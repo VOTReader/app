@@ -735,7 +735,7 @@ export function useScrollMemory({
     const sameEntry = !switchedRef.current && prevKey !== key && !!journalEntryId
       && String(prevKey).replace('journal-viewer-', 'journal-editor-') === key.replace('journal-viewer-', 'journal-editor-');
     const places = activeTab && activeTab.scrollPositions;
-    const own = sameEntry && live && live.key === prevKey ? recordOf(live) : places && places[sameEntry ? prevKey : key];
+    const own = sameEntry && live ? live : places && places[sameEntry ? prevKey : key];
     // Back, another tab and the app opened again find the page as this tab had it. Opened any other way, a page that is
     // read opens where he was in it last, in whichever tab (utils/tab-places.js).
     const { was, now } = wayRef.current;
@@ -743,8 +743,8 @@ export function useScrollMemory({
     const saved = anew ? null : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
-    if (anew) atTop();
-    else if (saved && saved !== own) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
+    if (anew || (sameEntry && !saved)) atTop();
+    else if (saved && (sameEntry || saved !== own)) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
     // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
     // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
     // Back, another tab, the app opened again, Continue reading and the lists of what he has read return to a page: exactly there.
