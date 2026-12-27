@@ -102,6 +102,13 @@ export function openCardOf(at) {
   const shut = at && at.closest('.prophecy-card-body.collapsed');
   return !!shut && turnCard(shut);
 }
+/** A section of an Answers topic he has folded (AnswersTopic.jsx) opens too, as for the browser's own find. @param {Element} at */
+function openFoldOf(at) {
+  const shut = at.closest('.ans-fold[hidden]');
+  if (!shut) return;
+  shut.removeAttribute('hidden');   // now, as turnCard does
+  shut.dispatchEvent(new Event('beforematch'));
+}
 /** Fold a card, or open it. @param {Element} words */
 export function turnCard(words) {
   words.classList.toggle('collapsed');   // now: who asks measures it next, and React draws a moment later
@@ -119,6 +126,7 @@ export function turnCard(words) {
  */
 export function scrollLandingIntoView(el, range, behavior) {
   openCardOf(el);
+  openFoldOf(el);
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
