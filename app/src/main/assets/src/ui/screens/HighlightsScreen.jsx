@@ -9,7 +9,7 @@ import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyOrder } from '../../utils/made-place.js';
 import { markSourceLabel } from '../../utils/note-source.js';
 import { dotLine } from '../../utils/dot-line.js';
-import { useCorporaVersion } from '../../hooks/use-store-version.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { Found, ListSearch, ListLine, ListNone, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
@@ -125,7 +125,7 @@ export function HighlightsScreen(props) {
   /* One walk of the store and one source label per mark per store version (sweep W69): a fresh
      _collectMarks() per render kept both memos below from ever holding, and the search and every
      row resolved each label again (a corpus or journal lookup). */
-  var corpora = useCorporaVersion();
+  var corpora = useMarkedCorpora();
   var marks = useMemo(_collectMarks, [annVer]);
   var sourceOf = useMemo(function() {
     var m = new Map();
@@ -134,7 +134,7 @@ export function HighlightsScreen(props) {
       m.set(mk, { text: t, lower: foldLower(t + ' ' + (mk.text || '')) });
     });
     return m;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters or the studies land (corpora)
   }, [marks, corpora]);
 
   // Distinct colors present, in palette order — drives the filter dots.
