@@ -132,15 +132,15 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
   const first = whole && sc && el === sc.querySelector('[data-hl-key]');
   if (sc && words.height && typeof sc.scrollTo === 'function'
     && sc.scrollTop + (first ? words.top + 2 * FOOT : words.bottom) - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
-  const over = /** @type {HTMLElement | null} */ (sc && sc.querySelector('.mini-title'));
+  // (an Answers topic's running head, where it hangs under the bar, covers as much: a landed paragraph began behind it)
+  const over = /** @type {HTMLElement | null} */ (sc && (sc.querySelector('.mini-title') || document.querySelector('.ans-runhead.is-under')));
   // Centred, a block all but as tall as the page has its first line under the band.
   const covered = !!sc && !!over && box.height > sc.clientHeight - 2 * over.offsetHeight;
   if (sc && !r && (covered || fillsPage(el)) && typeof sc.scrollTo === 'function') {
     // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle. Its beginning, under
     // the page's title, or the page itself where it begins on the first screen.
     const from = sc.scrollTop + box.top - sc.getBoundingClientRect().top;
-    const band = /** @type {HTMLElement | null} */ (sc.querySelector('.mini-title'));
-    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - (band ? band.offsetHeight : 0) - 16, behavior });
+    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - (over ? over.offsetHeight : 0) - 16, behavior });
     return;
   }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }
