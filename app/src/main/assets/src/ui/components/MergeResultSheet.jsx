@@ -11,7 +11,7 @@
    (its record and older ones go, under the lock). Undo acts only on the newest record, re-checked under the lock. */
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
-import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, dropOldUndo, topUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
+import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, dropOldUndo, topUndo, endRestoreUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
 import { withBackupLockWithin, withBackupLockIfFree } from '../../utils/backup-lock.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { RESTORE_INFLIGHT_KEY, newRestoreMarker, bootRestoreMarker } from '../../utils/restore-marker.js';
@@ -127,6 +127,8 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
     let wrote = false;
     try {
       await Promise.all(STORE_GLOBALS.map((k) => (g[k] && typeof g[k].whenSaved === 'function' ? g[k].whenSaved() : true)));
+      // The copy says it too: a phone that dies in the next seconds has the marker nowhere (see the boot below).
+      await endRestoreUndo(copy.token, 'running').catch(() => { /* no room for it: the marker alone */ });
       try { localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('undo')); } catch (_e) { /* no marker */ }
       await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, onWrite: () => { wrote = true; } });
       await dropRestoreUndo(copy.token);
@@ -145,6 +147,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
       // Part of it landed: the stores stay fenced (what this page holds in memory must not go over the parts put back)
       // and the page reloads below; the copy and the marker stay, so the next boot offers Undo again.
       if (!wrote) {
+        await endRestoreUndo(copy.token, copy.status || 'landed').catch(() => { /* settled at the next boot */ });
         if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(false);
         if (typeof g.__freezePersistState === 'function') g.__freezePersistState(false);
         if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('unchanged', op);
@@ -209,15 +212,17 @@ export function MergeResultSheet() {
       const recs = await readUndoRecords();
       if (!live) return;
       const top = topUndo(recs);
+      // Cut short, a restore or its Undo: a note that says this restore landed no longer holds.
+      const cut = !!top && settled.some((s) => s.id === top.id);
       let r = result;
-      if (!r && top && settled.some((s) => s.id === top.id)) {
+      if (cut && (!r || r.token === top.id)) {
         r = { ...(top.kind === 'replace' ? { kind: 'replace' } : {}), token: top.id, at: Date.now(), failed: true };
         try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(r)); } catch (_e) { /* shown this once */ }
         setResult(r);
       }
       if (!r) return;
       const mine = recs.find((x) => x.id === r.token);
-      setShown(mine && mine === top && mine.status !== 'running' ? mine : null);
+      setShown(mine && mine === top && (cut || mine.status !== 'running') ? mine : null);
     })().catch(() => { /* shown without Undo */ }).finally(() => { clearTimeout(giveUp); if (live) setChecked(true); });
     return () => { live = false; clearTimeout(giveUp); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once at boot: the note and the marker as this page found them
@@ -237,7 +242,7 @@ export function MergeResultSheet() {
     if (ok) return;
     setBusy(false);
     const top = topUndo(await readUndoRecords());
-    setShown(top && top.id === shown.id && top.tries === shown.tries && top.status !== 'running' ? top : null);
+    setShown(top && top.id === shown.id && top.tries === shown.tries ? top : null);   // a retry elsewhere has more tries
   };
   return (
     <ActionSheet id="merge-result-sheet" open onClose={done} title={words.title} portal className="merge-result">
