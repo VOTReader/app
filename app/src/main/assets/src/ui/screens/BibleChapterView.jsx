@@ -36,7 +36,7 @@ import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 let pickedOver = '';
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
+  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
   const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num }, from: { sourceLetterTitle: chapterName(book.title, chapter.num) }, onNavigateToLink, onWriteInJournal };
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
@@ -242,7 +242,7 @@ export function BibleChapterView(props) {
         // onIndex — NOT onBack. onBack is the in-content back-hint pill.
         // navBack (screen-routes _navBack): from a search hit the ‹ returns to the results in
         // one tap, from a link, a note or History to where that was; else up to the book.
-        onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : book.title,
+        onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : indexLabel || book.title,
         arrows: pageArrows(ends),
         reading: true,
         chapterBookmark: (book && chapter) ? { hlKey: 'bible:' + book.id + ':' + chapter.num, label: chapterName(book.title || book.id, chapter.num) } : null,
