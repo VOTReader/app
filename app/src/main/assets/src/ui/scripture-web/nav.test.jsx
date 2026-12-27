@@ -476,6 +476,26 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(pathPicture(own).stops.map((s) => [s.verse, s.n])).toEqual([[5, 1], [100, 2]]);
   });
 
+  /* a kept path names a prophecy by its number in the data, and corpus 90 alone gave 56 of the 135 another one: the
+     path then lit a line that went elsewhere */
+  it('a kept path keeps to its own prophecies when an update has numbered them anew, and to none that is gone', () => {
+    const pair = (/** @type {number} */ a, /** @type {number} */ b) => ({ a, b });
+    let t = arrive(EMPTY_TRAIL, at(700, { via: { arc: 0, prophecy: true } }), at(100, { open: { mode: 'verse', verse: 100, verseEnd: 104 } }));
+    t = arrive(t, at(900, { via: { arc: 1, prophecy: true } }), at(700));
+    t = arrive(t, at(300, { via: { arc: 7 } }), at(900));
+    const kept = JSON.parse(JSON.stringify(trailForStorage(t)));
+    const lines = (/** @type {any[]} */ prophecy, late = false) => {
+      const { result, rerender } = renderHook(({ graph }) => useJourney({ initial: kept, graph }), { initialProps: { graph: late ? /** @type {any} */ (null) : { prophecy } } });
+      if (late) rerender({ graph: { prophecy } });
+      return result.current.trail.stops.map((s) => s.via && [s.via.arc, !!s.via.prophecy]);
+    };
+    const as = [undefined, [0, true], [1, true], [7, false]];
+    expect(lines([pair(102, 700), pair(700, 900)]), 'as they were').toEqual(as);
+    expect(lines([pair(5, 6), pair(900, 700), pair(102, 700)])).toEqual([undefined, [2, true], [1, true], [7, false]]);
+    expect(lines([pair(5, 6), pair(102, 700)])).toEqual([undefined, [1, true], undefined, [7, false]]);
+    expect(lines([pair(5, 6), pair(102, 700), pair(700, 900)], true), 'the web\'s data come later').toEqual([undefined, [1, true], [2, true], [7, false]]);
+  });
+
   it('the camera goes near only a path whose numbers would pile up on the whole web', () => {
     const p = (...vs) => /** @type {any} */ ({ stops: vs.map((verse, k) => ({ id: k, verse, n: k + 1, kind: 'way' })) });
     expect(pathFrame(NO_PATH, TOTAL)).toBeNull();

@@ -346,7 +346,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // they stand where they stood; on a new visit on no path yet, with the last one to go back to
   const resumed = !!resumeRef.current;
   const [first] = React.useState(() => ({ initial: (resumeRef.current || keptRef.current || {}).trail, fresh: !resumed || resumeRef.current.off }));
-  const journey = useJourney({ flyTo, seekTo, initial: first.initial, fresh: first.fresh });
+  const journey = useJourney({ flyTo, seekTo, initial: first.initial, fresh: first.fresh, graph });
   // the "Where you left off" the reader put away
   const [putAway, setPutAway] = React.useState(resumed ? resumeRef.current.putAway : -1);
 
