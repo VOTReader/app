@@ -91,7 +91,7 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, t
       <div className={'garden-spread' + (pages.length > 1 ? ' is-two' : '')} ref={on ? imgRef : null}>
         {pages.map((p, i) => (
           <div key={p} className="garden-pic">
-            {state[i] === 'shown' ? null : <div className={'garden-small' + (state[i] === 'failed' ? ' is-dim' : '')} style={gardenSmall(p)} />}
+            <div className={'garden-small' + ({ failed: ' is-dim', shown: ' is-done' }[state[i]] || '')} style={gardenSmall(p)} />
             <img key={ticks[i]} src={on || !wait || state[i] !== 'loading' ? gardenUrl(p, tier) : undefined} alt={`Garden page ${p}` + wordsOn(letters, p)} className="garden-page-img"
               style={{ opacity: state[i] === 'shown' ? 1 : 0, transition: "opacity 0.3s" }}
               onLoad={() => mark(i, 'shown')} onError={() => mark(i, 'failed')} />

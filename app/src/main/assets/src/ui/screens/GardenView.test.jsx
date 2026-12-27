@@ -8,6 +8,7 @@
    render coverage, not just a unit.
 */
 
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent, screen } from '@testing-library/react';
 import { computeAccessibleName } from 'dom-accessibility-api';
@@ -420,14 +421,18 @@ describe('GardenView — accessible names (Wave 0)', () => {
     expect(screen.queryByRole('dialog', { name: 'Pages' })).toBeNull();
   });
 
-  it('until the photograph is there its small copy stands in its place', () => {
+  /* 12-27: the copy went as the photograph came, which fades in from nothing: every picture was black for a third of a second. */
+  it('until the photograph is there its small copy stands in its place, and stays under it while it fades in', () => {
     setupGardenGlobals(mkPos());
     globalThis.gardenIsCached = () => false;
     renderGarden({ page: 9 });
     const slide = document.querySelector('.garden-slide.is-on');
     expect(slide.querySelector('.garden-small').style.backgroundImage).toContain('garden-small-1.webp');
-    fireEvent.load(slide.querySelector('.garden-page-img'));
-    expect(slide.querySelector('.garden-small')).toBeNull();
+    const photo = slide.querySelector('.garden-page-img');
+    fireEvent.load(photo);
+    expect(slide.querySelector('.garden-small').className).toBe('garden-small is-done');
+    const fade = /opacity ([\d.]+s)/.exec(photo.style.transition)[1];
+    expect(readFileSync('app/src/main/assets/app.css', 'utf8')).toContain(`.garden-small.is-done { visibility:hidden; transition:visibility 0s ${fade}; }`);
   });
 });
 
