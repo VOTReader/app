@@ -3140,7 +3140,8 @@ async function typedLine(query, options) {
   const toks = kjvEncode(plain), own = / s$/i.test(plain) ? toks.pop() : '';
   const run = joinApostropheS(toks), last = own || run.pop();
   if (!last || run.length < LINE_MIN - 1) return null;
-  if (/^(?:ref-|command)/.test((readReference(query, o) || {}).kind || '') || (!o.asTyped && readDate(plain))) return null;
+  const kind = (readReference(query, o) || {}).kind || '';
+  if (/^(?:ref-|command)/.test(kind) || (!o.asTyped && readDate(plain))) return null;
   await ensureReady(o);
   await warmOriginals();
   const S = storeNow(), head = S && runIds(S, run);
@@ -3155,10 +3156,11 @@ async function typedLine(query, options) {
   };
   const all = lineHolders(S, head, last, S.ids.get(TWIN_SEP), next);
   const long = run.length + 1 >= LINE_LEADS || (isStopTerm(last) && run.every(isStopTerm));   // (small words alone name nothing)
-  // the last word is typed whole when a text says the line with it, or it is a word of some length. A line that is a name, said
-  // whole, is ranked as one; a last word of a letter or two may go on yet ("The water i")
+  // the last word is typed whole when a text says the line with it, it is a word of some length, or the line is a name search knows
+  // ("the lions den", beside "the lions' dens" of the Song). A line that is a name, said whole, is ranked as one; a last word
+  // of a letter or two may go on yet ("The water i")
   const size = (/[^\s\u2014-]+$/.exec(plain) || [''])[0].length;   // (as typed: "three" is read as 3)
-  const said = [...all.values()].some((h) => h.whole), whole = said || (size > 3 && termExists(last));
+  const said = [...all.values()].some((h) => h.whole), whole = said || kind === 'named-passage' || !!everyday(plain) || (size > 3 && termExists(last));
   if (!all.size || (said && !long && size > 2)) return null;
   const corpus = o.corpus && o.corpus !== 'all' ? o.corpus : '', at = o.scope || {}, [from, to] = at.chapters || [0, Infinity];
   /** @type {Map<string, any>} */ const held = new Map();

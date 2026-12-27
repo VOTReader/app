@@ -22,6 +22,7 @@ const BOOKS = {
   daniel: { id: 'daniel', title: 'Daniel', chapters: [
     chapter(5, [6, 'The joints of his loins were loosened, and his knees knocked against each other.']),
     chapter(6, [16, 'And they brought Daniel and cast him into the den of lions.']),
+    chapter(7, [4, 'Look from the lions\u2019 dens, from the mountains of the leopards.']),
   ] },
   matthew: { id: 'matthew', title: 'Matthew', chapters: [
     chapter(7, [24, 'A wise man built his house on the rock.'], [25, 'A mouse on the rock was seen by a horse.']),
@@ -52,6 +53,13 @@ describe('a name search knows, a slip off', () => {
     expect(await read('mouse on the rock')).toEqual(['text', []]);
     expect(await read('house on the roc')).toEqual(['text', []]);
     expect(await read('loins den', { asTyped: true })).toEqual(['text', []]);
+  });
+  /* "den" was the start of "dens" (Song of Solomon 4:8), so "the lions den" was searched as "the lions" (2026-12-26). */
+  it('a name said whole is that name, though its last word begins another in some text', async () => {
+    const r = await VotSearchMini.search('the lions\u2019 den');
+    expect([r.parsed.kind, r.results[0].doc.ref]).toEqual(['named-passage', 'Daniel 7:4']);
+    expect(r.results.map((e) => e.doc.ref)).toContain('Daniel 6:16');
+    expect(await read('the lions de')).toEqual(['text', []]);
   });
   it('a word heard for another: "the sun of god" is the Son, where a text says so and none has the word beside its neighbour', async () => {
     expect((await read('the sun of god'))[1]).toEqual([{ from: 'sun', to: 'son' }]);
