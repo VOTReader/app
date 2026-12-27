@@ -19,6 +19,8 @@
    - What is read here is read: it is marked in the app's own read record
      too, while Mark as read is on. Taking the check off takes back only a
      mark this file made.
+   - "Undo" beside "Read" takes back what that read gave the plans
+     (takeBack), and never a check made in a plan.
 
    An uncheck is an answer ("I did not read that"), so the end of that page
    does not check it again by itself until the reader opens it from the plan
@@ -66,6 +68,8 @@ export function itemRef(k) {
 
 /** Readings whose check the reader took off (held back from onEnd), and read marks this file made, as '<run>|<key>'. */
 const _held = new Set(), _wrote = new Set();
+/** The checks a read outside a plan gave it since the app was opened, by the same names, with their day. @type {Map<string, string>} */
+const _given = new Map();
 
 /**
  * Check a reading off. One read on its own on an earlier day is dated by that day.
@@ -92,11 +96,46 @@ export function uncheck(runId, k) {
   if (!store || !run || !(k in (run.ticks || {}))) return;
   store.put(untickItem(run, k, new Date()));
   _held.add(id);
+  _given.delete(id);
   if (_host && _wrote.delete(id)) { const ref = itemRef(k); _host.unmarkRead(ref.bid, ref.cid); }
 }
 
 /** @param {string} runId @param {string} k */
 export function toggleCheck(runId, k) { const run = runOf(runId); if (run) { if (k in (run.ticks || {})) uncheck(runId, k); else checkOff(runId, k); } }
+
+/**
+ * Mark a reading read, and remember the checks the plans get by it. The plan it is read in, or whose own Listen played it,
+ * has that check of its own.
+ * @param {() => void} mark @param {string} [heardIn]
+ */
+export function rememberGiven(mark, heardIn) {
+  const store = planStore(), at = planOnScreen(), own = heardIn || (at && !at.sideTrip ? at.runId : '');
+  /** @type {PlanRun[]} */ const had = store ? store.active() : [];
+  mark();
+  for (const was of had) {
+    const run = was.id === own ? null : runOf(was.id);
+    if (run && run !== was) for (const k of Object.keys(run.ticks || {})) if (!(k in (was.ticks || {}))) _given.set(run.id + '|' + k, run.ticks[k]);
+  }
+}
+
+/**
+ * A reading is marked not read: each plan loses the check that read gave it, and none says "You read this on your own" of
+ * it. A chapter of the Study Bible's Matthew counts as the Bible's too (the store's noteRead).
+ * @param {string} key '<bid>:<cid>'
+ */
+export function takeBack(key) {
+  const store = planStore(), now = new Date();
+  for (const run of /** @type {PlanRun[]} */ (store ? store.all() : [])) {
+    let next = run;
+    for (const k of key.startsWith('matthew:') ? [key, 'matthew-plain:' + itemRef(key).cid] : [key]) {
+      const id = run.id + '|' + k;
+      if (_given.has(id) && _given.get(id) === (run.ticks || {})[k]) next = untickItem(next, k, now);
+      _given.delete(id);
+      if (k in (next.own || {})) { const own = { ...next.own }; delete own[k]; next = { ...next, own, updated: now.getTime() }; }
+    }
+    if (next !== run) store.put(next);
+  }
+}
 
 // ── the day as a reading list ────────────────────────────────────────────
 
@@ -250,4 +289,4 @@ export function listenInPlan() {
 }
 
 /** Tests. */
-export function _resetPlanModeForTests() { _host = null; _held.clear(); _wrote.clear(); }
+export function _resetPlanModeForTests() { _host = null; _held.clear(); _wrote.clear(); _given.clear(); }

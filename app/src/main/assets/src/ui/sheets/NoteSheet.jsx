@@ -81,6 +81,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const bodyRef = React.useRef(body); bodyRef.current = body;
   const modeRef = React.useRef(mode); modeRef.current = mode;
   const discardedRef = React.useRef(false);   // Cancel's discard or Delete: the words go on purpose
+  const foundRef = React.useRef(/** @type {{ kind: any, color: string, next: { style: string, color: string } | null } | null} */ (null));   // the look he found, while he edits
   const keepDraft = React.useCallback(() => {
     if (discardedRef.current || modeRef.current !== 'edit') return;
     const cur = NoteStore.get(groupId);
@@ -117,10 +118,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   // [13] focus trap — Tab stays inside the sheet (mounted = open).
   const trapRef = useFocusTrap(true);
 
-  if (!note || !segs.length) {
-    // Note record went missing — close
-    return null;
-  }
+  if (!note) return null;   // Note record went missing — close. One whose mark is gone (taken away in another window) still opens
   const color = note.color || 'yellow';
   const anchor = noteAnchor(note, segs);
   const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor, segs.map((s) => s.key).join(' '));
@@ -143,11 +141,25 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     if (edited) setMode('read'); else { onClose(); sayNoteSaved(); }
   };
 
+  // The style and the colors change the text at once, so that he sees them on it: Cancel puts back the look he found.
+  if (mode !== 'edit') foundRef.current = null;
+  else if (!foundRef.current && segs[0]) foundRef.current = { kind: segs[0].ann.kind, color, next: typeof NoteDefaultStore !== 'undefined' ? NoteDefaultStore.get() : null };
+  const putLookBack = () => {
+    const was = foundRef.current;
+    if (!was) return;
+    if (was.next) NoteDefaultStore.set(was.next.style, was.next.color);
+    if (was.kind === segs[0]?.ann.kind && was.color === color) return;
+    AnnotationStore.recolorGroup(groupId, was.color);
+    AnnotationStore.convertGroup(groupId, was.kind);
+    NoteStore.update(groupId, { color: was.color });
+  };
+
   /** @param {'cancel' | 'close'} intent */
   function performDiscard(intent) {
     discardedRef.current = true;   // the words go on purpose; editing again re-arms the draft (below)
     clearNoteDraft(groupId);
     setConfirmingDiscard(null);
+    if (intent === 'cancel' || dirty) putLookBack();   // a tap beside the sheet with nothing typed leaves what he chose
     setBody(note.body || '');
     if (freshUnsaved) {
       if (freshGroup) AnnotationStore.removeGroup(groupId);
@@ -171,7 +183,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   function requestClose() {
     // Record vanished (render bailed to null before the consts above
     // initialized) — just close; nothing left to cancel or discard.
-    if (!note || !segs.length) { onClose(); return; }
+    if (!note) { onClose(); return; }
     if (confirmingDiscard) { setConfirmingDiscard(null); return; }
     if (confirmDelete) { setConfirmDelete(false); return; }
     if (showColors) { setShowColors(false); return; }
@@ -267,6 +279,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
               />
             </div>
             {/* intuit-fix #78: the switch and the colours under it change how the marked words look, not only their colour */}
+            {segs[0] && <>
             <div className="rd-label">How it looks in the text</div>
             <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
               {styleBtn('highlight', 'Highlight', 'Highlighter')}
@@ -274,6 +287,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
               {styleBtn('squiggle', 'Wavy underline', 'Wavy')}
             </div>
             {colours}
+            </>}
             <div className="ui-group is-inset rd-note-nb">
               <button type="button" className="ui-row is-one no-lead ui-row-press note-edit-nb-row" onClick={openPicker}>
                 <span className="ui-row-title">Notebook</span>
@@ -310,7 +324,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             {showColors && colours}
             <div className="rd-quote note-sheet-anchor">{truncatedAnchor}</div>
             {note.body
-              ? <div className="note-sheet-body"><WrittenRefs text={note.body} onRef={onNavigate && ((to) => { onClose(); onNavigate(to, { sourceLetterTitle: _bookmarkSourceLabel(segs[0].key) }); })} /></div>
+              ? <div className="note-sheet-body"><WrittenRefs text={note.body} onRef={onNavigate && ((to) => { onClose(); onNavigate(to, { sourceLetterTitle: _bookmarkSourceLabel(segs[0]?.key || note.keys[0]) }); })} /></div>
               : <button type="button" className="ui-btn is-text note-sheet-empty-btn" onClick={() => setMode('edit')}><UiIcon name="pen" size="sm" />Write a note</button>}
             <div className="note-sheet-date">{[when, where].filter(Boolean).join(' · ')}</div>
             </div>

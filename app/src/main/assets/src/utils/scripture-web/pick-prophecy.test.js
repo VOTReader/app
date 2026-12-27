@@ -73,6 +73,27 @@ describe('pickProphecy: a pair is found on the curve the top pass draws', () => 
 });
 
 describe('pickThreads: the arcs, flagged when they are a pair, and the pairs that are no arc', () => {
+  /* On the whole web hundreds of threads run under a fingertip, none of them to be told from the next; the gold line is the
+     one the reader sees there and taps, and by distance alone it opened 1 time in 100. */
+  it('in a crowd the gold line under the finger comes first; where the lines stand apart the nearest does', () => {
+    const crowd = (n) => Object.assign(graph(), {
+      count: n, from: new Uint16Array(n).fill(21), to: new Uint16Array(n).fill(180), votes: new Int16Array(n).fill(9),
+      buckets: [{ off: 0, len: n, off20: n, off10: n, segments: 8, chunks: [] }],
+    });
+    const at = (n) => {
+      const g = crowd(n), [px, py] = onPair(g, 1, 0.12);
+      const near = pickArcs(g, cam, view, px, py + 2, 14, 8), gold = pickProphecy(g, cam, view, px, py + 2, 14)[0];
+      return { near, gold, hits: pickThreads(g, cam, view, px, py + 2, 14, 8) };
+    };
+    const many = at(12), few = at(3);
+    expect(many.near).toHaveLength(8);
+    expect(many.near[7].distance, 'PRECONDITION: eight threads nearer than the gold one').toBeLessThan(many.gold.distance);
+    expect(many.hits[0]).toMatchObject({ prophecy: 1, from: 20, to: 180 });
+    expect(many.hits).toHaveLength(8);
+    expect(many.hits[1].distance, 'then the nearest, as ever').toBe(many.near[0].distance);
+    expect(few.hits.map((h) => h.prophecy)).toEqual([-1, -1, -1, 1]);
+  });
+
   it('an arc that is a pair comes back once, flagged with it (not twice)', () => {
     const g = graph();
     const [px, py] = onPair(g, 0, 0.5);

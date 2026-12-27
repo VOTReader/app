@@ -12,6 +12,7 @@
    were made, and the store shows the ones of a page as one bookmark.
 
      all, count, get, ofPage   the bookmarks, one for each page
+     own                       one record as it is stored, for a journal card
      update, remove            a bookmark: every record of its page
      records                   what is stored, for what carries or moves
                                it (backup, a mark that follows its text);
@@ -25,6 +26,7 @@
                            //   a block of it, with an optional range
                            //   ("letter:the-wide-path:2:10-40")
        label:   string,    // the page's title, or the name the reader gave it
+       named?:  true,      // he gave it since 2026-12-26: no guess is made whether it is a name (_bookmarkWords)
        thought: string,    // what he wrote on it, until 2026-07-12
        text?:   string,    // the words of the line or paragraph it was made on
                            //   (2026-10-13 to 2026-12-26)
@@ -45,6 +47,7 @@ import { pageKeyOf, pagesMarked } from '../utils/hl-keys.js';
  *   id: string,
  *   hlKey: string,
  *   label: string,
+ *   named?: boolean,
  *   thought?: string,
  *   text?: string,
  *   created: number,
@@ -121,6 +124,13 @@ export const BookmarkStore = extendStore(
     },
 
     /**
+     * One record as it is stored, not the page's others with it: a journal card names one, and reads as it was written.
+     * @param {string} id
+     * @returns {Bookmark | null}
+     */
+    own(id) { return this._load().find((r) => r && r.id === id) || null; },
+
+    /**
      * Every bookmark, one for each page, in the order the pages were first marked.
      * @returns {PageBookmark[]}
      */
@@ -157,13 +167,37 @@ export const BookmarkStore = extendStore(
      * save-time merge).
      * @param {string} id  any of its records'
      * @param {Partial<Bookmark>} patch
+     * @param {Map<string, Bookmark>} [was]  filled with the records as they were: in the queue too, whenever that is played
+     * @returns {() => void}  gives each record its own name back
+     */
+    update(id, patch, was = new Map()) {
+      const bkm = this._shouldDefer('update', id, patch, was) ? null : this.get(id);
+      if (bkm) {
+        this._cache = this._load().map((b) => {
+          if (!b || !bkm.ids.includes(b.id)) return b;
+          was.set(b.id, b);
+          return { ...b, ...patch, ...(patch.label && { named: true }), updated: _stamp(b) + 1 };
+        });
+        this._save();
+        this._bump();
+      }
+      return () => this.nameBack(was);
+    },
+
+    /**
+     * The names records had, given back: one typed into an open sheet is written while it is typed (use-kept-name.js).
+     * @param {Map<string, Bookmark>} was  the records as they were, by id
      * @returns {void}
      */
-    update(id, patch) {
-      if (this._shouldDefer('update', id, patch)) return;
-      const bkm = this.get(id);
-      if (!bkm) return;
-      this._cache = this._load().map((b) => (b && bkm.ids.includes(b.id) ? { ...b, ...patch, updated: _stamp(b) + 1 } : b));
+    nameBack(was) {
+      if (this._shouldDefer('nameBack', was)) return;
+      this._cache = this._load().map((b) => {
+        const old = /** @type {any} */ (b && was.get(b.id));
+        if (!old) return b;
+        const rec = /** @type {any} */ ({ ...b, updated: _stamp(b) + 1 });
+        for (const k of ['label', 'named']) { if (k in old) rec[k] = old[k]; else delete rec[k]; }
+        return rec;
+      });
       this._save();
       this._bump();
     },

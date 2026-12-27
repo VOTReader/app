@@ -10,8 +10,8 @@
    They go into the same download queue as a tap on Download, marked wifi: the phone app's queue and the browser's
    start them only on an unmetered network (with the app closed too), letting the listener's own go first. They are
    queued only on Wi-Fi, and on mobile data the ones still waiting are taken back out and come back on Wi-Fi (the
-   one on its way finishes). Nothing is ever deleted here (call 6A), and a recording the listener removed is
-   not downloaded again by itself. */
+   one on its way finishes). So are the ones a switch turned off, or a plan paused or stopped, still had waiting.
+   Nothing is ever deleted here (call 6A), and a recording the listener removed is not downloaded again by itself. */
 
 import { dayItems, totalDays } from '../data/plan-engine.js';
 import { AudioPlayer } from './audio-player.js';
@@ -34,6 +34,9 @@ const GONE_KEY = 'vot-auto-gone';
 const MAX_KEPT = 400;
 const MAX_GONE = 2000;
 
+/** This plan's week is wanted. @param {any} run */
+const _wantsWeek = (run) => !!run && run.status === 'running' && run.autoAudio !== false;
+
 /**
  * Each running plan's refs for its next [PLAN_DAYS_AHEAD] days, from the day it is on. A paused, finished or stopped
  * plan, or one whose switch is off, has none.
@@ -42,7 +45,7 @@ const MAX_GONE = 2000;
 export function planWeekRefs(runs, now) {
   const refs = [];
   for (const run of Array.isArray(runs) ? runs : []) {
-    if (!run || run.status !== 'running' || run.autoAudio === false) continue;
+    if (!_wantsWeek(run)) continue;
     let from = 0;
     try { from = Math.max(0, planNow(run, now).day); } catch (_e) { continue; }
     const end = Math.min(from + PLAN_DAYS_AHEAD, totalDays(run));
@@ -209,6 +212,8 @@ let _timer = null;
 /** @type {null | (() => void)} */
 let _offPlans = null;
 let _playing = '';
+/** Who asked for recordings at the last pass: the plans, "Download the next 3", "Download what I star". */
+let _askers = /** @type {Set<string>} */ (new Set());
 
 /**
  * The app hands over what a pass needs as it renders (as it does Download only on Wi-Fi): a plan's tracks and the
@@ -231,7 +236,12 @@ function _run() {
     // The plan store's global can come after the first render: found at each pass, and heard once found.
     const plans = _plans();
     if (plans && !_offPlans) _offPlans = plans.subscribe(_soon);
-    const tracks = [..._tracksOf(planWeekRefs(plans ? plans.all() : [], new Date()))];
+    const runs = plans ? plans.all() : [];
+    // One of them asks no more: what still waits goes back, as on mobile data, and what another one wants comes again.
+    const askers = new Set([...runs.filter(_wantsWeek).map((/** @type {any} */ r) => 'plan ' + r.id), ...(_keepNext ? ['next'] : []), ...(_keepStarred ? ['starred'] : [])]);
+    if ([..._askers].some((a) => !askers.has(a))) autoDownloadPass({ off: OfflineAudio, tracks: [], unmetered: false });
+    _askers = askers;
+    const tracks = [..._tracksOf(planWeekRefs(runs, new Date()))];
     if (_keepNext) tracks.push(...upNextTracks(AudioPlayer.getState()));
     // A new star makes a pass of its own (the store's global can come after the first render, like the plans').
     const library = _library();

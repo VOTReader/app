@@ -31,11 +31,11 @@ export function cardText(b, action) {
     title = JournalHelpers.resolveNoteCard(b.noteGroupId).title;
     words = [note.fullText, note.body ? 'My note: ' + note.body.trim() : ''];
   } else if (b.type === 'bookmark-card') {
-    const mark = BookmarkStore.get(b.bookmarkId);
+    const mark = BookmarkStore.own(b.bookmarkId);
     if (!mark) return '';
     keys = [mark.hlKey || ''];
     title = JournalHelpers.resolveBookmarkCard(b.bookmarkId).title;
-    words = ['', mark.thought];
+    words = [mark.text, (mark.thought || '').trim()];
   }
   const src = passageSourceFor(keys);
   const said = words && [inQuotes(normalizeExcerptDisplay(words[0]), src?.excerpts).replace(/\s+/g, ' '), words[1] || ''].filter(Boolean);

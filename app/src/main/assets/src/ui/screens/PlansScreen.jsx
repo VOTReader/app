@@ -14,7 +14,7 @@ import { PlanPage } from './PlanPage.jsx';
 import { PlanChange } from './PlanChange.jsx';
 import { planNow } from '../../utils/plan-now.js';
 import { changeContents } from '../../utils/plan-edit.js';
-import { usePlans, useNow, saveRun } from '../../utils/plan-runs.js';
+import { usePlans, useNow, saveRun, changeRun } from '../../utils/plan-runs.js';
 import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
@@ -51,10 +51,16 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   const [asked] = React.useState({ draft, picks });
   React.useEffect(() => { if (draft !== asked.draft || picks !== asked.picks) keepDraft({ draft, picks }); }, [draft, picks, asked]);
   const store = planStore();
-  const shown = (/** @type {any} */ x) => planPageOf(x, running);
+  // The bottom page is the one plan followed, and still is when its last reading was checked off on it: it says that it is finished.
+  const [only, setOnly] = React.useState(''), one = running.length === 1 ? running[0].id : running.length ? '' : only;
+  if (one !== only) setOnly(one);
+  const read = !running.length && only && store ? store.get(only) : null;
+  const shown = (/** @type {any} */ x) => planPageOf(x, read && read.status === 'finished' ? [read] : running);
   let view = /** @type {any} */ (shown(stack[stack.length - 1]));
   const run = /** @type {PlanRun | null} */ (view.id && store ? store.get(view.id) : null);
   if (view.id && !run) view = { v: 'list' };   // a plan removed meanwhile (another tab, a restore)
+  // Finished or stopped meanwhile (its last reading heard to the end, another tab): nothing is left to change.
+  if (run && !['running', 'paused'].includes(run.status) && (view.v === 'change' || view.v === 'contents')) view = { v: 'plan', id: run.id };
   // A plan's page over a bottom page that is the same plan (Home's row, a plan just started) is the bottom page.
   const under = stack.length === 2 ? shown(stack[0]) : null;
   const inner = stack.length > 1 && !(under && under.v === view.v && under.id === view.id);
@@ -99,7 +105,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
       if (JSON.stringify(picksOfRun(/** @type {any} */ ({ tracks: picksTracks(now2) }))) !== JSON.stringify(was)) {
         // A plan the reader named, or a ready-made one, keeps its name; one named by its contents follows them.
         const name = runName(run) === picksName(was) ? picksName(now2) : runName(run);
-        saveRun(changeContents(run, { name, tracks: picksTracks(now2), share: run.share, whole: picksWhole(now2) }, new Date()));
+        changeRun(run, (as, at) => changeContents(as, { name, tracks: picksTracks(now2), share: run.share, whole: picksWhole(now2) }, at));
       }
       setPicks(null); popPlanView();
     }} />;

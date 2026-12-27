@@ -31,26 +31,29 @@ const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
    opens on History's chapter as before. A live web that lost its context
    (fromWeb) names a fresher place than any resume point: a Try again that
    drew the web left one behind, and it reopened the list there, not where
-   the reader had since panned to (s24.3). */
-/** @type {number | null} */
-let resumeChapter = null;
+   the reader had since panned to (s24.3). A door in (start) is newer too,
+   but for a point left since it opened the web. */
+/** @type {{ ci: number, start: any } | null} */
+let resume = null;
 
 /** Tests only: forget the resume point between cases. */
-export function _resetFallbackPlace() { resumeChapter = null; }
+export function _resetFallbackPlace() { resume = null; }
 
 /**
  * @param {{ graph: any, initialChapter: number, onOpen: (ref: any) => void,
  *   onRetry: () => void, onBack: () => void, verseText: (ref: any) => string,
- *   onMyWeb?: () => void, fromWeb?: boolean }} props
+ *   onMyWeb?: () => void, fromWeb?: boolean, start?: any }} props
  *   onMyWeb: My web draws in Canvas2D, so it opens without WebGL2 (w3 item 31)
  *   fromWeb: initialChapter is where a live web stood when it lost its context
+ *   start: the door the web was opened by, if any (initialChapter is its place)
  */
-export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack, verseText, onMyWeb, fromWeb = false }) {
+export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack, verseText, onMyWeb, fromWeb = false, start }) {
   const [ci, setCi] = React.useState(() => {
-    const at = resumeChapter;
-    resumeChapter = null;
-    return !fromWeb && at != null && graph.chapters[at] ? at : initialChapter;
+    const at = resume;
+    resume = null;
+    return at && !fromWeb && (!start || at.start === start) && graph.chapters[at.ci] ? at.ci : initialChapter;
   });
+  const leave = (/** @type {() => void} */ go) => () => { resume = { ci, start }; go(); };
   const data = React.useMemo(() => chapterConnections(graph, ci), [graph, ci]);
   const ch = graph.chapters[ci];
   const book = ch ? graph.books[ch[0]] : null;
@@ -93,8 +96,8 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
       {picking && ch && <ChapterPicker key={ci} graph={graph} ci={ci} onGo={go} onClose={closePicker} />}
       <div className="swf-note">
         <span>The web can’t be drawn here right now. This list holds the same connections.</span>
-        <button type="button" className="swf-retry" onClick={() => { resumeChapter = ci; onRetry(); }}>Try again</button>
-        {onMyWeb && <button type="button" className="swf-retry" onClick={() => { resumeChapter = ci; onMyWeb(); }}>My Web</button>}
+        <button type="button" className="swf-retry" onClick={leave(onRetry)}>Try again</button>
+        {onMyWeb && <button type="button" className="swf-retry" onClick={leave(onMyWeb)}>My Web</button>}
       </div>
       <div className="swf-count-row">
         <h2 className="swf-h2">Connected verses</h2>
@@ -111,7 +114,7 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
               <ConnectionRow key={row.index} skin="fallback"
                 title={row.other.label}
                 text={verseText(row.other)}
-                onMain={() => { resumeChapter = ci; onOpen(row.other); }}
+                onMain={leave(() => onOpen(row.other))}
                 mainLabel={row.other.label} />
             ))}
           </ul>

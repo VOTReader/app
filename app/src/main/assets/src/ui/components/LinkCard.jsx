@@ -1,13 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════
    LinkCard — Cluster D (esbuild bundle-d.js)
    r-links (the UI pass, mock v2 readers): one link in "Links here". A card on surface-2 says which way
-   it runs (To / From), the place, where it sits and when, and its words; under it Open <place> (gold),
+   it runs (To / From), the place, where it sits and when, and its words; under it Open (gold),
    My Web, and Remove (asks first, then offers Undo).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useCutText } from '../../hooks/use-cut-text.js';
 import { relativeDate } from '../../utils/dates.js';
-import { keyTouchesVerse } from '../../utils/hl-keys.js';
+import { endTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
+import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { UiIcon } from './UiIcon.jsx';
 import { quotesKept } from './VerseLines.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
@@ -16,10 +18,10 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const [expanded, setExpanded] = React.useState(false);
   // confirmRemove: false | true — governs the tap-confirm strip (§11.1: no instant delete).
   const [confirmRemove, setConfirmRemove] = React.useState(false);
-  const matchesSide = (k) => isBlockScope ? (k === hlKey || k.startsWith(hlKey + ':')) : keyTouchesVerse(k, hlKey);
+  const matchesSide = (end) => isBlockScope ? (end.key === hlKey || end.key.startsWith(hlKey + ':')) : endTouchesVerse(end, hlKey);
   // Determine which side is "us" (this container) and which is "other" (the linked passage).
   // source = where the user originated the link; target = the destination they picked.
-  const isSource = matchesSide(lnk.source.key);
+  const isSource = matchesSide(lnk.source);
   const other = isSource ? lnk.target : lnk.source;
   const thisSide = isSource ? lnk.source : lnk.target;
   const name = psalmName(other.label);
@@ -30,8 +32,8 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   // empty when one side has an excerpt and the other doesn't.
   const otherText = other.text || preview || '';
   const usingFromFallback = !otherText && !!thisSide.text;
-  const rawText = otherText || thisSide.text || '';
-  const isLong = rawText.length > 150;
+  const rawText = normalizeExcerptDisplay(otherText || thisSide.text);
+  const [quoteRef, cut] = useCutText(rawText, expanded, 150);   // "Show more" by what the three lines cut
   const where = other.type === 'bible' ? bookCategory(other.bookId) :
     other.type === 'study' ? 'Matthew Study Bible' :
     other.type === 'study-letter' ? (other.collection || 'Bible Study') :
@@ -49,12 +51,12 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
         <div className="link-card-ref">{name}</div>
         {meta && <div className="link-card-cat">{meta}</div>}
         {rawText && (
-          <div className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
+          <div ref={quoteRef} className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
             {usingFromFallback && <span className="link-card-from-label">From: </span>}
-            {quotesKept(rawText)}
+            {quotesKept(rawText, (usingFromFallback ? thisSide : other).key)}
           </div>
         )}
-        {isLong && (
+        {(cut || expanded) && (
           <button type="button" className="ui-btn is-text is-small link-card-show-more" aria-expanded={expanded}
             onClick={() => setExpanded(x => !x)}>{expanded ? 'Show less' : 'Show more'}</button>
         )}
@@ -70,7 +72,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
       ) : (
         <div className={'link-card-actions' + (onMyWeb ? '' : ' is-2')}>
           <button type="button" className="ui-btn is-primary is-small link-card-open" onClick={open}
-            aria-label={'Open ' + name}><span className="link-card-open-label">Open {name}</span></button>
+            aria-label={'Open ' + name}>Open</button>
           {onMyWeb && (
             <button type="button" className="ui-btn is-small link-card-web" onClick={onMyWeb}>
               <UiIcon name="web" size="sm" />My Web

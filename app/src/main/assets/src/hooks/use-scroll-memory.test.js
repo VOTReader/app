@@ -659,6 +659,13 @@ describe('useScrollMemory — restore', () => {
   });
 
   describe('a link lands on the page while its old place is still being put back (Safari draws its first frames late)', () => {
+    /** @type {any} */ let resized, watched;
+    beforeEach(() => {
+      watched = 0;
+      globalThis.ResizeObserver = /** @type {any} */ (class { constructor(cb) { resized = () => { if (watched) cb(); }; } observe() { watched++; } disconnect() { watched = 0; } });
+      el.appendChild(document.createElement('div'));   // what the hold watches
+    });
+    afterEach(() => { delete (/** @type {any} */ (globalThis)).ResizeObserver; });
     /** The landing: announced on the column, then the scroll (utils/landing-mark.js). */
     const landAt = (/** @type {number} */ y, on = el) => { on.dispatchEvent(new Event('vot:landing')); el.scrollTop = y; };
     const reopen = () => {
@@ -676,7 +683,30 @@ describe('useScrollMemory — restore', () => {
       settleRestoreRaf(); settleRestoreRaf();
       expect(el.scrollTop).toBe(300);
       expect(document.body.classList.contains('scroll-restoring')).toBe(false);
-      expect(el.style.overflowAnchor).toBe('');
+      expect([watched, el.style.overflowAnchor], 'nothing holds it there').toEqual([0, '']);
+    });
+
+    it('and once the place is held, the landing ends the hold, also one where the page already stands', () => {
+      reopen();
+      settleRestoreRaf(); settleRestoreRaf();
+      expect([watched, el.style.overflowAnchor]).toEqual([1, 'none']);
+      landAt(1234);
+      expect([watched, el.style.overflowAnchor]).toEqual([0, '']);
+      el.scrollTop = 1230;   // the text above it drawn anew
+      resized();
+      expect(el.scrollTop).toBe(1230);
+    });
+
+    it('it listens for as long as the page is there', () => {
+      const add = vi.spyOn(document, 'addEventListener'), remove = vi.spyOn(document, 'removeEventListener');
+      const of = (/** @type {any} */ spy) => spy.mock.calls.filter((/** @type {any[]} */ c) => c[0] === 'vot:landing').map((/** @type {any[]} */ c) => c[1]);
+      const unmount = reopen();
+      settleRestoreRaf();
+      expect(of(add)).toHaveLength(1);
+      expect(of(remove)).toHaveLength(0);
+      unmount();
+      expect(of(remove)).toEqual(of(add));
+      add.mockRestore(); remove.mockRestore();
     });
 
     it('also while the restore still waits for the page to be tall enough', () => {
@@ -736,6 +766,27 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     a.getBoundingClientRect = () => /** @type {any} */ ({ top: contentY - el.scrollTop, left: 0, width: 400, height: 40, bottom: contentY - el.scrollTop + 40, right: 400 });
     return a;
   }
+
+  // 2026-12-27, Chrome on a computer: the app opened again on a letter left in the middle with the wheel turning lost the
+  // place in 16 of 29 openings. The move came between the words being drawn and the frame that would have put them there.
+  it.each([['named by its words', { anchorKey: 'v', anchorOff: 10 }], ['kept by its depth alone', { anchorKey: null, anchorOff: 0 }]])('a hand already moving when the page is drawn does not lose a place %s', (_how, by) => {
+    stubContainerRect(0);
+    let top = 0, room = 0;   // nothing drawn yet: nothing to scroll
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set(v) { top = Math.min(v, room); } });
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => el.clientHeight + room });
+    tab.scrollPositions['letter-beta'] = { y: 510, pct: 0.3, ...by };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    const move = () => { el.dispatchEvent(new Event('wheel', { bubbles: true })); };
+    act(() => { move(); vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(0);
+    act(() => { room = 1400; addAnchor('v', 500); move(); vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(510);
+    act(() => { move(); scrollTo(570); vi.advanceTimersByTime(300); });   // and from there it is his
+    expect(el.scrollTop).toBe(570);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
 
   it('restores to the content ANCHOR, not the drifted pixel y, when the element is present', () => {
     stubContainerRect(0);

@@ -2,12 +2,14 @@
    the book's own title. Folded it says its first paragraph (whose text this is, and what is corrected in it); a tap
    unfolds all of it in place, and it stays as he left it when he comes back from a letter it names. */
 import { keepView, viewOf } from '../../utils/tab-view.js';
+import { BgDrawContext } from './bg-draw.js';
 import { ListGroup, ListRow } from './UiParts.jsx';
 import { Segments } from './Segments.jsx';
 
 /** @param {{ preface: any, onInAppLink: (link: any, from: any) => void }} props */
 export function StudyIntroduction({ preface: { title, blocks }, onInAppLink }) {
-  const [open, setOpen] = React.useState(() => !!viewOf('matthew-idx'));
+  const drawn = /** @type {any} */ (React.useContext(BgDrawContext));
+  const [open, setOpen] = React.useState(() => !!viewOf('matthew-idx', drawn));
   const line = (/** @type {any[]} */ segments) => <Segments {.../** @type {any} */ ({ segments, onInAppLink: (/** @type {any} */ link) => onInAppLink(link, { sourceLetterTitle: title }) })} />;
   return (
     <ListGroup className="std-intro">

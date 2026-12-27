@@ -2,12 +2,14 @@
    library outside IndexedDB, and nothing exercised it. A small in-memory OPFS stands in for
    navigator.storage.getDirectory(): save writes and prunes, list is newest first with sizes,
    read refuses names that are no snapshot, a save killed mid-write (an empty file older than a
-   minute) is dropped, clear empties the folder, and without writable streams there is no sink. */
+   minute) is dropped, clear takes the folder, and without writable streams there is no sink. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { snapshotSink, snapshotName, snapshotTime, pruneSnapshotNames, newestFirst, prunePreImportNames, PRE_KEEP_MS, KEEP_DAYS, KEEP_WEEKS } from './snapshot-sink.js';
 
 /** What a save at `now` would delete of these names (copies from before the numbers). @param {string[]} names @param {Set<string>} [broken] @param {number} [now] */
 const prune = (names, broken, now) => pruneSnapshotNames(newestFirst(names.map((name) => ({ name })), now), broken, now);
+
+const notFound = () => Object.assign(new Error('gone'), { name: 'NotFoundError' });
 
 /** One OPFS directory in memory: name -> text. */
 function fakeOpfs() {
@@ -21,7 +23,7 @@ function fakeOpfs() {
     }
     async getFile() {
       const text = this.files.get(this.name);
-      if (text == null) throw new Error('NotFoundError');
+      if (text == null) throw notFound();
       return { size: new TextEncoder().encode(text).length, text: async () => text, slice: (/** @type {number} */ a, /** @type {number} */ b) => ({ text: async () => text.slice(a, b) }) };
     }
   }
@@ -29,7 +31,7 @@ function fakeOpfs() {
     async *keys() { for (const k of [...files.keys()]) yield k; },
     async getFileHandle(/** @type {string} */ name, /** @type {any} */ opts) {
       if (!files.has(name)) {
-        if (!(opts && opts.create)) throw new Error('NotFoundError');
+        if (!(opts && opts.create)) throw notFound();
         files.set(name, '');                 // OPFS creates the file empty
       }
       return new FakeFileHandle(files, name);
@@ -38,9 +40,10 @@ function fakeOpfs() {
   });
   const root = {
     async getDirectoryHandle(/** @type {string} */ name, /** @type {any} */ opts) {
-      if (!dirs.has(name)) { if (!(opts && opts.create)) throw new Error('NotFoundError'); dirs.set(name, new Map()); }
+      if (!dirs.has(name)) { if (!(opts && opts.create)) throw notFound(); dirs.set(name, new Map()); }
       return dirHandle(/** @type {Map<string, string>} */ (dirs.get(name)));
     },
+    async removeEntry(/** @type {string} */ name) { if (!dirs.delete(name)) throw notFound(); },
   };
   return { dirs, root, FakeFileHandle };
 }
@@ -72,9 +75,9 @@ describe('the OPFS snapshot sink (web)', () => {
     expect(sink && sink.kind).toBe('opfs');
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.UTC(2026, 9, 20, 12));
-    expect(await sink.save('{"day":1}')).toBe(true);
+    expect(await sink.save('{"day":1}')).toBeTruthy();
     vi.setSystemTime(Date.UTC(2026, 9, 21, 12));
-    expect(await sink.save('{"day":2}')).toBe(true);
+    expect(await sink.save('{"day":2}')).toBeTruthy();
     const list = await sink.list();
     expect(list.map((x) => x.name)).toEqual([snapshotName(Date.UTC(2026, 9, 21, 12)), snapshotName(Date.UTC(2026, 9, 20, 12))]);
     expect(list[0].size).toBe('{"seq":2,"day":2}'.length);
@@ -83,7 +86,7 @@ describe('the OPFS snapshot sink (web)', () => {
 
   it('refuses to read a name that is no snapshot, and answers empty for one that is gone', async () => {
     const sink = snapshotSink();
-    expect(await sink.save('{"x":1}')).toBe(true);
+    expect(await sink.save('{"x":1}')).toBeTruthy();
     files().set('notes.txt', 'private');
     expect(await sink.read('notes.txt')).toBe('');
     expect(await sink.read('../vot-snapshots/notes.txt')).toBe('');
@@ -120,12 +123,12 @@ describe('the OPFS snapshot sink (web)', () => {
     expect(await sink.list()).toHaveLength(1);
   });
 
-  it('clear empties the folder and leaves files that are no snapshot', async () => {
+  it('clear takes the folder, half-written files too, and one that is not there is no failure', async () => {
     const sink = snapshotSink();
     await sink.save('{"x":1}');
-    files().set('other.bin', 'x');
+    files().set('snap-20261020-060000.json.crswap', '{"x"');
+    expect([await sink.clear(), opfs.dirs.size]).toEqual([true, 0]);
     expect(await sink.clear()).toBe(true);
-    expect([...files().keys()]).toEqual(['other.bin']);
     expect(await sink.list()).toEqual([]);
   });
 
@@ -385,7 +388,7 @@ describe('the OPFS sink, failure arms', () => {
     const youngEmpty = snapshotName(midnight - 15000);
     files().set(youngEmpty, '');
     vi.setSystemTime(midnight + 15000);
-    expect(await sink.save('{"after":"midnight"}')).toBe(true);
+    expect(await sink.save('{"after":"midnight"}')).toBeTruthy();
     expect(files().has(youngEmpty)).toBe(true);
   });
 
@@ -394,13 +397,13 @@ describe('the OPFS sink, failure arms', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const t0 = Date.UTC(2026, 9, 20, 12);
     vi.setSystemTime(t0);
-    expect(await sink.save('{"day":1}')).toBe(true);
+    expect(await sink.save('{"day":1}')).toBeTruthy();
     const oldName = snapshotName(t0);
     const map = files();
     const origGet = map.get.bind(map);
     map.get = (k) => { if (k === oldName) throw new Error('gone'); return origGet(k); };
     vi.setSystemTime(t0 + DAY);
-    expect(await sink.save('{"day":2}')).toBe(true);
+    expect(await sink.save('{"day":2}')).toBeTruthy();
     map.get = origGet;
   });
 
@@ -409,16 +412,112 @@ describe('the OPFS sink, failure arms', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const start = Date.UTC(2026, 9, 1, 12);
     vi.setSystemTime(start);
-    expect(await sink.save('{"d":0}')).toBe(true);
+    expect(await sink.save('{"d":0}')).toBeTruthy();
     const first = snapshotName(start);
     const map = files();
     const origDelete = map.delete.bind(map);
     map.delete = () => { throw new Error('locked'); };
     vi.setSystemTime(start + 3600000);
-    expect(await sink.save('{"d":0,"later":1}')).toBe(true);
+    expect(await sink.save('{"d":0,"later":1}')).toBeTruthy();
     map.delete = origDelete;
     expect(files().has(first)).toBe(true);
     expect(files().size).toBe(2);
+  });
+});
+
+describe('Chrome clears a nearly full phone: the copies stand in a bucket of their own', () => {
+  let bucket;
+  let opened;
+  const kept = () => bucket.dirs.get('vot-snapshots');
+  const day = (n) => Date.UTC(2026, 9, n, 12);
+  /** The next opening of the app: a sink that knows nothing of this page's. */
+  const nextPage = async () => { vi.resetModules(); return (await import('./snapshot-sink.js')).snapshotSink(); };
+  /** Copies saved by a build from before the bucket. */
+  const before = async (...days) => {
+    const was = await opfs.root.getDirectoryHandle('vot-snapshots', { create: true });
+    for (const n of days) { const w = await (await was.getFileHandle(snapshotName(day(n)), { create: true })).createWritable(); await w.write('{"seq":' + n + ',"day":' + n + '}'); await w.close(); }
+  };
+
+  beforeEach(() => {
+    bucket = fakeOpfs();
+    opened = [];
+    Object.defineProperty(navigator, 'storageBuckets', { configurable: true, value: {
+      open: async (name, o) => { opened.push([name, o]); return { getDirectory: async () => bucket.root }; },
+      delete: async () => { bucket.dirs.clear(); },
+    } });
+  });
+  afterEach(() => { delete /** @type {any} */ (navigator).storageBuckets; });
+
+  it('REPRO: the storage of the site is thrown away, the copies are still there', async () => {
+    const sink = await nextPage();
+    expect(await sink.save('{"day":1}')).toBeTruthy();
+    expect(opened[0]).toEqual(['vot-copies', { persisted: true }]);
+    opfs.dirs.clear();                                  // what Chrome does to the rest
+    const [c] = await sink.list();
+    expect(await sink.read(c.name)).toBe('{"seq":1,"day":1}');
+  });
+
+  it('copies from before come over once, an import\'s too, and are counted on from', async () => {
+    await before(1, 2);
+    files().set('pre-20261001-120000.json', '{"b":1}');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(day(3));
+    const sink = await nextPage();
+    expect((await sink.list()).map((c) => c.seq)).toEqual([2, 1]);
+    expect(opfs.dirs.has('vot-snapshots')).toBe(false);
+    expect(await sink.save('{"day":3}')).toBe(snapshotName(day(3)));
+    expect((await sink.list()).map((c) => c.seq)).toEqual([3, 2, 1]);
+    expect(await sink.read(snapshotName(day(1)))).toBe('{"seq":1,"day":1}');
+    expect(await sink.listPreImport()).toHaveLength(1);
+  });
+
+  it('one that does not come over: they all stand where they stood, and the next page brings them', async () => {
+    await before(1, 2);
+    const write = bucket.FakeFileHandle.prototype.createWritable;
+    let n = 0;
+    bucket.FakeFileHandle.prototype.createWritable = function () { if (++n === 2) throw new Error('QuotaExceededError'); return write.call(this); };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(day(3));
+    const sink = await nextPage();
+    expect(await sink.save('{"day":3}')).toBeTruthy();
+    expect((await sink.list()).map((c) => c.seq)).toEqual([3, 2, 1]);
+    expect(files().size).toBe(3);
+    expect((await (await nextPage()).list()).map((c) => c.seq)).toEqual([3, 2, 1]);
+    expect([opfs.dirs.has('vot-snapshots'), kept().size]).toEqual([false, 3]);
+  });
+
+  it('REPRO: the site\'s own folder answers nothing after a clearing: the copies do not wait for it', async () => {
+    await (await nextPage()).save('{"day":1}');
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: () => new Promise(() => {}) } });
+    const sink = await nextPage();
+    expect(await sink.list()).toHaveLength(1);
+    expect(await sink.save('{"day":2}')).toBeTruthy();
+  });
+
+  it('Delete all my data empties both places, the copies from before an import too', async () => {
+    const sink = await nextPage();
+    await sink.save('{"a":1}');
+    expect(await sink.savePreImport('{"b":1}')).toBe(true);
+    expect(await sink.listPreImport()).toHaveLength(1);
+    await before(1);                                    // a tab still on an older build saved one
+    expect(await sink.clear()).toBe(true);
+    expect([opfs.dirs.size, bucket.dirs.size, (await sink.list()).length, (await sink.listPreImport()).length]).toEqual([0, 0, 0, 0]);
+    expect(await sink.save('{"a":2}')).toBeTruthy();      // and what is made from now on is copied again
+    expect(await sink.list()).toHaveLength(1);
+  });
+
+  it('a bucket that cannot be deleted is said, not passed over', async () => {
+    const sink = await nextPage();
+    await sink.save('{"a":1}');
+    /** @type {any} */ (navigator).storageBuckets.delete = async () => { throw new Error('UnknownError'); };
+    expect(await sink.clear()).toBe(false);
+  });
+
+  it('no bucket to be had: the copies stand where they stood', async () => {
+    Object.defineProperty(navigator, 'storageBuckets', { configurable: true, value: { open: async () => { throw new Error('UnknownError'); } } });
+    const sink = await nextPage();
+    expect(await sink.save('{"day":1}')).toBeTruthy();
+    expect(files().size).toBe(1);
   });
 });
 
@@ -464,8 +563,8 @@ describe('data-2: the pre-import copy (web)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const t0 = Date.UTC(2026, 10, 23, 10, 0, 0);
     vi.setSystemTime(t0);
-    expect(await sink.save('{"first":1}')).toBe(true);
-    expect(await sink.save('{"second":2}')).toBe(true);
+    expect(await sink.save('{"first":1}')).toBeTruthy();
+    expect(await sink.save('{"second":2}')).toBeTruthy();
     const list = await sink.list();
     expect(list).toHaveLength(1);
     expect(list[0].name).toBe(snapshotName(t0 + 1000));

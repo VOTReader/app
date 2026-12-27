@@ -434,8 +434,11 @@ export function searchNavIndex(query, limit) {
   return scored.slice(0, limit);
 }
 
+/** The words of the verses an item names, all of a range's. @param {any[] | undefined} verses @param {any} it */
+const wordsOf = (verses, it) => (verses || []).filter((v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map((v) => v.text).join(' ');
+
 /**
- * Resolve the preview text for a nav item — used by LinkPicker rows.
+ * Resolve the preview text for a nav item — used by LinkPicker rows, and kept with the link.
  * Bible/study chapter items return the verse text (if `it.verse` set)
  * OR the chapter title/first heading. Other kinds return ''.
  *
@@ -448,10 +451,7 @@ export function navItemPreview(it) {
     if (!b) return '';
     const ch = b.chapters && b.chapters.find(c => c.num === it.chapter);
     if (!ch) return '';
-    if (it.verse) {
-      const v = ch.sections && ch.sections.flatMap(s => s.verses).find(v => v.n === it.verse);
-      return v ? v.text : '';
-    }
+    if (it.verse) return wordsOf(ch.sections && ch.sections.flatMap(s => s.verses), it);
     // Show chapter title or first verse
     return (ch.sections && ch.sections[0] && ch.sections[0].heading) || '';
   }
@@ -460,10 +460,7 @@ export function navItemPreview(it) {
     if (!M) return '';
     const ch = M.chapters && M.chapters.find(c => c.num === it.chapter);
     if (!ch) return '';
-    if (it.verse) {
-      const v = ch.verses && ch.verses.find(v => v.n === it.verse);
-      return v ? v.text : '';
-    }
+    if (it.verse) return wordsOf(ch.verses, it);
     return ch.title || '';
   }
   return '';
@@ -608,6 +605,12 @@ export function navItemToEndpoint(it, entryOf = entryOfNavItem) {
   return null;
 }
 
+/** The last verse of a key's "16-18", kept beside the first as the verse picker keeps it. @param {string | undefined} part */
+function verseEndIn(part) {
+  const m = /^\d+-(\d+)$/.exec(part || '');
+  return m ? { verseEnd: Number(m[1]) } : {};
+}
+
 /**
  * Build a SOURCE endpoint object from an hlKey + optional excerpt selection.
  * Parses the kind from the key prefix (bible/study/letter/wtlb/blessed/
@@ -626,7 +629,7 @@ export function buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceE
   const parts = sourceKey.split(':');
   const excerpt = sourceStart != null ? { start: sourceStart, end: sourceEnd, text: sourceText } : {};
   if (parts[0] === 'bible') {
-    return { type: 'bible', key: sourceKey, bookId: parts[1], chapter: parseInt(parts[2], 10), verse: parseInt(parts[3], 10), label: sourceLabel || sourceKey, ...excerpt };
+    return { type: 'bible', key: sourceKey, bookId: parts[1], chapter: parseInt(parts[2], 10), verse: parseInt(parts[3], 10), ...verseEndIn(parts[3]), label: sourceLabel || sourceKey, ...excerpt };
   }
   if (parts[0] === 'study') {
     // Matthew Study Bible verse. parts[1] is "matthew-N", parts[2] is verse
@@ -637,7 +640,7 @@ export function buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceE
     // ("panel-s0") has none and opens the chapter (n6-11)
     const vn = parts[2] ? parseInt(parts[2], 10) : NaN;
     const verse = vn > 0 ? vn : null;
-    return { type: 'study', key: sourceKey, bookId, chapter, verse, screen: 'matthew-ch', label: sourceLabel || sourceKey, ...excerpt };
+    return { type: 'study', key: sourceKey, bookId, chapter, verse, ...verseEndIn(parts[2]), screen: 'matthew-ch', label: sourceLabel || sourceKey, ...excerpt };
   }
   // letter / wtlb / blessed / holy-days — look up so the source endpoint
   // carries the right screen + studyId so it can be navigated back to.

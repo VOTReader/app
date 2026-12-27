@@ -16,9 +16,7 @@
    corpus file: it is not in src/data, so it never joins the CORPUS_VERSION
    fingerprint, and a daily catalog change costs nobody an 11 MB re-download.
 
-   It lives in bundle-d beside the player that reads it. Bundle-h screens must
-   reach it as the `SongCatalog` global (ui/_entry-d.js), never by import: a
-   second bundled copy would be a second catalog state.
+   Some screens read it as the `SongCatalog` global (ui/_entry-d.js).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { BIBLE_BOOKS } from '../data/canon-books.js';
@@ -69,7 +67,7 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  *   vs: boolean, vfeat: string, nvs: number }} SongFamily
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
  * @typedef {{ schema: number, version: string, generated: string, songs: Song[], families: SongFamily[],
- *   readings: SongReading[], styles: Record<string, string>, bases: Record<string, string>,
+ *   readings: SongReading[], styles: Record<string, string>,
  *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]>,
  *   zips: Record<string, SongZip> }} SongCatalogData
  * @typedef {{ u: string, b: number, n: number, at: string, p: { u: string, b: number, n: number }[] }} SongZip  a playlist's
@@ -251,11 +249,6 @@ export function normalizeSongCatalog(value) {
     for (const k of Object.keys(raw.styles)) { const label = _str(raw.styles[k], 60); if (label && !isGenre(k)) styles[k] = label; }
   }
   for (const k of Object.keys(GENRES)) if (sounds.has(k)) styles[k] = GENRES[k];
-  /** @type {Record<string, string>} */
-  const bases = {};
-  if (raw.bases && typeof raw.bases === 'object') {
-    for (const k of BASES) { const label = _str(raw.bases[k], 60); if (label) bases[k] = label; }
-  }
   // "Download the files" (songs-sort 11-28): the publisher's ready-made zip per playlist key, https only.
   /** @type {Record<string, SongZip>} */
   const zips = {};
@@ -278,7 +271,7 @@ export function normalizeSongCatalog(value) {
     .map((r) => ({ key: _str(r.key, 240), song: isSongId(r.song) ? r.song : null, d: _num(r.d) }));
   return {
     schema: SONG_CATALOG_SCHEMA, version: _str(raw.version, 64), generated: _str(raw.generated, 64),
-    songs, families: Array.from(famById.values()), readings, styles, bases, byId, famById, versions, zips,
+    songs, families: Array.from(famById.values()), readings, styles, byId, famById, versions, zips,
   };
 }
 
@@ -1054,11 +1047,6 @@ export function isWordOnly(song) {
   return !!song && ONLY_SETS.indexOf(songTier(song)) >= 0;
 }
 
-/** The catalog's own words for a basis (its `bases` table), or ''. @param {string} basis */
-export function basisLabel(basis) {
-  return (_catalog && _catalog.bases[basis]) || '';
-}
-
 /** A letter collection's name from the app's registry, or ''. @param {string} col */
 function _volumeLabel(col) {
   const reg = /** @type {any} */ (globalThis).COL_BY_KEY;
@@ -1092,17 +1080,6 @@ export function songShelfLabel(song) {
   }
   if (col && Object.prototype.hasOwnProperty.call(COL_LABELS, col)) return COL_LABELS[/** @type {keyof typeof COL_LABELS} */ (col)];
   return _volumeLabel(col);
-}
-
-/**
- * The small line over a song's letter link: "From the letter" for a song that sings its words (the verbatim gate),
- * "Inspired by the letter" for one about it, and a plain "Linked to the letter" for a song not sorted yet, which may
- * claim neither (hub 11-28).
- * @param {Song | null | undefined} song @returns {string}
- */
-export function songLetterOver(song) {
-  if (isVerbatimSong(song) || (song && song.w === 'only')) return 'From the letter';
-  return song && song.bs === 'unsorted' ? 'Linked to the letter' : 'Inspired by the letter';
 }
 
 /**
@@ -1298,7 +1275,7 @@ export function _resetSongCatalogForTests() {
   if (_unlisten) { _unlisten(); _unlisten = null; }
 }
 
-/** The one catalog store. Bundle-h reads it as the `SongCatalog` global. */
+/** The one catalog store; some screens read it as the `SongCatalog` global (_entry-d.js). */
 export const SongCatalog = {
   get loaded() { return !!_catalog; },
   get error() { return _error; },
@@ -1319,31 +1296,21 @@ export const SongCatalog = {
   featuredOf,
   songsForLetter,
   songsComing,
-  songsInSet,
-  songsInVolume,
   songVolume,
   songTitle,
   songsForKey,
   leadsOf,
   joinedSince,
   songMakers,
-  isSongSet,
   isPlaylistKey,
   zipOf,
-  basisOf,
-  basisLabel,
   songTier,
   rankFamilies,
   songMixLabel,
   songSounds,
-  songSound,
   isWordOnly,
   isSpokenSong,
   isVerbatimSong,
-  songAlbumLabel,
   songShelfLabel,
-  songLetterOver,
   songAssetUrl,
-  songThumbUrl,
-  isSongKey,
 };

@@ -105,6 +105,15 @@ describe('bookmark drill', () => {
     expect(block.bookmarkId).toBe('bm7');
   });
 
+  it('of a page marked more than once, the card names the record the row is called by, not the newest without a name', () => {
+    const was = { old: 'My  turning point ', newer: 'The Wide Path' };   // typed with two spaces
+    window.BookmarkStore = { all: () => [{ id: 'newer', ids: ['old', 'newer'], label: 'My turning point', updated: 5 }], own: (id) => ({ id, label: was[id] }) };
+    const { onInsertBlock } = mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    fireEvent.click(screen.getByText('My turning point'));
+    expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('old');
+  });
+
   it('search filters rows', () => {
     window.BookmarkStore = { all: () => [
       { id: 'a', label: 'Psalm 23' }, { id: 'b', label: 'Isaiah 40' },

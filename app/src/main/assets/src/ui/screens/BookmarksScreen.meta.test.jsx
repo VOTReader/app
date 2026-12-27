@@ -6,6 +6,7 @@ import * as ReactDOM from 'react-dom';
 import { BookmarkRow, BookmarksScreen } from './BookmarksScreen.jsx';
 import { BookmarkStore } from '../../stores/bookmark-store.js';
 import { _bookmarkWords, _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../../utils/bookmark-source.js';
+import { relativeDate } from '../../utils/dates.js';
 
 afterEach(() => { cleanup(); delete globalThis.relativeDate; delete globalThis._bookmarkSourceLabel; });
 
@@ -40,7 +41,7 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
   beforeEach(() => {
     G.ReactDOM = ReactDOM; G.relativeDate = () => '2 days ago';
     G._bookmarkWords = _bookmarkWords; G._bookmarkSourceLabel = _bookmarkSourceLabel; G._bookmarkSourceEndpoint = _bookmarkSourceEndpoint;
-    G.ScreenLayout = ({ children }) => children;
+    G.ScreenLayout = ({ children }) => children; G.relativeDate = relativeDate;
     opened = vi.fn();
     localStorage.clear();
     BookmarkStore._resetForTests({ forceLoaded: true });
@@ -78,5 +79,43 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
     fireEvent.click(root.querySelector('.bkm-row .ui-row-title'));
     expect(opened.mock.calls[0][0]).toMatchObject({ key: 'letter:the-wide-path' });
     expect(opened.mock.calls[0][0].text).toBeUndefined();
+  });
+
+  it('a name given to an old one is its name, however long, and also where it holds the word the bookmark was made on', () => {
+    const long = 'The letter Anna read to us on the evening before we moved out of the old house by the river';
+    for (const [rec, name] of [
+      [{ hlKey: 'letter:the-wide-path:4', label: 'The Wide Path' }, long],
+      [{ hlKey: 'letter:the-wide-path:4:10-19', label: 'Walk in My ways', text: 'My ways' }, 'About My ways, for Anna'],
+    ]) {
+      const root = list([{ id: 'a', created: 1, updated: 1, ...rec }]);
+      menu(root);
+      fireEvent.click(screen.getByText('Rename'));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Bookmark name' }), { target: { value: name } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(names(root)).toEqual([name]);
+      expect(root.querySelector('.bkm-row-thought')).toBeNull();
+      cleanup();
+    }
+  });
+
+  /* The name is written while it is typed (hooks/use-kept-name.js), over every record of the page: Cancel put the one the row
+     shows in their place, so "Later" and "My turning point" were both "Later · My turning point", and a line's words were gone. */
+  it('Rename given up, or saved with the name it had, leaves every record its own', () => {
+    const two = [{ id: 'a', hlKey: 'letter:the-wide-path:4', label: 'My turning point', created: 1, updated: 1 }, { id: 'b', hlKey: 'letter:the-wide-path', label: 'Later', created: 2, updated: 2 }];
+    const line = [{ id: 'a', hlKey: 'letter:the-wide-path:4:10-25', label: 'Walk in My ways', text: 'Walk in My ways', created: 1, updated: 1 }];
+    vi.useFakeTimers();
+    try {
+      for (const recs of [two, line]) for (const typed of ['Prayer', 'Bookmark', 'the wide path', '']) for (const answer of ['Cancel', 'Save']) {
+        const root = list(recs), shown = names(root)[0];
+        menu(root);
+        fireEvent.click(screen.getByText('Rename'));
+        const type = (value) => { fireEvent.change(screen.getByRole('textbox', { name: 'Bookmark name' }), { target: { value } }); vi.advanceTimersByTime(1000); };
+        if (typed) { type(typed); type(typed + ' for Anna'); }
+        if (typed && answer === 'Save') type(shown);
+        fireEvent.click(screen.getByRole('button', { name: answer }));
+        cleanup();
+        expect(BookmarkStore.records().map((b) => [b.id, b.label, b.named]), typed + ', ' + answer).toEqual(recs.map((b) => [b.id, b.label, undefined]));
+      }
+    } finally { vi.useRealTimers(); }
   });
 });

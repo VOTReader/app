@@ -57,9 +57,24 @@ describe('PaceCard', () => {
     const { container } = render(<PaceCard items={items} run={{ weekdays: Array(7).fill(true) }} start={dayNum('2026-12-22')} pace={{ mode: 'days', n: 21 }} now={now} onChange={onChange} />);
     const field = container.querySelector('input[type="date"]');
     fireEvent.change(field, { target: { value: '2027-03-15' } });
-    expect([field.value, onChange.mock.calls.length]).toEqual(['2027-03-15', 0]);   // he may still be typing
-    fireEvent.blur(field);
-    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: field.max }]]);
+    expect([field.value, onChange.mock.calls]).toEqual(['2027-03-15', [[{ mode: 'by', date: field.max }]]]);   // he may still be typing
     expect(field.max).toBe('2027-01-11');
+    // Nothing waits for the field to be left: the slider moved after it stands.
+    onChange.mockClear(); fireEvent.blur(field);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+  it('a "0" and no more: the browser makes it "01" as the field is left, and the plan stays as it is', () => {
+    const onChange = vi.fn(), items = bibleItems('psalms'), now = new Date(2026, 11, 28);
+    const { container } = render(<PaceCard items={items} run={{ weekdays: Array(7).fill(true) }} start={dayNum('2026-12-28')} pace={{ mode: 'days', n: 150 }} now={now} onChange={onChange} />);
+    const field = container.querySelector('input[type="date"]'), set = (value) => fireEvent.change(field, { target: { value } });
+    const type = (key, value) => { fireEvent.keyDown(field, { key }); set(value); fireEvent.keyUp(field, { key }); };
+    type('0', ''); set('2027-01-26'); fireEvent.blur(field);
+    type('0', ''); fireEvent.keyDown(field, { key: 'Escape' }); set('2027-01-26'); fireEvent.blur(field);
+    expect([onChange.mock.calls, field.value]).toEqual([[], '2027-05-26']);
+    type('0', ''); type('1', '2027-01-26');
+    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-01-26' }]]);
+    // A phone's picker emptied ("Reset") and set again without a key.
+    onChange.mockClear(); set(''); set('2027-02-03');
+    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-02-03' }]]);
   });
 });

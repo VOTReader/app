@@ -24,7 +24,7 @@
    units), stage-match.js (one BM25 search per unit), stage-typo.js (the typo fallback), stage-rank.js (the words'
    ranking), stage-align.js (a quote remembered with its slips), the filters and dedup here, stage-titles.js (the
    titles named), stage-meaning.js (the meaning fused with the words), stage-originals.js (the original before its
-   reprint), stage-finish.js (the cut, the landings, the marks). One context object per run (`ctx`) carries the
+   reprint), stage-passage.js (under a passage's card, the story's own), stage-finish.js (the cut, the landings, the marks). One context object per run (`ctx`) carries the
    state between them; the engine's own helpers and live state reach a stage as `ctx.eng` (ENGINE, below).
 
    Switches:
@@ -52,12 +52,13 @@ import { typoFallback } from './stage-typo.js';
 import { alignQuote, ALIGN_HELD } from './stage-align.js';
 import { meaningFuse, sureMeaning, MEANING_FILTERED } from './stage-meaning.js';
 import { originalsStage } from './stage-originals.js';
+import { passageStage } from './stage-passage.js';
 import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
 import { slipCost, slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside, sound } from './near-word.js';
-import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from './tokenize.js';
+import { expandContractions, kjvEncode, kjvEncodeAt } from './tokenize.js';
 import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
   coverageMultiplier, popcount,
@@ -271,32 +272,6 @@ function questionFrame(q) {
 function wantedQuery(q) {
   return String(q).split(/\s+/).filter((t) => !(t.length > 1 && t[0] === '-')).map((t) => (t.length > 1 && t[0] === '+' ? t.slice(1) : t)).join(' ');
 }
-/* A negative contraction is its two words, as the text mostly spells them: "don't
-   look back" found its letter at #119, "do not look back" at #1. Typed without its
-   apostrophe ("dont") it is no typo: the corrector read "cant" as "chant", "wasnt" as
-   "want", "shouldnt" as "should", "arent" as "parent" (sr11 t216). kjvEncode reads it as
-   the same two words (search200 B2, tokenize.js), and a text's own "don't" as "do not",
-   so it is heard and never corrected; the query keeps it as typed (spelled out here, a
-   sealed paraphrase lost its verse, as in sr11). */
-/** The words of a contraction's base, its case kept where the base is the word ("Don't" is "Do not"). @param {string} base */
-const notWords = (base) => {
-  const b = base.toLowerCase();
-  return negationOf(b) === b + ' not' ? base + ' not' : negationOf(b);
-};
-/* A pronoun contraction, bare or written, is spelled out as the reader means it ("youre", "you're" -> "you
-   are"; "im", "I'm" -> "i am"; search200 fix1): typed bare it stayed one typed word, which no text holds
-   whole, so a search for its words counted it once and the typo fixer still had it. kjvEncode reads a text's
-   own the same way (PRONOUN_BARE, PRONOUN_PIECE). A negative one typed bare stays as typed (above). */
-const PRONOUN_WRITTEN = Object.keys(PRONOUN_PIECE).map((piece) => /** @type {[RegExp, string]} */ ([
-  new RegExp('\\b(' + PRONOUN_PIECE[piece][0].join('|') + ")['\\u2019]" + piece + '\\b', 'gi'), ' ' + PRONOUN_PIECE[piece][1]]));
-const PRONOUN_TYPED_BARE = new RegExp('\\b(' + Object.keys(PRONOUN_BARE).join('|') + ')\\b', 'gi');
-/** @param {string} q */
-export function expandContractions(q) {
-  let s = String(q).replace(/\b([a-z]+)n['\u2019]t\b/gi, (m, base) => notWords(base));
-  for (const [re, word] of PRONOUN_WRITTEN) s = s.replace(re, (m, p) => p + word);
-  return s.replace(PRONOUN_TYPED_BARE, (m) => PRONOUN_BARE[m.toLowerCase()]);
-}
-
 const VERSE_WINDOW = 3;
 /** TWO WORDS OF ONE STORY (search200 sweep, meaning-fusion). A keyword search of two or more words that no one text
    holds all of often names a person and a thing of their story ("<name> tree"): the story tells the name in one verse
@@ -2676,6 +2651,7 @@ const ENGINE = {
   typedAlts,
   askedNotQuoted,
   verseIds,
+  passagesNow,
   RUN_MIN,
   runIds,
   storeRunAt,
@@ -3023,6 +2999,9 @@ async function searchWords(query, options) {
   originalsStage(ctx);
   keepTopic(ctx);   // (and once an original has taken its reprint's place)
   sureMeaning(ctx);
+  // UNDER A PASSAGE OPENED BY ITS NAME, the story's own first: search/stage-passage.js
+  Object.assign(ctx, { limit, told, short: navAlso && !options.allWords });
+  if (!scope) passageStage(ctx);
   // THE RESULTS FINISHED, cut to the limit, landed and marked: search/stage-finish.js
   Object.assign(ctx, { limit, phraseToks, S, sem, byWords });
   { const r = await finishResults(ctx); if (r) return r; }
@@ -3038,7 +3017,7 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), meaningLater };
+  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || !!ctx.leftOut || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), meaningLater };
 }
 
 /** The typed words that say something, a bit each, as termMask holds them. @param {any[]} units */

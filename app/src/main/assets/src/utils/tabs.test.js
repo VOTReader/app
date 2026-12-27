@@ -123,6 +123,16 @@ describe('tabContentKey', () => {
         expect(at()).not.toBe(at({ v: 'plan', id: 'r1' }));
       } finally { g.ReadingPlanStore = was; }
     });
+    it('of two tabs on one screen that were showing different things, neither is the other\'s duplicate; their pictures stay', () => {
+      const at = (/** @type {any} */ view, /** @type {any} */ over = {}) => tabContentKey({ screen: 'notes-index', views: { 'notes-index': view, history: { query: 'x' } }, ...over }, true);
+      const plain = { drilledNbId: null, searchQuery: '', shelf: '' };
+      expect(at({ ...plain, drilledNbId: 'devotional' })).not.toBe(at(plain));
+      expect(at({ ...plain, searchQuery: 'grace' })).not.toBe(at({ ...plain, searchQuery: 'mercy' }));
+      expect(at({ ...plain, drilledNbId: 'devotional' })).toBe(at({ ...plain, drilledNbId: 'devotional' }, { letterId: 'the-wide-path' }));
+      expect(at(plain)).toBe(tabContentKey({ screen: 'notes-index' }, true));   // opened and put back: as if never touched
+      expect(at({ open: [], find: '' })).toBe(tabContentKey({ screen: 'notes-index' }, true));
+      expect(tabContentKey({ screen: 'notes-index', views: { 'notes-index': { drilledNbId: 'devotional' } } })).toBe(tabContentKey({ screen: 'notes-index' }));
+    });
     it('never holds a newline (use-thumbnails joins the live keys with one)', () => {
       expect(tabContentKey({ screen: 'search', searchQuery: 'grace\nmercy' })).not.toMatch(/[\r\n]/);
     });
@@ -161,12 +171,12 @@ describe('scrollKeyForTab', () => {
 describe('describeTab', () => {
   it('names the simple meta screens', () => {
     expect(describeTab({ screen: 'scriptures-home' })).toEqual({ title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true });
-    expect(describeTab({ screen: 'settings' })).toEqual({ title: 'Settings', subtitle: 'How the app looks and works', resolved: true });
-    expect(describeTab({ screen: 'history' })).toEqual({ title: 'History', subtitle: 'What you opened last', resolved: true });
+    expect(describeTab({ screen: 'settings' })).toEqual({ title: 'Settings', subtitle: '', resolved: true });
+    expect(describeTab({ screen: 'history' })).toEqual({ title: 'History', subtitle: '', resolved: true });
   });
   it('search shows the query in quotes, or a generic label when empty', () => {
-    expect(describeTab({ screen: 'search', searchQuery: 'grace' })).toEqual({ title: '"grace"', subtitle: 'Every word of the library', resolved: true });
-    expect(describeTab({ screen: 'search' })).toEqual({ title: 'Search', subtitle: 'Every word of the library', resolved: true });
+    expect(describeTab({ screen: 'search', searchQuery: 'grace' })).toEqual({ title: '"grace"', subtitle: 'Search', resolved: true });
+    expect(describeTab({ screen: 'search' })).toEqual({ title: 'Search', subtitle: '', resolved: true });
   });
   it('garden shows the page number (default 1)', () => {
     expect(describeTab({ screen: 'garden-view', gardenPage: 4 }).title).toBe('The Garden · Page 4');
@@ -225,14 +235,14 @@ describe('describeTab', () => {
       expect(describeTab({ screen: 'journal-home' })).toEqual({ title: 'Journal', subtitle: 'Your entries', resolved: true });
       expect(describeTab({ screen: 'journal-viewer' })).toEqual({ title: 'Journal entry', subtitle: 'Journal', resolved: true });
       expect(describeTab({ screen: 'journal-editor' })).toEqual({ title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true });
-      expect(describeTab({ screen: 'notes-index' })).toEqual({ title: 'Notes', subtitle: 'What you wrote as you read', resolved: true });
-      expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: 'Passages you joined', resolved: true });
-      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Letters and chapters you marked', resolved: true });
-      expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights', subtitle: 'The words you marked', resolved: true });
-      expect(describeTab({ screen: 'library' })).toEqual({ title: 'Yours', subtitle: 'What you wrote and marked', resolved: true });
-      expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: 'How far you are', resolved: true });
+      expect(describeTab({ screen: 'notes-index' })).toEqual({ title: 'Notes', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'library' })).toEqual({ title: 'Yours', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: '', resolved: true });
       expect(describeTab({ screen: 'about' })).toEqual({ title: 'About', subtitle: 'VOTReader', resolved: true });
-      expect(describeTab({ screen: 'audio-library' })).toEqual({ title: 'Listen', subtitle: 'What you saved and played last', resolved: true });
+      expect(describeTab({ screen: 'audio-library' })).toEqual({ title: 'Listen', subtitle: '', resolved: true });
       expect(describeTab({ screen: 'audio-library-offline' })).toEqual({ title: 'Listen', subtitle: 'Downloads', resolved: true });
     });
 
@@ -262,7 +272,7 @@ describe('describeTab', () => {
         'scriptures-home', 'volumes-home', 'audio-library', 'studies-home', 'garden-view',
         'search', 'history', 'settings', 'about', 'library', 'my-progress',
         'journal-home', 'journal-viewer', 'journal-editor', 'notes-index',
-        'links-index', 'bookmarks-index', 'highlights-index', 'home',
+        'links-index', 'bookmarks-index', 'highlights-index', 'home', 'reading-plans', 'plan-end',
         'answers-home', 'answers-az', 'answers-subject', 'answers-group', 'answers-media', 'answers-saved',
       ];
       for (const screen of corpusIndependent) {
@@ -276,6 +286,13 @@ describe('describeTab', () => {
 
 /* n177: Back names where it goes. */
 describe('navOriginLabel', () => {
+  // Settings, History and Search opened from the page that ends a plan's day said "Back to Read", and its tab was "Read" (12-27).
+  it('the page after a plan\u2019s day is a reading plan\u2019s, by its day; never by the name he gave the plan', () => {
+    expect(describeTab({ screen: 'plan-end', letterId: 'plan-end:rp_x1:2', listId: 'plan:rp_x1:2' })).toEqual({ title: 'Reading plan', subtitle: 'Day 3', resolved: true });
+    expect(navOriginLabel({ screen: 'plan-end', letterId: 'plan-end:rp_x1:1233' })).toBe('Reading plan');
+    expect(describeTab({ screen: 'plan-end', letterId: 'plan-end:rp_x1:1233' }).subtitle).toBe('Day 1,234');
+  });
+
   it('no origin is Read; a corpus-free screen is named as its tab would be', () => {
     expect(navOriginLabel(null)).toBe('Read');
     expect(navOriginLabel({ screen: 'reading-plans' })).toBe('Reading plans');
@@ -345,7 +362,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     expect(describeTab({ screen: 'audio-library-bible' }).subtitle).toBe('The Bible');
     expect(describeTab({ screen: 'audio-library-studies' }).subtitle).toBe('Bible/Letter Studies');
     expect(describeTab({ screen: 'audio-library-songs' })).toEqual({ title: 'Songs of the Letters', subtitle: 'Made by the flock', resolved: true });
-    expect(describeTab({ screen: 'scripture-web' })).toEqual({ title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true });
+    expect(describeTab({ screen: 'scripture-web' })).toEqual({ title: 'The Scripture Web', subtitle: '', resolved: true });
     expect(describeTab({ screen: 'studies-home' }).title).toBe('Studies');
   });
 

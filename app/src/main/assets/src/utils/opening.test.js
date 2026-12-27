@@ -135,6 +135,18 @@ describe('utils/opening.js: the app\'s side', () => {
     expect(window.__votFirst).toBeUndefined();
   });
 
+  // 12-27: it came with the state of the page it replaces, so it was taken for a reload: he stood where he had read to, not at the link's words.
+  it('the same link tapped again while he is still on its page opens its words; a reload and a tab brought back do not', () => {
+    for (const [type, search] of [['replace', '?p=bible%3Ajohn%3A3%3A16'], ['reload', ''], ['traverse', '']]) {
+      window.history.replaceState({}, '', '/app/?p=bible%3Ajohn%3A3%3A16');
+      vi.stubGlobal('navigation', { activation: { navigationType: type } });
+      new Function(HEAD)();
+      expect(window.location.search, type).toBe(search);
+    }
+    vi.unstubAllGlobals();
+    delete window.__votFirst;
+  });
+
   it('with no page over the app the address is plain at once', () => {
     window.history.replaceState(null, '', '/app/?songs=words#a');
     settleAddress();

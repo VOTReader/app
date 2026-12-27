@@ -221,7 +221,10 @@ export function pickProphecy(g, cam, view, px, py, tol, limit) {
  * drawn arcs (pickArcs), an arc that is a prophecy pair flagged with it
  * (`prophecy`, its index in g.prophecy; -1 otherwise), and the prophecy pairs
  * the arcs did not bring (no arc, or one outside the density) as threads of
- * their own. Nearest first, at most `limit`.
+ * their own. Nearest first, at most `limit`; in a crowd (the whole web runs
+ * hundreds of threads under a fingertip) a gold line counts a seventh of the
+ * tolerance nearer (2 CSS px of a tap's 14), for it is the one line to be
+ * seen there.
  *
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
@@ -243,10 +246,11 @@ export function pickThreads(g, cam, view, px, py, tol, limit) {
     const k = ps.pairOf.get(h.index);
     return Object.assign(h, { prophecy: k === undefined ? -1 : k });
   });
+  const reach = hits.length < cap ? 0 : tol / 7, at = (/** @type {any} */ h) => h.distance - (h.prophecy < 0 ? 0 : reach);
   for (const p of pickProphecy(g, cam, view, px, py, tol, cap)) {
     if (!hits.some((h) => h.prophecy === p.prophecy || (p.index >= 0 && h.index === p.index))) hits.push(p);
   }
-  hits.sort((a, b) => a.distance - b.distance);
+  hits.sort((a, b) => at(a) - at(b));
   return hits.slice(0, cap);
 }
 

@@ -14,7 +14,7 @@
 
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { showToast } from '../utils/toast.js';
-import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../utils/fullscreen-gesture-event.js';
+import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT, canFullScreen } from '../utils/fullscreen-gesture-event.js';
 import { byHand } from '../utils/device-word.js';
 import { useRefMirror } from './use-ref-mirror.js';
 import { sectionOf } from '../utils/app-sections.js';
@@ -30,7 +30,7 @@ const INTERACTIVE_SELECTOR = [
   '[role="button"]', '[role="link"]', '[role="checkbox"]', '[role="switch"]',
   '[role="tab"]', '[role="menuitem"]', '[role="option"]', '[role="slider"]',
   '[role="textbox"]', '[role="combobox"]', '[role="dialog"]', '[role="alertdialog"]',
-  '[tabindex]:not([tabindex="-1"])', '[data-fullscreen-gesture-ignore]',
+  '[tabindex]:not([tabindex="-1"], .verse)', '[data-fullscreen-gesture-ignore]',   // a Hebrew or Greek verse takes the keyboard, and is text
   '[class*="-btn"]', '[class*="-button"]', '[class*="-toggle"]', '[class*="-control"]',
   '[class*="-input"]', '[class*="-slider"]', '[class*="-nav"]', '[class*="-card"]',
   '[class*="-row"]', '[class*="-sheet"]', '[class*="-modal"]', '[class*="-overlay"]',
@@ -83,7 +83,7 @@ export function isFullscreenGestureTarget(target) {
  * @param {{ enabled: boolean, paused?: boolean, screen?: string, hintCount: unknown, onHintShown: (count: number) => void }} args
  */
 export function useFullscreenGesture({ enabled, paused = false, screen, hintCount, onHintShown }) {
-  const active = !!enabled && !paused;
+  const active = !!enabled && !paused && canFullScreen();
   const previousTapRef = React.useRef(null);
   const pointerDownRef = React.useRef(null);
   // Android's bridge has no readback API. This ref stays correct because this

@@ -3,8 +3,8 @@
    indexed as "you" + "re", which "you are" never met. Both sides now read it as its words. A bare form that is
    a word of its own ("were", "well", "ill") is never read so. Fixture texts only (no benchmark query). */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { kjvEncode, kjvEncodeAt } from './tokenize.js';
-import { VotSearchMini, expandContractions } from './engine.js';
+import { expandContractions, kjvEncode, kjvEncodeAt } from './tokenize.js';
+import { VotSearchMini } from './engine.js';
 
 describe('kjvEncode: a pronoun contraction', () => {
   it('typed bare is its two words', () => {

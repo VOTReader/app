@@ -60,15 +60,18 @@ export const ORPHAN_HOLD_MS = 7 * 86400000;
 /**
  * data-1 mark-then-sweep: of this sweep's unreferenced ids, the ones unreferenced for a week.
  * Records the new ones and forgets the ones referenced again. No storage: none (keep them all).
+ * '*' in the list: the journal came back short (data-safety.js _keepLostMedia), so what no entry names for the first time
+ * now lost its entry with it, and is kept for as long as none does.
  * @param {string[]} ids @param {number} nowMs @returns {string[]}
  */
 export function heldLongEnough(ids, nowMs) {
   try {
-    /** @type {Record<string, number>} */ let seen = {};
+    /** @type {Record<string, any>} */ let seen = {};
     try { seen = JSON.parse(localStorage.getItem(ORPHANS_SEEN_KEY) || '{}') || {}; } catch (_e) { seen = {}; }
-    /** @type {Record<string, number>} */ const next = {};
+    /** @type {Record<string, any>} */ const next = {};
     /** @type {string[]} */ const ripe = [];
     for (const id of ids) {
+      if (seen[id] === 'keep' || (seen['*'] && !(id in seen))) { next[id] = 'keep'; continue; }
       const at = typeof seen[id] === 'number' && seen[id] <= nowMs ? seen[id] : nowMs;
       if (nowMs - at >= ORPHAN_HOLD_MS) ripe.push(id);
       else next[id] = at;

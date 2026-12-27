@@ -160,14 +160,14 @@ export function setRemoteWriteFence(on) {
 
 /* The other tab's fence reaches the writers that bypass the stores through the adapter's hold
    check: they are REFUSED (WriteFenced), never resolved unwritten like behind Clear All's door. */
-if (typeof IDBAdapter.setHoldCheck === 'function') IDBAdapter.setHoldCheck(function () { return _remoteFence; });
+IDBAdapter.setHoldCheck(function () { return _remoteFence; });
 
 /** @type {Record<string, boolean>} store names already warned about (ds5 s10.3) */
 const _unlistedWarned = {};
 
 /** This page's fence onto the adapter's door; once neither fence holds, every save they skipped runs now. */
 function _applyFences() {
-  if (typeof IDBAdapter.setWriteFence === 'function') IDBAdapter.setWriteFence(_writeFenceAtAdapter);
+  IDBAdapter.setWriteFence(_writeFenceAtAdapter);
   if (_fenced()) return;
   const skipped = Array.from(_fencedDirty);
   _fencedDirty.clear();
@@ -201,7 +201,7 @@ const _toldNewer = new Set();
  * @param {unknown} err
  */
 function _isNewerDatabase(err) {
-  return typeof IDBAdapter.isVersionError === 'function' && IDBAdapter.isVersionError(err);
+  return IDBAdapter.isVersionError(err);
 }
 
 /**
@@ -1090,7 +1090,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
           // build, so retrying only loops (5/10/30/60 s, then every minute, forever)
           // behind a banner promising the edits "will be saved automatically". It is
           // terminal: degraded once, StorageHealth told (its own banner), no retry.
-          const newerDb = typeof IDBAdapter.isVersionError === 'function' && IDBAdapter.isVersionError(err);
+          const newerDb = IDBAdapter.isVersionError(err);
           if (newerDb) _reportNewerDatabase(storageKey);
           if (_isBrokenRecord(err)) _markUnreadable(self);
           // review 12-03 data #5: refused, not slow (also after the timeout already marked it degraded): only this
@@ -1255,7 +1255,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
           self._rebaseAndPromote(/** @type {any} */ (loadedData));
         }).catch(function (err) {
           // v04-03: a newer app's database never becomes openable; stop, do not loop.
-          if (typeof IDBAdapter.isVersionError === 'function' && IDBAdapter.isVersionError(err)) {
+          if (IDBAdapter.isVersionError(err)) {
             _reportNewerDatabase(storageKey);
             return;
           }
@@ -1544,7 +1544,7 @@ const LS_MIGRATION_FLAG_KEY = 'migrated-v1';
 /** The same flag in localStorage (2026-10-11): the meta flag goes with a database the
  *  WebView throws away, and the cleanup it then re-ran deleted live keys (the reader's
  *  weekly-copy choice, hint and tour flags). localStorage survives that wipe. */
-const LS_CLEANUP_DONE_KEY = 'vot-ls-cleanup-done';
+export const LS_CLEANUP_DONE_KEY = 'vot-ls-cleanup-done';
 
 function _markLsCleanupDone() {
   try { localStorage.setItem(LS_CLEANUP_DONE_KEY, '1'); } catch (_e) { /* the meta flag still guards */ }

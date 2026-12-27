@@ -81,6 +81,9 @@ function measureInPage(isLight) {
     const p = el.parentElement; const pc = p && typeof p.className === 'string' && p.className.trim() ? '.' + p.className.trim().split(/\s+/)[0] : '';
     return (p ? p.tagName.toLowerCase() + pc + ' > ' : '') + own;
   };
+  // What an element paints over what lies beneath it. A drawn shape has no background, its colour is its fill (the
+  // tour's shade is one path with holes, 7fce91bca; elementsFromPoint leaves out the holes).
+  const ground = (n) => parse(getComputedStyle(n)[n instanceof SVGGeometryElement ? 'fill' : 'backgroundColor']);
   // What is painted under point (x,y) beneath el: null when el is not there (clipped, hidden) or is covered.
   const under = (el, x, y) => {
     if (x < 0 || y < 0 || x >= W || y >= H) return null;
@@ -90,9 +93,9 @@ function measureInPage(isLight) {
     // above el: anything painting over it (a scrim, a sheet) means it is not meant to be read now
     let cover = { r: 0, g: 0, b: 0, a: 0 };
     for (const n of st.slice(0, i)) {
-      if (n.contains(el)) continue;
+      if (n.contains(el) || (el instanceof SVGElement && el.contains(n))) continue;   // an icon is not covered by its own lines
       if (/^(IMG|CANVAS|VIDEO)$/.test(n.tagName)) return null;
-      const c = parse(getComputedStyle(n).backgroundColor);
+      const c = ground(n);
       if (c && c.a > 0) cover = over(cover, { ...c, a: c.a * opa(n) });
     }
     if (cover.a > 0.25) return null;
@@ -122,7 +125,7 @@ function measureInPage(isLight) {
     if (y < 0 || y >= H) return true;
     for (const n of document.elementsFromPoint(x, y)) {
       if (n === el || n.contains(el) || el.contains(n)) return false;
-      const c = parse(getComputedStyle(n).backgroundColor);
+      const c = ground(n);
       if (c && c.a * opa(n) > 0.25) return true;
     }
     return false;

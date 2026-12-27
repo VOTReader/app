@@ -108,7 +108,7 @@ export function FootnoteListSection({ page, footnotes, ...doors }) {
  *  @param {{ page: string, nums: string[], title: string, noun: string, row: (num: string, open: boolean, onToggle: (num: string, row: HTMLElement) => void) => any }} props */
 export function FoldList({ page, nums, title, noun, row }) {
   const drawn = /** @type {any} */ (React.useContext(BgDrawContext));   // another tab's page, drawn for its picture
-  const [open, setOpen] = React.useState(() => openOn(drawn ? (drawn.views || {})[LEFT_OPEN] : viewOf(LEFT_OPEN), page));
+  const [open, setOpen] = React.useState(() => openOn(viewOf(LEFT_OPEN, drawn), page));
   const leave = (/** @type {Set<string>} */ next) => { keepOpen(page, next); setOpen(next); };
   const all = nums.every((n) => open.has(n));
   /** The row a tap is changing, and how tall it and its words were. */

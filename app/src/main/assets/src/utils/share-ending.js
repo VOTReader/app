@@ -182,15 +182,15 @@ export function namedPassage(src, action, words) {
 }
 
 /** Can this source be shared with its citation as well (the letter's title and date over the link, "With title and
-    date" when Share is held)? A letter or other writing, unless the reader's own setting already adds it.
+    date" among Share's choices)? A letter or other writing, unless the reader's own setting already adds it.
     @param {PassageSource | null | undefined} src @param {ShareAction} action */
 export function canCite(src, action) {
   return !!src && src.kind === 'letter' && !!src.citation && !!(src.siteLink || src.appLink)
     && endingChoice(liveSettings(), action, 'letter') !== 'citation';
 }
 
-/** Does this source's added text carry a link that could be swapped for the other one (the note after a
-    share, "Use the other link", and holding Share)? Only when it has both links and the choice adds one.
+/** Does this source's added text carry a link that could be swapped for the other one (the choice a tap
+    on Share offers for chosen words, and "Use the other link" after a note's share)? Only when it has both links and the choice adds one.
     @param {PassageSource | null | undefined} src @param {ShareAction} action */
 export function canSwapLink(src, action) {
   if (!src || !src.siteLink || !src.appLink) return false;

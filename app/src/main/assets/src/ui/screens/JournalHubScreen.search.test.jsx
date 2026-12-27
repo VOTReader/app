@@ -9,11 +9,14 @@
    reader lost the button. It is now a sibling of the open control. */
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import * as ReactDOM from 'react-dom';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;   // the sheets portal
+/** What the letters' file answers about a letter; null: the real module does. */
+const letters = vi.hoisted(() => ({ find: /** @type {any} */ (null) }));
+vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get findEntryContext() { return letters.find || real.findEntryContext; } }; });
 
 /** @type {any} */ (globalThis).JournalCardMenu = JournalCardMenu;
 
@@ -104,6 +107,26 @@ describe('JournalHubScreen search reads the whole entry (W36)', () => {
     type(container, 'zzzz');
     expect(titles(container)).toEqual([]);
     expect(container.querySelector('.lib-none').textContent).toBe('No entries match “zzzz”.');
+  });
+});
+
+/* The app may open straight on this list, and the letters come after it: an entry searched before them was known by its
+   words without its letter's name, and stayed so until an entry was changed or the app started again. */
+describe('JournalHubScreen while the letters are still on their way', () => {
+  const g = /** @type {any} */ (globalThis);
+  afterEach(() => { letters.find = null; delete g.__votCorpus; });
+  it('an entry is found by the name on its letter’s card as soon as they have come', () => {
+    let come = 0;
+    const told = new Set();
+    g.__votCorpus = { subscribe: (/** @type {() => void} */ cb) => { told.add(cb); return () => told.delete(cb); }, getVersion: () => come };
+    letters.find = (/** @type {string} */ id) => (come && id === 'the-wide-path' ? { title: 'The Wide Path', entry: { id, title: 'The Wide Path' } } : null);
+    const entry = { id: 'e3', title: '', created: 1720000200000, updated: 1720000200000, tags: [], blocks: [{ id: 'c1', type: 'letter-card', volKey: 'one', letterId: 'the-wide-path' }] };
+    window.JournalStore.all = () => [entry];
+    const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
+    type(container, 'wide path');
+    expect(titles(container)).toEqual([]);
+    act(() => { come = 1; told.forEach((cb) => cb()); });
+    expect(titles(container)).toEqual(['The Wide Path']);
   });
 });
 

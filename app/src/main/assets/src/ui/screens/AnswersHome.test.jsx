@@ -93,7 +93,7 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect([...panel.querySelectorAll('.ans-group-row')].every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
     expect(panel.querySelector('.ans-group-topics')).toBeNull();
     expect(texts('.ans-more-rows .ans-row-title', panel)).toEqual(['False Doctrines Within the Churches (Index)', 'Charts and videos', 'Saved answers']);
-    expect(NB(panel.querySelector('.ans-more-rows .ans-row-sub').textContent)).toBe('46 categories, each answered by The Truth');
+    expect(NB(panel.querySelector('.ans-more-rows .ans-row-sub').textContent)).toBe('46 categories');
     expect(NB(screen.getByRole('button', { name: /^Charts and videos/ }).getAttribute('aria-label'))).toBe('Charts and videos, 2 charts, 4 videos, 11 playlists and more');
     // the site's Main Page is Start here, once; no tabs, no jump chips, no Start here card
     expect(texts('.ans-row-title', panel)).not.toContain('Main Page');
@@ -241,12 +241,12 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect(document.querySelector('.ans-browse-head .ans-head-link').style.visibility).toBe('');
   });
 
-  // 10-22 sweep, Discovery views 6: before the sidecar lands the index's row says its sentence less its count
-  it('before the sidecar, the index row says its sentence without the count', () => {
+  // 10-22 sweep, Discovery views 6: before the sidecar lands the index's row has no count to say, so no line under it
+  it('before the sidecar, the index row has no line under its name', () => {
     delete window.ANSWERS_META;
     render(<AnswersHome {...base} />);
     const fd = [...document.querySelectorAll('.ans-row')].find((r) => r.querySelector('.ans-row-title').textContent === 'False Doctrines Within the Churches (Index)');
-    expect(NB(fd.querySelector('.ans-row-sub').textContent)).toBe('Categories, each answered by The Truth');
+    expect(fd.querySelector('.ans-row-sub')).toBeNull();
   });
 
   it('Charts and videos and Saved answers open where they say', () => {
@@ -376,7 +376,7 @@ describe('AnswersHome — the sheets (f03, f01b, f12)', () => {
     expect(d.textContent).toContain('The words, headings and order are the site’s.');
     // 0125 C: the self-explanations the screens carried, said once here
     expect(d.textContent).toContain('The site’s “Other Topics” is called The Lord and His Word here.');
-    expect(d.textContent).toContain('A–Z files each topic under its first main word');
+    expect(d.textContent).not.toContain('first main word');   // the A–Z list shows its own order; the sheet no longer explains it
     for (const a of d.querySelectorAll('a[href^="http"]')) expect(a.getAttribute('target')).toBe('_blank');
   });
 });
@@ -447,6 +447,20 @@ describe('AnswersHome — search (f06)', () => {
       expect(texts('.ans-results .ans-row-title').slice(0, 2)).toEqual(['Regarding the Holidays of Men', 'God Speaks About The Sabbath']);
       expect(NB(document.querySelector('.ans-results .ans-sechead .ans-count').textContent)).toMatch(/topic/);
     } finally { delete window.VotSearchMini; }
+  });
+
+  it('marks the subject as he typed it, else its words without the small ones, and the topic a tap opens is searched for the same', () => {
+    window.VotSearchData = { STOP_WORDS: new Set(['of', 'the', 'what', 'does', 'say', 'about']) };
+    try {
+      const onOpenTopic = vi.fn();
+      render(<AnswersHome {...base} onOpenTopic={onOpenTopic} />);
+      fireEvent.change(field(), { target: { value: 'What does The Lord say about the holidays of men' } });
+      const marks = texts('.ans-res mark').map((m) => m.toLowerCase());
+      expect(marks).toContain('holidays of men');
+      expect(marks).not.toContain('of');
+      fireEvent.click(document.querySelector('.ans-res'));
+      expect(onOpenTopic.mock.calls[0][4]).toEqual({ terms: ['holidays of men', 'holidays', 'men'], typed: ['holidays', 'men'], label: 'What does The Lord say about the holidays of men' });
+    } finally { delete window.VotSearchData; }
   });
 
   it('Back with a question typed clears it before leaving the screen', () => {

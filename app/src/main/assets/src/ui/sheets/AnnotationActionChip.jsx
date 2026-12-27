@@ -11,6 +11,7 @@ import { snapshotGroups, offerUndoRemoved, changeMarks } from '../../utils/annot
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
 import { markedWords, mendedWords, passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
+import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
@@ -92,7 +93,8 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const copy = () => { onClose(); copyToClipboard(textFor('copy')).then((r) => toast(r === 'copied' ? 'Copied' : 'Couldn’t copy')); };
   const share = () => { onClose(); shareText(textFor('share')).then((r) => { if (r === 'copied-instead') toast('Copied'); else if (r === 'failed') toast('Couldn’t share'); }); };
 
-  const convertToNote = () => {
+  const convertToNote = (/** @type {any} */ e) => {
+    swallowFollowUpClicks(undefined, undefined, e);   // as the selection's Note does
     // Attach a note to this mark, keeping its style + colour; record it as the next note's default.
     const keys = [...new Set(segs.map(s => s.key))];
     NoteStore.set(groupId, { color: ann.color, fullText: words, keys, body: '' });

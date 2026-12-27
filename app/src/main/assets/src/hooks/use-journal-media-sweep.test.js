@@ -448,6 +448,17 @@ describe('heldLongEnough — data-1 mark-then-sweep', () => {
     expect(heldLongEnough(['x'], 50 * D)).toEqual([]);
   });
 
+  it('the journal came back short (a repair at the start): what its lost entries held stays for good, older orphans go as before', () => {
+    heldLongEnough(['old'], 0);                                                      // an orphan before the repair: its week runs on
+    localStorage.setItem(ORPHANS_SEEN_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(ORPHANS_SEEN_KEY)), '*': 1 }));
+    expect(heldLongEnough(['old', 'lost'], D)).toEqual([]);
+    expect(heldLongEnough(['old', 'lost', 'later'], ORPHAN_HOLD_MS)).toEqual(['old']);
+    expect(heldLongEnough(['lost', 'later'], 5 * ORPHAN_HOLD_MS)).toEqual(['later']);  // only the first look after the repair keeps
+    heldLongEnough([], 6 * ORPHAN_HOLD_MS);                                          // its entry came back (a backup file)...
+    heldLongEnough(['lost'], 7 * ORPHAN_HOLD_MS);                                    // ...and was deleted: an orphan like any other
+    expect(heldLongEnough(['lost'], 8 * ORPHAN_HOLD_MS)).toEqual(['lost']);
+  });
+
   it('with no storage it keeps everything', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
     expect(heldLongEnough(['x'], 0)).toEqual([]);

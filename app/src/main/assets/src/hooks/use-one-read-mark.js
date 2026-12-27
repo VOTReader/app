@@ -10,7 +10,8 @@
    A reading plan may hold both copies. It is told of the other one as of any
    page read outside it, so the plan's own switch decides whether that counts
    (reading-plan-store.js noteRead). A plan the letter was read in is not told
-   "You read this on your own" of its other copy.
+   "You read this on your own" of its other copy. "Undo" beside "Read" is told
+   to them of both; clearing a collection's marks leaves the plans as they are.
 
    In bundle-d, since it needs the reading order (reading-order.js twinKeys);
    App wraps useReadProgress's answer in it, and persists the marks as made.
@@ -18,7 +19,7 @@
 
 import { COL_BY_KEY } from '../data/scripture-resolution.js';
 import { twinKeys } from '../utils/reading-order.js';
-import { itemRef, planStore } from '../utils/plan-mode.js';
+import { itemRef, planStore, rememberGiven, takeBack } from '../utils/plan-mode.js';
 
 const VERSION = 'v1:';
 
@@ -53,22 +54,23 @@ export function useOneReadMark(own) {
   React.useEffect(() => {
     const heard = window.__votAudioListened;
     if (!heard) return;
-    window.__votAudioListened = (/** @type {string} */ volKey, /** @type {string} */ id, /** @type {any[]} */ ...rest) => {
-      heard(volKey, id, ...rest);
+    window.__votAudioListened = (/** @type {string} */ volKey, /** @type {string} */ id, /** @type {any} */ chapter, /** @type {any} */ planRun) => rememberGiven(() => {
+      heard(volKey, id, chapter, planRun);
       const col = COL_BY_KEY.get(volKey);
       if (col) alsoRead(col.readKey, id);
-    };
+    }, planRun);
   }, []);
   const unmark = (/** @type {string} */ key) => { const at = itemRef(key); unmarkRead(at.bid, at.cid); };
   return {
     ...own,
     readItems: shown,
     isRead: (bid, cid) => !!shown[getReadKey(bid, cid)],
-    markRead: (bid, cid, payload) => { markRead(bid, cid, payload); alsoRead(bid, cid); },
+    markRead: (bid, cid, payload) => rememberGiven(() => { markRead(bid, cid, payload); alsoRead(bid, cid); }),
     unmarkRead: (bid, cid) => {
       unmarkRead(bid, cid);
+      takeBack(bid + ':' + cid);
       const twin = twinKeys().get(bid + ':' + cid);
-      if (twin) unmark(twin);
+      if (twin) { unmark(twin); takeBack(twin); }
     },
     clearReadForBook: (bid) => {
       clearReadForBook(bid);

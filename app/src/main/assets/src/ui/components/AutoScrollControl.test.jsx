@@ -22,7 +22,6 @@ function makeCfg(overrides = {}) {
     speedLpm: 16,
     autoNext: false,
     endDwellMs: 2500,
-    keepScreenOnPref: true,
     onSpeedChange: vi.fn(),
     onDwellChange: vi.fn(),
     ...overrides,

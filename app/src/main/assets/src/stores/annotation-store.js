@@ -12,6 +12,8 @@
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeAnnotationsStore } from './store-merge.js';
+import { keyReadingPlace } from '../utils/hl-keys.js';
+import { findEntryContext } from '../data/scripture-resolution.js';
 
 /**
  * A single annotation segment. Multi-paragraph annotations share a
@@ -165,10 +167,14 @@ export const AnnotationStore = extendStore(
       /** @type {{ key: string, ann: Annotation }[]} */
       const out = [];
       Object.keys(data).forEach(k => data[k].forEach(h => { if (h.groupId === groupId) out.push({ key: k, ann: h }); }));
-      // In the order they are read, not the order their verses were first marked in ("Isaiah 53:8-7"). A prophecy card's
-      // parts stand intro, ot, nt, vot. The answers and Holy Days keep their own: a block's id there is not always its place.
-      const at = (/** @type {string} */ k) => k.replace(':ot:', ':m:');
-      return out.sort((a, b) => (/^(bible|study|letter):/.test(a.key) ? at(a.key).localeCompare(at(b.key), 'en', { numeric: true }) : 0));
+      // In the order they are read, not the order their verses were first marked in ("Isaiah 53:8-7"): a letter's or an
+      // entry's block by where it stands today, its id is not always its place. With no text at hand a prophecy card's
+      // parts stand intro, ot, nt, vot, and an entry's pieces as they were marked.
+      const at = (/** @type {string} */ k) => {
+        const place = keyReadingPlace(k, (id, kind) => (kind === 'journal' ? JournalStore.get(id) : findEntryContext(id, kind)?.entry));
+        return place ? [k.split(':', 2), ...place].join(':') : /^(wtlb|journal):/.test(k) ? '' : k.replace(':ot:', ':m:');
+      };
+      return out.sort((a, b) => at(a.key).localeCompare(at(b.key), 'en', { numeric: true }));
     },
 
     /**
@@ -207,21 +213,6 @@ export const AnnotationStore = extendStore(
       }));
       this._save();
       this._bump();
-    },
-
-    /**
-     * Find the group whose segment spans the given range within `key`.
-     * Returns the FIRST matching segment (which carries the groupId);
-     * null if no segment fully covers [start, end].
-     * @param {string} key
-     * @param {number} start
-     * @param {number} end
-     * @returns {Annotation | null}
-     */
-    groupAt(key, start, end) {
-      const arr = this.get(key);
-      const hit = arr.find(h => h.start <= start && h.end >= end);
-      return hit || null;
     },
 
     /**

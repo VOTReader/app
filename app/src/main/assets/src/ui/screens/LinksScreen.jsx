@@ -16,6 +16,8 @@ import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder,
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 import { psalmName } from '../../utils/chapter-name.js';
+import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
+import { verseKeyParts } from '../../utils/hl-keys.js';
 
 export function _linkEndpointCategory(ep) {
   if (!ep) return '';
@@ -26,7 +28,7 @@ export function _linkEndpointCategory(ep) {
   if (ep.type === 'wtlb') return ep.collection || 'Words To Live By';
   if (ep.type === 'blessed') return 'The Blessed';
   if (ep.type === 'holy-days') return 'Holy Days';
-  return ep.type || '';
+  return '';   // a journal entry's name says it
 }
 
 /* W49: the Bible, the VOT letters and the Bible Studies load lazily. Until the
@@ -123,7 +125,7 @@ export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, o
   var half = function(ep, word, open) {
     var label = endName(ep);
     var cat = _linkEndpointCategory(ep);
-    var preview = (ep && (ep.text || ep.preview)) || '';
+    var preview = normalizeExcerptDisplay(ep && (ep.text || ep.preview));
     return (
       <button type="button" className="link-half" onClick={function() { if (open) open(lnk); }} aria-label={word + ': ' + label + ', open it'}>
         <span className="link-half-word"><span>{word}</span>{cat && <span className="link-half-cat">{cat}</span>}</span>
@@ -171,8 +173,11 @@ export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateT
   );
 }
 
-/** A link's two ends as places. A chapter's end has its book and chapter; its key is the block or verse it was made on. @param {any} lnk */
-function linkKeys(lnk) { return [lnk.source, lnk.target].map(function(ep) { return (ep && ep.key) || ''; }); }
+/** A link's two ends as places. A chapter's end has its book and chapter; its key is the block or verse it was made on; a
+    typed range's is its first verse, and says the last beside it. @param {any} lnk */
+function linkKeys(lnk) {
+  return [lnk.source, lnk.target].map(function(ep) { return !ep || !ep.key ? '' : ep.verseEnd && verseKeyParts(ep.key) ? ep.key + '-' + ep.verseEnd : ep.key; });
+}
 
 /* ── LinksScreen ─────────────────────────────────────────────────── */
 export function LinksScreen(props) {
@@ -186,7 +191,7 @@ export function LinksScreen(props) {
   var useState = React.useState;
   var useMemo = React.useMemo;
 
-  var _v = useListView('links-index', { searchQuery: '', sortMode: keptOrder('links'), shelf: '' });
+  var _v = useListView('links-index', { searchQuery: '', sortMode: keptOrder('links'), shelf: '', gone: false });
   var searchQuery = _v[0].searchQuery, sortMode = _v[0].sortMode, setView = _v[1];
 
   var _as = useState(null);
@@ -195,12 +200,6 @@ export function LinksScreen(props) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live array
   var allLinks = useMemo(function() { return LinkStore.all().slice(); }, [linkVer]);
-
-  var made = useMadeList({
-    rows: allLinks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, ends: 2, keysOf: linkKeys,
-    timeOf: function(lnk) { return lnk.created || 0; }, textOf: function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); },
-  });
-  var displayLinks = made.shown;
 
   // W49: an end whose corpus has not landed is unknown, never broken; the
   // check re-runs when a corpus lands (the signature) or the studies load.
@@ -220,6 +219,15 @@ export function LinksScreen(props) {
   }, [allLinks, checkKey]);
   var brokenLinks = brokenCheck.broken;
   var needsStudies = brokenCheck.needsStudies;
+  // The notice's own: only the links it speaks of, which stand anywhere in a long list.
+  var goneOnly = _v[0].gone && !searchQuery && brokenLinks.length > 0;
+  var made = useMadeList({
+    rows: allLinks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, ends: 2, keysOf: linkKeys,
+    timeOf: function(lnk) { return lnk.created || 0; }, textOf: function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); },
+    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks],
+  });
+  var displayLinks = made.shown;
+
   // Only the Bible Studies can say whether these study links still lead
   // somewhere: load them (once per need) and check again.
   React.useEffect(function() {
@@ -283,9 +291,13 @@ export function LinksScreen(props) {
             {brokenLinks.length > 0 && !searchQuery && (
               <Notice tone="warn" icon="link" className="links-broken"
                 title={brokenLinks.length === 1 ? '1 link no longer works' : brokenLinks.length + ' links no longer work'}
-                text={(brokenLinks.length === 1
-                  ? 'What it linked to was deleted.'
-                  : 'What they linked to was deleted.') + ' Delete it in its menu.'} />
+                text={brokenLinks.length === 1
+                  ? 'What it linked to was deleted. Delete it in its menu.'
+                  : 'What they linked to was deleted. Delete each in its menu.'}
+                actions={brokenLinks.length === allLinks.length ? [] : [{
+                  label: goneOnly ? 'Show all' : brokenLinks.length === 1 ? 'Show it' : 'Show them',
+                  onClick: function() { setView({ gone: !goneOnly, shelf: '' }); },
+                }]} />
             )}
             <ListLine count={displayLinks.length} of={allLinks.length} noun="link" sort={sortMode} options={MADE_SORTS}
               onSort={function(id) { keepOrder('links', id); setView({ sortMode: id }); }} shelves={made.shelves} shelf={made.on} onShelf={function(id) { setView({ shelf: id }); }} />

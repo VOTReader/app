@@ -17,7 +17,7 @@
    On window:
      COLLECTIONS  + COL_BY_KEY / _CARD / _LETTER_SC / _INDEX_SC /
                     _SEARCH_ID / _READ_KEY
-     _NAV_ICONS, _BOUNDARY_SHORT, _BOUNDARY_SHORT_OUTSIDE
+     _BOUNDARY_SHORT, _BOUNDARY_SHORT_OUTSIDE
      READING_CHAIN, _isWtlbFamily, _boundaryShort
      colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET
      _allBooks, _matthew, _studies
@@ -58,7 +58,6 @@ export const COL_BY_LETTER_SC = new Map(COLLECTIONS.map(c => [c.letterScreen, c]
 export const COL_BY_INDEX_SC  = new Map(COLLECTIONS.filter(c => c.indexScreen).map(c => [c.indexScreen, c]));
 export const COL_BY_SEARCH_ID = new Map(COLLECTIONS.filter(c => c.searchVolId).map(c => [c.searchVolId, c]));
 export const COL_BY_READ_KEY  = new Map(COLLECTIONS.filter(c => c.readKey).map(c => [c.readKey, c]));
-export const _NAV_ICONS = {one:'V1',two:'V2',three:'V3',four:'V4',five:'V5',six:'V6',seven:'V7',timothy:'LT',flock:'LF',rebuke:'LR',wtlb1:'W1',wtlb2:'W2',blessed:'TB',holydays:'HD',answers:'AN'};
 
 /* Boundary-card short labels (default to .label when same). Used by the
    reading order (utils/reading-order.js endName) to say where a card leads
@@ -344,28 +343,27 @@ export function findBook(rawName) {
 
 /**
  * Resolve verse text for a saved link endpoint, reading from the BOOKS /
- * MATTHEW corpora and falling back to the endpoint's saved preview/text.
- * @param {{ type?: string, bookId?: string, chapter?: number, verse?: number, preview?: string, text?: string }} endpoint
+ * MATTHEW corpora and falling back to the endpoint's saved preview/text. A
+ * range ("Romans 8:1-4": verse 1, verseEnd 4) gives all of its verses.
+ * @param {{ type?: string, bookId?: string, chapter?: number, verse?: number, verseEnd?: number, preview?: string, text?: string }} endpoint
  * @returns {string}
  */
 export function resolveVerseText(endpoint) {
+  const { verse, verseEnd } = endpoint, words = (/** @type {any[]} */ verses) => (verses || [])
+    .filter((v) => v.n === verse || (v.n > Number(verse) && v.n <= Number(verseEnd))).map((v) => v.text).join(' ');
   if (endpoint.type === 'bible') {
     const book = endpoint.bookId ? _allBooks()[endpoint.bookId] : null;
     if (!book) return endpoint.preview || '';
     const ch = book.chapters && book.chapters.find(c => c.num === endpoint.chapter);
     if (!ch) return endpoint.preview || '';
-    const v = ch.sections && ch.sections.flatMap(s => s.verses).find(v => v.n === endpoint.verse);
-    return v ? v.text : endpoint.preview || '';
+    return words(ch.sections && ch.sections.flatMap(s => s.verses)) || endpoint.preview || '';
   }
   if (endpoint.type === 'study') {
     const M = _matthew();
     if (!M) return endpoint.preview || '';
     const ch = M.chapters && M.chapters.find(c => c.num === endpoint.chapter);
     if (!ch) return endpoint.preview || '';
-    if (endpoint.verse) {
-      const v = ch.verses && ch.verses.find(v => v.n === endpoint.verse);
-      return v ? v.text : endpoint.preview || '';
-    }
+    if (verse) return words(ch.verses) || endpoint.preview || '';
     return ch.title || endpoint.preview || '';
   }
   // Letter/WTLB/Blessed/Holy-Days endpoint — preview already carries excerpt

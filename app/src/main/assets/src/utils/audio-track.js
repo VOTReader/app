@@ -195,13 +195,7 @@ export const BIBLE_AUDIO_EDITIONS = Object.freeze({
     description: 'Film audio, listening only',
     volKey: 'bible-john-film',
     assetPrefix: 'gjn',
-    // gjn2_ is deliberately NOT in BIBLE_ASSET_STAMPS, and this edition must
-    // therefore DECLARE its host. c48 removed bibleAudioAssetUrl's catch-all
-    // fall-through to audio-bible-v1 ("a catch-all else is a guess"), so an
-    // unstamped name now returns '' rather than a confidently wrong URL — which
-    // is why the declaration is the mechanism this file already names: "an
-    // edition that ships whole-book assets in future declares a releaseTag the
-    // way Matthew does rather than inheriting this."
+    // gjn2_ is not in BIBLE_ASSET_HOSTS, so this edition declares its host (an unknown name gets no URL).
     releaseTag: AUDIO_BIBLE_RELEASE_PREFIX,
     books: ['john'],
     // NO `translation`, and absent rather than null: nothing in src/ reads an
@@ -330,43 +324,27 @@ export function audioAssetUrl(id) {
 }
 
 /**
- * Canonical stream URL for a Bible-edition asset. The asset name picks its
- * release: the per-chapter editions carry a '<prefix><testament>_' stamp
- * ('wop1_'/'wop2_', 'brm1_'/'brm2_') routing to that edition's OT/NT tag.
- * Everything else falls through to audio-bible-v1, which is what the legacy
- * whole-book ids ('brm-kjv_genesis') still resolve to — note 'brm-kjv_' does
- * NOT match 'brm1_'/'brm2_', so old saved tracks keep their original host.
- * Same id policy as audioAssetUrl — invalid ids become ''.
- *
- * @param {unknown} id
- * @returns {string}
+ * The release each asset-name stamp is hosted on. A name with no stamp is not a licence to guess: see
+ * bibleAudioAssetUrl.
  */
-/**
- * What an asset-name stamp says: which release hosts it, and which EDITION
- * recorded it. ONE table, because these are two readings of the same six
- * characters and a second copy is a second thing to drift — read-along has to
- * ask "which edition is playing" of the very name the URL builder routes on.
- *
- * A name matching no stamp is not a licence to guess: the URL falls through to
- * audio-bible-v1 (which is what the legacy whole-book ids resolve to) and the
- * edition reads as null.
- */
-const BIBLE_ASSET_STAMPS = Object.freeze({
-  wop1_: Object.freeze({ host: AUDIO_WOP_OT_PREFIX, edition: 'wop-nkjv' }),
-  wop2_: Object.freeze({ host: AUDIO_WOP_NT_PREFIX, edition: 'wop-nkjv' }),
-  brm1_: Object.freeze({ host: AUDIO_BRM_OT_PREFIX, edition: 'brm-kjv' }),
-  brm2_: Object.freeze({ host: AUDIO_BRM_NT_PREFIX, edition: 'brm-kjv' }),
-  web1_: Object.freeze({ host: AUDIO_WEB_OT_PREFIX, edition: 'web-ebible' }),
-  web2_: Object.freeze({ host: AUDIO_WEB_NT_PREFIX, edition: 'web-ebible' }),
+const BIBLE_ASSET_HOSTS = Object.freeze({
+  wop1_: AUDIO_WOP_OT_PREFIX,
+  wop2_: AUDIO_WOP_NT_PREFIX,
+  brm1_: AUDIO_BRM_OT_PREFIX,
+  brm2_: AUDIO_BRM_NT_PREFIX,
+  web1_: AUDIO_WEB_OT_PREFIX,
+  web2_: AUDIO_WEB_NT_PREFIX,
 });
 
-/** The stamp entry an asset name carries, or null. Stamps are 5 characters. */
-function _stampOf(asset) {
-  const stamp = asset.slice(0, 5);
-  return Object.hasOwn(BIBLE_ASSET_STAMPS, stamp)
-    ? BIBLE_ASSET_STAMPS[stamp] : null;
-}
-
+/**
+ * Canonical stream URL for a Bible-edition asset: the release the edition declares, else the one its name's
+ * stamp says, else audio-bible-v1 for a legacy whole-book id ('brm-kjv_genesis', which old saved tracks hold).
+ * Anything else, an invalid id included, is '': a wrong URL would only fail when it is played.
+ *
+ * @param {unknown} id
+ * @param {string} [tag] the release tag its edition declares (bibleReleaseTagFor)
+ * @returns {string}
+ */
 export function bibleAudioAssetUrl(id, tag) {
   const asset = typeof id === 'string' ? id.trim() : '';
   if (!/^[A-Za-z0-9_-]+$/.test(asset)) return '';
@@ -377,31 +355,14 @@ export function bibleAudioAssetUrl(id, tag) {
   if (typeof tag === 'string' && tag) {
     return RELEASE_PREFIXES.includes(tag) ? tag + asset + '.mp3' : '';
   }
-  // The per-chapter editions route by the stamp their names carry.
-  const stamp = _stampOf(asset);
-  if (stamp) return stamp.host + asset + '.mp3';
-  // The whole-book ids are '<editionId>_<book>' — a shape this app shipped and
-  // still plays, so it is matched by NAME against the registry rather than
-  // being whatever happens when nothing else matched. Derived, so a new
-  // edition cannot silently join or leave it.
-  //
-  // ITS LIMIT, WRITTEN DOWN because deriving it from the registry is the one
-  // guess left in an otherwise fact-based function: the loop widens with every
-  // future edition, to cover ids that can never exist. 'tsot-matthew_matthew'
-  // would route here, and audio-bible-v1 holds brm-kjv's 66 whole-book tracks
-  // and nothing else, ever. Nothing constructs such an id today, so this is a
-  // limit and not a defect. THIS ROUTE MEANS "legacy whole-book on
-  // audio-bible-v1"; an edition that ships whole-book assets in future declares
-  // a releaseTag the way Matthew does rather than inheriting this. (Architect,
-  // §11 amendment.)
+  // The per-chapter editions route by the stamp their names carry (5 characters).
+  const stamp = asset.slice(0, 5);
+  if (Object.hasOwn(BIBLE_ASSET_HOSTS, stamp)) return BIBLE_ASSET_HOSTS[stamp] + asset + '.mp3';
+  // The legacy whole-book ids are '<editionId>_<book>'. Only brm-kjv ever had them: a new edition with
+  // whole-book assets declares a releaseTag.
   for (const id of Object.keys(BIBLE_AUDIO_EDITIONS)) {
     if (asset.lastIndexOf(id + '_', 0) === 0) return AUDIO_BIBLE_RELEASE_PREFIX + asset + '.mp3';
   }
-  // Everything else returns '', the same answer an invalid id gets. This used
-  // to fall through to audio-bible-v1, which turned "I do not know this
-  // edition" into a confidently wrong URL: an undeclared edition would 404 on
-  // every chapter, at play time, instead of failing once where it was built.
-  // A catch-all else is a guess; the two routes above are facts.
   return '';
 }
 
@@ -424,32 +385,6 @@ export function bibleReleaseTagFor(volKey) {
 }
 
 /**
- * The edition id THE STAMP TABLE NAMES for this asset id, or null.
- *
- * NOT the answer to "which edition is the reader hearing" — that is
- * resolveBibleAudio's `paint`, which reads the track's own key and proves it
- * against the manifest. This is a fact about the NAME, and it exists so the
- * one-table invariant stays checkable: every stamp bibleAudioAssetUrl routes
- * on also names an edition, so the two readings of an asset name can never
- * disagree.
- *
- * The old docstring said "the EDITION ID that recorded this asset", which is
- * what invited it to be used as identity, and it cannot serve as identity: an
- * edition whose assets are archive ids (TSOT Matthew's 28 Drive ids) carries
- * no stamp, so this returns null for a recording that is playing perfectly
- * well. A wrong comment is part of a defect, so it is part of the fix.
- *
- * @param {unknown} assetId  e.g. 'brm2_john_001'
- * @returns {string | null}  e.g. 'brm-kjv'
- */
-export function bibleEditionOfAsset(assetId) {
-  const asset = typeof assetId === 'string' ? assetId.trim() : '';
-  if (!/^[A-Za-z0-9_-]+$/.test(asset)) return null;
-  const stamp = _stampOf(asset);
-  return stamp ? stamp.edition : null;
-}
-
-/**
  * The edition id of the recording a track holds, or null.
  *
  * Legacy whole-book tracks resolve to null here and that is correct: their
@@ -463,15 +398,8 @@ export function bibleEditionOfAsset(assetId) {
 function _paintEditionOf(track, manifest) {
   const key = (track && typeof track.key === 'string') ? track.key : '';
   const divider = key.indexOf(':');
-  // LOAD-BEARING AGAINST A KEY SHAPE TODAY'S DATA HAPPENS NOT TO CONTAIN, which
-  // is a different claim from "unreachable" and the reason not to delete it.
-  // A colonless key gives divider === -1, and slice(0, -1) CHOPS ONE CHARACTER:
-  // 'bible-webx' becomes 'bible-web', a real volKey that resolves to a real
-  // edition. So this stops a name that never said 'bible-web' from painting
-  // bible-web's clock. Biting it out leaves the suite green only because all
-  // 198 shipped keys carry exactly one interior colon (Verifier, measured, with
-  // a control of two planted bad keys reading 2) — it goes live the day a
-  // generator emits a key without one.
+  // Keep this check though every shipped key passes it: with no colon, slice(0, -1) would turn 'bible-webx'
+  // into 'bible-web', a real edition.
   if (divider < 1 || divider >= key.length - 1) return null;
   const rows = manifest && manifest[key];
   if (!Array.isArray(rows)) return null;
@@ -549,19 +477,8 @@ export function resolveBibleAudio(opts) {
     const ed = own ? BIBLE_AUDIO_EDITIONS[own] : null;
     offer = bibleAudioOffered(ed) && carries(ed) ? ed : null;
   }
-  // Paint reads the KEY, not the asset name. The player builds every track's
-  // key as `volKey + ':' + letterId`, so the edition is already on the object;
-  // reading it out of the NAME instead was reaching for the instrument next to
-  // the question, and it cannot see an edition whose assets are archive ids
-  // (TSOT Matthew's 28 Drive ids carry no stamp, so paint was null for every
-  // one of them and the wash went dead whatever timings shipped).
-  //
-  // The manifest row is what turns the key from a claim into a fact. A key is
-  // stored data and a restored row can name an edition it does not hold; the
-  // asset id comes from the URL, so requiring the row that key names to
-  // CONTAIN it proves the key rather than trusting it. Without that, a lying
-  // key paints one edition's clock over another's voice — the defect this
-  // resolver exists to prevent, arriving through a different door.
+  // Paint reads the key (`volKey + ':' + letterId`), never the asset name: TSOT Matthew's names carry no stamp.
+  // A key is stored data and can lie, so the manifest row it names must hold the asset (_paintEditionOf).
   const editionId = _paintEditionOf(o.track, manifest);
   return { offer: offer || null, paint: (editionId && BIBLE_AUDIO_EDITIONS[editionId]) || null };
 }
