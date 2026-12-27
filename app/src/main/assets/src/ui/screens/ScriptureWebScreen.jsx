@@ -366,6 +366,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // press, the canon's only; they open with the resume point's or the saved spot's
   const web = useWebFilters({ graph, mode, density, schedule, setAnnounce,
     initial: (resumeRef.current || (start ? null : keptRef.current) || {}).filters });
+  // the web as it is, for a double tap to put back what its first tap changed: Filters too, which the card it opened closed
+  const { sheetOpen, setSheetOpen } = web;
+  const holdAll = React.useCallback(() => {
+    const put = holdView();
+    return () => { put(); if (sheetOpen) setSheetOpen(true); };
+  }, [holdView, sheetOpen, setSheetOpen]);
   const {
     tip, detail, listOpen, setTip, setDetail, setListOpen,
     handlersRef, dropHover, liftAt, listItems, commitFound, closeCards, followThread, followRow, zoomTo,
@@ -373,7 +379,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   } = useWebSelection({
     graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor,
     personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink, settledAt,
-    roomFor, holdView, holdBook: web.holdBook, masks: web.on ? web.masks : null,
+    roomFor, holdView: holdAll, holdBook: web.holdBook, masks: web.on ? web.masks : null,
   });
 
   // the path on the web while the reader looks at it, and at no other time: its threads, its side
@@ -601,7 +607,6 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     switchMode('personal');
   }, [mode, commitFound, switchMode]);
 
-  const { setSheetOpen } = web;
   const closeFilters = React.useCallback(() => setSheetOpen(false), [setSheetOpen]);
   // Filters and the docked panel share the right edge: a card or the list that opens (or
   // changes) while Filters is up takes its place, in the same render: a panel under the sheet is hidden, and

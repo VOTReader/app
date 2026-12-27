@@ -366,6 +366,26 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(DRAWN.filter((d) => !d.clear).pop().focusProphecy).toBe(-1);
     });
 
+    // the double took back the card its first tap opened and not the sheet that card had closed: the web widened under
+    // the finger and zoomed 4.4 times, thousands of verses off
+    it('a double tap with Filters open leaves them open; one tap opens its card in their place', async () => {
+      const foretold = () => Object.assign(graph(), { prophecy: [{ a: 1000, b: 30000, studyId: 's', chapterId: 'c' }] });
+      const { container } = await mount({}, foretold);
+      const f = webFrame({ W: FRAME_CSS, H: 360, DPR: 1 });
+      const cam = { x: CANON / 2, ppv: FRAME_CSS / CANON, total: CANON };
+      const x0 = footX(cam, FRAME_CSS, 1000, 0), x1 = footX(cam, FRAME_CSS, 30000, 0);
+      const { A } = arcShape((x1 - x0) / 2, squashFactor(f.ceil, FRAME_CSS));
+      const at = { bubbles: true, cancelable: true, pointerId: 8, pointerType: 'touch', clientX: (x0 + x1) / 2, clientY: f.base - A };
+      const root = container.querySelector('.sw-root');
+      const tap = () => act(async () => { for (const type of ['pointerdown', 'pointerup']) root.dispatchEvent(new PointerEvent(type, at)); await pause(20); });
+      const up = () => [!!container.querySelector('.sw-filter-sheet'), !!container.querySelector('.sw-sheet .sw-verse')];
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await tap();
+      expect(up(), 'CONTROL: one tap').toEqual([false, true]);
+      await tap();
+      expect(up(), 'and a second soon after it').toEqual([true, false]);
+    });
+
     /* GL review 2026-10-18 (finding 2): a hover on a lone prophecy pair (no OpenBible arc, 107 of
        the asset's) drew no highlight, since hoverArc can only name an arc; its chip read "weight 0";
        and from one lone pair to the next within 4 px the chip kept the first, as both read index -1.
