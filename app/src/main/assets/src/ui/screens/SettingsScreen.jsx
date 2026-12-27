@@ -485,7 +485,7 @@ function growthLine(samples) {
   const first = samples[0];
   const delta = samples[samples.length - 1].b - first.b;
   const how = delta > 0 ? 'Grown by ' + formatBytes(delta) : delta < 0 ? 'Shrunk by ' + formatBytes(-delta) : 'No change';
-  return how + ' since ' + first.d + '.';
+  return how + ' since ' + _backupDay(first.d + 'T00:00') + '.';
 }
 
 /**
@@ -577,7 +577,7 @@ export function BackupCounts({ s, here = null }) {
   );
 }
 
-/** "9 November 2026" from an export date; '' when there is none. @param {string | null | undefined} iso */
+/** "9 November 2026" from an export date or a day here; '' when there is none. @param {string | null | undefined} iso */
 function _backupDay(iso) {
   if (!iso) return '';
   const d = new Date(iso);
