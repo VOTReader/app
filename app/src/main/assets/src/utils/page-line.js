@@ -7,8 +7,9 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** The blocks of a reading text, each by its own key. A note's or a bookmark's icon inside one carries the key too, and is a
- *  button: a place kept by the icon came back the height of its paragraph away. */
-export const BLOCKS = '[data-hl-key]:not([role="button"])';
+ *  button: a place kept by the icon came back the height of its paragraph away. What stands in a closed section of an Answers
+ *  topic (hidden="until-found") has a box as if it were open, on top of what comes after it. */
+export const BLOCKS = '[data-hl-key]:not([role="button"], [hidden] *)';
 
 /** @typedef {{ node: Text | Element, at: number, off: number }} Line  the character a line starts with (or a thing with no text), and how far below the scroller's top it sits */
 
