@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersSheets — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -19,7 +17,6 @@
    topic opened here comes back to the sheet (U5).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
 import { ANSWERS_QUESTIONS, SEP, NBSP, answersRowSub, answersSizeWords, answersDomain, answersMediaSource, answersSisterRow, answersCopiedOn, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
 import { AnsIcon, AnsRow, Chev, LeadTitle } from '../components/AnswersParts.jsx';

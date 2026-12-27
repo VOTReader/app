@@ -107,11 +107,10 @@ describe('modules bundle-d takes from bundle-b', () => {
   });
 
   it('what the app takes from React most often has one short name in bundle-b and in bundle-d, handed out by the file that goes into them', () => {
-    const file = 'src/ui/jsx-inject.js', names = ['Fragment', ...SHORT], inject = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(optionsOf(['in.js', '--inject:app/' + file]).define).toEqual(Object.fromEntries(names.map((n) => ['React.' + n, n === 'Fragment' ? '__jsxFrag' : '__' + n])));
+    const file = 'src/ui/jsx-inject.js', names = Object.keys(SHORT), inject = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(optionsOf(['in.js', '--inject:app/' + file]).define).toMatchObject({ 'React.createElement': '__jsx', 'React.Fragment': '__jsxFrag', 'React.useState': '__useState' });
     expect(optionsOf(['in.js']).define).toBeUndefined();
-    for (const [, theirs, ours] of [...inject.matchAll(/(\w+): (__\w+)/g)]) expect(ours).toBe(theirs === 'Fragment' ? '__jsxFrag' : '__' + theirs);
-    expect([...inject.matchAll(/(\w+): __\w+/g)].map((m) => m[1]).sort()).toEqual([...names].sort());
+    expect(Object.fromEntries([...inject.matchAll(/(\w+): (__\w+)/g)].map((m) => [m[1], m[2]]))).toEqual(SHORT);
     expect(inject, 'the build would read it as the name itself').not.toMatch(new RegExp('React\\.(?:' + names.join('|') + ')\\b'));
     for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, new RegExp('\\bReact\\.(?:' + names.join('|') + ')\\b').test(read(f))]).toEqual([f, false]);
   });
@@ -120,7 +119,7 @@ describe('modules bundle-d takes from bundle-b', () => {
     expect(shortNamesIn('const [a, setA] = React.useState(0);\nReact\n  .useEffect(() => {});', false)).toEqual(['__useState', '__useEffect']);
     expect(shortNamesIn('export const A = () => <b>a</b>;', true)).toEqual(['__jsx']);
     expect(shortNamesIn('export const A = () => <>a</>;', true)).toEqual(['__jsx', '__jsxFrag']);
-    expect(shortNamesIn('h(React.Fragment, null, myReact.useId())', false)).toEqual(['__jsxFrag']);
+    expect(shortNamesIn('React.createElement(React.Fragment, null, myReact.useId())', false)).toEqual(['__jsx', '__jsxFrag']);
     expect(shortNamesIn('React.useReducer(f, 0)', false)).toEqual([]);
     const file = 'app/src/ui/jsx-inject.js';
     expect(optionsOf(['in.js', '--inject:' + file, '--inject:a.js']).inject, "esbuild's own inject would count each name in every file").toEqual(['a.js']);

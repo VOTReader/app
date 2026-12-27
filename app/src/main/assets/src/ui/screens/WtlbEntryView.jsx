@@ -1,10 +1,7 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    WtlbEntryView — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { splitFormatBInline } from '../../utils/format-b-inline.js';
 import { defaultBookTitle, formatBOffsetMap, formatBRefScan, NOTE_RE } from '../../utils/format-b-dom-text.js';
 import { AudioPlayer } from '../../utils/audio-player.js';

@@ -1,4 +1,3 @@
-/** @jsx h */
 /* ═══════════════════════════════════════════════════════════════════════
    screen-routes — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -41,7 +40,6 @@
    in the top nav (app.jsx → ReadingChromeProvider dotEnabled). Extracted
    as a pure helper so the decoupling is pinned by test
    (ChapterIndex.test.jsx). */
-import { h } from './jsx-h.js';
 import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
 import { whenKnown, whenStudies, studyPlace } from '../utils/note-links.js';

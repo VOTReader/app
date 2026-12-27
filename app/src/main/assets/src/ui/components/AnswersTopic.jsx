@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersTopic — an Answers topic page (Cluster D, esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -23,7 +21,6 @@
    search landing already make (WtlbEntryView jumpToPara).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { AnsIcon, AnsRow, Chev, LeadTitle, slashBreaks } from './AnswersParts.jsx';
 import { FoldRow, TocRows, AnswersContentsSheet } from './AnswersContents.jsx';
 import { AnsSheet, ChartViewer, CommandmentSheet } from '../sheets/AnswersSheets.jsx';
@@ -90,7 +87,7 @@ function renderNodes(nodes, pi, kb, place) {
     const kids = n.k ? renderNodes(n.k, pi, key + '.', place) : null;
     const d = n.d || {};
     const tag = TAGS[n.t];
-    if (tag) return h(tag[0], { key, className: tag[1] }, kids);
+    if (tag) return React.createElement(tag[0], { key, className: tag[1] }, kids);
     if (n.t === 'br') return <br key={key} />;
     // held: a cite or a sign (they alone carry data) and the mark after it, or the word a sign stands behind
     if (n.t === 'hold') return <span key={key} className={'cite-hold' + (/** @type {any} */ (n.k[0]).d ? (n.k[1] && /** @type {any} */ (n.k[1]).t !== 'bare' ? ' has-stop' : '') : ' has-word')}>{kids}</span>;
@@ -715,7 +712,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const short = answersRunTitle(entry);
   // under two sections the head names the page and shows the bar; it opens nothing
   const btn = counted.length >= 2 && !!curRow;
-  const runhead = !inert && layoutEl && ready ? ReactDOM.createPortal(h(btn ? 'button' : 'div', btn ? {
+  const runhead = !inert && layoutEl && ready ? ReactDOM.createPortal(React.createElement(btn ? 'button' : 'div', btn ? {
     type: 'button', className: 'ans-runhead' + (shown ? '' : ' is-hidden'), 'aria-haspopup': 'dialog', ref: runRef,
     'aria-label': 'Contents: ' + short + ', section ' + curRow.num + ' ' + curRow.title, onClick: () => setSheet({ kind: 'contents' }),
   } : { className: 'ans-runhead' + (shown ? '' : ' is-hidden'), ref: runRef },
