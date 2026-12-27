@@ -15,6 +15,7 @@ import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx
 import { countOf } from '../../utils/download-tree.js';
 import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder, studyPartCount } from '../../utils/study-titles.js';
 import { studyTime, cardChapterLength } from '../../utils/study-length.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
 /** Between a row's facts: a line that wraps ends with the dot, and never begins with one. */
 const DOT = '\u00a0· ';
@@ -28,9 +29,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
 
   // A study's recordings ride AUDIO_MANIFEST in the lazy letter corpus: warm it as
   // the chapter page does, so the Listen button can appear (the route re-renders when it lands).
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, []);
+  useLazyCorpus('vot');
 
   const chapters = study.chapters || [];
   const resolveChapter = (cid) => chapters.find((c) => c.id === cid);
