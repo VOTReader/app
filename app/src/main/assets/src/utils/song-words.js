@@ -136,8 +136,9 @@ export function songWords(lyrics, letter, only = false, sung = null) {
   return { of: '', clauses: lines.map((l) => l.t), paras: [{ kind: '', verse: true, lines: lines.map((l, c) => [{ t: l.t, c }]) }], at: lyrics.synced ? lines.map((l, c) => ({ s: l.s, e: l.e, c })) : [] };
 }
 
-/** A breath before the line, so its first word is not cut. */
-const LEAD = 0.15;
+/** A breath before the line, so its first word is not cut (six of ten published times stand after the voice, three by more
+ *  than this: eight songs measured, 12-27); a line lights as early. */
+export const LEAD = 0.15;
 
 /**
  * Where version `b` sings what `a` sings at second `t`: the same line, the same time round. 0, its beginning, where it

@@ -19,7 +19,7 @@ import { songIdOfKey } from '../../utils/audio-track.js';
 import { SongCatalog, areTakes, songThumbUrl } from '../../utils/song-catalog.js';
 import { songPeople, personName, plainTitle, versionWord, songPart, songPlace, songFromLine, songUnit } from '../../utils/song-people.js';
 import { rankOf, songLine } from '../../utils/song-places.js';
-import { letterLines, songWords, sameLine } from '../../utils/song-words.js';
+import { letterLines, songWords, sameLine, LEAD } from '../../utils/song-words.js';
 import { sungTimes } from '../../utils/song-times.js';
 import { shareSongs, songLink } from '../../utils/song-link.js';
 import { SongKeep, formatSongBytes } from '../../utils/song-keep.js';
@@ -384,7 +384,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const lyrics = useSongLyrics(song);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the letters' own version stands for what wordsOf reads of them
   const words = React.useMemo(() => (song ? wordsOf(song, lyrics) : null), [id, lyrics, corpora]);
-  const find = React.useMemo(() => (words && words.at.length ? (/** @type {number} */ t) => { const i = lyricLineAt(words.at, t); return i < 0 ? -1 : words.at[i].c; } : null), [words]);
+  const find = React.useMemo(() => (words && words.at.length ? (/** @type {number} */ t) => { const i = lyricLineAt(words.at, t + LEAD); return i < 0 ? -1 : words.at[i].c; } : null), [words]);
   /** The lines this version sings, with a second to go to. */
   const sung = React.useMemo(() => new Set(words ? words.at.map((x) => x.c) : []), [words]);
   const time = Number(state.time) || 0;
@@ -430,7 +430,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
     if (!line) { sayDone(sung.size ? 'Not sung in this version' : 'This song can’t jump to a line yet'); return; }
     setAway(false);
     box.letGo();
-    AudioPlayer.seek(line.s);
+    AudioPlayer.seek(line.s - LEAD);
     if (state.status === 'paused') AudioPlayer.toggle();
   };
 
