@@ -188,7 +188,7 @@ export function connectionModel(g, info, { translation, corpus }) {
  */
 export function myThreadModel(g, d, { translation, corpus }) {
   if (d.kind === 'underlay') {
-    const ref = refTo(g, d.verse, d.source.end), own = (/** @type {any} */ c) => c.letterKey === d.cite.letterKey;
+    const ref = refTo(g, d.verse, d.source.end), own = (/** @type {any} */ c) => c.letterKey === d.cite.letterKey || c.title === d.cite.title;
     const cited = citedRows(g, versesOf({ lo: d.verse, hi: ref.end || d.verse }), corpus);
     return { ends: [verseBlock(g, d.verse, ref, translation)], cited: cited.filter(own).concat(cited.filter((c) => !own(c))) };
   }

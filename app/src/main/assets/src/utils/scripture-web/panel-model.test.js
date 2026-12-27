@@ -309,6 +309,13 @@ describe("one of Timothy's notes on My Web goes to the whole passage its letter 
     expect(end.text).toBe('23 TEXT matthew-plain 5:23 24 TEXT matthew-plain 5:24');
     expect(cited[0]).toMatchObject({ letterKey: letterKeyOf(e), cites: 'Matthew 5:23-24' });
   });
+  // the Holy Days hold letters of the Volumes, and the verse's places name such a letter by its Volume
+  it('and to its letter first, also where the thread goes to that letter among the Holy Days', () => {
+    for (const [book, ch, v] of /** @type {[string, number, number][]} */ ([['isaiah', 58, 13], ['matthew-plain', 16, 6], ['romans', 6, 23]])) {
+      const e = g.votEdges.find((/** @type {any} */ x) => x.v === vid(book, ch, v) && letterKeyOf(x).startsWith('holydays/'));
+      expect(pm.myThreadModel(g, note(e), { corpus }).cited[0].title).toBe(e.title);
+    }
+  });
   it('of one verse, that verse', () => {
     const e = g.votEdges.find((/** @type {any} */ x) => x.v === JOHN_3_16 && !(x.at[0].ve > x.v));
     expect(pm.myThreadModel(g, note(e), { corpus }).ends[0]).toMatchObject({ verseEnd: undefined, text: 'TEXT john 3:16', endpoint: { verse: 16, verseEnd: undefined } });
