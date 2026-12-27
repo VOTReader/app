@@ -296,7 +296,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var rootRect = root.getBoundingClientRect();
       var rootH = rootRect.height || root.clientHeight || 0;
       var at = root.scrollTop;
-      if (!begun && (undone || at < rootH)) begun = !atTextEnd(root, at);
+      if (!begun && (undone || at < rootH) && !atTextEnd(root, at)) {
+        begun = true;
+        if (undone) { byKey.forEach(function(s) { s.credited = false; s.visibleSince = null; }); creditedWords = activeMs = reportedCount = 0; }
+      }
       var size = rootRect.width + ' ' + rootH + ' ' + root.scrollHeight;
       var measure = size !== measuredAt;
       measuredAt = size;

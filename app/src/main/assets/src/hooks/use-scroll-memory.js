@@ -308,7 +308,7 @@ function startRestore(saved, onRead) {
   hear('add', MOVES, onHand);
   var land = function () {
     if (landed) { settle(); return; }
-    tries += 1;
+    if (!(__scrollEl && __scrollEl.querySelector('.sc-sheet-loading'))) tries += 1;   // "Loading…" is no page yet
     var deadline = tries >= MAX_TRIES;
     if (hand || (deadline && !__scrollEl)) { over(); return; }
     if (__scrollEl) {

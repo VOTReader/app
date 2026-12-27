@@ -440,7 +440,16 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const [entered, setEntered] = React.useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `entered` is the asking again, not a value read
   const engineOn = React.useMemo(() => loaded && dq.length >= 2 && (dq !== was.byBox || entered > 0) && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
-  React.useEffect(() => { if (loaded && dq.length >= 2) keepLanding({ byBox: engineOn ? '' : dq }); }, [loaded, dq, engineOn]);
+  const none = !!boxResults && !boxResults.groups.length;
+  React.useEffect(() => { if (loaded && dq.length >= 2) keepLanding({ byBox: engineOn || none ? '' : dq }); }, [loaded, dq, engineOn, none]);
+  // The box has no row under his finger: the engine answers as soon as it can.
+  React.useEffect(() => {
+    const E = /** @type {any} */ (window).VotSearchMini;
+    if (!none || engineOn || !E || typeof E.init !== 'function') return undefined;
+    let live = true;
+    E.init({ background: true }).then(() => { if (live) setEntered((n) => n + 1); }, () => {});
+    return () => { live = false; };
+  }, [none, engineOn, dq]);
   const [ranked, setRanked] = React.useState(/** @type {{ q: string, r: any } | null} */ (null));
   React.useEffect(() => {
     if (!engineOn) return undefined;
