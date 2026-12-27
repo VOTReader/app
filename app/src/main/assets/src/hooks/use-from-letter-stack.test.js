@@ -74,13 +74,14 @@ function setup(nav = {}) {
   const { result, rerender } = renderHook(
     (navProps) => {
       const [stack, setStack] = React.useState([]);
-      // searchOrigin (useSearch's) and navOrigin (App's) are tabFields, read-only
-      // here: a rerender's `searchOrigin` / `navOrigin` stands for them (null
-      // when no detour is open).
-      const { searchOrigin = null, navOrigin = null, ...nav } = navProps;
+      // searchOrigin (useSearch's), navOrigin (App's) and scrollPositions
+      // (useScrollMemory's) are tabFields, read-only here: a rerender's
+      // `searchOrigin` / `navOrigin` stands for them (null when no detour is open).
+      const { searchOrigin = null, navOrigin = null, scrollPositions, ...nav } = navProps;
       const tabField = (key) => {
         if (key === 'searchOrigin') return [searchOrigin, () => {}];
         if (key === 'navOrigin') return [navOrigin, () => {}];
+        if (key === 'scrollPositions') return [scrollPositions, () => {}];
         if (key === 'surpriseAnchor') return [null, setters.setSurpriseAnchor];
         if (key !== 'fromLetterStack') throw new Error('unexpected tabField: ' + key);
         return [stack, setStack];
@@ -130,9 +131,9 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
     const col = document.createElement('div');
     beforeEach(() => { vi.useFakeTimers(); col.scrollTop = 700; /** @type {any} */ (globalThis).__scrollEl = col; });
     afterEach(() => { vi.useRealTimers(); delete (/** @type {any} */ (globalThis).__scrollEl); });
-    /** Follow a link, land at 2400, go Back: where the page stands. @param {any} dest @param {any} [over] */
-    const back = (dest, over) => {
-      const h = setup(john);
+    /** Follow a link, land at 2400, go Back: where the page stands. @param {any} dest @param {any} [over] @param {any} [kept] */
+    const back = (dest, over, kept) => {
+      const h = setup({ ...john, scrollPositions: kept });
       act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, destSnapshot: dest, ...over })); });
       col.scrollTop = 2400;
       act(() => { h.result.current.tapThroughBack(); vi.runAllTimers(); });
@@ -141,6 +142,18 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
 
     it('puts the page back where the link was followed', () => {
       expect(back(john)).toBe(700);
+    });
+
+    // Under the page a friend's link opens with, the chapter he had open stands nowhere yet: Back led to its first verse.
+    it('puts the page back where it was left, when a link from outside opened it again', () => {
+      const w = /** @type {any} */ (window), kept = { 'john-3': { y: 1500, anchorKey: null, anchorOff: 0 }, 'john-4': { y: 90 } };
+      expect(back(john, {}, kept)).toBe(700);
+      w.__votOpening = { el: document.createElement('div'), after: [] };
+      col.scrollTop = 0;
+      expect(back(john, {}, kept)).toBe(1500);
+      col.scrollTop = 0;
+      expect(back(john)).toBe(0);
+      delete w.__votOpening;
     });
 
     it('leaves a page that opened to its own restore, and a verse’s sheet to its own way back', () => {
