@@ -68,12 +68,14 @@ beforeEach(() => {
   Object.assign(modes.now, modes.real);
   globalThis.COL_BY_KEY = COL_BY_KEY;
   globalThis.ScriptureWebScreen = function ScriptureWebScreen() { return null; };
+  globalThis.LinksScreen = function LinksScreen() { return null; };
   window.navHandoff = navHandoff;
   navHandoff._resetForTests();
 });
 afterEach(() => {
   delete globalThis.COL_BY_KEY;
   delete globalThis.ScriptureWebScreen;
+  delete globalThis.LinksScreen;
   delete window.__openScriptureWeb;
   delete window.__openAudioText;
   delete window.__openSongs;
@@ -87,6 +89,18 @@ describe('window.__openScriptureWeb: a door from the reader', () => {
     expect(props.setNavOrigin).toHaveBeenCalledWith(expect.objectContaining({ screen: 'bible-ch', bookId: 'john', chapterNum: 3, returnOrigin: null }));
     expect(props.setScreen).toHaveBeenCalledWith('scripture-web');
     expect(navHandoff.peek('webStart')).toEqual(JOHN_3_16);
+  });
+
+  it('"My Web" under a link names the link to the web; from anywhere else it is My Web alone', () => {
+    const { routes } = makeRoutes();
+    expect(window.__openScriptureWeb(null, { mine: 'lnk_1' })).toBe(true);
+    expect(navHandoff.peek('webMine')).toBe('lnk_1');
+    const links = routes['links-index']().props;
+    const list = links.onOpenMyWeb ? links : links.children.props;
+    list.onOpenMyWeb('lnk_2');
+    expect(navHandoff.peek('webMine')).toBe('lnk_2');
+    list.onOpenMyWeb();
+    expect(navHandoff.peek('webMine')).toBe(true);
   });
 
   it('an origin already there is chained, so the reader\'s own Back still goes where it went', () => {

@@ -136,7 +136,7 @@ export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateT
     { id: 'from', icon: 'book', label: row(lnk.source, from), onSelect: function() { onNavigateSource(lnk); } },
     { id: 'to', icon: 'book', label: row(lnk.target, to), onSelect: function() { onNavigateTarget(lnk); } },
   ];
-  if (onMyWeb) actions.push({ id: 'web', icon: 'web', label: 'See in My Web', onSelect: function() { onMyWeb(lnk); } });
+  if (onMyWeb) actions.push({ id: 'web', icon: 'web', label: 'See in My Web', onSelect: function() { onMyWeb(lnk.id); } });
   actions.push({ id: 'delete', icon: 'trash', label: 'Delete link', danger: true, onSelect: function() { onDelete(lnk); } });
   return (
     <ActionSheet open={!!lnk} onClose={onClose} portal className="ui-row-sheet"
@@ -226,7 +226,7 @@ export function LinksScreen(props) {
   var setDeleting = _dl[1];
   var closeAction = React.useCallback(function() { setActionTarget(null); }, [setActionTarget]);
   var closeDelete = React.useCallback(function() { setDeleting(null); }, [setDeleting]);
-  var onMyWeb = props.onOpenMyWeb ? function() { props.onOpenMyWeb(); } : null;
+  var onMyWeb = props.onOpenMyWeb;
 
   return (
     <ScreenLayout utility={{ title: 'Links', onBack: onBack, backLabel: props.backLabel }}>
@@ -236,7 +236,7 @@ export function LinksScreen(props) {
             <EmptyState icon="link" title="No links yet"
               text="Select some words while you read, tap Link, then choose the other passage."
               action={props.onHome ? { label: 'Start reading', onClick: function() { (props.onStartReading || props.onHome)(); } } : null} />
-            {onMyWeb ? <div className="links-empty-web"><UiButton kind="text" icon="web" onClick={onMyWeb}>Open My Web</UiButton></div> : null}
+            {onMyWeb ? <div className="links-empty-web"><UiButton kind="text" icon="web" onClick={function() { onMyWeb(); }}>Open My Web</UiButton></div> : null}
           </>
         ) : (
           <>
