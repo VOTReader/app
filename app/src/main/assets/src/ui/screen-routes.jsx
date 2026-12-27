@@ -851,10 +851,10 @@ export function buildScreenRoutes({
   // below, which hands it to the screen while the web is up; anywhere else it is spent, so the web
   // opened later from the Library opens where it was. Reassigned every build, like __openSongs.
   if (!bgDraw) window.__openScriptureWeb = (start, opts) => {
-    // opts.mine (r-links' "My Web"): the web opens in My Web, the reader's own links, with no start.
+    // opts.mine (r-links' "My Web"): the web opens in My Web, the reader's own links, with no start; a link's id: on its card.
     if (opts && opts.mine) {
       if (opts.check) return true;
-      window.navHandoff.set('webMine', true);
+      window.navHandoff.set('webMine', opts.mine);
       setNavOrigin(_hereOrigin());
       setScreen('scripture-web');
       return true;
@@ -1444,9 +1444,9 @@ export function buildScreenRoutes({
         onNavigateToSource={_openFor('Links')}
         onNavigateToTarget={_openFor('Links')}
         onStartReading={() => _openFirstLetter('Links')}
-        onOpenMyWeb={() => {
+        onOpenMyWeb={(/** @type {string | undefined} */ id) => {
           // "See in My Web" / "Open My Web" (W2): the Scripture Web takes navHandoff 'webMine' and starts in My Web.
-          window.navHandoff.set('webMine', true);
+          window.navHandoff.set('webMine', id || true);
           _goFrom({ screen: 'links-index' }, 'scripture-web');
         }}
       />

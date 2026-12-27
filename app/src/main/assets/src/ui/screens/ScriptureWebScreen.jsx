@@ -72,8 +72,9 @@ import { WebFallbackList } from '../scripture-web/WebFallbackList.jsx';
 import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '../scripture-web/panels.jsx';
 import { useWebFilters, linesShown, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
-import { densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
+import { describeFound, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
 import { letterPassages, letterPicture, passageText } from '../../utils/scripture-web/panel-model.js';
+import { linkIndexById } from '../../utils/scripture-web/personal-graph.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
@@ -170,11 +171,11 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     delete resumeWeb[tab];
   }
   // A door straight into My Web (the Library's Links: "See in My Web", "Open My Web"; W2 2026-11-11): navHandoff
-  // 'webMine', taken once. It starts fresh in My Web, as a start does on the canon.
-  const mineRef = React.useRef(/** @type {boolean | undefined} */ (undefined));
+  // 'webMine', taken once. It starts fresh in My Web, as a start does on the canon; a link's id opens its card (below).
+  const mineRef = React.useRef(/** @type {string | boolean | undefined} */ (undefined));
   if (mineRef.current === undefined) {
     const h = typeof window !== 'undefined' ? /** @type {any} */ (window).navHandoff : null;
-    mineRef.current = !!(h && h.peek && h.peek('webMine'));
+    mineRef.current = (h && h.peek && h.peek('webMine')) || false;
     if (mineRef.current) { h.clear('webMine'); resumeRef.current = null; }
   }
   const glRef = React.useRef(null);
@@ -590,6 +591,14 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     acrossRef.current = null;
     if (to) { if (to.spec) openPanel(to.spec, { parent: to.parent }); else commitFound(to.found, { frame: false }); }
   }, [mode, openPanel, commitFound]);
+  // "See in My Web" named a link: its card, once its thread is drawn (an end in the studies waits for them),
+  // unless the reader has opened something of his own by then
+  React.useEffect(() => {
+    if (detail || mode !== 'personal') mineRef.current = false;
+    const personal = personalRef.current;
+    const index = linkIndexById(personal && personal.graph, /** @type {any} */ (mineRef.current));
+    if (index >= 0) commitFound(describeFound({ kind: 'link', index }, { g: graph, personal, density }));
+  }, [personalCount, personalRef, detail, mode, commitFound, graph, density]);
   const openFrom = React.useCallback((/** @type {any} */ spec, /** @type {any} */ opts) => {
     if (mode !== 'personal' || spec.mode !== 'verse') return openPanel(spec, opts);
     acrossRef.current = { spec, parent: detail };

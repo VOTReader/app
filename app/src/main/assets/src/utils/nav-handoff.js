@@ -55,6 +55,9 @@
         reader: screen-routes' scripture-web route (peek on render: the screen's start prop)
         cleared by: the screen once it has it, so that the web in another tab does not; screen-routes, on every
                 build while another screen is up
+     webMine            true | string (a link's id: My Web opens on its card) | null
+        writer: screen-routes (__openScriptureWeb's opts.mine; Yours > Links)
+        reader: ScriptureWebScreen (peek + clear as it opens)
      pendingScrollFlash string (the pendingScrollHlKey to flash) | null
         writer: use-shared-passage-link (a shared letter passage, U07.6); use-navigate-to-link (a link's end, meta.lit)
         reader: use-dom-annotation-sync (take when the scroll finds the block: the line beside it, and the words of pendingScrollText)

@@ -1310,6 +1310,25 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(last.focusRange).toBeNull();
     });
 
+    /* "See in My Web" and "My Web" on a link's card opened the whole web, and nothing in it said which thread he came for. */
+    it('a door named for one link opens My Web on its card; one it has no thread for opens My Web', async () => {
+      const at = (verse) => ({ type: 'bible', key: 'bible:genesis-plain:1:' + verse, bookId: 'genesis-plain', chapter: 1, verse, label: 'Genesis 1:' + verse });
+      stubMyWeb([{ id: 'l1', source: at(5), target: at(900) }, { id: 'l2', source: at(40), target: at(700) }]);
+      vi.stubGlobal('navHandoff', navHandoff);
+      navHandoff.set('webMine', 'l2');
+      const { container, unmount } = await mount({ settings: seen }, threaded);
+      await settle(60);
+      expect(container.querySelector('.sw-panel-title')?.textContent).toBe('Your link');
+      expect(container.querySelector('.sw-panel').textContent).toContain('Genesis 1:700');
+      expect(navHandoff.peek('webMine')).toBeNull();
+      unmount();
+      navHandoff.set('webMine', 'gone');
+      const again = await mount({ settings: seen }, threaded);
+      await settle(60);
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My Web');
+      expect(again.container.querySelector('.sw-panel-title')).toBeNull();
+    });
+
     /* 12-23: My Web's threads were a dead end ("Open in reader" alone). A verse there is gone to on the
        Scripture Web, and the way back from it is the My Web card it was opened from. */
     it('12-23: "Go to this verse" on My Web opens it on the Scripture Web; Back to your link returns', async () => {
