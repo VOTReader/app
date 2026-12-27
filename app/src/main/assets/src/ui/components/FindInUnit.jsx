@@ -523,6 +523,8 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     steppedRef.current = false;
     // a landing whose excerpt this text does not hold: where the page came to rest says which place it is on (below)
     let unplaced = false;
+    // a page come back to stands where it was read to, not at the place it was once opened at (utils/scroll-key.js landingMade)
+    let back = false;
     const build = () => {
       const { flat, segs } = readUnitText(root, keyPrefix, beforeRef && beforeRef.current);
       /** @type {Array<{ start: number, span: number, ranges: Range[], rel: Range[] }>} */
@@ -554,12 +556,14 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         // Nor is one on a passage holding none of the words: it was found by its meaning, and the page stays on it.
         first = false;
         const at = anchor.top ? -1 : locate(flat, anchor.text);
-        unplaced = !anchor.top && at < 0;
-        curRef.current = placeIn(places, at, String(anchor.text || '').length);
+        const on = placeIn(places, at, String(anchor.text || '').length);
+        back = !!anchor.landed && on >= 0;
+        unplaced = back || (!anchor.top && at < 0);
+        curRef.current = back ? -1 : on;
       } else if (curRef.current >= places.length) curRef.current = Math.max(0, places.length - 1);
       setCount(places.length);
       setCur(curRef.current);
-      const passage = fromSearch && !anchor.top && !steppedRef.current && curRef.current < 0 ? locate(flat, anchor.text) : -1;
+      const passage = fromSearch && !anchor.top && !back && !steppedRef.current && curRef.current < 0 ? locate(flat, anchor.text) : -1;
       passageRef.current = passage >= 0 ? passageAt(flat, segs, passage) : null;
       mark(places, curRef.current, asideRef.current, passageRef.current);
       // the reader's own typing: one write, and only when the place is out of the comfortable view
@@ -580,7 +584,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     const handsOn = () => clearInterval(settle);
     const HANDS = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
     // A landing at the top has no place to bring into view: the page stays at the title. A typed find has no landing to wait for.
-    const landing = fromSearch && !anchor.top && !anchor.landed;
+    const landing = fromSearch && !anchor.top && (back || !anchor.landed);
     if (landing) for (const ev of HANDS) document.addEventListener(ev, handsOn, { capture: true, passive: true });
     if (landing) settle = setInterval(() => {
       tries++;
@@ -595,13 +599,13 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         if (unplaced && curRef.current < 0 && placesRef.current.length) {
           // The place in view, else none on a page that landed somewhere; on one still at its top, the first.
           const seen = placesRef.current.findIndex((p) => inView(root, p));
-          curRef.current = seen >= 0 ? seen : top > 0 ? -1 : 0;
+          curRef.current = seen >= 0 ? seen : back || top > 0 ? -1 : 0;
           setCur(curRef.current);
           mark(placesRef.current, curRef.current, asideRef.current, passageRef.current);
         }
         // (or the passage it was found by, where the page has not landed on it itself: a card of a study)
         const place = placesRef.current[curRef.current] || (passageRef.current && { ranges: [passageRef.current] });
-        if (place && !inView(root, place)) reveal(root, place);
+        if (!back && place && !inView(root, place)) reveal(root, place);
       } else if (tries > 40) {
         clearInterval(settle);   // it never came to rest: leave it where it is
       }
