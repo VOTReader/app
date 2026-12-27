@@ -31,7 +31,7 @@
  *   --shots  a picture of each page looked at, DIR/<case>-<page>.png
  */
 import { oldRun, openReader, sleep } from './e2e-plans-lib.mjs';
-import { newRun, dayItems } from '../app/src/main/assets/src/data/plan-engine.js';
+import { newRun, dayItems, tickItem } from '../app/src/main/assets/src/data/plan-engine.js';
 import { itemId, picksTracks, wholeItems } from '../app/src/main/assets/src/data/plan-builder.js';
 
 const argv = process.argv.slice(2);
@@ -100,6 +100,7 @@ function cuts() {
     if (r.width < 3 || e.closest('svg, [inert], .pager-page:not(.is-active)') || e.classList.contains('pager-strip') || getComputedStyle(e).visibility === 'hidden') continue;
     const s = getComputedStyle(e);
     if (r.right > w + 1 || r.left < -1) bad.push('off ' + (typeof e.className === 'string' ? e.className : e.tagName) + ' ' + Math.round(r.left) + ' to ' + Math.round(r.right));
+    if (e.classList.contains('ui-nowrap') && r.right > /** @type {any} */ (e.parentElement).getBoundingClientRect().right + 1.5) bad.push('out of its row "' + e.textContent + '"');
     if (!e.children.length && s.textOverflow !== 'ellipsis' && /hidden|clip/.test(s.overflowX) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 3)) bad.push('cut "' + e.textContent.slice(0, 40) + '"');
     if (e.closest('[role=dialog], button')) for (const t of e.childNodes) if (t.nodeType === 3) for (const m of t.data.matchAll(/[\p{L}\p{N}]+/gu)) {
       const g = document.createRange(); g.setStart(t, m.index); g.setEnd(t, m.index + m[0].length);
@@ -378,6 +379,13 @@ const CASES = {
       await f('day end'); await ownStays(tag);
       await reader({ ...o, runs: [planOf([{ t: 'b', id: 'deuteronomy', some: null }], { mode: 'items', n: 1 })] }); await d.plans(); await go(); await d.tap('', '.pm-day'); await f('list of a long name');
       await reader({ ...o }); await d.plans(); await f('start'); await d.tap('The Volumes of Truth'); await f('begin'); await d.back(); await d.tap('Choose for yourself'); await f('choose');
+    }
+    // The longest names a day can have, at the sizes between normal and large text: beside the day's own column they ran out of the row.
+    let long = planOf([...['deuteronomy', '1corinthians'].map((id2) => ({ t: 'b', id: id2, some: null })), { t: 'l', id: 'one', some: null }], { mode: 'days', n: 14 }, { name: 'Long names' });
+    for (const it of [0, 1, 2].flatMap((n) => dayItems(long, n))) long = { ...tickItem(long, it.k, '2026-12-21', 1), created: 1 };
+    for (const [tag, o] of /** @type {[string, any][]} */ ([['names-412-150', { scale: '1.5' }], ['names-360', { w: 360, h: 760 }], ['names-320-130', { w: 320, h: 640, scale: '1.3' }]])) {
+      await reader({ ...o, runs: [long] }); await d.plans(); await d.tap('', '.pl-card > .ui-row-main'); await d.tap('All ', '.ui-row'); await d.tap('Days 1-3', '.pl-day-row');
+      check(/Deuteronomy \d+-\d+ and \d+ letters/.test(await page()), tag + ' has them', (await page()).slice(0, 200)); await fits(tag);
     }
   },
 };

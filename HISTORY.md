@@ -11,6 +11,7 @@ detailed entry to the "Detailed session log" below. Until 2026-09-22 this index 
 verbatim so the briefing that auto-loads into every session stays short.
 
 - **Three Bibles in their publishers' present text** (12-27, c92) — the BSB, the World English Bible Classic and the NET, every verse, by a generator that can be run again; marks made on the older words stay on theirs.
+- **Reading plans, said plainly** (12-27, overhaul) — the list stands under Reading now, Paused and Ended with one worded button on each plan; a plan's page has all there is to do with it, Delete too; a new plan starts in two steps, at the first letter, and counts only its own reading unless he says otherwise.
 - **Bookmarks, Greek and Hebrew, how to install, Show me around** (12-27, overhaul) — Corbin's six notes of 12-26: a bookmark is a letter or a chapter, a Greek or Hebrew word opens wherever it stands, the way to the home screen has pictures and a video, and Share shows its choices on a tap; the Bible, tabs and reading plans gone over by hand.
 - **Links, highlights, auto scroll and Search** (12-27, search) — sixteen faults of links and thirteen of highlights mended, auto scroll goes on after a note, "Try one of these" turns over every six hours, a Bible story opens by its name with its own verses under it.
 - **A phone that is nearly full** (12-27, overhaul and search) — Chrome on Android clears whole sites there, the open one too, whatever it had promised; the library comes back by itself, with what was made in the last minutes.

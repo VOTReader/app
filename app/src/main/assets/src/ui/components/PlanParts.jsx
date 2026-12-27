@@ -17,8 +17,8 @@ import { useDateField } from '../../hooks/use-date-field.js';
 /** @typedef {import('../../utils/plan-now.js').Reading} Reading */
 /** @typedef {import('../../data/plan-engine.js').PlanPace} PlanPace */
 
-/** A day's readings in a line that may break, but never inside "Leviticus 15-17" or "and 2 letters". @param {string} label */
-export const asRead = (label) => nowrap(label, /(\S+ \d+-\d+|and \d+ \w+$)/);
+/** A day's readings in a line that may break, but never inside "1 Corinthians 10-13," or "and 2 letters". @param {string} label */
+export const asRead = (label) => nowrap(label, /((?:\d )?\S+ \d+-\d+,?|and \d+ \w+$)/);
 
 /** The thin line with the gold diamond under a title. */
 export const Ornament = () => <div className="pl-orn" aria-hidden="true"><span /><i /><span /></div>;

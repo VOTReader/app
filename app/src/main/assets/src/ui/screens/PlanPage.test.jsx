@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as ReactDOM from 'react-dom';
 import { render, screen, cleanup, act, fireEvent, within } from '@testing-library/react';
 import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
+import { asRead } from '../components/PlanParts.jsx';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
 import { _resetToasts } from '../../utils/toast.js';
@@ -155,6 +156,11 @@ describe('every day of it, on a page of its own', () => {
     expect([rows.length, ...rows.slice(0, 3)]).toEqual([20, 'Days 1-2 | John 1-2', 'Today | John 3', 'Tomorrow | John 4']);
     await press(button('Back'));
     expect(title()).toBe('John');
+  });
+
+  it('a line breaks between readings: a book\'s number, its name, its chapters and the comma are one piece', () => {
+    const { container } = render(<p>{asRead('Deuteronomy 32-34, 1 Corinthians 2-6 and 3 letters')}</p>);
+    expect([...container.querySelectorAll('.ui-nowrap')].map((x) => x.textContent)).toEqual(['Deuteronomy 32-34,', '1 Corinthians 2-6', 'and 3 letters']);
   });
 });
 
