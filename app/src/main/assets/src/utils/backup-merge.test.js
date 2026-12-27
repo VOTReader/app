@@ -251,6 +251,18 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     expect(res.counts).toMatchObject({ added: { bookmarks: 1 }, newer: 1, already: 1 });
   });
 
+  it('a card in an entry follows its bookmark or note to the phone\'s copy of it', () => {
+    const mark = (/** @type {string} */ id) => ({ 'bible:john:3:16': [{ id, groupId: id, kind: 'highlight', start: 0, end: 4, created: T0 }] });
+    const note = (/** @type {string} */ id) => ({ [id]: { groupId: id, body: 'the same words', keys: ['bible:john:3:16'], created: T0 } });
+    const A = { 'vot-bookmarks': [{ id: 'b1', hlKey: 'bible:john:3:16', label: 'J', created: T0 }], 'vot-annotations': mark('g1'), 'vot-notes': note('g1'), 'vot-journal': { list: [] } };
+    const B = { 'vot-bookmarks': [{ id: 'b2', hlKey: 'bible:john:3:16', label: 'J', created: T0 + 9 }, { id: 'b3', hlKey: 'bible:john:3:17', label: 'J', created: T0 }], 'vot-annotations': mark('g2'), 'vot-notes': note('g2'),
+      'vot-journal': { list: [{ id: 'j1', title: 'E', blocks: [{ id: 'x1', type: 'bookmark-card', bookmarkId: 'b2' }, { id: 'x2', type: 'bookmark-card', bookmarkId: 'b3' }, { id: 'x3', type: 'note-card', noteGroupId: 'g2' }], created: T0, updated: T0 }] } };
+    const M = after(A, mergeBackup(A, B));
+    expect(M['vot-journal'].list[0].blocks.map((/** @type {any} */ b) => b.bookmarkId || b.noteGroupId)).toEqual(['b1', 'b3', 'g1']);
+    expect(B['vot-journal'].list[0].blocks[0].bookmarkId).toBe('b2');   // the file's own copy is not touched
+    expect('vot-journal' in mergeBackup(M, B).stores).toBe(false);
+  });
+
   it('plan ticks and read marks only ever grow; a plan both sides run is one, with the ticks of both', () => {
     for (const seed of SEEDS) {
       const r = rng(seed);
