@@ -553,7 +553,7 @@ describe('a database the browser created fresh, or closed', () => {
     const told = vi.fn();
     let off, warn, note;
     beforeEach(() => { told.mockClear(); off = IDBAdapter.onBrowserClose(told); warn = vi.spyOn(DiagnosticLog, 'warn'); note = vi.spyOn(DiagnosticLog, 'note'); });
-    afterEach(() => { off(); vi.restoreAllMocks(); });
+    afterEach(() => { off(); vi.restoreAllMocks(); document.querySelectorAll('iframe').forEach((f) => f.remove()); });
     const names = async () => (await indexedDB.databases()).map((d) => d.name);
     const end = (db) => { db.close(); db.onclose(new Event('close')); };
     const drop = () => new Promise((res, rej) => { const r = indexedDB.deleteDatabase(IDBAdapter.DB_NAME); r.onsuccess = () => res(undefined); r.onerror = rej; r.onblocked = rej; });
@@ -588,6 +588,32 @@ describe('a database the browser created fresh, or closed', () => {
       expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ i: 3 });
     });
 
+    it('it ends again while it is being opened: the page takes another way in, and the save lands', async () => {
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      const lost = () => new DOMException('Connection to Indexed Database server lost. Refresh the page to try again', 'UnknownError');
+      const dead = { open: vi.fn(() => { const r = {}; setTimeout(() => r.onerror({ target: { error: lost() } }), 0); return r; }) };
+      const ways = [dead, indexedDB], frames = new Map();
+      vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockImplementation(function () { if (!frames.has(this)) frames.set(this, { indexedDB: ways.shift() }); return frames.get(this); });
+      end(await IDBAdapter.open());
+      await IDBAdapter.put('vot-notes', 'v', { a: 2 });
+      expect(dead.open).toHaveBeenCalledTimes(1);
+      expect(frames.size).toBe(2);
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ a: 2 });
+      expect(told).not.toHaveBeenCalled();
+    });
+
+    it('it ends between the two requests of a big value’s read: the read says so, and is not waited for forever', async () => {
+      const big = Object.fromEntries(Array.from({ length: 900 }, (_, i) => ['k' + i, 'some words, so that it is kept in pieces']));
+      await IDBAdapter.put('vot-notes', 'v', big);
+      const all = IDBObjectStore.prototype.getAll;
+      vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementationOnce(function (...a) { this.transaction.abort(); return all.apply(this, a); });
+      const quiet = (e) => e.preventDefault(); window.addEventListener('error', quiet);
+      const read = IDBAdapter.get('vot-notes', 'v').then(() => 'read', (e) => e.name);
+      expect(await Promise.race([read, new Promise((r) => setTimeout(() => r('never answered'), 500))])).toBe('AbortError');
+      window.removeEventListener('error', quiet);
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual(big);
+    });
+
     it('the database is gone: no new one is made under the page, saves are refused, and it is said once', async () => {
       await IDBAdapter.put('vot-notes', 'v', { a: 1 });
       const met = IDBAdapter.openInfo();
@@ -600,7 +626,7 @@ describe('a database the browser created fresh, or closed', () => {
       await expect(IDBAdapter.put('vot-notes', 'v', { b: 2 })).rejects.toBeTruthy();
       await expect(IDBAdapter.get('vot-notes', 'v')).rejects.toBeTruthy();
       expect(await names()).not.toContain(IDBAdapter.DB_NAME);                 // a store's merge would read every record there as deleted
-      expect(warn).toHaveBeenCalledWith('data-health', expect.stringMatching(/saves fail until it opens or the app restarts/));
+      expect(warn).toHaveBeenCalledWith('data-health', expect.stringMatching(/saves fail until it opens/));
       expect(IDBAdapter.openInfo()).toBe(met);                                 // what this boot met stands
       expect(told).toHaveBeenCalledTimes(1);
     });

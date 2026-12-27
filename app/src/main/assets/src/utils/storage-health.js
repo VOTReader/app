@@ -48,6 +48,7 @@
 // W7.4: degraded-tier transitions are recorded to the JS DiagnosticLog so
 // quota pressure shows up in the diagnostic export. Clean one-way import —
 // diagnostic-log.js is a zero-dependency leaf in the same bundle.
+import { isEnded } from '../stores/storage-door.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { PlatformBridge } from './platform-bridge.js';
 import { showToast, hideToast } from './toast.js';
@@ -632,8 +633,7 @@ function _failKind(err) {
   // lw-data-10: a full disk under the phone app's WebView fails as UnknownError ("Internal error"), then the
   // browser closes the database: neither names the disk. The app knows its free space; the browser does not.
   if (diskNearlyFull()) return 'full';
-  // A transaction on a connection the browser closed throws InvalidStateError.
-  if (_dbClosed || name === 'InvalidStateError') return 'closed';
+  if (_dbClosed || isEnded(err)) return 'closed';
   return 'other';
 }
 

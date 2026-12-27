@@ -338,6 +338,8 @@ export function assemble(key, manifest, parts) {
  */
 export function getValue(os, key) {
   return new Promise((resolve, reject) => {
+    // The browser may end the storage between the two requests: the first answers, the second throws, and only this says so.
+    os.transaction.addEventListener('abort', () => reject(os.transaction.error || abortError()));
     const rq = os.get(key);
     rq.onerror = () => reject(rq.error || new Error('IDB get failed'));
     rq.onsuccess = () => {

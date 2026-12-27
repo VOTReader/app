@@ -69,6 +69,15 @@ describe('onLive', () => {
       expect(run).toHaveBeenCalledTimes(2);
     }
   });
+  it('an open refused because the storage ended meanwhile is tried once more', async () => {
+    const lost = named('UnknownError', 'Connection to Indexed Database server lost. Refresh the page to try again');
+    const open = vi.fn().mockRejectedValueOnce(lost).mockResolvedValueOnce('new'), ended = vi.fn();
+    expect(await onLive(open, ended, (db) => db)).toBe('new');
+    expect(ended).not.toHaveBeenCalled();                          // there was no connection to give up
+    const never = vi.fn().mockRejectedValue(lost);
+    await expect(onLive(never, ended, (db) => db)).rejects.toBe(lost);
+    expect(never).toHaveBeenCalledTimes(2);
+  });
   it('a refusal is a refusal: a full disk, an aborted transaction, an unknown error run once', async () => {
     for (const err of [named('QuotaExceededError'), named('AbortError'), named('UnknownError', 'Internal error.'), null]) {
       const ended = vi.fn(), run = vi.fn(() => Promise.reject(err));

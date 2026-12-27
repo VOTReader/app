@@ -9,14 +9,18 @@
    before is dead too, and its address: 'vot-new-door' tells whoever holds one to read it again.
    Driven by ending the process under a page, in Safari's engine of 16.4 and of 27. */
 
+/** Whether an error says that the storage behind a connection, or behind the way in, has ended. @param {any} err */
+export const isEnded = (err) => !!err && (err.name === 'InvalidStateError' || /server lost/i.test(err.message));
+
 /**
- * A new way in, once a connection opened through `from` has ended. Databases end together: the first one makes the frame.
- * @param {IDBDatabase} db
+ * A new way in, once a connection opened through `from` has ended (or never came: null). Databases end together: the first
+ * one makes the frame.
+ * @param {IDBDatabase | null} db
  * @param {IDBFactory} from
  */
 export function newDoor(db, from) {
   try {
-    db.close();
+    if (db) db.close();
     if (from !== indexedDB) return;
     const f = document.createElement('iframe');
     f.hidden = true;
@@ -28,8 +32,8 @@ export function newDoor(db, from) {
 }
 
 /**
- * Run on an open database. One that turns out to have ended (its close event may come later, or never) runs it once more on
- * the next.
+ * Run on an open database. One that turns out to have ended (its close event may come later, or never), or that ends again
+ * while it is being opened, runs it once more on the next.
  * @template T
  * @param {() => Promise<IDBDatabase>} open
  * @param {(db: IDBDatabase) => void} ended
@@ -37,9 +41,6 @@ export function newDoor(db, from) {
  * @returns {Promise<T>}
  */
 export function onLive(open, ended, run) {
-  return open().then((db) => new Promise((res) => { res(run(db)); }).catch((err) => {
-    if (!err || (err.name !== 'InvalidStateError' && !/server lost/i.test(err.message))) throw err;
-    ended(db);
-    return open().then(run);
-  }));
+  const go = () => open().then((db) => new Promise((res) => { res(run(db)); }).catch((err) => { if (isEnded(err)) ended(db); throw err; }));
+  return go().catch((err) => { if (isEnded(err)) return go(); throw err; });
 }

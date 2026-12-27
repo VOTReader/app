@@ -1321,6 +1321,7 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
   });
   it('a transaction on a closed connection: closed', async () => {
     expect(await fail(named('InvalidStateError'))).toBe('closed');
+    expect(await fail(Object.assign(new Error('Connection to Indexed Database server lost. Refresh the page to try again'), { name: 'UnknownError' }))).toBe('closed');
   });
   it('anything else: other', async () => {
     expect(await fail(named('UnknownError'))).toBe('other');

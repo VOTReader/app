@@ -74,7 +74,7 @@
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { writeValue, deleteValue, getValue, foldRows, writeQueue } from './idb-chunks.js';
-import { newDoor, onLive } from './storage-door.js';
+import { isEnded, newDoor, onLive } from './storage-door.js';
 
 /** @typedef {string} StoreName */
 
@@ -345,14 +345,15 @@ export const IDBAdapter = (function () {
         reject(err || new Error('IDB open failed'));
       };
       req.onblocked = function () {
-        reject(new Error('IDB open blocked (another connection holds an older version)'));
+        reject(new Error('IDB open blocked'));   // another connection holds an older version
       };
     });
     // Clear the cache on rejection so a subsequent open() can retry
     // (e.g. after a transient private-mode block clears). The identity
     // guard avoids clobbering a newer promise if open() was already
     // re-called between rejection and this microtask running.
-    p.catch(function () { if (_dbPromise === p) _dbPromise = null; });
+    // Refused because the storage ended again meanwhile: this way in is dead too.
+    p.catch(function (err) { if (_dbPromise === p) _dbPromise = null; if (again && isEnded(err)) newDoor(null, _from); });
     _dbPromise = p;
     return p;
   }
@@ -366,9 +367,9 @@ export const IDBAdapter = (function () {
     _db = _dbPromise = null;
     _ended = true;
     newDoor(db, _from);
-    const say = function (level, what) { try { DiagnosticLog[level]('data-health', 'the browser closed the database; ' + what + ' [' + _engine() + ']'); } catch (_e) { /* logging never breaks a close */ } };
-    open().then(function () { say('note', 'it opened again, whole'); }, function (err) {
-      say('warn', 'saves fail until it opens or the app restarts (' + err + ')');
+    const say = function (level, what) { try { DiagnosticLog[level]('data-health', 'the browser closed the database; ' + what); } catch (_e) { /* logging never breaks a close */ } };
+    onLive(open, _onEnded, function () {}).then(function () { say('note', 'it opened again, whole'); }, function (err) {
+      say('warn', 'saves fail until it opens (' + err + ')');
       for (const fn of Array.from(_closeListeners)) { try { fn(); } catch (_e) { /* one listener never stops the next */ } }
     });
   }
