@@ -16,7 +16,7 @@ import { useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush, 
 import { PlatformBridge } from '../utils/platform-bridge.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
-vi.mock('./use-history-sync.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get clearSuppressNextHistoryPush() { return 'clearSuppressNextHistoryPush' in globalThis ? /** @type {any} */ (globalThis).clearSuppressNextHistoryPush : real.clearSuppressNextHistoryPush; }, get suppressNextHistoryPush() { return 'suppressNextHistoryPush' in globalThis ? /** @type {any} */ (globalThis).suppressNextHistoryPush : real.suppressNextHistoryPush; }, get isHistoryPushSuppressed() { return 'isHistoryPushSuppressed' in globalThis ? /** @type {any} */ (globalThis).isHistoryPushSuppressed : real.isHistoryPushSuppressed; } }; });
+vi.mock('./use-history-sync.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get clearSuppressNextHistoryPush() { return 'clearSuppressNextHistoryPush' in globalThis ? /** @type {any} */ (globalThis).clearSuppressNextHistoryPush : real.clearSuppressNextHistoryPush; }, get suppressNextHistoryPush() { return 'suppressNextHistoryPush' in globalThis ? /** @type {any} */ (globalThis).suppressNextHistoryPush : real.suppressNextHistoryPush; }, get noteOwnBack() { return 'noteOwnBack' in globalThis ? /** @type {any} */ (globalThis).noteOwnBack : real.noteOwnBack; }, get isHistoryPushSuppressed() { return 'isHistoryPushSuppressed' in globalThis ? /** @type {any} */ (globalThis).isHistoryPushSuppressed : real.isHistoryPushSuppressed; } }; });
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_INDEX_SC() { return /** @type {any} */ (globalThis).COL_BY_INDEX_SC; }, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; }, get LETTER_SCREEN_SET() { return /** @type {any} */ (globalThis).LETTER_SCREEN_SET; } }; });
 vi.mock('../stores/app-flag-stores.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get AboutSeenFlagStore() { return /** @type {any} */ (globalThis).AboutSeenFlagStore; } }; });
 
@@ -853,15 +853,14 @@ describe('useAndroidBack — W1.5(c) Escape key (web only)', () => {
   beforeEach(() => {
     PlatformBridge.isAndroid = false;
     suppress = vi.fn(); clear = vi.fn();
-    /** @type {any} */ (globalThis).__origSuppress = /** @type {any} */ (globalThis).suppressNextHistoryPush;
     /** @type {any} */ (globalThis).__origClear = /** @type {any} */ (globalThis).clearSuppressNextHistoryPush;
-    /** @type {any} */ (globalThis).suppressNextHistoryPush = suppress;
+    /** @type {any} */ (globalThis).noteOwnBack = suppress;
     /** @type {any} */ (globalThis).clearSuppressNextHistoryPush = clear;
   });
   afterEach(() => {
-    /** @type {any} */ (globalThis).suppressNextHistoryPush = /** @type {any} */ (globalThis).__origSuppress;
+    delete /** @type {any} */ (globalThis).noteOwnBack;
     /** @type {any} */ (globalThis).clearSuppressNextHistoryPush = /** @type {any} */ (globalThis).__origClear;
-    delete /** @type {any} */ (globalThis).__origSuppress; delete /** @type {any} */ (globalThis).__origClear;
+    delete /** @type {any} */ (globalThis).__origClear;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     document.body.innerHTML = '';
   });
@@ -1008,7 +1007,7 @@ describe('useAndroidBack — W1.5(d) popstate + root double-tap exit (web only)'
     suppress = vi.fn(() => { armed = true; }); clear = vi.fn(() => { armed = false; });
     /** @type {any} */ (globalThis).__origSuppress = /** @type {any} */ (globalThis).suppressNextHistoryPush;
     /** @type {any} */ (globalThis).__origClear = /** @type {any} */ (globalThis).clearSuppressNextHistoryPush;
-    /** @type {any} */ (globalThis).suppressNextHistoryPush = suppress;
+    /** @type {any} */ (globalThis).suppressNextHistoryPush = /** @type {any} */ (globalThis).noteOwnBack = suppress;
     /** @type {any} */ (globalThis).clearSuppressNextHistoryPush = clear;
     /** @type {any} */ (globalThis).isHistoryPushSuppressed = () => armed;
     _resetHistoryEntries();
@@ -1018,6 +1017,7 @@ describe('useAndroidBack — W1.5(d) popstate + root double-tap exit (web only)'
   afterEach(async () => {
     (await import('../utils/root-exit-toast.js'))._reset();
     /** @type {any} */ (globalThis).suppressNextHistoryPush = /** @type {any} */ (globalThis).__origSuppress;
+    delete /** @type {any} */ (globalThis).noteOwnBack;
     /** @type {any} */ (globalThis).clearSuppressNextHistoryPush = /** @type {any} */ (globalThis).__origClear;
     delete /** @type {any} */ (globalThis).__origSuppress; delete /** @type {any} */ (globalThis).__origClear;
     delete /** @type {any} */ (globalThis).isHistoryPushSuppressed;

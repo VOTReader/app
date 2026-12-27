@@ -37,8 +37,9 @@
        per older HTML5 spec; Chrome doesn't). Without this guard,
        handleAndroidBack would fire at boot on Firefox.
      - A module-level _suppressNextPush flag + suppressNextHistoryPush()
-       helper for use by W1.5(c)/(d). Set the flag BEFORE invoking a
-       back-induced navigation (Escape or popstate routing through
+       helper for use by W1.5(d); noteOwnBack() for Escape (c) and the
+       "Back to ..." pill. Set the flag BEFORE invoking a
+       back-induced navigation (popstate or Escape routing through
        handleAndroidBack); the next effect run consumes and clears
        it without pushing. Prevents the "back-button doubles back-stack"
        bug where popstate consumes an entry, handleAndroidBack mutates
@@ -83,7 +84,8 @@ import { openingUp, plainAddress, whenOpened } from '../utils/opening.js';
 // Module-level suppress flag — set by suppressNextHistoryPush(), consumed
 // by the next effect run. Persists across renders intentionally; the
 // effect always reads-and-clears in one step so a stale flag can't strand.
-let _suppressNextPush = false;
+// 'own': noteOwnBack() set it.
+let _suppressNextPush = /** @type {boolean | 'own'} */ (false);
 
 // W38: entries this page pushed above its own that no popstate has used yet.
 // The browser's Back reaches the app only while one is left; at the page's own
@@ -94,6 +96,10 @@ let _suppressNextPush = false;
 // it at 0 with entries behind: a surplus costs presses at Home, never an exit.
 let _ownEntries = 0;
 let _bootSeeded = false;
+// The page a link opened the app on: Back from it goes back to the chat, so it needs no entry of ours.
+let _opened = '';
+// The app itself is stepping back over an entry (noteOwnBack): the popstate that comes of it is no Back to answer.
+let _stepping = false;
 
 // The number of the entry the page stands on. The page's own first entry, and any an earlier version pushed, has none: 0.
 let _at = 0;
@@ -126,6 +132,17 @@ export function suppressNextHistoryPush() {
 }
 
 /**
+ * The same for a Back that is not the browser's: the "Back to ..." pill, Escape. The entry the browser's Back would have
+ * used is still there, so the effect steps back over it. Left standing, it cost a press more on the way out of the app,
+ * back to the chat whose link he had opened.
+ *
+ * @returns {void}
+ */
+export function noteOwnBack() {
+  _suppressNextPush = _suppressNextPush || 'own';   // popstate's Back router runs the pill's own Back: its entry is used
+}
+
+/**
  * Clear the pending pushState suppression. Use ONLY when you called
  * suppressNextHistoryPush() but the resulting handleAndroidBack
  * returned "false" (no state change → effect never fires → flag would
@@ -146,7 +163,7 @@ export function clearSuppressNextHistoryPush() {
  * @returns {boolean}
  */
 export function isHistoryPushSuppressed() {
-  return _suppressNextPush;
+  return !!_suppressNextPush;
 }
 
 /**
@@ -172,10 +189,12 @@ export function pushHistoryEntry() {
  * one it had used, or forward onto one a Back had left.
  *
  * @param {any} state  the entry's own (event.state)
- * @returns {boolean} true: it was the browser's Forward, which is not the app's to answer
+ * @returns {boolean} true: it was the browser's Forward or the app's own step back, neither the app's to answer
  */
 export function noteHistoryPop(state) {
-  const n = _numberOf(state), on = n - _at;
+  const n = _numberOf(state), on = n - _at, own = _stepping && on >= 0;
+  _stepping = own && on > 0;   // two steps at once may come as one popstate or as two
+  if (own) return true;
   _at = n;
   _ownEntries = Math.max(0, _ownEntries + (on || -1));   // no number: an earlier version's entry
   return on > 0;
@@ -203,9 +222,9 @@ function appIsBehind() {
 
 /** Test seam: forget the page's entry count and number, boot seed and flag. @returns {void} */
 export function _resetHistoryEntries() {
-  _suppressNextPush = false;
+  _suppressNextPush = _bootSeeded = _stepping = false;
   _ownEntries = _at = 0;
-  _bootSeeded = false;
+  _opened = '';
 }
 
 /**
@@ -271,9 +290,11 @@ export function useHistorySync({
       if (!_bootSeeded && screen && screen !== 'home' && !openingUp()) {
         _bootSeeded = true;
         pushHistoryEntry();
-      } else if (!_bootSeeded && openingUp() && appIsBehind()) {
-        _bootSeeded = true;
-        whenOpened(pushHistoryEntry);
+      } else if (!_bootSeeded && openingUp()) {
+        if (appIsBehind()) {
+          _bootSeeded = true;
+          whenOpened(pushHistoryEntry);
+        } else _opened = key;
       }
       return;
     }
@@ -285,14 +306,23 @@ export function useHistorySync({
     }
 
     lastKeyRef.current = key;
-    if (openingUp()) return;   // the app going to the link's words, under the opening page: the page's own entry is theirs
+    if (openingUp()) {   // the app going to the link's words, under the opening page: the page's own entry is theirs
+      _opened = _opened && key;
+      return;
+    }
 
     if (_suppressNextPush) {
       // This nav was triggered by Escape or popstate via handleAndroidBack
       // (W1.5(c)/(d)). Don't double-push or back would require N+1 presses.
       // W38: but where it lands with no entry left, add the one its Back needs.
+      const own = _suppressNextPush === 'own', needs = key === _opened ? 0 : 1;
       _suppressNextPush = false;
-      keepBackEntry(screen);
+      if (own && _ownEntries > needs) {
+        _ownEntries--;
+        _at--;
+        _stepping = true;
+        history.back();
+      } else if (needs) keepBackEntry(screen);
       return;
     }
 

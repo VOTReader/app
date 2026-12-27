@@ -161,7 +161,7 @@ import { answersFromSearch } from '../utils/answers-from-search.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, LETTER_SCREEN_SET } from '../data/scripture-resolution.js';
 import {
   clearSuppressNextHistoryPush, suppressNextHistoryPush, isHistoryPushSuppressed,
-  keepBackEntry, noteHistoryPop, pushHistoryEntry,
+  keepBackEntry, noteHistoryPop, noteOwnBack, pushHistoryEntry,
 } from './use-history-sync.js';
 
 /**
@@ -514,8 +514,8 @@ export function useAndroidBack({
       // No modal open + not in fullscreen + not editing → route to
       // handleAndroidBack. Same suppress+clear handshake (d)'s popstate
       // uses so the back-induced state change doesn't trigger a
-      // redundant pushState.
-      suppressNextHistoryPush();
+      // redundant pushState; the browser's entry for it goes too.
+      noteOwnBack();
       const result = runBackRouter();
       if (result === 'error') return;   // runBackRouter cleared the flag; nothing moved
       if (result === 'false') {

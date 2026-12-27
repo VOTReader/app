@@ -37,6 +37,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFromLetterStack, reopenFootnoteOf } from './use-from-letter-stack.js';
+import { clearSuppressNextHistoryPush, isHistoryPushSuppressed } from './use-history-sync.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 
@@ -47,6 +48,7 @@ beforeEach(() => {
   _prevHandoff = window.navHandoff;
   window.navHandoff = navHandoff;
   navHandoff._resetForTests();
+  clearSuppressNextHistoryPush();
 });
 afterEach(() => {
   window.navHandoff = _prevHandoff;
@@ -295,6 +297,15 @@ describe('useFromLetterStack — tapThroughBack', () => {
     expect(setters.setJournalEntryId).toHaveBeenCalledWith('e7');
     expect(setters.setScreen).toHaveBeenCalledWith('bible-study-chapter');
     expect(result.current.fromLetterStack).toHaveLength(0);
+  });
+
+  it("is a Back: the page it returns to adds no entry for the browser's", () => {
+    const { result } = setup();
+    act(() => { result.current.tapThroughBack(); });
+    expect(isHistoryPushSuppressed(), 'nothing to go back to').toBe(false);
+    act(() => { result.current.pushFromLetter(entry()); });
+    act(() => { result.current.tapThroughBack(); });
+    expect(isHistoryPushSuppressed()).toBe(true);
   });
 
   it('the verse a link landed on goes with its page: Back opens the chapter where it was left', () => {

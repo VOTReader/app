@@ -87,6 +87,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
+import { noteOwnBack } from './use-history-sync.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { anchorAfterBack, getScrollKey } from '../utils/scroll-key.js';
 import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
@@ -218,6 +219,7 @@ export function useFromLetterStack({
   const tapThroughBack = () => {
     const stack = fromLetterRef.current;
     if (!stack || stack.length === 0) return;
+    noteOwnBack();
     const popped = stack[stack.length - 1];
     setFromLetterStack(stack.slice(0, -1));
     window.navHandoff.clear('pendingHighlight');
