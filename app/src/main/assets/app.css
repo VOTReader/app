@@ -8415,6 +8415,7 @@ button.ans-runhead.is-under::after{content:none}
 .ans-media-page .ans-media-sub{display:block;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 .ans-media-page .ans-box>.ans-row{gap:12px;padding-left:14px}
 .ans-saved-note{margin:6px 0 0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
+section+.ans-saved-note{margin-top:24px} /* it speaks of the marks below, not of the bookmarked topic above */
 .ans-saved-row{position:relative;display:flex;align-items:flex-start;gap:4px;padding:14px 4px 14px 14px;border-bottom:1px solid var(--hairline)}
 .ans-saved-row:last-child{border-bottom:0}
 .ans-saved-row .ans-hit{flex:1;min-width:0;padding:0 0 0 14px;border:0;box-shadow:inset 4px 0 var(--accent);border-radius:0;background:none;color:var(--text-1)}
