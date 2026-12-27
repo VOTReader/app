@@ -1128,6 +1128,22 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     expect(canArrange()).toBe(true);
   });
 
+  it("the menu calls an entry without a title by its first words, as the list and the opened entry do", () => {
+    const entry = JournalStore.add({ title: '', blocks: [JournalHelpers.newBlock('p', { text: 'The lake lay **still**.' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const named = () => {
+      fireEvent.click(document.querySelector('button[aria-label="Entry options"]'));
+      const name = document.querySelector('.ui-sheet-title').textContent;
+      act(() => { modalRegistry.peek().dismiss(); });
+      return name;
+    };
+    expect(named()).toBe('The lake lay still.');
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'The wind rose.' } });
+    expect(named()).toBe('The wind rose.');   // as it stands on the page, saved or not
+    fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'By the lake' } });
+    expect(named()).toBe('By the lake');
+  });
+
   // lw-check-7 #12 (TalkBack): the chip itself was role=status, so every autosave pause while typing said
   // "Saving… Saved". Only a failure, and the 'Saved' that clears it, are said; the chip stays readable.
   it("says nothing on an ordinary save; says 'Not saved' and the 'Saved' after it", async () => {
