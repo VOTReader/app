@@ -23,6 +23,7 @@ import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { TOUR_STEPS, TOUR_TASKS } from '../app/src/main/assets/src/utils/tour-steps.js';
 import { installFailureReport } from './e2e-walk-lib.mjs';
+import { holdWord } from './select-driver.mjs';
 
 installFailureReport('e2e-tour');
 
@@ -275,7 +276,7 @@ for (const f of FRAMES.filter((x) => part !== 'tour' && SHOWN.includes(x.name) &
 
 /* A finger on the thing itself does it, and from then on the page is his: it is written down, and nothing of the card is left. */
 const DOES = {
-  larger: () => /Text size/.test(document.querySelector('[role="dialog"]')?.textContent || ''),
+  larger: () => /Text size/.test(document.body.innerText) && /A\+/.test(document.body.innerText),
   continue: () => /The Wide Path/.test(document.querySelector('h1')?.textContent || '') && !!document.querySelector('.letter-para'),
   find: () => !!document.querySelector('input[type="search"], .search-input'),
   translation: () => /Bible translation/.test(document.querySelector('[role="dialog"]')?.textContent || ''),
@@ -299,7 +300,8 @@ if (part !== 'tour' && (!only || '412x860'.includes(only))) {
     await page.waitForSelector('.tour-shade.is-live .tour-ring', { timeout: 6000 });
     await sleep(500);
     const v = await look(page), at = middle(v.rings[0]);
-    if (t.mark) await hand.hold(...at); else await hand.tap(...at);
+    if (t.mark) await page.evaluate(holdWord, { x: at[0], y: at[1] });   // a Chrome without a phone chooses no word at a hold
+    else await hand.tap(...at);
     await sleep(1500);
     if (shots) await page.screenshot({ path: resolve(shots, `did-${t.id}.png`) });
     const left = await leftOver(page);
