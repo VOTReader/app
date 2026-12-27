@@ -124,6 +124,16 @@ describe('checking a reading off', () => {
     expect(Object.keys(store().ticks)).toEqual(['genesis:1']);
   });
 
+  it('a circle of an earlier day tapped by mistake and tapped again keeps the day it was read on', () => {
+    plan({ ticks: { 'genesis:1': '2026-12-19', 'genesis:2': '', 'genesis:3': '2026-12-21', 'genesis:4': '2026-12-21' }, start: '2026-12-19' });
+    for (const k of ['genesis:1', 'genesis:2']) { const on = store().ticks[k]; toggleCheck('r1', k); expect(k in store().ticks).toBe(false); toggleCheck('r1', k); expect(store().ticks[k]).toBe(on); }
+    // Read again to its end, it is today's.
+    toggleCheck('r1', 'genesis:1');
+    openReading('r1', 0, 'genesis:1');
+    /** @type {any} */ (planDayList('r1:0')).onEnd(at('genesis:1'));
+    expect(store().ticks['genesis:1']).toBe('2026-12-22');
+  });
+
   it('the last circle of a plan, tapped by mistake, can be taken back: its page has no circles then', () => {
     plan();
     const toast = () => /** @type {any} */ (document.querySelector('.vot-toast.show'));
