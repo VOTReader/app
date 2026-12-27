@@ -127,6 +127,10 @@ describe('VersePickerScreen find + selectionchange', () => {
       fireEvent.click(container.querySelector('.picker-footer-btn'));
       expect(onClose.mock.calls[0][0]).toMatchObject({ key: 'bible:genesis:1:2', text: 'Y la tierra estaba desordenada y vac\u00eda.' });
       expect(onClose.mock.calls[0][0].partial).toBeUndefined();   // the whole verse, by its own length
+      fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: '' } });
+      fireEvent.click(container.querySelector('.picker-verse-num'));   // with the verse before it: where each begins, for the day he reads another Bible
+      fireEvent.click(container.querySelector('.picker-footer-btn'));
+      expect(onClose.mock.calls[1][0]).toMatchObject({ verse: 1, verseEnd: 2, begins: [[1, 0], [2, 40]] });
     } finally { delete window.BIBLE_RVR; delete /** @type {any} */ (window).StateStore; }
   });
   it('a verse chosen before his Bible had come is handed on in its words, and whole', () => {

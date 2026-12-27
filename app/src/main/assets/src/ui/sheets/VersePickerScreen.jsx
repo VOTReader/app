@@ -8,6 +8,7 @@ import { bibleHlKey } from '../../utils/hl-keys.js';
 import { oneTap } from '../../utils/tap-guard.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { foldLower } from '../../utils/fold-accents.js';
+import { verseBegins } from '../../utils/passage-verses.js';
 import { inReadersBible, isTranslationLoaded, readersBible, translationLang } from '../../data/translations.js';
 
 export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
@@ -300,6 +301,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     //   • Journal/return mode: hand the refined target back to the caller
     //     via onClose so the Journal can create a verse-block from it.
     if (returnTargetInsteadOfLink) {
+      refinedTarget.begins = verseBegins(info.text, verses.filter(v => v.n >= v1));
       onClose(refinedTarget);
       return;
     }

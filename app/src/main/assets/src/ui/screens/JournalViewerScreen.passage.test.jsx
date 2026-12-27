@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import { JournalBlockView } from './JournalViewerScreen.jsx';
+import { verseBegins } from '../../utils/passage-verses.js';
 import '../../components/ExpandableText.jsx';   // installs window.JrnExpandable, as bundle-b does
 
 const g = /** @type {any} */ (globalThis);
@@ -43,15 +44,10 @@ describe('a passage of Scripture in an entry', () => {
     fireEvent.click(c.querySelector('button.jrn-source'));
     expect(onChapterCard).toHaveBeenCalledWith('john', 15, undefined, 4, 5);
   });
-  it('in the reader\u2019s own Bible they stand with their numbers too, and an entry from before he changed it keeps them', () => {
+  it('taken in another Bible than the one read now, they keep their numbers', () => {
     const E4 = 'Permaneced en m\u00ed, y yo en vosotros.', E5 = 'Yo soy la vid, vosotros los p\u00e1mpanos.';
-    g.BIBLE_RVR = { john: { 15: [{ n: 4, text: E4 }, { n: 5, text: E5 }] } };
-    g.StateStore = { get: () => ({ settings: { translation: 'rvr' } }) };
-    try {
-      const c = show({ type: 'verse-block', ref: 'John 15:4-5', text: E4 + ' ' + E5, ...at });
-      expect(c.querySelector('.jrn-passage-text').textContent).toBe('4' + E4 + ' 5' + E5);
-      expect(numbers(show({ type: 'verse-block', ref: 'John 15:4-5', text: V4 + ' ' + V5, ...at }))).toEqual(['4', '5']);
-    } finally { delete g.BIBLE_RVR; delete g.StateStore; }
+    const c = show({ type: 'verse-block', ref: 'John 15:4-5', text: E4 + ' ' + E5, begins: verseBegins(E4 + ' ' + E5, [{ n: 4, text: E4 }, { n: 5, text: E5 }]), ...at });
+    expect(c.querySelector('.jrn-passage-text').textContent).toBe('4' + E4 + ' 5' + E5);
   });
   it('an old block that kept only its place gets its words from the Bible', () => {
     const onScriptureRef = vi.fn();

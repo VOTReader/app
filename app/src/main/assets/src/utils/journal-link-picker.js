@@ -31,6 +31,7 @@ export function targetToJournalBlock(target, item, asExcerpt) {
       return JournalHelpers.newBlock('verse-block', {
         ref: ref,
         text: target.text,
+        begins: target.begins,
         partial: !!target.partial,
         bookId: target.bookId,
         chapter: target.chapter,
