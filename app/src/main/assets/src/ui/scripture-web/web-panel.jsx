@@ -530,7 +530,7 @@ export function WebPanel(props) {
     <Section title={also.length === 1 ? '1 more thread here' : also.length + ' more threads here'} className="sw-sec-plain">
       <ul className="sw-rows sw-choice-list">
         {also.map((/** @type {any} */ c) => (
-          <ConnectionRow key={c.kind + lineOf(c)} title={connectionTitle(c)} quote={quoteOf(c, -1)} mainClass="sw-choice-row"
+          <ConnectionRow key={c.kind + lineOf(c)} title={connectionTitle(c)} text={connectionMeta(c)} quote={quoteOf(c, -1)} mainClass="sw-choice-row"
             onMain={() => among(c)} onLight={(on) => light(on ? [lineOf(c)] : null)} />
         ))}
       </ul>
@@ -612,9 +612,8 @@ export function WebPanel(props) {
           {rows.length ? (
             <ul className="sw-rows sw-choice-list">
               {rows.map((item, i) => (
-                <ConnectionRow key={i} title={connectionTitle(item)}
-                  text={item.kind === 'underlay' ? item.volume || connectionMeta(item) : connectionMeta(item)}
-                  mainClass="sw-choice-row" onMain={() => onChoose(item)} />
+                <ConnectionRow key={i} title={connectionTitle(item)} text={connectionMeta(item)} mainClass="sw-choice-row"
+                  onMain={() => onChoose(item)} />
               ))}
             </ul>
           ) : <div className="sw-list-empty">You have no links on the web yet.</div>}
