@@ -12,7 +12,7 @@
 import { foldLower } from '../../utils/fold-accents.js';
 import { typedWords } from '../../utils/list-find.js';
 import { psalmName } from '../../utils/chapter-name.js';
-import { _bookmarkSourceLabel, _bookmarkSourcePlace, _bookmarkSourceNumber, _bookmarkSourceEndpoint, studyTag } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceLabel, _bookmarkSourcePlace, _bookmarkSourceNumber, _bookmarkSourceEndpoint, bookmarkEndpoint, studyTag } from '../../utils/bookmark-source.js';
 
 /** Rows the card shows before "Show all N". */
 export const YOURS_SHOWN = 2;
@@ -81,7 +81,7 @@ export function findYours(query, kept) {
     const src = (_bookmarkSourceLabel(b.hlKey) || '') + studyTag(b.hlKey);
     const place = placeOf(b.hlKey);
     const where = [src && fold(src) !== fold(label) ? src : '', place === src ? '' : place].filter(Boolean).join(' · ');
-    rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: at(_bookmarkSourceEndpoint(b.hlKey), b.text) });
+    rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: bookmarkEndpoint(b) });
   }
   for (const n of kept.notes || []) {
     if (!n || !n.body) continue;

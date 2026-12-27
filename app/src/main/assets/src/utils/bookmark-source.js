@@ -13,6 +13,7 @@
    - isTextKind
    - _bookmarkSourceLabel
    - _bookmarkSourceEndpoint
+   - bookmarkEndpoint (where a page's bookmark opens)
    - _bookmarkWords (the name and the words of a page's bookmark, for BookmarkStore)
    - _bookmarkSourcePlace (W2, the UI pass: where it is, for a row's meta line)
    =================================================================== */
@@ -201,4 +202,15 @@ export function _bookmarkSourceEndpoint(hlKey) {
     return { type: 'journal', key: hlKey, entryId: parts[1], screen: 'journal-viewer' };
   }
   return null;
+}
+
+/**
+ * Where a page's bookmark opens, from the list as from Search: at the line or paragraph it was made on (one from before 2026-12-26), with
+ * the words there; else as the page opens from anywhere.
+ * @param {any} bkm  from BookmarkStore @param {any} [place]  one of its places
+ * @returns {any} null when nothing is there any more
+ */
+export function bookmarkEndpoint(bkm, place) {
+  const at = place || (bkm.places || [])[0], to = _bookmarkSourceEndpoint(at ? at.key : bkm.hlKey);
+  return to && at ? { ...to, text: at.text } : to;
 }

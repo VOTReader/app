@@ -43,6 +43,14 @@ describe('findYours', () => {
     expect(b.where).toBe('Bookmark · John 3:16');
     expect(findYours('john', { bookmarks: [{ id: 'b', hlKey: 'bible:john:3:16', label: 'John 3:16' }] })[0].where, 'its name says where').toBe('Bookmark');
   });
+  it('a bookmark made on a verse or a line, before 12-26, opens there, as from the list; a whole page\'s opens the page', () => {
+    const places = [{ key: 'bible:john:3:16', text: 'For God so loved the world', name: 'verse 16' }, { key: 'bible:john:3:2', text: '', name: 'verse 2' }];
+    const [old] = findYours('nicodemus', { bookmarks: [{ id: 'b', hlKey: 'bible:john:3', label: 'Nicodemus at night', places }] });
+    expect(old.endpoint).toMatchObject({ key: 'bible:john:3:16', verse: 16, text: 'For God so loved the world' });
+    const [page] = findYours('nicodemus', { bookmarks: [{ id: 'b', hlKey: 'bible:john:3', label: 'Nicodemus at night', places: [] }] });
+    expect(page.endpoint).toMatchObject({ key: 'bible:john:3', chapter: 3 });
+    expect(page.endpoint.text).toBeUndefined();
+  });
   it('a psalm\'s bookmark is found by either name, and named as the app names it', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:psalms:23:1', label: 'Psalms 23:1' }];   // kept before the app said "Psalm 23"
     for (const typed of ['psalm 23', 'psalms 23', 'psalm 23:1']) expect(findYours(typed, { bookmarks }).map((x) => [x.title, x.where]), typed).toEqual([['Psalm 23:1', 'Bookmark']]);
