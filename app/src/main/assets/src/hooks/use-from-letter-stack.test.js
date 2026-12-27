@@ -158,7 +158,15 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
     it('leaves a page that opened to its own restore, and a verse’s sheet to its own way back', () => {
       expect(back({ ...john, chapterNum: 4 })).toBe(2400);
       expect(back(john, { sourceSheet: { parts: [{ verse: 16 }] } })).toBe(2400);
-      expect(back(john, { turned: 1 })).toBe(2400);
+    });
+
+    // He read on to the next chapter, so this page was left at its end: "Back to John 3:16" opened it at verse 36.
+    it('does so from a page turned to since, and ends the page’s own restore first', () => {
+      const at = /** @type {number[]} */ ([]);
+      col.className = 'screen-scroll';
+      col.addEventListener('vot:landing', () => at.push(col.scrollTop), { once: true });
+      expect(back(john, { turned: 1 })).toBe(700);
+      expect(at).toEqual([2400]);
     });
   });
 });
