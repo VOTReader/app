@@ -123,8 +123,9 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
   const each = perDay(items, days);
   const amount = count(minutes, 'minute');
   const slider = useSlider(at, (n) => onChange(stops[n].pace));
-  const [typed, setTyped] = React.useState('');   // a date typed on a keyboard passes through the year 2 on its way to 2027 (EntryDate.jsx)
-  const pick = (/** @type {string} */ day) => { const n = dayNum(day); if (n == null || n < start) setTyped(day); else { setTyped(''); onChange({ mode: 'by', date: day }); } };
+  // A date typed on a keyboard passes through the year 2 on its way to 2027 (EntryDate.jsx), and through none at all: "0", then "01".
+  const [typed, setTyped] = React.useState(/** @type {string | null} */ (null));
+  const pick = (/** @type {string} */ day) => { const n = dayNum(day); if (n == null || n < start) setTyped(day); else { setTyped(null); onChange({ mode: 'by', date: day }); } };
   return (
     <div className="ui-card pl-pace">
       <p className="pl-pace-head"><span className="pl-pace-amount"><b>{amount}</b> a day</span>{each ? <span className="pl-pace-each">{each}</span> : null}</p>
@@ -138,9 +139,9 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
         <UiIcon name="cal" size="sm" />
         <span className="pl-finish-text">{(byDate ? 'Finish by ' : 'Finishes ') + longDate(finish, now)}</span>
         <UiIcon name="chev" size="sm" className="pl-chev" />
-        <input type="date" value={typed || finish} min={finishOf(run, start, 1)} max={finishOf(run, start, Math.max(1, items.length))} aria-label={'Finish date, ' + longDate(finish, now)}
+        <input type="date" value={typed ?? finish} min={finishOf(run, start, 1)} max={finishOf(run, start, Math.max(1, items.length))} aria-label={'Finish date, ' + longDate(finish, now)}
           onClick={(e) => { const el = /** @type {any} */ (e.currentTarget); if (typeof el.showPicker === 'function') { try { el.showPicker(); } catch (_e) { /* the browser opened it itself */ } } }}
-          onChange={(e) => pick(e.target.value)} onBlur={() => setTyped('')} />
+          onChange={(e) => pick(e.target.value)} onBlur={() => setTyped(null)} />
       </label>
       <p className="pl-pace-note">{byDate ? 'Miss a day and the days left get a little longer.' : 'Miss a day and it finishes a day later.'}</p>
     </div>
