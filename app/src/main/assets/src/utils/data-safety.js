@@ -364,11 +364,12 @@ export async function bringBack(opts) {
   try { showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: text.trim(), durationMs: gone.length ? 15000 : 8000 }); } catch (_e) { /* no document */ }
 }
 
-/** The journal came back empty, or from a copy older than its last entries: the photos and voice notes those held are no orphans, and the sweep keeps
- *  what it now finds unreferenced for the first time ('*' in its list, use-journal-media-sweep.js heldLongEnough). They went after a week (12-27). */
-function _keepLostMedia() {
+/** The journal comes back empty, or from a copy older than its last entries: the photos and voice notes those held are no orphans, and the sweep keeps
+ *  what it now finds unreferenced for the first time ('*' in its list, use-journal-media-sweep.js heldLongEnough). They went after a week (12-27).
+ *  `anew`: the sweep has run since the loss and listed them, so its list goes too. @param {boolean} [anew] */
+function _keepLostMedia(anew) {
   /** @type {any} */ let seen = null;
-  try { seen = JSON.parse(localStorage.getItem('vot-media-orphans-seen') || '{}'); } catch (_e) { /* a broken list begins anew */ }
+  try { if (!anew) seen = JSON.parse(localStorage.getItem('vot-media-orphans-seen') || '{}'); } catch (_e) { /* a broken list begins anew */ }
   try { localStorage.setItem('vot-media-orphans-seen', JSON.stringify({ ...seen, '*': 1 })); } catch (_e) { /* no storage: the sweep keeps everything */ }
 }
 
@@ -1001,6 +1002,7 @@ async function _restoreLocked(sink, missing, snap, opts) {
     // data-rest-n2: a part this build does not know (a snapshot a newer build wrote) has no place to go here: its write
     // threw and took the whole restore with it. It is left alone; the parts this build knows come back.
     const known = new Set(registeredStores().map((s) => s._idbStoreName).filter(Boolean));
+    _keepLostMedia(!!(opts && opts.pick));           // picked by hand: days after the loss, maybe
     for (const name of Object.keys(snap.stores)) {
       if (SKIP_STORES.has(name) || !known.has(name)) continue;
       const merged = mergeForRestore(name, live[name], snap.stores[name], { wiped, before, media });

@@ -177,6 +177,22 @@ describe('restoreMissing(): a merge, never a replace', () => {
     expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2', 'mine']);
   });
 
+  /* 12-27: the entries newer than the copy are gone, their photos and voice notes are not, and the sweep deleted those a week later. */
+  it('what the entries newer than the copy held is kept from the sweep; by hand, what is on its list since the loss as well', async () => {
+    const seen = () => JSON.parse(localStorage.getItem('vot-media-orphans-seen'));
+    localStorage.setItem('vot-media-orphans-seen', '{"older":5}');
+    await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = memorySink();
+    await DataSafety.run({ sink });
+    const { copies } = await DataSafety.status({ sink });
+    expect(seen(), 'a healthy start is no loss').toEqual({ older: 5 });
+    await seed({ 'vot-annotations': {}, 'vot-notes': {}, 'vot-links': [], 'vot-state': {} });
+    expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('restored');
+    expect(seen()).toEqual({ older: 5, '*': 1 });
+    expect(await DataSafety.restoreMissing({ sink, reload: vi.fn(), pick: copies[0] })).toBe(true);
+    expect(seen()).toEqual({ '*': 1 });
+  });
+
   /* break2 12-24: the library from before a restore was kept a week and offered to nobody: after Replace and a tap beside
      its sheet, what the reader had could not be reached. */
   it('the library from before a restore can be picked too, and is told apart; the health check never sees it', async () => {
