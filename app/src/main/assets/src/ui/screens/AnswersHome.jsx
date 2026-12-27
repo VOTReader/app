@@ -78,12 +78,14 @@ export function openAnswersLandingWith(q) {
   keepLanding({ query: q || '' });
 }
 
+/** Is this one of the settings of Search (and of its recent searches) switched off? They hold for this box as well. */
+const isOff = (/** @type {string} */ key) => typeof StateStore !== 'undefined' && StateStore.get().settings?.[key] === false;
+
 /* Recent searches: on this device only (f06c), the last five a reader went on to open. History off keeps and shows none
    (Settings › History), as in Search. */
 const RECENT_KEY = 'vot-answers-recent';
-const historyOff = () => typeof StateStore !== 'undefined' && StateStore.get().settings?.historyEnabled === false;
 function readRecent() {
-  if (historyOff()) return [];
+  if (isOff('historyEnabled')) return [];
   try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 5) : []; } catch (_e) { return []; }
 }
 function writeRecent(list) {
@@ -91,7 +93,7 @@ function writeRecent(list) {
 }
 function rememberQuery(q) {
   const t = String(q || '').trim();
-  if (t.length < 2 || historyOff()) return;
+  if (t.length < 2 || isOff('historyEnabled')) return;
   writeRecent([t].concat(readRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())).slice(0, 5));
 }
 
@@ -465,7 +467,8 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
     if (!engineOn) return undefined;
     let live = true;
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    answersRankedSearch(/** @type {any} */ (window).VotSearchMini, index, dq, { ...opts, signal: ctl ? ctl.signal : undefined })
+    answersRankedSearch(/** @type {any} */ (window).VotSearchMini, index, dq,
+      { ...opts, synonyms: !isOff('searchSynonyms'), useStopWords: !isOff('searchUseStopWords'), signal: ctl ? ctl.signal : undefined })
       .then((r) => { if (live) setRanked({ q: dq, r }); }, () => { if (live) setRanked({ q: dq, r: null }); });
     return () => { live = false; if (ctl) ctl.abort(); };
   }, [engineOn, index, dq, opts]);
