@@ -141,9 +141,11 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
       for (let n = startN; n <= Math.min(endN, startN + span - 1) && next < totalDays(run); n++) {
         if (n === recutAt) {
           // Catch me up or Spread it out, on the day the reader chose it (a cut that leaves a day empty is spread out).
-          const cut = begun(recut(mine, run, at(dateOf(n))));
-          if (!hasEmptyDays(cut)) {
-            expect(cut).toEqual(recut(base, run, at(dateOf(n))));
+          const cut = begun(recut(mine, run, at(dateOf(n)))), was = recut(base, run, at(dateOf(n)));
+          // A finish date further off than there are readings left is met early here, a reading a day: there it left days empty.
+          const early = op === 'finishBy' && totalDays(cut) < totalDays(was);
+          if (!hasEmptyDays(cut) && !early) {
+            expect(cut).toEqual(was);
             run = cut; recuts++; ops[op] = (ops[op] || 0) + 1; next = runStatus(run, at(dateOf(n))).day;
           }
         }
