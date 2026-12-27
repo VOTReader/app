@@ -36,11 +36,36 @@ describe('usePageEnd', () => {
     see(true); pass(3000); expect(onEnd).not.toHaveBeenCalled();
     vis.mockRestore();
   });
-  it('turning on from a page he rested on counts; a page that flew past, and turning back, do not', () => {
+  it('turning on from its end counts; a page that flew past, and turning back, do not', () => {
     const { onEnd, still, leave } = mount();
     leave('a', true); expect(onEnd).not.toHaveBeenCalled();                      // it never came to rest
     still.current = { id: 'a', ms: 900 }; leave('a', false); expect(onEnd).not.toHaveBeenCalled();
     leave('a', true); expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+  /** A page 700 high whose text (or the box given) ends at `bottom`. */
+  const tall = (html, ends) => {
+    const col = document.createElement('div'); col.innerHTML = html;
+    Object.defineProperty(col, 'clientHeight', { value: 700 }); col.getBoundingClientRect = () => ({ bottom: 760 });
+    for (const [sel, bottom] of Object.entries(ends)) col.querySelector(sel).getBoundingClientRect = () => ({ bottom });
+    return { current: col };
+  };
+  const turnOn = (column) => {
+    const onEnd = vi.fn();
+    const hook = renderHook((p) => usePageEnd(p), { initialProps: { at: { inList: true, list: { id: 'plan:r1:0', onEnd }, place: PLACE }, id: 'a', column, still: { current: { id: 'a', ms: 5000 } } } });
+    act(() => hook.result.current({ id: 'a' }, true));
+    return onEnd.mock.calls.length;
+  };
+  it('looking through a day by turning its pages reads none of them: only a turn from the last lines counts', () => {
+    const page = '<p>words</p><div class="reading-end"></div>';
+    expect(turnOn(tall(page, { '.reading-end': 7400 }))).toBe(0);
+    expect(turnOn(tall(page, { '.reading-end': 1000 }))).toBe(0);
+    expect(turnOn(tall(page, { '.reading-end': 900 }))).toBe(1);
+    expect(turnOn(tall(page, { '.reading-end': -300 }))).toBe(1);
+  });
+  it('a chapter with study notes under it ends with its last verse', () => {
+    const page = '<div class="verses-block"><span class="verse">1</span><span class="verse" id="z">2</span></div><p>notes</p><div class="reading-end"></div>';
+    expect(turnOn(tall(page, { '#z': 700, '.reading-end': 6000 }))).toBe(1);
+    expect(turnOn(tall(page, { '#z': 3000, '.reading-end': 6000 }))).toBe(0);
   });
   it('turning on from a page whose text never came does not count', () => {
     const onEnd = vi.fn(), col = document.createElement('div'); col.innerHTML = '<div class="route-fallback" role="alert">You’re offline</div>';

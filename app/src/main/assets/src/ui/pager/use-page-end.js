@@ -1,6 +1,14 @@
 /* use-page-end — tells a list that the reader has come to the end of one of its pages: once per visit, when the end has been on screen
-   (or passed, down among the footnotes) for a second with the app in view, or when he turns on from a page he had come to rest on. Pages that fly past do not count,
-   nor one whose text is not there (still loading, or no signal). */
+   (or passed, down among the footnotes) for a second with the app in view, or when he turns on from its last lines. A page that flies past does not count,
+   nor one he only looked at the top of, nor one whose text is not there (still loading, or no signal). */
+
+/** @param {any} col */
+const endOf = (col) => col.querySelector('.reading-end') || col.querySelector('.bottom-nav');
+/** Is he down at its last lines? A chapter ends with its last verse, whatever notes stand under it. @param {any} col */
+function atItsEnd(col) {
+  const verses = col.querySelectorAll('.verses-block > .verse'), end = verses[verses.length - 1] || endOf(col);
+  return !end || end.getBoundingClientRect().bottom <= col.getBoundingClientRect().bottom + col.clientHeight / 4;
+}
 
 /**
  * @param {{ at: ReturnType<typeof import('../../utils/reading-list.js').readingOf>, id: string, column: { current: any }, still: { current: { id: string, ms: number } } }} p
@@ -21,7 +29,7 @@ export function usePageEnd({ at, id, column, still }) {
     // The first page a reader opens may still wait for its text file: its end is looked for until it is there (two minutes at most).
     const watch = () => {
       const col = column.current;
-      const end = col ? col.querySelector('.reading-end') || col.querySelector('.bottom-nav') : null;
+      const end = col ? endOf(col) : null;
       if (!end) { if (tries++ < 30) timer = setTimeout(watch, Math.min(5000, 250 * tries)); return; }
       // On the screen or above it: a reader already down among the footnotes has passed it.
       io = new IntersectionObserver((es) => { there = es[es.length - 1].isIntersecting; look(); }, { root: col, rootMargin: '1000000px 0px 0px 0px' });
@@ -35,6 +43,6 @@ export function usePageEnd({ at, id, column, still }) {
   return (from, forward) => {
     const col = column.current;
     if (col && col.querySelector('.route-fallback')) return;
-    if (forward && from.id === visit.current.id && still.current.id === from.id && still.current.ms > 400) sayRef.current();
+    if (list && forward && from.id === visit.current.id && still.current.id === from.id && still.current.ms > 400 && (!col || atItsEnd(col))) sayRef.current();
   };
 }

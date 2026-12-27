@@ -13,7 +13,7 @@
                Asked for neighbours and while a finger drags: keep them quick and without effects.
      position  { at, of } for the bar.
      nameOf    { title, label? } what an end card calls one of its pages; without it, the reading order's words.
-     onEnd     once per visit, when the reader has come to the end of a page or turned forward from it (ui/pager/use-page-end.js).
+     onEnd     once per visit, when the reader has come to the end of a page or turns forward from there (ui/pager/use-page-end.js).
      Bar       a component. While the tab reads in the list it stands where the reader's top bar stands, at its height, and
                does not move while the pages turn: { list (its id), place, home (where a side trip goes back to), at, of,
                sideTrip, onReturn, drawn (it stands in a tab's picture: it offers the app nothing) }.
