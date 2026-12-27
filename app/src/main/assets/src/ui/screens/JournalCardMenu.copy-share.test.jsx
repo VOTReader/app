@@ -7,6 +7,7 @@ import * as ReactDOM from 'react-dom';
 import { JournalCardMenu } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { COL_BY_KEY, findEntryContext } from '../../data/scripture-resolution.js';
+import { JournalStore } from '../../stores/journal-store.js';
 import { NoteStore } from '../../stores/note-store.js';
 import { BookmarkStore } from '../../stores/bookmark-store.js';
 import { _bookTitle, _bookmarkWords } from '../../utils/bookmark-source.js';
@@ -115,6 +116,17 @@ describe("a journal entry's menu: Copy as text and Share", () => {
     g.PlatformBridge = { isAndroid: true, shareText: vi.fn(() => true) };
     fireEvent.click(menu().getByText('Share'));
     expect(g.PlatformBridge.shareText).toHaveBeenCalledWith(TEXT);
+  });
+
+  it('the question before an entry is deleted counts one mark as one ("1 bookmark in it are deleted too")', () => {
+    g.JournalStore = JournalStore;
+    for (const [holds, says] of [['1 bookmark', '1 bookmark in it is deleted too.'], ['2 notes', '2 notes in it are deleted too.'], ['1 note and 1 link', '1 note and 1 link in it are deleted too.'], [null, 'Step 1 of 3.']]) {
+      vi.spyOn(JournalStore, 'associatedDataSummary').mockReturnValue(holds);
+      fireEvent.click(menu().getByText('Delete entry'));
+      expect(document.querySelector('.jrn-tripledel-question').textContent).toContain(says);
+      cleanup(); modalRegistry._reset(); vi.mocked(JournalStore.associatedDataSummary).mockRestore();
+    }
+    delete g.JournalStore;
   });
 
   it('no Share row where there is no share sheet; Copy as text stays, after Edit', () => {
