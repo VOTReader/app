@@ -590,6 +590,32 @@ describe('audio-player — listening controls + arbitration', () => {
     expect(AudioPlayer.getState().queue).toEqual([]);
   });
 
+  it('a sleep timer that ran out while he had it paused does not stop his next Play, nor Listen elsewhere', () => {
+    vi.useFakeTimers();
+    try {
+      AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+      el().dispatchEvent(new Event('playing'));
+      /** Paused with fifteen minutes to go; the phone sleeps for eight hours, and its timers with it. */
+      const night = () => {
+        AudioPlayer.setSleepTimer(15);
+        AudioPlayer.toggle();
+        expect(AudioPlayer.getState().status).toBe('paused');
+        vi.setSystemTime(Date.now() + 8 * 3600000);
+      };
+      const heard = () => { el().dispatchEvent(new Event('playing')); el().currentTime = 30; el().dispatchEvent(new Event('timeupdate')); };
+      night();
+      AudioPlayer.toggle();
+      heard();
+      expect(AudioPlayer.getState().status).toBe('playing');
+      expect(AudioPlayer.getState().sleepEndsAt).toBe(0);
+      night();
+      AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
+      heard();
+      expect(AudioPlayer.getState().status).toBe('playing');
+      expect(document.getElementById(AUDIO_TOAST_ID)?.textContent || '').not.toContain('sleep timer');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('pauses at the end of a session-only sleep timer without clearing the queue', () => {
     vi.useFakeTimers();
     try {
