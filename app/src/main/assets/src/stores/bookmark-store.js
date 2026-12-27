@@ -206,13 +206,14 @@ export const BookmarkStore = extendStore(
     /**
      * Delete a bookmark: every record of its page. Idempotent.
      * @param {string} id  any of its records'
+     * @param {boolean} [alone]  this record and no other: the Undo of one just made
      * @returns {void}
      */
-    remove(id) {
-      if (this._shouldDefer('remove', id)) return;
+    remove(id, alone) {
+      if (this._shouldDefer('remove', id, alone)) return;
       const bkm = this.get(id);
       if (!bkm) return;
-      this._cache = this._load().filter((b) => !b || !bkm.ids.includes(b.id));
+      this._cache = this._load().filter((b) => !b || (alone ? b.id !== id : !bkm.ids.includes(b.id)));
       this._save();
       this._bump();
     },
