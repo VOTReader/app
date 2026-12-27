@@ -31,6 +31,12 @@ describe('app.css — the leading of the words read', () => {
     expect(css).toContain('.vot-large-text .verse-sheet .ui-sheet-title { font-size: min(var(--ts-sheet), 13vw); }');
     expect(css).toContain('.vot-large-text .chapter-letters .ui-row-title { font-size: min(var(--ts-headline), 10vw); }');
   });
+  /* 12-27: at 180 % on a phone "36,028,797,018,963,968" stood as "6,028,797,018,963,968": the row cuts what is wider than it is. */
+  it('the longest number of a chart, 12.13 em of it, is held to the width of its row', () => {
+    const rule = (/** @type {string} */ sel) => (css.split(sel + ' {')[1] || '').split('}')[0];
+    expect(rule('.letter-para.is-figure-row')).toContain('container-type:inline-size');
+    expect(12.13 * Number(/font-size:min\(1em, ([\d.]+)cqw\)/.exec(rule('.letter-para.is-figure-row .bold-italic'))?.[1])).toBeLessThan(100);
+  });
   it('no page spaces every letter at large text: only the spaced capitals are held to 1 px', () => {
     expect(css).not.toMatch(/\.screen-scroll \*\s*\{[^}]*letter-spacing/);
     expect(css).toContain('.vot-large-text { --track-label: min(0.04em, 1px); }');
