@@ -40,7 +40,7 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
   beforeEach(() => {
     G.ReactDOM = ReactDOM;
     G._bookmarkWords = _bookmarkWords; G._bookmarkSourceLabel = _bookmarkSourceLabel; G._bookmarkSourceEndpoint = _bookmarkSourceEndpoint;
-    G.ScreenLayout = ({ children }) => children;
+    G.ScreenLayout = ({ children }) => children; G.relativeDate = () => 'today';
     opened = vi.fn();
     localStorage.clear();
     BookmarkStore._resetForTests({ forceLoaded: true });
