@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   ExpandableText — Cluster B (esbuild bundle-b.js)
+   ExpandableText — a long text on a row or a page, cut behind Show more
    ═══════════════════════════════════════════════════════════════════════
 
    Two optional props turn on WHOLE-TEXT mode (journal quote blocks, sweep v047):
@@ -80,11 +80,4 @@ export function ExpandableText(props) {
       {toggleBtn}
     </div>
   );
-}
-
-/* Back-compat alias — keep every existing `JrnExpandable` call site
-   working without edits. */
-export var JrnExpandable = ExpandableText;
-if (typeof window !== 'undefined') {
-  window.JrnExpandable = ExpandableText;
 }

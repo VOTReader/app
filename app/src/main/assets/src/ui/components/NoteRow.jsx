@@ -5,6 +5,7 @@
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
 import { nearFound } from '../../utils/list-find.js';
+import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { Found } from './LibraryList.jsx';
 import { quotesKept } from './VerseLines.jsx';
@@ -24,8 +25,7 @@ function NoteWords({ text, typed, className, more }) {
       </span>
     );
   }
-  const Exp = typeof JrnExpandable !== 'undefined' ? JrnExpandable : null;
-  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} draw={quotesKept} /> : <span className={className}>{quotesKept(text)}</span>;
+  return text.length > SHORT ? <ExpandableText text={text} threshold={SHORT} className={className + ' ' + more} draw={quotesKept} /> : <span className={className}>{quotesKept(text)}</span>;
 }
 
 /** The marks' colors as hex (HL_COLORS names; 'cyan' is an old name of teal that saved marks still carry). @type {Record<string, string>} */
