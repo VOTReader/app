@@ -161,6 +161,12 @@ describe('the docked panel (spec section 3)', () => {
     expect(r).toMatch(/border-top:\s*1px solid var\(--sw-panel-edge\)/);
   });
 
+  it('beside a card too wide for a small phone the switch gives the ⋯ its place, two pills the zoom theirs', () => {
+    expect(rule('.sw-root[data-panel="tight"] .sw-wname')).toMatch(/display: none/);
+    expect(rule('.sw-root[data-panel="tight"] .sw-wbot:has(.sw-whole) .sw-wpills .sw-btn + .sw-btn')).toMatch(/display: none/);
+    expect(rule('.sw-sec-note'), '"5 places" on one line').toMatch(/white-space: nowrap/);
+  });
+
   /* Filters lies over an open card in the same box: Tab went through every row of the card nobody saw */
   it('a card under Filters is out of sight for the keyboard and a screen reader too, and keeps its place', () => {
     expect(rule('.sw-panel:has(~ .sw-filter-sheet)')).toMatch(/visibility:\s*hidden/);
