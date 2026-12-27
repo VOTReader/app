@@ -236,7 +236,7 @@ export function songLine(list, { group = '', label = '', one = false, several = 
     id: one ? lead.id : lead.f || lead.id, lead, list, all, lit: one ? list : list.concat(fam ? SongCatalog.versionsOf(fam) : []), title: one ? lead.t : SongCatalog.songTitle(lead), label, count,
     line: [group === 'person' ? '' : castLine(all), count].filter(Boolean).join(' · '),
     // A letter's own songs (group '') all come from it: how each sounds is what tells them apart.
-    sub: (group && songFromLine(lead) ? [songFromLine(lead), songTongue(lead)].filter(Boolean).join(' · ') : '') || (group === 'sound' ? '' : versionWord(lead)),
+    sub: (group && songFromLine(lead) ? [songFromLine(lead) + (lead.pt ? ', in part' : ''), songTongue(lead)].filter(Boolean).join(' · ') : '') || (group === 'sound' ? '' : versionWord(lead)),
     part: all.every((s) => s.pt) ? songPart(lead) : '', word: versionWord,
     others: takes.filter((s) => s !== lead).slice(0, 2), people: several && bySeveral(list),
   };

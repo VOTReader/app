@@ -24,6 +24,7 @@ import { SongKeep, formatSongBytes } from '../../utils/song-keep.js';
 import { SongFiles } from '../../utils/song-files.js';
 import { SongVotes } from '../../utils/song-votes.js';
 import { SongCatalog, adoptSongCatalog, _resetSongCatalogForTests } from '../../utils/song-catalog.js';
+import { TAKES_FIXTURE } from '../../utils/song-catalog.fixture.js';
 import { songOfTheDay, songsOf } from '../../utils/song-places.js';
 import { NetStatus } from '../../utils/net-status.js';
 import { utilityNav } from '../components/RootNav.jsx';
@@ -187,6 +188,14 @@ describe('a list', () => {
     cleanup(); list('snd:pop');
     expect(lines('The Call')[0]).toBe('Cid');
     expect(line('The Call')[0].closest('.sg-row').querySelectorAll('.sg-edge').length).toBe(2);
+  });
+
+  it('one letter by several names: the whole letter first, and a song that sings only a part of it says so', () => {
+    globalThis.COL_BY_KEY.get('one').arr.push({ id: 'i-am', title: 'And He Shall Be Called I AM' });
+    adoptSongCatalog(TAKES_FIXTURE);
+    list('set:only');
+    expect(titles().slice(0, 4)).toEqual(['And He Shall Be Called I AM', 'I am The I AM...', 'I Am The Amen', 'I AM']);
+    expect(titles().slice(0, 4).map((t) => lines(t)[1])).toEqual(['Volume One · 2', 'Volume One · 2, in part', 'Volume One · 2, in part', 'Volume One · 2, in part']);
   });
 
   it('one more take without a name is "and another", not "and others"', () => {

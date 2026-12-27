@@ -620,6 +620,12 @@ describe('song-catalog -- the versions of a song', () => {
     expect(areTakes(null, songById('aaa000000001'))).toBe(false);
   });
 
+  it('in every list one letter\'s songs stand together and in that order, the whole letter first, whatever their names', () => {
+    expect(ids(SongCatalog.songsForKey('only', false))).toBe('ddd1 ccc1 bbb1 aaa1 aaa2 eee1 fff1 2001');
+    expect(ids(SongCatalog.songsForKey('col:one', false)), 'a title\'s own words come with it').toBe('ddd1 ccc1 bbb1 aaa1 aaa2 abd1 eee1 fff1 abc1');
+    expect(SongCatalog.rankFamilies(['i-am', 'i-am-the-amen', 'you-are', 'and-he'].map(familyById)).map((f) => f.id), 'what a search finds').toEqual(['and-he', 'i-am-the-amen', 'i-am', 'you-are']);
+  });
+
   it('a queue of one song each keeps the version chosen in a song\'s place, by any title; never another song', () => {
     const at = (/** @type {any} */ swaps) => ids(songQueue({ filter: { col: 'one' }, one: true, swaps }));
     expect(at(null)).toBe('aaa1 bbb1 abc1 ccc1 ddd1 eee1 fff1');

@@ -918,12 +918,13 @@ function _byTitle(a, b) {
   return lx < ly ? -1 : lx > ly ? 1 : 0;
 }
 
-/** @typedef {{ fam: SongFamily, list: Song[], rank: number, pos: number[] }} SongRows  a family and its songs in a list */
+/** @typedef {{ fam: SongFamily, list: Song[], rank: number, pos: number[], top: Song, at: number }} SongRows  a family and
+ *  its songs in a list; `top`, `at`: the first of all the versions of its song (takesOf), and how far down them it stands */
 
 /** @param {SongFamily} fam @param {Song[]} list @returns {SongRows} */
 function _rows(fam, list) {
-  const tier = songTier(list[0]);
-  return { fam, list, rank: Object.prototype.hasOwnProperty.call(TIER_RANK, tier) ? TIER_RANK[tier] : SONG_SETS.length, pos: _textPos(fam, list[0]) };
+  const tier = songTier(list[0]), all = takesOf(list[0]);
+  return { fam, list, rank: Object.prototype.hasOwnProperty.call(TIER_RANK, tier) ? TIER_RANK[tier] : SONG_SETS.length, pos: _textPos(fam, list[0]), top: all[0], at: all.indexOf(list[0]) };
 }
 
 /** @param {number[]} a @param {number[]} b */
@@ -932,12 +933,12 @@ function _byPos(a, b) {
   return 0;
 }
 
-/** @param {SongRows} a @param {SongRows} b */
-const _byId = (a, b) => (a.fam.id < b.fam.id ? -1 : a.fam.id > b.fam.id ? 1 : 0);
+/** A to Z; one Letter's versions, each by a name of its own, together and as its card has them: the whole Letter before a part. @param {SongRows} a @param {SongRows} b */
+const _bySong = (a, b) => _byTitle(a.top.t, b.top.t) || (a.top.id < b.top.id ? -1 : a.top.id > b.top.id ? 1 : a.at - b.at);
 /** A set, a maker, a search: closest to the Word, then the source, then the title. @param {SongRows} a @param {SongRows} b */
-const _byWord = (a, b) => a.rank - b.rank || _byPos(a.pos, b.pos) || _byTitle(a.fam.t, b.fam.t) || _byId(a, b);
+const _byWord = (a, b) => a.rank - b.rank || _byPos(a.pos, b.pos) || _bySong(a, b);
 /** A volume: its Letters in reading order, each Letter's songs closest to the Word first. @param {SongRows} a @param {SongRows} b */
-const _byLetter = (a, b) => _byPos(a.pos, b.pos) || a.rank - b.rank || _byTitle(a.fam.t, b.fam.t) || _byId(a, b);
+const _byLetter = (a, b) => _byPos(a.pos, b.pos) || a.rank - b.rank || _bySong(a, b);
 
 /** @param {SongRows[]} rows @returns {Song[]} */
 function _flat(rows) {
