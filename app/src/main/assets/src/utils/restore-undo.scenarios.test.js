@@ -319,6 +319,22 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     }
   });
 
+  it('an Undo the phone dies in is offered at the next start however late that is, and until it is answered', async () => {
+    await replace(fileA);
+    await undoThatDies();
+    const now = Date.now.bind(Date), day = 24 * 3600 * 1000;
+    let later = 3 * day;
+    vi.spyOn(Date, 'now').mockImplementation(() => now() + later);
+    await boot();
+    expect(sheet()).toContain('Undo didn’t finish');
+    await beside();
+    later = 5 * day;
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+    await boot();
+    expect(sheet()).toBe('');
+  });
+
   it('Done, or a tap beside the sheet, while its Undo still works is no answer: one a full phone then refuses is still on offer', async () => {
     for (const close of [() => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); }), beside]) {
       LIB = clone(ORIGINAL);
