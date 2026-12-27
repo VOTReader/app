@@ -4,9 +4,10 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PlanChange } from './PlanChange.jsx';
 import { startPlan } from '../../data/plan-catalog.js';
-import { runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
+import { dayItems, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
 import { startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
+import { planNow } from '../../utils/plan-now.js';
 
 const NOW = new Date(2026, 11, 22, 9, 30);
 let run;
@@ -28,5 +29,17 @@ describe('the slider of a plan partly read', () => {
     expect([totalDays(run), run.target, runStatus(run, NOW).day]).toEqual([21, was.target, 2]);
     expect(totalDays(startAgain(run, NOW))).toBe(21);
     expect(planLink(run)).toMatch(/\?plan=john:21$/);
+  });
+
+  it('today read and tomorrow begun, it finishes on the day the plan\'s page says, and by the date picked', () => {
+    run = startPlan('psalms', NOW);
+    for (const it of [...dayItems(run, 0), dayItems(run, 1)[0]]) run = tickItem(run, it.k, todayKey(NOW), NOW.getTime());
+    const page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />, ticks = run.ticks;
+    const { rerender } = render(page()), field = () => screen.getByLabelText(/^Finish date/);
+    expect(field().value).toBe(planNow(run, NOW).finish);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: String(Number(screen.getByRole('slider').value) + 1) } }); rerender(page());
+    expect(field().value).toBe(planNow(run, NOW).finish);
+    fireEvent.change(field(), { target: { value: '2027-01-10' } }); rerender(page());
+    expect([field().value, planNow(run, NOW).finish, run.ticks]).toEqual(['2027-01-10', '2027-01-10', ticks]);
   });
 });
