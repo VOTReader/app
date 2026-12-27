@@ -130,7 +130,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
       // The copy says it too: a phone that dies in the next seconds has the marker nowhere (see the boot below).
       await endRestoreUndo(copy.token, 'running').catch(() => { /* no room for it: the marker alone */ });
       try { localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('undo')); } catch (_e) { /* no marker */ }
-      await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, onWrite: () => { wrote = true; } });
+      await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, join: g.DataSafety && g.DataSafety.mergeForRestore, onWrite: () => { wrote = true; } });
       await dropRestoreUndo(copy.token);
       // The record under it, a try that did not finish, gets its own sheet after the reload.
       const next = topUndo(recs.filter((r) => r.id !== copy.token));

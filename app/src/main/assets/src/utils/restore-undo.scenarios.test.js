@@ -17,6 +17,7 @@ import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { createBackupFlow } from './backup-flow.js';
 import { MERGE_RESULT_KEY } from './merge-undo.js';
 import { forgetBootRestoreMarker } from './restore-marker.js';
+import { mergeForRestore } from './data-safety.js';
 import { useRestoreGuard } from '../hooks/use-restore-guard.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -329,6 +330,74 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     await boot();
     await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
     expect(recordKeys(await rawUndoKeys()).length).toBe(1);
+  });
+});
+
+/* What the reader wrote after a restore began is his, not the backup's: its Undo leaves it. */
+describe('what was written since a restore stays through its Undo', () => {
+  const entry = (id, text, when = Date.now() + 1) => ({ id, title: '', created: when, updated: when, blocks: [{ id: id + 1, type: 'p', text }, { id: id + 2, type: 'image', mediaId: 'm-' + id }] });
+  const withEntry = (file, id) => ({ ...file, stores: { ...file.stores, 'vot-journal': { list: [entry(id, 'from backup ' + id, 2)] } } });
+  const A = withEntry(fileA, 'a'), B = withEntry(fileB, 'b');
+  const texts = () => LIB['vot-journal'].list.map((e) => e.blocks[0].text).sort();
+  let media;
+  const write = (e) => { LIB['vot-journal'].list.push(e); LIB['vot-journal-index'] = { 'letter:one:x': LIB['vot-journal'].list.map((x) => x.id) }; media.add('m-' + e.id); };
+  const land = async (payload) => { for (const e of payload.stores['vot-journal'].list) media.add('m-' + e.id); return writeAll(payload); };
+  beforeEach(() => {
+    media = new Set();
+    LIB['vot-journal'] = { list: [] };
+    write(entry('mine', 'his own', 1));
+    put('JournalMediaStore', { allIds: async () => [...media], delete: async (id) => { media.delete(id); } });
+    put('DataSafety', { mergeForRestore });
+    G.applyImportPayload.mockImplementation(land);
+  });
+  /** A Replace the phone broke off once the journal was written, and "Keep it as it is" at the next start. */
+  async function brokenOffAndKept() {
+    G.applyImportPayload.mockImplementationOnce(async (payload) => { await land({ stores: { 'vot-journal': payload.stores['vot-journal'] } }); throw new Error('power cut'); });
+    await replace(A).catch(() => {});
+    await boot();
+    await tap('Keep it as it is');
+    expect(texts()).toEqual(['from backup a']);
+  }
+
+  it('broken off, kept, an entry with a photo written, the same file again: Undo gives his library back, and that entry whole', async () => {
+    await brokenOffAndKept();
+    write(entry('new', 'written since'));
+    await replace(A);
+    expect(texts()).toEqual(['from backup a']);
+    await undoFromSheet('Undo');
+    expect(texts()).toEqual(['his own', 'written since']);
+    expect([...media].sort()).toEqual(['m-mine', 'm-new']);
+    expect(LIB['vot-journal-index']['letter:one:x'].sort()).toEqual(['mine', 'new']);
+    expect(LIB['vot-bookmarks']).toEqual(ORIGINAL['vot-bookmarks']);
+  });
+
+  it('the same with another file: neither of the two Undos takes it', async () => {
+    await brokenOffAndKept();
+    write(entry('new', 'written since'));
+    await replace(B);
+    await undoFromSheet('Undo');
+    expect(texts()).toEqual(['from backup a', 'written since']);
+    await undoFromSheet('Undo');
+    expect(texts()).toEqual(['his own', 'written since']);
+    expect([...media].sort()).toEqual(['m-mine', 'm-new']);
+  });
+
+  it('written in another window while the sheet still offers Undo: it stays', async () => {
+    await replace(A);
+    write(entry('other', 'in the other window'));
+    await undoFromSheet('Undo');
+    expect(texts()).toEqual(['his own', 'in the other window']);
+    expect([...media].sort()).toEqual(['m-mine', 'm-other']);
+  });
+
+  it('an older copy of his own entry came back and he wrote on in that: Undo keeps the words of both', async () => {
+    LIB['vot-journal'].list = [entry('a', 'Monday.\nTuesday.', 5)];
+    await brokenOffAndKept();
+    LIB['vot-journal'].list = [entry('a', 'from backup a\nAnd more.')];
+    await replace(A);
+    await undoFromSheet('Undo');
+    const all = LIB['vot-journal'].list.flatMap((e) => e.blocks.map((b) => b.text || '')).join('\n');
+    for (const words of ['Tuesday.', 'And more.']) expect(all.split(words)).toHaveLength(2);
   });
 });
 
