@@ -6233,6 +6233,7 @@
     /* which translations the list holds, and Edit at its right (TranslationSheet.jsx), stay with the sheet's name while the rows go by */
     .trans-lists { position: sticky; top: calc(28px + 1.25 * var(--ts-sheet)); z-index: 1; align-items: center; margin: -6px calc(-1 * var(--gutter)) 6px; padding: 6px var(--gutter) 8px; background: var(--sheet); }
     .trans-lists > .ui-link { min-height: var(--chip-h); margin-left: auto; }
+    .trans-lists + div > * { scroll-margin-top: calc(48px + 1.25 * var(--ts-sheet) + var(--chip-h)); }
     .vot-large-text .trans-lists { position: static; margin-right: 0; margin-left: 0; padding-right: 0; padding-left: 0; }
     .select-sheet-option .ui-row-mark.is-tick:not(.is-off) { box-shadow: inset 0 0 0 1px var(--accent-ring); }
     .select-sheet-option[aria-disabled] { cursor: default; }
