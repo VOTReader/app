@@ -13,7 +13,7 @@ import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { countOf } from '../../utils/download-tree.js';
 import { noteSourceLabel } from '../../utils/note-source.js';
-import { _bookmarkSourceLabel, bookmarkSaid, bookmarkSought, saidAt } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceLabel, bookmarkPlace, bookmarkSaid, saidAt } from '../../utils/bookmark-source.js';
 
 /** The note picker lists the newest this many (a long list is slow to draw). */
 var NOTE_PICKER_CAP = 200;
@@ -70,11 +70,13 @@ export function JournalInsertSheet(props) {
 
   function chooseBookmark(b) {
     if (!b || !b.id) { close(); return; }
-    // A card names one record, and a page can hold several of an older version's: one he searched for, else one the row is
-    // called by (it shows two spaces as one), and of those the one the list opens at.
+    // A card names one record, and a page can hold several of an older version's: the one he searched for (the page's own name
+    // is every one's), else one the row is called by (it shows two spaces as one), and of those the one the list opens at.
     const recs = (b.ids || []).map((id) => BookmarkStore.own(id)).filter(Boolean).sort(newestFirst);
-    const called = recs.filter((r) => String(r.label).replace(/\s+/g, ' ').trim() === b.label);
-    const first = bookmarkSought(recs, query, bookmarkSaid, (r) => r.hlKey) || (b.places || []).map((p) => called.find((r) => r.hlKey === p.key)).find(Boolean) || called.find((r) => r.id === b.id) || called[0] || b;
+    const some = recs.filter((r) => String(r.label).replace(/\s+/g, ' ').trim() === b.label);
+    const first = (query && !filterByText([b], (r) => _bookmarkSourceLabel(r.hlKey)).length
+      && bookmarkPlace({ hlKey: b.hlKey, places: recs.map((r) => ({ id: r.id, key: r.hlKey, said: r.label + '\n' + r.text, his: bookmarkSaid(r) })) }, query))
+      || (b.places || []).map((p) => some.find((r) => r.hlKey === p.key)).find(Boolean) || some[0] || b;
     emitBlock(JournalHelpers.newBlock('bookmark-card', { bookmarkId: first.id }));
   }
   function chooseNote(n) {
@@ -179,7 +181,7 @@ export function JournalInsertSheet(props) {
     // A copy: all() is the store's live cache, and its next save would persist this order.
     var bms = BookmarkStore.all().slice().sort(newestFirst);
     return found(filterByText(bms, function(b) {
-      return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey), ...(b.places || []).map(saidAt)].join(' ');
+      return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey)].concat((b.places || []).map(saidAt)).filter(Boolean).join('\n');
     }).map(function(b) {
       return pick(b.id, psalmName(b.label) || 'Bookmark', _bookmarkSourceLabel(b.hlKey), function() { chooseBookmark(b); });
     }), bms.length, 'No bookmarks yet.');

@@ -162,6 +162,10 @@ function mergeScrollPosition(map, key, record) {
   return next;
 }
 
+/** What a page is left with: the place he stands at. Left where the app was still on its way to a line, or had nothing to
+ *  scroll to reach it, the page keeps the place of his last visit, marked as none he stands at. @param {any} live @param {any} was */
+const leftWith = (live, was) => (live.y != null && !(live.onWay && was) ? live : was && typeof was === 'object' ? { ...was, onWay: true } : was);
+
 // The scroll key of what is on screen (getScrollKey, the Songs frames, the genre page) lives in utils/scroll-key.js,
 // shared with the tab cards (scrollKeyForTab), so a card reads its place under the key it was saved under.
 
@@ -204,8 +208,9 @@ function moved(rec, dy) {
 }
 
 /** The record to keep, without the key it is kept under. On its way to the line it was opened at a page is at no place he has
- *  read to, and the record says so (utils/scroll-key.js landingMade). @param {any} live */
-function recordOf({ key: _key, onWay: _way, ...rec }) { return Date.now() - setOutAt < LANDING_MS ? { ...rec, onWay: true } : rec; }
+ *  read to, and the record says so (utils/scroll-key.js landingMade); so does one that was never scrolled there (no y).
+ *  @param {any} live */
+function recordOf({ key: _key, onWay: _way, ...rec }) { return rec.y == null || Date.now() - setOutAt < LANDING_MS ? { ...rec, onWay: true } : rec; }
 
 // anchorContentTop / isFirstContent / the header rule: utils/scroll-place.js (placeTarget), shared with the swipe
 // neighbour so the page that slides in sits where this restore then puts it (TABS2).
@@ -229,6 +234,8 @@ function recordOf({ key: _key, onWay: _way, ...rec }) { return Date.now() - setO
 // across animation frames until the anchor element appears (or, for the pixel
 // fallback, the container is tall enough), or a bounded deadline passes.
 var HOLD_MS = 6000;
+/** Told when a link lands on the page (the hook's own `vot:landing` listener), for the restore that still runs. */
+var __landRestore = function () {};
 var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
 /** @param {any} saved @param {(() => void) | null} [onRead]  given for a page opened anew: one he had read to its end then opens at
  *  its top, and this is told so. */
@@ -243,7 +250,7 @@ function startRestore(saved, onRead) {
     return function () {};
   }
   document.body.classList.add('scroll-restoring');
-  var raf = 0, raf2 = 0, tries = 0;
+  var raf = 0, raf2 = 0, tries = 0, landed = false;
   var MAX_TRIES = 90; // ~1.5s @ 60fps — covers cold-boot corpus load + paint
   var ROW_TRIES = 15; // a list draws its rows together
 
@@ -255,11 +262,14 @@ function startRestore(saved, onRead) {
     saved = null; onRead();
     return { y: 0, anchored: true };
   }
+  // A link into the very page the app opens on leaves this restore running (no key changed), and Safari's first frames come
+  // late: the one below put him back on his old verse after the link had landed, and held him there (12-27).
+  __landRestore = function () { landed = true; release(); };
   function settle() {
     raf = requestAnimationFrame(function () {
-      if (__scrollEl) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
+      if (__scrollEl && !landed) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
       raf2 = requestAnimationFrame(function () { document.body.classList.remove('scroll-restoring'); });
-      hold();
+      if (!landed) hold();
     });
   }
   // Something above him is drawn later still (a card that waits for its numbers, chips laid out in a second pass), or the
@@ -302,6 +312,7 @@ function startRestore(saved, onRead) {
     lateTimer = setTimeout(release, HOLD_MS);
   }
   var land = function () {
+    if (landed) { settle(); return; }
     tries += 1;
     var deadline = tries >= MAX_TRIES;
     if (__scrollEl) {
@@ -530,11 +541,7 @@ export function useScrollMemory({
       lastInputAt = Date.now();
       if (!__scrollEl || !/** @type {any} */ (__scrollEl).contains(e.target)) return;
       setOutAt = 0;
-      if (e.type !== 'vot:landing') return;
-      setOutAt = lastInputAt;
-      // Its place is here now, scrolled or not: a line on the first screen left the one of another visit standing.
-      liveScrollRef.current = { key: scrollKeyRef.current, .../** @type {any} */ (liveScrollRecord()) };
-      liveDirtyRef.current = true;
+      if (e.type === 'vot:landing') { setOutAt = lastInputAt; __landRestore(); }
     };
     const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove', 'vot:landing'];   // the last is the app's own, on its way to a line
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
@@ -639,16 +646,15 @@ export function useScrollMemory({
     switchedRef.current = switched;
     wayRef.current = { was: wayRef.current.now, now: ((activeTab && activeTab.fromLetterStack) || []).length };
     const live = liveScrollRef.current;
-    if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
-      const prevKey = live.key;
-      const rec = recordOf(live);
-      setTabsRef.current((/** @type {any[]} */ prev) => prev.map((t) => (t === left
-        ? { ...t, scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }
-        : t)));
-    }
-    // The tab left was read from its landing on: coming back opens it where it was left (its page may be drawn anew).
-    if (switched && left && left.surpriseAnchor && !left.surpriseAnchor.landed && typeof setTabsRef.current === 'function') {
-      setTabsRef.current((/** @type {any[]} */ prev) => prev.map((t) => (t === left || (left.id && t.id === left.id) ? landingMade(t, COL_BY_LETTER_SC) : t)));
+    const rec = live && live.key === scrollKeyRef.current ? recordOf(live) : null, landing = left && left.surpriseAnchor && !left.surpriseAnchor.landed;
+    if (switched && left && (landing || (liveDirtyRef.current && rec)) && typeof setTabsRef.current === 'function') {
+      const prevKey = scrollKeyRef.current;
+      // The tab left was read from its landing on: coming back opens it where it was left (its page may be drawn anew).
+      setTabsRef.current((/** @type {any[]} */ prev) => prev.map((t) => {
+        if (t !== left && !(landing && left.id && t.id === left.id)) return t;
+        const place = rec && leftWith(rec, (t.scrollPositions || {})[prevKey]);
+        return landingMade(place ? { ...t, scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, place) } : t, COL_BY_LETTER_SC);
+      }));
     }
     if (switched) liveDirtyRef.current = false;
     prevTabRef.current = activeTab;
@@ -680,11 +686,9 @@ export function useScrollMemory({
     const prevKey = scrollKeyRef.current;
     // A page left without a scroll keeps its place, and is a page he has just been on.
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
-    const left = live || (activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
+    const left = leftWith(live || {}, activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
     if (!switchedRef.current && prevKey !== key && left) {
-      // Left before the app set out for its line, a page has the place of another visit, and that is no place he has read to either.
-      const rec = live || typeof left !== 'object' ? left : { ...left, onWay: true };
-      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }));
+      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left) }));
       if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
@@ -712,7 +716,7 @@ export function useScrollMemory({
     if (prevKey !== key || switchedRef.current) {
       // Opened at a line, it is on its way there from now on, and where an earlier visit left it is not where he stands.
       setOutAt = toLine ? Date.now() : 0;
-      if (toLine) liveScrollRef.current = null;
+      if (toLine) liveScrollRef.current = /** @type {any} */ ({ key });
     }
     if (toLine && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
 
@@ -741,8 +745,8 @@ export function useScrollMemory({
     const saved = anew ? null : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
-    if (anew) atTop();
-    else if (saved && saved !== own) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
+    if (anew || (sameEntry && !saved)) atTop();
+    else if (saved && (sameEntry || saved !== own)) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
     // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
     // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
     // Back, another tab, the app opened again, Continue reading and the lists of what he has read return to a page: exactly there.

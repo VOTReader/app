@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { COL_BY_KEY } from '../data/scripture-resolution.js';
 import { FIRST_LETTER } from '../utils/tour-steps.js';
+import { takeYourDataAsk } from '../utils/your-data-link.js';
 
 let seen = false;
 function makeRoutes(over = {}) {
@@ -72,5 +73,14 @@ describe('n114: Begin Reading on first run opens Volume One, Letter 1', () => {
     about.props.onContinue();
     expect(props.goNavOrigin).toHaveBeenCalledTimes(1);
     expect(props.setLetterId).not.toHaveBeenCalled();
+  });
+});
+
+describe('About, "Your notes stay on this phone"', () => {
+  it('asks for Your data; the app\'s shell, which hears it, goes to Settings (AppShellOverlays.jsx)', () => {
+    const { props, about } = makeRoutes({ navOrigin: { screen: 'home' } });
+    about.props.onYourData();
+    expect(takeYourDataAsk()).toBe(true);
+    expect(props.goSettings).not.toHaveBeenCalled();
   });
 });

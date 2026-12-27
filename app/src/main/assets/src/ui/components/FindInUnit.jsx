@@ -595,7 +595,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         first = false;
         const at = anchor.top ? -1 : locate(flat, anchor.text);
         const on = placeIn(places, at, String(anchor.text || '').length);
-        back = !!anchor.landed && (on >= 0 || !!anchor.top);
+        back = !!anchor.landed && on >= 0;
         unplaced = back || (!anchor.top && at < 0);
         curRef.current = back ? -1 : on;
       } else if (curRef.current >= places.length) curRef.current = Math.max(0, places.length - 1);
@@ -622,7 +622,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     const handsOn = () => clearInterval(settle);
     const HANDS = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
     // A landing at the top has no place to bring into view: the page stays at the title. A typed find has no landing to wait for.
-    const landing = fromSearch && (back || (!anchor.top && !anchor.landed));
+    const landing = fromSearch && !anchor.top && (back || !anchor.landed);
     if (landing) for (const ev of HANDS) document.addEventListener(ev, handsOn, { capture: true, passive: true });
     if (landing) settle = setInterval(() => {
       tries++;
@@ -635,8 +635,8 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       if (still >= 2) {
         clearInterval(settle);
         if (unplaced && curRef.current < 0 && placesRef.current.length) {
-          // The place in view, else none on a page that landed somewhere; on one still at its top, the first (none, where its title was found).
-          const seen = anchor.top && top <= 0 ? -1 : placesRef.current.findIndex((p) => inView(root, p));
+          // The place in view, else none on a page that landed somewhere; on one still at its top, the first.
+          const seen = placesRef.current.findIndex((p) => inView(root, p));
           curRef.current = seen >= 0 ? seen : back || top > 0 ? -1 : 0;
           setCur(curRef.current);
           mark(placesRef.current, curRef.current, asideRef.current, passageRef.current);
@@ -666,20 +666,20 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
   }, [find, anchor, unitId]);
 
   const go = (/** @type {number} */ delta) => {
-    const places = placesRef.current, root = mainRef.current;
-    if (!places.length || !root) return;
+    const places = placesRef.current;
+    if (!places.length || !mainRef.current) return;
     let from = curRef.current;
-    if (from < 0) {
-      // No place is current: › goes on from what is in view and ‹ back from it; from the top, to the first and to the last.
-      const sc = root.closest('.screen-scroll'), top = sc ? viewOf(root, sc).top : 0;
-      from = places.filter((p) => p.ranges.length && /** @type {any} */ (rectOf(p.ranges[0]) || 0).top < top).length - (delta > 0 ? 1 : 0);
+    if (from < 0) {   // no place current: the one after what he is reading, or before it (at a page's top the first, or the last)
+      const here = readingAt(mainRef.current, readUnitText(mainRef.current, keyPrefix, beforeRef && beforeRef.current).segs);
+      const next = places.findIndex((p) => p.start + p.span >= here);
+      from = (next < 0 ? places.length : next) - (delta > 0 ? 1 : 0);
     }
     curRef.current = (from + delta + places.length) % places.length;
     steppedRef.current = true;
     passageRef.current = null;
     setCur(curRef.current);
     mark(places, curRef.current, asideRef.current);
-    reveal(root, places[curRef.current]);
+    reveal(mainRef.current, places[curRef.current]);
   };
 
   if (typeof document === 'undefined' || !document.body) return null;

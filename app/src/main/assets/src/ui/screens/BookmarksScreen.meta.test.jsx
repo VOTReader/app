@@ -99,6 +99,24 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
       { id: 'b', hlKey: 'bible:luke:15:24', label: 'Anna and her wedding', created: 2, updated: 2 },
     ];
     expect(['Anna ', 'ann', 'wedding'].map((typed) => at(luke, typed))).toEqual(['bible:luke:15:3', 'bible:luke:15:24', 'bible:luke:15:24']);
+    // a name goes before a thought that says the same
+    luke[1] = { ...luke[1], label: 'Wedding day', thought: 'Anna' };
+    john[1] = { ...john[1], thought: 'Falcon chapter' };
+    expect([at(luke, 'anna'), at(john, 'falcon chapter')]).toEqual(['bible:luke:15:3', 'bible:john:3']);
+  });
+
+  // A paragraph of an Answer can be three screens long: "Falcon", made on its beginning, opened at the newer one's line near its end.
+  it('two on lines of one paragraph each open at their own', () => {
+    const p = 'letter:the-wide-path:0', root = list([
+      { id: 'a', hlKey: p + ':40-58', label: 'Falcon', text: 'a line near the top', created: 1, updated: 1 },
+      { id: 'b', hlKey: p + ':3000-3020', label: 'Anna', text: 'and one near the end', created: 2, updated: 2 },
+    ]);
+    const opens = (/** @type {string} */ typed) => {
+      fireEvent.change(root.querySelector('input[type="search"]'), { target: { value: typed } });
+      fireEvent.click(root.querySelector('.bkm-row .ui-row-title'));
+      return opened.mock.lastCall[0].key;
+    };
+    expect(['falcon', 'anna', ''].map(opens)).toEqual([p + ':40-58', p + ':3000-3020', p + ':3000-3020']);
   });
 
   it('the verse one was made on still finds it, and opens there', () => {

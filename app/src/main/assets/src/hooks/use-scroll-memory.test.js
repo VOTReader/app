@@ -636,6 +636,78 @@ describe('useScrollMemory — restore', () => {
     expect(document.body.classList.contains('scroll-restoring')).toBe(false); // released
   });
 
+  describe('a link lands on the page while its old place is still being put back (Safari draws its first frames late)', () => {
+    /** @type {any} */ let resized, watched;
+    beforeEach(() => {
+      watched = 0;
+      globalThis.ResizeObserver = /** @type {any} */ (class { constructor(cb) { resized = () => { if (watched) cb(); }; } observe() { watched++; } disconnect() { watched = 0; } });
+      el.appendChild(document.createElement('div'));   // what the hold watches
+    });
+    afterEach(() => { delete (/** @type {any} */ (globalThis)).ResizeObserver; });
+    /** The landing: announced on the column, then the scroll (utils/landing-mark.js). */
+    const landAt = (/** @type {number} */ y, on = el) => { on.dispatchEvent(new Event('vot:landing')); el.scrollTop = y; };
+    const reopen = () => {
+      tab.scrollPositions['letter-beta'] = { y: 1234, pct: 0.5 };
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      rerender(baseProps({ letterId: 'beta' }));
+      return unmount;
+    };
+
+    it('the page stays where the link landed, and the restore still lets go of it', () => {
+      reopen();
+      expect(el.scrollTop).toBe(1234);
+      landAt(300);   // before the frame that puts the place back once more
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(300);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+      expect([watched, el.style.overflowAnchor], 'nothing holds it there').toEqual([0, '']);
+    });
+
+    it('and once the place is held, the landing ends the hold, also one where the page already stands', () => {
+      reopen();
+      settleRestoreRaf(); settleRestoreRaf();
+      expect([watched, el.style.overflowAnchor]).toEqual([1, 'none']);
+      landAt(1234);
+      expect([watched, el.style.overflowAnchor]).toEqual([0, '']);
+      el.scrollTop = 1230;   // the text above it drawn anew
+      resized();
+      expect(el.scrollTop).toBe(1230);
+    });
+
+    it('it listens for as long as the page is there', () => {
+      const add = vi.spyOn(document, 'addEventListener'), remove = vi.spyOn(document, 'removeEventListener');
+      const of = (/** @type {any} */ spy) => spy.mock.calls.filter((/** @type {any[]} */ c) => c[0] === 'vot:landing').map((/** @type {any[]} */ c) => c[1]);
+      const unmount = reopen();
+      settleRestoreRaf();
+      expect(of(add)).toHaveLength(1);
+      expect(of(remove)).toHaveLength(0);
+      unmount();
+      expect(of(remove)).toEqual(of(add));
+      add.mockRestore(); remove.mockRestore();
+    });
+
+    it('also while the restore still waits for the page to be tall enough', () => {
+      Object.defineProperty(el, 'scrollHeight', { value: 700, configurable: true });
+      reopen();
+      settleRestoreRaf();
+      Object.defineProperty(el, 'scrollHeight', { value: 2000, configurable: true });
+      landAt(300);
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(el.scrollTop).toBe(300);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+    });
+
+    it('a landing in another column (a page beside, a sheet) leaves his place alone', () => {
+      reopen();
+      const beside = makeScrollEl();
+      el.scrollTop = 0;   // the content swapped under it
+      beside.dispatchEvent(new Event('vot:landing'));
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(1234);
+    });
+  });
+
   it('does not force real geometry for a to-top restore (no saved position)', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
@@ -1150,6 +1222,18 @@ describe('useScrollMemory — one journal entry, read and written', () => {
     rerender(at('journal-editor', 'e1'));   // it was left at 120 when it was last written
     settleRestoreRaf();
     expect(el.scrollTop).toBe(700);
+  });
+  it('...at its beginning too: Done does not go to where it was once written', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-editor', 'e1') });
+    settleRestoreRaf();
+    act(() => { scrollTo(1200); vi.advanceTimersByTime(150); });
+    const turn = (/** @type {string} */ screen) => { rerender(at(screen, 'e1')); settleRestoreRaf(); return el.scrollTop; };
+    turn('journal-viewer');
+    act(() => { scrollTo(0); vi.advanceTimersByTime(150); });
+    expect([turn('journal-editor'), turn('journal-viewer'), turn('journal-editor')]).toEqual([0, 0, 0]);
+    // and an entry that was never scrolled where it is read
+    tab.scrollPositions = { 'journal-editor-e3': { y: 900 } };
+    expect(['journal-viewer', 'journal-editor', 'journal-viewer'].map((s) => { rerender(at(s, 'e3')); settleRestoreRaf(); return el.scrollTop; })).toEqual([0, 0, 0]);
   });
   it('another entry still opens at its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
@@ -1870,9 +1954,27 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
       unmount();
       return list[0];
     };
-    const read = leave(5000);
-    expect([read.scrollPositions['john-3'].y, read.surpriseAnchor]).toEqual([0, { ...anchor, landed: true }]);
-    expect(leave(400).surpriseAnchor, 'on its way there').toBe(anchor);
+    for (const after of [5000, 400]) {
+      const left = leave(after);
+      expect(left.surpriseAnchor, 'it opens at verse 1 again').toBe(anchor);
+      expect(left.scrollPositions['john-3'].y, 'and where he read to is not lost').toBe(4200);
+    }
+  });
+
+  // Read to verse 28, then John 3:16 only looked at: "Continue reading" went to where the glide happened to be.
+  it('a page left on its way to a line keeps the place he read to, marked as none he stands at', () => {
+    const page = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    const anchor = { type: 'verse', verses: [16] };
+    const look = (/** @type {number} */ after) => {
+      tab.scrollPositions = { 'john-3': { y: 4200 } };
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ ...page, screen: 'search', activeTab: tab }) });
+      rerender(baseProps({ ...page, surpriseAnchor: anchor, activeTab: tab }));
+      act(() => { el.dispatchEvent(new Event('vot:landing')); scrollTo(900); vi.advanceTimersByTime(after); });
+      rerender(baseProps({ ...page, screen: 'search', activeTab: tab }));
+      unmount();
+      return [tab.scrollPositions['john-3'].y, tab.scrollPositions['john-3'].onWay];
+    };
+    expect([look(300), look(5000)]).toEqual([[4200, true], [900, undefined]]);
   });
 
   it('...nor is where the app was put away on the way a place read to', () => {

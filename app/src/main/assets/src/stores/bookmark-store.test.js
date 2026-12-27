@@ -292,12 +292,12 @@ describe('BookmarkStore — one bookmark for a page', () => {
     expect(BookmarkStore.ofPage('letter:the-wide-path').places[0].text).toBe('Turn from it, and pass on');
   });
 
-  it('two marks in one paragraph are one place, and a name given to all of them names none', () => {
+  it('two marks in one paragraph are two places, and a name given to all of them names none', () => {
     BookmarkStore.replaceAll([{ id: 'a', hlKey: 'letter:x:4:1-9', label: 'One', created: 1, updated: 1 }, { id: 'b', hlKey: 'letter:x:4', label: 'Two', created: 2, updated: 2 },
       { id: 'c', hlKey: 'letter:x:7', label: 'Three', created: 3, updated: 3 }]);
-    expect(BookmarkStore.get('a').places.map((p) => p.said)).toEqual(['Three', 'Two\nOne']);
+    expect(BookmarkStore.get('a').places.map((p) => p.said)).toEqual(['Three', 'Two', 'One']);
     BookmarkStore.update('a', { label: 'Hope' });
-    expect(BookmarkStore.get('a').places.map((p) => p.name)).toEqual(['“Hope”', 'place 2']);
+    expect(BookmarkStore.get('a').places.map((p) => p.name)).toEqual(['“Hope”', 'place 2', 'place 3']);
   });
 
   it('a new name goes on every record of the page, and keeps its date, its thoughts and its places', () => {

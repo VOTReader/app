@@ -122,7 +122,7 @@ export function BookmarksScreen(props) {
   var named = function(bkm) { return bookmarkWords(bkm, sourceOf.get(bkm).text).name; };
   var made = useMadeList({
     rows: allBookmarks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, deps: [sourceOf],
-    keysOf: function(bkm) { return [bkm.hlKey].concat((bkm.places || []).map(function(p) { return p.key; })); }, timeOf: function(bkm) { return bkm.updated || bkm.created || 0; }, textOf: function(bkm) { return sourceOf.get(bkm).find; },
+    keysOf: function(bkm) { return [bkm.hlKey, ...(bkm.places || []).map((p) => p.key)]; }, timeOf: function(bkm) { return bkm.updated || bkm.created || 0; }, textOf: function(bkm) { return sourceOf.get(bkm).find; },
     by: sortMode === 'label-az' ? function(a, b) { return named(a).localeCompare(named(b), undefined, { numeric: true, sensitivity: 'base' }); } : null,
   });
   var displayBookmarks = made.shown;

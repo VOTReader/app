@@ -303,48 +303,21 @@ describe('FindInUnit', () => {
     } finally { vi.useRealTimers(); }
   });
 
-  /** Where the words of each block stand on the screen. @param {Record<string, number>} tops */
-  const stand = (tops) => {
-    /** @type {any} */ (Range.prototype).getBoundingClientRect = function () {
-      const top = tops[this.startContainer.parentElement.closest('[data-hl-key]').dataset.hlKey];
-      return { top, bottom: top, left: 0, right: 50, width: 50, height: 0 };
-    };
-  };
-  const step = (/** @type {string} */ label) => { fireEvent.click(pill().querySelector('[aria-label="' + label + ' place"]')); return pill().textContent; };
-
-  // A letter found by its title, stepped to its second place, then Settings and Back: "9 places", and › went up to the first.
-  it('a page found by its title and come back to is at the place in view too, and at none on its first screen', () => {
+  // Read on past the second place, then Settings and Back: › threw him up to the first one.
+  it.each([['Next place', '3 of 3'], ['Previous place', '2 of 3']])('"%s" on a page come back to goes on from what he is reading', (step, says) => {
     vi.useFakeTimers();
+    const blocks = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const k = /^k(\d)$/.exec(this.closest('[data-hl-key]')?.getAttribute('data-hl-key') || '');
+      const top = k ? (Number(k[1]) - 3) * 100 : 0;   // k3, between the second place and the third, is at the top of the screen
+      return /** @type {any} */ ({ top, bottom: top + 100, left: 0, right: 300, width: 300, height: 100 });
+    });
     try {
-      const landed = anchor('', { top: true, landed: true });
-      stand({ k0: -400, k2: 0, k4: 900 });
-      const page = render(<Host anchor={landed} />);
-      page.container.querySelector('.screen-scroll').scrollTop = 540;
-      act(() => { vi.advanceTimersByTime(3000); });
-      expect(pill().textContent).toContain('2 of 3');
-      expect(Element.prototype.scrollTo).not.toHaveBeenCalled();
-      expect(step('Next')).toContain('3 of 3');
-      page.unmount();
-      stand({ k0: 0, k2: 400, k4: 900 });
-      render(<Host anchor={landed} />);
+      render(<Host anchor={anchor('flood of water which covers, But a flood of judgment', { landed: true })} />);
       act(() => { vi.advanceTimersByTime(3000); });
       expect(pill().textContent).toBe('flood3 placesDone');
-      expect(step('Next')).toContain('1 of 3');
-    } finally { vi.useRealTimers(); }
-  });
-
-  it('from none, › goes to the next place down the page and ‹ to the one above', () => {
-    vi.useFakeTimers();
-    try {
-      stand({ k0: -900, k2: -200, k4: 700 });
-      for (const [label, says] of [['Next', '3 of 3'], ['Previous', '2 of 3']]) {
-        const page = render(<Host anchor={anchor('flood of water which covers, But a flood of judgment', { landed: true })} />);
-        act(() => { vi.advanceTimersByTime(3000); });
-        expect(pill().textContent).toBe('flood3 placesDone');
-        expect(step(label)).toContain(says);
-        page.unmount();
-      }
-    } finally { vi.useRealTimers(); }
+      fireEvent.click(pill().querySelector('[aria-label="' + step + '"]'));
+      expect(pill().textContent).toContain(says);
+    } finally { blocks.mockRestore(); vi.useRealTimers(); }
   });
 
   it('...and from the top, ‹ goes to the last place', () => {

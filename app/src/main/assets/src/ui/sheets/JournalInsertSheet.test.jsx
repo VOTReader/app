@@ -126,7 +126,7 @@ describe('bookmark drill', () => {
   });
 
   it('of a page marked more than once, the card names the one that was searched for', () => {
-    const was = { z: { hlKey: 'bible:john:3:3', label: 'Zebra' }, l: { hlKey: 'bible:john:3:16', label: 'Love', thought: 'For Anna' }, o: { hlKey: 'bible:john:3:30', label: 'Otter' } };
+    const was = { z: { hlKey: 'bible:john:3:3', label: 'Zebra', updated: 1 }, l: { hlKey: 'bible:john:3:16', label: 'Love', thought: 'For Anna', updated: 2 }, o: { hlKey: 'bible:john:3:30', label: 'Otter', updated: 3 } };
     const places = [{ key: 'bible:john:3:30' }, { key: 'bible:john:3:16' }, { key: 'bible:john:3:3' }];
     window.BookmarkStore = { all: () => [{ id: 'o', ids: ['z', 'l', 'o'], label: 'Otter · Love · Zebra', thought: 'For Anna', places }], own: (id) => ({ id, ...was[id] }) };
     const put = (typed) => {
@@ -138,6 +138,27 @@ describe('bookmark drill', () => {
       return onInsertBlock.mock.calls[0][0].bookmarkId;
     };
     expect(['zebra', 'anna', 'otter', 'zebra love', ''].map(put)).toEqual(['z', 'l', 'o', 'o', 'o']);
+  });
+
+  it('finds one from an older version by its line, by its thought and by its verse, and puts that one in', () => {
+    const was = {
+      a: { hlKey: 'bible:john:3:3', label: 'John 3', text: 'Jesus answered and said to him' }, w: { hlKey: 'bible:john:3:16:0-26', label: 'For God so loved the world', text: 'For God so loved the world' },
+      o: { hlKey: 'bible:john:3:30', label: 'Otter by the river', thought: 'For Anna' }, n: { hlKey: 'bible:john:3:36', label: 'John 3' },
+    };
+    const said = { a: 'Jesus answered and said to him', w: 'For God so loved the world', o: 'Otter by the river\nFor Anna', n: '' };
+    const places = ['n', 'o', 'w', 'a'].map((id) => ({ key: was[id].hlKey, said: said[id] }));
+    window.BookmarkStore = { all: () => [{ id: 'n', ids: ['a', 'w', 'o', 'n'], hlKey: 'bible:john:3', label: 'Otter by the river', thought: 'For Anna', places }], own: (id) => ({ id, ...was[id] }) };
+    const put = (typed) => {
+      const { onInsertBlock } = mountSheet();
+      fireEvent.click(screen.getByText('Bookmark'));
+      fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: typed } });
+      const row = screen.queryByText('Otter by the river');
+      if (row) fireEvent.click(row);
+      cleanup();
+      return row ? onInsertBlock.mock.calls[0][0].bookmarkId : 'No matches.';
+    };
+    expect(['for god so loved', 'said to him', 'for anna', 'john 3:16', 'john 3:3', 'john 3', ''].map((t) => t + ': ' + put(t)))
+      .toEqual(['for god so loved: w', 'said to him: a', 'for anna: o', 'john 3:16: w', 'john 3:3: a', 'john 3: o', ': o']);
   });
 
   it('...by what the reader called it: not by words the app took from the line, and the one called so before one that says it too', () => {
