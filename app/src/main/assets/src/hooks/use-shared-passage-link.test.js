@@ -122,10 +122,10 @@ describe('openSharedPassage', () => {
     let studiesIn = false;
     let releaseStudies;
     const studies = new Promise((r) => { releaseStudies = () => { studiesIn = true; r(undefined); }; });
-    /** @type {any} */ (globalThis).findEntryContext = (id) => (studiesIn && id === 'lamb-of-god-1'
-      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'Bible Studies', title: 'The Lamb of God', studyId: 'lamb-of-god', studyChapterId: 'lamb-of-god-1' }
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (studiesIn && id === 'lamb-of-god-ch1'
+      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'Bible Studies', title: 'The Lamb of God', studyId: 'lamb-of-god', studyChapterId: 'lamb-of-god-ch1' }
       : null);
-    openSharedPassage(fakeWin('?p=letter%3Alamb-of-god-1%3A3', {
+    openSharedPassage(fakeWin('?p=letter%3Alamb-of-god-ch1%3A3', {
       __loadVotCorpus: () => Promise.resolve(),
       loadBibleStudies: () => studies,
     }).win, nav);
@@ -134,7 +134,7 @@ describe('openSharedPassage', () => {
     releaseStudies();
     await flush();
     expect(nav).toHaveBeenCalledTimes(1);
-    expect(nav.mock.calls[0][0]).toMatchObject({ type: 'study-letter', screen: 'bible-study-chapter', studyChapterId: 'lamb-of-god-1', key: 'letter:lamb-of-god-1:3' });
+    expect(nav.mock.calls[0][0]).toMatchObject({ type: 'study-letter', screen: 'bible-study-chapter', studyChapterId: 'lamb-of-god-ch1', key: 'letter:lamb-of-god-ch1:3' });
   });
 
   /* n6-03: a first-time visitor's first screen is the About welcome, and the jump
@@ -170,6 +170,15 @@ describe('openSharedPassage', () => {
     await flush();
     expect(nav).toHaveBeenCalledTimes(1);
     expect(studies).not.toHaveBeenCalled();
+  });
+
+  /* 12-27: a link cut short or misspelled waited for the studies all the same, and where they did not come it said "Couldn’t load". */
+  it('a letter that is not there is said at once: only a study’s part waits for the studies', async () => {
+    const toasts = [], studies = vi.fn(() => new Promise(() => {}));
+    /** @type {any} */ (globalThis).findEntryContext = () => null;
+    openSharedPassage(fakeWin('?p=letter%3Athe-wide-pa%3A3', { __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: studies, showToast: (o) => toasts.push(o.text) }).win, vi.fn());
+    await flush();
+    expect([studies.mock.calls.length, toasts[1]]).toEqual([0, 'Couldn’t find the words this link points to.']);
   });
 
   it('says it could not load them, not that they are not there, when the connection fails', async () => {
