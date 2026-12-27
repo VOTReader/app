@@ -1923,6 +1923,43 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     expect(el.scrollTop).toBe(700);
   });
 
+  // John 3:16 by a link or from Search, read on to 3:30, then Settings (History, the Scripture Web) and Back: it opened at 3:16 again.
+  describe('a page read on from its landing and left', () => {
+    const landing = { type: 'verse', verses: [16] };
+    const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    /** The chapter open at its verse; a tab is a new object each time it changes, as in the app. */
+    const read = (scrollPositions = {}) => {
+      /** @type {any} */ let own = { surpriseAnchor: landing, scrollPositions };
+      const put = (/** @type {any} */ patch) => { own = { ...own, ...(typeof patch === 'function' ? patch(own) : patch) }; };
+      const props = (/** @type {any} */ at) => baseProps({ ...at, activeTab: own, surpriseAnchor: own.surpriseAnchor, updateActiveTab: put });
+      const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props(john) });
+      return { anchor: () => own.surpriseAnchor, go: (/** @type {any} */ at, /** @type {any} */ patch = {}) => { put(patch); rerender(props(at)); } };
+    };
+
+    it('its landing is made: Back opens it where he left it', () => {
+      const page = read();
+      act(() => { scrollTo(500); scrollTo(900); });
+      page.go({ screen: 'settings', letterId: null });
+      expect(page.anchor()).toEqual({ ...landing, landed: true });
+      expect(el.scrollTop).toBe(0);
+      page.go(john);
+      expect(el.scrollTop).toBe(900);
+    });
+
+    it('left before it was drawn, it still has its landing to make', () => {
+      const page = read({ 'john-3': { y: 700 } });   // last week's place
+      page.go({ screen: 'settings', letterId: null });
+      expect(page.anchor()).toBe(landing);
+    });
+
+    it('the landing the next page comes with is still to be made', () => {
+      const page = read(), next = { type: 'excerpt', text: 'words', letterId: 'alpha' };
+      act(() => { scrollTo(900); });
+      page.go({ screen: 'test-letter', letterId: 'alpha' }, { surpriseAnchor: next });
+      expect(page.anchor()).toBe(next);
+    });
+  });
+
   it('leaving a tab read on from its landing marks the landing made', () => {
     const anchor = { type: 'verse', verses: [16] };
     const at = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };

@@ -410,7 +410,8 @@ export function useScrollMemory({
   const prevTabsRef = React.useRef(/** @type {any[] | null} */ (Array.isArray(tabs) ? tabs : null));
   const switchedRef = React.useRef(false);
   // How many pages the way back holds, at the last commit and at this one: a link makes it longer, Back shorter.
-  const wayRef = React.useRef({ was: 0, now: 0 });
+  // And the landing (a link's verse, a search's words) of the page that was on screen at the last commit.
+  const wayRef = React.useRef({ was: 0, now: 0, landing: /** @type {any} */ (null) });
   // lw-check-fix-11 (review 12-06 MED 1): the restore below must follow the TAB, not only its key and index. Closing
   // the shown tab slides the next one into the same index, and Undo's Reopen puts one back there; with both tabs on
   // the same chapter or letter neither the key nor the index changes, so the restore did not run and the tab that
@@ -635,7 +636,7 @@ export function useScrollMemory({
     const now = Array.isArray(tabs) ? tabs : null;
     const switched = tabSwitched(left, prevTabsRef.current, prevTabIdxRef.current, activeTab, tabs, activeTabIdx);
     switchedRef.current = switched;
-    wayRef.current = { was: wayRef.current.now, now: ((activeTab && activeTab.fromLetterStack) || []).length };
+    wayRef.current = { was: wayRef.current.now, now: ((activeTab && activeTab.fromLetterStack) || []).length, landing: left && left.surpriseAnchor };
     const live = liveScrollRef.current;
     if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
       const prevKey = live.key;
@@ -680,7 +681,11 @@ export function useScrollMemory({
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
     const left = live || (activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
     if (!switchedRef.current && prevKey !== key && left) {
-      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left) }));
+      // Read on from where a link or a search put him, then Settings, History, the Scripture Web: Back opens the line he left,
+      // not that place again (the landing as utils/scroll-key.js landingMade marks it; one the next page came with is another).
+      const made = live && wayRef.current.landing;
+      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left),
+        ...(made && t.surpriseAnchor === made && { surpriseAnchor: { ...made, landed: true } }) }));
       if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
