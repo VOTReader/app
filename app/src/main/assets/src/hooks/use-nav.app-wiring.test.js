@@ -30,4 +30,20 @@ describe('App() useNav wiring (v093)', () => {
     new Function(bar[1], bar[2], 'goHome', 'setScreen', 'setNavOrigin', bar[3])('library', 'library', () => calls.push('home'), (s) => calls.push(s), () => {});
     expect(calls).toEqual(['home', 'library']);
   });
+
+  // 2026-12-27: read to page 100 in a second tab, that tab closed: the reading order's door said "You were on page 100",
+  // and opened page 5, where this tab had last been. One turn there, and the 100 was gone from the phone.
+  it('The Garden opens on the page kept on the phone, which its doors name, not on this tab\'s own', () => {
+    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../app.jsx'), 'utf8');
+    const fn = src.match(/const handleVolumeSelect = \((\w+)\) => \{([\s\S]*?)\n {2}\};/);
+    expect(fn).not.toBeNull();
+    const opened = (kept, tab) => {
+      let page = tab, to = '';
+      new Function(fn[1], 'COL_BY_CARD', 'setScreen', 'setGardenPage', 'GardenPosStore', fn[2])('garden', new Map(), (s) => { to = s; },
+        (v) => { page = typeof v === 'function' ? v(page) : v; }, { get: () => kept });
+      return [to, page];
+    };
+    expect(opened(100, 5)).toEqual(['garden-view', 100]);
+    expect(opened(0, 5)).toEqual(['garden-view', 5]);
+  });
 });
