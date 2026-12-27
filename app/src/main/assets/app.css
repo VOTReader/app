@@ -2135,6 +2135,7 @@
       .sg-four { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; width: 84px; }
       .sg-four .sg-cv > .song-cover { border-radius: 5px; }
       .sg-down > .sg-tiles { margin-top: 18px; }
+      .sg-down > .sg-tiles + .ui-group { margin-top: 28px; }
       /* The foot stops growing where the player's bar does: at 300 % the two of them left the page a quarter of the screen. */
       .vot-large-text .sg-down .dl-footer > .dl-footer-text { flex: 1 1 130px; }
       .vot-large-text .sg-down .dl-footer :is(p, .ui-btn) { font-size: min(var(--ts-value), 26px); }
