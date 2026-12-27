@@ -48,6 +48,20 @@ describe('a plan a friend\'s link opened over the pages he was on (break2)', () 
   });
 });
 
+describe('a plan finished meanwhile (its last reading heard to the end, or read in another tab)', () => {
+  it('its Change page is its own page: there is nothing left to change ("a psalm every Infinity days")', async () => {
+    render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+    await settle();
+    const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+    await press(button(/^Start/)); await press(button('Change plan'));
+    expect(title()).toBe('Change plan');
+    await act(async () => { const run = ReadingPlanStore.active()[0]; ReadingPlanStore.put({ ...run, ticks: Object.fromEntries(run.tracks.flatMap((t) => t.items).map((it) => [it.k, '2026-12-22'])), status: 'finished', finished: '2026-12-22', seen: false }); });
+    await settle();
+    expect(document.body.textContent).not.toMatch(/Infinity|How much a day|Stop this plan/);
+    expect(title()).toBe('The Bible');
+  });
+});
+
 describe('focus follows the reader through Reading plans', () => {
   it('Start lands on the plan it began; a page opened from it, on its heading; Back, on the button that opened it', async () => {
     render(<App />);

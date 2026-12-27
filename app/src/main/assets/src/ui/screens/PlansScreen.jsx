@@ -55,6 +55,8 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   let view = /** @type {any} */ (shown(stack[stack.length - 1]));
   const run = /** @type {PlanRun | null} */ (view.id && store ? store.get(view.id) : null);
   if (view.id && !run) view = { v: 'list' };   // a plan removed meanwhile (another tab, a restore)
+  // Finished or stopped meanwhile (its last reading heard to the end, another tab): nothing is left to change.
+  if (run && !['running', 'paused'].includes(run.status) && (view.v === 'change' || view.v === 'contents')) view = { v: 'plan', id: run.id };
   // A plan's page over a bottom page that is the same plan (Home's row, a plan just started) is the bottom page.
   const under = stack.length === 2 ? shown(stack[0]) : null;
   const inner = stack.length > 1 && !(under && under.v === view.v && under.id === view.id);
