@@ -1,8 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    page-picture — the whole screen a tab was left on, as its card's picture
    ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-d.js (lane tabs, 2026-12-22; it replaces
-   utils/tab-snap.js, TABS1).
+   Bundled into dist/bundle-d.js.
 
    WHAT CORBIN ASKED (11-11 and 12-21): pictures that are "high quality,
    identical, instant, not taking too much space on disk", then "the tab
@@ -13,7 +12,7 @@
    HOW. A picture is still the page's own markup, laid out again by the
    app's own stylesheet and scaled down, so the text is real text (sharp at
    any size, in the reader's fonts and today's theme) and one costs some
-   20 KB. What is new:
+   20 KB.
      - it is the WHOLE SCREEN, every bar included, taken by what is on the
        glass: an element inside the viewport is copied, one outside leaves an
        empty box of its size. No screen, pager or bar is known by name here,

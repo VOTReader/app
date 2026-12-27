@@ -2,16 +2,10 @@
    so its routes re-evaluate the moment a corpus arrives. Each is a
    __makeLazyLoader corpus object on window (the three scripture corpora, plus
    Answers from utils/sync-loaders.js); every access is typeof-guarded so the
-   hook is inert when a loader isn't registered (e.g. unit tests, or before
-   index.html's loader IIFE has run). Folds the corpus subscriptions that used
-   to live inline in App(), keeping App() under its 800-line canary.
-
-   Q8 lazy-load: BOOKS / MATTHEW / the VOT corpora may be undefined until their
-   __load*Corpus() loaders resolve. Subscribing here makes App() re-render when
-   any of them flips, so the loading routes swap to the real screen. (The four
-   lazy SCREEN bundles e-h had subscriptions here too until lz1, 2026-10-13,
-   folded their code into bundle-d; use-lazy-bundles.test.jsx reads index.html's
-   loaders so a NEW lazy bundle fails until it is taught here.) */
+   hook is inert when a loader isn't registered (unit tests, or before
+   index.html's loader IIFE has run). A hook of its own to keep App() under its
+   800-line canary. use-lazy-bundles.test.jsx reads index.html's loaders, so a
+   NEW lazy bundle fails until it is taught here. */
 import { useStoreVersionByName } from './use-store-version.js';
 
 export function useLazyBundles() {

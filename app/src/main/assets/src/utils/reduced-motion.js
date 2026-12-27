@@ -42,8 +42,7 @@
    Absent/throwing matchMedia falls back to MOTION, not to reduced. The
    try/catch is what keeps a click handler from throwing; it does not argue
    for either return value. The reason to answer 'smooth' is CONSISTENCY:
-   the three pre-existing readers of this query — use-autoscroll.js,
-   use-pager-gesture.js and ReadAlongHighlight.jsx — all fall back to motion,
+   the readers of this query (use-autoscroll.js among them) fall back to motion,
    and one predicate giving two different answers in one app is the drift
    this module exists to stop. If matchMedia is unreadable the OS preference
    is unreadable app-wide, so a vestibular reader in that environment is

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   MatthewChapterView — Cluster G (bundle-d since lz1; lazy bundle-g before)
+   MatthewChapterView — Cluster G (bundle-d)
    ═══════════════════════════════════════════════════════════════════════
    The Matthew chapter screen — extracted from the inline `matthew-ch`
    ROUTES entry in app.jsx (Phase 2 P9b). ChapterView over the Matthew

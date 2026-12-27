@@ -1,20 +1,17 @@
 /* ═══════════════════════════════════════════════════════════════════════
    tab-pictures — every open tab's picture, kept by the tab's own id
    ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-d.js only (it holds state). Lane tabs, 2026-12-22;
-   it replaces hooks/use-thumbnails.js.
+   Bundled into dist/bundle-d.js only (it holds state).
 
-   WHOSE. A picture was filed under the page it shows, so two tabs on the same
-   chapter shared one and a card could show the other tab's place. Now it
-   belongs to the tab (`tab.id`, use-tabs.js), with the page's key beside it: a
+   WHOSE. A picture belongs to the tab (`tab.id`, use-tabs.js), with the page's
+   key beside it: two tabs on the same chapter each keep their own place, and a
    tab that has gone on to another page has no picture until one is taken.
 
    WHEN one is taken: as the switcher opens (TabSwitcher.jsx), which is the
    only way a tab is left, so nothing is copied while a page is being read. The
    tabs that have none (just after an update, or opened by an older build) are
-   drawn off screen by TabStage.jsx. This was App state, set after every page
-   turn and every stop of the scroll, and each time the whole app was drawn
-   again; now only who subscribes hears of it.
+   drawn off screen by TabStage.jsx. Not App state: only who subscribes hears of
+   it, so a new picture does not draw the whole app again.
 
    WHEN one no longer fits: another page (`key`), another stylesheet
    (`styles`, an older build's), another text size, font or translation
