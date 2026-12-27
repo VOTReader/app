@@ -680,7 +680,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     if (back && !atOnce && scrollBehavior() === 'smooth' && h.col.scrollTo) homeTimerRef.current = setTimeout(unpad, GLIDE_MS);   // the room under the page goes once it is off the screen
     else unpad();
   }, [unpad]);
-  const clearWords = React.useCallback(() => {
+  const clearWords = React.useCallback((/** @type {boolean | void} */ turned) => {
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
     const h = el ? el.offsetHeight : 0;
     if (!h) return;
@@ -693,7 +693,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const col = /** @type {HTMLElement | null} */ (liveColumnOf(range.endContainer));
       if (!col) return;
       const words = String(sel), home = homeRef.current, stays = !!home && home.col === col && unmoved(home);
-      if (home && home.words === words) return;   // the page moves once for them: held words sprang back at each lift of a finger that scrolled up the page
+      if (home && home.words === words && !(turned && pressedAtRef.current <= home.t)) return;   // the page moves once for them: held words sprang back at each lift of a finger that scrolled up the page
       const rect = (pick && pick.on || range).getBoundingClientRect();   // a mark can be screens long: the verse he tapped stays in sight, not its first
       const room = hasRoom(), held = room && pick?.held;
       if (!rect || (!rect.width && !rect.height) || (room && !held && standsClear(rect, h))) return;
@@ -740,9 +740,13 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     if (!visible || !selInfo) { if (!visible) goHome(); else unpad(); return undefined; }
     clearTimeout(homeTimerRef.current);
     const pick = pickRef.current, left = pick ? DOUBLE_TAP_MS - (performance.now() - pick.at) : 0;
-    if (left <= 0) { clearWords(); return undefined; }
-    const t = setTimeout(clearWords, left);
-    return () => clearTimeout(t);
+    /** @type {any} */ let t;
+    if (left <= 0) clearWords(); else t = setTimeout(clearWords, left);
+    // The phone turned: the page goes back to the place it had (use-scroll-memory.js), and there the words may be under the sheet.
+    let width = window.innerWidth;
+    const turn = () => { if (width !== (width = window.innerWidth)) t = setTimeout(clearWords, 0, true); };
+    window.addEventListener('resize', turn);
+    return () => { clearTimeout(t); window.removeEventListener('resize', turn); };
   }, [visible, selInfo, clearWords, goHome, unpad]);
   React.useEffect(() => () => { clearTimeout(homeTimerRef.current); unpad(); }, [unpad]);
   // Android draws a handle over everything, the sheet too: the end of a long choice that lies under it had its handle on
