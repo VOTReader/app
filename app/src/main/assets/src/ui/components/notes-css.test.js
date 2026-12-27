@@ -18,4 +18,8 @@ describe('the boxes of the notes hold their words', () => {
     expect(rule('.note-row-nb')).toMatch(/min-width: 0;.*overflow-wrap: anywhere;/);
     expect(rule('.note-row-nb-icon')).toMatch(/flex: none;/);
   });
+
+  it('the line under an open note, "today, its notebook", wraps a long name too', () => {
+    expect(rule('.note-sheet-date')).toMatch(/overflow-wrap: anywhere;/);
+  });
 });
