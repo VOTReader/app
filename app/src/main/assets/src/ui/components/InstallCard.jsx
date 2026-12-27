@@ -218,9 +218,13 @@ export function InstallRow({ Row = ListRow }) {
   const installed = React.useSyncExternalStore(subscribeInstall, wasInstalled);
   const [stepsFor, setStepsFor] = React.useState(/** @type {string | null} */ (null));
   const flow = _flow();
+  const asked = React.useRef(-1000);   // the browser's question takes a moment to come up: a second tap adds nothing
   const onTap = async () => {
+    if (performance.now() - asked.current < 1000) return;
     if (flow !== 'prompt') { setStepsFor(flow); return; }
+    asked.current = performance.now();
     const outcome = await promptInstall();
+    asked.current = -1000;
     if (outcome === 'accepted') {
       if (_isAndroid()) _tellAfter(setStepsFor);
       else _noteInstalled();
