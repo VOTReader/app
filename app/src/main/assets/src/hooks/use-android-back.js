@@ -225,15 +225,14 @@ const BACK_BY_SCREEN = {
   'answers-group': 'answers', 'answers-media': 'answers', 'answers-saved': 'answers',
 };
 
-/** What an entry's Back puts back, by what its destination calls it. */
-const SOURCES = Object.entries({ bookId: 'sourceBookId', chapterNum: 'sourceChapterNum', letterId: 'sourceLetterId', studyId: 'sourceStudyId', studyChapterId: 'sourceStudyChapterId' });
-/** Does a live entry lead back to the page he is on (a link to a passage of that page)? Its Back moves no nav key, so nothing
-    takes the armed flag: the next Back found no entry and left the app. @param {any} e */
-const staysHere = (e) => !!e && !!e.destSnapshot && e.destSnapshot.screen === e.sourceScreen
-  && SOURCES.every(([at, from]) => e.destSnapshot[at] == null || e[from] === undefined || e.destSnapshot[at] === e[from]);
+/** Does Back to `e` put back only what stands there already (it came by a link to a passage of the page he is on)? It moves no
+    nav key then, so nothing takes the armed flag: the next Back found no entry and left the app.
+    @param {any} e @param {Record<string, any>} here  what the tab holds, by the names of e's own fields */
+const staysHere = (e, here) => !!e && Object.keys(here).every((k) => e['source' + k] === undefined || e['source' + k] === here[k]);
 
 export function useAndroidBack({
-  screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
+  screen, bookId, chapterNum = undefined, letterId = undefined, studyChapterId = undefined,
+  genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
   fromSearchIndex = false, setFromSearchIndex = undefined,
   journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab = null,
   setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
@@ -260,6 +259,7 @@ export function useAndroidBack({
   const fromSurpriseRef = useRefMirror(fromSurprise);
   const fromSearchIndexRef = useRefMirror(fromSearchIndex);
   const journalEntryIdRef = useRefMirror(journalEntryId);
+  const hereRef = useRefMirror({ Screen: screen, BookId: bookId, ChapterNum: chapterNum, LetterId: letterId, StudyId: studyId, StudyChapterId: studyChapterId, JournalEntryId: journalEntryId });
   // The cross-screen back target + its handler, mirrored so the mount-only
   // handler reads the CURRENT one at back-press time. backActive is true
   // whenever the top entry still matches this location — whether or not it
@@ -329,7 +329,7 @@ export function useAndroidBack({
         if (fl.sourceJournalEntryId !== undefined) setJournalEntryId(fl.sourceJournalEntryId);
         reopenFrom(fl);
         setScreen(fl.sourceScreen);
-        if (staysHere(fl)) clearSuppressNextHistoryPush();
+        if (staysHere(fl, hereRef.current)) clearSuppressNextHistoryPush();
         return "true";
       }
       // Library / deep-link tap-throughs that land on a Bible or Matthew
@@ -348,7 +348,7 @@ export function useAndroidBack({
       if ((s === "bible-ch" || s === "matthew-ch" || s === "bible-study-index" || s === "studies-home" || s === "plan-end" || COL_BY_INDEX_SC.has(s)) && backActiveRef.current) {
         const from = stack && stack[stack.length - 1];
         tapThroughBackRef.current();
-        if (staysHere(from)) clearSuppressNextHistoryPush();
+        if (staysHere(from, hereRef.current)) clearSuppressNextHistoryPush();
         return "true";
       }
       // n230: the one-line branches are a table (BACK_BY_SCREEN, above the hook): screen -> the
@@ -366,13 +366,12 @@ export function useAndroidBack({
       // Songs of the Letters: Back pops the Songs stack (audioColKey) first, then leaves by the origin (screen-routes owns both).
       // W38: a popped frame keeps the screen (no nav-key change), so it clears the flag like the other in-place backs.
       if (s === "audio-library-songs") {if (typeof window.__songsBack === "function") {if (window.__songsBack()) clearSuppressNextHistoryPush();} else goNavOrigin();return "true";} else
-      // journal-viewer: where its pill goes, else the journal hub. An entry opened from a card in another entry goes
-      // back to that one with no nav-key change (journalEntryId is not in it; see navigation-tabs-2 above).
+      // journal-viewer: where its pill goes, else the journal hub.
       if (s === "journal-viewer") {
         if (backActiveRef.current) {
           const from = fromLetterRef.current[fromLetterRef.current.length - 1];
           tapThroughBackRef.current();
-          if (from && from.sourceScreen === s) clearSuppressNextHistoryPush();
+          if (staysHere(from, hereRef.current)) clearSuppressNextHistoryPush();
           return "true";
         }
         setScreen("journal-home");return "true";

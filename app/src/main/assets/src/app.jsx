@@ -574,7 +574,7 @@ function App() {
      nav-helper glue + cancelDwell + the fromLetter stack. Called here,
      after every nav helper it threads (goStudiesHome is the last one). */
   useAndroidBack({
-    screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
+    screen, bookId, chapterNum, letterId, studyChapterId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
     journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab: tabActions.leaveNewTab,
     setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
     setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
