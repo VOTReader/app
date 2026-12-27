@@ -247,6 +247,16 @@ describe('journal drill — entry → block picker', () => {
     expect(screen.getByText('Morning Entry')).toBeTruthy();
   });
 
+  it('the search reads the whole entry, as the Journal\u2019s own does', () => {
+    setupJournal([source, { id: 'je2', title: 'Evening Entry', created: 1700000000001, blocks: [{ id: 'c1', type: 'p', text: 'other words' }] }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    for (const word of ['quoted', 'someone', 'sunrise']) {
+      fireEvent.change(container.querySelector('input'), { target: { value: word } });
+      expect(Array.from(container.querySelectorAll('.jrn-picker-label')).map((n) => n.textContent), word).toEqual(['Morning Entry']);
+    }
+  });
+
   it('whole-entry option emits a journal-card', () => {
     setupJournal();
     const { onInsertBlock } = mountSheet();
