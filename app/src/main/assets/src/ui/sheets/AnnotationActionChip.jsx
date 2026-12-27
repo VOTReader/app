@@ -7,7 +7,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
-import { snapshotGroups, offerUndoRemoved, changeMarks } from '../../utils/annotation-undo.js';
+import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
 import { markedWords, mendedWords, passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
@@ -94,6 +94,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
 
   const convertToNote = (/** @type {any} */ e) => {
     swallowFollowUpClicks(undefined, undefined, e);   // as the selection's Note does
+    hideMarkToasts();   // an Undo of the mark would leave the note without its words
     // Attach a note to this mark, keeping its style + colour; record it as the next note's default.
     const keys = [...new Set(segs.map(s => s.key))];
     NoteStore.set(groupId, { color: ann.color, fullText: words, keys, body: '' });
