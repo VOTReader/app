@@ -1,6 +1,7 @@
 /* StudyIntroduction: the opening pages of the study Bible (data/matthew.js, `preface`), first on its contents page under
    the book's own title. Folded it says its first paragraph (whose text this is, and what is corrected in it); a tap
-   unfolds all of it in place, and it stays as he left it when he comes back from a letter it names. */
+   unfolds all of it in place, and it stays as he left it when he comes back from a letter it names: his place in it is kept by
+   its paragraphs (data-place, utils/scroll-place.js), not by the list's first row, a page or more further down. */
 import { keepView, viewOf } from '../../utils/tab-view.js';
 import { BgDrawContext } from './bg-draw.js';
 import { ListGroup, ListRow } from './UiParts.jsx';
