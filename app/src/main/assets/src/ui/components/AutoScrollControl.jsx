@@ -68,7 +68,8 @@ function fmtDwell(ms) {
  * varies enormously (a poem's lines are short, verse text is dense, letter
  * prose sits in between), so it is MEASURED per page rather than assumed.
  *
- * Two things are skipped: the note ICON, which the annotation engine also
+ * A verse's notes, opened under it, count whole: most of their words have no
+ * key. Two things are skipped: the note ICON, which the annotation engine also
  * gives a data-hl-key (no words), and what is not laid out (no height).
  *
  * COST: this forces synchronous layout. It must never run on the frame path
@@ -80,7 +81,7 @@ export function measureWordsPerLine(el) {
   let words = 0;
   let top = Infinity;
   let bottom = -Infinity;
-  for (const node of el ? el.querySelectorAll('[data-hl-key]') : []) {
+  for (const node of el ? el.querySelectorAll('[data-hl-key]:not(.inline-notes *),.inline-notes') : []) {
     const n = wordsIn(node);
     const box = node.getBoundingClientRect();
     if (!n || !box.height) continue;
