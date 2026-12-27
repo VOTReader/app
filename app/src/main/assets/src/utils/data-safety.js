@@ -172,7 +172,7 @@ export function looksDamaged(then, now) {
 const _unreadableNames = () => new Set(storesUnreadable().map((s) => s._idbStoreName));
 
 /** Stores not loaded that waiting could still bring (data-3: an unreadable one never will). */
-const _stillLoading = () => storesNotLoaded().filter((s) => !(typeof s.isUnreadable === 'function' && s.isUnreadable()));
+const _stillLoading = () => storesNotLoaded().filter((s) => !s.isUnreadable());
 
 /** Every registered store's record straight from the database, an unreadable one (data-3) left out. @returns {Promise<Record<string, any>>} */
 async function collectStores() {
@@ -198,8 +198,8 @@ function collectMemory() {
   for (const store of registeredStores()) {
     const name = store._idbStoreName;
     if (!name || SKIP_STORES.has(name)) continue;
-    if (typeof store.getState === 'function' && store.getState() !== 'loaded') return null;
-    const v = typeof store._load === 'function' ? store._load() : undefined;
+    if (store.getState() !== 'loaded') return null;
+    const v = store._load();
     if (v !== undefined && v !== null) out[name] = v;
   }
   return out;
@@ -212,13 +212,13 @@ function isWiped(m) {
 
 /** True when this boot's open had to create the database: run the pass at once (HydrationGate). */
 export function freshDatabase() {
-  try { const info = IDBAdapter.openInfo && IDBAdapter.openInfo(); return !!info && info.oldVersion === 0; } catch (_e) { return false; }
+  try { const info = IDBAdapter.openInfo(); return !!info && info.oldVersion === 0; } catch (_e) { return false; }
 }
 
 /** W9: this boot's open created the database, or the browser said it lost data in it. */
 function _databaseReset() {
   if (freshDatabase()) return true;
-  try { const info = IDBAdapter.openInfo && IDBAdapter.openInfo(); return !!info && !!info.dataLoss && info.dataLoss !== 'none'; } catch (_e) { return false; }
+  try { const info = IDBAdapter.openInfo(); return !!info && !!info.dataLoss && info.dataLoss !== 'none'; } catch (_e) { return false; }
 }
 
 /** A summary with the read marks left out: a progress reset took them on purpose (W9). @param {ReturnType<typeof summarize>} m */
@@ -286,7 +286,7 @@ function snapshotJsonOf(storesJson, summary, ms, metaJson) {
 
 /** What the database told this boot, for the data-health line. */
 function _openNote() {
-  const info = IDBAdapter.openInfo && IDBAdapter.openInfo();
+  const info = IDBAdapter.openInfo();
   if (!info) return '';
   const lost = !!info.dataLoss && info.dataLoss !== 'none';
   if (info.oldVersion !== 0 && !lost) return '';            // an ordinary schema upgrade (v12 -> v13)
@@ -550,7 +550,7 @@ function _arm(sink, summary, savedJson) {
   _lastSummary = summary;
   _lastStoresJson = savedJson;
   _autoSink = sink;
-  if (_disarm || typeof document === 'undefined') return;
+  if (_disarm) return;
   const hidden = () => {
     if (document.visibilityState !== 'hidden' || Date.now() - _lastHiddenSaveAt < HIDDEN_GAP_MS) return;
     _lastHiddenSaveAt = Date.now();
@@ -558,24 +558,24 @@ function _arm(sink, summary, savedJson) {
   };
   const pagehide = () => { saveLatest({ sink: _autoSink }); };
   const timer = setInterval(() => { if (document.visibilityState === 'visible') saveLatest({ sink: _autoSink }); }, PERIODIC_MS);
-  const offClose = typeof IDBAdapter.onBrowserClose === 'function' ? IDBAdapter.onBrowserClose(() => { _dbClosed = true; StorageHealth.setDatabaseClosed(); saveLatest({ sink: _autoSink }); }) : null;
+  const offClose = IDBAdapter.onBrowserClose(() => { _dbClosed = true; StorageHealth.setDatabaseClosed(); saveLatest({ sink: _autoSink }); });
   // Another tab deleted (Clear All) or upgraded the database: this page's memory is
   // no longer the library, so it saves nothing more until it reloads. A delete while
   // this page's own Clear All runs is that Clear All's (the backup lock keeps every
   // other tab's out): _cleared already holds the saves, and a failed one lifts it
   // (abortClear), so the library that survived it is snapshotted again (sweep v034).
-  const offVersion = typeof IDBAdapter.onVersionChange === 'function' ? IDBAdapter.onVersionChange((/** @type {any} */ ev) => {
+  const offVersion = IDBAdapter.onVersionChange((/** @type {any} */ ev) => {
     if (_cleared && !(ev && typeof ev.newVersion === 'number')) return;
     _healthy = false;
-  }) : null;
+  });
   document.addEventListener('visibilitychange', hidden);
   window.addEventListener('pagehide', pagehide);
   _disarm = () => {
     document.removeEventListener('visibilitychange', hidden);
     window.removeEventListener('pagehide', pagehide);
     clearInterval(timer);
-    if (offClose) offClose();
-    if (offVersion) offVersion();
+    offClose();
+    offVersion();
   };
 }
 
@@ -590,7 +590,7 @@ function _arm(sink, summary, savedJson) {
 async function _collectForLeave(sink) {
   if ((sink && sink.kind === 'android') || _dbClosed) return collectMemory();
   try {
-    await Promise.all(registeredStores().map((s) => (typeof s.whenSaved === 'function' ? s.whenSaved() : true)));
+    await Promise.all(registeredStores().map((s) => s.whenSaved()));
     return await collectStores();
   } catch (_e) { return collectMemory(); }
 }
@@ -955,7 +955,7 @@ async function _restoreLocked(sink, missing, snap, opts) {
   let wrote = false;
   /** @type {string[]} */ const written = [];   // data-rest-n2: what a restore cut off part way had put back
   try {
-    await Promise.all(registeredStores().map((s) => (typeof s.whenSaved === 'function' ? s.whenSaved() : true)));
+    await Promise.all(registeredStores().map((s) => s.whenSaved()));
     const live = await collectStores();
     const wiped = isWiped(summarize(live));
     const before = !!(opts && opts.pick && opts.pick.before);
