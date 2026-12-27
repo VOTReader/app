@@ -280,19 +280,21 @@ async function _readLive() {
 }
 
 /** Any boot (lw-data-17): drop the copies past their day. A cheap read with no lock wait; a phone that never kept a
- *  copy is not given an empty database. */
+ *  copy is not given an empty database. True when a copy says its try still runs (another tab's, or one that died).
+ *  @returns {Promise<boolean>} */
 export async function dropOldUndo() {
   try {
     const idb = /** @type {any} */ (globalThis).indexedDB;
     if (idb && typeof idb.databases === 'function') {
       const dbs = await idb.databases();
-      if (!dbs.some((/** @type {{ name?: string }} */ d) => d.name === MERGE_UNDO_DB)) return;
+      if (!dbs.some((/** @type {{ name?: string }} */ d) => d.name === MERGE_UNDO_DB)) return false;
     }
-    const { orphans } = await _readLive();
+    const { recs, orphans } = await _readLive();
     // refute-undo-1: pieces of a copy that never got its head (a kill, or a full disk before its take-back ran) are
     // swept only while no restore holds the lock (one that runs is writing exactly such pieces).
     if (orphans.length) await withBackupLockIfFree(_sweepOrphans);
-  } catch (_e) { /* kept until a later boot */ }
+    return recs.some((r) => r.status === 'running');
+  } catch (_e) { return false; /* kept until a later boot */ }
 }
 
 /** The newest record (the only one Undo may act on). @param {UndoRecord[]} recs */
