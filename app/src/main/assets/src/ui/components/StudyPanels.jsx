@@ -44,7 +44,8 @@ export function votNoteParts(n, p, canTap) {
  *  @param {string} base the chapter's or the verse's own key @param {((note: any) => string[]) | undefined} keysOf */
 export const markProps = (base, keysOf) => (/** @type {string} */ place, /** @type {any} */ note) => (base ? noteMarkProps(base + '-' + place, keysOf && keysOf(note)) : {});
 
-/** The rows of scriptures, a verse to open or the book's own remark; a mark hangs on a remark.
+/** The rows of scriptures, a verse to open or the book's own remark; a mark hangs on a remark, whose verses are a block of
+ *  their own: they are no part of its first word (blockBoundaryOffsets).
  *  @param {any[]} scriptures @param {string[]} names the view's classes: of a row, its verses, its words, its chevron, a remark
  *  @param {any} onOpen @param {any} onStudyOpen @param {ReturnType<typeof markProps>} mark
  *  @param {any} base the key the marks hang on: a remark's words are drawn once (StaticSubtree), so another chapter's is another row */
@@ -59,7 +60,7 @@ export const citeRows = (scriptures, [row, tag, words, chevron, remark], onOpen,
   ) : (
     <div key={base + '-s' + i} className={row + ' ' + remark} {...mark('s' + i, s)}>
       <StaticSubtree>
-        <span className={tag}>{s.ref}</span>
+        <div className={tag}>{s.ref}</div>
         <span className={words}>{renderCommentaryCite(s.cite, onOpen ? (cite) => onOpen({ ref: s.ref, cite }) : null, onStudyOpen)}</span>
       </StaticSubtree>
     </div>
