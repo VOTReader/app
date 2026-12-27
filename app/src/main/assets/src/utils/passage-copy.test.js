@@ -289,6 +289,18 @@ describe('passageCopy — letters and poems', () => {
     expect(plainText(p)).toBe('28:6-7\nVolume One\nWisdom');
   });
 
+  it('two verses of the study with a note open between them are the two verses, as their name says; the note alone is the note', () => {
+    const page = document.createElement('div');
+    page.innerHTML = '<span class="verse"><span class="verse-num">22 </span><span data-hl-key="study:matthew-5:22">Whoever is angry.</span></span>'
+      + '<div data-hl-key="study:matthew-5:22-s1"><span class="inline-note-tag">5:22, 29, 30</span><span>Regarding Gei-Hinnom</span></div>'
+      + '<span class="verse"><span class="verse-num">23 </span><span data-hl-key="study:matthew-5:23">Therefore.</span></span>';
+    document.body.appendChild(page);
+    const [one, note, two] = ['22', '22-s1', '23'].map((k) => block('study:matthew-5:' + k));
+    const from = (/** @type {Range} */ r) => { const c = /** @type {any} */ (passageCopy(r)); return [c.body, c.reference]; };
+    expect(from(range(one, 0, two, 1))).toEqual(['22 Whoever is angry.\n23 Therefore.', 'Matthew 5:22-23 (Study Bible)']);
+    expect(from(range(note, 0, note, 2))[0]).toBe('5:22, 29, 30\nRegarding Gei-Hinnom');
+  });
+
   /* The study's chapter, its panel of letters' notes, two notes in it (StudyPanels.jsx). */
   it('words of a letter in the study\'s notes name the letter, not the chapter of Matthew over them', () => {
     const page = document.createElement('div');

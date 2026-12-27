@@ -72,6 +72,17 @@ describe('readingRange', () => {
     beside.remove();
   });
 
+  it('from verse to verse of the Matthew Study Bible, the notes open between them are left out; a note chosen by itself is not', () => {
+    wrap.innerHTML = '<span data-hl-key="study:matthew-5:22">But I say to you.</span><div data-hl-key="study:matthew-5:22-s1">A note.</div>'
+      + '<div data-hl-key="study:matthew-5:22-v0">Of a letter.</div><span data-hl-key="study:matthew-5:23">Therefore.</span>';
+    const at = (k) => wrap.querySelector(`[data-hl-key="study:matthew-5:${k}"]`).firstChild;
+    const got = (a, b) => keys(readingRange(range(at(a), 0, at(b), at(b).length))).map((k) => k.slice('study:matthew-5:'.length));
+    expect(got('22', '23')).toEqual(['22', '23']);
+    expect(got('22-s1', '22-v0')).toEqual(['22-s1', '22-v0']);
+    expect(got('22', '22-v0')).toEqual(['22', '22-s1', '22-v0']);   // an end in a note: it was chosen
+    expect(got('22-s1', '23')).toEqual(['22-s1', '22-v0', '23']);
+  });
+
   it('the live selection is never changed: the result is a new range', () => {
     const r = range(num(16), 0, words(16), 5);
     const res = readingRange(r);
