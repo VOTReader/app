@@ -3078,10 +3078,10 @@
     @media (hover:hover) { .tabbar-tab:hover { color: var(--text-1); } .tabbar-tab.is-on:hover { color: var(--accent); } }
 
     /* ── ONE TOP-BAR RULE (the three tabs, 2026-11-10). Every screen with the bar (body.nav-tabbed, TabBar.jsx):
-       Back where there is one, Search, Tabs, the Settings gear; no Home icon (the bar is the way home), no ⋯ menu,
-       no resume marker, no History or theme icon. Readers (no bar): Back, Home, Search, the bookmark, Tabs and the
-       ⋯ menu of page options. The gear is shown whatever the old gear switch says, and sits after Tabs. ── */
-    body.nav-tabbed .top-nav :is(.nav-more-btn, .reading-dot-nav, .nav-theme-btn, .nav-search-btn[title="Home"], .nav-search-btn[title="History"]) { display: none; }
+       Back where there is one, Search, the Continue button where he has turned it on, Tabs, the Settings gear; no Home
+       icon (the bar is the way home), no ⋯ menu, no History or theme icon. Readers (no bar): Back, Home, Search, the
+       bookmark, Tabs and the ⋯ menu of page options. The gear is shown whatever the old gear switch says, after Tabs. ── */
+    body.nav-tabbed .top-nav :is(.nav-more-btn, .nav-theme-btn, .nav-search-btn[title="Home"], .nav-search-btn[title="History"]) { display: none; }
     body.nav-tabbed .top-nav :is(.settings-gear-btn, .root-gear-btn) { display: flex; }
     /* The DOM order is the keyboard order: Back, Search, Tabs, gear. NavButtons draws the gear into this slot, after Tabs. */
     .top-nav .nav-gear-slot { display: contents; }
@@ -4310,21 +4310,6 @@
     .sty-part[aria-expanded=true] .ui-row-title { color: var(--accent); }
     .root-sublist .ui-row::before { content: none; }
     .root-sublist .ui-row-title { font-size: var(--fs-16); }
-    /* Resume-reading dot — lives IN the top nav (right cluster, left of the
-       Tabs button), rendered by ScreenLayout via ResumeReadingNavBtn. It was
-       a position:fixed float over the top-right of index screens; in the nav
-       it overlaps nothing and is excluded from tab thumbnails for free (the
-       nav is not part of a tab picture). 40px hit target. */
-    .reading-dot-nav { flex-shrink:0; border-radius:50%; background:none; border:none; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; padding:0; }
-    /* The marker glyph (text lines with a pointer at the one you were on; a bookmark
-       ribbon for a day, until it was the Bookmark button's icon too) keeps the dot's
-       token (gold) and its breath; the glow moves from box-shadow (a circle's) to
-       drop-shadow (a shape's). 16 px square so the pointer survives at 1x; same 40 px target. */
-    /* n216: an endless filter animation repaints the top bar every frame; the glow is now static and
-       only opacity breathes (compositor-only), six breaths, then it stands: an endless one kept the screen from resting
-       (2026-12-23). The global reduced-motion block still stills it. */
-    .reading-dot-nav .rdg-glyph { display:block; width:16px; height:16px; color:var(--gold); filter:drop-shadow(0 0 5px var(--gold-glow)); animation: ribbon-pulse 2.8s ease-in-out 6; }
-    @keyframes ribbon-pulse { 0%,100% { opacity:1; } 50% { opacity:0.7; } }
     /* W2b (mock v2 l-hist): a history row is a ListRow; its reading chip reads as plain meta text. */
     .history-entry-card .idx-min-chip, .sty .idx-min-chip { margin:0; padding:0; border:0; background:none; font:inherit; color:inherit; letter-spacing:0; opacity:1; }
     .vot-large-text .sty .idx-min-chip { white-space: normal; }   /* "25 prophecies · 1 h 49 m…" at 1.8 on 360 px */
@@ -6298,7 +6283,6 @@
     .nav-home { font-size: var(--fsc-12); padding: 7.2px 8.8px; }
     .nav-back-icon { padding: 0 5.6px; min-width: 44px; }
     .nav-theme-btn, .nav-search-btn, .nav-more-btn, .settings-gear-btn { padding: 8px; }  /* the gear (POL2: its 0.5rem grew the volume bars at text 2) and the ⋯ button too: its 0.5rem grew the bar with Text Size, under the fixed --dock-nav-bottom */
-    .reading-dot-nav { width: 40px; height: 40px; }
     .nav-arrows { gap: 4.8px; }
     .nav-arrow-btn { width: 30.4px; height: 30.4px; }
     .sel-style-btn { font-size: var(--fsc-16); }
