@@ -548,6 +548,19 @@ describe('useReadTracker — a page read in two goes (2026-12-27)', () => {
     expect(complete).toHaveBeenCalledTimes(1);
   });
 
+  /* Half of Matthew 5, a study note opened at a verse, the other half later: the note was one block more, and the first half
+     was forgotten (both engines, 2026-12-27). word-count.js counts a chapter's notes no more than this does. */
+  it('a study note opened at a verse is no part of the chapter, and what was read before stays read', () => {
+    visit([0, 1, 2], 20);
+    const notes = document.createElement('div');
+    notes.className = 'inline-notes';
+    notes.appendChild(makePara('seg3-s0', 40));
+    root.insertBefore(notes, paras(root)[4]);
+    visit([3, 5, 6], 17);                  // the note stands off the screen
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].words).toBe(300);
+  });
+
   it('it says nothing of the pace, nobody knows how much of what was read before was read again; in one go it does', () => {
     visit([0, 1, 2], 20);
     visit([0, 1, 2, 3, 4, 5], 120);
