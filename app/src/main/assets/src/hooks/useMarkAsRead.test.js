@@ -9,8 +9,9 @@
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useReadProgress } from './useMarkAsRead.js';
+import { useMarkAsRead, useReadProgress } from './useMarkAsRead.js';
 import { HistoryStore } from '../stores/history-store.js';
+import { StateStore } from '../stores/state-store.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../stores/reading-streak-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get ReadingStreakStore() { return /** @type {any} */ (globalThis).ReadingStreakStore; } }; });
@@ -25,6 +26,22 @@ afterEach(() => {
   delete window.COL_BY_KEY;
   delete window.ReadingStreakStore;
   delete window.__votAudioListened;
+});
+
+describe('useMarkAsRead — what the read tracker is told', () => {
+  it('names the page on screen, and says whether he has read it before', () => {
+    const state = vi.spyOn(StateStore, 'get').mockReturnValue(/** @type {any} */ ({ readItems: { 'v1:jonah:1': 2 } }));
+    const { rerender, unmount } = renderHook(({ key }) => useMarkAsRead(true, () => {}, key), { initialProps: { key: 'v1:jonah:1' } });
+    expect(window.__readTrackerMeta).toEqual({ key: 'v1:jonah:1', read: true });
+    rerender({ key: 'v1:jonah:2' });
+    expect(window.__readTrackerMeta).toEqual({ key: 'v1:jonah:2', read: false });
+    state.mockReturnValue(/** @type {any} */ ({}));   // a new reader: no record yet
+    rerender({ key: 'v1:jonah:1' });
+    expect(window.__readTrackerMeta).toEqual({ key: 'v1:jonah:1', read: false });
+    unmount();
+    expect(window.__readTrackerMeta).toBeNull();
+    state.mockRestore();
+  });
 });
 
 describe('useReadProgress — audio listen bridge', () => {
