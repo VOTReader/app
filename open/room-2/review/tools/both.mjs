@@ -1,0 +1,12 @@
+import { readFileSync } from 'node:fs';
+const S = '/tmp/claude-0/s/624242455109/scratchpad/review/';
+const B = JSON.parse(readFileSync(S + 'meta-wt-base.json')), L = JSON.parse(readFileSync(S + 'meta-wt-lane.json'));
+const both = (m) => Object.keys(m.b).filter((f) => m.b[f] > 0 && m.d[f] > 0);
+const b = both(B), l = both(L);
+console.log('in both bundles: base', b.length, 'lane', l.length);
+console.log('newly twice:', l.filter((f) => !b.includes(f)).map((f) => f + ' b' + L.b[f] + ' d' + L.d[f] + ' (base b' + (B.b[f] || 0) + ' d' + (B.d[f] || 0) + ')'));
+console.log('no longer twice:', b.filter((f) => !l.includes(f)).map((f) => f + ' (lane b' + (L.b[f] || 0) + ' d' + (L.d[f] || 0) + ')'));
+console.log('still twice:', l.filter((f) => b.includes(f)).map((f) => f + ' b' + L.b[f] + '/' + B.b[f] + ' d' + L.d[f] + '/' + B.d[f]));
+const where = (m, f) => (m.b[f] > 0 ? 'b' : '') + (m.d[f] > 0 ? 'd' : '');
+const all = new Set([...Object.keys(B.b), ...Object.keys(B.d), ...Object.keys(L.b), ...Object.keys(L.d)]);
+console.log('moved:', [...all].filter((f) => where(B, f) !== where(L, f)).map((f) => f + ': ' + (where(B, f) || '-') + ' -> ' + (where(L, f) || '-')));

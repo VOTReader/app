@@ -1,0 +1,12 @@
+import { pathToFileURL } from 'node:url';
+const ROOT = process.argv[2];
+const { serveOwnTree } = await import(pathToFileURL(ROOT + '/tools/e2e-read-serve.mjs'));
+const { throughFirstRun, declineTourOffer } = await import(pathToFileURL(ROOT + '/tools/first-run.mjs'));
+const { default: puppeteer } = await import(pathToFileURL('/home/user/app/node_modules/puppeteer/lib/puppeteer/puppeteer.js'));
+const { server, url } = await serveOwnTree();
+const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
+const page = await browser.newPage(); await page.setViewport({ width: 412, height: 915 });
+await page.goto(url, { waitUntil: 'load' }); await throughFirstRun(page); await declineTourOffer(page);
+await page.goto(url + '?p=genesis:1', { waitUntil: 'domcontentloaded' }); await new Promise((r) => setTimeout(r, 6000));
+console.log(url, await page.evaluate(() => [location.href, document.title, [...document.querySelectorAll('[data-hl-key]')].slice(0, 4).map((e) => e.getAttribute('data-hl-key')), JSON.stringify(window.__readTrackerMeta), document.body.innerText.slice(0, 200)]));
+await browser.close(); server.close();

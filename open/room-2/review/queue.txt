@@ -1,0 +1,106 @@
+timeout 300 node walks/menus.mjs --only=chapter; timeout 300 node walks/menus.mjs --wide --only=chapter,answers,journal
+timeout 400 node walks/undo.mjs card
+timeout 400 node walks/undo.mjs bar
+timeout 500 node walks/undo.mjs lists
+timeout 300 node walks/undo.mjs saved
+timeout 900 node walks/said.mjs
+timeout 500 node walks/studies.mjs
+timeout 200 node walks/myweb.mjs; timeout 200 node walks/myweb.mjs wt-base,wt-base
+timeout 900 node walks/oldstates.mjs ls,db1,db9,broken
+timeout 900 node walks/oldstates.mjs restore-killed,restore-landed,restore-refused,restore-failed-note,restore-failed-kept,restore-landed-done
+TRACE=1 timeout 1500 node walks/asked.mjs
+timeout 1200 node walks/search.mjs recents,editions,orders
+timeout 400 node walks/cites.mjs 2
+COVER=0 SW=1 SOUND=2 HOLD='workers.dev' node peek.mjs wt-lane '{"screen":"audio-library-offline"}' 'press:/choose|add|download/' 'press:/Volume|Volumes of Truth/' 'press:/Volume One/' 'esc'
+SHOW=1 timeout 400 node walks/record.mjs
+COVER=0 SOUND=20 node peek.mjs wt-lane '{"screen":"audio-library-songs"}' 'press:/^Songs|All songs/' 'press:/^Options|More/'
+COPIES=wt-lane COVER=0 SHOW=1 timeout 500 node walks/downloads.mjs
+COVER=0 SONGS=1 SW=1 SOUND=30 node peek.mjs wt-lane '{"screen":"audio-library-songs"}' 'press:/^Options|^More for/' 'esc' 'press:/^Play/' 'wait:1500' 'press:/open the player|now playing|full player/' 'wait:900' 'esc' 'press:/^Your songs/'
+true
+./e2eboth.sh 120 home-tiles home-tiles; ./e2eboth.sh 120 annotations annotations-persist; ./e2eboth.sh 200 undo-deletes undo-deletes
+timeout 1200 node walks/search.mjs none,suggest,yours,open,fails
+true
+SHOW=1 timeout 600 node walks/data.mjs
+timeout 300 node walks/search.mjs place
+SHOW=1 timeout 1500 node walks/downloads.mjs
+timeout 600 node walks/inside.mjs 0-4
+SHOW=1 timeout 1500 node walks/songs.mjs
+ENGINE=webkit SHOW=1 TRACE=1 timeout 300 node wktry.mjs
+timeout 400 node walks/anssaved.mjs
+ENGINE=webkit SHOW=1 TRACE=1 timeout 300 node wktry.mjs
+timeout 700 node walks/songs.mjs list,play,people,letter,music
+SHOW=1 timeout 300 node walks/anssaved.mjs draft
+SHOW=1 timeout 600 node walks/notebooks.mjs
+SHOW=1 timeout 500 node walks/anssaved.mjs draft,norecord
+timeout 300 node walks/notebooks.mjs list
+SHOW=1 timeout 300 node walks/anssaved.mjs norecord
+timeout 3000 node walks/inside.mjs
+ENGINE=webkit timeout 1500 node walks/looks.mjs phone-dark
+COVER=0 timeout 600 node fn/meaning.mjs 3 30
+ENGINE=webkit COVER=0 timeout 600 node fn/meaning.mjs 3 40 search
+ENGINE=webkit COVER=0 timeout 900 node fn/ready.mjs 5
+ENGINE=webkit timeout 300 node walks/looks.mjs phone-dark 63-67; ENGINE=webkit timeout 300 node walks/looks.mjs phone-dark 63-67
+timeout 1200 node walks/inside.mjs 4-16
+COVER=0 timeout 400 node fn/timers.mjs 'letter link' 0,100 3
+SHOW=1 COPIES=wt-lane timeout 600 node walks/gestures.mjs
+COVER=0 timeout 400 node fn/who.mjs 'letter tabs' 'bible-studies' 4
+timeout 1100 node walks/gestures.mjs
+END
+ENGINE=webkit timeout 900 node walks/marks.mjs
+timeout 900 node walks/bundles.mjs
+COVER=0 timeout 1500 node walks/everypage.mjs studies
+COVER=0 timeout 2400 node walks/everypage.mjs letters
+timeout 1500 node walks/missing.mjs
+timeout 600 node walks/every.mjs 0-3
+timeout 300 node walks/backup.mjs; timeout 900 node walks/backups.mjs ownBase,ownLane
+timeout 300 node walks/baddate.mjs
+timeout 300 node walks/backup.mjs; node fn/vot.mjs; timeout 900 node walks/backups.mjs ownBase,ownLane
+timeout 600 node walks/mangle.mjs 0-12
+timeout 300 node walks/backups.mjs v1 replace; timeout 1200 node walks/backups.mjs v2,songs,weekly
+timeout 1200 node walks/backups.mjs cut,junk,newer,empty merge
+timeout 1200 node walks/backups.mjs first,nocrc,crc,counts
+timeout 1700 node walks/mangle.mjs 12-160
+timeout 900 node walks/update.mjs; timeout 500 node walks/update.mjs letter,note --back
+timeout 900 node walks/oldstates.mjs db9,broken,restore-killed,restore-landed,restore-refused,restore-failed-note,restore-failed-kept,restore-landed-done
+timeout 900 node walks/second.mjs
+timeout 1500 node walks/without.mjs
+timeout 900 node walks/install.mjs
+timeout 900 node walks/player.mjs
+timeout 900 node walks/journal.mjs
+timeout 600 node walks/undo.mjs card,lists
+timeout 900 node walks/words.mjs
+timeout 600 node walks/said.mjs playNoSignal,bookmarkOff,markOff,markOffUndo,twice,closeTab,closeTabUndo
+timeout 900 node walks/web.mjs
+timeout 900 node walks/web.mjs --wide
+timeout 600 node walks/rotate.mjs
+timeout 300 node walks/menus.mjs --wide --only=answers; timeout 300 node walks/menus.mjs --wide --only=answers
+timeout 900 node walks/firstrun.mjs; timeout 400 node walks/firstrun.mjs tour,later --wide
+timeout 400 node walks/hosts.mjs
+node monkey.mjs 21 7
+node monkey.mjs 22 7 --wide
+node monkey.mjs 23 6 --light
+node monkey.mjs 24 6 --android
+node monkey.mjs 25 6 --iphone
+node monkey.mjs 26 6 --full
+node monkey.mjs 27 6 --flaky
+node monkey.mjs 28 5 --oldshell
+node monkey.mjs 29 5 --empty
+TRACE=1 timeout 1500 node walks/asked.mjs first,nodb,nosync,nocorpus,android,oldshell,iphone 0-20
+timeout 3000 node walks/every.mjs 3-20
+timeout 3000 node walks/every.mjs 20-40
+timeout 3000 node walks/every.mjs 40-69
+COVER=0 timeout 1500 node walks/everypage.mjs studies
+COVER=0 timeout 2400 node walks/everypage.mjs letters
+COVER=0 timeout 600 node walks/everypage.mjs matthew
+COVER=0 PARTS=12 timeout 2400 node walks/everypage.mjs bible
+timeout 1200 node walks/inside.mjs 16-30
+timeout 1200 node walks/inside.mjs 30-44
+timeout 1200 node walks/inside.mjs 44-58
+timeout 1200 node walks/inside.mjs 58-69
+ENGINE=webkit timeout 900 node walks/undo.mjs
+ENGINE=webkit timeout 900 node walks/menus.mjs
+timeout 900 node walks/looks.mjs phone-dark
+timeout 900 node walks/looks.mjs phone-light
+timeout 900 node walks/looks.mjs wide-dark
+timeout 900 node walks/looks.mjs wide-light
+timeout 900 node walks/looks.mjs phone-dark-big

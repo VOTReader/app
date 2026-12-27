@@ -1,0 +1,28 @@
+// a browser that lacks something: each API taken away before the app starts, then the same short way through the app: a letter marked, a note, copy, share, a verse, sound, the journal, search, the data page
+import { both, sleep } from '../h.mjs';
+import { kit } from '../kit.mjs';
+import { openWith } from '../fx/load.mjs';
+const gone = (...ps) => [(ps) => { for (const p of ps) { const l = p.split('.'), n = l.pop(); let o = window; for (const q of l) o = o && o[q]; if (!o) continue; try { delete o[n]; } catch (_e) { /* */ } if (n in o) { try { Object.defineProperty(o, n, { value: undefined, configurable: true, writable: true }); } catch (_e) { /* */ } } } }, ps];
+const K = {
+  caches: gone('caches', 'CacheStorage.prototype.open'), share: gone('Navigator.prototype.share', 'Navigator.prototype.canShare'), clipboard: gone('Navigator.prototype.clipboard', 'ClipboardItem'), recorder: gone('MediaRecorder', 'Navigator.prototype.mediaDevices'),
+  notes: gone('Notification', 'Navigator.prototype.setAppBadge', 'Navigator.prototype.clearAppBadge'), storage: gone('Navigator.prototype.storage', 'StorageManager'), wake: gone('Navigator.prototype.wakeLock', 'Navigator.prototype.mediaSession', 'MediaMetadata'),
+  tabs: gone('BroadcastChannel', 'Navigator.prototype.locks', 'SharedWorker'), idle: gone('requestIdleCallback', 'cancelIdleCallback', 'scheduler'), highlights: gone('CSS.highlights', 'Highlight', 'StaticRange'), worker: gone('Worker'), segment: gone('Intl.Segmenter', 'Intl.RelativeTimeFormat', 'Intl.ListFormat'),
+  net: gone('Navigator.prototype.connection', 'Navigator.prototype.onLine', 'Navigator.prototype.deviceMemory', 'Navigator.prototype.hardwareConcurrency'), nav: gone('navigation', 'CloseWatcher', 'Document.prototype.startViewTransition', 'Element.prototype.requestFullscreen', 'Document.prototype.exitFullscreen'),
+  databases: gone('IDBFactory.prototype.databases', 'IDBObjectStore.prototype.getAll', 'structuredClone'), webgl: [() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl/.test(k) ? null : g.call(this, k, ...a); }; }],
+};
+const at = (lib) => { const st = lib.idb.votreader.stores['vot-state'].rows[0][1]; st.tabs = [{ ...st.tabs[0], screen: 'vot-letter', letterId: 'the-wide-path', bookId: null, chapterNum: null, scrollPositions: {} }]; st.activeTabIdx = 0; };
+const step = async (k, ctx, say, l) => { say(l, 'focus', await ctx.focus(), 'toast', await k.toasts()); await ctx.snap(l, 'body', 2500); };
+async function way(k, ctx, say) {
+  say('words', await k.select(1, 0, 40)); await sleep(900); say(await k.bar()); await ctx.press(/^green/i, { wait: 1500 }).catch((e) => say(e.message.slice(0, 80))); await sleep(500); await step(k, ctx, say, 'marked'); await k.select(3, 0, 30); await sleep(900); await ctx.press(/^Copy$/, { wait: 1500 }).catch((e) => say(e.message.slice(0, 80))); await sleep(700); await step(k, ctx, say, 'copied');
+  await k.select(3, 0, 30); await sleep(900); await ctx.press(/^Share$/, { wait: 1500 }).catch((e) => say(e.message.slice(0, 80))); await sleep(700); await step(k, ctx, say, 'shared'); await k.esc(); await k.ev(() => getSelection().removeAllRanges()); await sleep(700);
+  await ctx.press(/^More/, { wait: 1500 }).catch(() => {}); await sleep(400); await step(k, ctx, say, 'menu'); say(await ctx.controls()); await k.esc(); await ctx.press(/^Listen/, { wait: 1500 }).catch((e) => say(e.message.slice(0, 80))); await sleep(1800); say(await k.ev(() => { const s = window.AudioPlayer.getState(); return s.status + ' ' + (s.queue || []).length; })); say(await ctx.focus()); await k.ev(() => window.AudioPlayer.stop && window.AudioPlayer.stop()); await sleep(500); await k.esc();
+  await k.tab('Yours'); await sleep(500); await step(k, ctx, say, 'yours'); await ctx.press(/^Journal/, { wait: 1500 }).catch(() => {}); await sleep(900); await ctx.press(/^(New entry|Write|New)/, { wait: 1500 }).catch((e) => say(e.message.slice(0, 80))); await sleep(900); await ctx.page.keyboard.type('Words of today', { delay: 10 }); await sleep(900); await step(k, ctx, say, 'an entry'); say((await ctx.controls()).slice(0, 25)); await k.back(); await sleep(700);
+}
+const more = {
+  data: async (k, ctx, say) => { await k.tab('Yours'); await ctx.press(/Settings/, { wait: 1500 }).catch(() => {}); await sleep(600); await ctx.press(/Your Data|Your data/, { wait: 1500 }).catch((e) => say(e.message.slice(0, 80))); await sleep(1500); await step(k, ctx, say, 'your data'); },
+  web: async (k, ctx, say) => { await openWith(ctx, 'library', (lib) => { at(lib); lib.idb.votreader.stores['vot-state'].rows[0][1].tabs[0].screen = 'scripture-web'; }); await sleep(3500); await step(k, ctx, say, 'the web'); say(await ctx.controls()); },
+  find: async (k, ctx, say) => { await ctx.press(/^Search/, { wait: 1500 }).catch(() => {}); await sleep(2500); await ctx.page.keyboard.type('mercy', { delay: 10 }); await sleep(3500); say(await k.ev(() => (document.querySelector('.search-screen') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 600))); await step(k, ctx, say, 'found'); },
+};
+const also = { storage: ['data'], caches: ['data'], databases: ['data'], webgl: ['web'], worker: ['find'], idle: ['find'], segment: ['find'] };
+for (const w of (process.argv[2] || Object.keys(K).join(',')).split(',')) await both('without ' + w, async (ctx, say) => { const k = kit(ctx, say); await openWith(ctx, 'library', at); await sleep(1200); if (w !== 'webgl') await way(k, ctx, say); for (const m of also[w] || []) await more[m](k, ctx, say); }, { max: 12, lines: 10, start: { before: [K[w]], sound: 20 } });
+process.exit(0);

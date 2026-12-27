@@ -1,0 +1,69 @@
+e3c5c9e6a	refactor(ui): the props that no caller passes are gone	b 412861	d 2193599
+32d586b5d	build(types): the names on window are declared as the evening's stack left them	b 412861	d 2193599
+1f916cc1d	refactor: numbers worked out and handed back that nobody reads	b 412861	d 2192648
+c78086437	refactor: arguments nobody gives	b 412778	d 2192475
+79defad1d	refactor(ui): the ⋯ menu and the gear's sheet open, close and take the keyboard in one place	b 412778	d 2191820
+b3024e6fb	refactor: a screen asks for the letters, a Bible or the studies in one way	b 412778	d 2190489
+6b84bb3d5	refactor(ui): one Undo toast	b 412795	d 2189807
+b28a92c78	refactor(ui): "Play next" and "Add to Up next" come as the row sheet draws them	b 412795	d 2189446
+9fcc225b5	refactor(audio): "an iPhone's Safari tab" is asked in one place	b 412795	d 2189278
+c84dcf117	refactor(audio): the recording a URL names is read in one place	b 412797	d 2188837
+804b9a75c	refactor(journal): the picker's collection is looked up by its label once	b 412797	d 2188688
+81945a7ba	refactor: the months' names stand in dates.js, and plans are watched as every store is	b 412797	d 2188193
+5cd2c85b8	docs(audio): three Listen pages no longer list props they do not take	b 412797	d 2188193
+a9513fdfb	refactor(web): two inks of the go-to field that nothing draws with	b 412797	d 2188126
+c5558c635	refactor(history): "N% read" is worked out by readingProgress	b 412797	d 2187861
+8e0bf50f8	refactor: the full-screen double tap forgets a tap in one line	b 412759	d 2187861
+67c77c980	refactor(stores): the two audio stores bound a date by one function	b 412688	d 2187861
+582fa5309	refactor: a toast's three timers are stopped by one function	b 412538	d 2187861
+051e1aab5	refactor: a verse block is cut at its markers in one place	b 412538	d 2187605
+98e948c98	refactor(audio): the download queue's "Show more" row is written once	b 412538	d 2187482
+046c62c68	refactor(journal): the hub asks the journal for its media on disk as the editor does	b 412538	d 2187332
+ae8bf7d3e	style: a search bar state that no screen sets	b 412538	d 2187332
+754828164	refactor(ui): the marks' colors as hex stand in one place	b 412538	d 2187059
+01e551058	docs: comments that name modules and bundles that are gone	b 412538	d 2187059
+c7875a8ed	test(journal): the hub's three doubles answer for the media on disk	b 412538	d 2187059
+360ff6b54	refactor(audio): one lazy src/data file is one kind of thing	b 412538	d 2186506
+75f6bc1cf	refactor(links): the two screens that narrow a link's target are given one set of props	b 412538	d 2186252
+9872f78be	docs: headers that say what the code does now	b 412538	d 2186252
+58b70e290	refactor(studies): one hook that asks for the studies, eight copies folded in	b 412538	d 2184945
+e68c8f2c8	refactor(hooks): a store's version is heard through one hook everywhere	b 412541	d 2183447
+906e56afc	refactor(menus): one hook closes what is open at a press beside it	b 412541	d 2182954
+cc1371bb2	refactor(marks): the pieces of a mark, and the range over them, are found in one place	b 412541	d 2182638
+66ccd1dd4	refactor(letters): the book name of a link in the text is made in one place	b 412541	d 2182497
+a2e24d86c	refactor(marks): taking marks off with an Undo is one step for all four places	b 412541	d 2182354
+4080f2584	refactor(menus): a row of the ⋯ menu and of the gear's sheet is one component	b 412541	d 2181273
+dd4a33035	refactor(web): the card's buttons are the rows' own	b 412541	d 2180846
+0f7c0660a	refactor(web): the nearest threads to a tap are measured by one function	b 412541	d 2180608
+2c318d743	refactor(search): a Bible shown beside the reader's own is held by one hook	b 412541	d 2180443
+3920e5f78	refactor(storage): one test for "the disk is full"	b 412448	d 2180820
+0bd3bbc33	refactor(build): React's short names go only into the files that use them	b 412448	d 2177593
+9a994ba87	refactor(build): bundle-b reads React by the same short names	b 409116	d 2177593
+91997a962	refactor(ui): one JSX factory	b 409109	d 2176986
+b98c9a030	refactor(notes): the store answers which notebook has a name already	b 408992	d 2176925
+486bec881	refactor(journal): the words a mark is drawn as come from one function	b 409010	d 2176864
+5ed193edd	refactor(dates): the names of the months stand in one list	b 409010	d 2176687
+9a9752010	refactor(marks): the marks drawn on a block are asked for by one name	b 409010	d 2176660
+f11798595	refactor(scroll): a finger, a wheel and a key are listened for by one function	b 408423	d 2175064
+24a7ebf26	refactor(plans): the tab on screen, and whether it reads in a plan, are asked for by one name each	b 408423	d 2174749
+26200c158	refactor(marks): a block of words is found by its key through one function	b 408423	d 2174299
+6880df500	refactor(build): the bundles no longer ask whether a store the app always has can do what it can	b 407661	d 2172511
+242d94e3f	refactor(collections): a collection's opening page and letters are put together in one place	b 407596	d 2170193
+8c4399294	refactor(tools): the orphan check no longer excuses an export that is written another way	b 407596	d 2170193
+a4b4bcb12	refactor(ui): what the app always has is asked for by its name, not through window	b 407527	d 2169252
+8cca98204	refactor(build): bundle-d reads what bundle-b put on the page once	b 407527	d 2162042
+14cc0e808	refactor(backup): what checks a backup before it is restored stands in bundle-d	b 402748	d 2166621
+e8f9ea100	refactor(settings): what the page of the reader's data measures stands with that page	b 400093	d 2168846
+510552576	refactor(lists): the long lists and what a search in them finds stand in bundle-d	b 394529	d 2174256
+616a11921	refactor(journal): a long text's cut, an entry's date and the places in a note stand in bundle-d	b 390911	d 2177275
+dae26885a	refactor(journal): the parts of the journal's screens that stand on the page are named one by one	b 390887	d 2176531
+42aaf1920	refactor(icons): one frame for the pictures that one place alone draws	b 390887	d 2169984
+f913c2c71	test(songs): the player stands on the page in the three tests that draw the song lists	b 390887	d 2169984
+75d8453f5	refactor(bible): the Hebrew and Greek of a verse, word by word, stand in bundle-d	b 386746	d 2173960
+59ac9d006	refactor(build): bundle-b holds of the install offer only what listens at boot	b 384490	d 2176030
+a51dab369	refactor(icons): the icon frame's look has the type of React's own svg attributes	b 384490	d 2176030
+2728df206	refactor(search): the file that shapes the index is as it was	b 384490	d 2176079
+b6468454a	refactor(docs): ARCHITECTURE says where the list of the reader's own data stands now	b 384490	d 2176079
+01dd4f569	refactor(dates): the months, and a day written out, stand in one place	b 384440	d 2176078
+0000c67fe	refactor(dates): a day's key ("2026-12-27") is made in one place	b 384327	d 2175516
+a5dbb78aa	refactor(journal): an entry whose date is no date does not keep the Journal shut	b 384332	d 2175516

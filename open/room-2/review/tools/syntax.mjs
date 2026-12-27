@@ -1,0 +1,8 @@
+/* the newest syntax each built file needs, in both copies; and the runtime names newer than the floor it asks for */
+import { readFileSync } from 'node:fs'; import { createRequire } from 'node:module';
+const S = '/tmp/claude-0/s/624242455109/scratchpad/'; const acorn = createRequire(S + 'wt-lane/package.json')('acorn');
+const API = ['toSorted', 'toReversed', 'toSpliced', 'findLast', 'findLastIndex', 'structuredClone', 'withResolvers', 'groupBy', 'isWellFormed', 'toWellFormed', 'hasIndices', '.at(', 'replaceAll', 'Object.hasOwn', 'Array.fromAsync', 'checkVisibility', 'Intl.Segmenter', 'CSS.highlights', 'new Highlight', 'scrollend', 'startViewTransition', 'closeWatcher', 'CloseWatcher', 'moveBefore', 'requestIdleCallback', 'navigator.locks', 'AbortSignal.any', 'AbortSignal.timeout', 'popover', 'showPopover', 'inert', 'new Set(', '.union(', '.intersection(', '.difference(', '.isSubsetOf(', 'Promise.try', 'Iterator.', '.values().map', 'RegExp.escape', 'URL.canParse', 'URL.parse'];
+for (const b of ['bundle-a', 'bundle-b', 'bundle-c', 'bundle-d', 'bundle-w']) {
+  const out = []; for (const c of ['wt-base', 'wt-lane']) { const code = readFileSync(S + c + '/app/src/main/assets/dist/' + b + '.js', 'utf8'); let v = 0; for (const y of [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]) { try { acorn.parse(code, { ecmaVersion: y, sourceType: 'script' }); v = y; break; } catch (_e) { /* newer */ } } out.push([v, Object.fromEntries(API.map((a) => [a, code.split(a).length - 1]).filter(([, n]) => n))]); }
+  console.log(b, 'needs', out[0][0], out[1][0], API.filter((a) => (out[0][1][a] || 0) !== (out[1][1][a] || 0)).map((a) => a + ' ' + (out[0][1][a] || 0) + '->' + (out[1][1][a] || 0)).join(', '));
+}
