@@ -25,6 +25,7 @@
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { tapOpensVerse } from '../sheets/verse-tap.js';
+import { MenuRow } from './MenuRow.jsx';
 
 /** True while the tip still has someone to teach. */
 export function useAnnotationHintWanted() {
@@ -58,13 +59,7 @@ export function AnnotationHintItem({ onDone }) {
   if (!wanted) return null;
   const verses = tapOpensVerse() && [...document.querySelectorAll('.verses-block')].some((el) => !el.closest('[inert]'));
   return (
-    <button type="button" role="menuitem" className="more-menu-item more-menu-hint"
-      onClick={() => { AnnHintDismissedFlagStore.set(); onDone(); }}>
-      {HAND}
-      <span className="more-menu-item-text">
-        <span>{verses ? VERSE_WORDS : TourController.highlightWords()}</span>
-        <span className="more-menu-item-sub">Got it</span>
-      </span>
-    </button>
+    <MenuRow className=" more-menu-hint" icon={HAND} label={verses ? VERSE_WORDS : TourController.highlightWords()} sub="Got it"
+      onClick={() => { AnnHintDismissedFlagStore.set(); onDone(); }} />
   );
 }

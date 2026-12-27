@@ -49,7 +49,7 @@ import { pageMenu } from '../../utils/page-menu.js';
 import { useBarMenu } from './bar-menu.js';
 import { AnnotationHintItem } from './AnnotationHint.jsx';
 import { SheetGrab } from './SheetHandle.jsx';
-import { UiIcon } from './UiIcon.jsx';
+import { MenuRow } from './MenuRow.jsx';
 import { QuickSettingsRows, QuickSettingsLive, stepFontScale } from './QuickSettings.jsx';
 import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
 
@@ -209,55 +209,26 @@ export function MoreMenuBtn() {
           <AnnotationHintItem onDone={() => close(true)} />
           <div className="rd-menu-group" role="group" aria-label="This page">
             {pageItems ? pageItems.map((it) => (
-              <button key={it.key} type="button" role="menuitem" aria-haspopup={it.dialog ? 'dialog' : undefined} className={'more-menu-item more-menu-page-item' + (it.danger ? ' danger' : '')} onClick={go(it.onSelect)}>
-                {it.icon ? <UiIcon name={it.icon === 'find' ? 'search' : it.icon} /> : null}
-                {it.sub ? <span className="more-menu-item-text"><span>{it.label}</span><span className="more-menu-item-sub">{it.sub}</span></span> : <span>{it.label}</span>}
-              </button>
+              <MenuRow key={it.key} className={' more-menu-page-item' + (it.danger ? ' danger' : '')} icon={it.icon === 'find' ? 'search' : it.icon}
+                label={it.label} sub={it.sub} dialog={it.dialog} onClick={go(it.onSelect)} />
             )) : null}
             {page && page.source && canShareText() ? (
-              <button type="button" role="menuitem" className="more-menu-item" onClick={sharePage}>
-                <UiIcon name="share" />
-                <span className="more-menu-item-text">
-                  <span>Share</span>
-                  <span className="more-menu-item-sub">{page.source.title}</span>
-                </span>
-              </button>
+              <MenuRow icon="share" label="Share" sub={page.source.title} onClick={sharePage} />
             ) : null}
             {page && page.link ? (
-              <button type="button" role="menuitem" className="more-menu-item" onClick={copyPageLink}>
-                <UiIcon name="copy" />
-                <span className="more-menu-item-text">
-                  <span>Copy website link</span>
-                  <span className="more-menu-item-sub">{beforeDot(siteName(page.link))}</span>
-                </span>
-              </button>
+              <MenuRow icon="copy" label="Copy website link" sub={beforeDot(siteName(page.link))} onClick={copyPageLink} />
             ) : null}
             {canAutoScroll && typeof ctx.onAutoScroll === 'function' ? (
-              <button type="button" role="menuitem" className="more-menu-item" onClick={() => { close(true); ctx.onAutoScroll(!ctx.autoScroll); }}>
-                <UiIcon name="scroll" />
-                <span className="more-menu-item-text">
-                  <span>Auto-scroll</span>
-                  <span className="more-menu-item-sub">{ctx.autoScroll ? 'On' : 'Off'}</span>
-                </span>
-              </button>
+              <MenuRow icon="scroll" label="Auto-scroll" sub={ctx.autoScroll ? 'On' : 'Off'} onClick={() => { close(true); ctx.onAutoScroll(!ctx.autoScroll); }} />
             ) : null}
             {canFullScreen() ? (
-              <button type="button" role="menuitem" className="more-menu-item" onClick={() => { close(true); document.dispatchEvent(new CustomEvent('vot:fullscreen-toggle')); }}>
-                <UiIcon name="full" />
-                <span>Full screen</span>
-              </button>
+              <MenuRow icon="full" label="Full screen" onClick={() => { close(true); document.dispatchEvent(new CustomEvent('vot:fullscreen-toggle')); }} />
             ) : null}
           </div>
           {/* The look and the doors out: the same block the gear's Quick settings sheet draws (QuickSettings.jsx, GEAR1). */}
           {/* PO2 item 26 (main 3526b4a9a): choosing Light or Dark closes the menu, focus back on ⋯. */}
           <QuickSettingsRows ctx={ctx} go={go} onThemePicked={() => close(true)} lookLead={canPickTranslation ? (
-            <button type="button" role="menuitem" className="more-menu-item" aria-haspopup="dialog" onClick={go(() => setPickOpen(true))}>
-              <UiIcon name="book" />
-              <span className="more-menu-item-text">
-                <span>Bible translation</span>
-                <span className="more-menu-item-sub"><TranslationShown code={ctx.translation} /></span>
-              </span>
-            </button>
+            <MenuRow icon="book" label="Bible translation" sub={<TranslationShown code={ctx.translation} />} dialog onClick={go(() => setPickOpen(true))} />
           ) : null} />
         </div>
         {/* The text size's announcement: a role=menu may own only its items, so the live region sits beside the menu,
