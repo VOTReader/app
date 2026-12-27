@@ -20,8 +20,9 @@ import { describe, it, expect } from 'vitest';
 import { buildVotRail } from '../../utils/scripture-web/personal-graph.js';
 import { placeRailLabels } from '../../utils/scripture-web/rail-labels.js';
 import * as RR from './rail-renderer.js';
+import { hitOverlay } from './overlay-renderer.js';
 
-const { drawPersonalWeb, railFrame } = RR;
+const { drawPersonalWeb, railFrame, pickShelf } = RR;
 
 if (typeof globalThis.Path2D === 'undefined') {
   /** @type {any} */ (globalThis).Path2D = class Path2D { moveTo() {} lineTo() {} arc() {} };
@@ -167,6 +168,25 @@ describe('the Volumes rail keeps its names apart (one placement law for both rai
       expect(vols[0]).toBe('VOL I');
       expect(new Set(vols.slice(1).map((t) => t.startsWith('VOL '))).size, vols.join(',')).toBe(1);
       expect(words.join(' '), 'never a bare numeral first').toMatch(/^WORDS .*I (WORDS .*)?II$/);
+    });
+  }
+
+  // a name moved over by its neighbour stood partly over the next band, and the press followed the band:
+  // the right half of HOLY DAYS opened More Than a Man
+  for (const [wCss, hCss, dpr] of /** @type {Array<[number, number, number]>} */ ([[1280, 800, 1], [844, 390, 3], [426, 952, 2]])) {
+    it(`${wCss} x ${hCss}: a press anywhere on a name opens what it names`, () => {
+      const f = frame(wCss, dpr, hCss), ctx = recordingCtx(), hits = [];
+      drawPersonalWeb(ctx, null, null, Object.assign(f.opts, { hits }));
+      const names = topRailLabels(ctx, f).filter((l) => l.text !== STUDIES);
+      expect(names.length).toBeGreaterThan(9);
+      let i = -1;
+      for (const l of names) {
+        do i++; while (!formsOf(i).includes(l.text));
+        for (const x of [l.left + dpr, l.x, l.right - dpr]) {
+          const named = hitOverlay(/** @type {any} */ ({ v: { DPR: dpr }, hits }), x / dpr, (l.y - 4 * dpr) / dpr);
+          expect(pickShelf({ chapters: [] }, null, f.opts, x, l.y - 4 * dpr, 40, named), `${l.text} at ${Math.round(x)}`).toEqual({ kind: 'shelf', segment: i });
+        }
+      }
     });
   }
 

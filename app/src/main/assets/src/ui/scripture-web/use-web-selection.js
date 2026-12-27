@@ -280,7 +280,7 @@ export function useWebSelection({
     if (mode === 'personal') {
       const p = personalRef.current;
       const opts = railOpts();
-      const shelf = pickShelf(g, p, opts, px, py, view.rulerDepth || 40 * v.DPR);
+      const shelf = pickShelf(g, p, opts, px, py, view.rulerDepth || 40 * v.DPR, hitOverlay(overlayFrameRef ? overlayFrameRef.current : null, cx, cy));
       if (shelf) return [shelf];
       const userHits = pickPersonalLinks(p && p.graph, opts, px, py, 14 * v.DPR, 4);
       if (userHits.length) return userHits.map((hit) => ({
@@ -305,7 +305,7 @@ export function useWebSelection({
     }
     return pickThreads(g, cam, view, px, py, 14 * v.DPR, TAP_MOST)
       .map((hit) => ({ kind: 'arc', hit, distance: hit.distance }));
-  }, [graph, camRef, viewRef, viewFor, mode, railOpts, showUnderlay, personalRef]);
+  }, [graph, camRef, viewRef, viewFor, mode, railOpts, showUnderlay, personalRef, overlayFrameRef]);
 
   const hitAt = React.useCallback((cx, cy) => hitCandidatesAt(cx, cy)[0] || null,
     [hitCandidatesAt]);

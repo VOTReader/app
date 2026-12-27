@@ -15,6 +15,7 @@ import { lensRange, labelFeed, chapterRange, arcsTouching } from '../../utils/sc
 import { areaOf, webFrame, webViewArgs, centreOf } from '../../utils/scripture-web/web-frame.js';
 import { citationsForVerse } from '../../utils/scripture-web/vot-citations.js';
 import { css, TAP_CONTEXT } from '../../utils/scripture-web/sw-ink.js';
+import { pickShelf } from './rail-renderer.js';
 import { paintCanonOverlay, paintMyWebOverlay, hitOverlay, stackRows, citedVerses, chipKeepers, DEEP_FULL, LABEL_RECEDE, TAP_MIN, COMB_FROM, COMB_FULL, COMB_LEAD } from './overlay-renderer.js';
 vi.setConfig({ testTimeout: 60000 });
 
@@ -1034,6 +1035,27 @@ describe('the labels', () => {
       for (const c of names) {
         expect(textBox(c).x0, name + ' ' + c.t).toBeGreaterThanOrEqual(-1e-6);
         expect(textBox(c).x1, name + ' ' + c.t).toBeLessThanOrEqual(v.W + 1e-6);
+      }
+    }
+  });
+
+  // JOHN, moved over by its neighbours on a phone, stood over Acts, and a press on its middle opened Acts
+  it('a press anywhere on one of My Web\'s Bible names opens the book it names', () => {
+    for (const name of ['pc', 'phone']) {
+      const v = FRAMES[name];
+      const fs = /** @type {any} */ (frameAt(name, 1, g.total / 2));
+      fs.rail = { width: v.W, height: v.H, DPR: v.DPR, base: fs.view.base, verseTotal: g.total, verseX: (x) => geo.verseToX(fs.cam, v.W, x), votRail: null, chrome: fs.chrome };
+      const rec = recorder();
+      const hits = paintMyWebOverlay(rec.ctx, fs);
+      const drawn = bookTexts(rec).filter((c) => c.y > fs.view.base);
+      expect(drawn.length, name + ': names').toBeGreaterThan(12);
+      for (const c of drawn) {
+        const b = textBox(c);
+        for (const x of [b.x0 + v.DPR, (b.x0 + b.x1) / 2, b.x1 - 2 * v.DPR]) {
+          const at = pickShelf(g, null, fs.rail, x, c.y - 2 * v.DPR, 60 * v.DPR, hitOverlay(/** @type {any} */ ({ v, hits }), x / v.DPR, (c.y - 2 * v.DPR) / v.DPR));
+          expect(at, name + ' ' + c.t).toMatchObject({ kind: 'shelf' });
+          expect(g.books[at.book].abbr.toUpperCase(), name + ' ' + c.t + ' at ' + Math.round(x)).toBe(c.t);
+        }
       }
     }
   });
