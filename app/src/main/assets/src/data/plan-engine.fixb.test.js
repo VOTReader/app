@@ -46,7 +46,8 @@ describe('2. a shorter Length or a Finish-by date never crams the rest into one 
     expect(totalDays(run)).toBe(3);
     const again = newRun({ plan: run.plan, tracks: run.tracks, pace: againPace(run) }, at('2026-11-12'));
     expect(totalDays(again)).toBe(3);
-    expect(againPace({ ...run, pace: { mode: 'days', n: 30 } })).toEqual({ mode: 'days', n: 30 });
+    expect(againPace({ ...run, pace: { mode: 'days', n: 30 } })).toEqual({ mode: 'days', n: 3 });   // it was 30 days once and was changed since
+    expect(againPace({ ...run, pace: { mode: 'minutes', n: 30 } })).toEqual({ mode: 'minutes', n: 30 });
   });
   it('a weekday change on a Finish-by plan whose date has passed keeps the days left', () => {
     let run = bibleYear(at('2026-10-01'), { pace: { mode: 'by', date: '2026-12-31' } });
