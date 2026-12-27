@@ -1649,6 +1649,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         document.addEventListener('pointerup', end, true);
         document.addEventListener('pointercancel', end, true);
       }}
+      // Pressed beside its buttons, on its heading or between two colors, Safari lets go of the words it is for.
+      onMouseDown={(e) => { if (!(/** @type {Element} */ (e.target)).closest('button')) e.preventDefault(); }}
       onClick={(e) => { if (window.innerHeight - e.clientY < barRoom()) makeRoom(false); /* a tap there reached the page: no bar lies over it */ }}
     >
       <SheetGrab onClose={closeSheet} />

@@ -244,6 +244,21 @@ describe('SelectionToolbar — words chosen behind an open sheet', () => {
   it('raise it beside the computer\'s player', async () => { expect(await chosen({ el: sheet('audio-manager-sheet') })).toBe(true); });
 });
 
+/* 2026-12-27: a tap on the sheet's heading, or a click between two colors, let go of the words in Safari: the sheet stood there
+   for words no longer gray, and Ctrl+C took nothing. */
+describe('SelectionToolbar — a press beside its buttons', () => {
+  it('leaves the words chosen; a button takes the focus as ever', async () => {
+    const c = readingContainer('bible:test:1:1', 'The Revelation of the Lord');
+    mount();
+    stubSelection(rangeOver(c, 0, 14));
+    act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
+    await act(async () => { fire(c, 'pointerup', { clientX: 80, clientY: 5 }); await vi.advanceTimersByTimeAsync(250); });
+    const goesOn = (/** @type {string} */ on) => /** @type {Element} */ (document.querySelector('.sel-toolbar ' + on)).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    expect(goesOn('.rd-colors')).toBe(false);
+    expect(goesOn('.sel-color-btn')).toBe(true);
+  });
+});
+
 /* 2026-12-27: pressed on the chosen words and dragged, the browser takes the words along and tells no lift: the sheet had gone
    down for the press and never came back, the words gray, and Escape then left the page. */
 describe('SelectionToolbar — the chosen words dragged with the mouse', () => {
