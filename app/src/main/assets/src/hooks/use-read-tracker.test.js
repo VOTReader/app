@@ -404,15 +404,27 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       expect(complete.mock.calls[0][0].words).toBe(1000);
     });
 
-    it('a record made of whole blocks (kept until 2026-12-27) goes on counting; one of other words does not', () => {
+    it('a record made of whole blocks (kept until 2026-12-27) goes on counting', () => {
       store({ b: 10, c: [0, 1, 2, 3, 4, 5], tw: 1000 });
       root = buildContent(10, 100);
       sit(6, 10, 102000);
       expect(complete).toHaveBeenCalledTimes(1);
-      complete.mockClear();
-      store({ b: 10, c: [0, 1, 2, 3, 4, 5], tw: 970 });   // the same verses in another translation
-      sit(6, 10, 102000);
-      expect(complete).not.toHaveBeenCalled();
+    });
+
+    // Its record went on to "100% read" (the store keeps verses by their number), and it was never read.
+    it('a chapter begun in one translation and finished in another is read', () => {
+      const chapter = (/** @type {number} */ words) => {
+        root?.remove();
+        root = buildContent(0, 0);
+        for (let i = 1; i <= 10; i++) root.appendChild(makePara('bible:john:3:' + i, words));
+      };
+      store(null);
+      chapter(30);
+      sit(0, 6, 40000);
+      chapter(28);
+      sit(6, 10, 14000);
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(complete.mock.calls[0][0].words).toBe(280);
     });
 
     // Exodus 3 has 22 verses in every translation, and 24 pieces of 40 words in the KJV: "59% read" fell to 5% there.
