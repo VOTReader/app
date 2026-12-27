@@ -573,6 +573,18 @@ describe('buildV3Manifest', () => {
     expect(put).toMatchObject([says]);
   });
 
+  it('a backup made while a recording was being made has its beginning: the phone, which has it all, keeps it all', async () => {
+    const part = blobOf('a beg'), whole = blobOf('a beginning and its end');
+    const media = [{ id: 'v', type: 'audio', mime: 'audio/webm', duration: 1, size: part.size, unlinked: true }, { id: 'w', type: 'audio', mime: 'audio/webm', duration: 1, size: part.size }];
+    const put = [];
+    const phone = { v: { id: 'v', type: 'audio', mime: 'audio/webm', duration: 9, size: whole.size, blob: whole }, w: { id: 'w', type: 'audio', duration: 0, size: 1, blob: blobOf('a') } };
+    await applyV3({ app: 'VOTReader', exportVersion: 3, media, stores: {}, data: {} }, media.map((m) => ({ id: m.id, meta: m, blob: part })), {
+      storesMap: {}, flagMap: {}, validateStorePayload: () => [],
+      mediaStore: { beginImportReplace: async () => {}, stageImportRecord: async (r) => { put.push(r); }, commitImportReplace: async () => {}, abortImportReplace: async () => {}, list: async () => [], get: async (id) => phone[id] },
+    });
+    expect(put.map((r) => [r.id, r.blob.size, r.size, r.duration, !!r.unlinked])).toEqual([['v', whole.size, whole.size, 9, true], ['w', part.size, part.size, 1, false]]);
+  });
+
   it('uses the ACTUAL blob byte length for size (the container integrity contract)', async () => {
     const b = blobOf('exactly-these-bytes');
     const res = await buildV3Manifest({
@@ -1108,7 +1120,7 @@ describe('verifyImportCounts (BAK3)', () => {
   it('W7: applyV3 reports media that left staging before the commit (a second tab swept it)', async () => {
     /** @type {any[]} */ const commits = [];
     const media = {
-      allIds: async () => [], delete: async () => {}, put: async () => {},
+      allIds: async () => [], delete: async () => {}, put: async () => {}, get: async () => null,
       beginImportReplace: async () => {}, stageImportRecord: async () => {},
       // The commit found staging empty, so it kept live media and landed nothing.
       commitImportReplace: async (/** @type {any} */ expected) => { commits.push(['replace', expected]); return { mode: 'merge', landed: 0 }; },

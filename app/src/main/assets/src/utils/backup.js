@@ -708,7 +708,7 @@ export function verifyImportCounts(manifest, mediaApplied) {
  * @typedef {Object} ApplyImportCtx
  * @property {StoresMap} storesMap
  * @property {FlagMap}   flagMap
- * @property {{ allIds(): Promise<string[]>, delete(id: string): Promise<any>, put(rec: any): Promise<any>, beginImportReplace(): Promise<any>, stageImportRecord(rec: any): Promise<any>, commitImportReplace(expected?: number): Promise<any>, commitImportMerge(): Promise<any>, abortImportReplace(): Promise<any> }} mediaStore
+ * @property {{ allIds(): Promise<string[]>, delete(id: string): Promise<any>, get(id: string): Promise<any>, put(rec: any): Promise<any>, beginImportReplace(): Promise<any>, stageImportRecord(rec: any): Promise<any>, commitImportReplace(expected?: number): Promise<any>, commitImportMerge(): Promise<any>, abortImportReplace(): Promise<any> }} mediaStore
  * @property {(name: string, payload: any) => string[]} validateStorePayload
  * @property {(id: string, record: any) => string[]} validateMediaRecord
  * @property {string[]} [dataLsKeys]
@@ -1108,9 +1108,10 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
       try {
         // Its own bytes, never the slice of the picked file: Safari writes the whole file behind a slice into the
         // database, and every photo of a restored backup was the backup itself.
-        await mediaStore.stageImportRecord({
-          ...m, id: entry.id, blob: new Blob([blob.arrayBuffer ? await blob.arrayBuffer() : blob], { type: m.mime || blob.type || '' }),
-        });
+        const rec = { ...m, id: entry.id, blob: new Blob([blob.arrayBuffer ? await blob.arrayBuffer() : blob], { type: m.mime || blob.type || '' }) };
+        // A backup made while it was being recorded has its beginning; the phone has it all, and Undo brings no bytes back.
+        const mine = m.type === 'audio' && await mediaStore.get(entry.id).catch(() => null);
+        await mediaStore.stageImportRecord(mine && mine.blob.size > rec.blob.size ? { ...rec, ...mine } : rec);
         stagedIds.add(entry.id);
         mediaApplied += 1;
       } catch (e) {
