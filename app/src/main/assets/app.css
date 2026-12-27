@@ -1160,6 +1160,13 @@
       /* Alternate layouts — both arrows grouped under one thumb */
       body.arrows-right .chapter-nav-sticky { justify-content: flex-end; gap: 0.55rem; }
       body.arrows-left  .chapter-nav-sticky { justify-content: flex-start; gap: 0.55rem; }
+      /* What is at the page's top keeps clear of them: the way back ("Back to Matthew 5": a tap on its first word turned the page)
+         and the title band beside them; a letter's or a study's head below them, where nothing else is above it. */
+      body:not(.arrows-nav, .arrows-off) .reader { --by-l: calc(var(--tap) + 1.5rem); --by-r: calc(var(--tap) + 1.5rem); }
+      body.arrows-right .reader { --by-l: 1rem; --by-r: calc(var(--tap) * 2 + 2rem); }
+      body.arrows-left .reader { --by-l: calc(var(--tap) * 2 + 2rem); --by-r: 1rem; }
+      body:not(.arrows-nav, .arrows-off) .reader :is(.back-hint-row, .mini-title-anchor > .mini-title) { padding-left: var(--by-l); padding-right: var(--by-r); }
+      body:not(.arrows-nav, .arrows-off) .reader .hero:not(.back-hint-row ~ *):has(+ .page-wrapper .letter-body) { padding-top: calc(var(--tap) + 1rem); }
       /* Hide sticky in nav-bubble mode or off mode */
       body.arrows-nav .chapter-nav-sticky,
       body.arrows-off .chapter-nav-sticky { display: none; }
@@ -2406,9 +2413,6 @@
     .meta-addendum a { color:var(--gold); text-decoration:none; }
     @media (hover: hover) { .meta-addendum a:hover { color:var(--gold-bright); } }
     /* ── LETTER BODY ── */
-    /* Push first paragraph below the fixed sticky-nav circles (~57px tall from content top).
-       Only applies when circles are visible (not in nav-bar or off mode). */
-    body:not(.arrows-nav):not(.arrows-off) .letter-body { padding-top: 4rem; }
     /* PERF4: defer off-screen paragraph layout/paint on long letters (DOM-preserving —
        the imperative [data-hl-dom] annotation passes + scroll-to-highlight still work). */
     .letter-para { font-size:var(--fs-18); line-height:min(1.8, var(--lh-read)); color:var(--cream); margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 140px; white-space:pre-line; } /* a letter's own line breaks ("\n" in its text) */
