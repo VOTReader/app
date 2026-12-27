@@ -23,14 +23,17 @@ export function endPlace(ep) {
   return '';
 }
 
+const bare = (/** @type {any} */ s) => String(s || '').replace(/\s+/g, '');
+
 /**
  * Its words: those chosen in a text, as they were chosen; a whole verse or several in the reader's own Bible, whichever
- * they read when the link was made. Of a verse they were chosen on the page (`start`) or in the verse picker, whose key
- * says from where to where ("bible:john:3:16:12-40").
+ * they read when the link was made. Of a verse they were chosen in the verse picker, whose key says from where to where
+ * ("bible:john:3:16:12-40"), or on the page (`start`), where a verse taken by its number is all the NKJV has of it.
  * @param {any} ep @returns {string}
  */
 export function endWords(ep) {
   if (!ep) return '';
-  const whole = ep.type === 'bible' && ep.start == null && String(ep.key).split(':').length < 5;
-  return normalizeExcerptDisplay((!whole && ep.text) || resolveVerseText(ep, whole ? inReadersBible(ep.bookId, ep.chapter) : undefined) || ep.text);
+  const nkjv = resolveVerseText(ep);
+  const whole = ep.type === 'bible' && (ep.start == null ? String(ep.key).split(':').length < 5 : bare(ep.text) === bare(nkjv));
+  return normalizeExcerptDisplay((whole ? resolveVerseText(ep, inReadersBible(ep.bookId, ep.chapter)) || ep.text : ep.text || nkjv) || '');
 }

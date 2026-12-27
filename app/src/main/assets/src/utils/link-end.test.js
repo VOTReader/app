@@ -26,6 +26,14 @@ describe('the words of an end', () => {
     reads('nkjv');
     expect(endWords(end({ preview: K28 }))).toBe(V28);
   });
+  it('a verse, or several, taken on the page by their numbers are whole too', () => {
+    reads('kjv');
+    expect(endWords(end({ start: 0, end: 71, text: V28 }))).toBe(K28);
+    expect(endWords(end({ key: 'bible:romans:8:28-29', verseEnd: 29, start: 0, end: 22, text: V28 + ' For whom He foreknew' }))).toBe(K28 + ' For whom he did foreknow');
+    delete window.__ALL_BOOKS;   // not there yet: what was kept
+    expect(endWords(end({ start: 0, end: 71, text: V28 }))).toBe(V28);
+    expect(endWords(end({ start: 0, end: 71 }))).toBe('');
+  });
   it('words chosen in a text stay the words that were chosen', () => {
     reads('kjv');
     expect(endWords(end({ start: 12, end: 23, text: 'all things work' }))).toBe('all things work');
