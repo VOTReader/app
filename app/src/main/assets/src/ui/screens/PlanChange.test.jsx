@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PlanChange } from './PlanChange.jsx';
 import { startPlan } from '../../data/plan-catalog.js';
-import { changePace, changeWeekdays, dayItems, hasEmptyDays, markDay, missedDates, newRun, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
+import { changePace, changeWeekdays, dayItems, hasEmptyDays, markDay, missedDates, newRun, pauseRun, resumeRun, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
 import { startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
 import { planDaysView, planNow } from '../../utils/plan-now.js';
@@ -78,6 +78,19 @@ describe('the next week’s audio', () => {
     expect(row().getAttribute('aria-checked')).toBe('true');
     fireEvent.click(row()); rerender(page());
     expect([run.autoAudio, row().getAttribute('aria-checked')]).toEqual([false, 'false']);
+  });
+});
+
+describe('a plan paused until after its finish date', () => {
+  it('says the finish it has when it goes on, not the date gone by', () => {
+    const at = (n) => new Date(2026, 11, 22 + n, 9, 30);
+    run = changePace(startPlan('john', at(-10)), { mode: 'by', date: '2026-12-20' }, at(-10));
+    for (const it of dayItems(run, 0)) run = tickItem(run, it.k, todayKey(at(-10)), at(-10).getTime());
+    run = pauseRun(run, at(-8));
+    render(<PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />);
+    const goesOn = planNow(resumeRun(run, NOW), NOW).finish;
+    expect(goesOn > '2026-12-22').toBe(true);
+    expect(screen.getByLabelText(/^Finish date/).value).toBe(goesOn);
   });
 });
 
