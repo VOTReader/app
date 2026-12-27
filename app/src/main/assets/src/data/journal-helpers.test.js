@@ -156,6 +156,29 @@ describe('search ignores accents (i18n-text-n4)', () => {
   });
 });
 
+describe('the search looks through all an entry shows', () => {
+  beforeEach(() => {
+    g.COL_BY_KEY = new Map([['two', { label: 'Volume Two', kind: 'letter' }]]);
+    g.findEntryContext = (/** @type {string} */ id) => (id === 'the-wide-path' ? { title: 'The Wide Path', entry: { title: 'The Wide Path' } } : null);
+  });
+  afterEach(() => { delete g.COL_BY_KEY; delete g.findEntryContext; });
+  const card = { type: 'letter-card', volKey: 'two', letterId: 'the-wide-path' };
+  const words = 'behold, you have reached the point of no return';
+  it('the words of a passage taken from a letter, which say that they are an excerpt', () => {
+    const entry = { title: 'Tonight', blocks: [{ type: 'p', text: 'I read.' }, { ...card, excerpt: words, blockKey: '1', start: 0, end: words.length }] };
+    expect(JournalHelpers.searchText(entry)).toContain('point of no return');
+    expect(JournalHelpers.searchSnippet(entry, 'no return')).toMatchObject({ hit: 'no return', where: 'excerpt' });
+  });
+  it('a letter and a chapter by the name on their card', () => {
+    const entry = { title: 'Tonight', blocks: [card] };
+    expect(JournalHelpers.searchText(entry)).toContain('the wide path');
+    expect(JournalHelpers.searchSnippet(entry, 'wide path')).toMatchObject({ hit: 'Wide Path', where: '' });
+  });
+  it('a title as it was typed', () => {
+    expect(JournalHelpers.searchText({ title: 'Songs_for_May_1', blocks: [] })).toContain('songs_for_may_1');
+  });
+});
+
 // product-8 (audit 11-23): a saved notebook card for the unfiled bucket said "Uncategorized" while the
 // Notes screen calls it "Not in a notebook". One name now; the stored id stays 'uncategorized'.
 describe('resolveNotebookCard — the unfiled bucket', () => {
