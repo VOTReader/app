@@ -695,8 +695,8 @@ function App() {
         : <ErrorBoundary key={activeTab.id + ':' + screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary>}</RouteFocusScope>
       {/* Audio mini-player (null while idle): after the screen, so Tab and screen readers meet it last (W66). */}
       <ErrorBoundary fallback={null} resetKey={screen}><AudioPlayerBar hidden={screen === 'audio-library'} /></ErrorBoundary>
-      {/* Read / Listen / Library (utils/app-sections.js decides where it shows): a tab opens its root, fresh. */}
-      <ErrorBoundary fallback={null} resetKey={screen}><TabBar screen={screen} onOpen={(t, root) => { if (t === 'read') goHome(); else { setNavOrigin(null); setScreen(root); } }} /></ErrorBoundary>
+      {/* Read / Listen / Library (utils/app-sections.js decides where it shows): a tab opens its root, fresh: goHome ends the trail (an old search too). */}
+      <ErrorBoundary fallback={null} resetKey={screen}><TabBar screen={screen} onOpen={(_t, root) => { goHome(); setScreen(root); }} /></ErrorBoundary>
       {/* Tabs: the pages of tabs that have no picture, drawn out of sight; and the switcher over everything above. */}
       {settings.tabsEnabled ? <ErrorBoundary fallback={null} resetKey={screen}><TabStage tabs={tabs} activeTabIdx={activeTabIdx} look={lookOf(settings)} deps={_routeDeps} buildRoutes={buildScreenRoutes} /></ErrorBoundary> : null}
       {settings.tabsEnabled ? <ErrorBoundary fallback={null} resetKey={screen} onCatch={() => setTabsOpen(false)}><TabSwitcher tabs={tabs} activeTabIdx={activeTabIdx} look={lookOf(settings)} actions={tabActions} /></ErrorBoundary> : null}
