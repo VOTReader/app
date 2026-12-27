@@ -1440,6 +1440,7 @@ export function buildScreenRoutes({
     'links-index': () => _kickVot(
       <LinksScreen
         onBack={goNavOrigin}
+        backLabel={navOriginLabel(navOrigin)}
         onHome={goHome}
         onNavigateToSource={_openFor('Links')}
         onNavigateToTarget={_openFor('Links')}

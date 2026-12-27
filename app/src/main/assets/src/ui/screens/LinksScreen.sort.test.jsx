@@ -40,8 +40,15 @@ afterEach(() => {
 });
 
 const show = () => render(
-  <LinksScreen onBack={() => {}} onSearch={() => {}} onHistory={() => {}} theme="dark" onThemeChange={() => {}} />,
+  <LinksScreen onBack={() => {}} backLabel="Yours" onSearch={() => {}} onHistory={() => {}} theme="dark" onThemeChange={() => {}} />,
 );
+
+it('LinksScreen names the page its Back leads to, as Bookmarks and Highlights do', () => {
+  let bar = null; const stub = globalThis.ScreenLayout;
+  globalThis.ScreenLayout = (p) => { bar = p.utility; return stub(p); };
+  show();
+  expect(bar.backLabel).toBe('Yours');
+});
 
 const sortBtn = () => document.querySelector('.lib-qline .ui-tool');
 const sideLabels = (side) => [...document.querySelectorAll('.link-row')]

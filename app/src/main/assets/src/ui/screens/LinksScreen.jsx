@@ -226,7 +226,7 @@ export function LinksScreen(props) {
   var onMyWeb = props.onOpenMyWeb ? function() { props.onOpenMyWeb(); } : null;
 
   return (
-    <ScreenLayout utility={{ title: 'Links', onBack: onBack }}>
+    <ScreenLayout utility={{ title: 'Links', onBack: onBack, backLabel: props.backLabel }}>
       <div className="links-screen lib-screen">
         {allLinks.length === 0 ? (
           <>

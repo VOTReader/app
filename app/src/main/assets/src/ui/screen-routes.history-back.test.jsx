@@ -615,6 +615,12 @@ describe('screen-routes — link-outs never overwrite the captured navOrigin (na
     }
   });
 
+  it('each of these lists is told where its Back leads, and its arrow says so', () => {
+    const { routes } = makeRoutes({ navOrigin: { screen: 'library' } });
+    for (const list of ['highlights-index', 'notes-index', 'links-index', 'bookmarks-index'])
+      expect([list, routes[list]().props.backLabel]).toEqual([list, 'Yours']);
+  });
+
   it('notes-index is handed the live navOrigin, so a note tap-through can carry its back pill (sweep v027)', () => {
     // NotesIndexScreen stamps the pill it stashes with this origin and restores the pill only while
     // it is still the origin: the pill's tap IS onBack (goNavOrigin).
