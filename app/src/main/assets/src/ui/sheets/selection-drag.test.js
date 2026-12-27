@@ -12,7 +12,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  startSelectionDrag, edgeScrollSpeed, readingEdges, liveColumnOf, selectionDragging, draggedEnd, columnShifted, fingerFrom,
+  startSelectionDrag, edgeScrollSpeed, readingEdges, liveColumnOf, selectionDragging, draggedEnd, columnShifted, chosenByPage, fingerFrom,
   DRAG_BAND, SPEED_MIN, SPEED_MAX, SCROLL_LEASE_MS, LEASE_MS, NO_MENU_LEASE_MS, QUIET_MS, PUSH_MS,
 } from './selection-drag.js';
 
@@ -955,6 +955,16 @@ describe('a mouse and the keyboard', () => {
     col.scrollTop = 1400;                // the thumb dragged down
     col.dispatchEvent(new Event('scroll'));
     expect(col.scrollTop).toBe(1400);
+  });
+
+  it('a verse the page itself adds to the choice is no drag; a handle dragged after it is', () => {
+    longPress(10);
+    sel.setBaseAndExtent(sel.anchorNode, sel.anchorOffset, textOn(11), 20);
+    chosenByPage();
+    flush();
+    expect(dragging()).toBe(false);
+    browserMovesEnd(textOn(12), 4);
+    expect(dragging()).toBe(true);
   });
 
   it('Shift+arrow moves of the end are the reader\'s own and untouched', () => {

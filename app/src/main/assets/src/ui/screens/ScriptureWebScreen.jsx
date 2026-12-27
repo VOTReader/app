@@ -714,11 +714,11 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
             /* "N links · M from Timothy's notes" (r2-05), the invitation with no
                links (R3), and the links not on the web said, never dropped (item
                27): describe.js, the My Web stream's words */
-            ? <>
+            ? <div className="sw-said">
               {/* FA (w-mine0, w-list): with no links the empty card says how; the bar adds no second invitation (mock) */}
               {personalCount > 0 ? <p>{myWebHeadline(personalCount, contextCount)}</p> : null}
               {skippedCount > 0 && <p>{myWebSkippedLine(skippedCount, pendingCount)}</p>}
-            </>
+            </div>
             /* The count shown, alone: "15,402 of 63,418" read as a fraction of
                something the reader had not asked about (Corbin, 2026-09-11:
                "just keep x connections"); the density hint that flashes on a

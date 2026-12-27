@@ -841,6 +841,22 @@ describe('a place typed', () => {
     } finally { delete window.VERSE_CITES; }
   });
 
+  it('the file of the letters that quote a verse did not come: the Volumes say so and ask again, instead of an empty page', async () => {
+    const fails = () => act(async () => { [...document.querySelectorAll('script[src*="verse-cites"]')].pop().dispatchEvent(new Event('error')); });
+    finds({ parsed: { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 } });
+    const r = await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'john 3:16');
+    await fails();
+    expect(texts('.ui-empty-title')).toEqual(['Couldn’t load the letters']);
+    expect(status()).toBe('Couldn’t load the letters.');
+    click('.ui-empty button', 'Try again');
+    expect(texts('.ui-empty-title')).toEqual([]);
+    await fails();
+    expect(texts('.ui-empty-title'), 'and says it again').toEqual(['Couldn’t load the letters']);
+    r.rerender(<SearchScreen {...props({ settings: { searchCorpus: 'all' } })} query="john 3:16" />);
+    await settle();
+    expect(texts('.ui-empty-title'), 'of the Volumes alone').toEqual([]);
+  });
+
   it('what the box offers is asked for of the tab\u2019s own side', async () => {
     const asked = async (/** @type {string} */ tab) => {
       engine().suggest = vi.fn(() => []);
@@ -1068,13 +1084,21 @@ describe('what the reader has read or marked', () => {
   it('comes a little sooner and says so; nothing with history off', async () => {
     const now = Date.now();
     window.HistoryStore = { list: () => [{ key: 'lt:v1-3', ts: now }] };
-    window.BookmarkStore = { all: () => [{ id: 'b', hlKey: 'letter:v1-4:2' }] };
+    window.BookmarkStore = { records: () => [{ id: 'b', hlKey: 'letter:v1-4:2' }] };
     finds({ results: letters('v1', 12) });
     const r = await typeIn(props({ settings: { searchCorpus: 'volumes', historyEnabled: true } }), 'love');
     expect(cards().slice(0, 4)).toEqual(['v1-0', 'v1-4 (marked)', 'v1-1', 'v1-3 (opened today)']);
     r.unmount();
     await typeIn(props({ settings: { searchCorpus: 'volumes', historyEnabled: false } }), 'loved');
     expect(cards().slice(0, 3), 'a mark is his own, whatever the history').toEqual(['v1-0', 'v1-4 (marked)', 'v1-1']);
+  });
+
+  /* A bookmark is a whole chapter since 12-26; the verse an older version made one on is still the verse he marked. */
+  it('a verse bookmarked before a bookmark was a whole chapter is marked', async () => {
+    window.BookmarkStore = { all: () => [{ id: 'b', hlKey: 'bible:john:3' }], records: () => [null, { id: 'b', hlKey: 'bible:john:3:5' }] };
+    finds({ results: verses(12, 'john', 3) });
+    await typeIn(props({ settings: { searchCorpus: 'scriptures', historyEnabled: true } }), 'love');
+    expect(cards().filter((c) => /marked/.test(c))).toEqual(['john 3:5 (marked)']);
   });
 });
 

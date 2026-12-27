@@ -120,17 +120,17 @@ export function sayNoteMoved(names) {
   showToast({ id: 'vot-toast-note-moved', className: 'vot-toast', text });
 }
 
-/** Delete a bookmark and offer "Bookmark deleted · Undo": the same record back at its old place (0610).
+/** Delete a bookmark and offer "Bookmark deleted · Undo": the same record back at its old place (0610), all of them
+ * when an earlier version made several on the page.
  * @param {string} id */
 export function removeBookmarkWithUndo(id) {
   const store = /** @type {any} */ (globalThis).BookmarkStore;
   if (!store || !id) return;
-  const all = store.all() || [];
-  const index = all.findIndex((b) => !!b && b.id === id);
-  if (index < 0) return;
-  const rec = all[index];
+  const bkm = store.get(id);
+  if (!bkm) return;
+  const was = [...store.records()];
   store.remove(id);
-  showUndoToast('vot-toast-bookmark-removed', 'Bookmark deleted', () => store.restore(rec, index));
+  showUndoToast('vot-toast-bookmark-removed', 'Bookmark deleted', () => was.forEach((b, i) => { if (b && bkm.ids.includes(b.id)) store.restore(b, i); }));
 }
 
 /** Delete a link and offer "Link deleted · Undo": the same record back at its old index (0610).

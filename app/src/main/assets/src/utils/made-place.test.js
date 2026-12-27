@@ -37,6 +37,14 @@ describe('madePlace', () => {
 });
 
 describe('keyOrder', () => {
+  // lane marks 12-27: a highlight over a page he had added a paragraph to read in the order the paragraphs were written
+  it('his journal page in the order it stands, a paragraph written later between two others', () => {
+    /** @type {any} */ (globalThis).JournalStore = { get: (/** @type {string} */ id) => (id === 'j_1' ? { blocks: [{ id: 'b_100_a' }, { id: 'b_300_c' }, { id: 'b_200_b' }] } : null) };
+    try {
+      expect(['journal:j_1:b_100_a', 'journal:j_1:b_200_b', 'journal:j_1:b_300_c'].sort(keyOrder)).toEqual(['journal:j_1:b_100_a', 'journal:j_1:b_300_c', 'journal:j_1:b_200_b']);
+      expect(['journal:gone:b_2', 'journal:gone:b_1'].sort(keyOrder)).toEqual(['journal:gone:b_1', 'journal:gone:b_2']);
+    } finally { delete /** @type {any} */ (globalThis).JournalStore; }
+  });
   it('numbers as numbers, a verse before its notes, a prophecy card in its own order', () => {
     expect(['bible:john:3:10', 'bible:john:3:9'].sort(keyOrder)).toEqual(['bible:john:3:9', 'bible:john:3:10']);
     expect(['study:matthew-5:13', 'study:matthew-5:12-s0', 'study:matthew-5:12'].sort(keyOrder)).toEqual(['study:matthew-5:12', 'study:matthew-5:12-s0', 'study:matthew-5:13']);
@@ -82,6 +90,13 @@ describe('placeNamed', () => {
     expect(names('jn 3:16', 'bible:john:3')).toBe(false);
     expect(names('1 cor 13:4-7', 'bible:1corinthians:13:6')).toBe(true);
     for (const k of ['bible:matthew-plain:5:3', 'study:matthew-5:3', 'study:matthew-5:3-s0']) expect(names('matt 5:3', k), k).toBe(true);
+  });
+  it('a link\'s passage of several verses, by each of them', () => {
+    const at = (/** @type {string} */ typed) => ['bible:john:3:16-18', 'study:matthew-5:3-5'].map((k) => names(typed, k));
+    for (const typed of ['jn 3:16', 'jn 3:17', 'jn 3:18', 'jn 3:18-20', 'jn 3']) expect(at(typed), typed).toEqual([true, false]);
+    for (const typed of ['jn 3:15', 'jn 3:19', 'jn 4']) expect(at(typed), typed).toEqual([false, false]);
+    expect(at('matt 5:4')).toEqual([false, true]);
+    expect(names('jn 3:17', 'bible:john:3:16:12-40')).toBe(false);   // letters 12 to 40 of verse 16
   });
   it('words that name no place are no place', () => {
     for (const typed of ['', 'love', 'living water', 'volume two']) expect(placeNamed(typed), typed).toBeNull();

@@ -3,7 +3,7 @@
    (InlineNotes / StudyPanels: hlKeyBase + '-' + suffix), and the label printed
    it raw: "Matthew 5:12-s0", "Matthew 5:panel-s0". */
 import { describe, it, expect, afterEach } from 'vitest';
-import { _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkSourcePlace, _bookmarkSourceNumber } from './bookmark-source.js';
+import { _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkSourcePlace, _bookmarkSourceNumber, _bookmarkWords } from './bookmark-source.js';
 import { buildSourceEndpoint } from './nav-index.js';
 
 const G = /** @type {any} */ (globalThis);
@@ -60,8 +60,9 @@ describe('_bookmarkSourceLabel: every key kind', () => {
     expect(_bookmarkSourceLabel('bible:1-john:3:16')).toBe('1 John 3:16');
   });
 
-  it('a study key with no verse is the book name alone', () => {
-    expect(_bookmarkSourceLabel('study:matthew-5')).toBe('Matthew');
+  it('a study key with no verse is the chapter: a page has its own name', () => {
+    expect(_bookmarkSourceLabel('study:matthew-5')).toBe('Matthew 5');
+    expect(_bookmarkSourceLabel('study:matthew')).toBe('matthew');
   });
 
   it('a study key without a chapter suffix keeps its raw id', () => {
@@ -171,9 +172,56 @@ describe('_bookmarkSourceEndpoint', () => {
     expect(_bookmarkSourceEndpoint('mystery:1')).toBeNull();
   });
 
-  it('a Bible key with no chapter or verse numbers opens at 0', () => {
-    expect(_bookmarkSourceEndpoint('bible:john')).toMatchObject({ type: 'bible', bookId: 'john', chapter: 0, verse: 0 });
-    expect(_bookmarkSourceEndpoint('bible:john:3')).toMatchObject({ chapter: 3, verse: 0 });
+  it('a Bible key with no verse opens its chapter, at no verse', () => {
+    expect(_bookmarkSourceEndpoint('bible:john')).toMatchObject({ type: 'bible', bookId: 'john', chapter: 0, verse: null });
+    expect(_bookmarkSourceEndpoint('bible:john:3')).toMatchObject({ chapter: 3, verse: null });
+    expect(_bookmarkSourceEndpoint('bible:john:3:16')).toMatchObject({ chapter: 3, verse: 16 });
+  });
+});
+
+/* What a page's bookmark is called, and where on the page an older version made it (Corbin 12-26: a bookmark is a whole letter or
+   chapter). More of it, through the store, in stores/bookmark-store.test.js. */
+describe('_bookmarkWords', () => {
+  const named = (recs, page) => _bookmarkWords(recs.map((r) => ({ thought: '', ...r })), page).places.map((p) => p.name);
+
+  it('a label longer than the app wrote any (120) is a name he gave in an older version', () => {
+    const said = (label) => { const w = _bookmarkWords([{ hlKey: 'letter:x:4', label, thought: '' }], 'letter:x'); return [w.label === label, w.thought === label]; };
+    const words = 'The letter my mother read to me in the kitchen on the morning before we left the old house by the river, and that I have come back to each year since then';
+    expect(said(words)).toEqual([true, false]);
+    expect(said(words.slice(0, 120).trim())).toEqual([false, true]);   // it can be the line's own: beneath the title
+  });
+
+  it('a place is named by its verse, else by its first words, else by the name he gave it, else by a number', () => {
+    expect(named([{ hlKey: 'bible:john:3:16', label: 'Love', text: 'For God so loved' }, { hlKey: 'bible:john:3:3', label: '' }], 'bible:john:3')).toEqual(['verse 16', 'verse 3']);
+    expect(named([
+      { hlKey: 'letter:x:4', label: 'X', text: 'In the beginning was the Word and the Word was with God' },
+      { hlKey: 'letter:x:7', label: 'For Anna' },
+      { hlKey: 'letter:x:9', label: '' },
+    ], 'letter:x')).toEqual(['“In the beginning was the Word and the”', '“For Anna”', 'place 3']);
+  });
+
+  it('two in one paragraph are one place, and one name is not given twice', () => {
+    expect(named([{ hlKey: 'letter:x:4:0-9', label: 'a' }, { hlKey: 'letter:x:4', label: 'b' }], 'letter:x')).toEqual(['“a”']);
+    expect(named([{ hlKey: 'letter:x:4', label: 'Mine' }, { hlKey: 'letter:x:5', label: 'Mine' }], 'letter:x')).toEqual(['“Mine”', 'place 2']);
+  });
+
+  it('a place keeps what was said there, of two in one paragraph both: Search opens it by that', () => {
+    const { places } = _bookmarkWords([
+      { hlKey: 'bible:john:3:30', label: 'Less of me', thought: '' },
+      { hlKey: 'bible:john:3:3', label: 'Born again', thought: 'Read with mother' },
+      { hlKey: 'bible:john:3:3', label: 'Anna', thought: '' },
+    ], 'bible:john:3');
+    expect(places.map((p) => [p.name, p.said])).toEqual([['verse 30', 'Less of me'], ['verse 3', 'Born again\nRead with mother\nAnna']]);
+  });
+
+  it('the words of the line it was made on are no name, and kept for finding it by them', () => {
+    const line = 'For God so loved the world', w = _bookmarkWords([{ hlKey: 'bible:john:3:16:0-26', label: line, text: line, thought: '' }], 'bible:john:3');
+    expect([w.label, w.thought, w.places[0].said]).toEqual(['John 3', '', line]);
+  });
+
+  it('a bookmark on the whole page has no place', () => {
+    for (const k of ['letter:x', 'bible:john:3', 'study:matthew-5', 'wtlb:y', 'journal:j']) expect(named([{ hlKey: k, label: 'n' }], k)).toEqual([]);
+    expect(named([{ hlKey: 'study:matthew-5:8', label: 'n' }], 'study:matthew-5')).toEqual(['verse 8']);
   });
 });
 

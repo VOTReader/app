@@ -15,7 +15,7 @@
    3. One id on both sides with different content: the copy edited later (`updated`, else `created`) wins; equal
       or no time, the phone's. A highlight is judged as its whole group (its segments go together).
    4. The same thing made twice under two ids is one copy, the phone's: a highlight group with the same style on the
-      same ranges; a bookmark on the same place; a link with the same two ends. Only when nothing would be lost: a
+      same ranges; a bookmark on the same place, with the same name; a link with the same two ends. Only when nothing would be lost: a
       twin that holds a note (or a bookmark thought) the phone's copy does not hold word for word is kept.
    5. Read marks: read on either side is read, at the higher count. Plan ticks: joined. The reading streak and
       stats never end lower than either side (the later run; totals and days at the larger).
@@ -33,9 +33,12 @@
    11. Derived parts: the journal index is never written (the restore path rebuilds it from the merged journal);
        the journal stats are recomputed from the merged entries when the journal changed.
    12. There are no tombstones: a record this phone deleted that the file still has comes back.
+   A bookmark is counted once for its page, however many records an older version kept on it (hl-keys.js pagesMarked).
    A part this app does not know is left as the phone has it. A file part that fails its shape check (`validate`)
    is left out, named in `skipped`. Total: odd input merges as empty and never throws.
    ═══════════════════════════════════════════════════════════════════════ */
+
+import { pagesMarked } from './hl-keys.js';
 
 /** Parts a merge never writes: the phone's own setup (rule 9). */
 export const MERGE_PHONE_ONLY = Object.freeze(['vot-garden-pos', 'vot-home-order', 'vot-library-order', 'vot-note-default', 'vot-prophecy-cards']);
@@ -187,8 +190,18 @@ function mergeById(phone, file, idOf, twinKey, counts, kind) {
 }
 /** @param {any} r */
 const idField = (r) => String((r && r.id) || '');
-/** A bookmark's place, with the words it carries. @param {any} b */
-const bookmarkTwin = (b) => (b && b.hlKey ? String(b.hlKey) + '|' + String(b.thought || '') : '');
+/** A bookmark's place, with the words it carries: a name typed on the other device is kept too. @param {any} b */
+const bookmarkTwin = (b) => (b && b.hlKey ? [b.hlKey, b.label || '', b.thought || ''].join('|') : '');
+/** @param {any[]} phone @param {any[]} file @param {MergeCounts} counts @returns {any[]} */
+function mergeBookmarks(phone, file, counts) {
+  const c = { added: { bookmarks: 0 }, already: 0, newer: 0, twins: 0 };
+  const { list } = mergeById(phone, file, idField, bookmarkTwin, /** @type {any} */ (c), 'bookmarks');
+  const added = pagesMarked(list).size - pagesMarked(phone).size, rest = pagesMarked(file).size - added, newer = Math.min(c.newer, rest);
+  counts.added.bookmarks = added;
+  counts.newer += newer;
+  counts.already += rest - newer;
+  return list;
+}
 /** @param {any} e */
 const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end].map((x) => (x == null ? '' : String(x))).join('|'); };
 /** @param {any} l */
@@ -413,7 +426,7 @@ export function mergeBackup(phone, file, opts) {
     if (has('vot-annotations')) merged['vot-annotations'] = hn.ann;
     if (has('vot-notes')) merged['vot-notes'] = hn.notes;
   }
-  if (has('vot-bookmarks')) merged['vot-bookmarks'] = mergeById(arr(P['vot-bookmarks']), arr(F['vot-bookmarks']), idField, bookmarkTwin, counts, 'bookmarks').list;
+  if (has('vot-bookmarks')) merged['vot-bookmarks'] = mergeBookmarks(arr(P['vot-bookmarks']), arr(F['vot-bookmarks']), counts);
   if (has('vot-links')) merged['vot-links'] = mergeById(arr(P['vot-links']), arr(F['vot-links']), idField, linkTwin, counts, 'links').list;
   if (has('vot-notebooks')) merged['vot-notebooks'] = { ...copy(obj(P['vot-notebooks'])), list: mergeById(arr(obj(P['vot-notebooks']).list), arr(obj(F['vot-notebooks']).list), idField, null, counts, 'notebooks').list };
   if (has('vot-journal-notebooks')) merged['vot-journal-notebooks'] = { ...copy(obj(P['vot-journal-notebooks'])), list: mergeById(arr(obj(P['vot-journal-notebooks']).list), arr(obj(F['vot-journal-notebooks']).list), idField, null, counts, 'journalNotebooks').list };

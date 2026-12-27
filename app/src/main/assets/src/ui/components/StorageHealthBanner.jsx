@@ -122,6 +122,30 @@ export function StorageHealthBanner({ onNavigateSettings }) {
       };
     }
 
+    if (tier === StorageHealth.TIER.READONLY && writeFailedThisSession) {
+      // lw-data-9: the cause in the reader's words. Every failure said "Storage is full", an evicted or
+      // browser-closed database too, where freeing space or backing up does nothing (driven in Chrome).
+      if (writeFailKind === 'closed') {
+        return {
+          id: 'write-failed',
+          style: 'danger',
+          title: 'Your last change wasn’t saved',
+          // lw-engine-17: Back up now keeps what is on screen (the backup no longer needs the closed database).
+          text: 'The browser closed this app’s storage. Tap Back up now to keep what is here, then close the app and open it again.',
+          dismissable: false,
+          buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }],
+        };
+      }
+      return {
+        id: 'write-failed',
+        style: 'danger',
+        title: 'Your last change wasn’t saved',
+        text: (writeFailKind === 'other' ? deviceCopy('This phone couldn’t write it.') : 'Storage is full.') + ' Your work is still on the screen, but it is lost if you close the app. Back it up now.',
+        dismissable: false,
+        buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }, ...(writeFailKind === 'other' ? [] : _makeRoom())],
+      };
+    }
+
     // datasafe 10-05: the library is much smaller than its newest automatic
     // snapshot (utils/data-safety.js). Restore MERGES the snapshot back - nothing
     // made since is dropped - and reloads.
@@ -144,30 +168,6 @@ export function StorageHealthBanner({ onNavigateSettings }) {
             }, failed);
           } },
         ],
-      };
-    }
-
-    if (tier === StorageHealth.TIER.READONLY && writeFailedThisSession) {
-      // lw-data-9: the cause in the reader's words. Every failure said "Storage is full", an evicted or
-      // browser-closed database too, where freeing space or backing up does nothing (driven in Chrome).
-      if (writeFailKind === 'closed') {
-        return {
-          id: 'write-failed',
-          style: 'danger',
-          title: 'Your last change wasn’t saved',
-          // lw-engine-17: Back up now keeps what is on screen (the backup no longer needs the closed database).
-          text: 'The browser closed this app’s storage. Tap Back up now to keep what is here, then close the app and open it again.',
-          dismissable: false,
-          buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }],
-        };
-      }
-      return {
-        id: 'write-failed',
-        style: 'danger',
-        title: 'Your last change wasn’t saved',
-        text: (writeFailKind === 'other' ? deviceCopy('This phone couldn’t write it.') : 'Storage is full.') + ' Your work is still on the screen, but it is lost if you close the app. Back it up now.',
-        dismissable: false,
-        buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }, ...(writeFailKind === 'other' ? [] : _makeRoom())],
       };
     }
 

@@ -67,11 +67,12 @@ own bridges — this section mirrors them for greppability.
 
 ### `__openBookmarkPopover`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:136` — `delete` on cleanup
-- **Consumers:** `renderer/dom-bookmarks.js:154,155` (multi-bookmark icon tap), `ui/components/ChapterBookmarkBtn.jsx:26,27`, `ui/components/BookmarkIcon.jsx:30,31`
+- **Signature:** `(id)`, any record of the page's bookmark (BookmarkStore.get)
+- **Consumers:** `ui/components/ChapterBookmarkBtn.jsx` (a tap on the lit ribbon, and the plan bar's Bookmark options)
 
 ### `__bookmarkEdit`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:153` — has a follow-up call at :226 on the same hook
-- **Consumers:** `renderer/dom-bookmarks.js:130` (single-bookmark inline icon tap), `ui/components/BookmarkIcon.jsx:19,20`
+- **Consumers:** `ui/sheets/BookmarkPopover.jsx` (Edit)
 
 ---
 
@@ -143,12 +144,14 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 ## 4. Reading-state bridges
 
 ### `__hlDomV`
-- **Setter:** `src/ui/components/AnswersTopic.jsx` — an Answers topic, when its body's keyed paragraphs
-  mount (the sidecar landed, or 300 ms passed) and again when they are replaced decorated; it bumps the
+- **Setter:** `src/utils/hl-dom-changed.js` — an Answers topic, when its body's keyed paragraphs
+  mount (the sidecar landed, or 300 ms passed) and again when they are replaced decorated; and
+  `src/hooks/use-from-letter-stack.js`, for a link to a passage of the page the reader is on. It bumps the
   counter, then dispatches a `vot-hl-dom` event on window.
 - **Cleanup:** none (a monotonic counter)
 - **Consumers:** `src/hooks/use-dom-annotation-sync.js` (useSyncExternalStore on the event; the counter
-  joins the pass's load signals, so the reader's marks are painted on the new paragraphs)
+  joins the pass's load signals, so the reader's marks are painted on the new paragraphs, and a jump waiting
+  for its mark is made)
 
 ### `__activeNoteGroup`
 - **Setter:** `src/hooks/use-dom-annotation-sync.js:306` — rewritten whenever `noteSheetTarget` changes, mirrors its `groupId`

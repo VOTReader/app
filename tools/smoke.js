@@ -75,7 +75,7 @@
     ],
     renderers: [
       'applyDOMHighlights', 'applyNoteIcons', 'applyActiveNoteState',
-      'applyDOMLinks', 'applyDOMBookmarks', 'snapRangeToWords',
+      'applyDOMLinks', 'snapRangeToWords',
       'StaticSubtree'
     ],
     helpers: [

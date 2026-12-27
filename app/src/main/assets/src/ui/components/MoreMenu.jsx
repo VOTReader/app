@@ -47,6 +47,7 @@ import { pageOnScreen } from '../../utils/passage-copy.js';
 import { sharedPage } from '../../utils/share-ending.js';
 import { readableHost } from '../../utils/site-link.js';
 import { copyText, shareText, canShareText } from '../../utils/copy-share.js';
+import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
 import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { translationName, translationSheetOptions } from '../../data/translations.js';
@@ -98,6 +99,12 @@ function beforeDot(s) {
 /** @param {string} text */
 function toast(text) {
   if (typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text });
+}
+
+/** The translation picked, and that its words are the NKJV's while its own are not on this phone. @param {{ code?: string }} props */
+function TranslationShown({ code }) {
+  useOfflineEditions(code);   // read as the menu opens
+  return editionShownLabel(code, translationName(code));
 }
 
 export function MoreMenuBtn() {
@@ -301,7 +308,7 @@ export function MoreMenuBtn() {
               <UiIcon name="book" />
               <span className="more-menu-item-text">
                 <span>Bible translation</span>
-                <span className="more-menu-item-sub">{translationName(ctx.translation)}</span>
+                <span className="more-menu-item-sub"><TranslationShown code={ctx.translation} /></span>
               </span>
             </button>
           ) : null} />

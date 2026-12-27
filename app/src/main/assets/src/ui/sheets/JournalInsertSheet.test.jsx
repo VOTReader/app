@@ -105,6 +105,40 @@ describe('bookmark drill', () => {
     expect(block.bookmarkId).toBe('bm7');
   });
 
+  it('of a page marked more than once, the card names the record the row is called by, not the newest without a name', () => {
+    const was = { old: 'My  turning point ', newer: 'The Wide Path' };   // typed with two spaces
+    window.BookmarkStore = { all: () => [{ id: 'newer', ids: ['old', 'newer'], label: 'My turning point', updated: 5 }], own: (id) => ({ id, label: was[id] }) };
+    const { onInsertBlock } = mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    fireEvent.click(screen.getByText('My turning point'));
+    expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('old');
+  });
+
+  // Named anew, all of a page's records are called the same: the card then opened at the oldest one's line (John 3:3 for a row that opens at 3:30).
+  it('of several with the name the row shows, the card names the one the row opens at', () => {
+    const at = { v3: 'bible:john:3:3', v30: 'bible:john:3:30', page: 'bible:john:3' };
+    window.BookmarkStore = { all: () => [{ id: 'page', ids: ['v3', 'v30', 'page'], label: 'Anna', updated: 5, places: [{ key: at.v30 }, { key: at.v3 }] }], own: (id) => ({ id, label: 'Anna', hlKey: at[id] }) };
+    const { onInsertBlock } = mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    fireEvent.click(screen.getByText('Anna'));
+    expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('v30');
+  });
+
+  it('of a page marked more than once, the card names the one that was searched for', () => {
+    const was = { z: { hlKey: 'bible:john:3:3', label: 'Zebra' }, l: { hlKey: 'bible:john:3:16', label: 'Love', thought: 'For Anna' }, o: { hlKey: 'bible:john:3:30', label: 'Otter' } };
+    const places = [{ key: 'bible:john:3:30' }, { key: 'bible:john:3:16' }, { key: 'bible:john:3:3' }];
+    window.BookmarkStore = { all: () => [{ id: 'o', ids: ['z', 'l', 'o'], label: 'Otter · Love · Zebra', thought: 'For Anna', places }], own: (id) => ({ id, ...was[id] }) };
+    const put = (typed) => {
+      const { onInsertBlock } = mountSheet();
+      fireEvent.click(screen.getByText('Bookmark'));
+      fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: typed } });
+      fireEvent.click(screen.getByText('Otter · Love · Zebra'));
+      cleanup();
+      return onInsertBlock.mock.calls[0][0].bookmarkId;
+    };
+    expect(['zebra', 'anna', 'otter', 'zebra love', ''].map(put)).toEqual(['z', 'l', 'o', 'o', 'o']);
+  });
+
   it('search filters rows', () => {
     window.BookmarkStore = { all: () => [
       { id: 'a', label: 'Psalm 23' }, { id: 'b', label: 'Isaiah 40' },

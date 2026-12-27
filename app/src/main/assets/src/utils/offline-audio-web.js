@@ -49,7 +49,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { downloadsWait, networkType, onGateChange } from './download-gate.js';
-import { askToKeepStorage } from './keep-storage.js';
+import { askToKeepStorage, inIosTab } from './keep-storage.js';
 
 export const RELAY = 'https://audio.votreader.workers.dev/';
 /* Past the browser's own cache: the copy that counts goes into Cache Storage. Its cache kept a second one for a day (the
@@ -191,23 +191,13 @@ function _emit(e) {
   if (typeof f === 'function') { try { f(e); } catch (_e) { /* a listener's throw is its own */ } }
 }
 
-/** @returns {boolean} this display is an installed app (Home Screen / standalone) */
-function _standalone() {
-  try {
-    if (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) return true;
-  } catch (_e) { /* no matchMedia */ }
-  return /** @type {any} */ (navigator).standalone === true;
-}
-
 /** @returns {boolean} a browser that can keep recordings: Cache Storage, a service worker, not the phone app */
 export function supported() {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   const w = /** @type {any} */ (window);
   if (w.AndroidBridge) return false;
   if (!w.isSecureContext || typeof w.caches === 'undefined' || !('serviceWorker' in navigator)) return false;
-  // navigator.standalone exists only on iOS Safari; in a tab there, storage is cleared after about a week unused.
-  if (typeof (/** @type {any} */ (navigator)).standalone === 'boolean' && !_standalone()) return false;
-  return true;
+  return !inIosTab();
 }
 
 async function _estimate() {
@@ -1152,14 +1142,11 @@ export const WebOfflineAudio = {
    * this browser keeps it and a worker controls the page, signal or none; else its own URL (streamed from GitHub).
    * Saved first (downloads brief 2026-10-23, section 7 item 2): it was used only when navigator.onLine said false,
    * so on a weak signal a saved recording streamed, failed and said "No signal" with the file on the phone.
-   * @param {string} url @param {string} [_held] the src the element holds now (kept for the player's call)
-   * @returns {string}
+   * @param {string} url @returns {string}
    */
-  srcFor(url, _held) {
+  srcFor(url) {
     return _localFor(url) || url;
   },
-  /** The service worker's address for a saved recording, whatever the signal, or null. @param {string} url */
-  localFor: (url) => _localFor(url),
   /**
    * `src` is `url`'s saved-copy address, saved now or not: a Remove does not change what the element holds, and a
    * paused element holding the copy must still resume where it was (the refuter of dl-d0 batch A).

@@ -13,6 +13,7 @@ import { inQuotes } from '../utils/share-ending.js';
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('./scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; }, get findEntryContext() { return /** @type {any} */ (globalThis).findEntryContext; } }; });
 vi.mock('../stores/note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return /** @type {any} */ (globalThis).NoteStore; } }; });
+vi.mock('../stores/bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return /** @type {any} */ (globalThis).BookmarkStore; } }; });
 
 const g = /** @type {any} */ (globalThis);
 
@@ -220,5 +221,37 @@ describe('entryAsText', () => {
     const cards = { title: '', created: entry.created, blocks: [{ type: 'letter-card', volKey: 'two', letterId: 'x' }, { type: 'bookmark-card', bookmarkId: 'gone' }] };
     expect(JournalHelpers.entryAsText(cards, (b) => (b.type === 'letter-card' ? 'The Letter\nhttps://a.b/c' : ''))).toBe('January 3, 2026\n\nThe Letter\nhttps://a.b/c\n\n[Bookmark]');   // a card in its caller's words, else its label
     expect(JournalHelpers.entryAsText(list)).toBe('January 3, 2026\n\nPraying for\nMom\nthe new house');   // written as lines, copied as lines
+  });
+});
+
+/* Corbin 12-26: one bookmark is shown for a page, and a card names a record by its id: made on a line before then, it opens there. */
+describe('refKeyToEndpoint: a bookmark\'s card', () => {
+  afterEach(() => { delete g.BookmarkStore; delete g._bookmarkSourceEndpoint; });
+  it('opens at the record the card names, not at another of the page', () => {
+    g._bookmarkSourceEndpoint = (/** @type {string} */ key) => ({ type: 'letter', key });
+    g.BookmarkStore = { records: () => [null, { id: 'b1', hlKey: 'letter:x:4', text: 'Walk in My ways' }, { id: 'b2', hlKey: 'letter:x' }] };
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:b1')).toEqual({ type: 'letter', key: 'letter:x:4', text: 'Walk in My ways' });
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:b2')).toEqual({ type: 'letter', key: 'letter:x' });
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:gone')).toBeNull();
+  });
+  it('says what stands on that record, not the names and thoughts of the page\'s others too', async () => {
+    const { BookmarkStore } = /** @type {any} */ (await vi.importActual('../stores/bookmark-store.js'));
+    Object.assign(g, await vi.importActual('../utils/bookmark-source.js'), { BookmarkStore });
+    BookmarkStore._resetForTests({ forceLoaded: true });
+    BookmarkStore.replaceAll([
+      { id: 'b1', hlKey: 'letter:the-wide-path:4', label: 'My turning point', thought: 'Read with mother', created: 1, updated: 1 },
+      { id: 'b2', hlKey: 'letter:the-wide-path:9', label: 'Later', created: 2, updated: 2 },
+      { id: 'b3', hlKey: 'letter:the-wide-path:11', label: 'The Wide Path', created: 3, updated: 3 },
+      { id: 'b4', hlKey: 'bible:john:3:16:0-24', label: 'For God so loved the world', text: 'For God so loved the world', created: 4, updated: 4 },
+      { id: 'b5', hlKey: 'bible:john:3:30:0-16', label: 'He must increase', text: 'He must increase', created: 5, updated: 5 },
+    ]);
+    const card = (/** @type {string} */ id) => { const c = JournalHelpers.resolveBookmarkCard(id); return c && [c.title, c.body]; };
+    expect(['b1', 'b2', 'b3', 'b4', 'b5'].map(card)).toEqual([['My turning point', 'Read with mother'], ['Later', ''], ['The Wide Path', ''],
+      ['For God so loved the world', ''], ['He must increase', '']]);   // and made on words without a name, they are told apart
+    BookmarkStore.update('b2', { label: 'For Sunday' });   // a new name is the whole page's
+    expect(card('b1')).toEqual(['For Sunday', 'Read with mother']);
+    BookmarkStore.remove('b1');
+    expect(card('b2')).toBeNull();
+    delete g._bookmarkWords; delete g._bookmarkSourceLabel;
   });
 });

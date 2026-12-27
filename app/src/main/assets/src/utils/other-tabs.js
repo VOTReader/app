@@ -156,7 +156,7 @@ function _onVersionChange(ev) {
  */
 export function watchOtherTabs() {
   if (_stop) return _stop;
-  const offVersion = typeof IDBAdapter.onVersionChange === 'function' ? IDBAdapter.onVersionChange(_onVersionChange) : null;
+  const offVersion = IDBAdapter.onVersionChange(_onVersionChange);
   const ch = _getChannel();
   /** @param {MessageEvent} e */
   const onMessage = (e) => _onMessage(e && e.data);

@@ -99,17 +99,18 @@ describe('annotation undo', () => {
 describe('bookmark delete Undo (0610)', () => {
   let list;
   beforeEach(() => {
-    list = [{ id: 'b1', hlKey: 'k:1', label: 'One' }, { id: 'b2', hlKey: 'k:2', label: 'Two', thought: 't' }, { id: 'b3', hlKey: 'k:3', label: 'Three' }];
+    list = [{ id: 'b1', hlKey: 'k:1', label: 'One' }, { id: 'b2', hlKey: 'k:2:4', label: 'Two', thought: 't' }, { id: 'b3', hlKey: 'k:3', label: 'Three' }, { id: 'b4', hlKey: 'k:2:9', label: 'Two again' }];
+    const idsOf = (id) => (/^b[24]$/.test(id) ? ['b2', 'b4'] : [id]);   // an older version kept two on one page
     G.BookmarkStore = {
-      all: () => list,
-      get: (id) => list.find((b) => b.id === id) || null,
-      remove: vi.fn((id) => { list = list.filter((b) => b.id !== id); }),
+      records: () => list,
+      get: (id) => (list.some((b) => b.id === id) ? { id, ids: idsOf(id) } : null),
+      remove: vi.fn((id) => { list = list.filter((b) => !idsOf(id).includes(b.id)); }),
       restore: vi.fn((rec, i) => { if (!list.some((b) => b.id === rec.id)) list.splice(i, 0, rec); }),
     };
   });
   afterEach(() => { delete G.BookmarkStore; });
 
-  it('deletes, offers "Bookmark deleted · Undo", and Undo puts the same record back in its place', () => {
+  it('deletes, offers "Bookmark deleted · Undo", and Undo puts the page\'s records back, each in its place', () => {
     const before = JSON.parse(JSON.stringify(list));
     removeBookmarkWithUndo('b2');
     expect(list.map((b) => b.id)).toEqual(['b1', 'b3']);
@@ -179,7 +180,7 @@ describe('annotation undo — branch coverage (tests-6 item 6)', () => {
   });
 
   it('removeBookmarkWithUndo with an empty store returns quietly', () => {
-    G.BookmarkStore = { all: () => null, remove: vi.fn(), restore: vi.fn() };
+    G.BookmarkStore = { records: () => [], get: () => null, remove: vi.fn(), restore: vi.fn() };
     removeBookmarkWithUndo('b1');
     expect(G.BookmarkStore.remove).not.toHaveBeenCalled();
     expect(document.getElementById('vot-toast-bookmark-removed')).toBeNull();

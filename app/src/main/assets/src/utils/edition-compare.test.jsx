@@ -209,6 +209,26 @@ describe('bibleReady', () => {
     vi.unstubAllGlobals();
     expect(bibleReady()).toBe(false);
   });
+
+  it('is false while App has only hung up its shelf: empty, or with the study\'s Matthew alone', () => {
+    window.__ALL_BOOKS = {};
+    expect(bibleReady()).toBe(false);
+    window.__ALL_BOOKS = { matthew: BOOKS_STUB.matthew };
+    expect(bibleReady()).toBe(false);
+  });
+
+  it('Compare pressed before the Bible has landed waits for it, and does not say that the verse can\'t be compared', async () => {
+    window.__ALL_BOOKS = {};
+    /** @type {() => void} */ let landed = () => {};
+    window.__loadBibleCorpus = vi.fn(() => new Promise((done) => { landed = () => { window.__ALL_BOOKS = BOOKS_STUB; done(); }; }));
+    render(<EditionCompare cite="Daniel 7:13" />);
+    await waitFor(() => expect(window.__loadBibleCorpus).toHaveBeenCalled());
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    landed();
+    await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
+    expect(screen.queryByText(/can.t be compared/)).toBeNull();
+    delete window.__loadBibleCorpus;
+  });
 });
 
 describe('the NKJV beside the others', () => {

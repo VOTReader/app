@@ -311,6 +311,18 @@ describe('the card and the page', () => {
     expect(onLink).toHaveBeenCalledTimes(1);
     expect(card()).toBeNull();
   });
+  it('a tap or chosen words in a sheet over it (a word in Hebrew or Greek) leave it open', () => {
+    open(1);
+    const over = document.body.appendChild(document.createElement('div'));
+    over.className = 'select-sheet verse-sheet';
+    over.innerHTML = '<p>only begotten</p>';
+    fireEvent.click(over.firstChild);
+    window.getSelection().selectAllChildren(over.firstChild);
+    act(() => { document.dispatchEvent(new Event('selectionchange')); });
+    expect(card()).not.toBeNull();
+    window.getSelection().removeAllRanges();
+    over.remove();
+  });
   it('a number the card would cover is lifted clear of it, and pageLifted() says how far (autoscroll asks)', () => {
     const rest = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
     let up = 0, grown = () => {};

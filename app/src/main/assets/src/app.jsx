@@ -29,7 +29,9 @@ import { resolveActiveContent } from './utils/active-content.js';
 import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
 import { putPlanNav } from './utils/plan-nav.js';
-import { useTour } from './hooks/use-tour.js';
+import { landingMade } from './utils/scroll-key.js';
+import { placesUnder } from './utils/reading-list.js';
+import { useTour, touring } from './hooks/use-tour.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
@@ -90,7 +92,7 @@ function App() {
   ═══════════════════════════════════════════════════════════════ */
   const tabState = useTabs({ saved });
   const { tabField, activeTab, tabs, activeTabIdx, updateActiveTab } = tabState;
-  const { under, epoch, reads } = usePageTurns({ activeTab, updateActiveTab, tabs, activeTabIdx }); // what Next means here (utils/reading-list.js)
+  const { under, epoch, reads } = usePageTurns({ activeTab, updateActiveTab }); // what Next means here (utils/reading-list.js)
 
   const [screen, setScreen] = tabField('screen');
   const [bookId, setBookId] = tabField('bookId');
@@ -303,7 +305,7 @@ function App() {
      restore (P6e). The journal viewer/editor scroll keys are PER-ENTRY —
      one shared key made every entry restore the previous entry's offset —
      so journalEntryId (declared up at useFromLetterStack) is threaded in; genreId keys the genre page (v119). */
-  const { withLivePlace } = useScrollMemory({
+  const { withLivePlace, forgetLivePlace } = useScrollMemory({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     journalEntryId, genreId,
     activeTab, activeTabIdx,
@@ -319,7 +321,9 @@ function App() {
     dwellMs: settings.dwellMs,
     initialActiveReadKey: saved.activeReadKey || null,
   });
-  const setActiveReadKey = unlessAside(armReading);
+  // The tour's pages are nobody's reading place, and not in History either (inList).
+  const onTour = touring();
+  const setActiveReadKey = onTour ? () => {} : unlessAside(armReading);
 
   /* Bible Studies domain — STUDIES + lookups + study
      nav. Called HERE (right after useReadingDwell, so setActiveReadKey
@@ -355,7 +359,7 @@ function App() {
     setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: !!under, aside,
+    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: onTour || !!under, aside,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
@@ -408,8 +412,8 @@ function App() {
     setNavOrigin, setFromSearch, setFromWtlb, setFromLetterStack, setFromSurprise,
     setFromStudies, setFromMatthewCh, setJournalEntryId,
   });
-  // "Show me around" (review-tutorial): the tour's five navigation verbs, kept current every render.
-  useTour({ goHome, goLibrary, goJournalHub, goReadingPlans, goSettings, setScreen, setLetterId, setBookId, setChapterNum });
+  // "Show me around": what it may do to the app, kept current every render.
+  useTour({ goHome, goScripturesHome, goJournalHub, goSettings, setScreen, setLetterId, tabState, withLivePlace, forgetLivePlace });
   // The reading page turns with the audio at each unit boundary (w-audio-continue; live-pane rule in the hook).
   useAudioFollow({ enabled: settings.audioTurnPage !== false, screen, letterId, bookId, chapterNum, studyId, studyChapterId, listId: under });
 
@@ -452,6 +456,8 @@ function App() {
   const goNavOrigin = () => {
     const o = navOriginRef.current;
     setNavOrigin(o && o.returnOrigin ? o.returnOrigin : null);
+    // A page a search, a bookmark or a link opened at its line comes back where it was read to.
+    if (o) updateActiveTab((t) => { const page = { ...t, ...o }; return { surpriseAnchor: landingMade(page, COL_BY_LETTER_SC, placesUnder(page)).surpriseAnchor }; });
     if (o) {setScreen(o.screen);if (o.bookId !== undefined) setBookId(o.bookId);if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);if (o.letterId !== undefined) setLetterId(o.letterId);if (o.studyId !== undefined) setStudyId(o.studyId);if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);if (o.journalEntryId) setJournalEntryId(o.journalEntryId);} else
     goHome();
     // What a friend's link took the place of (screen-routes' __openGarden, __openPlan).
@@ -569,7 +575,7 @@ function App() {
      nav-helper glue + cancelDwell + the fromLetter stack. Called here,
      after every nav helper it threads (goStudiesHome is the last one). */
   useAndroidBack({
-    screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
+    screen, bookId, chapterNum, letterId, studyChapterId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
     journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab: tabActions.leaveNewTab,
     setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
     setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
@@ -584,7 +590,7 @@ function App() {
      have to live below the Bible Studies block for the same TDZ reason. */
   useNavHistoryTracking({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: !!under, aside,
+    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: onTour || !!under, aside,
   });
 
   /* ── Ephesians / Hebrews ── */

@@ -1,349 +1,128 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tour-steps — "Show me around": the stops, as data
+   tour-steps — "Show me around" and "What you can do", as data
    ═══════════════════════════════════════════════════════════════════════
    ES module, bundle-d (via tour-controller). Pure: no React, no DOM except
-   findTarget(), so the copy and the order are unit-tested as plain data.
+   findPart(), so the copy and the order are unit-tested as plain data.
 
-   A stop says WHERE it lives (`screen`), HOW the tour gets there (`enter`, a
-   key on the nav the app attaches — see hooks/use-tour.js), WHAT it rings
-   (`target`: a selector, and a text match where the control's position is
-   not stable, like Home's reorderable tiles), and what NEXT does (`act`):
-   'press' taps the ringed control for the reader AND STAYS on the stop with
-   `after` as the card's words, so the reader sees what the press does (the
-   words lighting up); the next Next moves on, and the tour stops the playback
-   it started. 'highlightDemo' is the same shape for a stop that has no control
-   to press: it paints the real highlight's colour on the ringed paragraph and
-   stays, and the tour takes the colour back on every way out. A nav key
-   navigates; null just moves on. The reader may also do the thing themselves —
-   tap the ringed control, or raise the selection bar with a long press — and the
-   overlay notices and moves on without acting twice.
+   A stop says how the tour gets there (`go`, a verb of hooks/use-tour.js),
+   what it rings (`parts`) and its words. A part is a thing on the page: a
+   selector, a text where the selector alone is not enough (Home's cards can
+   be reordered), and, where a reader can switch the thing off, the sentence
+   that speaks of it. The ring goes around the parts that are there, and only
+   their sentences are said.
 
-   THE LISTENING STOPS (Corbin, 2026-09-12: "show users how to navigate through
-   the media player at the bottom and change the audiobook version or for the
-   letters the voice … and then dismiss it once again so they can listen to the
-   text as it reads"). The tour ENDS on the Bible: the Bible stop presses
-   Listen, the player stop opens the player from the bar and rings the voice
-   row (`afterTarget`), the back-to-words stop closes it with ⌄, and the closing
-   card sits over John 3 with the verses still lighting up — Done keeps the
-   reading running, Skip stops it. Those three carry `listening: true`: the
-   tour's playback is up there by construction (`enter: 'ensureListening'`
-   starts John 3 if nothing of the tour's is playing), entering one keeps what
-   plays, and leaving the span for any other stop stops it (tour-controller).
-   `doneIf` names the fact that means "already done" for a press stop whose
-   press has a visible result — the sheet open, the sheet gone — so a reader
-   who did it themselves, or Back into a stop already in that state, is not
-   asked to do it again.
+   A task of "What you can do" is one such stop, under the row the list gives
+   it (AboutScreen). Its ring is open: a finger on the thing does it.
 
-   THE WORDS are the trailer's (Creative, 2026-09-04): "Tap Listen", "The
-   words light up as they are read", "verse by verse", "a backup", "Export".
-   bannedWord() keeps the jargon out; the test pins both.
-
-   No Scripture is quoted here: the Bible stop shows whatever translation the
-   reader chose, untouched.
+   The tour plays nothing, opens nothing and saves nothing (12-26). It had 13
+   stops and 18 cards, and a voice began on Next; what those stops taught
+   beyond finding one's way is under "What you can do".
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { byHand } from './device-word.js';
 
-export const TOUR_WORDS = Object.freeze([
-  'The Volumes of Truth', 'The Bible', 'Tap Listen',
-  'The words light up as they are read', 'verse by verse', 'Journal', 'New Entry',
-  'a backup', 'Export', 'Import', 'Your data',
-  // The two words the real selection bar shows, so the reader recognises them under their finger.
-  'Highlight', 'Note',
-  // The two halves of the web, as the Home button and the screen's own control name them.
-  'Scripture Web', 'My Web',
-  // The listening sheet's own kicker, so the reader finds the voice row under the words the card used.
-  'Listening now',
-]);
-
-/** Words an older reader should never have to decode. Matched whole, case-insensitive. */
-const BANNED = ['tutorial', 'onboarding', 'coach mark', 'coachmark', 'modal', 'UI', 'UX', 'app bar', 'FAB', 'toggle', 'swipe', 'sync', 'config'];
-
 /**
- * @typedef {Object} TourStep
- * @property {string} id
- * @property {number} number         0 for the welcome card, then 1.. — the array position, never typed
- * @property {string} screen         the screen the stop lives on
- * @property {string|null} enter     nav key the tour calls to get there
- * @property {{selector:string,text?:string}|null} target  the control to ring
- * @property {'press'|'highlightDemo'|string|null} act   what Next does before moving on
- * @property {string} eyebrow        'N of M · label' for a numbered stop, built from the position
- * @property {string} [label]        the eyebrow's words after the count ('The Letters'); none on the closing card
- * @property {string} title
- * @property {string} text
- * @property {string} [tip]
- * @property {string} [after]      what the card says once the ringed control has been pressed (Listen stops)
- * @property {string} [afterTitle] the card's title once it has been pressed (tr-after: "Hear it?")
- * @property {{selector:string,text?:string,or?:string}} [afterTarget]  the control ringed once pressed, where the press
- *                                 opened something (the player stop rings the voice row inside the sheet)
- * @property {boolean} [listening] the tour's playback is up on this stop by construction: entering keeps it,
- *                                 leaving the listening span stops it, the card docks (tour-controller / overlay)
- * @property {{selector:string,present:boolean}} [doneIf]  the press already happened when `selector` is
- *                                 (present) / is not (absent) on the page — the reader did it, or the stop is
- *                                 re-entered in that state; the overlay marks the stop pressed, acts nothing
- * @property {string} [seekKey]    AUDIO_SYNC key of the recording the press starts: the tour seeks to its
- *                                 first lit clause, so the words light up within a second of the press
- *                                 instead of after the recording's silent lead-in (26.75 s on "Chosen by
- *                                 God"; Corbin's device walk, 2026-09-04)
- * @property {string} primary        the primary button's label
- * @property {string} [settingsGroup] a Settings group the stop needs open
+ * @typedef {{ selector: string, text?: string, words?: string }} TourPart
+ * @typedef {{ id: string, go: 'home' | 'letter', parts: TourPart[], title: string, text?: string, mark?: boolean }} TourStep
+ *   mark: the ringed line wears a highlight's color while the stop shows (TourOverlay; nothing is saved)
+ * @typedef {{ id: string, group: string, go: string, parts: TourPart[], title: string, text: string, mark?: boolean, needs?: 'search' | 'continue' | 'bookmark', meta?: string }} TourTask
+ *   title: the row in the list and the card's heading; needs: what may be switched off, or not there yet; meta: a line under the row
  */
 
-/** THE GESTURE, IN ONE SENTENCE PAIR, OWNED HERE (journey F2.1, 2026-09-12). The highlight stop
-    opens with these words and the first-run hint pill (AnnotationHint, bundle d) says exactly
-    them, read through TourController.highlightWords() — so the
-    pill can never drift from the stop it echoes, as its own copy did ("highlight, note, or
-    bookmark" against "Highlight, or Note"). The second sentence names what the bar really holds
-    (SelectionToolbar: the colours, then Note, Link, Copy, Share; n88, A06.8): it said "Highlight, or
-    Note", and the bar has no Highlight button. */
+/** The gesture, for the first-run hint too (AnnotationHint, through TourController.highlightWords()), so the two cannot
+    drift. It names what the bar really holds (SelectionToolbar: the colors, then Note, Link, Copy, Share). */
 export const HIGHLIGHT_GESTURE_WORDS = byHand('Press and hold any line,', 'Drag across any line with the mouse,') + ' then tap a color to highlight it, or tap Note, Link, Copy or Share.';
 
-/** THE FIRST LETTER (n114, A08.1): Volume One, Letter 1, "Chosen by God" (short, with a recording). The tour's
-    letter stops open it, first run's Begin Reading opens it, and the tour is offered over it there. */
+/** Volume One, Letter 1, "Chosen by God" (n114, A08.1): the tour's letter stops open it, and so does first run's Begin Reading. */
 export const FIRST_LETTER = Object.freeze({ volKey: 'one', id: 'chosen-by-god', screen: 'vot-one-letter' });
 
-/* THE COUNT IS WRITTEN ONCE (2026-09-10). A stop's `number` is its position in this array and
-   its eyebrow's "N of M" is built from that; the word every sentence uses to count the stops
-   ("thirteen stops, about three minutes" on the welcome card) is TOUR_STOPS_WORD below, and the
-   minutes beside it are TOUR_MINUTES_WORD — typed here and nowhere else (the rows that offer the
-   tour read the minutes through TourController). Until that night four sentences were typed by
-   hand, and one still said "six" after the highlight stop made it seven. Adding a stop is inserting one object here; nothing else moves. */
-const STOPS = [
-  {
-    id: 'welcome', screen: 'home', enter: 'goHome', target: null, act: null,
-    eyebrow: 'Show me around',
-    title: 'Welcome to VOTReader',
-    // The sentence is finished below, once the array knows how long it is.
-    text: 'A short tour: {stops} stops, about {minutes} minutes. Leave at any time. It stays in Settings.',
-    primary: 'Start',
-  },
-  {
-    id: 'letters', screen: 'home', enter: 'goHome',
-    target: { selector: '.home-tile', text: 'The Volumes of Truth' }, act: 'openLetter',
-    label: 'The Letters',
-    title: 'The Letters live here',
-    text: 'Tap a Volume, then a letter. Or tap Next and I will open one for you.',
-    primary: 'Next',
-  },
-  {
-    id: 'listen', screen: 'vot-one-letter', enter: 'openLetter',
-    target: { selector: '.hero-play-pill' }, act: 'press', seekKey: 'one:chosen-by-god',
-    label: 'Listen',
-    title: 'Hear it read aloud',
-    afterTitle: 'Hear it?',
-    text: 'Tap Listen to hear this letter.',
-    tip: 'Or tap Next and I will do it for you.',
-    after: 'The words light up as they are read, and the page follows.',
-    primary: 'Next',
-  },
-  /* HIGHLIGHTING GETS A STOP (Corbin, 2026-09-10). It used to be a clause in the closing
-     card — "Hold on any text to highlight it or add a note" — which tells the reader a
-     feature exists at the moment the tour stops showing them anything. This rides the letter
-     screen the Listen stop already opened (same `screen`, same `enter`, so no navigation is
-     added) and rings a PARAGRAPH rather than a control, because here the text is the thing
-     being taught. `highlightDemo` paints the real highlight's colour on that paragraph and
-     writes NOTHING: see tour-controller.js, where the paint and its removal live. Its card DOCKS
-     like the Listen stops' — same rule (nothing sits over text the tour is showing something on)
-     and the geometry insists too, a letter paragraph being most of a phone screen. */
-  {
-    id: 'highlight', screen: 'vot-one-letter', enter: 'openLetter',
-    target: { selector: '.letter-para' }, act: 'highlightDemo',
-    label: 'Highlight',
-    title: 'Mark what speaks to you',
-    text: HIGHLIGHT_GESTURE_WORDS + ' Your highlights and notes are in the Yours tab.',
-    tip: 'Or tap Next and I will show you.',
-    after: 'This is a highlight. ' + byHand('Press and hold', 'Drag across') + ' any line to make your own.',
-    primary: 'Next',
-  },
-  /* THE WEB GETS A STOP (Corbin, 2026-09-11: "add a stop about it to the tutorial … both the
-     trailer and the tutorial should mention both halves of the scripture web"). It rings the
-     Home button the same ask put back, so `enter` is goHome (the highlight stop leaves the tour
-     on the letter; one navigation, as the journal and backup stops pay). The sentences are
-     the trailer slide's own (Creative's cut 8), shorter since 2026-12-23, and they name
-     both halves by their on-screen names. It sat after the Bible stop until 2026-09-13, when the
-     Bible moved to the end so the tour could finish with the verses still being read. */
-  /* The three tabs (2026-11-10): the web's one way in is Read > Explore, so the stop rings that card on Home. */
-  {
-    id: 'scripture-web', screen: 'home', enter: 'goHome',
-    target: { selector: '.home-web', text: 'Scripture Web' }, act: null,
-    label: 'The Scripture Web',
-    title: 'See the Scriptures as a web',
-    text: 'The Scripture Web draws a thread where one verse points to another. My Web draws the links you make yourself.',
-    tip: 'Tap a thread to read both ends.',
-    primary: 'Next',
-  },
-  /* SONGS OF THE LETTERS GET A STOP (ai-music L8, 2026-09-25): the Home card, after the listening stops. It sits
-     after the Scripture Web stop, not straight after Listen, so the tour does not go Home and back to the letter
-     for the highlight stop: it is the second of the Home stops that follow the letter stops. Rings the card; the words are the design's (README §3.10). */
-  /* The three tabs (2026-11-10): Songs live in Listen, so the stop opens the Listen tab and rings its row. */
-  {
-    id: 'songs', screen: 'audio-library', enter: 'goListen',
-    target: { selector: '.ui-door', text: 'Songs of the Letters' }, act: null,
-    label: 'Songs of the Letters',
-    title: 'Songs from the letters',
-    text: 'Made by the flock. Tap to listen.',
-    primary: 'Next',
-  },
-  {
-    id: 'journal', screen: 'journal-home', enter: 'goJournalHub',
-    target: { selector: '.jrn-fab-newentry, .jrn-hub .ui-empty .ui-btn' }, act: null,
-    label: 'Journal',
-    title: 'Keep your own notes in the Journal',
-    text: 'It is in the Yours tab. Tap here to write. It saves by itself.',
-    primary: 'Next',
-  },
-  /* READING PLANS GET A STOP (mw18 C8, the hub 2026-10-23): after the Journal, the other Yours stop, so the tour
-     goes there with one navigation. Rings what there is to read on the start page (a reader with no plan lands on it), or the plan's own day. */
-  {
-    id: 'plans', screen: 'reading-plans', enter: 'goReadingPlans',
-    target: { selector: '.pl-pick, .pl-today, .plans-screen .ui-row' }, act: null,
-    label: 'Reading plans',
-    title: 'Read a little each day',
-    text: 'Choose what to read and how much a day. Each day’s reading waits for you in the Yours tab.',
-    primary: 'Next',
-  },
-  {
-    id: 'backup', screen: 'settings', enter: 'openSettingsData', settingsGroup: 'data',
-    target: { selector: '[data-settings-group="data"] button', text: 'Back up now' }, act: null,
-    label: 'Your data',
-    title: 'Keep a backup',
-    text: 'Your notes stay on this phone. Back up now saves them in a file, in case this phone is lost.',
-    primary: 'Next',
-  },
-  /* SETTINGS GETS A STOP (Corbin, 2026-09-10: "a stop showing users they can toggle certain
-     features on/off in settings"). It rides the Settings screen the backup stop already opened
-     (same `screen`, same `enter`, so no navigation is added), opens the Reading group and rings
-     the dice row — the same feature the reader met on Home — and names three features by the
-     words the reader sees on screen. "toggle" is on the banned list; "switched on or off" is
-     what the card says. */
-  {
-    id: 'settings', screen: 'settings', enter: 'openSettingsData', settingsGroup: 'reading',
-    target: { selector: '[data-settings-group="reading"] .settings-row', text: 'Surprise me button' }, act: null,
-    label: 'Settings',
-    title: 'Make it yours',
-    /* Corbin, 2026-09-11: say too that whole features go quiet here — "control many UI
-       features (like disabling search, history, other icons, etc)". Search and History are the
-       rows' own names; "the icons in the top bar" are one now, the Bookmark button. */
-    /* n119 (A08.9): short; the names are the rows' own. */
-    text: 'The Surprise me button, the bookmark button, Auto-scroll, Search, Tabs and History can all be switched on or off in Settings.',
-    primary: 'Next',
-  },
-  /* THE TOUR ENDS ON THE BIBLE (Corbin, 2026-09-12, and the Tour Reviewer's reorder, accepted
-     2026-09-13). The Bible stop presses Listen; the two stops after it teach the player over
-     that same playback; the closing card sits over the verses still lighting up. Its `enter`
-     is openBible from wherever the tour was (Settings, going forward) — and its card says so. */
-  {
-    id: 'bible', screen: 'bible-ch', enter: 'openBible',
-    target: { selector: '.hero-play-pill' }, act: 'press',
-    label: 'The Bible',
-    title: 'The Bible too, verse by verse',
-    text: 'I opened John 3 for you. Tap Listen, or tap Next and I will do it for you.',
-    after: 'Each verse lights up as it is read.',
-    primary: 'Next',
-  },
-  /* THE PLAYER (Corbin, 2026-09-12). The bar's own "Open listening controls" button is the
-     ring; the press opens the full player, and the ring moves to its Voice tile — the
-     recordings of the Bible here, a letter's readers on a letter — or, on a recording with one voice, to
-     the transport (first on-screen match of the comma selector). `doneIf`: the sheet
-     already open (the reader tapped the bar, or Back from the next stop) is the press done. */
-  {
-    id: 'player', screen: 'bible-ch', enter: 'ensureListening', listening: true,
-    target: { selector: '.audio-bar-summary' }, act: 'press',
-    afterTarget: { selector: '.np-tool-voice:not(:disabled)', or: '.audio-manager-transport' },
-    doneIf: { selector: '.audio-manager-sheet', present: true },
-    label: 'The Player',
-    title: 'Whatever is playing lives here',
-    text: 'Tap the bar at the bottom to open the player.',
-    tip: 'Or tap Next and I will open it for you.',
-    // Five lines of a docked card on a phone: 162 characters (tour-steps.test.js, measured 2026-09-13).
-    // Leads with the teaching (the Tour Reviewer's D6): where a card is cut, the cut line must not be this one.
-    after: 'Voice changes who reads. Pause, skip or change the speed here too.',
-    primary: 'Next',
-  },
-  /* BACK TO THE WORDS. The player's ⌄ (a real 48 px button, class sheet-handle-back) is the ring; the press
-     closes the player and the reading is the brightest thing on the screen again. `doneIf`: no
-     sheet on the page — the reader closed it by ⌄, by the backdrop or by Back, or Back arrived
-     here from the closing card — is the press done. Nothing here the reader can try inside the
-     tour and fail: the dim panes leave only ⌄ open. */
-  {
-    id: 'back-to-words', screen: 'bible-ch', enter: 'ensureListening', listening: true,
-    target: { selector: '.audio-manager-sheet .sheet-handle-back' }, act: 'press',
-    doneIf: { selector: '.audio-manager-sheet', present: false },
-    label: 'Back to the Words',
-    title: 'Close the player, keep listening',
-    text: 'Tap the arrow at the top. The reading goes on.',
-    tip: 'Or tap Next and I will do it for you.',
-    // The letters' half of Corbin's ask lives here: the same row switches a letter's reader.
-    after: 'You are back with the words, and still listening.',
-    primary: 'Next',
-  },
-  /* The closing card docks over John 3 with the verses still being read: Done leaves the
-     playback running (tour-controller end(keepAudio)); Skip, Escape and Android Back stop it
-     like every other exit. `listening` docks the card and keeps the column open above it. */
-  {
-    id: 'done', screen: 'bible-ch', enter: 'ensureListening', listening: true, target: null, act: null,
-    title: "That’s the tour",
-    // Highlighting used to be taught here, in passing. It has its own stop now, so teaching it
-    // again on the way out would repeat it at the one moment nothing can be shown.
-    // n120 (A08.11): Done keeps John 3 playing, so the card says so and where to pause it.
-    text: 'John 3 keeps playing. Pause it from the bar at the bottom. This tour stays in Settings. Enjoy your reading.',
-    primary: 'Done',
-  },
-];
-
-// The numbered stops: everything after the welcome card, the closing card included (its eyebrow reads "N of N").
-const NUMBERED = STOPS.length - 1;
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen'];
-/** The stop count as the word the sentences use ("thirteen stops, about three minutes"; n284). */
-export const TOUR_STOPS_WORD = WORDS[NUMBERED] || String(NUMBERED);
-/** The minutes the same sentences promise (the Orchestrator, 2026-09-13, for eleven stops; still honest at thirteen quick ones). */
-export const TOUR_MINUTES_WORD = 'three';
-
 /** @type {ReadonlyArray<TourStep>} */
-export const TOUR_STEPS = Object.freeze(STOPS.map((s, i) => Object.freeze({
-  ...s,
-  number: i,
-  eyebrow: i === 0 ? s.eyebrow : `${i} of ${NUMBERED}${s.label ? ' · ' + s.label : ''}`,
-  text: i === 0 ? s.text.replace('{stops}', TOUR_STOPS_WORD).replace('{minutes}', TOUR_MINUTES_WORD) : s.text,
-})));
+export const TOUR_STEPS = Object.freeze([
+  {
+    id: 'read', go: 'home',
+    parts: [{ selector: '.home-tile', text: 'The Volumes of Truth' }, { selector: '.home-tile', text: 'The Bible' }],
+    title: 'Read',
+    text: 'Tap a book to open it.',
+  },
+  {
+    id: 'words', go: 'letter',
+    parts: [{ selector: '.nav-more-btn' }],
+    title: 'Larger words',
+    text: 'Open this menu, then tap A+ until the words are easy to read.',
+  },
+  {
+    id: 'listen', go: 'letter',
+    parts: [{ selector: '.hero-play-pill' }],
+    title: 'Hear it read',
+    text: 'Tap Listen to begin. A bar at the bottom pauses it.',
+  },
+  {
+    id: 'mark', go: 'letter', mark: true,
+    parts: [{ selector: '.letter-para > .bold-italic' }],
+    title: 'Mark a line',
+    text: byHand('Press and hold any line', 'Drag across any line with the mouse') + ' to highlight it or add a note.',
+  },
+  {
+    id: 'tabs', go: 'home',
+    parts: [{ selector: '.tabbar' }],
+    title: 'Three places',
+    text: 'Read has the books. Listen has the recordings and songs. Yours keeps your highlights, notes and journal.',
+  },
+  {
+    id: 'find', go: 'home',
+    parts: [
+      { selector: '.top-nav .nav-search-btn[aria-label="Search"]', words: 'Search finds any word in the Letters and the Bible.' },
+      { selector: '.top-nav .root-gear-btn', words: 'The gear has light or dark, and Settings, where this tour stays.' },
+    ],
+    title: 'Search and Settings',
+  },
+]);
 
-export function stepCount() { return TOUR_STEPS.length; }
-export function nextIndex(i) { return Math.min(TOUR_STEPS.length - 1, i + 1); }
-export function prevIndex(i) { return Math.max(0, i - 1); }
+const LISTEN = [{ selector: '.hero-play-pill' }], SEARCH = [{ selector: '.top-nav .nav-search-btn[aria-label="Search"]' }];
 
-/** The first banned word found in `text`, or null. */
-export function bannedWord(text) {
-  const t = String(text || '');
-  for (const w of BANNED) {
-    const re = new RegExp('(^|[^A-Za-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Za-z]|$)', w === w.toUpperCase() ? '' : 'i');
-    if (re.test(t)) return w;
-  }
-  return null;
-}
+/** What a reader may want to do, in the order of the list. @type {ReadonlyArray<TourTask>} */
+export const TOUR_TASKS = Object.freeze([
+  { id: 'larger', group: 'Reading', go: 'home', parts: [{ selector: '.top-nav .root-gear-btn' }],
+    title: 'Make the words larger', text: 'Tap the gear, then tap A+ until the words are easy to read.' },
+  { id: 'continue', group: 'Reading', go: 'home', needs: 'continue', parts: [{ selector: '.home-half', text: 'Continue reading' }],
+    title: 'Go back to where you were', text: 'The page you were on is kept here, on Read. Tap it to continue.' },
+  { id: 'find', group: 'Reading', go: 'home', needs: 'search', parts: SEARCH,
+    title: 'Find a word or a verse', text: 'Tap here, then type a word, or a verse like John 3:16.' },
+  { id: 'translation', group: 'Reading', go: 'scriptures', parts: [{ selector: '.rd-trans-pill' }],
+    title: 'Read in another translation', text: 'Tap here, then tap the one you want.' },
+  { id: 'bookmark', group: 'Reading', go: 'letter', needs: 'bookmark', parts: [{ selector: '.nav-bookmark-btn' }],
+    title: 'Bookmark a page', text: 'Tap the ribbon. You find the page again in Yours, under Bookmarks.' },
+  { id: 'plan', group: 'Reading', go: 'yours', parts: [{ selector: '.root-screen .ui-row, .root-screen .ui-door', text: 'Reading plans' }],
+    title: 'Read a little each day', text: 'Tap here and choose a plan. It shows what to read each day.' },
+  { id: 'hear', group: 'Listening', go: 'letter', parts: LISTEN,
+    title: 'Hear a page read aloud', text: 'Tap Listen on a letter or a chapter. The words light up as they are read.' },
+  { id: 'voice', group: 'Listening', go: 'letter', parts: LISTEN,
+    title: 'Change the voice or the speed', text: 'Tap Listen, then tap the bar at the bottom. Speed and Voice are there.' },
+  { id: 'offline', group: 'Listening', go: 'listen', parts: [{ selector: '.listen-downloads' }],
+    title: 'Listen offline', meta: 'Reading works offline already', text: 'Tap here to choose recordings.' },
+  { id: 'songs', group: 'Listening', go: 'listen', parts: [{ selector: '.ui-door', text: 'Songs of the Letters' }],
+    title: 'Hear the songs', text: 'Songs made from the Letters. Tap here, then tap one to hear it.' },
+  { id: 'highlight', group: 'What you write', go: 'letter', mark: true, parts: [{ selector: '.letter-para > .bold-italic' }],
+    title: 'Highlight a line or add a note', text: byHand('Press and hold any line', 'Drag across any line with the mouse') + ', then tap a color or Note.' },
+  { id: 'journal', group: 'What you write', go: 'journal', parts: [{ selector: '.jrn-fab-newentry, .jrn-hub .ui-empty .ui-btn' }],
+    title: 'Write in your journal', text: 'Tap here to begin. Photos and voice notes can go in too.' },
+  { id: 'backup', group: 'What you write', go: 'data', parts: [{ selector: '.ws3-backup .ui-btn', text: 'Back up now' }],
+    title: 'Make a backup', meta: 'What you write is only on this phone', text: 'Tap here, then save the file. It holds all you made in the app.' },
+]);
+
+/** How long it takes, for the rows that offer it. */
+export const TOUR_LENGTH = 'A short tour · 1 min';
 
 /**
- * The control a stop rings: the first match that is actually on screen. The
- * pager keeps a copy of the neighbouring letters parked off-screen, so a bare
- * querySelector would ring a Listen pill the reader cannot see.
- * `or` is looked for only when the first selector finds nothing (a list with a
- * comma would take whichever comes first on the page).
- * @param {{target: {selector:string, text?:string, or?:string}|null}} step
- * @param {Document|Element} [root]
- * @returns {Element|null}
+ * A part of the page: the first match that is really on the screen's width. The pager keeps a copy of the neighboring
+ * letters parked beside it, so a bare querySelector would ring a Listen button nobody sees.
+ * @param {TourPart} part @returns {Element | null}
  */
-export function findTarget(step, root) {
-  const t = step && step.target;
-  if (!t || !t.selector) return null;
-  const doc = root || (typeof document !== 'undefined' ? document : null);
-  if (!doc) return null;
-  const vw = (typeof window !== 'undefined' && window.innerWidth) || 100000;
-  const want = t.text ? String(t.text).toLowerCase() : null;
-  for (const el of [t.selector, t.or].flatMap((s) => (s ? [...doc.querySelectorAll(s)] : []))) {
-    if (want && !(el.textContent || '').toLowerCase().includes(want)) continue;
+export function findPart(part) {
+  for (const el of document.querySelectorAll(part.selector)) {
+    if (part.text && !(el.textContent || '').includes(part.text)) continue;
     const r = el.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) continue;
-    if (r.right <= 0 || r.left >= vw) continue;
-    return el;
+    if (r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth) return el;
   }
   return null;
 }

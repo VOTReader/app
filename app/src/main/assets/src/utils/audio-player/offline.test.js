@@ -158,9 +158,6 @@ describe('audio-player offline', () => {
   });
 
   it('_srcFor answers a reading from the saved copy, or the stream', () => {
-    h.el = { src: 'https://cdn.example/current.mp3', error: null };
-    expect(O._srcFor(letterTrack)).toBe('web:' + letterTrack.url);
-    h.el = null;
     expect(O._srcFor(letterTrack)).toBe('web:' + letterTrack.url);
   });
 

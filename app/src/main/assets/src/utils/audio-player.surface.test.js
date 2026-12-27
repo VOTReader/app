@@ -15,7 +15,7 @@ const METHODS = [
   'playTrack', 'toggle', 'next', 'prev', 'seek', 'skip', 'skipSeconds', 'setSkipSeconds', 'clampSkipSeconds', 'setPlaybackRate',
   'readingRate',   // fix list 14: the Speed sheet shows the reading speed while a song plays
   'getSleepRemainingSeconds', 'setSleepTimer', 'setSleepAtTrackEnd', 'setSleepAtQueueEnd', 'clearSleepTimer',
-  'playAt', 'peekRestored', 'playRestoredAt', 'removeUpcoming', 'insertUpcoming', 'moveUpcoming', 'clearUpcoming', 'clearUpcomingWithUndo', 'undoClearUpcoming', 'playNext', 'addToQueue', 'switchVoiceInPlace', 'stop', 'stopWithUndo', 'undoStop', 'finished', 'replayFinished', 'dismissFinished', 'pauseIfPlaying', 'syncKeepAlive',
+  'playAt', 'peekRestored', 'playRestoredAt', 'removeUpcoming', 'insertUpcoming', 'moveUpcoming', 'clearUpcoming', 'clearUpcomingWithUndo', 'undoClearUpcoming', 'playNext', 'addToQueue', 'switchVoiceInPlace', 'stop', 'stopWithUndo', 'undoStop', 'finished', 'replayFinished', 'dismissFinished', 'pauseIfPlaying',
 ];
 
 describe('audio-player public surface', () => {

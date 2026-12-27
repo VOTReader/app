@@ -27,6 +27,7 @@ import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { deviceCopy } from './device-word.js';
+import { pagesMarked } from './hl-keys.js';
 import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
 
 /** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
@@ -750,7 +751,8 @@ export function createBackupFlow(ctx) {
       try { const s = summarizeBackupManifest(parsed); return describeBackupKinds(s).concat(_mediaWords(s.mediaCount || 0)); } catch (_e) { return []; }
     };
 
-    const _confirmDegradeApplyReload = async (parsed, applyFn, getIntegrity) => {
+    /** @param {any} parsed @param {(storesMap: any, flagMap: any, merge?: any) => Promise<any>} applyFn @param {() => string} [getIntegrity] @param {Blob} [file] the one he picked */
+    const _confirmDegradeApplyReload = async (parsed, applyFn, getIntegrity, file) => {
       const dateLabel = parsed.exportDate ? new Date(parsed.exportDate).toLocaleString() : 'an unknown date';
       // Summarize what's about to land for the confirm dialog: the text the sheet shows when its counts could not
       // be built. data-7: it names the kinds the counts sheet and Verify name (it named annotated keys, bookmarks
@@ -773,7 +775,7 @@ export function createBackupFlow(ctx) {
           if (parsed.stores && typeof parsed.stores === 'object') {
             const annData = parsed.stores['vot-annotations'];
             const annKeys = annData && typeof annData === 'object' ? Object.keys(annData).length : 0;
-            const bkms = Array.isArray(parsed.stores['vot-bookmarks']) ? parsed.stores['vot-bookmarks'].length : 0;
+            const bkms = pagesMarked(parsed.stores['vot-bookmarks']).size;
             const jrn = parsed.stores['vot-journal'] && Array.isArray(parsed.stores['vot-journal'].list)
               ? parsed.stores['vot-journal'].list.length : 0;
             if (annKeys) summaryParts.push(`${annKeys} marked passages`);
@@ -829,6 +831,12 @@ export function createBackupFlow(ctx) {
       if (confirmed !== 'merge' && Array.isArray(parsed && parsed.sessionOnly) && parsed.sessionOnly.length) {
         _showToast('This is not a full backup, so it can’t replace what you have. Restore it again and choose Add what is missing. Nothing was changed.', 0);
         return;
+      }
+      // On an iPhone the app may have been in the background since the file was picked, and then the file can no longer be
+      // read (storage-door.js): nothing is touched for a restore that could not bring its photos.
+      if (file) {
+        try { await file.slice(0, 1).arrayBuffer(); }
+        catch (e) { backupWarn('the picked file is gone', e); _showToast(FILE_CHANGED_TEXT); return; }
       }
       // ORDER-merge (Corbin 11-28): the sheet's gold answer adds the file to what is here; Replace is today's restore.
       if (confirmed === 'merge') { await _withLiveWritersFrozen(() => _applyConfirmedMerge(parsed, applyFn, getIntegrity)); return; }
@@ -1201,7 +1209,7 @@ export function createBackupFlow(ctx) {
         merge: m ? m.merge : null,
         keepPhoneMedia: !!(m && m.keepPhoneMedia),   // lw-data-1: a Replace that can be undone prunes nothing
         lockHeld: !!(m && m.lockHeld),   // lw-data-16: _underImportLock holds the import lock
-      }), () => read.integrity);
+      }), () => read.integrity, file);
     };
 
     const _doImport = async (jsonText) => {

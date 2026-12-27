@@ -43,13 +43,12 @@ export const whole = (said) => {
  * The card that plays (Continue listening, The Lord's Word only): a door whose words open it and whose end is a round play
  * button, as a row's is. Corbin 12-22, on the big warm card with a filled button that stood here: "too prominent, too
  * gaudy ... clean, our app look, but subdued". `facts` is the one line under the name, `aside` its end ("4 min left"),
- * `progress` a node that draws how far. `second`: one more round button before the play (Shuffle). A screen reader hears
- * the label as a heading, then one button that says the words, then the round ones.
+ * `progress` a node that draws how far. A screen reader hears the label as a heading, then one button that says the words,
+ * then the round one.
  * @param {{ icon?: string, label: any, name: string, facts?: string | null, aside?: string | null, failed?: boolean, progress?: any,
- *   open: { label: string, onClick: () => void }, action: { label: string, icon: string, onClick: () => void, busy?: boolean },
- *   second?: { label: string, icon: string, onClick: () => void } | null }} props  every label is the button's whole name
+ *   open: { label: string, onClick: () => void }, action: { label: string, icon: string, onClick: () => void, busy?: boolean } }} props  every label is the button's whole name
  */
-export function LeadCard({ icon, label, name, facts, aside, failed = false, progress = null, open, action, second = null }) {
+export function LeadCard({ icon, label, name, facts, aside, failed = false, progress = null, open, action }) {
   const line = [facts, aside].filter(Boolean).join(' · ');
   return (
     <section className="ui-door is-own ui-lead">
@@ -61,11 +60,9 @@ export function LeadCard({ icon, label, name, facts, aside, failed = false, prog
         {progress}
       </div>
       <button type="button" className="ui-lead-open" onClick={open.onClick} aria-label={open.label} />
-      {[second, action].map((b) => (b ? (
-        <button key={b.icon === 'shuffle' ? 's' : 'p'} type="button" className="ui-row-lead is-play ui-lead-act" onClick={b.onClick} aria-label={b.label} aria-busy={/** @type {any} */ (b).busy || undefined}>
-          <UiIcon name={b.icon} filled={b.icon !== 'shuffle'} />
-        </button>
-      ) : null))}
+      <button type="button" className="ui-row-lead is-play ui-lead-act" onClick={action.onClick} aria-label={action.label} aria-busy={action.busy || undefined}>
+        <UiIcon name={action.icon} filled />
+      </button>
     </section>
   );
 }
@@ -137,7 +134,7 @@ export function ListGroup({ label, aside, onAside, asideLabel, inset = false, ch
  * @param {{ icon?: string, lead?: any, over?: any, title: any, meta?: any, value?: any,
  *   mark?: { label: string, icon?: string, tick?: boolean } | null, menu?: { label: string, onClick: () => void } | null,
  *   star?: { on: boolean, label: string, onClick: () => void } | null, remove?: { label: string, onClick: () => void } | null, switchOn?: boolean,
- *   onClick?: () => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
+ *   onClick?: (e?: any) => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
  *   current?: boolean, expanded?: boolean, num?: any, numLabel?: string, place?: string | null }} props  (expanded: the row shows or hides a list under it, aria-expanded)
  */
 export function ListRow({ icon, lead, over, title, meta, value, mark = null, menu = null, star = null, remove = null, switchOn, onClick, chevron,

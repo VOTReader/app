@@ -123,7 +123,8 @@ describe('a key whose block id no block holds is kept (address 2b)', () => {
     await fill();
     for (const k of UNKNOWN) expect(Object.keys(AnnotationStore.all())).toContain(k);
     expect(LinkStore.all()).toEqual(RECORDS['vot-links']);
-    expect(BookmarkStore.all().map((b) => b.hlKey)).toEqual([LETTER + '999', ANSWERS + '999']);
+    expect(BookmarkStore.records()).toEqual(RECORDS['vot-bookmarks']);
+    expect(BookmarkStore.all().map((b) => b.hlKey)).toEqual([LETTER.slice(0, -1), ANSWERS.slice(0, -1)]);
   });
 
   it('the import validator passes it (shape only, never the key\'s block)', () => {

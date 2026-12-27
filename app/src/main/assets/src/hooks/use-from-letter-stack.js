@@ -88,16 +88,21 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
-import { anchorAfterBack } from '../utils/scroll-key.js';
-import { atTextEnd } from '../utils/scroll-place.js';
+import { anchorAfterBack, getScrollKey } from '../utils/scroll-key.js';
+import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
+import { openingUp } from '../utils/opening.js';
+import { keepBackEntry } from './use-history-sync.js';
+import { hlDomChanged } from '../utils/hl-dom-changed.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
 const LOOK_MS = 180000;
 
+const column = () => (typeof __scrollEl === 'undefined' ? null : /** @type {any} */ (__scrollEl));
+
 /** Is the page on the screen a page being read whose last line he has not come to? Asked as a link in it is followed. @param {any} place */
 function midPage(place) {
-  const col = typeof __scrollEl === 'undefined' ? null : /** @type {any} */ (__scrollEl);
+  const col = column();
   return !!col && !!readingPlaceKey(place) && !atTextEnd(col, col.scrollTop);
 }
 
@@ -124,12 +129,20 @@ export function reopenFootnoteOf(entry) {
 /**
  * What stood open over the page an entry left from, open again on Back: the footnote, or the verse's sheet
  * (VerseSheet: its list, as far down as it was; SelectionToolbar hears 'vot:verse-sheet' once the page is there).
+ * A link inside one page changed no page, so Back restores none (use-scroll-memory): the place it was followed from
+ * is put back here, once (the scroll-restore writer of the scrollTop lease, use-autoscroll.js).
  * @param {any} entry  the fromLetterStack entry Back takes
  */
 export function reopenFrom(entry) {
   const note = reopenFootnoteOf(entry);
   if (note) window.navHandoff.set('reopenFootnote', note);
   if (entry.sourceSheet) setTimeout(() => window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: entry.sourceSheet })), 0);
+  if (entry.sourcePlace && !entry.turned) setTimeout(() => {
+    const el = column();
+    if (!el) return;
+    el.scrollTop = placeTarget(el, entry.sourcePlace).y;
+    announcePlaced(el);
+  }, 0);
 }
 
 /**
@@ -177,6 +190,7 @@ export function useFromLetterStack({
   // unwinds its own A → B → C tap-through chain independently.
   const [fromLetterStack, setFromLetterStack] = tabField('fromLetterStack');
   const [, setSurpriseAnchor] = tabField('surpriseAnchor');
+  const [places] = tabField('scrollPositions');
   // Mirror so call-time reads (tapThroughBack, App()'s handleAndroidBack)
   // always see the current stack — tabField setters run their updater fns
   // async, so a stale closure would pop the wrong entry.
@@ -185,7 +199,18 @@ export function useFromLetterStack({
   // midway: he left the page in the middle of reading it, or it was only looked at itself (aside, below) and he followed a
   // link in it. A chapter he picked himself at its end (its title's list) is his next to read.
   const pushFromLetter = ({ picked, ...pushed }) => {
-    const entry = aside && !picked || midPage({ screen, bookId, chapterNum, letterId, studyId, studyChapterId }) ? { ...pushed, midway: true } : pushed;
+    const entry = aside && !picked || midPage(here) ? { ...pushed, midway: true } : pushed;
+    // A link to a passage of the page he is on opens nothing, and only an opened page scrolls to its mark: asked for here.
+    if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
+      const el = column();
+      // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
+      if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
+      else {
+        if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+        keepBackEntry(screen);   // no page opens, so none is pushed for it: a page a friend's link opened had none left, and Back left the app
+      }
+      hlDomChanged();
+    }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
   };
 
@@ -217,20 +242,10 @@ export function useFromLetterStack({
   // null case and matched against stale state, so the single-shot back
   // pill was being silently pruned in the primary cross-screen flow
   // (Notes index → Bible/Study → expected "Back to My Notes" pill).
-  const _matchesAt = (dest, at) => {
-    if (!dest) return true;
-    if (dest.screen !== at.screen) return false;
-    if (dest.bookId != null && dest.bookId !== at.bookId) return false;
-    if (dest.chapterNum != null && dest.chapterNum !== at.chapterNum) return false;
-    if (dest.letterId != null && dest.letterId !== at.letterId) return false;
-    if (dest.studyId != null && dest.studyId !== at.studyId) return false;
-    if (dest.studyChapterId != null && dest.studyChapterId !== at.studyChapterId) return false;
-    // 7th field. Old persisted tabs deserialize without it (undefined) — the
-    // same `!= null` don't-care that covers an explicit null covers them.
-    if (dest.journalEntryId != null && dest.journalEntryId !== at.journalEntryId) return false;
-    return true;
-  };
-  const _destMatches = (dest) => _matchesAt(dest, { screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId });
+  // (Old persisted tabs have no journalEntryId: the same don't-care covers them.)
+  const here = { screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId };
+  const _matchesAt = (dest, at) => !dest || dest.screen === at.screen && Object.keys(here).every((k) => dest[k] == null || dest[k] === at[k]);
+  const _destMatches = (dest) => _matchesAt(dest, here);
 
   // A detour opened FROM the top entry's destination keeps the entry (the
   // hub's seam walk, F5, 2026-10-22). Scripture Web's "Open in reader" landed
@@ -314,8 +329,7 @@ export function useFromLetterStack({
   // the turn there would hand it on.
   /** @param {any} place @param {any} [top] @returns {{ backHint: any, backActive: boolean }} */
   const backAt = (place, top = fromLetterStack[fromLetterStack.length - 1] || null) => {
-    const here = { screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, ...place };
-    const live = top && (!top.destSnapshot || _matchesAt(top.destSnapshot, here)) ? top : null;
+    const live = top && _matchesAt(top.destSnapshot, { ...here, ...place }) ? top : null;
     return { backHint: _hintOf(live), backActive: !!live };
   };
 

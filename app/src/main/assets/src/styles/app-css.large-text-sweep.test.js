@@ -158,3 +158,10 @@ describe('Image quality (Garden): a size never splits from its unit', () => {
     for (const l of labels) expect(l).toMatch(/^\S+\u00a0· about [\d.,]+\u00a0[MG]B$/);
   });
 });
+
+describe('Install steps: "Watch how on YouTube" stays on one line', () => {
+  // at 1.8 / 360 px the arrow every outside link ends with stood alone on a second line (12-27)
+  it('the line stops growing where it still fits a small phone', () => {
+    expect(ruleBlock(CSS, '.install-steps-watch {')).toMatch(/font-size:\s*min\(var\(--fs-16\), 24px\)/);
+  });
+});

@@ -167,18 +167,17 @@ export function filterMasks(g, f, pairs) {
   }
   const np = pairs ? pairs.count : 0;
   const pairMask = new Uint8Array(np);
-  let keptPairs = 0;
   for (let k = 0; k < np; k++) {
     // the pairs are the prophecy filter's own; with it off they follow the rest of the filters
-    if (passes(g, f, pairs.from[k], pairs.to[k], -1, nt, cited)) { pairMask[k] = 1; keptPairs++; }
+    if (passes(g, f, pairs.from[k], pairs.to[k], -1, nt, cited)) pairMask[k] = 1;
   }
-  return { threads, pairs: pairMask, kept, keptPairs, serial: ++SERIAL };
+  return { threads, pairs: pairMask, kept, serial: ++SERIAL };
 }
 
 /**
- * @typedef {{ threads: Uint8Array, pairs: Uint8Array, kept: number, keptPairs: number, serial: number }} FilterMasks
+ * @typedef {{ threads: Uint8Array, pairs: Uint8Array, kept: number, serial: number }} FilterMasks
  *   threads: 1 a kept thread, by instance; pairs: 1 a kept prophecy pair, by index into g.prophecy;
- *   kept / keptPairs: how many; serial: new for every set of masks made (a cache's key)
+ *   kept: how many threads; serial: new for every set of masks made (a cache's key)
  */
 
 /* ── the masks in force, one set per graph ─────────────────────────────── */

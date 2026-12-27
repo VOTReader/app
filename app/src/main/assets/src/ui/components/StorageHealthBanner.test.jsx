@@ -498,6 +498,11 @@ describe('StorageHealthBanner — data-missing (automatic snapshot)', () => {
     now: { highlights: 0, notes: 0, links: 0, bookmarks: 0, journal: 0, notebooks: 0, readMarks: 96, history: 172 },
   };
 
+  it('a change that is not being saved comes first: nothing else says it, and a restore could not be saved either', () => {
+    const { container } = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'closed', dataMissing: finding });
+    expect(container.querySelector('.sh-banner').textContent).toContain('Your last change wasn’t saved');
+  });
+
   it('says what was there, what is there now, and offers a merge Restore', () => {
     const restoreMissing = vi.fn();
     /** @type {any} */ (globalThis).DataSafety = { restoreMissing };

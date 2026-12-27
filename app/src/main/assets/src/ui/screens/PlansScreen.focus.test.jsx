@@ -8,6 +8,9 @@ import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx
 import { RouteFocusScope } from '../../hooks/use-route-focus.js';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
+import { changePace, dayItems, newRun, tickItem, todayKey } from '../../data/plan-engine.js';
+import { startPlan } from '../../data/plan-catalog.js';
+import { longDate } from '../../utils/plan-now.js';
 import { PlansScreen } from './PlansScreen.jsx';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
@@ -45,6 +48,71 @@ describe('a plan a friend\'s link opened over the pages he was on (break2)', () 
     expect(onBack).toHaveBeenCalledTimes(1);
     rerender(<PlansScreen isRead={() => false} onBack={onBack} />);   // opened from anywhere else, its Back leaves the screen
     expect(window.__screenBack).toBeFalsy();
+  });
+});
+
+describe('a plan finished meanwhile (its last reading heard to the end, or read in another tab)', () => {
+  it('its Change page is its own page: there is nothing left to change ("a psalm every Infinity days")', async () => {
+    render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+    await settle();
+    const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+    await press(button(/^Start/)); await press(button('Change plan'));
+    expect(title()).toBe('Change plan');
+    await act(async () => { const run = ReadingPlanStore.active()[0]; ReadingPlanStore.put({ ...run, ticks: Object.fromEntries(run.tracks.flatMap((t) => t.items).map((it) => [it.k, '2026-12-22'])), status: 'finished', finished: '2026-12-22', seen: false }); });
+    await settle();
+    expect(document.body.textContent).not.toMatch(/Infinity|How much a day|Stop this plan/);
+    expect(title()).toBe('The Bible');
+  });
+});
+
+describe('the last reading of the only plan, checked off by its circle', () => {
+  it('the page stays the plan\'s and says that it is finished, and Back leaves Reading plans; found again, a new one can begin', async () => {
+    ReadingPlanStore.put(newRun({ id: 'jude', plan: 'custom', name: 'Jude', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'jude:1', w: 600 }] }], pace: { mode: 'days', n: 1 } }, new Date()));
+    render(<App />);
+    await settle();
+    await press(button('Reading plans'));
+    await press(screen.getByRole('checkbox'));
+    expect(ReadingPlanStore.get('jude').status).toBe('finished');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jude');
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'You finished it' }));
+    await press(button(/^Back to Yours|^Yours/));
+    await press(button('Reading plans'));
+    expect(heading()).toBe('A reading plan');
+  });
+});
+
+describe('"What you read" changed with today read and tomorrow begun', () => {
+  it('the plan finishes by the date it was given, on its own page as on its Change page', async () => {
+    const now = new Date(), day = (n) => { const d = new Date(now); d.setDate(d.getDate() + n); return todayKey(d); };
+    let run = changePace(startPlan('john', now), { mode: 'by', date: day(13) }, now);
+    for (const it of [...dayItems(run, 0), dayItems(run, 1)[0]]) run = tickItem(run, it.k, day(0), now.getTime());
+    ReadingPlanStore.put(run);
+    render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+    await settle();
+    const line = () => document.querySelector('.pl-line').textContent, by = 'finishes ' + longDate(day(13), now);
+    expect(line()).toContain(by);
+    await press(button('Change plan')); await press(button(/^What you read/));
+    await press(screen.getByRole('checkbox', { name: 'Volume One' })); await press(button('Use these'));
+    expect(screen.getByLabelText(/^Finish date/).value).toBe(day(13));
+    await press(button('Back'));
+    expect(line()).toContain(by);
+    expect(Object.keys(ReadingPlanStore.get(run.id).ticks)).toEqual(Object.keys(run.ticks));
+  });
+});
+
+describe('Pause and Stop, tapped twice by a finger', () => {
+  it.each([
+    ['stopped', /^Stop this plan/, /^Start again from day 1/, 610],
+    ['paused', /^Pause/, /^(Continue|Start reading)/, 540],
+  ])('it is %s, and the second tap is not the button that comes to stand there', async (status, row, there, y) => {
+    render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+    await settle();
+    await press(button(/^Start/)); await press(button('Change plan'));
+    fireEvent.click(button(row), { detail: 1, clientX: 180, clientY: y });
+    await settle();
+    fireEvent.click(button(there), { detail: 1, clientX: 183, clientY: y - 4 });
+    await settle();
+    expect(ReadingPlanStore.all().map((r) => r.status)).toEqual([status]);
   });
 });
 

@@ -192,7 +192,7 @@ describe('studyMarksMoved', () => {
 
 describe('moveStudyMarks, as the studies land', () => {
   afterEach(() => { delete window.__studyMoved; delete Range.prototype.getClientRects; navHandoff._resetForTests(); document.body.innerHTML = ''; });
-  const store = (data, ready = true) => { const s = { data, ready, subs: new Set(), all: () => s.data, isReady: () => s.ready, subscribe: (cb) => { s.subs.add(cb); return () => s.subs.delete(cb); }, replaceAll: vi.fn((d) => { s.data = d; }) }; return s; };
+  const store = (data, ready = true) => { const s = { data, ready, subs: new Set(), all: () => s.data, records: () => s.data, isReady: () => s.ready, subscribe: (cb) => { s.subs.add(cb); return () => s.subs.delete(cb); }, replaceAll: vi.fn((d) => { s.data = d; }) }; return s; };
   const world = (ann) => ({ BIBLE_STUDIES: SMALL(), AnnotationStore: ann, NoteStore: store({}), BookmarkStore: store([]), LinkStore: store([]) });
 
   it('writes only the store that changed, once, and notes it in the log: it is no problem to count (Settings)', () => {

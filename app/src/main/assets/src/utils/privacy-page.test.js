@@ -68,4 +68,8 @@ describe('privacy.html: feedback', () => {
     expect(read('./mailbox.js')).toMatch(/lines\.push\(\['Problem log', /);
     expect(mail).toMatch(/What the app's problem log holds goes too, without anything you wrote/);
   });
+  it('the page asks for no address, and this one says of none', () => {
+    expect(html).not.toMatch(/way to reach you|leave out each/);
+    expect(read('../ui/screens/WriteScreen.jsx')).not.toMatch(/Email|phone"/);
+  });
 });

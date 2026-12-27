@@ -15,10 +15,12 @@
        directory. Same origin as IndexedDB, so a browser that clears the
        site's data clears these too - weaker, and the Your Data copy says so.
        Kept anyway: a database that comes back empty or corrupt on its own
-       leaves OPFS files alone.
+       leaves OPFS files alone. In Chrome they have a storage bucket of their
+       own (dir, below).
 
    Both answer one shape, every call async and quiet on failure:
-     save(json) → Promise<boolean>     list() → Promise<{name, at, size}[]> (newest first)
+     save(json) → Promise<string | boolean> (the web's: the copy's name)
+     list() → Promise<{name, at, size}[]> (newest first)
      read(name) → Promise<string>      clear() → Promise<boolean>
    Names are `snap-yyyyMMdd-HHmmss.json` (local time) on both, and both keep
    the newest per day for KEEP_DAYS days plus the newest per week for
@@ -43,12 +45,14 @@ const NAME = /^snap-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.json$/;
  *  in Your data (data-safety.js status). */
 const PRE_NAME = /^pre-(\d{8})-(\d{6})\.json$/;
 export const PRE_KEEP_MS = 7 * 86400000;
+const ANY_NAME = /^(snap|pre)-[\d-]+\.json$/;
 
 /** The pre-import copies to delete: older than PRE_KEEP_MS. @param {string[]} names @param {number} nowMs */
 export function prunePreImportNames(names, nowMs) {
   return names.filter((n) => PRE_NAME.test(n) && nowMs - snapshotTime(n.replace(/^pre-/, 'snap-')) > PRE_KEEP_MS);
 }
 const OPFS_DIR = 'vot-snapshots';
+const BUCKET = 'vot-copies';
 const DAY_MS = 86400000;
 /** The number at the head of a copy. */
 const SEQ = /^\{"seq":(\d+)/;
@@ -146,6 +150,9 @@ function androidSink() {
   };
 }
 
+/** This page's bringing over of the copies from before the bucket (dir, below). @type {Promise<any> | null} */
+let _moved = null;
+
 /** The web app's sink (OPFS), or null where OPFS or its writable streams are missing. */
 function opfsSink() {
   const nav = /** @type {any} */ (typeof navigator !== 'undefined' ? navigator : null);
@@ -154,19 +161,56 @@ function opfsSink() {
   // create an empty file each day: no sink at all, said once in the log.
   const FH = /** @type {any} */ (globalThis).FileSystemFileHandle;
   if (!FH || !FH.prototype || typeof FH.prototype.createWritable !== 'function') return null;
-  const dir = async () => (await nav.storage.getDirectory()).getDirectoryHandle(OPFS_DIR, { create: true });
-  const names = async (re = NAME) => {
+  const home = () => nav.storage.getDirectory();
+  /** @param {any} d @param {boolean} [create] */
+  const folder = (d, create, name = OPFS_DIR) => d.getDirectoryHandle(name, { create });
+  /** @param {any} d */
+  const names = async (d, re = NAME) => {
     /** @type {string[]} */ const out = [];
-    const d = await dir();
     for await (const key of d.keys()) if (re.test(key)) out.push(key);
     return out;
   };
-  /** Every copy with its size and number, newestFirst; one that cannot be read now is left out. @param {any} d @returns {Promise<Copy[]>} */
-  const copies = async (d) => newestFirst((await Promise.all((await names()).map(async (name) => {
+  /** @param {any} d @param {string} name */
+  const file = async (d, name) => (await d.getFileHandle(name)).getFile();
+  /** @param {any} d @param {string} name @param {string} json */
+  const write = async (d, name, json) => {
+    const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+    await w.write(json);
+    await w.close();
+  };
+  /** What cannot be deleted now goes with the next prune. @param {any} d @param {string[]} gone */
+  const drop = async (d, gone) => { for (const n of gone) { try { await d.removeEntry(n); } catch (_e) { /* the next one */ } } };
+  const unlessGone = (/** @type {any} */ e) => { if (e.name !== 'NotFoundError') throw e; };
+  /** The copies the site's own folder holds, brought into the bucket; then that folder goes. @param {any} kept */
+  const move = async (kept) => {
+    const root = await home();
+    const was = await folder(root).catch(unlessGone);
+    if (!was) return;
+    for (const n of await names(was, ANY_NAME)) await write(kept, n, await (await file(was, n)).text());
+    await root.removeEntry(OPFS_DIR, { recursive: true });
+  };
+  /**
+   * The folder the copies stand in. On a phone that is nearly full (under 2 GB free, or a tenth of a small one) Chrome throws away whole
+   * sites' storage, the open app's too, and on Android navigator.storage.persist() does not stop it: seen three times in an hour on
+   * 2026-12-26, database, caches and these copies gone together. What stands in a bucket opened as one to keep is left alone (Chromium,
+   * quota_database.cc GetBucketsForEviction). The copies from before are brought over once, all of them or it is not used yet. From then
+   * on the site's own folder is never asked: after a clearing Chrome can take six seconds over each call to it, and the bucket's wait too.
+   */
+  const dir = async () => {
     try {
-      const f = await (await d.getFileHandle(name)).getFile();
+      const root = await (await nav.storageBuckets.open(BUCKET, { persisted: true })).getDirectory();
+      const kept = await folder(root, true);
+      await folder(root, false, 'moved').catch(() => (_moved = _moved || move(kept).then(() => folder(root, true, 'moved'))));
+      return kept;
+    } catch (_e) { /* no bucket to be had, or a copy did not come over: where they stood, and the next page tries again */ }
+    return folder(await home(), true);
+  };
+  /** Every copy named so, with its size and number, newestFirst; one that cannot be read now is left out. @param {any} d @returns {Promise<Copy[]>} */
+  const copies = async (d, re = NAME) => newestFirst((await Promise.all((await names(d, re)).map(async (name) => {
+    try {
+      const f = await file(d, name);
       const seq = SEQ.exec(await f.slice(0, 40).text());
-      return { name, at: snapshotTime(name), size: f.size, seq: seq ? +seq[1] : 0 };
+      return { name, at: snapshotTime(name.replace(/^pre-/, 'snap-')), size: f.size, seq: seq ? +seq[1] : 0 };
     } catch (_e) { return null; }
   }))).filter((c) => !!c));
   return {
@@ -178,17 +222,14 @@ function opfsSink() {
         let ms = Date.now();
         let name = snapshotName(ms);
         while (before.some((c) => c.name === name)) { ms += 1000; name = snapshotName(ms); }
-        const h = await d.getFileHandle(name, { create: true });
-        const w = await h.createWritable();
-        await w.write('{"seq":' + ((before[0] && before[0].seq || 0) + 1) + ',' + json.slice(1));
-        await w.close();
+        await write(d, name, '{"seq":' + ((before[0] && before[0].seq || 0) + 1) + ',' + json.slice(1));
         // W9: getFileHandle creates the file empty and close() swaps the bytes in, so a save
         // killed between them (a tab closed mid-leave) leaves an empty one. Older than a
         // minute it is no save still writing in another tab: broken.
         const all = await copies(d);
         const broken = new Set(all.filter((c) => !c.size && Math.abs(Date.now() - (c.at || 0)) > 60000).map((c) => c.name));
-        for (const n of pruneSnapshotNames(all, broken)) { try { await d.removeEntry(n); } catch (_e) { /* next prune */ } }
-        return true;
+        await drop(d, pruneSnapshotNames(all, broken));
+        return name;
       } catch (_e) { return false; }
     },
     list: async () => {
@@ -197,14 +238,13 @@ function opfsSink() {
       } catch (_e) { return []; }
     },
     read: async (/** @type {string} */ name) => {
-      if (!NAME.test(String(name)) && !PRE_NAME.test(String(name))) return '';
-      try { return await (await (await dir()).getFileHandle(name)).getFile().then((f) => f.text()); } catch (_e) { return ''; }
+      try { return ANY_NAME.test(name) ? await (await file(await dir(), name)).text() : ''; } catch (_e) { return ''; }
     },
     clear: async () => {
       try {
-        const d = await dir();
-        for (const n of await names()) await d.removeEntry(n);
-        for (const n of await names(PRE_NAME)) await d.removeEntry(n);   // data-2: Delete all my data takes these too
+        // data-2: Delete all my data takes the pre-import copies too, and what a tab on an older build saved in the site's own folder
+        if (nav.storageBuckets) await nav.storageBuckets.delete(BUCKET);
+        await (await home()).removeEntry(OPFS_DIR, { recursive: true }).catch(unlessGone);
         return true;
       } catch (_e) { return false; }
     },
@@ -212,21 +252,14 @@ function opfsSink() {
     savePreImport: async (/** @type {string} */ json) => {
       try {
         const d = await dir();
-        const h = await d.getFileHandle(snapshotName(Date.now()).replace(/^snap-/, 'pre-'), { create: true });
-        const w = await h.createWritable();
-        await w.write(json);
-        await w.close();
-        for (const n of prunePreImportNames(await names(PRE_NAME), Date.now())) { try { await d.removeEntry(n); } catch (_e) { /* next time */ } }
+        await write(d, snapshotName(Date.now()).replace(/^snap-/, 'pre-'), json);
+        await drop(d, prunePreImportNames(await names(d, PRE_NAME), Date.now()));
         return true;
       } catch (_e) { return false; }
     },
     /** data-2: the pre-import copies, newest first. @returns {Promise<Copy[]>} */
     listPreImport: async () => {
-      try {
-        const d = await dir();
-        return await Promise.all((await names(PRE_NAME)).sort().reverse().map(async (name) => (
-          { name, at: snapshotTime(name.replace(/^pre-/, 'snap-')), size: (await (await d.getFileHandle(name)).getFile()).size })));
-      } catch (_e) { return []; }
+      try { return await copies(await dir(), PRE_NAME); } catch (_e) { return []; }
     },
   };
 }

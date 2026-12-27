@@ -19,7 +19,7 @@ import { ChapterView } from './ChapterView.jsx';
 import { OnStrip } from '../pager/test-utils.jsx';
 
 const GLOBALS = ['ReactDOM', 'MATTHEW_NKJV', 'ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HomeBtn', 'NavButtons',
-  'ChapterBookmarkBtn', 'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'InlineEcho',
+  'ChapterBookmarkBtn', 'HighlightableText', 'LinkIcon', 'InlineEcho',
   'InlineNotes', 'StudyPanels', 'studyHlKey', 'useMarkAsRead',
   'useModalRegistry', 'getNotesForVerse', 'getEchoesForVerse'];
 
@@ -39,7 +39,6 @@ beforeEach(() => {
   globalThis.NavButtons = () => null;
   globalThis.HighlightableText = ({ text }) => <span>{text}</span>;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
   globalThis.StudyPanels = (p) => { globalThis.__panelProps = p; return <div data-testid="panels" />; };

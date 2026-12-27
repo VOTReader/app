@@ -62,10 +62,10 @@ const _st = sharedState('toast', () => ({ hideTimers: new Map(), onHide: new Map
 export const TOAST_FADE_MS = 300;
 /** Per-id "empty it once faded" timers. @type {Map<string, ReturnType<typeof setTimeout>>} */
 const _emptyTimers = _st.emptyTimers || (_st.emptyTimers = new Map());
-/** @param {string} id */
-function _cancelEmpty(id) {
-  const t = _emptyTimers.get(id);
-  if (t != null) { clearTimeout(t); _emptyTimers.delete(id); }
+/** @param {Map<string, ReturnType<typeof setTimeout>>} timers @param {string} id */
+function _cancel(timers, id) {
+  const t = timers.get(id);
+  if (t != null) { clearTimeout(t); timers.delete(id); }
 }
 
 /**
@@ -77,12 +77,6 @@ function _cancelEmpty(id) {
 export const TOAST_SAY_MS = 400;
 /** Per-id "say it now" timers. @type {Map<string, ReturnType<typeof setTimeout>>} */
 const _sayTimers = _st.sayTimers || (_st.sayTimers = new Map());
-/** @param {string} id */
-function _cancelSay(id) {
-  const t = _sayTimers.get(id);
-  if (t != null) { clearTimeout(t); _sayTimers.delete(id); }
-}
-
 /**
  * How long an offer (Undo, Try again) stays. A press from a key or a screen reader's double tap gets 20 s: the button
  * stands last on the page and 5 s was over before anyone could step to it (access, 12-23). A key's click has detail 0;
@@ -190,7 +184,7 @@ export function showToast(opts) {
 
   // The previous showing of this id ends here: its content is replaced below.
   _endShowing(id);
-  _cancelEmpty(id);
+  _cancel(_emptyTimers, id);
   if (opts && typeof opts.onHide === 'function') _onHide.set(id, opts.onHide);
 
   let el = document.getElementById(id);
@@ -207,7 +201,7 @@ export function showToast(opts) {
   el.removeAttribute('aria-hidden'); // a faded toast left the tree (hideToast); this showing is in it again
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'off');
-  _cancelSay(id);
+  _cancel(_sayTimers, id);
   _sayTimers.set(id, setTimeout(function () {
     _sayTimers.delete(id);
     if (!el || !el.classList.contains('show')) return;
@@ -261,8 +255,8 @@ export function hideToast(id) {
     // next showing brings fresh buttons.
     el.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
     // lw-check-6: out of the accessibility tree once the fade is over (see TOAST_FADE_MS).
-    _cancelSay(id);
-    _cancelEmpty(id);
+    _cancel(_sayTimers, id);
+    _cancel(_emptyTimers, id);
     _emptyTimers.set(id, setTimeout(function () {
       _emptyTimers.delete(id);
       if (!el.classList.contains('show')) { el.setAttribute('aria-hidden', 'true'); el.textContent = ''; }

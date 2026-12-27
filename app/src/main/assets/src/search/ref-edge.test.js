@@ -175,6 +175,13 @@ describe('a whole reference in a shape the parser did not read', () => {
     expect(await card('the book of isaiah')).toMatchObject({ kind: 'ref-book', bookId: 'isaiah' });
   });
 
+  it('a chapter said by its place, before the book or after it', async () => {
+    for (const q of ['the third chapter of john', '3rd chapter of john', 'john third chapter', 'john the 3rd chapter']) expect(await card(q), q).toMatchObject({ kind: 'ref-bible', chapter: 3 });
+    expect(await card('third chapter of john verse two')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
+    expect(await card('the third chapter of john 2nd verse')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
+    expect((await card('the third day john sang')).kind).toBe('text');   // an order word beside other words is prose's
+  });
+
   it('a question round a reference', async () => {
     expect(await card('what does john 3 2 say')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
     expect(await card('what does the bible say about john 3')).toMatchObject({ kind: 'ref-bible', chapter: 3 });
@@ -244,8 +251,18 @@ describe('tests-9 item 6: the uncovered branches', () => {
     expect(foldNumberWords(['thirteen'])).toEqual(['13']);
   });
 
+  it('a psalm, a chapter or a verse said by its place is its number', () => {
+    // (this fixture has no Psalms: what is read of them is held in ref-parser.real.test.js)
+    expect(refInWords('chapter twenty three of john')).toBe('john 23');
+    expect(refInWords('the hundred and nineteenth chapter of john')).toBe('john 119');
+    expect(refInWords('john fifty-third chapter 5th verse')).toBe('john 53:5');
+    expect(refInWords('the second coming')).toBeNull();
+    expect(refInWords('second chapter')).toBeNull();
+  });
+
   it('a whole query in words: a frame with its ordinal, a frame naming no book, the before a book', () => {
     expect(refInWords("paul's first letter to the john")).toBe('1 john');
+    expect(refInWords('the first letter of saint john')).toBe('1 john');
     expect(refInWords('the book of nowhere')).toBeNull();
     expect(refInWords('the song of solomon')).toBe('song of solomon');
     expect(refInWords('the john')).toBeNull();

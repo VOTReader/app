@@ -89,17 +89,16 @@ it('a name typed in Rename is kept when the sheet goes beside it or with the pag
 /* review of batch 50: the letters he had begun with stayed as the bookmark's name when he gave the new one up. */
 it('Rename begun, paused, the field cleared and the sheet left: the bookmark has its old name', async () => {
   const written = [];
-  globalThis.BookmarkStore.update = (id, patch) => written.push(patch.label);
+  globalThis.BookmarkStore.update = (id, patch) => { written.push(patch.label); return () => written.push('what it had'); };
   show();
   fireEvent.click(rowsOf()[0].querySelector('.ui-row-menu, [aria-haspopup]'));
   fireEvent.click([...document.querySelectorAll('[role="dialog"] button')].find((b) => /^Rename/.test(b.textContent)));
-  const field = document.querySelector('input[aria-label="Bookmark name"]'), was = field.value;
+  const field = document.querySelector('input[aria-label="Bookmark name"]');
   fireEvent.change(field, { target: { value: 'Pr' } });
   await waitFor(() => expect(written).toEqual(['Pr']), { timeout: 3000 });
   fireEvent.change(field, { target: { value: '' } });
   fireEvent.click(document.querySelector('.select-sheet-backdrop.open'));
-  expect(was).toBeTruthy();
-  expect(written).toEqual(['Pr', was]);
+  expect(written).toEqual(['Pr', 'what it had']);
 });
 
 /* A reload lands here before the letters have (12-22): the rows kept the raw id for a name, the letters loaded or not. */
@@ -314,6 +313,20 @@ describe('BookmarksScreen — search matches thoughts', () => {
     show();
     fireEvent.change(box(), { target: { value: 'shepherd' } });
     expect(labels()).toEqual(['Zeta note']);
+  });
+
+  it('finds one from an older version by the words of its line and by its verse, and opens it there', () => {
+    const places = [{ key: 'bible:john:3:30', text: '', name: 'verse 30', said: '' }, { key: 'bible:john:3:16:0-26', text: 'For God so loved the world', name: 'verse 16', said: 'For God so loved the world' }];
+    globalThis.BookmarkStore = { ...globalThis.BookmarkStore, all: () => [...BOOKMARKS, { id: 'b4', hlKey: 'bible:john:3', label: 'John 3', thought: '', created: 1, updated: 1, places }] };
+    const opened = [];
+    render(<BookmarksScreen onBack={() => {}} onSearch={() => {}} onHistory={() => {}} onNavigateToSource={(to) => opened.push(to.key)} theme="dark" onThemeChange={() => {}} />);
+    for (const typed of ['so loved', 'john 3:16', 'john 3:30', '']) {
+      fireEvent.change(box(), { target: { value: typed } });
+      if (typed) expect(rowsOf().length, typed).toBe(1);
+      const row = rowsOf().find((r) => /John 3/.test(r.textContent));
+      fireEvent.click(row.closest('.ui-row-press') || row.querySelector('.ui-row-press, button'));
+    }
+    expect(opened).toEqual(['bible:john:3:16:0-26', 'bible:john:3:16:0-26', 'bible:john:3:30', 'bible:john:3:30']);
   });
 
   it('a bookmark with no thought still matches on label and source', () => {

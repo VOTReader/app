@@ -63,8 +63,9 @@
                        read from here to restore scroll on screen change.
                        On the Songs screen its audioColKey names the frame
                        on top, and each frame keeps its own place (W2-01).
-     activeTabIdx    — active tab index (useTabs); in the restore-effect
-                       dep array so a tab switch also triggers restore.
+     activeTabIdx    — active tab index (useTabs); tells a switch where
+                       there is no tabs array. No dep of the restore: the
+                       same tab moved in the row stays where it stands.
      updateActiveTab — stable updater (useTabs); the sole dep of
                        flushScrollToActiveTab's useCallback.
      surpriseAnchor  — useTabs via tabField; if truthy the screen-change
@@ -75,7 +76,7 @@
                        through goTabs (the Undo toast's "Reopen") commits the
                        left tab's unsaved place into THAT tab object with it.
 
-   RETURNS: { flushScrollToActiveTab, withLivePlace }
+   RETURNS: { flushScrollToActiveTab, withLivePlace, forgetLivePlace }
 
    STORAGE:
      None directly. Writes into activeTab.scrollPositions via
@@ -135,6 +136,8 @@ export const SCROLL_DISK_MS = 3000;
 export const SCROLL_RUN_DISK_MS = 15000;
 /** How long a page a sheet moves may be on its way (SelectionToolbar's glide). */
 const LENT_MS = 1000;
+/** And one the app takes to the line it was opened at (`vot:landing`). A sheet that opens stops it on its way in Safari. */
+const LANDING_MS = 3000;
 
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
@@ -144,7 +147,7 @@ const LENT_MS = 1000;
  *
  * @param {object | undefined} map
  * @param {string} key
- * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number, 1?] }} record
+ * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number, 1?], onWay?: boolean }} record
  * @returns {object}
  */
 function mergeScrollPosition(map, key, record) {
@@ -359,7 +362,7 @@ function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
  *   tabs?: any[],
  *   listId?: string | null
  * }} args  listId: the reading list the page is read in (a plan day): its places are kept apart, under the list's id
- * @returns {{ flushScrollToActiveTab: () => void, withLivePlace: (tab: any) => any }}
+ * @returns {{ flushScrollToActiveTab: () => void, withLivePlace: (tab: any) => any, forgetLivePlace: () => void }}
  */
 export function useScrollMemory({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
@@ -413,6 +416,8 @@ export function useScrollMemory({
   const tabSwitchCount = switchCountRef.current.n;
   // Whether the stash holds scrolling no commit has carried into tab state yet.
   const liveDirtyRef = React.useRef(false);
+  // When the app set out for the line the page was opened at; 0 once his hand is on the page.
+  const setOutRef = React.useRef(0);
   const setTabsRef = useRefMirror(setTabs);
   const openedRef = React.useRef(false);
   const flushRef = React.useRef(/** @type {() => void} */ (() => {}));
@@ -522,13 +527,17 @@ export function useScrollMemory({
     const onInput = (/** @type {Event} */ e) => {
       if (e.type === 'pointermove' && !(/** @type {PointerEvent} */ (e).buttons)) return;   // a hover is not a drag
       lastInputAt = Date.now();
+      if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutRef.current = 0;
     };
+    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) setOutRef.current = Date.now(); };
     const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('vot:lent', onLent, true);
+    document.addEventListener('vot:landing', onLanding, true);
     return () => {
+      document.removeEventListener('vot:landing', onLanding, true);
       document.removeEventListener('vot:lent', onLent, true);
       clearTimeout(lentTimer);
       window.removeEventListener('resize', onResize);
@@ -669,7 +678,10 @@ export function useScrollMemory({
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
     const left = live || (activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
     if (!switchedRef.current && prevKey !== key && left) {
-      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left) }));
+      // Not moved yet, or on its way to the line it was opened at: no place he has read to (landingMade).
+      const onWay = !live || Date.now() - setOutRef.current < LANDING_MS;
+      const rec = onWay && typeof left === 'object' ? { ...left, onWay } : left;
+      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }));
       if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
@@ -693,7 +705,13 @@ export function useScrollMemory({
     // nav — permanently killing scroll-reset AND scroll-restore there while
     // letters/chapters (which clear the anchor) work. Only honor it where it
     // actually drives the scroll.
-    if (surpriseAnchor && !surpriseAnchor.landed && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
+    const toLine = !!surpriseAnchor && !surpriseAnchor.landed;
+    if (prevKey !== key || switchedRef.current) {
+      // Opened at a line, it is on its way there from now on, and where an earlier visit left it is not where he stands.
+      setOutRef.current = toLine ? Date.now() : 0;
+      if (toLine) liveScrollRef.current = null;
+    }
+    if (toLine && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
 
     // A Songs frame pushed on top of the one being left is newly entered: it opens at the top even when it was
     // visited before (W2-01). Returning to a frame (Back, or back onto the screen) restores as everywhere else.
@@ -739,8 +757,8 @@ export function useScrollMemory({
     // this layout effect's cleanup cancels pending frames if a rapid re-nav
     // supersedes the restore.
     return startRestore(saved, picked ? atTop : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs; tabSwitchCount re-runs it for a switch at the same index and key (a close, Undo's Reopen). surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
-  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, inList, activeTabIdx, tabSwitchCount]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. tabSwitchCount re-runs it for another tab, whatever its index and key (a close, Undo's Reopen); activeTabIdx is no dep, or an earlier tab closed threw the page back to its last saved place. surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. The closure is of the render whose deps changed, so updateActiveTab is never stale.
+  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, inList, tabSwitchCount]);
 
   /** The tab on screen as it is closed, with the place it stands at now: scrolling reaches the tab only when he leaves the
    *  page, and Undo put it back where it was before that (a letter closed at 600 came back at 1768, 12-23). */
@@ -750,6 +768,9 @@ export function useScrollMemory({
     return { ...tab, scrollPositions: mergeScrollPosition(tab.scrollPositions, live.key, recordOf(live)) };
   }, []);
 
+  /** Where the page on screen stands was not the reader's doing (the tour's pages, use-tour.js): the page after it commits nothing. */
+  const forgetLivePlace = () => { liveScrollRef.current = null; };
+
   // ── Return ─────────────────────────────────────────────────────────────
-  return { flushScrollToActiveTab, withLivePlace };
+  return { flushScrollToActiveTab, withLivePlace, forgetLivePlace };
 }

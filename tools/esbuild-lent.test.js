@@ -85,6 +85,17 @@ describe('modules bundle-d takes from bundle-b', () => {
     expect(read('dist/bundle-d.js')).not.toMatch(/\n[ \t]*\/\/ /);
   });
 
+  it('the journal\'s styles go in as one small sheet, and every rule is in it', () => {
+    let sheet = '';
+    new Function('document', read('src/styles/journal-styles.js'))({ getElementById: () => null, createElement: () => ({ set textContent(/** @type {string} */ v) { sheet = v; } }), head: { appendChild() {} } });
+    const built = read('dist/bundle-b.js'), from = built.indexOf('.jrn-hub{'), small = built.slice(from, built.indexOf('document.head.appendChild', from));
+    expect(from).toBeGreaterThan(0);
+    const words = (/** @type {string} */ css, /** @type {RegExp} */ of) => [...new Set(css.match(of))].sort();
+    for (const of of [/\.[a-zA-Z][\w-]+/g, /var\(--[\w-]+/g, /@[a-z-]+/g]) expect(words(small, of)).toEqual(expect.arrayContaining(words(sheet, of)));
+    expect(small.split('{').length).toBeGreaterThan(sheet.split('{').length * 0.95);
+    expect(small).not.toMatch(/\bR\('|;\s*}/);
+  });
+
   it('what every browser has is no longer asked for, and nothing else is answered', () => {
     expect(settle("typeof window !== 'undefined' && typeof document === 'undefined' || typeof fetch === 'function'")).toBe('true && false || true');
     expect(settle("typeof ResizeObserver !== 'function' ? a : typeof window.matchMedia === 'function' ? b : c")).toBe('false ? a : true ? b : c');

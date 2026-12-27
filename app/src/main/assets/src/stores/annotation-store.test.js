@@ -7,7 +7,7 @@
    stale store data. Per [[test-the-suppresses]], every suppress is a
    hypothesis that tests must validate.
 
-   The pattern under test (lifted verbatim from BookmarkIcon, NoteSheet,
+   The pattern under test (lifted verbatim from NoteSheet,
    LibraryScreen, etc.):
 
        const x = React.useMemo(() => SomeStore.get(hlKey), [hlKey, hlTick]);
@@ -46,7 +46,7 @@ describe('AnnotationStore hlTick cache-bust regression (Bin 4 validation)', () =
     const { result, rerender } = renderHook(
       (/** @type {{ hlKey: string, hlTick: number }} */ { hlKey, hlTick }) => React.useMemo(
         () => AnnotationStore.get(hlKey),
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- cache-bust signal: this test EXERCISES the production Bin 4 pattern; the disable cite mirrors what BookmarkIcon/NoteSheet/etc. carry. (Removing the cite would lint-fail this very test that proves the pattern works.)
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- cache-bust signal: this test EXERCISES the production Bin 4 pattern; the disable cite mirrors what NoteSheet/etc. carry. (Removing the cite would lint-fail this very test that proves the pattern works.)
         [hlKey, hlTick]
       ),
       { initialProps: { hlKey: 'letter:test:0', hlTick: 0 } }
@@ -316,6 +316,23 @@ describe('AnnotationStore — branch coverage (tests-6 item 6)', () => {
     expect(order(['wtlb:abortion:12', 'wtlb:abortion:3'])).toEqual(['wtlb:abortion:12', 'wtlb:abortion:3']);
   });
 
+  // lane marks 12-27: three paragraphs of Words To Live By marked over a mark on the third: its sheet, its copy and its note began at the third
+  it('getByGroup reads an entry of short pieces from its top, whatever was marked before and wherever an id stands', () => {
+    const w = /** @type {any} */ (window);
+    w.WTLB_ONE = [{ id: 'come-love-awaits-you', paragraphs: [{}, {}, {}, {}] }];
+    w.ANSWERS = [{ id: 'regarding-marriage', paragraphs: [{ bid: 0 }, { bid: 3 }, { bid: 1 }, { bid: 2 }] }];
+    try {
+      const mark = (/** @type {string} */ key, /** @type {string} */ groupId) => AnnotationStore.add(key, { id: key + groupId, groupId, kind: 'highlight', start: 0, end: 5, color: 'yellow', text: 'words', created: 1 });
+      for (const id of ['come-love-awaits-you', 'regarding-marriage']) {
+        mark('wtlb:' + id + ':2', 'before ' + id);
+        for (const n of [0, 1, 2, 3]) mark('wtlb:' + id + ':' + n, id);
+      }
+      const read = (/** @type {string} */ id) => AnnotationStore.getByGroup(id).map((x) => x.key.split(':')[2]).join();
+      expect(read('come-love-awaits-you')).toBe('0,1,2,3');
+      expect(read('regarding-marriage')).toBe('0,3,1,2');
+    } finally { delete w.WTLB_ONE; delete w.ANSWERS; }
+  });
+
   it('getByGroup gathers only the matching group across keys', () => {
     AnnotationStore.add('k:g1a', ann('g1a', 'g1'));
     AnnotationStore.add('k:g2', ann('g2a', 'g2'));
@@ -347,14 +364,6 @@ describe('AnnotationStore — branch coverage (tests-6 item 6)', () => {
     const [one, two] = AnnotationStore.get('k:cv');
     expect(one.kind).toBe('note');
     expect(two.kind).toBe('highlight');
-  });
-
-  it('groupAt finds the covering segment and returns null otherwise', () => {
-    AnnotationStore.add('k:at', ann('at1', 'g1', 0, 10));
-    expect(AnnotationStore.groupAt('k:at', 2, 5).id).toBe('at1');
-    expect(AnnotationStore.groupAt('k:at', 20, 30)).toBeNull();
-    AnnotationStore.add('k:late', ann('at2', 'g1', 10, 20));
-    expect(AnnotationStore.groupAt('k:late', 0, 5)).toBeNull();
   });
 
   it('replaceAll(null) clears to an empty map', () => {

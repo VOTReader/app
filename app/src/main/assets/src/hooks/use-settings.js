@@ -259,8 +259,8 @@ export function useSettings({ savedSettings, theme }) {
       // `...savedS` cannot shadow it, so every profile starts ON, as the row's desc says.
       searchSynonyms: true,
       showBookmarkNav: true,
-      // Copy & Share (cp3, Corbin 2026-09-27): the link a tap on Share attaches ('app' | 'site';
-      // holding Share still offers both), and whether a website link also quotes the copied words
+      // Copy & Share (cp3, Corbin 2026-09-27): the link Share attaches ('app' | 'site'; of
+      // chosen words it is the first of the two a tap offers), and whether a website link also quotes the copied words
       // so the site opens on them highlighted (off: the link names the letter alone). The website's
       // link is the default since 2026-10-25 (DEFAULT_FLIPS round 2 carries it to older profiles).
       shareLink: "site",

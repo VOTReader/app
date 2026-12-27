@@ -1271,6 +1271,16 @@ describe('applyV3', () => {
     expect(Array.from(new Uint8Array(await media.puts[1].blob.arrayBuffer()))).toEqual(Array.from(aud));
   });
 
+  it('a photo goes in as its own bytes, not as the slice of the picked file it is read from (Safari stores the whole file behind a slice)', async () => {
+    const file = new Blob([new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])]), slice = file.slice(3, 6), media = destMedia();
+    const m = { id: 'm1', type: 'image', mime: 'image/png', size: 3 };
+    const res = await applyV3(manifest({}, [m]), [{ id: 'm1', meta: m, blob: slice }], { storesMap: {}, flagMap: {}, mediaStore: media, validateStorePayload: okValidate });
+    expect(res.importFailures).toBe(0);
+    expect(media.puts[0].blob).not.toBe(slice);
+    expect(media.puts[0].blob.type).toBe('image/png');
+    expect(Array.from(new Uint8Array(await media.puts[0].blob.arrayBuffer()))).toEqual([3, 4, 5]);
+  });
+
   it('an invalid store is SKIPPED and demotes media to a no-delete merge', async () => {
     // The kept-old store may reference existing blobs, so a replace (which
     // prunes) is forbidden; the merge leaves every current attachment intact.
@@ -1690,7 +1700,7 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
     expect(GardenPosStore.get()).toBe(137);
     expect(RecentNavStore.list()[0].letterId).toBe('wide-path');
     expect(HistoryStore.list()[0].letterId).toBe('wide-path');
-    expect(ProphecyCardsStore.getOne('matthew-1:0:prophecy')).toBe(true);
+    expect(ProphecyCardsStore.getAll()['matthew-1:0:prophecy']).toBe(true);
     expect(HomeOrderStore.get().filter((id) => ['settings', 'library', 'history', 'volumes', 'scriptures', 'studies'].includes(id))).toEqual(['settings', 'library', 'history', 'volumes', 'scriptures', 'studies']);
     expect(StateStore.get().theme).toBe('light');
     expect(StateStore.get().settings.fontStyle).toBe('modern');
@@ -2139,10 +2149,9 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
       await new Promise((r) => setTimeout(r, 50));
       expect(localStorage.getItem('vot-state'), 'no boot shim written back').toBeNull();
       // The writers that call the adapter directly (the rs23 refutation's MED finding: the
-      // Settings storage-size sample; also the audio snapshot, a migration commit).
+      // Settings storage-size sample; also the audio snapshot).
       await IDBAdapter.put('meta', 'user-data-samples', [{ d: '2026-09-24', b: 12345 }]);
       await IDBAdapter.delete('meta', 'audio-snapshot');
-      await IDBAdapter.commitMigration('vot-notes', {}, 2);
       expect((await indexedDB.databases()).some((d) => d.name === 'votreader'),
         'no writer recreated the wiped database').toBe(false);
       expect(await IDBAdapter.get('vot-state', 'v'), 'the wiped database stays empty').toBeUndefined();

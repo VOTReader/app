@@ -33,12 +33,14 @@ export function pageMenu() {
 /** Offer `items` in the ⋯ menu while the caller is mounted (null offers nothing).
  *  @param {PageMenuItem[] | null} items */
 export function usePageMenu(items) {
+  // One list from mount to unmount: a row whose words change ("Bookmark" to "Bookmark options") stays where it stood.
+  const mine = React.useRef(/** @type {PageMenuItem[]} */ ([]));
+  React.useEffect(() => { mine.current.splice(0, mine.current.length, ...(items || [])); }, [items]);
   React.useEffect(() => {
-    if (!items) return undefined;
-    const g = /** @type {any} */ (globalThis);
+    const g = /** @type {any} */ (globalThis), list = mine.current;
     if (!Array.isArray(g.__votPageMenu)) g.__votPageMenu = [];
     const lists = g.__votPageMenu;
-    lists.push(items);
-    return () => { const i = lists.indexOf(items); if (i >= 0) lists.splice(i, 1); };
-  }, [items]);
+    lists.push(list);
+    return () => { const i = lists.indexOf(list); if (i >= 0) lists.splice(i, 1); };
+  }, []);
 }

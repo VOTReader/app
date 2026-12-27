@@ -144,6 +144,24 @@ describe('writeValue / getValue', () => {
     expect(await read('v')).toEqual({ old: true });
   });
 
+  it('a write the database refuses fails by the name of its cause: Safari with its quota full gives it to the request alone', async () => {
+    await writeValue(db, 's', 'v', { old: true });
+    const orig = db.transaction.bind(db);
+    vi.spyOn(db, 'transaction').mockImplementation((stores, mode) => {
+      const tx = orig(stores, mode), open = tx.objectStore.bind(tx);
+      tx.objectStore = (name) => {
+        const os = open(name);
+        os.put = (value) => Object.defineProperty(os.add(value, 'v'), 'error', { get: () => new DOMException('full', 'QuotaExceededError'), set: () => {} });   // refused: the key is taken
+        return os;
+      };
+      return tx;
+    });
+    await expect(writeValue(db, 's', 'v', { a: 1 })).rejects.toMatchObject({ name: 'QuotaExceededError' });
+    await expect(writeValue(db, 's', 'v', history(4000))).rejects.toMatchObject({ name: 'QuotaExceededError' });
+    vi.restoreAllMocks();
+    expect(await read('v')).toEqual({ old: true });
+  });
+
   it('a value JSON would not carry exactly is stored as it is, even when big', async () => {
     const v = { big: 'x'.repeat(INLINE_MAX_CHARS * 2), when: new Date(5) };
     await writeValue(db, 's', 'v', v);
@@ -151,12 +169,6 @@ describe('writeValue / getValue', () => {
     const back = await read('v');
     expect(Object.prototype.toString.call(back.when)).toBe('[object Date]');   // realm-safe (the fast pool's VM)
     expect(back.big.length).toBe(INLINE_MAX_CHARS * 2);
-  });
-
-  it('extra writes ride the transaction that makes the value current', async () => {
-    await writeValue(db, 's', 'v', history(4000), { extraStores: ['meta'], inFinal: (tx) => tx.objectStore('meta').put(7, 'schema:s') });
-    expect(await read('schema:s', 'meta')).toBe(7);
-    expect(await read('v')).toEqual(history(4000));
   });
 
   it('every readwrite transaction is committed explicitly when the host can', async () => {
@@ -192,7 +204,7 @@ describe('refuter findings (10-11)', () => {
     const v = { big: 'x'.repeat(INLINE_MAX_CHARS * 2), when: new Date(5) };
     await writeValue(db, 's', 'odd', v);
     await writeValue(db, 's', 'odd', v);
-    expect(warn.mock.calls.filter((c) => /s\/odd is too big to keep inline but is not plain JSON/.test(c[1]))).toHaveLength(1);
+    expect(warn.mock.calls.filter((c) => /s\/odd is too big and not plain JSON/.test(c[1]))).toHaveLength(1);
   });
 
   it('two pages writing the same key in the same millisecond never share a generation', async () => {
@@ -227,6 +239,92 @@ describe('refuter findings (10-11)', () => {
     expect(final[0]).toBe('count');
     expect(final.slice(1).includes('count')).toBe(false);
     expect(await read('v')).toEqual(history(4000));
+  });
+});
+
+describe('a save the page is taken from under (Safari, 12-26)', () => {
+  /** Every readwrite transaction from here on, as the list of what it asked for. `drop`: the puts are taken and never carried out. */
+  const watch = (drop) => {
+    const orig = db.transaction.bind(db), seen = [];
+    vi.spyOn(db, 'transaction').mockImplementation((stores, mode) => {
+      const tx = orig(stores, mode);
+      if (mode !== 'readwrite') return tx;
+      const list = [], os = tx.objectStore('s');
+      seen.push(list);
+      for (const m of ['put', 'delete']) { const f = os[m].bind(os); os[m] = (...x) => { list.push(m); return drop && m === 'put' ? undefined : f(...x); }; }
+      return tx;
+    });
+    return seen;
+  };
+  const values = { whole: { a: 1 }, 'a few pieces': history(600), 'pieces over several transactions': history(4000) };
+
+  for (const [was, old] of Object.entries(values)) for (const [is, now] of Object.entries(values)) {
+    it(`${was}, then ${is}: nothing goes in the transaction that writes, and with every put dropped the old value stands`, async () => {
+      await writeValue(db, 's', 'v', old);
+      const seen = watch(true);
+      await writeValue(db, 's', 'v', now).catch(() => {});             // its own count of the pieces may call it off
+      expect(seen.flat().filter((m) => m === 'put').length).toBeGreaterThan(0);
+      vi.restoreAllMocks();
+      expect(await read('v')).toEqual(old);
+      const then = watch();
+      await writeValue(db, 's', 'v', now);
+      for (const list of seen.concat(then)) {
+        expect(list.includes('put') && list.includes('delete')).toBe(false);
+        expect(list.length).toBeLessThanOrEqual(PIECES_PER_TX + 1);
+      }
+      expect(await read('v')).toEqual(now);
+      expect((await rows()).length).toBe(is === 'whole' ? 1 : 1 + (await rows())[0][1].n);   // nothing left over
+    });
+  }
+
+  it('what another tab wrote in between is left alone, whole', async () => {
+    const theirs = history(650), orig = db.transaction.bind(db);
+    for (const mine of [history(600), { a: 1 }]) for (const when of ['readonly', 'readwrite']) {   // before the sweep looks, and between its look and its delete
+      await writeValue(db, 's', 'v', history(500));
+      let n = 0;
+      vi.spyOn(db, 'transaction').mockImplementation((stores, mode) => {
+        if (mode === when && ++n === (when === 'readonly' ? 1 : 2)) {
+          const t = JSON.stringify(theirs), os = orig('s', 'readwrite').objectStore('s');
+          for (let i = 0; i * CHUNK_CHARS < t.length; i++) os.put(t.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS), 'v#chunk:theirs:' + String(i).padStart(5, '0'));
+          os.put({ __votChunks: 1, gen: 'theirs', n: Math.ceil(t.length / CHUNK_CHARS), len: t.length }, 'v');
+        }
+        return orig(stores, mode);
+      });
+      await writeValue(db, 's', 'v', mine);
+      vi.restoreAllMocks();
+      expect(n).toBeGreaterThan(0);
+      expect(await read('v')).toEqual(theirs);
+      await deleteValue(db, 's', 'v');
+    }
+  });
+
+  it('a sweep that fails is no failed save, and the next write sweeps', async () => {
+    await writeValue(db, 's', 'v', history(600));
+    const orig = db.transaction.bind(db);
+    let n = 0;
+    vi.spyOn(db, 'transaction').mockImplementation((stores, mode) => {
+      if (mode === 'readwrite' && ++n === 2) throw new DOMException('the connection is closing', 'InvalidStateError');
+      return orig(stores, mode);
+    });
+    await writeValue(db, 's', 'v', history(700));
+    vi.restoreAllMocks();
+    expect(await read('v')).toEqual(history(700));
+    expect((await rows()).length).toBeGreaterThan(1 + (await rows())[0][1].n);
+    await writeValue(db, 's', 'v', history(701));
+    expect((await rows()).length).toBe(1 + (await rows())[0][1].n);
+  });
+
+  it('a small value looks for pieces until it finds none, and again after pieces were written', async () => {
+    const orig = db.transaction.bind(db), looks = [];
+    vi.spyOn(db, 'transaction').mockImplementation((stores, mode) => { if (mode === 'readonly') looks.push(1); return orig(stores, mode); });
+    const looked = async (v) => { looks.length = 0; await writeValue(db, 's', 'small', v); return looks.length; };
+    expect(await looked({ a: 1 })).toBe(1);
+    expect(await looked({ a: 2 })).toBe(0);
+    expect(await looked(history(600))).toBe(1);
+    expect(await looked({ a: 3 })).toBe(1);
+    expect(await rows()).toEqual([['small', { a: 3 }]]);
+    expect(await looked({ a: 4 })).toBe(1);
+    expect(await looked({ a: 5 })).toBe(0);
   });
 });
 

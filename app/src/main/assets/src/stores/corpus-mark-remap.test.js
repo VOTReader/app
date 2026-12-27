@@ -237,7 +237,7 @@ describe('remapCorpusMarks - on screen, into the stores', () => {
   const stubs = (ann) => {
     globalThis.AnnotationStore = store(ann, 'ann');
     globalThis.NoteStore = store({}, 'note');
-    globalThis.BookmarkStore = store([], 'bk');
+    globalThis.BookmarkStore = { ...store([], 'bk'), records: () => written.bk || [] };
     globalThis.LinkStore = store([], 'ln');
   };
   beforeEach(() => {

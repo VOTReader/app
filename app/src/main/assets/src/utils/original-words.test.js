@@ -51,7 +51,7 @@ describe('the words as shipped', () => {
           let at = 0;
           read[i].words.forEach((x, k) => {
             const from = v.text.indexOf(x.text, at);
-            if (from < 0 || from - at > 1 || OriginalText.wordAt(read[i].words, from) !== k || OriginalText.wordAt(read[i].words, from + x.text.length - 1) !== k) wrong.push(book + ' ' + c + ':' + v.n);
+            if (from < 0 || from - at > 1 || OriginalText.wordAt(read[i].words, from, v.text) !== k || OriginalText.wordAt(read[i].words, from + x.text.length - 1, v.text) !== k) wrong.push(book + ' ' + c + ':' + v.n);
             at = from + x.text.length;
           });
           if (at !== v.text.length) wrong.push(book + ' ' + c + ':' + v.n + ' end');
@@ -211,8 +211,38 @@ describe('a verse, word by word', () => {
   it('the study’s Matthew reads the plain Gospel’s words; a word Strong gives no number has only its grammar', () => {
     expect(words('matthew', 5, 3)[0].words[0].text).toBe('Μακάριοι');
     const him = words('genesis', 4, 15)[0].words.find((x) => !x.no);
-    expect(him).toMatchObject({ english: 'to him', no: '', entry: undefined });
+    expect(him).toMatchObject({ english: 'to him', no: '' });
+    expect(him.entry).toBeUndefined();
     expect(him.grammar).toContain('with “him, his”');
+  });
+});
+
+describe('the word a tap is on, in words that stand elsewhere than in their chapter', () => {
+  const at = (v, run, offset = 0) => { const k = OriginalText.wordAt(v, offset, run); return k < 0 ? k : v[k].no; };
+
+  it('a few words of a verse, from the place they have in it', () => {
+    const v = words('john', 3, 16)[0].words;
+    expect(at(v, 'ἠγάπησεν ὁ θεὸς τὸν κόσμον')).toBe('G25');
+    expect(at(v, 'ἠγάπησεν ὁ θεὸς τὸν κόσμον', 'ἠγάπησεν ὁ θεὸς τὸν κόσμον'.length)).toBe('G2889');   // the end of a word is that word
+    expect(at(v, 'γάπησεν ὁ')).toBe('G25');                                                            // a mark that begins inside a word
+  });
+
+  it('a passage of several verses, and Hebrew without its points', () => {
+    const v = words('john', 3, 16, 18).flatMap((x) => x.words);
+    expect(v[OriginalText.wordAt(v, 0, 'κέκριται')].text).toContain('κέκριται');
+    expect(at(words('zechariah', 6, 11)[0].words, 'יהושע', 2)).toBe('H3091');
+  });
+
+  it('words the passage does not have are no word of it: never a guess', () => {
+    expect(at(words('john', 3, 16)[0].words, 'ἐν ἀρχῇ')).toBe(-1);
+  });
+
+  it('Strong’s entry by its number: null for one he skips, undefined until its dictionary is here', () => {
+    expect(OriginalText.entry('G5368')).toMatchObject({ no: 'G5368', root: 'φιλέω' });
+    expect(OriginalText.entry('G3203')).toBeNull();
+    const had = w.STRONGS; w.STRONGS = undefined;
+    expect(OriginalText.entry('G25')).toBeUndefined();
+    w.STRONGS = had;
   });
 });
 

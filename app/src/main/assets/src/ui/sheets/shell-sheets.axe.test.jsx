@@ -169,12 +169,9 @@ describe('axe — BookmarkCreateSheet', () => {
 });
 
 describe('axe — BookmarkPopover', () => {
-  it('two bookmarks on one place, then a delete confirm', async () => {
-    stub({ BookmarkStore: { get: (id) => ({ id, label: id === 'b1' ? 'Genesis 1:1' : 'Creation', created: Date.now() - 86400000, thought: id === 'b2' ? 'An old thought' : '' }), remove: vi.fn() } });
-    render(<BookmarkPopover bkmIds={['b1', 'b2']} onClose={noop} />);
-    expectModal('2 bookmarks here');
-    expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.click(screen.getByText('Creation'));
+  it('a bookmark with an old thought, then a delete confirm', async () => {
+    stub({ BookmarkStore: { get: (id) => ({ id, label: 'Creation', created: Date.now() - 86400000, thought: 'An old thought' }), remove: vi.fn() } });
+    render(<BookmarkPopover id="b1" onClose={noop} />);
     expectModal('Creation');
     expect(await seriousViolations(document)).toEqual([]);
     fireEvent.click(screen.getByText('Delete bookmark'));
@@ -481,8 +478,8 @@ describe('axe — TourOverlay', () => {
     TourDoneFlagStore._resetForTests({ forceLoaded: true });
     TourController._resetForTests();
     stub({ TourController });
-    TourController.attachNav({ goHome: vi.fn(), openLetter: vi.fn(), openBible: vi.fn(), goJournalHub: vi.fn(), openSettingsData: vi.fn() });
-    TourController.start('prompt');
+    TourController.attachNav({});
+    TourController.start();
     render(<TourOverlay />);
     const dlg = screen.getByRole('dialog');
     expect(dlg.getAttribute('aria-modal')).toBe('true');

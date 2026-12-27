@@ -4,6 +4,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
 import { AboutScreen } from './AboutScreen.jsx';
+import { TOUR_TASKS } from '../../utils/tour-steps.js';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import { NavButtons } from '../components/NavButtons.jsx';
 
@@ -116,45 +117,47 @@ describe('AboutScreen — the one-page welcome', () => {
   });
 });
 
-/* B1 (2026-08-10): the app's own account of itself, kept true. Since the one-page welcome (newcomer, 2026-11-27) it is
-   About's "What you can do" page; short since Corbin's "only tight explanations" (2026-12-23). */
-describe('About — What you can do describes the app that actually shipped', () => {
-  const features = () => {
+/* Corbin 12-25: "concise but informative and optional … non techy people to know how to use it too". The list of what the
+   app holds became a list of what a reader may want to do; a tap shows where (utils/tour-steps.js). */
+describe('About — What you can do', () => {
+  /** @param {any} [able] */
+  const tasks = (able) => {
     setupGlobals();
-    renderAbout({ firstRun: false });
+    globalThis.TourController = { start: vi.fn(), show: vi.fn() };
+    renderAbout({ firstRun: false, able });
     fireEvent.click(screen.getByRole('button', { name: 'What you can do' }));
-    return document.querySelector('.ws3-about').textContent;
+    return [...document.querySelectorAll('.ws3-about .ui-row-title')].map((t) => t.textContent);
   };
+  afterEach(() => { delete globalThis.TourController; });
 
-  it('no longer claims the Garden images are the only thing fetched', () => {
-    const text = features();
-    expect(text).not.toMatch(/nothing is downloaded/i);
-    expect(text).toMatch(/Reading works offline, and so does listening to what you download/i);
+  it('the tour first, then each thing to do by its name', () => {
+    const titles = tasks();
+    expect(titles[0]).toBe('Show me around');
+    expect(titles.slice(-13)).toEqual(TOUR_TASKS.map((t) => t.title));
   });
 
-  // Downloads brief 2026-10-23, section 7 item 21: it said only "Tapping Listen streams that recording".
-  it('says a downloaded recording plays with no connection', () => {
-    expect(features()).toMatch(/so does listening to what you download/i);
+  it('a tap on one shows where it is done', () => {
+    tasks();
+    fireEvent.click(screen.getByRole('button', { name: /^Hear the songs/ }));
+    expect(globalThis.TourController.show).toHaveBeenCalledWith('songs');
+    fireEvent.click(screen.getByRole('button', { name: /^Show me around/ }));
+    expect(globalThis.TourController.start).toHaveBeenCalledTimes(1);
   });
 
-  it('still promises the reader that their own data stays on the device', () => {
-    expect(features()).toMatch(/Your notes, journal and highlights stay on this (phone|computer|tablet)/i);
+  it('leaves out what is not there: Search or the ribbon switched off, no page to go back to', () => {
+    const titles = tasks({ search: false, continue: false, bookmark: false });
+    expect(titles).not.toContain('Bookmark a page');
+    expect(titles).not.toContain('Find a word or a verse');
+    expect(titles).not.toContain('Go back to where you were');
+    expect(titles).toContain('Make a backup');
   });
 
-  it('names listening among what the library holds', () => {
-    expect(features()).toMatch(/The Letters and the Bible, read aloud/);
-  });
-
-  // A08.6 / s40.1: no build words, no marketing, and the offline line says what needs a connection.
-  it('speaks plainly: no corpus, release files or feature suite; reading works offline', () => {
-    const text = features();
-    expect(text).not.toMatch(/corpus|release files|feature suite/i);
-    expect(text).toMatch(/Reading works offline/);
-  });
-
-  // A08.6 / U02.3, moved with its words: the backup path Settings really has.
-  it('says where a backup is made, by the path Settings really has', () => {
-    expect(features()).toMatch(/stay on this (phone|computer|tablet)\. Back them up in Settings, under Your data\./);
+  // A08.6 / s40.1, B1, U02.3: short, plain, and still true of where what he writes is kept.
+  it('speaks plainly, and says where what he writes is kept', () => {
+    tasks();
+    const text = document.querySelector('.ws3-about').textContent;
+    expect(text).not.toMatch(/corpus|release files|feature suite|nothing is downloaded/i);
+    expect(text).toMatch(/What you write is only on this (phone|computer|tablet)/);
   });
 });
 

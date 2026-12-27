@@ -41,7 +41,7 @@
    has loaded (backup-flow _applyConfirmedImport).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { hydrateAllStores, clearLegacyLs, storesNotLoaded } from '../stores/cached-store.js';
+import { hydrateAllStores, clearLegacyLs, storesNotLoaded, storesUnreadable } from '../stores/cached-store.js';
 import { JournalStore } from '../stores/journal-store.js';
 import { StorageHealth } from '../utils/storage-health.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
@@ -96,6 +96,8 @@ export function HydrationGate({ children }) {
     watchOtherTabs();
     try { performance.mark('vot-hydration-start'); } catch (_e) { /* perf unsupported */ }
     hydrateAllStores()
+      // A part whose pieces are gone is put back before anything reads it. A storage that answers nothing holds the app up five seconds at most.
+      .then(() => (storesUnreadable().length ? Promise.race([DataSafety.bringBack(), new Promise((r) => { setTimeout(r, 5000); })]) : undefined))
       // W2.4: legacy-LS cleanup runs AFTER hydration so the
       // per-store self-seed has already read the legacy keys.
       // Best-effort + idempotent — failures don't block render.

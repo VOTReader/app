@@ -1364,7 +1364,7 @@ describe('JournalRecordingSheet keeps a take still recording (lw-data-13)', () =
     expect(recs.size).toBe(0);
   });
 
-  it('Finish finds no room: the recorder says the take is still here, and nothing else speaks over it', async () => {
+  it('Finish finds no room: the recorder says the take is still here', async () => {
     const g = /** @type {any} */ (globalThis), was = g.StorageHealth;
     g.StorageHealth = { checkBeforeWrite: () => ({ ok: true }), onWriteFailure: vi.fn(), getReport: () => ({ writeFailKind: 'full' }) };
     try {
@@ -1375,7 +1375,7 @@ describe('JournalRecordingSheet keeps a take still recording (lw-data-13)', () =
       fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
       await act(async () => { window.__onNativeRecordingComplete(null, 6000, 'audio/webm', new Blob([new Uint8Array(9)], { type: 'audio/webm' })); await vi.advanceTimersByTimeAsync(0); });
       expect(screen.getByText('Your voice note is still here. Free some space, then try again.')).toBeTruthy();
-      expect(g.StorageHealth.onWriteFailure).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'QuotaExceededError' }), '', true);
+      expect(g.StorageHealth.onWriteFailure).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'QuotaExceededError' }));
     } finally { if (was) g.StorageHealth = was; else delete g.StorageHealth; }
   });
 

@@ -29,23 +29,39 @@ describe('WriteScreen', () => {
     const { container } = await draw();
     expect(container.querySelector('.wm p').textContent.replace(/\u00a0/g, ' ')).toBe('Want to send an anonymous message to the dev? (It doesn’t go to Timothy or the ministry.)');
     expect(button('Attach a screenshot (optional)')).toBeTruthy();
-    expect([...container.querySelectorAll('.section-label, .ui-label')].map((x) => x.textContent)).toEqual(['Want to add…', 'If you want an answer']);
+    expect([...container.querySelectorAll('.section-label, .ui-label')].map((x) => x.textContent)).toEqual([]);
+    expect(screen.queryAllByRole('switch')).toEqual([]);
+    expect([...container.querySelectorAll('input, textarea')].map((x) => x.type)).toEqual(['textarea', 'file']);
+    expect(screen.getByText('The page you were on, the app version and your device type go with it.')).toBeTruthy();
     expect(button('Send').disabled).toBe(true);
     type('The page jumps.');
     expect(button('Send').disabled).toBe(false);
   });
 
-  it('sends only the lines left on, and says it is sent', async () => {
+  it('sends with it, unasked, where the reader was, the version and the device, and says it is sent', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 204 })));
     await draw();
     type('The page jumps.');
-    fireEvent.click(screen.getByRole('switch', { name: /Page you were on/ }));
     fireEvent.click(button('Send'));
     await vi.waitFor(() => screen.getByRole('heading', { name: 'Sent' }));
-    expect(JSON.parse(fetch.mock.calls[0][1].body.get('m'))).toMatchObject({ words: 'The page jumps.', helps: [['App version', 'v1.0.2']], answer: '' });
+    expect(JSON.parse(fetch.mock.calls[0][1].body.get('m'))).toMatchObject({ words: 'The page jumps.', helps: [['Page you were on', 'Genesis 3 · KJV'], ['App version', 'v1.0.2']], answer: '' });
     expect(screen.getByRole('status').textContent).toContain('No one can see who wrote it, so no answer comes.');
     fireEvent.click(button('Write another'));
     expect(screen.getByLabelText('Your message').value).toBe('');
+  });
+
+  it('Send waits for what goes with it, and is there without it when it cannot be read', async () => {
+    let ready;
+    Mailbox.facts.mockReturnValueOnce(new Promise((r) => { ready = r; }));
+    await draw();
+    type('The page jumps.');
+    expect(button('Send').disabled).toBe(true);
+    await act(async () => { ready(FACTS); });
+    expect(button('Send').disabled).toBe(false);
+    cleanup();
+    Mailbox.facts.mockRejectedValueOnce(new Error('unreadable'));
+    await draw();
+    expect(button('Send').disabled).toBe(false);
   });
 
   it('hands on the text opened last, by name; nothing of it with History off', async () => {

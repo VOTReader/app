@@ -39,6 +39,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useFromLetterStack, reopenFootnoteOf } from './use-from-letter-stack.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { _resetHistoryEntries } from './use-history-sync.js';
 
 let _prevHandoff;
 beforeEach(() => {
@@ -77,11 +78,12 @@ function setup(nav = {}) {
       // searchOrigin (useSearch's) and navOrigin (App's) are tabFields, read-only
       // here: a rerender's `searchOrigin` / `navOrigin` stands for them (null
       // when no detour is open).
-      const { searchOrigin = null, navOrigin = null, ...nav } = navProps;
+      const { searchOrigin = null, navOrigin = null, scrollPositions, ...nav } = navProps;
       const tabField = (key) => {
         if (key === 'searchOrigin') return [searchOrigin, () => {}];
         if (key === 'navOrigin') return [navOrigin, () => {}];
         if (key === 'surpriseAnchor') return [null, setters.setSurpriseAnchor];
+        if (key === 'scrollPositions') return [scrollPositions, () => {}];
         if (key !== 'fromLetterStack') throw new Error('unexpected tabField: ' + key);
         return [stack, setStack];
       };
@@ -98,6 +100,81 @@ const entry = (over = {}) => ({
   sourceLetterId: null, sourceStudyId: null, sourceStudyChapterId: null,
   sourceJournalEntryId: null, sourceLetterTitle: 'Notes',
   sourceVolumeLabel: null, destSnapshot: null, ...over,
+});
+
+// ── a link to a passage of the page he is on ─────────────────────────────
+
+describe('useFromLetterStack — a link to a passage of the same page', () => {
+  const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 };
+  const heard = vi.fn();
+  beforeEach(() => { heard.mockClear(); window.addEventListener('vot-hl-dom', heard); });
+  afterEach(() => { window.removeEventListener('vot-hl-dom', heard); });
+  /** @param {any} from @param {any} destSnapshot */
+  const follow = (from, destSnapshot) => {
+    const h = setup(from);
+    act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: from.screen, sourceBookId: from.bookId, sourceChapterNum: from.chapterNum, destSnapshot })); });
+    return h;
+  };
+
+  // No page opens, so nothing the annotation pass watches changes: the jump stayed in its slot, and the next
+  // highlight made on the page threw the reader there.
+  it('asks for the pass that scrolls to its mark; a link to another page has the page it opens', () => {
+    follow(john, { ...john, letterId: null });
+    expect(heard).toHaveBeenCalledTimes(1);
+    follow(john, { ...john, chapterNum: 4 });
+    follow({ screen: 'links' }, john);
+    follow(john, null);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  // The browser's Back reaches the app only while the page has an entry of its own left. A page a friend's link opened has
+  // none (Back goes to the chat), and a link inside it opened no page that would push one: Back left the app at once.
+  it('leaves the browser’s Back an entry where there is none; a page that opens pushes its own', () => {
+    _resetHistoryEntries();
+    const push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
+    try {
+      follow(john, { ...john, chapterNum: 4 });
+      expect(push).toHaveBeenCalledTimes(0);
+      follow(john, john);
+      expect(push).toHaveBeenCalledTimes(1);
+      follow(john, john);
+      expect(push).toHaveBeenCalledTimes(1);
+    } finally { push.mockRestore(); _resetHistoryEntries(); }
+  });
+
+  // The page never changed, so no restore ran: "Back to John 3:16" took its line away and left him at verse 36.
+  describe('Back', () => {
+    const col = document.createElement('div');
+    beforeEach(() => { vi.useFakeTimers(); col.scrollTop = 700; /** @type {any} */ (globalThis).__scrollEl = col; });
+    afterEach(() => { vi.useRealTimers(); delete (/** @type {any} */ (globalThis).__scrollEl); });
+    /** Follow a link, land at 2400, go Back: where the page stands. @param {any} dest @param {any} [over] @param {any} [tab] */
+    const back = (dest, over, tab) => {
+      const h = setup({ ...john, ...tab });
+      act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, destSnapshot: dest, ...over })); });
+      col.scrollTop = 2400;
+      act(() => { h.result.current.tapThroughBack(); vi.runAllTimers(); });
+      return col.scrollTop;
+    };
+
+    it('puts the page back where the link was followed', () => {
+      expect(back(john)).toBe(700);
+    });
+
+    // A friend's link to the chapter he had open: the app opens under one page (utils/opening.js) and takes the link before
+    // the chapter is back at his line, so the place read was the top, and Back threw him there.
+    it('the app opened by such a link: back to the line the tab has kept', () => {
+      const w = /** @type {any} */ (window);
+      w.__votOpening = { el: document.createElement('div') };
+      col.scrollTop = 0;
+      try { expect(back(john, null, { scrollPositions: { 'john-3': { y: 900 } } })).toBe(900); } finally { delete w.__votOpening; }
+    });
+
+    it('leaves a page that opened to its own restore, and a verse’s sheet to its own way back', () => {
+      expect(back({ ...john, chapterNum: 4 })).toBe(2400);
+      expect(back(john, { sourceSheet: { parts: [{ verse: 16 }] } })).toBe(2400);
+      expect(back(john, { turned: 1 })).toBe(2400);
+    });
+  });
 });
 
 // ── A) the 50-entry cap ─────────────────────────────────────────────────
