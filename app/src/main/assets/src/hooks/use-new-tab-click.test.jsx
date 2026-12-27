@@ -4,8 +4,10 @@ import { render, act } from '@testing-library/react';
 import { unlessAside, useNewTabClick } from './use-new-tab-click.js';
 import { _resetToasts } from '../utils/toast.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { setPageEngine, turnPage } from '../utils/page-turn.js';
+import { setReadingHost } from '../utils/reading-list.js';
 
-vi.mock('../utils/tabs.js', () => ({ tabContentKey: (/** @type {any} */ t) => t.screen + '|' + (t.letterId || '') + (t.plansAt || ''), tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + (t.letterId || t.screen), subtitle: '' }) }));
+vi.mock('../utils/tabs.js', () => ({ scrollKeyForTab: (/** @type {any} */ t) => t.letterId, tabContentKey: (/** @type {any} */ t) => t.screen + '|' + (t.letterId || '') + (t.plansAt || ''), tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + (t.letterId || t.screen), subtitle: '' }) }));
 
 /** @type {any} */ let now;
 /** @type {string[]} */ let drawn;
@@ -16,13 +18,15 @@ function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }], withL
   const [plays, setPlays] = React.useState(0);
   now = { tabs, activeTabIdx, plays };
   const t = tabs[activeTabIdx]; drawn.push(t.screen + (t.letterId || ''));
-  const go = (/** @type {any} */ patch) => setTabs((p) => p.map((x, i) => (i === activeTabIdx ? { ...x, ...patch } : x)));
+  const go = (/** @type {any} */ patch) => setTabs((p) => p.map((x, i) => (i === activeTabIdx ? { ...x, ...(typeof patch === 'function' ? patch(x) : patch) } : x)));
+  setReadingHost({ tab: () => t, patch: go });
   return <div>
     <button id="letter" onClick={() => { unlessAside(arm)('vol:x'); go({ screen: 'letter' }); go({ letterId: 'x' }); }}><svg><path /></svg></button>
     <button id="verse" onClick={() => { navHandoff.set('pendingScrollHlKey', 'letter:x:3'); go({ screen: 'letter', letterId: 'x' }); }}>A verse</button>
     <button id="change" onClick={() => go({ plansAt: 'change' })}>Change plan</button>
     <button id="play" onClick={() => setPlays((n) => n + 1)}>Play</button>
     <button id="next" onClick={() => go({ letterId: 'y', scrollPositions: { y: 0 } })}>Next</button>
+    <button id="turn" onClick={() => turnPage('next')}>Next letter</button>
     <button id="tab" onClick={() => setTabs((p) => [...p, { id: 'new', screen: 'home' }])}>New tab</button>
     <p id="words">Words</p><a id="link" href="#x">Site</a>
     <p><a href="#" onClick={(e) => { e.preventDefault(); go({ screen: 'letter', letterId: 'y' }); }}>From <i id="source">a letter</i></a></p>
@@ -37,7 +41,7 @@ const mouse = (/** @type {string} */ sel, /** @type {string} */ type, over = {})
 const notice = () => document.querySelector('.vot-toast.show')?.textContent || '';
 
 beforeEach(() => { vi.useFakeTimers(); drawn = []; arm.mockClear(); cancelDwell.mockClear(); navHandoff._resetForTests(); });
-afterEach(() => { _resetToasts(); vi.useRealTimers(); });
+afterEach(() => { _resetToasts(); setPageEngine(null); setReadingHost(null); vi.useRealTimers(); });
 
 describe('a place opened in a new tab', () => {
   it('by Ctrl, by ⌘ and by the wheel\'s button: this tab stays, and the page under the reader is never drawn as another', () => {
@@ -87,6 +91,19 @@ describe('a place opened in a new tab', () => {
     mouse('#verse', 'click', { ctrlKey: true });
     expect(now.tabs[1]).toMatchObject({ letterId: 'x', scrollPositions: { w: 2800 } });
     expect(now.tabs[0]).toBe(start[0]);
+  });
+  // The slide tells the app of the page two frames later, when the click is long over: the page turned here, in this tab.
+  it('the card of the next page does not turn this one: that page opens in its tab, at its top', () => {
+    const slide = vi.fn(() => true);
+    setPageEngine({ turn: slide });
+    render(<App start={[{ id: 'a', screen: 'vot-letter', letterId: 'the-wide-path', scrollPositions: { 'the-seventh-day': { y: 900 } } }]} />);
+    mouse('#turn', 'click', { ctrlKey: true });
+    expect(now.tabs.map((/** @type {any} */ t) => t.letterId)).toEqual(['the-wide-path', 'the-seventh-day']);
+    expect(now.tabs[1].scrollPositions['the-seventh-day'].y).toBe(0);
+    expect(now.activeTabIdx).toBe(0);
+    expect(slide).not.toHaveBeenCalled();
+    mouse('#turn', 'click');
+    expect(slide).toHaveBeenCalledWith('next');
   });
   it('a page turned that way keeps the place the turn gave it', () => {
     render(<App start={[{ id: 'a', screen: 'letter', letterId: 'x', scrollPositions: { x: 40, y: 700 } }]}

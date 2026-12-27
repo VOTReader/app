@@ -34,7 +34,7 @@ import { placeTarget, atTextEnd, announcePlaced } from '../../utils/scroll-place
 import { scrollKeyForTab } from '../../utils/tabs.js';
 import { placeKey } from '../../utils/reading-order.js';
 import { readingHost, readingOf, stepFrom, turnPatch, pageKey, tabNavOf } from '../../utils/reading-list.js';
-import { setPageEngine } from '../../utils/page-turn.js';
+import { atItsTop, setPageEngine } from '../../utils/page-turn.js';
 import { movedInPlace, focusQuietly, routeHeading, placeOnGlass } from '../../hooks/use-route-focus.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { AutoScrollControl } from '../components/AutoScrollControl.jsx';
@@ -192,10 +192,7 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
         host.patch((/** @type {any} */ t) => {
           const p = turnPatch(t, to.page, carry);
           const col = columnOf(els.get(to.id));
-          if (col && col.scrollTop > 0) return p;
-          // It opens at its top: that is its place now, whatever was kept from another day.
-          const { [scrollKeyForTab({ ...t, ...p })]: _old, ...rest } = t.scrollPositions || {};
-          return { ...p, scrollPositions: { ...rest, [scrollKeyForTab({ ...t, ...p })]: { y: 0, pct: 0, anchorKey: null, anchorOff: 0 } } };
+          return col && col.scrollTop > 0 ? p : atItsTop(t, p);
         });
       },
       rested(/** @type {number} */ slot) {

@@ -13,6 +13,8 @@
 
 import { placeKey } from './reading-order.js';
 import { placeOfTab, readingHost, readingOf, stepFrom, turnPatch } from './reading-list.js';
+import { scrollKeyForTab } from './tabs.js';
+import { tabItOpensIn } from '../hooks/use-new-tab-click.js';
 
 /** @typedef {import('./reading-list.js').Way} Way */
 /** @typedef {{ turn: (way: Way, o?: { carry?: boolean }) => boolean }} Engine */
@@ -22,13 +24,22 @@ let _engine = null;
 /** The engine says it is up (and null when it goes). @param {Engine | null} engine */
 export function setPageEngine(engine) { _engine = engine; }
 
-/** Turn one page. False: there is no page that way, or nothing to turn. @param {Way} way @returns {boolean} */
+/** The page a turn opens stands at its top: that is its place now, whatever was kept from another day.
+ *  @param {any} tab @param {any} patch what the turn writes on it */
+export function atItsTop(tab, patch) {
+  const key = scrollKeyForTab({ ...tab, ...patch }), { [key]: _old, ...rest } = tab.scrollPositions || {};
+  return { ...patch, scrollPositions: { ...rest, [key]: { y: 0, pct: 0, anchorKey: null, anchorOff: 0 } } };
+}
+
+/** Turn one page. False: there is no page that way, or nothing to turn. One that opens in a new tab (Ctrl, the wheel's
+ *  button) does not slide in here. @param {Way} way @returns {boolean} */
 export function turnPage(way) {
-  if (_engine) return _engine.turn(way);
+  const aside = tabItOpensIn('');
+  if (_engine && !aside) return _engine.turn(way);
   const host = readingHost();
   const to = host ? stepFrom(readingOf(host.tab()).page, way) : null;
   if (!host || !to) return false;
-  host.patch((/** @type {any} */ t) => turnPatch(t, to));
+  host.patch((/** @type {any} */ t) => { const p = turnPatch(t, to); return aside ? atItsTop(t, p) : p; });
   return true;
 }
 
