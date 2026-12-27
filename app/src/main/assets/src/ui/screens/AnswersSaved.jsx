@@ -67,7 +67,8 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
   const open = (id, it) => {
     const t = entries.find((e) => e.id === id);
     const p = t && t.paragraphs[it.index];
-    onOpenTopic(id, p ? p.text : null, 'Saved answers', null, null, it.index);
+    // the marked words, not the paragraph's: one can be five screens tall, and it opened at its first line
+    onOpenTopic(id, p ? it.text || p.text : null, 'Saved answers', null, null, it.index);
   };
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, false)}
