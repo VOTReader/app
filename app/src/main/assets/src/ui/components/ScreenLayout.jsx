@@ -15,6 +15,7 @@ import { placeTarget, announcePlaced } from '../../utils/scroll-place.js';
 import { PageContext } from '../pager/page-context.js';
 import { TopBar } from './TopBar.jsx';
 import { BgDrawContext } from './bg-draw.js';
+import { touring } from '../../hooks/use-tour.js';
 
 /** The document's selected text; '' when nothing is selected or it cannot be read. */
 function selectionText() {
@@ -69,8 +70,9 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, placeKey = ''
   }, [!!bgDraw, restore && restore.anchorKey, restore && restore.anchorOff, restore && restore.y]);
 
   /* Mark-as-read detection (hooks/use-read-tracker.js): it arms itself only while a reading view holds the
-     __onReadingComplete bridge, so it is a per-500ms property check on every other screen. */
-  useReadTracker(scrollRef, idle, placeKey);
+     __onReadingComplete bridge, so it is a per-500ms property check on every other screen. A letter the tour shows
+     is not one being read. */
+  useReadTracker(scrollRef, idle || touring(), placeKey);
 
   const notchRef = React.useRef(/** @type {any} */ (null));
   /* C2-C [C4]: the scroll-notch marker is an OPT-IN reading aid

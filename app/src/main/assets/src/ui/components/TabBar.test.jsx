@@ -8,7 +8,6 @@ import { navHandoff } from '../../utils/nav-handoff.js';
 
 afterEach(() => {
   cleanup();
-  delete globalThis.TourController;
   delete globalThis.AboutSeenFlagStore;
   delete globalThis.__scrollEl;
   document.documentElement.classList.remove('kb-up');
@@ -83,7 +82,7 @@ describe('TabBar', () => {
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
   });
 
-  it('steps aside on the first-run About, while the tour runs and while the keyboard is up', async () => {
+  it('steps aside on the first-run About and while the keyboard is up', async () => {
     globalThis.AboutSeenFlagStore = { is: () => false, subscribe: () => () => {}, getVersion: () => 0 };
     render(<TabBar screen="about" onOpen={vi.fn()} />);
     expect(document.querySelector('.tabbar')).toBeNull();
@@ -92,17 +91,6 @@ describe('TabBar', () => {
     render(<TabBar screen="about" onOpen={vi.fn()} />);
     expect(document.querySelector('.tabbar')).not.toBeNull();
     cleanup();
-
-    globalThis.TourController = { getState: () => ({ active: true }), subscribe: () => () => {}, getVersion: () => 0 };
-    render(<TabBar screen="home" onOpen={vi.fn()} />);
-    expect(document.querySelector('.tabbar')).toBeNull();
-    cleanup();
-    // The welcome card (stop 0) floats mid-screen with the bar left in view under the dim.
-    globalThis.TourController = { getState: () => ({ active: true, index: 0 }), subscribe: () => () => {}, getVersion: () => 0 };
-    render(<TabBar screen="home" onOpen={vi.fn()} />);
-    expect(document.querySelector('.tabbar')).not.toBeNull();
-    cleanup();
-    delete globalThis.TourController;
 
     render(<TabBar screen="search" onOpen={vi.fn()} />);
     expect(document.querySelector('.tabbar')).not.toBeNull();

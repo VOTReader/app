@@ -171,14 +171,14 @@ describe('leaks — shell overlays and the tour', () => {
     overlayGlobals();
     await leakFree('AppShellOverlays', () => render(<AppShellOverlays {...overlayProps} />));
   });
-  it('the tour\'s welcome card', async () => {
+  it('the tour\'s first card', async () => {
     localStorage.clear();
     TourDoneFlagStore._resetForTests({ forceLoaded: true });
     TourController._resetForTests();
     stub({ TourController });
-    TourController.attachNav({ goHome: vi.fn(), openLetter: vi.fn(), openBible: vi.fn(), goJournalHub: vi.fn(), openSettingsData: vi.fn() });
+    TourController.attachNav({});
     try {
-      await leakFree('TourOverlay', () => { TourController.start('prompt'); return render(<TourOverlay />); });
+      await leakFree('TourOverlay', () => { TourController.start(); return render(<TourOverlay />); });
     } finally { TourController._resetForTests(); }
   });
 });

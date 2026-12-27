@@ -286,18 +286,13 @@ describe('app.css — Progress is sections of rows, not boxes', () => {
    hero's padding, and a 44 px hit band on the pill with the paint unchanged. */
 describe('app.css — large-type caps on rem-scaled chrome', () => {
   it('the "New here?" strip\'s type stops growing, and its height is its words (no cap of its own)', () => {
-    // The strip's own rule, not the `.tour-card, .tour-prompt` block it shares with the tour card.
     // Until 2026-09-12 this pinned `max-height: 33vh` here. Journey F1.1 measured what that cap
     // did: the strip scrolled INSIDE itself with no scrollbar on touch and "Don't show this again"
     // sat off the frame — on every landscape phone at any text size (194 px of words in a 117 px
     // box at 800x360) and on a portrait phone at Text Size 3 (298 in 262). The type caps below are
-    // what bound the words now; the Home scroller reserves the strip's measured height; and
-    // tools/e2e-tour.mjs (stripGeometry) pins the geometry that a rule's presence cannot. What a
-    // cap-free strip costs is measured there too: 274 / 290 / 356 px of 800 at Text Size 1 / 1.8 / 3.
+    // what bound the words now.
     // MERGE2b: the strip is an inline card in the page's flow (W1), so it has no float rule and no height cap.
     expect(ruleBlock(CSS, '\n      .tour-prompt {'), 'no floating strip rule').toBeFalsy();
-    // Each selector's OWN rule (the title and text also appear in comma lists shared with the tour
-    // card, which keep growing: the card is the only way out of the tour and must stay readable).
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
     for (const sel of ['\\.tour-inline \\.tour-prompt-text', '\\.tour-inline \\.tour-prompt-title']) {
       expect(bare, sel).toMatch(new RegExp('[\\n\\r]\\s*' + sel + ' \\{[^}]*font-size:\\s*var\\(--ts-'));
@@ -306,48 +301,18 @@ describe('app.css — large-type caps on rem-scaled chrome', () => {
     // removed by tools/css-dead-base.py (vot-ui 11-15).
     expect(bare, '.tour-inline .tour-btn').toMatch(/[\n\r]\s*\.tour-inline \.tour-btn \{[^}]*font-size:\s*min\(var\(--fs-14\),\s*18px\)/);
   });
-  /* THE TOUR CARD'S OWN LINES (the Tour Reviewer, 2026-09-13, five measured defects on 5fc80c69): the
-     card's type had no caps (the strip's were added 09-12), so at Text Size 3 on a 360x800 phone the
-     Listen card showed 4 of its 15 lines; its button row had no wrap and no font cap, so Next sat 13 px
-     past the card at 1.8 on a 360 and at 3 the welcome card could not be started; in landscape the
-     card kept its 520 px width over 800 and cut the promise; and the never-link grew to 48 px. Rules
-     as text here — tools/e2e-tour.mjs measures the geometry these cannot (every button's box inside
-     the card and the frame, at 1.8 and 3, portrait and landscape). */
-  it('the tour card\'s eyebrow, title, text, tip, buttons and never-link stop growing at a px ceiling', () => {
+  /* THE TOUR CARD IS AS TALL AS ITS WORDS: with no height of its own it has nothing to scroll or to cut, and the cap on
+     its type is what keeps it on the screen (tools/e2e-tour.mjs measures both, at 180 % and on a phone's side). */
+  it('the tour card has no height and no scroll of its own, and its type stops growing at a px ceiling', () => {
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-    const capped = (sel, token) => new RegExp('[\\n\\r]\\s*' + sel + '[^{]*\\{[^}]*font-size:\\s*min\\(var\\(--' + token + '\\),\\s*\\d+px\\)');
-    expect(bare).toMatch(capped('\\.tour-eyebrow', 'ts-label'));
+    const card = [...bare.matchAll(/[\n\r]\s*\.tour-card \{([^}]*)\}/g)].map((m) => m[1]);
+    expect(card.length).toBeGreaterThanOrEqual(2);   // its own, and a phone's on its side
+    for (const d of card) expect(d).not.toMatch(/(max-)?height|overflow/);
+    const capped = (sel, token) => new RegExp('[\\n\\r]\\s*' + sel + ' \\{[^}]*font-size:\\s*min\\(var\\(--' + token + '\\),\\s*\\d+px\\)');
     expect(bare).toMatch(capped('\\.tour-title', 'fs-20'));
-    expect(bare).toMatch(capped('\\.tour-text', 'fs-18'));
-    expect(bare).toMatch(capped('\\.tour-tip', 'fs-16'));
-    expect(bare).toMatch(capped('\\.tour-card \\.tour-btn', 'fs-14'));
-    // CONTROL: the matcher sees a cap that is there and not one that is not.
-    expect(bare).toMatch(capped('\\.tour-inline \\.tour-btn', 'fs-14'));
-    expect(bare).not.toMatch(capped('\\.poetry-line', 'fs-16'));
-  });
-  it('the tour card\'s button row wraps between whole buttons, and the card takes the width a short frame has', () => {
-    const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-    const row = ruleBlock(bare, '\n      .tour-card .tour-row {');
-    const btn = ruleBlock(bare, '\n      .tour-card .tour-btn {');
-    expect(row, 'a .tour-card .tour-row rule of its own').toBeTruthy();
-    expect(btn, 'a .tour-card .tour-btn rule of its own').toBeTruthy();
-    expect(row).toMatch(/flex-wrap:\s*wrap/);
-    expect(btn).toMatch(/white-space:\s*nowrap/);
-    const short = bare.match(/@media \(max-height: 480px\) \{\s*\.tour-card \{([^}]*)\}/);
-    expect(short, 'a max-height: 480px rule for .tour-card').toBeTruthy();
-    expect(short[1]).toMatch(/max-width:\s*calc\(100vw - 24px\)/);
-    /* And the card is COMPACT there (measured 2026-09-13, 800x360 at Text Size 1): the width alone left
-       every docked card at its 160 px floor with lines hidden, because ~110 of those px are chrome —
-       paddings, the eyebrow's own line, margins, the row. The eyebrow shares the title's line, the
-       gaps halve, the buttons keep 44 px. The media block is read whole, braces counted. */
-    const at = bare.indexOf('@media (max-height: 480px) {');
-    let depth = 0, end = at;
-    for (let i = at; i < bare.length; i++) { if (bare[i] === '{') depth++; else if (bare[i] === '}') { depth--; if (depth === 0) { end = i; break; } } }
-    const block = bare.slice(at, end);
-    expect(block).toMatch(/\.tour-card \.tour-eyebrow \{[^}]*display:\s*inline\b/);
-    expect(block).toMatch(/\.tour-card \.tour-title \{[^}]*display:\s*inline\b/);
-    expect(block).toMatch(/\.tour-card \.tour-btn \{[^}]*min-height:\s*44px/);
-    expect(block).not.toMatch(/\.tour-prompt/);                       // the strip keeps its own shape
+    expect(bare).toMatch(capped('\\.tour-text', 'fs-16'));
+    expect(bare).toMatch(capped('\\.tour-btn', 'fs-15'));
+    expect(ruleBlock(bare, '\n      .tour-row {')).toMatch(/flex-wrap:\s*wrap/);
   });
   /* THE PLAYER BAR'S CHROME IS PINNED IN PX (measured 2026-09-13, probe-bar3x.mjs: at Text Size 3 on a
      320x640 phone the bar's 0.5rem gap read 24 px and its 0.6rem side padding 28.8, so 44 + 40 + 40 + 40
@@ -676,14 +641,14 @@ describe('bottom dock stack (cz1)', () => {
   });
   /* lw-check-12: a storage-full toast rose in the bottom lane over an open sheet's Discard / Save (voice-note review).
      While a bottom sheet is open the toast takes the top lane, over the dimmed page; full-screen layers keep the bottom
-     lane, and the tour and selection-bar lanes (written after this rule) still win. */
+     lane, and the selection-bar lane (written after this rule) still wins. */
   it('a toast waits above an open sheet, never over its action row', () => {
     const sel = 'body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen))) {';
     expect(decl(sel, '--dock-toast-bottom')).toBe('auto');
     expect(decl(sel, '--dock-toast-top')).toBe('calc(var(--inset-top, 0px) + 8px)');
     const at = bare.indexOf(sel);
     expect(at).toBeGreaterThan(bare.indexOf('--dock-toast-bottom: var(--dock-message)'));
-    expect(at).toBeLessThan(bare.indexOf('body.tour-open { --dock-toast-bottom'));
+    expect(at).toBeLessThan(bare.indexOf('body:has(.tour-card.is-high) { --dock-toast-bottom'));
     expect(at).toBeLessThan(bare.indexOf('body:has(.sel-toolbar) { --dock-toast-bottom'));
   });
   it('the root-exit toast and the journal FAB ride the same stack', () => {
@@ -760,15 +725,14 @@ describe('app.css — the document is never taller than the visible viewport', (
 });
 
 /* s00.3: in a mobile browser 100vh is the viewport with the URL bar hidden, so
-   a box sized by it runs under the bar while the bar shows: the tour card's
-   Skip/Next and the Answers sheet's buttons went out of reach. Each sizes by
+   a box sized by it runs under the bar while the bar shows: the Answers
+   sheet's buttons went out of reach. Each sizes by
    100dvh, after its 100vh fallback line. */
-describe('app.css — tour and Answers boxes are sized by the visible viewport (s00.3)', () => {
+describe('app.css — the Answers boxes are sized by the visible viewport (s00.3)', () => {
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   const blocks = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter((m) => /\.(tour-card|tour-prompt|ans-sheet\.is-tall|ans-card|ans-rail)\b/.test(m[1]) && /100vh/.test(m[2]));
-  // MERGE2b: 4, the floating tour strip's max-height went with the strip (the offer is an inline card).
-  it('found the boxes', () => { expect(blocks.length).toBeGreaterThanOrEqual(4); });
+    .filter((m) => /\.(ans-sheet\.is-tall|ans-card|ans-rail)\b/.test(m[1]) && /100vh/.test(m[2]));
+  it('found the boxes', () => { expect(blocks.length).toBeGreaterThanOrEqual(3); });
   it('every 100vh line has a 100dvh line for the same property after it', () => {
     for (const [, sel, body] of blocks) {
       const decls = [...body.matchAll(/(?<![\w-])([a-z-]+)\s*:\s*([^;]+)/g)].map((m) => [m[1], m[2].trim()]);

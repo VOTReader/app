@@ -1,25 +1,18 @@
 /**
- * e2e-tour — "Show me around" walked end to end in a real browser, at a phone
- * and a tablet size, in both themes.
+ * e2e-tour — "Show me around" walked by a clumsy hand, in a real browser, with real taps.
  *
- *   node tools/e2e-tour.mjs                 # serves its own tree on an ephemeral port
- *   node tools/e2e-tour.mjs --shots DIR     # also write a screenshot per stop
+ *   npm run build && node tools/e2e-tour.mjs            # serves its own tree on an ephemeral port
+ *   node tools/e2e-tour.mjs --shots DIR [--only 360]    # a picture per stop; only the frames whose name holds 360
  *
- * What it proves, at every stop, on a FRESH profile (About → Begin Reading → Letter 1 → Home):
- *   - nothing offers the tour unasked: a fresh profile's Home has no strip, before the tour and after it (01dfed4a9);
- *   - the welcome page's "Show me around first" starts it, and Skip goes on into the app with no card left behind;
- *   - Show me around opens the welcome card as a labelled modal dialog, with
- *     Skip and Back on the card, Back disabled only on the first card;
- *   - each teaching stop finds its control on the REAL screen: the ring wraps
- *     the control's box, the card does not cover it, the control gains
- *     aria-describedby, and the stop's screen is the one the step promised;
- *   - Tab stays inside the card; Escape means Skip;
- *   - Next on the closing card ends the tour and records the flag; Settings › Help › Show me around starts it again;
- *   - no console errors, no page errors, no horizontal overflow.
- *
- * HERMETIC: nothing is streamed. The Listen pills are pressed (that is what the
- * tour does) and the player is left to fail its fetch quietly; the assertion is
- * that the tour moved on, not that audio played.
+ * The reader stands in the middle of a letter, opens Settings and taps Show me around. In every frame (small phone,
+ * phone, on its side, text at 180 %, computer), at every stop:
+ *   - the rings are around what the stop names, on the screen; the card covers none of them, stands whole on the
+ *     screen, cuts no word and never scrolls;
+ *   - a tap beside the ring, a long press, a drag and a swipe do nothing, to the tour or to the page behind;
+ *   - turning the phone and turning it back leaves card and ring in place;
+ *   - a double tap in the ring is one Next.
+ * And however the tour is left (Done, Skip, Back, Escape, a reload; each at any stop), it is as if it had not been:
+ * no shade, ring, card or mark, his page, his place in the letter, his tabs, History, what is read, what is saved.
  */
 import http from 'node:http';
 import { resolve, dirname, normalize, extname } from 'node:path';
@@ -27,533 +20,238 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { TOUR_STEPS } from '../app/src/main/assets/src/utils/tour-steps.js';
-import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
-import { fixFor, fixLine, installFailureReport } from './e2e-walk-lib.mjs';
+import { installFailureReport } from './e2e-walk-lib.mjs';
 
 installFailureReport('e2e-tour');
-/* What to change for the walk's findings (hub 11-20: a failure names its fix); a finding with no row prints none. */
-const TOUR_FIXES = [
-  [/^(\S+): the card covers the (control|row)/, (m) => `at stop ${m[1]} the tour card sits over the ringed ${m[2]}: place the card above or below the target; if the target is at the end of its list, give the scroller bottom room so scrollIntoView can lift it (rel13)`],
-  [/^(\S+): the ring (does not wrap|is off screen)/, (m) => `at stop ${m[1]} the ring ${m[2]}: the ring is drawn from the target's box after it scrolls into view; check the target selector in the tour steps and its scroll-into-view`],
-  [/^(\S+): no ring on the control/, (m) => `stop ${m[1]} found no target to ring: the step's selector in the tour steps no longer matches the control (renamed class or label); point it at the control's new selector`],
-  [/^(\S+): the card is off screen/, (m) => `at stop ${m[1]} the card is clamped off the frame: at this size the card must fit between the bars (cap its height and let its words scroll, or dock it)`],
-  [/^expected stop (\S+), the tour is at (\S+)/, (m) => `the tour went to ${m[2]} where the walk expected ${m[1]}: if the tour's steps changed on purpose, update the walk's step list; if not, a step's skip rule skipped ${m[1]}`],
-  [/focus is not inside the card/, 'focus left the tour card: the card must take focus when it opens and trap Tab inside it'],
-  [/dim panes/, 'the tour drew the wrong number of dim panes: the dimmer cuts four panes around the ring; check the target box it was given'],
-];
 
 const argv = process.argv.slice(2);
-const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
+const arg = (/** @type {string} */ name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
+const shots = arg('--shots'), only = arg('--only');
+if (shots) mkdirSync(shots, { recursive: true });
 
-/* The harness serves its own tree on an ephemeral port. A shared fixed port (8097) let
-   several preview servers bind at once with allow_reuse_address, and a green here could be
-   about another worktree's build — proven on e2e:read, 2026-09-04. Nothing needs starting. */
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ASSETS = resolve(HERE, '..', 'app', 'src', 'main', 'assets');
-const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
-let served = 0;   // requests this server answered: a green is evidence only if it is > 0 (the Verifier's second half)
-function startServer() {
-  const server = http.createServer((req, res) => {
-    served++;
-    let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-    if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
-    const filePath = normalize(resolve(ASSETS, '.' + urlPath));
-    if (!filePath.startsWith(ASSETS) || !existsSync(filePath) || !statSync(filePath).isFile()) { res.writeHead(404); res.end('not found'); return; }
-    res.writeHead(200, { 'Content-Type': MIME[extname(filePath).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-    res.end(readFileSync(filePath));
-  });
-  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
-}
-const server = await startServer();
-const BASE = `http://127.0.0.1:${server.address().port}/index.html`;
-const SCALE = parseFloat((process.argv[process.argv.indexOf('--scale') + 1]) || '1') || 1;   // --scale 1.8: Text Size, through the app's own state
-if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+const FRAMES = [
+  { name: '360x640', w: 360, h: 640 },
+  { name: '412x860', w: 412, h: 860, exits: true },
+  { name: '412x860-parchment', w: 412, h: 860, theme: 'light' },
+  { name: '360x640-text180', w: 360, h: 640, scale: 1.8 },
+  { name: '412x860-text180', w: 412, h: 860, scale: 1.8 },
+  { name: '800x360-side', w: 800, h: 360 },
+  { name: '800x360-side-text180', w: 800, h: 360, scale: 1.8 },
+  { name: '1280x800-computer', w: 1280, h: 800, mouse: true },
+];
 
-const failures = [];
-const fail = (m) => { failures.push(m); console.log('FAIL ' + m); const fx = fixFor(m, TOUR_FIXES); if (fx) console.log('  ' + fixLine(fx)); };
-const ok = (m) => console.log('  ok  ' + m);
-/* THE CUT RULE (the Verifier's gate-cut on 121, 2026-09-13: 58 of 300 pictures had a line of the card's
-   words straddling the sticky button row's top edge — the title and the tip as often as the text).
-   A line wholly under the row is the accepted scroll-cue extent; a line the row's edge runs THROUGH
-   is glyphs cut in half. Read on every stop's first view and after each press. */
-const cutCheck = (f, where) => {
-  if (!f.cut || !f.cut.length) return;
-  fail(`${where}: the button row's top edge (${f.cut[0].row}) cuts through ${f.cut.length} line(s) of the card's words — ${f.cut.map((c) => `${c.of} ${c.t}..${c.b}`).join(', ')}`);
-};
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
+const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((req, res) => {
+  const path = decodeURIComponent((req.url || '/').split('?')[0]);
+  const file = normalize(resolve(ASSETS, '.' + (path === '/' ? '/index.html' : path)));
+  if (!file.startsWith(ASSETS) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  res.end(readFileSync(file));
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', () => r(undefined)));
+const BASE = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}/index.html`;
 
-/* The stops come from the tour itself (tour-steps.js is pure, so node can import it): a stop
-   added to the app is a stop this walk drives, with no list here to forget. The walk went red
-   on 2026-09-10 the first time a stop was added without it — "expected stop done, the tour is
-   at settings" — and then hung on a label behind the still-open card. The COUNT is pinned by
-   tour-steps.test; this instrument's job is each stop on the real screen. */
-const STOPS = TOUR_STEPS.map((s) => s.id);
-const RINGED = TOUR_STEPS.filter((s) => s.target).map((s) => s.id);            // every stop that rings a control
-// The stops whose card docks on the bottom edge — TourOverlay's own rule, derived here rather than
-// listed (a hand list of three went stale the night the listening stops arrived, 2026-09-13) — and
-// the stops that press their control and STAY, showing their after-words.
-const DOCKED = TOUR_STEPS.filter((s) => s.act === 'press' || s.act === 'highlightDemo' || s.listening).map((s) => s.id);
-const PRESS = TOUR_STEPS.filter((s) => s.act === 'press').map((s) => s.id);
-const EXPECT_SCREEN = Object.fromEntries(TOUR_STEPS.filter((s) => s.target).map((s) => [s.id, s.screen]));
+let failures = 0, checks = 0;
+const check = (/** @type {boolean} */ good, /** @type {string} */ what) => { checks++; if (!good) { failures++; console.log('FAIL ' + what); } };
+const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--mute-audio'] });
 
-/* The welcome page's own door (12-22: Home offers nothing). A tour begun there is left with Skip, and the reader stands
-   in the app, on the first letter or Home, never back in front of a card. */
-async function welcomeDoor(browser, { width, height, label }) {
-  console.log(`\n== ${label} ${width}x${height} from the welcome page`);
+/** A reader in the middle of a letter, with Settings open. */
+async function reader(f) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  await page.setViewport({ width, height, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await page.goto(BASE, { waitUntil: 'load' });
-  const door = () => page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Show me around/.test(x.textContent.trim()) && x.getClientRects().length); if (b) b.click(); return !!b; });
-  let opened = false;
-  for (let i = 0; i < 60 && !opened; i++) { opened = await door(); if (!opened) await sleep(500); }
-  if (!opened) fail(`${label}: the welcome page has no Show me around`);
-  else {
-    await page.waitForFunction(() => document.querySelector('.tour-card'), { timeout: 20000 });
-    await sleep(500);
-    if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${label}-from-welcome.png`) });
-    // The welcome card's way out reads Not now, named "leave the tour" as Skip is on every later card.
-    await page.evaluate(() => { const b = [...document.querySelectorAll('.tour-card button')].find((x) => /leave the tour/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); });
-    await sleep(1200);
-    const at = await page.evaluate(() => ({ card: !!document.querySelector('.tour-card'), app: !!document.querySelector('.home-root, .letter-body'), title: document.title }));
-    if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${label}-left-from-welcome.png`) });
-    if (at.card || !at.app) fail(`${label}: leaving the tour begun on the welcome page did not land in the app (${JSON.stringify(at)})`);
-    else ok(`${label}: a tour begun on the welcome page is left into the app (${at.title})`);
-  }
-  await page.close();
-  await context.close();
-  return errors;
-}
-
-async function run(browser, { width, height, label, light }) {
-  console.log(`\n== ${label} ${width}x${height} ${light ? 'light' : 'dark'}`);
-  // A fresh profile per size: the phone run's durable flags must not leak into the tablet run.
-  const context = await browser.createBrowserContext();
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push('console.error: ' + m.text()); });
-  await page.setViewport({ width, height, deviceScaleFactor: 2, isMobile: width < 700, hasTouch: width < 700 });
-  // The theme rides the boot script, which reads vot-state before the app's code; the tour itself writes the rest.
-  if (light) await page.evaluateOnNewDocument(() => { try { if (!localStorage.getItem('vot-state')) localStorage.setItem('vot-state', JSON.stringify({ theme: 'light' })); } catch (_e) { /* a fresh partition */ } });
-  // Nothing is streamed: audio and the release CDN answer 404 fast instead of hanging the walk.
-  await page.setRequestInterception(true);
-  page.on('request', (r) => { const u = r.url(); if (/github\.com\/VOTReader\/votreader-assets|\.mp3(\?|$)/.test(u)) r.respond({ status: 404, body: '' }); else r.continue(); });
-  await page.goto(BASE, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
-  await sleep(600);
-  if (light && !(await page.evaluate(() => document.body.classList.contains('light')))) fail('the light walk is not in the light theme');
-
-  const clickLabel = async (label) => {
-    await page.waitForFunction((l) => [...document.querySelectorAll('button,[role=button]')].some((b) => (b.getAttribute('aria-label') || b.textContent.trim()).startsWith(l) && b.getBoundingClientRect().width > 0), { timeout: 10000 }, label);
-    await page.evaluate((l) => { const b = [...document.querySelectorAll('button,[role=button]')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim()).startsWith(l) && b.getBoundingClientRect().width > 0); b.click(); }, label);
-    await sleep(400);
+  page.on('pageerror', (e) => check(false, `${f.name}: the page threw ${e.message}`));
+  await page.setViewport({ width: f.w, height: f.h, deviceScaleFactor: 1, isMobile: !f.mouse, hasTouch: !f.mouse });
+  await page.evaluateOnNewDocument((theme, fontScale) => { try {
+    if (sessionStorage.getItem('walk')) return;   // a reload finds what the app kept, not this again
+    sessionStorage.setItem('walk', '1');
+    localStorage.setItem('vot-about-seen', '1'); localStorage.setItem('vot-tour-done', '1');   // he took the tour of an earlier version
+    localStorage.setItem('vot-state', JSON.stringify({ theme, settings: { fontStyle: 'source-serif-4', fontScale } }));
+  } catch (_e) { /* */ } }, f.theme || 'dark', String(f.scale || 1));
+  await page.goto(BASE + '?p=letter:the-wide-path:1', { waitUntil: 'load' });
+  await page.waitForSelector('.letter-para', { timeout: 30000 });
+  const hand = {
+    page, f,
+    tap: async (x, y, times = 1) => { for (let i = 0; i < times; i++) { if (f.mouse) await page.mouse.click(x, y); else await page.touchscreen.tap(x, y); if (i + 1 < times) await sleep(90); } },
+    hold: async (x, y) => { if (f.mouse) { await page.mouse.move(x, y); await page.mouse.down(); await sleep(700); await page.mouse.up(); } else { const t = await page.touchscreen.touchStart(x, y); await sleep(700); await t.end(); } },
+    drag: async (x, y, dx, dy) => { if (f.mouse) { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 6 }); await page.mouse.up(); } else { const t = await page.touchscreen.touchStart(x, y); for (let i = 1; i <= 6; i++) { await t.move(x + dx * i / 6, y + dy * i / 6); await sleep(16); } await t.end(); } },
+    press: async (/** @type {string} */ re, times = 1, inside = '') => {
+      const at = await page.evaluate((r, s) => {
+        const b = [...document.querySelectorAll(s + ' button')].filter((x) => x.getClientRects().length).find((x) => new RegExp(r).test((x.getAttribute('aria-label') || '') + '|' + (x.textContent || '').trim()));
+        if (!b) return null;
+        if (!s && (b.getBoundingClientRect().top < 0 || b.getBoundingClientRect().bottom > innerHeight - 90)) b.scrollIntoView({ block: 'center' });
+        const q = b.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2];
+      }, re, inside);
+      if (!at) throw new Error(`${f.name}: no button ${re}`);
+      await hand.tap(at[0], at[1], times);
+    },
+    close: () => context.close(),
   };
-  // GEAR1 (2026-11-12): the gear opens Quick settings, and Settings is its last row.
-  // Settings, from Home or from Settings itself: Skip (and Escape) now go back where the tour began (0610), which for
-  // a tour started from Settings is Settings, where there is no 'Quick settings' to press.
-  const onSettings = () => page.evaluate(() => [...document.querySelectorAll('button, [role="button"]')].some((b) => b.getClientRects().length > 0
-    && (b.getAttribute('aria-label') || (b.textContent || '').trim()).startsWith('Show me around')));
-  const openSettings = async () => { if (await onSettings()) return; await clickLabel('Quick settings'); await clickLabel('Settings'); };
-  const facts = () => page.evaluate(() => {
-    const card = document.querySelector('.tour-card');
-    const ring = document.querySelector('.tour-ring');
-    const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-    const st = window.TourController ? window.TourController.getState() : null;
-    const target = st && st.step && st.step.target && window.TourController.findTarget(st.step);
-    return {
-      active: !!(st && st.active), step: st && st.step ? st.step.id : null,
-      screen: (document.querySelector('[data-screen]') || {}).dataset ? document.querySelector('[data-screen]').dataset.screen : null,
-      title: document.title,
-      dialog: !!(card && card.getAttribute('role') === 'dialog' && card.getAttribute('aria-modal') === 'true'),
-      labelled: !!(card && document.getElementById(card.getAttribute('aria-labelledby') || '')),
-      card: box(card), ring: box(ring), target: box(target),
-      described: !!(target && target.getAttribute('aria-describedby')),
-      dims: document.querySelectorAll('.tour-dim').length,
-      dimBoxes: [...document.querySelectorAll('.tour-dim')].map(box),
-      docked: !!(card && card.classList.contains('docked')),
-      bar: box(document.querySelector('.audio-bar')),
-      column: box(document.querySelector('.letter-body, .chapter-body')),
-      scrollerTop: (() => { const c = document.querySelector('.letter-body, .chapter-body'); const s = c && c.closest('.screen-scroll'); return s ? Math.max(0, s.getBoundingClientRect().top) : 0; })(),
-      fontScale: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim(),
-      scrollPad: (() => { const c = document.querySelector('.letter-body, .chapter-body'); const s = c && c.closest('.screen-scroll'); return s ? parseFloat(getComputedStyle(s).scrollPaddingBottom) || 0 : null; })(),
-      skip: !!(card && [...card.querySelectorAll('button')].find((b) => /leave the tour/i.test(b.getAttribute('aria-label') || ''))),
-      back: card ? (() => { const b = [...card.querySelectorAll('button')].find((b) => /previous stop/i.test(b.getAttribute('aria-label') || '')); return b ? (b.disabled ? 'disabled' : 'enabled') : 'missing'; })() : 'missing',
-      primary: card ? (card.querySelector('.tour-btn.primary') || {}).textContent : null,
-      prompt: !!document.querySelector('.tour-prompt'),
-      focusInside: !!(card && card.contains(document.activeElement)),
-      overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
-      tourDone: !!(window.TourDoneFlagStore && window.TourDoneFlagStore.is()),
-      pressed: !!(st && st.pressed),
-      // THE DEMONSTRATION. `demo` is every element wearing the marker; `demoOn` is the subset
-      // that also carries the real highlight's wash AND is on screen, so "it painted" cannot be
-      // satisfied by a class on the pager's parked copy of the page.
-      demo: document.querySelectorAll('.tour-hl-demo').length,
-      // The line's own middle is what lies there: neither the top bar nor the card stands over it.
-      demoOn: [...document.querySelectorAll('.letter-para .tour-hl-demo.hl-mark, .letter-para.tour-hl-demo.hl-mark')].filter((p) => {
-        const r = p.getClientRects()[0];
-        if (!r || !(r.width > 0 && r.height > 0)) return false;
-        const x = r.left + r.width / 2, y = r.top + r.height / 2;
-        return document.elementsFromPoint(x, y).filter((e) => !e.closest('.tour-overlay, [class*="tour-dim"], [class*="tour-catch"]'))[0] === p;
-      }).length,
-      demoAt: [...document.querySelectorAll('.tour-hl-demo')].map((p) => { const r = p.getClientRects()[0]; if (!r) return 'no box';
-        return [r.left, r.top, r.right, r.bottom].map(Math.round).join() + ' under ' + document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).slice(0, 4).map((e) => e.tagName + '.' + String(e.className).slice(0, 30)).join(' > '); }).join(' | '),
-      // Segments in the annotation store. The tour must not add one, at any exit.
-      annCount: (() => {
-        try {
-          const all = window.AnnotationStore && window.AnnotationStore.all ? window.AnnotationStore.all() : null;
-          return all ? Object.values(all).reduce((n, a) => n + (a ? a.length : 0), 0) : -1;
-        } catch (_e) { return -1; }
-      })(),
-      text: card ? (card.querySelector('.tour-text') || {}).textContent : null,
-      vh: window.innerHeight,
-      // Lines of the card's words (Range client rects, one per line) that the button row's top edge runs through.
-      cut: (() => {
-        if (!card) return [];
-        const row = card.querySelector('.tour-row');
-        const rt = Math.round(row ? row.getBoundingClientRect().top : card.getBoundingClientRect().bottom);
-        const out = [];
-        for (const el of card.querySelectorAll('.tour-eyebrow, .tour-title, .tour-text, .tour-tip')) {
-          const rg = document.createRange(); rg.selectNodeContents(el);
-          for (const r of rg.getClientRects()) {
-            const t = Math.round(r.top), b = Math.round(r.bottom);
-            if (r.width > 0 && t < rt - 1 && b > rt + 1) out.push({ of: el.className, t, b, row: rt });
-          }
-        }
-        return out;
-      })(),
-      /* THE LISTENING STOPS (2026-09-13). The player stop's press opens the sheet and rings the voice
-         row (`afterTarget`); the back-to-words stop's press closes it; `doneIf` names the page fact
-         each press must leave behind. Read here as geometry — the row's box, the sheet's scrollTop —
-         because "the sheet opens with the voice row on screen" is a position, not a presence. */
-      afterTarget: box(st && st.step && st.step.afterTarget ? window.TourController.findTarget({ target: st.step.afterTarget }) : null),
-      afterDescribed: (() => { const t = st && st.step && st.step.afterTarget ? window.TourController.findTarget({ target: st.step.afterTarget }) : null; return !!(t && t.getAttribute('aria-describedby')); })(),
-      doneIfHolds: st && st.step && st.step.doneIf ? !!document.querySelector(st.step.doneIf.selector) === st.step.doneIf.present : null,
-      sheetOpen: !!document.querySelector('.audio-manager-sheet'),
-      focusInSheet: (() => { const s = document.querySelector('.audio-manager-sheet'); return !!(s && s.contains(document.activeElement)); })(),
-      sheetScrollTop: (() => { const s = document.querySelector('.audio-manager-sheet'); return s ? s.scrollTop : null; })(),
-      audio: window.AudioPlayer && typeof window.AudioPlayer.getState === 'function' ? window.AudioPlayer.getState().status : null,
-    };
-  });
-  const shot = async (name) => { if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${label}-${light ? 'light' : 'dark'}-${name}.png`) }); };
-
-  // About → Letter 1 → Home (first-run.mjs); the strip shows on Home (and over the first letter), nowhere else.
-  await throughFirstRun(page);
-  if (SCALE !== 1) {
-    // Text Size as the reader sets it: the Settings slider, so the change goes through React and
-    // usePersistedState writes it. Until 2026-09-04 this wrote StateStore directly, and the next
-    // effect tick from the hook wrote the old settings back: every "1.8" walk here had run at 1
-    // (the var read 1.8 for 400 ms, then hydration and the hook put 1 back). The stops re-check.
-    await openSettings(); await sleep(500);
-    await page.evaluate(() => { const head = [...document.querySelectorAll('.settings-group-head')].find((h) => /Appearance/.test(h.textContent)); if (head && head.getAttribute('aria-expanded') !== 'true') head.click(); });
-    await sleep(400);
-    const slid = await page.evaluate((sc) => {
-      const head = [...document.querySelectorAll('.settings-group-head')].find((h) => /Appearance/.test(h.textContent));
-      const el = document.querySelector('.txtsize-slider'); if (!el) return 'no slider (Appearance group ' + (head ? head.getAttribute('aria-expanded') : 'missing') + '; on "' + document.title + '", heads: ' + [...document.querySelectorAll('.settings-group-head')].map((h) => h.textContent.trim().slice(0, 20)).join(' | ') + ')';
-      el.scrollIntoView({ block: 'center' });
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-      set.call(el, String(sc)); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
-      return 'ok';
-    }, SCALE);
-    await sleep(700);
-    const got = await page.evaluate(() => ({ store: String((window.StateStore.get().settings || {}).fontScale), css: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim() }));
-    if (slid !== 'ok' || got.store !== String(SCALE) || got.css !== String(SCALE)) fail(`text size ${SCALE} did not take (${slid}; store ${got.store}, --font-scale ${got.css || 'unset'})`); else ok(`text size ${SCALE}x through the slider (store ${got.store}, --font-scale ${got.css})`);
-    await clickLabel('Home'); await sleep(500);
-  }
+  await page.evaluate(() => { const s = document.querySelector('.screen-scroll'); if (s) s.scrollTop = 600; });
+  await sleep(700);
+  hand.place = await page.evaluate(() => document.querySelector('.screen-scroll').scrollTop);
+  await hand.press('^(More|More options)');
   await sleep(500);
-  let f = await facts();
-  if (f.prompt) fail('Home offers the tour unasked'); else ok('Home offers nothing unasked');
-  if (f.tourDone) fail('a fresh profile already carries the tour flag');
-  await shot('00-home');
-
-  // Start from the Settings root: Show me around is a row of its own there (WS2 settings, st-root).
-  await openSettings(); await sleep(500);
-  await sleep(400);
-  await clickLabel('Show me around');
-  await page.waitForFunction(() => document.querySelector('.tour-card'), { timeout: 20000 });
+  await hand.press('\\|Settings');
+  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => /Show me around/.test(b.textContent || '')), { timeout: 15000 });
   await sleep(500);
-
-  for (const id of STOPS) {
-    f = await facts();
-    if (f.step !== id) { fail(`expected stop ${id}, the tour is at ${f.step} (${f.title})`); break; }
-    if (!f.dialog || !f.labelled) fail(`${id}: the card is not a labelled modal dialog`);
-    if (!f.skip) fail(`${id}: Skip is not on the card`);
-    // WS5 tour (tr-welcome, mock settings.html): the welcome card has Not now | Start and no Back; every stop after it has Back.
-    if (f.back !== (id === 'welcome' ? 'missing' : 'enabled')) fail(`${id}: Back is ${f.back}`);
-    /* Focus lives in the card — or, on a stop that opens with the listening sheet up (back-to-words:
-       the sheet the player stop opened), in the sheet, whose own trap is the topmost: the card's ‹
-       words point INTO the sheet, and Escape or ‹ closes it and hands focus back (asserted below). */
-    if (!f.focusInside && !(f.sheetOpen && f.focusInSheet)) fail(`${id}: focus is not inside the card${f.sheetOpen ? ' nor the open sheet' : ''}`);
-    else if (!f.focusInside) ok(`${id}: focus is in the open listening sheet (its trap is the topmost)`);
-    if (f.overflowX) fail(`${id}: the page scrolls sideways`);
-    cutCheck(f, id);
-    const want = EXPECT_SCREEN[id];
-    if (want && !new RegExp(want === 'home' ? 'VOTReader' : want === 'vot-one-letter' ? 'Chosen by God' : want === 'bible-ch' ? 'John' : want === 'journal-home' ? 'Journal' : want === 'reading-plans' ? 'Reading plans' : want === 'audio-library' ? '^Listen —' : 'Settings').test(f.title)) fail(`${id}: expected the ${want} screen, title is "${f.title}"`);
-    if (RINGED.includes(id)) {
-      /* Wait for the ring to EXIST and then to STOP MOVING, and the second half is not a
-         nicety. The overlay re-scrolls an off-screen target for up to RESCROLL_WINDOW_MS,
-         so a small control is settled on the frame its ring appears and a TALL one is not:
-         the highlight stop rings a 583 px paragraph, and read on its first frame the ring
-         sat at -5..562 of 800 while its settled position is 134..733. Measuring the first
-         frame reported "the ring is off screen" about a ring that was on its way to being
-         perfectly placed. Bounded at 4.5 s (past the 2.5 s window), and every assertion
-         below still runs on whatever this loop ends on -- a ring that never settles fails,
-         it does not wait forever. */
-      let ringSig = null;
-      for (let i = 0; i < 30; i++) {
-        const g = await facts();
-        const cur = g.ring ? `${Math.round(g.ring.t)}:${Math.round(g.ring.b)}` : null;
-        if (cur && cur === ringSig) break;
-        ringSig = cur;
-        await sleep(150);
-      }
-      f = await facts();
-      if (!f.ring || !f.target) fail(`${id}: no ring on the control (target ${f.target ? 'found' : 'missing'})`);
-      else {
-        const pad = 8;
-        /* A TEXT TARGET IS NOT A CONTROL, and two of the assertions here are about controls.
-           The highlight stop rings a PARAGRAPH — 551 to 583 px of a 360x800 phone, measured —
-           and the reading column's scroller starts at 67, so "the whole ring is on screen with
-           the card clear of it" is arithmetically impossible and says nothing about whether the
-           stop works. What matters for a paragraph is that the reader can SEE the colour and
-           reach the text to long-press it, which is asserted below instead — not skipped. */
-        const textTarget = id === 'highlight';
-        if (!(f.ring.l <= f.target.l - pad + 1 && f.ring.t <= f.target.t - pad + 1 && f.ring.r >= f.target.r + pad - 1 && f.ring.b >= f.target.b + pad - 1)) fail(`${id}: the ring does not wrap the control`);
-        // The card never covers the control: at a large text size it is capped to the room beside the
-        // ring and scrolls inside itself (device run 2026-09-04). The one exception is a ring so tall
-        // that not even the card's 160 px floor fits beside it; then the card wins.
-        const roomForFloor = f.target.b - f.target.t + 16 + 160 + 60 <= f.vh;
-        if (f.card && roomForFloor && !textTarget && !(f.card.b <= f.target.t + 1 || f.card.t >= f.target.b - 1)) fail(`${id}: the card covers the control`);
-        // Listen stops dock: the card sits on the bottom edge (above the player bar when it is up),
-        // never beside the ring, so the text column above it is the reader's (Corbin's walk, 2026-09-04).
-        if (DOCKED.includes(id)) {
-          if (!f.docked) fail(`${id}: the card is not docked`);
-          const floor = f.bar ? f.bar.t : f.vh;
-          if (f.card && Math.abs(f.card.b - (floor - 12)) > 2) fail(`${id}: the docked card's bottom is at ${Math.round(f.card.b)}, expected ${Math.round(floor - 12)}`);
-          // The rule the 36 % preference exists to serve: 120 px of the reading column stays open below
-          // its scroller's top (TourOverlay DOCK_OPEN_PX; a 55 % share of the screen ruled here until
-          // the Tour Reviewer's D6, 2026-09-13, when it cut the card's own words on a 320 phone). The
-          // card may take what it needs up to this line, and this is the line.
-          if (f.card && f.card.t < f.scrollerTop + 120 - 1) fail(`${id}: the docked card leaves only ${Math.round(f.card.t - f.scrollerTop)} px of column open below its top at ${Math.round(f.scrollerTop)}, under 120`);
-        } else if (f.docked) fail(`${id}: docked, but it is not a stop that shows something on the text`);
-        if (!textTarget && (f.ring.t < 0 || f.ring.b > f.vh + 1)) fail(`${id}: the ring is off screen (${Math.round(f.ring.t)}..${Math.round(f.ring.b)} of ${f.vh})`);
-        if (textTarget) {
-          /* What a paragraph target owes the reader, in place of the two control assertions:
-             a band of it visible between the top of the reading column and the docked card,
-             big enough to see a colour on and to put a finger on. 120 px is about three lines
-             at 1x and one at 1.8x. Reported with its numbers either way, so a green here is a
-             measurement and not an absence. */
-          const openTop = Math.max(f.target.t, f.scrollerTop);
-          const openBot = Math.min(f.target.b, f.card ? f.card.t : f.vh);
-          const band = Math.round(openBot - openTop);
-          if (band < 120) fail(`${id}: only ${band} px of the paragraph is between the column top (${Math.round(f.scrollerTop)}) and the card (${Math.round(f.card ? f.card.t : f.vh)}) — the reader cannot see or reach it`);
-          else ok(`${id}: ${band} px of the paragraph is open between the column top and the card (paragraph ${Math.round(f.target.b - f.target.t)} px)`);
-        }
-        if (!f.described) fail(`${id}: the control is not described by the card`);
-        if (f.dims !== 4) fail(`${id}: ${f.dims} dim panes, expected 4`);
-        ok(`${id}: ringed on ${f.title}`);
-      }
-    } else if (DOCKED.includes(id)) {
-      /* The closing card, since the tour ends over John 3 (2026-09-13): docked, no ring, the column
-         open above it and the bar up — the reader is left with the verses being read. */
-      if (!f.docked) fail(`${id}: the closing card is not docked over the words`);
-      if (f.ring) fail(`${id}: a ring is drawn on the closing card`);
-      if (f.dims !== 4) fail(`${id}: ${f.dims} dim panes, expected 4`);
-      if (!f.bar) fail(`${id}: no player bar under the closing card — nothing is playing`);
-      if (f.card) {
-        const covered = f.dimBoxes.filter((d) => d.w > 0 && d.h > 0 && d.t < f.card.t - 1 && d.b > f.scrollerTop + 1);
-        if (covered.length) fail(`${id}: a dim pane covers the reading column between ${Math.round(f.scrollerTop)} and the card at ${Math.round(f.card.t)}`);
-        else ok(`${id}: docked over the open column, the bar at ${Math.round(f.bar ? f.bar.t : -1)}, audio ${f.audio}`);
-      }
-    } else ok(`${id}: card on ${f.title}`);
-    // The whole card (Skip, Next) is on screen at every stop, whatever the ring's size or place.
-    if (f.card && (f.card.t < 0 || f.card.b > f.vh + 1)) fail(`${id}: the card is off screen (${Math.round(f.card.t)}..${Math.round(f.card.b)} of ${f.vh})`);
-    await shot(`${STOPS.indexOf(id)}-${id}`);
-    if (PRESS.includes(id)) {
-      // A press stop stays after the press, with its own after-words; the second Next moves on.
-      const step = TOUR_STEPS.find((s) => s.id === id);
-      await page.evaluate(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); b && b.click(); });
-      await sleep(600);
-      f = await facts();
-      if (f.step !== id || !f.pressed) fail(`${id}: the tour did not stay after the press (at ${f.step}, pressed ${f.pressed})`);
-      else if ((f.text || '') !== step.after) fail(`${id}: after the press the card does not say its after-words ("${f.text}")`);
-      else ok(`${id}: pressed and stayed, the card says its after-words`);
-      if (f.card && (f.card.t < 0 || f.card.b > f.vh + 1)) fail(`${id}: the card is off screen after the press`);
-      cutCheck(f, `${id} after the press`);
-      // What the press must leave on the page (the sheet open; the sheet gone), by the stop's own doneIf.
-      if (step.doneIf && f.doneIfHolds !== true) fail(`${id}: after the press ${step.doneIf.selector} is ${step.doneIf.present ? 'not on' : 'still on'} the page`);
-      // A press that CLOSED the sheet hands focus back to the card (the sheet's trap restores it).
-      if (step.doneIf && step.doneIf.present === false && !f.focusInside) fail(`${id}: the sheet closed but focus did not come back to the card`);
-      if (step.afterTarget) {
-        /* THE PLAYER STOP'S SECOND HALF: the press opened the sheet, and the ring moved to the voice row —
-           whole on screen, inside the frame, described by the card, the card clear of it, the dims
-           around it (the column is NOT opened: the sheet is what the reader looks at). The row must be
-           where the sheet opens, not scrolled past (D5: it opened at scrollTop 352 with the row at
-           y -103 on a phone, the Tour Reviewer 2026-09-13). */
-        if (!f.afterTarget) fail(`${id}: after the press the ${step.afterTarget.selector} row is not on the page`);
-        else {
-          if (!f.ring) fail(`${id}: no ring on the row the press revealed`);
-          else if (!(f.ring.t <= f.afterTarget.t - 7 && f.ring.b >= f.afterTarget.b + 7)) fail(`${id}: the ring (${Math.round(f.ring.t)}..${Math.round(f.ring.b)}) does not wrap the row (${Math.round(f.afterTarget.t)}..${Math.round(f.afterTarget.b)})`);
-          if (f.afterTarget.t < 0 || f.afterTarget.b > f.vh + 1) fail(`${id}: the ringed row is off screen (${Math.round(f.afterTarget.t)}..${Math.round(f.afterTarget.b)} of ${f.vh}; sheet scrollTop ${f.sheetScrollTop})`);
-          if (f.card && !(f.card.b <= f.afterTarget.t + 1 || f.card.t >= f.afterTarget.b - 1)) fail(`${id}: the card (${Math.round(f.card.t)}..${Math.round(f.card.b)}) covers the row it rings (${Math.round(f.afterTarget.t)}..${Math.round(f.afterTarget.b)})`);
-          if (!f.afterDescribed) fail(`${id}: the ringed row is not described by the card`);
-          if (f.dims !== 4) fail(`${id}: ${f.dims} dim panes after the press, expected 4`);
-          ok(`${id}: the sheet opened (scrollTop ${f.sheetScrollTop}) with the row ringed at ${Math.round(f.afterTarget.t)}..${Math.round(f.afterTarget.b)}, the card at ${Math.round(f.card ? f.card.t : -1)}..${Math.round(f.card ? f.card.b : -1)}`);
-        }
-        if (f.card && f.docked && Math.abs(f.card.b - ((f.bar ? f.bar.t : f.vh) - 12)) > 2) fail(`${id}: after the press the docked card's bottom is at ${Math.round(f.card.b)}, expected ${Math.round((f.bar ? f.bar.t : f.vh) - 12)}`);
-        if (String(f.fontScale || '1') !== String(SCALE)) fail(`${id}: --font-scale is ${f.fontScale || 'unset'} at this stop, the walk asked for ${SCALE}`);
-        await shot(`${STOPS.indexOf(id)}-${id}-pressed`);
-      } else {
-      // Once the control is pressed the words are the ring: no ring, and no dim pane between the top of
-      // the reading column's scroller and the card, so wherever read-along lights a line it is the
-      // brightest thing on the screen. The card still sits above the player bar.
-      if (f.ring) fail(`${id}: a ring is still drawn after the press`);
-      if (f.dims !== 4) fail(`${id}: ${f.dims} dim panes after the press, expected 4`);
-      if (f.card) {
-        const floor = f.bar ? f.bar.t : f.vh;
-        if (Math.abs(f.card.b - (floor - 12)) > 2) fail(`${id}: after the press the docked card's bottom is at ${Math.round(f.card.b)}, expected ${Math.round(floor - 12)}`);
-        const covered = f.dimBoxes.filter((d) => d.w > 0 && d.h > 0 && d.t < f.card.t - 1 && d.b > f.scrollerTop + 1);
-        if (covered.length) fail(`${id}: a dim pane covers the reading column between ${Math.round(f.scrollerTop)} and the card at ${Math.round(f.card.t)}: ${covered.map((d) => `${Math.round(d.t)}..${Math.round(d.b)}`).join(', ')}`);
-        if (Math.abs((f.scrollPad || 0) - (f.vh - f.card.t)) > 2) fail(`${id}: the scroller's scroll-padding-bottom is ${f.scrollPad}, the docked card covers ${Math.round(f.vh - f.card.t)} (read-along's band would run under it)`);
-        // The docked card's contract (TourOverlay DOCK_OPEN_PX): 120 px of column open below the scroller's top.
-        if (f.column && f.card.t < f.scrollerTop + 120 - 1) fail(`${id}: the card's top at ${Math.round(f.card.t)} leaves ${Math.round(f.card.t - f.scrollerTop)} px of column open below ${Math.round(f.scrollerTop)}, expected 120`);
-        else ok(`${id}: the reading column is open from ${Math.round(f.scrollerTop)} to the card at ${Math.round(f.card.t)} (${Math.round(100 * (f.card.t - f.scrollerTop) / (f.vh - f.scrollerTop))} % of it), card ${Math.round(f.card.b - f.card.t)} px, scroll-padding ${Math.round(f.scrollPad || 0)}, text ${f.fontScale || '1'}x, no ring`);
-        if (String(f.fontScale || '1') !== String(SCALE)) fail(`${id}: --font-scale is ${f.fontScale || 'unset'} at this stop, the walk asked for ${SCALE}`);
-      }
-      await shot(`${STOPS.indexOf(id)}-${id}-pressed`);
-      }
-    }
-    if (id === 'highlight') {
-      /* THE DEMONSTRATION, and the whole of what makes it safe. Next paints the real
-         highlight's colour on the ringed paragraph and the tour STAYS, the same shape as a
-         Listen press. Exactly one paragraph wears it and that one is on screen: a count of one
-         is what separates "it painted the paragraph the reader is looking at" from "it painted
-         every paragraph in the document", which every other assertion here would accept. */
-      const annBefore = (await facts()).annCount;
-      if (annBefore < 0) fail('highlight: the annotation store could not be read, so nothing below is evidence about it');
-      await page.evaluate(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); b && b.click(); });
-      await sleep(600);
-      f = await facts();
-      if (f.step !== id || !f.pressed) fail(`highlight: the tour did not stay after the demonstration (at ${f.step}, pressed ${f.pressed})`);
-      if (f.demoOn !== 1) fail(`highlight: ${f.demoOn} lines carry the wash on screen, expected exactly 1 (marker total ${f.demo}: ${f.demoAt})`);
-      else if (!/This is a highlight/.test(f.text || '')) fail(`highlight: after the demonstration the card does not say what to look for ("${f.text}")`);
-      else ok('highlight: one paragraph on screen wears the real highlight, and the card names it');
-      if (f.annCount !== annBefore) fail(`highlight: the demonstration wrote to the annotation store (${annBefore} \u2192 ${f.annCount})`);
-      if (f.card && (f.card.t < 0 || f.card.b > f.vh + 1)) fail('highlight: the card is off screen after the demonstration');
-      // Once the colour is on, the paragraph is the ring: the gold ring goes and the dims leave
-      // the reading column open, so the thing the reader was told to look at is the brightest
-      // thing on the screen. Same contract as a pressed Listen stop, same reason.
-      if (f.ring) fail('highlight: a ring is still drawn after the demonstration');
-      if (f.dims !== 4) fail(`highlight: ${f.dims} dim panes after the demonstration, expected 4`);
-      if (f.card) {
-        const covered = f.dimBoxes.filter((d) => d.w > 0 && d.h > 0 && d.t < f.card.t - 1 && d.b > f.scrollerTop + 1);
-        if (covered.length) fail(`highlight: a dim pane covers the reading column between ${Math.round(f.scrollerTop)} and the card at ${Math.round(f.card.t)}`);
-      }
-      await shot(`${STOPS.indexOf(id)}-${id}-painted`);
-    }
-    if (id === 'listen') {
-      // Tab stays inside the card; the reader can press Next with the keyboard.
-      await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
-      if (!(await facts()).focusInside) fail('listen: Tab left the card');
-    }
-    await page.evaluate(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); b && b.click(); });
-    await sleep(id === 'done' ? 400 : 1400);   // every stop but the closing card navigates or rings
-    if (id === 'highlight') {
-      // The colour goes with the stop. Asserted on the way out rather than at the end of the
-      // walk, because by then the letter screen is gone and its absence would prove nothing.
-      const g = await facts();
-      if (g.demo !== 0) fail(`highlight: ${g.demo} elements still carry the demonstration after moving on`);
-      else ok('highlight: the colour left with the stop');
-    }
-  }
-  f = await facts();
-  if (f.annCount > 0) fail(`the whole tour left ${f.annCount} annotation(s) in the store; a tour must teach highlighting without saving one`);
-  else if (f.annCount === 0) ok('the whole tour wrote not one annotation');
-  else fail('the annotation store could not be read at the end of the walk');
-  if (f.demo !== 0) fail(`${f.demo} elements still carry the demonstration after Done`);
-  if (f.active) fail('the tour is still active after Done');
-  if (!f.tourDone) fail('Done did not record the flag');
-  /* DONE KEEPS THE READING (2026-09-13): the closing card sits over John 3 with the tour's playback up,
-     and Done leaves it running — the bar stays, the sheet is gone. This harness 404s the audio, so the
-     player reads 'paused' (a load failure keeps the queue and the bar); 'idle' would mean the tour
-     stopped it, which is what Skip does and Done must not. */
-  if (f.audio === 'idle' || f.audio === null) fail(`Done stopped the reading (audio ${f.audio})`);
-  if (f.sheetOpen) fail('the listening sheet is still open after Done');
-  if (!f.bar) fail('no player bar after Done — the reading the closing card promised is gone');
-  ok(`Done ends the tour and keeps the reading (audio ${f.audio}, bar ${f.bar ? 'up' : 'down'})`);
-  await clickLabel('Home'); await sleep(500);
-  f = await facts();
-  if (f.prompt) fail('Home offers the tour after it was walked');
-
-  // Escape means Skip (through the registry), from a fresh start.
-  await openSettings(); await sleep(400);
-  await sleep(300);
-  await clickLabel('Show me around');
-  await page.waitForFunction(() => document.querySelector('.tour-card'), { timeout: 20000 });
-  await page.evaluate(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); b && b.click(); });   // → letters
-  await sleep(600);
-  await page.keyboard.press('Escape'); await sleep(300);
-  f = await facts();
-  if (f.active) fail('Escape did not skip the tour'); else ok('Escape means Skip');
-  await sleep(500);
-  if (!(await onSettings())) fail('Escape (Skip) did not go back to Settings, where this tour began'); else ok('Skip goes back to Settings, where the tour began');
-  await shot('skip-from-settings');
-
-  /* LEAVING FROM THE DEMONSTRATION ITSELF. The walk above proves the tour that RUNS TO THE END
-     saves nothing; a reader who leaves while the colour is on the page is the other half, and
-     it is the half where an undo would have to run. Skip, not Escape, because Skip is the
-     button on the card and Escape is already covered above. */
-  await openSettings(); await sleep(400);
-  await sleep(300);
-  await clickLabel('Show me around');
-  await page.waitForFunction(() => document.querySelector('.tour-card'), { timeout: 20000 });
-  {
-    let at = null;
-    // By id, never by a count: the stops that stay take two presses each.
-    for (let i = 0; i < 14; i++) {
-      at = (await facts()).step;
-      if (at === 'highlight') break;
-      await page.evaluate(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); b && b.click(); });
-      await sleep(1200);
-    }
-    if (at !== 'highlight') fail(`the Skip arm never reached the highlight stop (stopped at ${at})`);
-    else {
-      const before = (await facts()).annCount;
-      await page.evaluate(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); b && b.click(); });   // paint
-      await sleep(600);
-      const painted = await facts();
-      if (painted.demoOn !== 1) fail(`the Skip arm did not paint anything to leave behind (demoOn ${painted.demoOn})`);
-      await page.evaluate(() => { const b = [...document.querySelectorAll('.tour-card button')].find((x) => /leave the tour/i.test(x.getAttribute('aria-label') || '')); b && b.click(); });
-      await sleep(500);
-      const after = await facts();
-      if (after.active) fail('Skip from the highlight stop did not end the tour');
-      if (after.demo !== 0) fail(`Skip from the highlight stop left ${after.demo} element(s) wearing the demonstration`);
-      if (after.annCount !== before) fail(`Skip from the highlight stop changed the annotation store (${before} \u2192 ${after.annCount})`);
-      if (!after.active && after.demo === 0 && after.annCount === before) ok('Skip from the demonstration: the colour goes, the store is untouched');
-    }
-  }
-
-  await page.close();
-  await context.close();
-  return errors;
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /Show me around/.test(b.textContent)).scrollIntoView({ block: 'center' }));
+  await sleep(900);
+  return hand;
 }
 
-const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-gpu'] });
-try {
-  const errs = [];
-  // 320x640 first: every tour defect anyone has measured came from that frame, and neither the
-  // 36 % cap nor the 55 % floor binds at 800 tall, so a two-viewport run could not see the rule
-  // it was judging (the Verifier, 2026-09-10).
-  errs.push(...await run(browser, { width: 320, height: 640, label: 'small-phone' }));
-  errs.push(...await run(browser, { width: 360, height: 800, label: 'phone' }));
-  errs.push(...await run(browser, { width: 800, height: 1280, label: 'tablet', light: true }));
-  errs.push(...await welcomeDoor(browser, { width: 360, height: 800, label: 'phone' }));
-  const real = errs.filter((e) => !/ERR_FAILED|Failed to load resource|404|net::/.test(e));
-  if (real.length) fail('browser errors:\n  ' + real.slice(0, 8).join('\n  '));
-} finally { await browser.close(); server.close(); }
-if (served === 0) failures.push('the harness served nothing: the browser loaded some other origin');
-console.log(`served ${served} requests from ${BASE}`);
-if (failures.length) { console.log(`\n${failures.length} FAILED`); process.exit(1); }
-console.log('\ne2e-tour PASS');
+/** What must be the same afterwards: the page, its place and everything kept. */
+const kept = (page) => page.evaluate(() => {
+  window.__flushPersistState?.((u) => u);   // the place on screen is written down a moment after the scroll: now, for both readings
+  const s = document.querySelector('.screen-scroll');
+  const st = /** @type {any} */ (StateStore.get());
+  const ls = {};   // a place at the top of a page is no place, and when it was noted does not matter
+  for (const k of Object.keys(localStorage).sort()) if (!/tour-done|about-seen|resume|last-active|stats|build|diag|orphans|sung/i.test(k)) ls[k] = (localStorage.getItem(k) || '').length < 4000 ? localStorage.getItem(k) : String((localStorage.getItem(k) || '').length);
+  return {
+    heading: [...document.querySelectorAll('h1,h2')].filter((h) => h.getClientRects().length).map((h) => h.textContent).slice(0, 3).join('|'),
+    scroll: s ? Math.round(s.scrollTop) : 0,
+    body: [...document.body.classList].filter((c) => !/scroll-restoring|keyboard-nav/.test(c)).sort().join(' '),
+    tabs: JSON.stringify(st.tabs, (k, v) => (k === 'scrollPositions' ? Object.entries(v).filter(([, at]) => at.y).map(([page, at]) => [page, Math.round(at.y), at.anchorKey, Math.round(at.anchorOff)]) : v)), tab: st.activeTabIdx, key: JSON.stringify(st.activeReadKey), letters: JSON.stringify(st.lastReadLetterMap),
+    chapters: JSON.stringify(st.lastReadChapters), read: JSON.stringify(st.readItems), history: JSON.stringify(HistoryStore.getAll ? HistoryStore.getAll() : HistoryStore._cache),
+    progress: JSON.stringify((typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore._cache || {}).progress || {}),
+    marks: JSON.stringify(typeof AnnotationStore !== 'undefined' && AnnotationStore._cache || null),
+    playing: AudioPlayer.getState().status, ls: JSON.stringify(ls),
+  };
+});
+const leftOver = (page) => page.evaluate(() => [...document.querySelectorAll('.tour-shade, .tour-ring, .tour-card, .tour-mark, [style*="scroll-margin"]')].map((e) => e.className.baseVal || e.className));
+
+/** The tour as it is drawn now. */
+const look = (page) => page.evaluate(() => {
+  const c = document.querySelector('.tour-card');
+  if (!c) return null;
+  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const words = [...c.querySelectorAll('.tour-count, .tour-title, .tour-text, button')];
+  return {
+    title: c.querySelector('.tour-title').textContent, count: c.querySelector('.tour-count').textContent, card: box(c), rings: [...document.querySelectorAll('.tour-ring')].map(box),
+    vw: innerWidth, vh: innerHeight, words: words.map(box),
+    cut: [c, ...words].filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => e.className),
+    focus: c.contains(document.activeElement),
+  };
+});
+const PARTS = Object.fromEntries(TOUR_STEPS.map((s) => [s.title, s.parts.map((p) => [p.selector, p.text || ''])]));
+/** Is each ring around one of the things the stop names, and is that what the page shows there? */
+const ringed = (page, parts) => page.evaluate((ps) => [...document.querySelectorAll('.tour-ring')].every((ring) => {
+  const r = ring.getBoundingClientRect();
+  return ps.some(([sel, text]) => [...document.querySelectorAll(sel)].some((e) => {
+    if (text && !e.textContent.includes(text)) return false;
+    const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    return b.width > 0 && Math.abs((r.left + r.right) / 2 - x) < 8 && Math.abs((r.top + r.bottom) / 2 - y) < 8 && r.width >= Math.min(b.width, innerWidth - 8) - 1
+      && document.elementsFromPoint(x, y).some((q) => e.contains(q) || q.contains(e) && q !== document.documentElement && q !== document.body);
+  }));
+}), parts);
+
+const over = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+async function drawn(hand, at) {
+  const { page, f } = hand, v = await look(page), where = `${f.name}, stop ${at + 1} (${TOUR_STEPS[at].title})`;
+  check(!!v, `${where}: there is no card`);
+  if (!v) return null;
+  check(v.count === `${at + 1} of ${TOUR_STEPS.length}` && v.title === TOUR_STEPS[at].title, `${where}: the card says ${v.count}, ${v.title}`);
+  check(v.rings.length >= 1, `${where}: nothing is ringed`);
+  check(await ringed(page, PARTS[v.title]), `${where}: a ring is not around what the stop names`);
+  check(v.rings.every((r) => r.l >= 0 && r.t >= 0 && r.r <= v.vw && r.b <= v.vh), `${where}: a ring leaves the screen ${JSON.stringify(v.rings)}`);
+  check(!v.rings.some((r) => over(r, v.card)), `${where}: the card covers what it speaks of`);
+  check(v.card.l >= 0 && v.card.t >= 0 && v.card.r <= v.vw && v.card.b <= v.vh, `${where}: the card leaves the screen ${JSON.stringify(v.card)} of ${v.vw}x${v.vh}`);
+  check(!v.cut.length && v.words.every((b) => b.l >= v.card.l && b.r <= v.card.r && b.t >= v.card.t && b.b <= v.card.b), `${where}: words are cut (${v.cut})`);
+  check(v.focus, `${where}: the keyboard is not in the card`);
+  return v;
+}
+const same = (a, b, where) => { for (const k of Object.keys(a)) { const x = String(a[k]), y = String(b[k]); let i = 0; while (i < x.length && x[i] === y[i]) i++; check(x === y, `${where}: ${k} changed\n     was ${x.slice(Math.max(0, i - 80), i + 160)}\n     is  ${y.slice(Math.max(0, i - 80), i + 160)}`); }; };
+async function gone(hand, before, where) {
+  await sleep(900);
+  const left = await leftOver(hand.page);
+  check(!left.length, `${where}: left behind: ${left}`);
+  same(before, await kept(hand.page), where);
+}
+async function backToLetter(hand, where) {
+  await hand.page.goBack({ waitUntil: 'domcontentloaded', timeout: 3000 }).catch(() => null);
+  await sleep(1200);
+  const at = await hand.page.evaluate(() => ({ y: document.querySelector('.screen-scroll')?.scrollTop, text: !!document.querySelector('.letter-para') }));
+  check(at.text && Math.abs(at.y - hand.place) < 4, `${where}: Back does not return to his place in the letter (${JSON.stringify(at)}, was ${hand.place})`);
+}
+const middle = (b) => [(b.l + b.r) / 2, (b.t + b.b) / 2];
+/** Points on the shade that are neither ring nor card. */
+const beside = (v) => [[8, v.vh / 2], [v.vw / 2, 8], [v.vw / 2, v.vh - 90], [v.vw - 8, v.vh - 8], [v.vw * 0.3, v.vh * 0.45], [v.vw * 0.7, v.vh * 0.8], [40, 30]]
+  .filter(([x, y]) => ![v.card, ...v.rings].some((b) => x >= b.l - 1 && x <= b.r + 1 && y >= b.t - 1 && y <= b.b + 1));
+
+for (const f of FRAMES.filter((x) => !only || x.name.includes(only))) {
+  console.log('== ' + f.name);
+  const hand = await reader(f), { page } = hand;
+  const before = await kept(page);
+  await hand.press('Show me around', 2);                       // twice: it still begins at the first stop
+  for (let i = 0; i < TOUR_STEPS.length; i++) {
+    await sleep(900);
+    const v = await drawn(hand, i);
+    if (!v) break;
+    if (shots) await page.screenshot({ path: resolve(shots, `${f.name}-${i + 1}.png`) });
+    const under = () => page.evaluate(() => [document.querySelector('.screen-scroll')?.scrollTop, document.querySelectorAll('[aria-modal="true"]').length, [...document.querySelectorAll('h1')].map((h) => h.textContent).join()].join());
+    const was = await under(), free = beside(v);
+    for (const [x, y] of free) await hand.tap(x, y);
+    const [x, y] = free[free.length - 1];
+    await hand.tap(x, y, 2);
+    await hand.hold(x, y);
+    await hand.drag(v.vw * 0.8, y, -v.vw * 0.6, 0);
+    await hand.drag(x, y, 0, y > v.vh / 2 ? -200 : 200);
+    await sleep(300);
+    check(await under() === was, `${f.name}, stop ${i + 1}: a tap beside the ring reached the page behind (${was} -> ${await under()})`);
+    await page.setViewport({ width: f.h, height: f.w, deviceScaleFactor: 1, isMobile: !f.mouse, hasTouch: !f.mouse });
+    await sleep(700);
+    if (!f.mouse) await drawn({ page, f: { name: f.name + ' turned' } }, i);
+    await page.setViewport({ width: f.w, height: f.h, deviceScaleFactor: 1, isMobile: !f.mouse, hasTouch: !f.mouse });
+    await sleep(700);
+    const again = await drawn(hand, i);
+    if (again && again.rings[0]) await hand.tap(...middle(again.rings[again.rings.length - 1]), 2);
+  }
+  await gone(hand, before, `${f.name}, after Done`);
+  await backToLetter(hand, f.name);
+  await hand.close();
+  if (!f.exits) continue;
+
+  for (const way of ['Skip', 'Back', 'Escape', 'reload']) {
+    const h = await reader(f), b = await kept(h.page);
+    for (let at = 0; at < TOUR_STEPS.length; at++) {
+      const where = `${f.name}, ${way} at stop ${at + 1}`;
+      await h.press('Show me around');
+      await sleep(700);
+      for (let k = 0; k < at; k++) { await h.press('Next', 1, '.tour-card'); await sleep(600); }
+      if (at) { await h.press('\\|Back$', 1, '.tour-card'); await sleep(500); await drawn(h, at - 1); await h.press('Next', 1, '.tour-card'); await sleep(500); }
+      await drawn(h, at);
+      if (way === 'Skip') await h.press('Skip', 2, '.tour-card');
+      else if (way === 'Back') await h.page.goBack({ timeout: 2000 }).catch(() => null);
+      else if (way === 'Escape') await h.page.keyboard.press('Escape');
+      else { await h.page.reload({ waitUntil: 'load' }); await h.page.waitForSelector('.screen-scroll', { timeout: 30000 }); await sleep(1500); }
+      await gone(h, b, where);
+    }
+    await backToLetter(h, `${f.name}, after ${way}`);
+    await h.close();
+  }
+}
+
+/* From the welcome page: the tour leads into the app, and its end leaves the reader on Home. */
+{
+  const f = { name: 'welcome', w: 360, h: 640 };
+  const page = await (await browser.createBrowserContext()).newPage();
+  await page.setViewport({ width: f.w, height: f.h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => /Show me around/.test(b.textContent)), { timeout: 30000 });
+  await sleep(500);
+  check(!(await look(page)), 'welcome: the tour opened by itself');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /Show me around/.test(b.textContent)).click());
+  for (let i = 0; i < TOUR_STEPS.length; i++) {
+    await sleep(900);
+    await drawn({ page, f }, i);
+    await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.tour-card .primary')).click());
+  }
+  await sleep(900);
+  check(!(await leftOver(page)).length && await page.evaluate(() => !!document.querySelector('.home-tile') && !HistoryStore._cache?.length), 'welcome: Done does not leave the reader on a clean Home');
+}
+
+await browser.close();
+server.close();
+console.log(failures ? `\ne2e-tour: ${failures} of ${checks} checks FAILED` : `\ne2e-tour PASS (${checks} checks)`);
+process.exit(failures ? 1 : 0);

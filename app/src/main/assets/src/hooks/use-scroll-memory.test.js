@@ -361,6 +361,25 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(tabsArr[0].scrollPositions['letter-zeta'], 'a switch: the Home\'s place is not filed into it').toBeUndefined();
   });
 
+  it('a page scrolled by the tour, then forgotten: the tab put back gains no place from it', () => {
+    const X = { id: 'x', letterId: 'alpha', scrollPositions: { 'letter-beta': { y: 900 } } };
+    tabsArr = [X];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t) => baseProps({ setTabs, tabs: tabsArr, activeTab: t, activeTabIdx: 0, letterId: t.letterId });
+    activeIdxForUpdater = 0;
+    const { rerender, result } = renderHook((p) => useScrollMemory(p), { initialProps: props(X) });
+    settleRestoreRaf();
+    act(() => { scrollTo(273); });
+    act(() => { result.current.forgetLivePlace(); });
+    const back = { ...X, letterId: 'beta' };
+    tabsArr = [back];
+    rerender(props(back));
+    settleRestoreRaf();
+    expect(tabsArr[0].scrollPositions['letter-alpha'], 'the tour\'s scroll').toBeUndefined();
+    expect(tabsArr[0].scrollPositions['letter-beta'], 'his own place').toMatchObject({ y: 900 });
+    expect(el.scrollTop).toBe(900);
+  });
+
   // lw-check-fix-11 (review 12-06 MED 1): the tests above use a different letter per tab, so the key changed with the
   // tab and the restore ran. Two tabs on the SAME letter keep the key and the index across a close: the restore has to
   // follow the tab itself, or the tab that slides in shows (and then writes over its own) the closed tab's place.

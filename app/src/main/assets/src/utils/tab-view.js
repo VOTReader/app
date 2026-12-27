@@ -126,5 +126,15 @@ export function useTabView(screen, plain, { anew = false, drawn = null } = {}) {
   return [held.current.view, change];
 }
 
+/** What every tab shows now; the answer puts it back, whatever was opened meanwhile (the tour, hooks/use-tour.js). @returns {() => void} */
+export function holdViews() {
+  const was = new Map(live), late = [...behind];
+  return () => {
+    live.clear(); behind.clear();
+    for (const [id, views] of was) live.set(id, views);
+    for (const id of late) saveSoon(id);
+  };
+}
+
 /** Tests: the page is gone, what the tabs were given stays. */
 export function _forgetViewsForTests() { live.clear(); behind.clear(); if (soon) clearTimeout(soon); soon = 0; }

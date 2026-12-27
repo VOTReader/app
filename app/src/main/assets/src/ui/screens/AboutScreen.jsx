@@ -33,7 +33,8 @@ function useSongCatalog() {
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { useBuildInfo, versionWords, LinkRow, tourLength } from '../components/about-parts.jsx';
+import { useBuildInfo, versionWords, LinkRow } from '../components/about-parts.jsx';
+import { TOUR_LENGTH } from '../../utils/tour-steps.js';
 import { openWhatsNew } from '../../utils/whats-new.js';
 import { markFirstRunSession } from '../../utils/unasked.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
@@ -122,8 +123,6 @@ function AboutHome({ onBack, onYourData }) {
   React.useEffect(() => { keepView('about', { page }); }, [page]);
   const [buildInfo, refresh] = useBuildInfo();
   const v = versionWords(buildInfo);
-  const tour = typeof TourController !== 'undefined' ? TourController : null;
-  const tourMins = tour && typeof tour.minutesWord === 'function' ? minutesOf(tour.minutesWord()) : -1;
   const title = page === 'credits' ? 'Credits and privacy' : page === 'features' ? 'What you can do' : 'About VOTReader';
   const back = page === 'about' ? onBack : () => setPage('about');
   useInnerBack(page === 'about' ? null : back);
@@ -155,9 +154,7 @@ function AboutHome({ onBack, onYourData }) {
               </div>
               <ListRow noLead title="What’s new" onClick={() => { void openWhatsNew(); }} />
               <ListRow noLead title="What you can do" onClick={() => setPage('features')} />
-              {/* FSET (ab-about): the length at the right, "3 min", as the mock draws it. */}
-              {tour ? <ListRow noLead title="Show me around" ariaLabel={'Show me around. ' + tourLength()}
-                value={tourMins > 0 ? tourMins + ' min' : null} onClick={() => tour.start('settings')} /> : null}
+              <ListRow noLead title="Show me around" meta={TOUR_LENGTH} onClick={() => TourController.start()} />
               <ListRow noLead title="Credits and privacy" onClick={() => setPage('credits')} />
               <ListRow noLead title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />
             </div>
@@ -178,9 +175,6 @@ function AboutHome({ onBack, onYourData }) {
     </ScreenLayout>
   );
 }
-
-/** "three" -> 3, for the tour button's short "· 3 min". @param {string} w */
-const minutesOf = (w) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'].indexOf(String(w || '').toLowerCase());
 
 /** A narrow phone at 180% breaks the site's address before ".com", not mid-word (hub 18:05). @param {string} t */
 const breakBeforeCom = (t) => { const m = /\S+\.com\S*/.exec(t); if (!m) return t; const i = m[0].indexOf('.com');
@@ -211,8 +205,6 @@ export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = 
   // Back on Credits returns to the welcome, the phone's Back too.
   useInnerBack(firstRun && page !== 1 ? () => setPage(1) : null);
   if (!firstRun) return <AboutHome onBack={onBack} onYourData={onYourData} />;
-  const tour = typeof TourController !== 'undefined' ? TourController : null;
-  const mins = tour && typeof tour.minutesWord === 'function' ? minutesOf(tour.minutesWord()) : -1;
   if (page === 'credits') {
     return (
       <ScreenLayout utility={{ title: 'Credits and privacy', onBack: () => setPage(1), backLabel: 'Back to Welcome' }} hideTabsBtn>
@@ -243,7 +235,7 @@ export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = 
           {/* The e2e walks and tools/first-run.mjs find this button by its name "Begin Reading" (21 tools). */}
           <UiButton kind="primary" wide ariaLabel="Begin Reading" onClick={onContinue}>Begin reading</UiButton>
           {typeof onTour === 'function' ? (
-            <UiButton kind="text" wide onClick={onTour}>{'Show me around first' + (mins > 0 ? ' · ' + mins + ' min' : '')}</UiButton>
+            <UiButton kind="text" wide onClick={onTour}>Show me around first · 1 min</UiButton>
           ) : null}
           {/* A reader's new phone meets this page too, and his notes are on the old one. */}
           {typeof onMove === 'function' ? <UiButton kind="text" wide onClick={onMove}>I have used VOTReader before</UiButton> : null}
