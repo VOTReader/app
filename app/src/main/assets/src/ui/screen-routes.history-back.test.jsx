@@ -70,6 +70,7 @@ beforeEach(() => {
   /** @type {any} */ (globalThis).BookmarksScreen = () => null;
   /** @type {any} */ (globalThis).HighlightsScreen = () => null;
   /** @type {any} */ (globalThis).SettingsScreen = () => null;
+  /** @type {any} */ (globalThis).SearchScreen = () => null;
   /** @type {any} */ (globalThis).JournalViewerScreen = () => null;
   /** @type {any} */ (globalThis).ScriptureWebScreen = () => null;
   /** @type {any} */ (globalThis).MATTHEW = { title: 'Matthew', chapters: [{ num: 1 }] };
@@ -101,6 +102,7 @@ afterEach(() => {
   delete /** @type {any} */ (globalThis).HighlightsScreen;
   delete /** @type {any} */ (globalThis).JournalViewerScreen;
   delete /** @type {any} */ (globalThis).SettingsScreen;
+  delete /** @type {any} */ (globalThis).SearchScreen;
   delete /** @type {any} */ (globalThis).ScriptureWebScreen;
   delete /** @type {any} */ (globalThis).MATTHEW;
   delete /** @type {any} */ (globalThis).COL_BY_INDEX_SC;
@@ -170,6 +172,19 @@ describe('Scripture Web has one way in: Read > Explore (the three tabs, 2026-11-
     const { routes } = makeRoutes();
     expect(typeof routes['scripture-web']).toBe('function');
     expect(routes['scripture-web']()).toBeTruthy();
+  });
+});
+
+// 2026-12-27: a journal entry opened from Search went Back to the Journal list, and from there Home: the results were
+// off the way back, where a verse or a letter opened from them comes back to them.
+describe('a journal entry opened from Search goes Back to the results', () => {
+  it('leaves the way back, then opens the entry', () => {
+    const { routes, props } = makeRoutes({ screen: 'search' });
+    routes.search().props.onOpenJournal('j7');
+    expect(props.pushFromLetter).toHaveBeenCalledWith({
+      sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: 'journal-viewer', journalEntryId: 'j7' },
+    });
+    expect(props.goJournalViewer).toHaveBeenCalledWith('j7');
   });
 });
 
