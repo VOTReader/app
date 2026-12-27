@@ -130,6 +130,19 @@ describe('ReaderPager', () => {
     expect(document.activeElement).toBe(live().querySelector('h1')); expect(document.activeElement.textContent).toBe('genesis 6');
   });
 
+  // It went to the title far above them, and the next Tab carried the page up there (both engines, 2026-12-27).
+  it('come back to a page read part way, the focus goes to the words in sight', async () => {
+    await open(); const col = live().querySelector('.screen-scroll');
+    col.insertAdjacentHTML('beforeend', '<p data-hl-key="a">Read</p><p data-hl-key="b">In sight</p>');
+    const [read, seen] = col.querySelectorAll('p');
+    read.getBoundingClientRect = () => ({ top: -300, bottom: -20, height: 280 }); seen.getBoundingClientRect = () => ({ top: 90, bottom: 200, height: 110 });
+    col.scrollTop = 700; live().querySelector('button').focus();
+    act(() => { turnPage('next'); }); await quiet();
+    act(() => { turnPage('prev'); }); await quiet();
+    expect(document.activeElement).toBe(seen);
+    seen.blur(); expect(seen.hasAttribute('tabindex')).toBe(false);
+  });
+
   it('leaves the focus alone where it stands in the bar, or nowhere', async () => {
     await open(); const search = document.querySelector('.top-nav button'); search.focus();
     act(() => { turnPage('next'); }); await quiet();
