@@ -533,11 +533,20 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mainRef is a stable ref; the body's shape (meta, fold) re-observes
   }, [entry.id, ready, inert, meta, folded, openSecs]);
 
+  // The line he reads stays where it is; where its section folds away, the section's name stands there, under the head.
   const setFold = (/** @type {boolean} */ on) => {
-    const now = on ? new Set() : null;
+    const now = on ? new Set() : null, root = mainRef.current, sc = root && root.closest('.screen-scroll');
+    const top = sc ? sc.getBoundingClientRect().top : 0;
+    const name = () => root.querySelector('[data-ans-sec="' + cur + '"]');
+    // in a section: its name has reached the head (as `section` above counts it), the end of the text has not
+    const goes = on && !!sc && !!rows[cur] && !rows[cur].trumpet && !!name() && name().getBoundingClientRect().top < top + 88
+      && root.querySelector('.ans-reading').getBoundingClientRect().bottom > top;
     landedRef.current = -1;
     writeFold(entry.id, now);
-    keepReadersLine(() => ReactDOM.flushSync(() => putFold(now)));   // unfolded, the page stood screens away from the line he was at
+    keepReadersLine(() => ReactDOM.flushSync(() => putFold(now)));
+    if (!goes) return;
+    name().style.scrollMarginTop = (answersHeadCover() + 8) + 'px';
+    name().scrollIntoView({ behavior: 'instant', block: 'start' });
   };
   const toggleSec = (/** @type {number} */ k, /** @type {boolean} */ on) => putFold((was) => {
     const now = new Set(was);
