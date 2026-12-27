@@ -2165,6 +2165,22 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(root.querySelector('.sw-panel'), 'and the list under it shows').toBeTruthy();
   });
 
+  /* The keyboard stayed on the Filters button: the choices were past List, the zoom pair and every row
+     of a card the sheet covers. It goes in, as it does to a card and the list, and back as it closes */
+  it('Filters takes the keyboard as it opens, and gives it back to its button as it closes', async () => {
+    const { root } = await mountAt(1600, 900);
+    const button = screen.getByRole('button', { name: 'Filters' });
+    button.focus();
+    fireEvent.click(button);
+    await wait(30);
+    const sheet = root.querySelector('.sw-filter-sheet');
+    expect(document.activeElement).toBe(sheet);
+    fireEvent.keyDown(sheet, { key: 'Escape' });
+    await wait(30);
+    expect(root.querySelector('.sw-filter-sheet'), 'Escape closes it').toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
   /* a tablet held up has no width to share: docked, its panel left the web 348 px of 768 */
   it('a tablet 768x1024: the panel is a sheet at the foot, half the height, under the whole width of the web', async () => {
     const { root } = await mountAt(768, 1024);

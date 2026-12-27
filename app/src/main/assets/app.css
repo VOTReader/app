@@ -6885,7 +6885,7 @@
     .sw-sheet-close:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; }
     /* The panel takes focus itself on open (web-panel.jsx): no ring on the panel; its controls
        keep theirs for the keyboard. */
-    .sw-panel:focus, .sw-sheet:focus, .sw-list:focus { outline: none; }
+    .sw-panel:focus, .sw-sheet:focus, .sw-list:focus, .sw-filter-sheet:focus { outline: none; }
     /* the scroll: everything but the pinned credit; a 3 px indicator (--sw-control-border). Its scroll padding
        is the band's height, so a control the keyboard reaches scrolls clear of the band (WCAG
        2.4.11; w4 review round 2) */
@@ -7611,6 +7611,9 @@
       background: var(--sw-panel); border-left: 1px solid var(--sw-panel-edge); color: var(--sw-text);
       font-family: var(--font-ui);
     }
+    /* over an open card, in its very box: the card under it is no stop for the keyboard or a screen reader, and keeps
+       its place for when the sheet goes */
+    .sw-panel:has(~ .sw-filter-sheet) { visibility: hidden; }
     .sw-filter-head { display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: calc(4px + var(--sw-safe-top)) calc(6px + var(--sw-safe-right)) 4px 18px; border-bottom: 1px solid var(--sw-hairline); }
     .sw-filter-head h2 { margin: 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 500; line-height: 1; color: var(--sw-title); }
     /* large text: "Filters  x", then the count and Clear all; capped, so the choices keep most of a phone's 360 px */
