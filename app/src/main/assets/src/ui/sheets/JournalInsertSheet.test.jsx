@@ -89,6 +89,13 @@ describe('menu → direct block emission', () => {
 });
 
 describe('bookmark drill', () => {
+  it('Matthew 5 of the study Bible is told from the chapter of the Bible', () => {
+    window.BookmarkStore = { all: () => ['study:matthew-5', 'bible:matthew-plain:5'].map((hlKey, i) => ({ id: 'm' + i, hlKey, label: 'Matthew 5', updated: 9 - i })) };
+    mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    expect([...document.querySelectorAll('.jrn-picker-item')].map((el) => el.textContent)).toEqual(['Matthew 5Matthew 5 (Study Bible)', 'Matthew 5Matthew 5']);
+  });
+
   it('empty store shows the empty state', () => {
     window.BookmarkStore = { all: () => [] };
     mountSheet();
