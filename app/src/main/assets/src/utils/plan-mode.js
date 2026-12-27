@@ -133,14 +133,15 @@ export function uncheck(runId, k) {
   saidNotRead(k);
 }
 
-/** A circle tapped. The last one ends the plan, and no page of it has circles then: a wrong tap needs a way back. @param {string} runId @param {string} k */
-export function toggleCheck(runId, k) {
+/** Readings checked off by hand. The last of them ends the plan, and no page of it has circles then: a wrong tap needs a way back. @param {string} runId @param {string[]} keys */
+export function checkByHand(runId, keys) {
+  for (const k of keys) checkOff(runId, k);
   const run = runOf(runId);
-  if (!run) return;
-  if (k in (run.ticks || {})) { uncheck(runId, k); return; }
-  checkOff(runId, k);
-  if (/** @type {PlanRun} */ (runOf(runId)).status === 'finished') showUndoToast('vot-toast-plan-finished', runName(run) + ' finished', () => uncheck(runId, k), { durationMs: 8000 });
+  if (run && run.status === 'finished') showUndoToast('vot-toast-plan-finished', runName(run) + ' finished', () => { for (const k of keys) uncheck(runId, k); }, { durationMs: 8000 });
 }
+
+/** A circle tapped. @param {string} runId @param {string} k */
+export function toggleCheck(runId, k) { const run = runOf(runId); if (run) { if (k in (run.ticks || {})) uncheck(runId, k); else checkByHand(runId, [k]); } }
 
 /**
  * Mark a reading read, and remember the checks the plans get by it. The plan it is read in, or whose own Listen played it,

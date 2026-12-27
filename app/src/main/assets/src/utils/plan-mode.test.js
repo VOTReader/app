@@ -131,6 +131,15 @@ describe('checking a reading off', () => {
     expect([store().status, store().finished, 'genesis:6' in store().ticks]).toEqual(['running', undefined, false]);
     expect(host.unmarkRead).toHaveBeenCalledWith('genesis', 6);
   });
+  it('a paused plan ended so is paused again: what is read elsewhere still leaves it alone', () => {
+    plan({ countAnywhere: true, ticks: Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['genesis:' + n, '2026-12-21'])), status: 'paused', paused: '2026-12-22' });
+    toggleCheck('r1', 'genesis:6');
+    expect(store().status).toBe('finished');
+    /** @type {any} */ (document.querySelector('.vot-toast.show button')).click();
+    expect(store().status).toBe('paused');
+    ReadingPlanStore.noteRead('genesis', 6);
+    expect('genesis:6' in store().ticks).toBe(false);
+  });
   it('takes back no read mark that was there before', () => {
     plan(); host.isRead.mockReturnValue(true);
     toggleCheck('r1', 'genesis:2'); toggleCheck('r1', 'genesis:2');
