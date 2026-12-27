@@ -12,6 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { h, Fragment } from '../jsx-h.js';
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { answersLeadSplit } from '../../utils/answers-browse.js';
 import { loadAnswersMeta } from '../../utils/sync-loaders.js';
 import { keepReadersLine } from '../../utils/keep-line.js';
@@ -144,13 +145,7 @@ export function useAnswersMetaState(enabled = true) {
  */
 export function useAnswersSaved(entries) {
   const has = typeof AnnotationStore !== 'undefined' && typeof NoteStore !== 'undefined';
-  const subscribe = React.useCallback((/** @type {() => void} */ cb) => {
-    if (!has) return () => {};
-    const a = AnnotationStore.subscribe(cb);
-    const b = NoteStore.subscribe(cb);
-    return () => { a(); b(); };
-  }, [has]);
-  const ver = React.useSyncExternalStore(subscribe, () => (has ? AnnotationStore.getVersion() + ':' + NoteStore.getVersion() : ''));
+  const ver = useStoreVersionByName('AnnotationStore') + ':' + useStoreVersionByName('NoteStore');
   return React.useMemo(() => answersSaved(entries, has ? AnnotationStore.all() : null,
     (gid) => { const n = has ? NoteStore.get(gid) : null; return (n && n.body) || ''; }),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- ver is the stores' version: a new one means new marks
@@ -166,8 +161,7 @@ export function useAnswersSaved(entries) {
  */
 export function useAnswersBookmarks(entries) {
   const has = typeof BookmarkStore !== 'undefined';
-  const subscribe = React.useCallback((/** @type {() => void} */ cb) => (has ? BookmarkStore.subscribe(cb) : () => {}), [has]);
-  const ver = React.useSyncExternalStore(subscribe, () => (has ? BookmarkStore.getVersion() : 0));
+  const ver = useStoreVersionByName('BookmarkStore');
   return React.useMemo(() => {
     if (!has || !entries) return [];
     const byId = new Map(entries.map((e) => [e.id, e]));

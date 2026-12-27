@@ -16,7 +16,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { NetStatus } from '../../utils/net-status.js';
 import { SongKeep } from '../../utils/song-keep.js';
 import { personName, personWord, songPeople } from '../../utils/song-people.js';
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { usePlayerShape, useStoreVersion } from '../../hooks/use-store-version.js';
 import { audioLibraryStore } from './AudioShelf.jsx';
 import { requestFullPlayer } from './player-open.js';
 import { KeepIcon, useSongsOnline } from './SongKeepParts.jsx';
@@ -65,8 +65,7 @@ function playerMark() {
 
 /** @returns {{ playingId: string, active: boolean }} the song on now; the screen draws again only when that changes */
 export function useSongNow() {
-  const mark = React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), playerMark);
-  const [playingId, on] = mark.split('|');
+  const [playingId, on] = usePlayerShape(playerMark).split('|');
   return { playingId, active: !!on };
 }
 

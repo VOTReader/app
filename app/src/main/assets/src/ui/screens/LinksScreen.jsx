@@ -2,7 +2,7 @@
    LinksScreen — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
 import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -75,20 +75,6 @@ function _endpointResolvesLoaded(/** @type {any} */ ep) {
     return !!(jid && JournalStore.get(jid));
   }
   return true;
-}
-
-/* Re-render the moment a lazy corpus lands (index.html's __makeLazyLoader
-   objects), so an "unknown" endpoint is checked for real (W49). */
-var LAZY_CORPORA = ['__bibleCorpus', '__matthewCorpus', '__votCorpus'];
-function _subscribeCorpora(/** @type {() => void} */ cb) {
-  var offs = LAZY_CORPORA.map(function(name) {
-    var c = /** @type {any} */ (window)[name];
-    return c && typeof c.subscribe === 'function' ? c.subscribe(cb) : null;
-  });
-  return function() { offs.forEach(function(off) { if (typeof off === 'function') off(); }); };
-}
-function _corpusSignature() {
-  return [_bibleLoaded(null), _bibleLoaded('matthew'), _votLoaded(), _studiesLoaded()].join('|');
 }
 
 /* Build a text string for the search index from an endpoint. */
@@ -185,8 +171,8 @@ export function LinksScreen(props) {
   var allLinks = useMemo(function() { return LinkStore.all().slice(); }, [linkVer]);
 
   // W49: an end whose corpus has not landed is unknown, never broken; the
-  // check re-runs when a corpus lands (the signature) or the studies load.
-  var corpusSig = React.useSyncExternalStore(_subscribeCorpora, _corpusSignature);
+  // check re-runs when a corpus lands or the studies load.
+  var corpora = useCorporaVersion() + _studiesLoaded();
   var brokenCheck = useMemo(function() {
     var broken = [], needsStudies = false;
     allLinks.forEach(function(lnk) {
@@ -194,8 +180,8 @@ export function LinksScreen(props) {
       if (s === 'broken' || t === 'broken') broken.push(lnk);
       else if (s === STUDIES_PENDING || t === STUDIES_PENDING) needsStudies = true;
     });
-    return { broken: broken, needsStudies: needsStudies, checkedAt: corpusSig };
-  }, [allLinks, corpusSig]);
+    return { broken: broken, needsStudies: needsStudies, checkedAt: corpora };
+  }, [allLinks, corpora]);
   var brokenLinks = brokenCheck.broken;
   // Only the Bible Studies can say whether these study links still lead somewhere: load them, and check again.
   // s21.5: a failed load (offline, a bad fetch) leaves the links as "unknown, assume OK".

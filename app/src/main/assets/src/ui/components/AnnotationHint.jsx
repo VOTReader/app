@@ -23,26 +23,18 @@
      without them (bare tests) never shows the row.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { tapOpensVerse } from '../sheets/verse-tap.js';
-
-/** Re-render on a store's notify; a missing store (bare tests) never notifies. @param {any} store */
-function useVersion(store) {
-  const ok = !!(store && typeof store.subscribe === 'function' && typeof store.getVersion === 'function');
-  React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => (ok ? store.subscribe(cb) : () => {}), [store, ok]),
-    () => (ok ? store.getVersion() : 0)
-  );
-}
 
 /** True while the tip still has someone to teach. */
 export function useAnnotationHintWanted() {
   const has = typeof AnnotationStore !== 'undefined' && typeof NoteStore !== 'undefined'
     && typeof BookmarkStore !== 'undefined' && typeof TourController !== 'undefined';
   const flag = typeof AnnHintDismissedFlagStore !== 'undefined' ? AnnHintDismissedFlagStore : null;
-  useVersion(has ? AnnotationStore : null);
-  useVersion(has ? NoteStore : null);
-  useVersion(has ? BookmarkStore : null);
-  useVersion(flag);
+  useStoreVersion(has ? AnnotationStore : null);
+  useStoreVersion(has ? NoteStore : null);
+  useStoreVersion(has ? BookmarkStore : null);
+  useStoreVersion(flag);
   if (!has || !flag || flag.is()) return false;
   return !(Object.keys(AnnotationStore.all() || {}).length > 0 || NoteStore.count() > 0 || BookmarkStore.count() > 0);
 }
