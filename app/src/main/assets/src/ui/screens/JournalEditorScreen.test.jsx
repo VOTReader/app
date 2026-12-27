@@ -373,6 +373,25 @@ describe('JournalEditorScreen — JRNL-1 drafts are kept per entry (sweep mw13)'
     } finally { delete globalThis.isStoreWriteFenced; }
   });
 
+  // Everything deleted in another tab while the entry stood open here, unchanged: leaving this tab wrote a draft that
+  // could not be marked, and the next start put the deleted entry back.
+  it('an entry open with nothing new in it leaves no draft; new words do', async () => {
+    let fence = false;
+    globalThis.isStoreWriteFenced = () => fence;
+    JournalStore.whenSaved = () => Promise.resolve(true);
+    try {
+      const a = JournalStore.add({ title: 'A', blocks: p('a body') });
+      render(<JournalEditorScreen entryId={a.id} onBack={() => {}} />);
+      await act(async () => { await Promise.resolve(); });
+      fence = true;                                   // another tab's Clear All
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+      fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'A after' } });
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      expect(JSON.parse(localStorage.getItem('vot-journal-draft')).drafts[a.id].title).toBe('A after');
+    } finally { delete globalThis.isStoreWriteFenced; }
+  });
+
   // W70: the store folds an edit made while its save waits for the lock into that save, which
   // then writes both. No second write starts, so the draft is marked when that one lands.
   it('an edit folded into the save carrying the draft: marked once that save is confirmed', async () => {
