@@ -446,6 +446,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   React.useEffect(() => { if (!collapse) setMenuOpen(false); }, [collapse]);
   React.useEffect(() => {
     if (!menuOpen) return undefined;
+    // the keyboard goes to the first row (MoreMenu.jsx, the same): the rows stand before the button, so Tab went past them
+    const first = /** @type {HTMLElement | null} */ (controlsRef.current && controlsRef.current.querySelector('.sw-mrow'));
+    if (first) first.focus();
     // a press anywhere outside the controls closes the menu, and on the web does nothing more
     const onDown = (/** @type {Event} */ e) => {
       const el = controlsRef.current;
