@@ -304,7 +304,7 @@ describe('AnswersTopic — hero words (f07)', () => {
 
 /* studies (12-22): a phone's bar gained Home, and between the buttons the running head read "Bap ⌄". */
 describe('AnswersTopic — the running head has room for its words', () => {
-  const FD = A.find((e) => e.id === 'false-doctrines-within-the-churches-of-men-regarding');
+  const FALSE_DOCTRINES = A.find((e) => e.id === 'false-doctrines-within-the-churches-of-men-regarding');
   const realBox = Element.prototype.getBoundingClientRect;
   let seen;
   beforeEach(() => {
@@ -313,7 +313,7 @@ describe('AnswersTopic — the running head has room for its words', () => {
   });
   afterEach(() => { Element.prototype.getBoundingClientRect = realBox; delete globalThis.IntersectionObserver; vi.restoreAllMocks(); });
   const box = (left, right) => ({ left, right, width: right - left, top: 0, bottom: 56, height: 56 });
-  function open(width) {
+  function open(width, FD = FALSE_DOCTRINES) {
     const at = { layout: [0, width], back: [0, 48], home: [48, 96], search: [width - 200, width - 152], more: [width - 48, width] };
     Element.prototype.getBoundingClientRect = function () { return box(...(at[this.dataset && this.dataset.at] || [0, 0])); };
     render(
@@ -339,6 +339,24 @@ describe('AnswersTopic — the running head has room for its words', () => {
     scrollTo(260);
     expect(rh.classList.contains('is-hidden')).toBe(false);
     expect(rh.classList.contains('is-under')).toBe(true);
+  });
+  it('keeps the whole of a section\'s name that fits its two lines, where the letters reach 2 px below them (Safari)', () => {
+    // (nothing has a place in jsdom: the head names the last section)
+    const last = (/** @type {any} */ e) => (((M[e.id] || {}).sections || []).filter((s) => s.level === 1 && !/trumpet/i.test(s.title)).slice(1).pop() || { title: '' }).title;
+    const long = A.find((e) => last(e).length > 44 && last(e).length < 72);
+    const words = last(long);
+    const lines = (/** @type {Element} */ el) => Math.ceil(el.textContent.length / 40);
+    const two = (/** @type {Element} */ el) => !!el.closest('.is-two');
+    const size = (name, get) => { const was = Object.getOwnPropertyDescriptor(Element.prototype, name); Object.defineProperty(Element.prototype, name, { configurable: true, get }); return () => Object.defineProperty(Element.prototype, name, was); };
+    const undo = [
+      size('clientHeight', function () { return this.closest('.ans-runhead') ? (two(this) ? Math.min(2, lines(this)) * 17 : 22) : 0; }),
+      size('scrollHeight', function () { return this.closest('.ans-runhead') ? (two(this) ? lines(this) * 17 + 2 : lines(this) * 22) : 0; }),
+    ];
+    try {
+      const rh = open(360, long);
+      expect(rh.classList.contains('is-two')).toBe(true);
+      expect(rh.querySelector('.ans-runhead-sec').textContent).toBe(words);
+    } finally { undo.forEach((f) => f()); }
   });
   it('and for a reader who goes back in short drags, whose finger slips the other way as it lifts', () => {
     const rh = open(360);
