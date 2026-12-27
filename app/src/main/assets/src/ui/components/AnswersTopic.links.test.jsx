@@ -50,7 +50,7 @@ function page(entry) {
     letter: (t) => calls.push(['letter', t]),
   };
   render(<AnswersTopic entry={entry} entries={A} meta={M[entry.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-    mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={act} nav={nav} />);
+    mainRef={{ current: null }} isRead={() => false} pathOn={false} act={act} nav={nav} />);
   return calls;
 }
 const paraEl = (e, i) => document.querySelector('[data-hl-key="wtlb:' + e.id + ':' + blockId(e.paragraphs[i], i) + '"]');

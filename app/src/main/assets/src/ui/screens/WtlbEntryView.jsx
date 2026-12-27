@@ -471,7 +471,6 @@ export function WtlbEntryView(props) {
       site={typeof ANSWERS_SITE_META !== 'undefined' ? ANSWERS_SITE_META : null}
       ready={ansReady} inert={inert} ts2={answersLayoutClass(fontScale, false).includes('ans-ts2')} landedPara={landedPara}
       mainRef={wtlbMainRef}
-      findOn={!!(surpriseAnchor && surpriseAnchor.find && surpriseAnchor.letterId === entry.id)}
       nav={answers || {}} journal={<JournalHere {...journal} alone />}
       act={{
         cite: openCite,

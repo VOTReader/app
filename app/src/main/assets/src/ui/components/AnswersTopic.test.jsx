@@ -136,7 +136,7 @@ describe('AnswersTopic — a centred poem is drawn line by line, as in the Lette
   });
 });
 
-describe('AnswersTopic — a mark survives Fold and find', () => {
+describe('AnswersTopic — a mark survives Fold', () => {
   const FE = A.find((e) => answersFoldable(M[e.id]) && answersTocRows(e, M[e.id]).length >= 3);
   const rows = answersTocRows(FE, M[FE.id]);
   // a plain paragraph inside the second section (folded away when Fold is on)
@@ -155,14 +155,14 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
   });
   afterEach(() => { window.removeEventListener('vot-hl-dom', onDom); try { localStorage.removeItem('vot-answers-fold'); } catch (_e) { /* none */ } });
 
-  const page = (findOn, landedPara = -1) => (
+  const page = (landedPara = -1) => (
     <AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={landedPara}
-      mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={findOn} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+      mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
   );
   const el = () => document.querySelector('[data-hl-key="' + key + '"]');
 
-  it('re-paints a highlight after the Fold switch and after find lifts the fold', () => {
-    const r = render(page(false));
+  it('re-paints a highlight after the Fold switch, on and off', () => {
+    render(page());
     const words = el().textContent.slice(0, 12);
     store[key] = [{ id: 'h', groupId: 'h', kind: 'highlight', color: 'yellow', start: 0, end: 12, created: 1, text: words }];
     applyDOMHighlights();
@@ -175,39 +175,36 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
     expect(window.__hlDomV).toBe(v0 + 1);
     expect(painted(el())).toBe(words);
 
-    r.rerender(page(true)); // a passage hit's find-in-topic opens every section
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
     expect(el().closest('.ans-fold')).toBeNull();
     expect(seen).toBe(2);
     expect(painted(el())).toBe(words);
-
-    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]')); // Fold off under find: nothing moves
-    expect(seen).toBe(2);
   });
 
   const shut = () => { const f = el().closest('.ans-fold'); return !!f && f.hasAttribute('hidden'); };
 
   it('a landing in a folded section opens it: a saved mark, a shared passage', () => {
     localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: 1 }));   // as it was kept before the open sections were
-    const r = render(page(false));
+    const r = render(page());
     expect(shut()).toBe(true);
-    r.rerender(page(false, at));
+    r.rerender(page(at));
     expect(shut()).toBe(false);
-    r.rerender(page(false));                       // the pulse has faded
+    r.rerender(page());                       // the pulse has faded
     expect(shut()).toBe(false);
   });
 
   it('a section he opened is open when he comes back, one he closed is not; Fold off keeps nothing', () => {
     localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: 1, other: 1 }));
     const button = (words) => [...document.querySelectorAll('.ans-reading button[aria-expanded]')].filter((x) => x.textContent.startsWith(words));
-    render(page(false));
+    render(page());
     fireEvent.click(button('Show')[1]);
     expect(shut()).toBe(false);
     cleanup();                                     // a source tapped, its letter read
-    render(page(false));
+    render(page());
     expect(shut()).toBe(false);
     fireEvent.click(button('Show fewer')[0]);
     cleanup();
-    render(page(false));
+    render(page());
     expect(shut()).toBe(true);
     fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
     expect(JSON.parse(localStorage.getItem('vot-answers-fold'))).toEqual({ other: 1 });
@@ -218,7 +215,7 @@ describe('AnswersTopic — the hero\'s "Loading the contents…" ends', () => {
   const E = byId.get('regarding-the-holy-days-of-god');
   const hero = (props) => {
     render(<AnswersTopic entry={E} entries={A} site={null} ready={true} ts2={false} landedPara={-1} mainRef={{ current: null }}
-      isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} {...props} />);
+      isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} {...props} />);
     const p = document.querySelector('.ans-hero .ans-meta');
     return p ? p.textContent : null;
   };
@@ -321,7 +318,7 @@ describe('AnswersTopic — the running head has room for its words', () => {
         <nav className="top-nav">{['back', 'home', 'search', 'more'].map((k) => <button key={k} data-at={k} />)}</nav>
         <div className="screen-scroll">
           <AnswersTopic entry={FD} entries={A} meta={M[FD.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-            mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+            mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
         </div>
       </div>);
     act(() => seen([{ isIntersecting: false }]));
@@ -445,7 +442,7 @@ describe('AnswersTopic — "All answers" opens every topic', () => {
     cleanup();
     const member = byId.get(id), nav = { openLanding: vi.fn(), openGroup: vi.fn() };
     render(<AnswersTopic entry={member} entries={A} meta={M[member.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-      mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={nav} />);
+      mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={nav} />);
     const row = [...document.querySelectorAll('.ans-foot .ans-end-step button')].find((r) => r.textContent === 'All answers');
     expect(row.hasAttribute('aria-label')).toBe(false);
     fireEvent.click(row);
@@ -530,7 +527,7 @@ describe('AnswersTopic — a paragraph as the website draws it', () => {
     for (const e of A) {
       if (!((M[e.id] || {}).media || []).some((x) => x.kind === 'image')) continue;
       render(<AnswersTopic entry={e} entries={A} meta={M[e.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-        mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />);
+        mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />);
       for (const im of document.querySelectorAll('img[src*="answers-"]')) {
         const f = im.getAttribute('src').split('/').pop().split('?')[0];
         seen[f] = [Number(im.getAttribute('width')), Number(im.getAttribute('height'))];
@@ -545,7 +542,7 @@ describe('AnswersTopic — a paragraph as the website draws it', () => {
 /* studies (12-22): the page of a topic found under "The end & the Kingdom" was headed "8. Thus Says The Lord...". */
 describe('AnswersTopic — where it stands, and its parts', () => {
   const open = (e, extra) => render(<AnswersTopic entry={e} entries={A} meta={M[e.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-    mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} {...extra} />);
+    mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} {...extra} />);
   it('the eyebrow is the name the landing files the topic under, for every topic but the Introduction', () => {
     for (const e of A) if (e.id !== 'answers-main-page') expect(answersEyebrow(A, e).text, e.id).toBe(answersPlaceOf(A, e.id));
     expect(answersEyebrow(A, answersShelfByKey(A, '5').topics[0]).text.split(String.fromCharCode(160)).join(' ')).toBe('Scripture & doctrine');
