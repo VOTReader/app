@@ -136,17 +136,19 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
   // What stands over the first lines: the "Back to" row and the title band (an Answers topic's running head, where it hangs
   // under the bar, covers as much: a landed paragraph began behind it).
   const tallOf = (/** @type {any} */ over) => (over ? over.offsetHeight : 0);
-  const hid = sc ? tallOf(sc.querySelector('.back-hint-row:not(.at-head)')) + tallOf(sc.querySelector('.mini-title') || document.querySelector('.ans-runhead.is-under')) + 16 : 0;
+  const hid = sc ? tallOf(sc.querySelector('.back-hint-row:not(.at-head)')) + tallOf(sc.querySelector('.mini-title') || document.querySelector('.ans-runhead.is-under')) : 0;
   // Centred, words all but as tall as the page have their first line under them.
   if (sc && words.height > sc.clientHeight - 2 * hid) {
     // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle, and so did a highlight over
     // a long paragraph. Its beginning, under the page's title, or the page itself where it begins on the first screen.
     const from = sc.scrollTop + words.top - sc.getBoundingClientRect().top;
-    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - hid, behavior });
+    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - hid - 16, behavior });
     return;
   }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }
-  sc.scrollTo({ top: Math.max(0, sc.scrollTop + r.top - sc.getBoundingClientRect().top + (r.height - sc.clientHeight) / 2), behavior });
+  // The words in the middle, their first line clear of what stands over it.
+  const from = sc.scrollTop + r.top - sc.getBoundingClientRect().top;
+  sc.scrollTo({ top: Math.max(0, Math.min(from + (r.height - sc.clientHeight) / 2, from - hid - 16)), behavior });
 }
 
 /** @returns {any} the highlight registry, or null on an engine without one */
