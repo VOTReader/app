@@ -9,6 +9,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { useAnswersMetaState } from './AnswersParts.jsx';
 import { PageContext } from '../pager/page-context.js';
+import { setReadingHost, readingHost, registerReadingList } from '../../utils/reading-list.js';
 import * as loaders from '../../utils/sync-loaders.js';
 import * as ReactDOM from 'react-dom';
 import { readFileSync } from 'node:fs';
@@ -545,14 +546,19 @@ describe('AnswersTopic — a paragraph as the website draws it', () => {
 });
 
 /* studies (12-22): the page of a topic found under "The end & the Kingdom" was headed "8. Thus Says The Lord...". */
-/* A plan of topics ends each day on one: under it stood "All answers", which leaves the plan, and no way on to the day's end,
-   where a letter or a chapter has its Next card (2026-12-27). */
+/* A plan of topics ends each day on one: under it stood "All answers", which leaves the plan (Back from there is Home), and no
+   way on to the day's end, where a letter or a chapter has its Next card (2026-12-27). */
 describe('AnswersTopic — in a plan, "Keep reading" goes on to what the plan has next', () => {
+  const prior = readingHost();
+  afterEach(() => setReadingHost(prior));
+  const nav = { openTopic: vi.fn(), go: vi.fn(), openLanding: vi.fn() };
   const foot = (id, place, title) => {
     const go = vi.fn(), e = byId.get(id);
+    registerReadingList('topicfoot', (list) => ({ id: list, next: () => null, prev: () => null, Bar: () => null }));
+    setReadingHost({ tab: () => ({ screen: 'answers-entry', letterId: id, listId: 'topicfoot:1', listAt: 'answers:' + id }) });
     render(<PageContext.Provider value={{ active: true, id, frame() {}, bar: () => null, ends: { unit: 'topic', prev: null, next: place && { label: 'Next', title, place, onClick: go } } }}>
       <AnswersTopic entry={e} entries={A} meta={M[e.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-        mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+        mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={nav} />
     </PageContext.Provider>);
     return { go, rows: [...document.querySelectorAll('.ans-foot-nav .ans-row')], said: [...document.querySelectorAll('.ans-foot-nav .ans-row')].map((r) => [...r.querySelectorAll('.ans-row-sub, .ans-row-title')].map((x) => x.textContent).join(' | ')) };
   };
@@ -571,6 +577,14 @@ describe('AnswersTopic — in a plan, "Keep reading" goes on to what the plan ha
     expect(foot('regarding-health', topic('regarding-sex'), 'Regarding Sex').said).toEqual([expect.stringMatching(/^Next.+ \| Regarding Sex \| 1\spassage/)]);
     cleanup();
     expect(foot('regarding-health', null).said).toEqual([]);
+  });
+  it('no way up out of the plan: "All answers" is not there, and "Return to" keeps the way back', () => {
+    foot('regarding-health', { kind: 'plan-end', runId: 'r1', day: 0 }, 'End of day 1');
+    expect([...document.querySelectorAll('.ans-foot-nav button, .ans-foot-nav a')].map((b) => b.textContent)).toEqual(['NextEnd of day 1']);
+    cleanup();
+    const { rows, said } = foot('false-doctrines-within-the-churches-of-men-regarding', { kind: 'plan-end', runId: 'r1', day: 0 }, 'End of the plan');
+    fireEvent.click(rows[said.findIndex((s) => /^Return to/.test(s))]);
+    expect([nav.openTopic.mock.calls, nav.go.mock.calls.length]).toEqual([[['answers-main-page', null]], 0]);
   });
   it('the site\'s last topic: once to the index where that comes next, else the plan\'s own next above it', () => {
     const last = A.find((e) => (answersSiteNav(A, e.id) || {}).end).id, index = answersSiteNav(A, last).proceed;
