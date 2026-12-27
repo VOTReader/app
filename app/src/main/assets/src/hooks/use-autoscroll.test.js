@@ -811,9 +811,9 @@ describe('W45: footnotes, an open menu, a second finger', () => {
 
   describe('play pressed where the text ends', () => {
     /** Read to the end of the text, 367; the page's bottom is 4200. */
-    function readOut({ autoNext = false, notes = true, endTop = 900 } = {}) {
+    function readOut({ autoNext = false, notes = true, endTop = 900, canAdv = true } = {}) {
       const { io, state } = makeIo();
-      Object.assign(state, { autoNext, el: makeEl({ scrollHeight: 5000, clientHeight: 800, endTop }) });
+      Object.assign(state, { autoNext, canAdv, el: makeEl({ scrollHeight: 5000, clientHeight: 800, endTop }) });
       const find = state.el.querySelector;
       state.el.querySelector = /** @type {any} */ ((sel) => (sel === '.footnote-list' && notes ? {} : find(sel)));
       const ctrl = createAutoScroll(io);
@@ -848,6 +848,12 @@ describe('W45: footnotes, an open menu, a second finger', () => {
       runFrames(bare.state, 100, 50);
       expect([bare.is(), bare.y()]).toEqual(['enddwell', 367]);
       bare.ctrl.destroy();
+      const last = readOut({ autoNext: true, notes: false, canAdv: false });      // no page after it to turn to
+      expect([last.is(), last.y()]).toEqual(['ended', 367]);
+      last.ctrl.start();
+      runFrames(last.state, 100, 50);
+      expect(last.y()).toBeGreaterThan(400);
+      last.ctrl.destroy();
     });
 
     it('a text that fits the screen: the first press leaves it standing, the second goes down', () => {

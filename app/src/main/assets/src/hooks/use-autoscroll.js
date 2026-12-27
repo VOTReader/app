@@ -397,7 +397,7 @@ export function createAutoScroll(io) {
     pastEnd = false;
     refreshMetrics(el, true);
     if (unread == null) unread = Math.max(lpm() * MIN_PAGE_S / 60, pos > 1 ? 0 : firstScreen(el));
-    if (pos - lift > endTarget + 1 || (again && pos > endTarget - 1 && (!io.autoNext() || el.querySelector('.footnote-list')))) {
+    if (pos - lift > endTarget + 1 || (again && pos > endTarget - 1 && !(io.autoNext() && io.canAdvance() && !el.querySelector('.footnote-list')))) {
       pastEnd = true;
       refreshMetrics(el, true);
     }
