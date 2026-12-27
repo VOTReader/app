@@ -41,6 +41,14 @@ export const MY_WEB_KEYS_HELP = 'Drag the Volumes or the Bible to move along it;
 
 const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
 
+/** Close the top layer, the web's own or one over it (the menu, the app's tabs), as the phone's Back and the app's
+ * Escape do. @param {string} how 'back' | 'escape' @returns {boolean} whether there was one */
+const closeTop = (how) => {
+  const top = modalRegistry.peek();
+  if (top) top.dismiss(how);
+  return !!top;
+};
+
 /**
  * @param {any} p  what is open (the guide, the notice, the cards and chip)
  *   and how each closes; the cameras' refs and callbacks, and focusRef (what is chosen); My Web's
@@ -84,7 +92,7 @@ export function useWebKeys({
   useModalRegistry({ id: 'scripture-web-overlay', dismiss: closeTopOverlay, active: over });
   // The arrow at the top left is that same Back: it threw a reader out of the web from the middle of
   // a path, while the phone's own Back went one verse back.
-  const goBack = React.useCallback(() => { if (!(over && closeTopOverlay('back')) && onBack) onBack(); }, [over, closeTopOverlay, onBack]);
+  const goBack = React.useCallback(() => { if (!closeTop('back') && onBack) onBack(); }, [onBack]);
 
   // / and Ctrl+K: the go-to, from anywhere on the screen but a text field. The capture phase puts
   // it ahead of the app's document listener, which reads defaultPrevented and leaves / alone.
@@ -174,7 +182,7 @@ export function useWebKeys({
       // keystroke stops here so it cannot close a panel AND leave the web,
       // or leave twice when nothing is open.
       e.preventDefault(); e.stopPropagation();
-      if (!closeTopOverlay() && onBack) onBack();
+      if (!closeTop('escape') && !closeTopOverlay() && onBack) onBack();
       return;
     } else return;
     e.preventDefault();
