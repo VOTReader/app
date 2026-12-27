@@ -296,7 +296,8 @@ function ShareLinkChoice({ onApp, onSite, onOwn, onCite, citeLabel, onCancel }) 
     (`apart`, marksOn): it stays on the words it was made on. A noted group that only partly matches (a wider
     selection, or a note running past it) is left as it is: the new mark, made
     after it, paints over it and the note's icon stays. A dotted line is no part of this: it stands for some of the
-    verse's words, and a color for the verse is not theirs.
+    verse's words, and a color for the verse is not theirs. Nor is a mark that goes on in the next paragraph of a letter's
+    other copy (`part`, utils/twin-letters.js).
     @param {ReturnType<typeof marksFor>} planned  the new group's marks
     @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
     @returns {boolean} true when a group took the style as it stands (make no new group) */
@@ -305,7 +306,7 @@ function recolourExactGroups(planned, kind, color) {
   const same = (h, p) => (h.apart ? p.whole : p.whole ? h.start <= p.start && h.end >= p.bare : h.start === p.start && (h.end === p.end || h.end === p.bare));
   const stay = new Set();
   let restyled = false;
-  const here = planned.map((p) => marksOn(p.container, marksAt(p.container, p.key)).filter((h) => !h.dotted && same(h, p)));
+  const here = planned.map((p) => marksOn(p.container, marksAt(p.container, p.key)).filter((h) => !h.dotted && !h.part && same(h, p)));
   const fits = (/** @type {string} */ gid) => AnnotationStore.getByGroup(gid).length === planned.length && here.every((marks) => marks.some((h) => h.groupId === gid));
   const whole = new Set(here.flat().filter((h) => h.apart && fits(h.groupId)).map((h) => h.groupId));   // before any goes
   here.forEach((marks, i) => marks.forEach((h) => {

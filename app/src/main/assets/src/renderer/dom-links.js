@@ -26,6 +26,7 @@
 import { chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton } from './icon-button.js';
 import { insertIconAt } from './icon-placement.js';
+import { linksAt } from './mark-keys.js';
 
 /* Inject inline chain icons at the end of each linked text range inside
    [data-hl-dom] containers. Re-runs on store changes. Click → onLinkOpen(blockKey)
@@ -71,7 +72,7 @@ export function applyDOMLinks() {
 function _linkIcons(container, hlKey) {
   var view = null;   // chromeAwareView(container), built for the first end with words
 
-  var links = LinkStore.getForKeyPrefix(hlKey);
+  var links = linksAt(hlKey);
   if (!links.length) return;
 
   // Collect end positions for endpoints attached to this container

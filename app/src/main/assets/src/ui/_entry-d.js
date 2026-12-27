@@ -198,6 +198,7 @@ import { AudioSongsScreen, songsFrameTitle } from './screens/AudioSongsScreen.js
 // bundle-d because that's where its dominant consumers (screens/sheets/
 // components) already live — adds no new bundle, no new script tag.
 import { placeInMended } from '../utils/verse-was.js';
+import * as twinLetters from '../utils/twin-letters.js';
 import { App } from '../app.jsx';
 
 // The search's substitution lexicon (search200 B7, engine.js): fetched beside the index on its first build,
@@ -218,6 +219,8 @@ const loadTranslation = (/** @type {string} */ code) => { wantLines(code); retur
 Object.assign(window, {
   // A mark on a verse whose words were mended, for the engine (bundle-c), which draws nothing before App does.
   placeInMended,
+  // A letter's marks and links kept under its other name, for the engine too.
+  twinLetters,
   // Utilities
   relativeDate, onIdle, normalizeExcerptDisplay,
   GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled,
