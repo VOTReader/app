@@ -21,12 +21,15 @@
        popstate-on-load guard in W1.5(d))
 */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import {
   useHistorySync,
   suppressNextHistoryPush,
   clearSuppressNextHistoryPush,
+  isHistoryPushSuppressed,
+  noteHistoryPop,
+  noteOwnBack,
   _resetHistoryEntries,
 } from './use-history-sync.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
@@ -122,6 +125,18 @@ describe('useHistorySync — nav-key changes', () => {
     });
     rerender({ k: nav({ screen: 'journal-viewer', journalEntryId: 'b' }) });
     expect(_pushCalls.length).toBe(2); // the W38 boot seed + this nav
+  });
+
+  it('a link to another place of the same page has an entry for its Back, which leaves the page its own', () => {
+    const psalm = { screen: 'bible-ch', bookId: 'psalms', chapterNum: 119 };
+    const { rerender } = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: nav(psalm) } });
+    expect(_pushCalls.length).toBe(1);   // the app opened on it: the W38 boot seed
+    rerender({ k: nav({ ...psalm, inPage: 1 }) });
+    expect(_pushCalls.length).toBe(2);
+    noteHistoryPop(_pushCalls[0].state); suppressNextHistoryPush();   // Back
+    rerender({ k: nav(psalm) });
+    expect(_pushCalls.length).toBe(2);
+    expect(isHistoryPushSuppressed(), 'the next page is not taken for a Back').toBe(false);
   });
 
   it('pushes on chapterNum change', () => {
@@ -266,6 +281,70 @@ describe('useHistorySync — suppressNextHistoryPush', () => {
 
     rerender({ k: nav({ screen: 'library' }) });
     expect(_pushCalls.length).toBe(2); // resumed
+  });
+});
+
+describe("useHistorySync: a Back by the app's own button (\"Back to ...\") or Escape", () => {
+  const PSALM = nav({ screen: 'bible-ch', bookId: 'psalms', chapterNum: 119 });
+  const JOHN = nav({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 });
+  const LINKED = { ...PSALM, inPage: 1 };   // a link to another place of the same page
+  /** @type {any} */ let back;
+  beforeEach(() => { back = vi.spyOn(history, 'back').mockImplementation(() => {}); });
+  afterEach(() => { back.mockRestore(); });
+  /** @param {any} first */
+  const begin = (first) => {
+    const { rerender } = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: first } });
+    return (/** @type {any} */ k) => rerender({ k });
+  };
+  const entry = (/** @type {number} */ i) => _pushCalls[i].state;
+
+  it.each([['another page', JOHN], ['another place of the page', LINKED]])("steps back over the entry of a link to %s, which the browser's Back would have used", (_name, there) => {
+    const go = begin(PSALM);   // its own entry, 1: the boot seed
+    go(there);
+    noteOwnBack(); go(PSALM);
+    expect(_pushCalls.length, 'none for the way back').toBe(2);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(noteHistoryPop(entry(0)), 'the popstate of it is not a Back').toBe(true);
+    expect(noteHistoryPop(null), 'the next one is').toBe(false);
+  });
+
+  it('leaves one entry: a page needs it for its Back, and Home to say "Press back again to exit"', () => {
+    const go = begin(PSALM);
+    noteOwnBack(); go(nav({ screen: 'bible-home' }));
+    noteOwnBack(); go(nav());
+    expect(back).not.toHaveBeenCalled();
+    expect(_pushCalls.length).toBe(1);
+  });
+
+  it("the browser's Back, which used its entry, steps over no other", () => {
+    const go = begin(PSALM);
+    go(JOHN); go(LINKED);
+    noteHistoryPop(entry(1)); suppressNextHistoryPush(); noteOwnBack();   // the router's Back is the button's
+    go(JOHN);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it.each([['one popstate', [0]], ['two', [1, 0]]])('two at once, answered by %s', (_name, pops) => {
+    const go = begin(PSALM);
+    go(JOHN); go(LINKED);
+    noteOwnBack(); go(JOHN); noteOwnBack(); go(PSALM);
+    expect(back).toHaveBeenCalledTimes(2);
+    pops.forEach((i) => expect(noteHistoryPop(entry(i))).toBe(true));
+    expect(noteHistoryPop(null)).toBe(false);
+  });
+
+  it("on the page a chat's link opened, the next Back is to the chat, whichever way he came back to it", () => {
+    const w = /** @type {any} */ (window), o = w.__votOpening = { el: document.createElement('div'), after: [] };
+    try {
+      const go = begin(nav({ screen: 'about' }));
+      go(PSALM); o.el = /** @type {any} */ (null);
+      go(JOHN);
+      noteHistoryPop(null); suppressNextHistoryPush(); go(PSALM);
+      expect(_pushCalls.length, "the browser's Back: no entry put under the page").toBe(1);
+      go(LINKED);
+      noteOwnBack(); go(PSALM);
+      expect(back).toHaveBeenCalledTimes(1);
+    } finally { delete w.__votOpening; }
   });
 });
 

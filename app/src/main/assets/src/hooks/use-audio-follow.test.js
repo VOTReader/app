@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
-vi.mock('./use-history-sync.js', () => ({ suppressNextHistoryPush: vi.fn() }));
+vi.mock('./use-history-sync.js', () => ({ suppressNextHistoryPush: vi.fn(), noteOwnBack: vi.fn() }));
 import { suppressNextHistoryPush } from './use-history-sync.js';
 import { modalRegistry } from './use-modal-registry.js';
 import { useAudioFollow } from './use-audio-follow.js';

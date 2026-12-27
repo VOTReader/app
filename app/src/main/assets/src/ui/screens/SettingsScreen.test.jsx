@@ -1933,7 +1933,14 @@ describe('dependency-gated rows unmount with their dependency', () => {
 });
 
 describe('fullscreen gesture setting', () => {
+  afterEach(() => { delete document.documentElement.requestFullscreen; });
+  it('is not offered where the browser has no full screen (Safari on an iPhone)', () => {
+    renderSettings();
+    expect(row('Double-tap for full screen')).toBeUndefined();
+  });
+
   it('keeps the fullscreen shortcut enabled by default and wires its switch to the canonical key', () => {
+    document.documentElement.requestFullscreen = vi.fn();
     const onToggle = vi.fn();
     renderSettings({}, { onToggle });
     const fullscreen = row('Double-tap for full screen');

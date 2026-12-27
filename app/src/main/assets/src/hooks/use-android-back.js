@@ -161,7 +161,7 @@ import { answersFromSearch } from '../utils/answers-from-search.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, LETTER_SCREEN_SET } from '../data/scripture-resolution.js';
 import {
   clearSuppressNextHistoryPush, suppressNextHistoryPush, isHistoryPushSuppressed,
-  keepBackEntry, noteHistoryPop, pushHistoryEntry,
+  keepBackEntry, noteHistoryPop, noteOwnBack, pushHistoryEntry,
 } from './use-history-sync.js';
 
 /**
@@ -225,14 +225,8 @@ const BACK_BY_SCREEN = {
   'answers-group': 'answers', 'answers-media': 'answers', 'answers-saved': 'answers',
 };
 
-/** Does Back to `e` put back only what stands there already (it came by a link to a passage of the page he is on)? It moves no
-    nav key then, so nothing takes the armed flag: the next Back found no entry and left the app.
-    @param {any} e @param {Record<string, any>} here  what the tab holds, by the names of e's own fields */
-const staysHere = (e, here) => !!e && Object.keys(here).every((k) => e['source' + k] === undefined || e['source' + k] === here[k]);
-
 export function useAndroidBack({
-  screen, bookId, chapterNum = undefined, letterId = undefined, studyChapterId = undefined,
-  genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
+  screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
   fromSearchIndex = false, setFromSearchIndex = undefined,
   journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab = null,
   setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
@@ -259,7 +253,6 @@ export function useAndroidBack({
   const fromSurpriseRef = useRefMirror(fromSurprise);
   const fromSearchIndexRef = useRefMirror(fromSearchIndex);
   const journalEntryIdRef = useRefMirror(journalEntryId);
-  const hereRef = useRefMirror({ Screen: screen, BookId: bookId, ChapterNum: chapterNum, LetterId: letterId, StudyId: studyId, StudyChapterId: studyChapterId, JournalEntryId: journalEntryId });
   // The cross-screen back target + its handler, mirrored so the mount-only
   // handler reads the CURRENT one at back-press time. backActive is true
   // whenever the top entry still matches this location — whether or not it
@@ -329,7 +322,6 @@ export function useAndroidBack({
         if (fl.sourceJournalEntryId !== undefined) setJournalEntryId(fl.sourceJournalEntryId);
         reopenFrom(fl);
         setScreen(fl.sourceScreen);
-        if (staysHere(fl, hereRef.current)) clearSuppressNextHistoryPush();
         return "true";
       }
       // Library / deep-link tap-throughs that land on a Bible or Matthew
@@ -346,9 +338,7 @@ export function useAndroidBack({
       // A plan day's last page (ui/components/PlanMode.jsx) leaves the plan the same way, and so do the two lists
       // the Matthew study's Further study opens (utils/study-links.js), and a list of letters opened by name in Search.
       if ((s === "bible-ch" || s === "matthew-ch" || s === "bible-study-index" || s === "studies-home" || s === "plan-end" || COL_BY_INDEX_SC.has(s)) && backActiveRef.current) {
-        const from = stack && stack[stack.length - 1];
         tapThroughBackRef.current();
-        if (staysHere(from, hereRef.current)) clearSuppressNextHistoryPush();
         return "true";
       }
       // n230: the one-line branches are a table (BACK_BY_SCREEN, above the hook): screen -> the
@@ -368,12 +358,7 @@ export function useAndroidBack({
       if (s === "audio-library-songs") {if (typeof window.__songsBack === "function") {if (window.__songsBack()) clearSuppressNextHistoryPush();} else goNavOrigin();return "true";} else
       // journal-viewer: where its pill goes, else the journal hub.
       if (s === "journal-viewer") {
-        if (backActiveRef.current) {
-          const from = fromLetterRef.current[fromLetterRef.current.length - 1];
-          tapThroughBackRef.current();
-          if (staysHere(from, hereRef.current)) clearSuppressNextHistoryPush();
-          return "true";
-        }
+        if (backActiveRef.current) { tapThroughBackRef.current(); return "true"; }
         setScreen("journal-home");return "true";
       } else
       // POL4: the editor's own Back (screen-routes owns it): a plan note returns to its plan, a new entry to the list.
@@ -529,8 +514,8 @@ export function useAndroidBack({
       // No modal open + not in fullscreen + not editing → route to
       // handleAndroidBack. Same suppress+clear handshake (d)'s popstate
       // uses so the back-induced state change doesn't trigger a
-      // redundant pushState.
-      suppressNextHistoryPush();
+      // redundant pushState; the browser's entry for it goes too.
+      noteOwnBack();
       const result = runBackRouter();
       if (result === 'error') return;   // runBackRouter cleared the flag; nothing moved
       if (result === 'false') {

@@ -10,9 +10,9 @@
    as ::highlight(vot-landing) until the landing fades. No DOM mutation, as
    with read-along's and find's marks (ReadAlongHighlight, FindInUnit).
 
-   The sentence is in the search index's domain (whitespace squashed, no
-   footnote numbers), so the walk skips `.fn-ref` text and squashes runs of
-   whitespace as it maps each character back to its text node.
+   The sentence is in the search index's domain (whitespace squashed, no footnote numbers) or a link's (a line break a
+   newline; the page's own line breaks are no text at all), so the walk skips `.fn-ref` text and compares the letters
+   alone, each mapped back to its text node.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { canHighlight } from './css-highlight.js';
@@ -27,46 +27,45 @@ const FOOT = 24;
 /** Heads tried when the whole sentence is not in the block's text, longest first (excerpt-landing's ladder). */
 const HEADS = [40, 24, 12];
 
+const bare = (/** @type {string | null | undefined} */ text) => String(text || '').replace(/\s+/g, '');
+
 /**
  * The Range over `text` inside `el`, or null when it is not there (nor its
  * first 40, 24 or 12 characters).
  * @param {Element | null | undefined} el
- * @param {string | null | undefined} text  squashed, no footnote numbers
+ * @param {string | null | undefined} text  no footnote numbers
+ * @param {number} [near]  where in the block's textContent it stood: of words said twice, the ones meant
  * @returns {Range | null}
  */
-export function landingRange(el, text) {
-  const want = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!el || !want || typeof document === 'undefined') return null;
-  /** @type {Array<[Text, number]>} */
+export function landingRange(el, text, near = 0) {
+  const all = bare(text);
+  if (!el || !all || typeof document === 'undefined') return null;
+  /** @type {Array<[Text, number, number]>} */
   const at = [];
-  let flat = '';
+  let flat = '', from = 0;
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let n = /** @type {Text | null} */ (walker.nextNode()); n; n = /** @type {Text | null} */ (walker.nextNode())) {
-    if (n.parentElement && n.parentElement.closest('.fn-ref')) continue;
-    const v = n.nodeValue || '';
-    for (let i = 0; i < v.length; i++) {
-      const space = /\s/.test(v[i]);
-      if (space && (flat === '' || flat.endsWith(' '))) continue;
-      flat += space ? ' ' : v[i];
-      at.push([n, i]);
+    const v = n.data;
+    if (!n.parentElement || !n.parentElement.closest('.fn-ref')) for (let i = 0; i < v.length; i++) {
+      if (/\s/.test(v[i])) continue;
+      flat += v[i];
+      at.push([n, i, from + i]);
     }
+    from += v.length;
   }
-  let start = flat.indexOf(want);
-  let len = want.length;
-  for (let k = 0; start < 0 && k < HEADS.length; k++) {
-    if (want.length <= HEADS[k]) continue;
-    const head = want.slice(0, HEADS[k]).trim();
-    start = flat.indexOf(head);
-    len = head.length;
+  for (const want of [all, ...HEADS.map((k) => (String(text).trim().length > k ? bare(String(text).trim().slice(0, k)) : ''))]) {
+    let start = -1;
+    if (want) for (let i = flat.indexOf(want); i >= 0; i = flat.indexOf(want, i + 1)) if (start < 0 || Math.abs(at[i][2] - near) < Math.abs(at[start][2] - near)) start = i;
+    if (start < 0) continue;
+    let end = start + want.length - 1;
     // a head cut mid-word marks to the end of that word, never half of it
-    if (start >= 0) while (start + len < flat.length && /[\p{L}\p{N}'’]/u.test(flat[start + len])) len++;
+    if (want !== all) while (/[\p{L}\p{N}'’]/u.test(at[end][0].data[at[end][1] + 1] || '')) end++;
+    const r = document.createRange();
+    r.setStart(at[start][0], at[start][1]);
+    r.setEnd(at[end][0], at[end][1] + 1);
+    return r;
   }
-  if (start < 0) return null;
-  const end = Math.min(start + len, at.length) - 1;
-  const r = document.createRange();
-  r.setStart(at[start][0], at[start][1]);
-  r.setEnd(at[end][0], at[end][1] + 1);
-  return r;
+  return null;
 }
 
 /** A block taller than the page it stands on: a mark on it says nothing, and its middle is no place to begin. @param {Element} el */
@@ -99,8 +98,12 @@ function focusLanding(el, range) {
  * page at its top are shown there, under the page's own title (newcomer, 12-22: a link
  * to a letter's first words opened just past the title and "From The Lord").
  * @param {Element} el @param {Range | null} range @param {ScrollBehavior} [behavior]
+ * @param {boolean} [whole] a link to a whole letter, kept by its first passage: at its title, when the passage begins under it
  */
-export function scrollLandingIntoView(el, range, behavior) {
+export function scrollLandingIntoView(el, range, behavior, whole) {
+  // In a section of an Answers topic he keeps folded: it opens, as for the browser's own find (AnswersTopic.jsx).
+  const shut = el.closest('[hidden="until-found"]');
+  if (shut) { shut.removeAttribute('hidden'); shut.dispatchEvent(new Event('beforematch')); }
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
@@ -108,8 +111,9 @@ export function scrollLandingIntoView(el, range, behavior) {
   const tall = !!(sc && range) && box.height > 0.6 * sc.clientHeight;
   const r = tall && range ? range.getBoundingClientRect() : null;
   const words = r && r.height ? r : box;
+  const first = whole && sc && el === sc.querySelector('[data-hl-key]');
   if (sc && words.height && typeof sc.scrollTo === 'function'
-    && sc.scrollTop + words.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
+    && sc.scrollTop + (first ? words.top + 2 * FOOT : words.bottom) - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
   const over = /** @type {HTMLElement | null} */ (sc && sc.querySelector('.mini-title'));
   // Centred, a block all but as tall as the page has its first line under the band.
   const covered = !!sc && !!over && box.height > sc.clientHeight - 2 * over.offsetHeight;
@@ -156,8 +160,8 @@ export function markPlace(els) {
   return () => { on.forEach(drop); if (io) io.disconnect(); };
 }
 
-/** Take the mark down: the landing has faded, or the view has gone. */
-export function clearLanding() {
+/** Take the mark down: the landing has faded, or the view has gone. @param {Range} [only] this one's, not a later landing's */
+export function clearLanding(only) {
   const reg = registry();
-  if (reg) reg.delete(HIGHLIGHT);
+  if (reg && (!only || reg.get(HIGHLIGHT)?.has(only))) reg.delete(HIGHLIGHT);
 }

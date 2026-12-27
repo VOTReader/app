@@ -20,6 +20,8 @@ import { BookmarkCreateSheet } from './BookmarkCreateSheet.jsx';
 import { BookmarkPopover } from './BookmarkPopover.jsx';
 import { CopyFallbackSheet } from './CopyFallbackSheet.jsx';
 import { LinkPicker } from './LinkPicker.jsx';
+import { SrchCard } from '../components/SrchCard.jsx';
+import { SrchSnippet } from '../components/SrchSnippet.jsx';
 import { LinkSidebar } from './LinkSidebar.jsx';
 import { MultiNotePopover } from './MultiNotePopover.jsx';
 import { AnnotationActionChip } from './AnnotationActionChip.jsx';
@@ -195,7 +197,15 @@ describe('axe — CopyFallbackSheet', () => {
 function linkPickerGlobals({ recent = [], links = [] } = {}) {
   stub({
     RecentNavStore: { list: () => recent, add: vi.fn() },
-    searchNavIndex: () => [{ item: { kind: 'bible-chapter', category: 'New Testament', label: 'John 3' } }],
+    StateStore: { get: () => ({ settings: {} }) }, SrchCard, SrchSnippet,
+    SRCH_GROUP_META: { bible: { label: 'The Bible' } }, SRCH_KIND_LABEL: {},
+    VotSearchData: { BOOK_DISPLAY: {}, SYNONYM_MAP: {} },
+    VotSearchMini: {
+      getState: () => ({ ready: true }), init: async () => true, suggest: () => [], fuzzyBookSuggest: () => null, parse: () => null,
+      snippet: (t) => t, highlightSpans: (t) => [{ text: t, match: false }],
+      search: async () => ({ parsed: { kind: 'text' }, parsedTerms: ['john'], results: [{ score: 9, terms: ['john'],
+        doc: { kind: 'verse', corpus: 'scriptures', volumeId: 'bible', bookId: 'genesis', chapterNum: 1, verseNum: 1, ref: 'Genesis 1:1', text: 'In the beginning' } }] }),
+    },
     navItemToEndpoint: (item) => ({ type: 'bible', key: 'k', label: item.label, verse: 1 }),
     LinkStore: { remove: vi.fn(), all: () => links },
     buildSourceEndpoint: () => ({ key: 's', label: 'src' }),
@@ -219,15 +229,15 @@ describe('axe — LinkPicker', () => {
     linkPickerGlobals({ recent: [{ kind: 'bible-chapter', category: 'Old Testament', label: 'Genesis 1' }] });
     render(<LinkPicker {...linkProps} />);
     expectModal('Link to…');
-    expect(screen.getByRole('searchbox', { name: 'Search titles and references' })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'John' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: 'John' } });
+    expect((await screen.findByText('In the beginning')).closest('button')).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Bible/ }));
     expect(await seriousViolations(document)).toEqual([]);
   });
 
-  it('a link just made (the success strip), and the Full text scope', async () => {
+  it('a link just made (the success strip)', async () => {
     linkPickerGlobals();
     render(<LinkPicker {...linkProps} lastCreatedLink={{ id: 'lnk1', target: { label: 'Genesis 1:1' } }} />);
     expect(screen.getByRole('button', { name: 'Link another' })).toBeTruthy();

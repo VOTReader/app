@@ -2036,26 +2036,39 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
-    it.each([['the bar', 'nav-more', true], ['the player', 'audio-bar', false]])('what opens from %s ends the run, moving or owed', (_label, cls, inside) => {
+    it.each([['the bar', 'nav-more', true], ['the player', 'audio-bar', false]])('a menu opened from %s is waited for as a note is', (_label, cls, inside) => {
       const reader = run();
       const button = part(cls, inside ? reader : document.body);
+      const at = () => page.scrollTop;
       tap(button);
       open('more-menu'); timers(100);
-      shut('more-menu'); timers(5000);
-      expect(st()).toBe('paused');
-      act(() => { hook.result.current.start(); });
+      const held = at();
+      timers(3000);
+      expect(at()).toBe(held);
+      shut('more-menu'); timers(1200);
+      expect(st()).toBe('running');
       tap(page.querySelector('p'));                          // owed, and the menu opened before it goes on
+      tap(button);
+      open('more-menu'); timers(3000);
+      expect(st()).toBe('paused');
+      shut('more-menu'); timers(1200);
+      expect(st()).toBe('running');
+      act(() => { hook.result.current.stop(); });            // paused by his own hand, it stays so
+      timers(1000);
       tap(button);
       open('more-menu'); shut('more-menu'); timers(5000);
       expect(st()).toBe('paused');
-      expect(hook.result.current.pauseReason).toBe('modal');
     });
 
-    it('Find by its shortcut ends it too, wherever the focus is', () => {
+    it('Find moves the page itself, so it ends the run, moving or owed', () => {
       run();
-      act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true })); });
-      open('find'); shut('find'); timers(5000);
+      open('find-in-unit'); shut('find-in-unit'); timers(5000);
       expect(st()).toBe('paused');
+      act(() => { hook.result.current.start(); });
+      tap(page.querySelector('p'));
+      open('find-in-unit'); shut('find-in-unit'); timers(5000);
+      expect(st()).toBe('paused');
+      expect(hook.result.current.pauseReason).toBe('modal');
     });
 
     it.each([['a key', () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })], ['a click with no touch (TalkBack)', () => new MouseEvent('click', { bubbles: true })]])('a note opened with %s is waited for the same way', (_label, make) => {

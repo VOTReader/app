@@ -64,9 +64,8 @@
    A TOUCH ON THE PAGE LEAVES THE RUN OWED. It goes on RESUME_IDLE_MS after the last of what the touch began: the lift, the
    glide of a flick (two would write at once), and the end of whatever it opened (a note, a verse's sheet, the words chosen
    and their toolbar), however long that took.
-   Where the touch was is what tells, so there is no list of sheets here: the page is viewRef; what opens from the bar over
-   it or from the player ends the run. So do the pause button, another page, and leaving the app. What comes over the page
-   by itself is waited for the same way.
+   A menu or a sheet opened from the bar or the player, and what comes over the page by itself, are waited for the same way.
+   The pause button ends the run, and so do Find, which moves the page itself, another page, and leaving the app.
 
    END OF PAGE = THE `.reading-end` SENTINEL, not scrollHeight. That
    sentinel sits at the end of BODY TEXT — before the footnote list, the
@@ -701,7 +700,7 @@ export function createAutoScroll(io) {
     /**
      * A navigation this controller did not initiate (a swipe, a tap, a deep
      * link). Always a hard stop: motion continuing onto a page the reader
-     * chose themselves is disorienting. The same for what he opens from outside the page ('modal').
+     * chose themselves is disorienting. The same for Find ('modal').
      */
     externalNav(reason = 'nav') {
       if (destroyed) return;
@@ -853,21 +852,12 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     // A mouse hands it that too as it is pressed, and is down by then.
     hear(el, 'focusin', (e) => { if (e.target === scrollRef.current) hand(e); });
 
-    // Whether the last press was off the page: on the bar, its arrows or the player, or Find's shortcut.
-    let outside = false;
-    hear(document, 'pointerdown click keydown', (e) => {
-      const on = e.target instanceof Element ? e.target : null;
-      outside = ((e.ctrlKey || e.metaKey) && /^f$/i.test(e.key)) || (!!on && !el.contains(on) && !!on.closest('.reader, .audio-bar'));
-      sharing = false;   // a press the page hears: nothing lies over it any more
-    });
+    hear(document, 'pointerdown click keydown', () => { sharing = false; });   // a press the page hears: nothing lies over it any more
     hear(document, 'selectionchange', () => ctrl.look());
     const unshare = watchShareSheet((up) => { sharing = up; ctrl.look(); });
     const sheets = typeof modalRegistry !== 'undefined' && typeof modalRegistry.subscribe === 'function' ? modalRegistry : null;
-    let open = sheets ? sheets.openIds().length : 0;
     const unwatch = sheets ? sheets.subscribe(() => {
-      const was = open;
-      open = sheets.openIds().length;
-      if (open > was && outside) ctrl.externalNav('modal'); else ctrl.look();
+      if (sheets.openIds().includes('find-in-unit')) ctrl.externalNav('modal'); else ctrl.look();
     }) : () => {};
 
     return () => {

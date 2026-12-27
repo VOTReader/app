@@ -20,7 +20,7 @@ have read (`real.mjs`, the refind rows). Topics, everyday words and questions ar
   `semantic/units-*.bin`. `nearest.wat` beside it is the source of the routine it compares them with (its head says how to
   assemble it); a row is a multiple of eight numbers.
 - What a reader has seen stays put (2026-12-22): a page that says "nothing" waits until the typing rests, and a
-  meaning model that comes late adds its texts under the list, never swaps it (`SearchScreen.jsx`). The benches score the
+  meaning model that comes late adds its texts under the list, never swaps it (`ui/screens/search-run.js`, which the link sheet asks through too). The benches score the
   engine only; judge a page change by the drawn page, typed key by key.
 
 What was added on 2026-12-23, each in one file with its numbers in the header:

@@ -558,7 +558,8 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
   if (hold && hold.held) {
     const side = _sideOf(range, scroller);
     // Moved a little while the title was read (no line lit yet), the first line further down: he has not gone past it.
-    if (side < 0 || (side && hold.range)) { _holdShow(hold, side); return false; }
+    // Words he asked for are his place, wherever the voice is.
+    if (side < 0 || (side && (hold.range || hold.landed))) { _holdShow(hold, side); return false; }
     _holdRelease(hold);
   }
   if (Date.now() - userScrollAt.current < USER_SCROLL_MS) return false;
@@ -600,10 +601,10 @@ function _sideOf(range, scroller) {
 }
 
 /**
- * One reading pane's hold on its follow: `held` while the reader's hand has the lit line off screen, `dir` the side
- * the pill points to, `range` the line last lit (none before the first), `set` the pill's own setter (only the pill
- * re-renders, never the reading screen: header rule 2).
- * @typedef {{ held: boolean, dir: number, range: any, set: ((d: number) => void) | null }} VoiceHold
+ * One reading pane's hold on its follow: `held` while the reader's hand has the lit line off screen, `landed` where the
+ * app brought him to words he asked for, `dir` the side the pill points to, `range` the line last lit (none before the
+ * first), `set` the pill's own setter (only the pill re-renders, never the reading screen: header rule 2).
+ * @typedef {{ held: boolean, landed: boolean, dir: number, range: any, set: ((d: number) => void) | null }} VoiceHold
  */
 /** @param {VoiceHold} h @param {number} dir */
 function _holdShow(h, dir) {
@@ -616,7 +617,7 @@ function _holdHide(h) {
 }
 /** @param {VoiceHold} h */
 function _holdRelease(h) {
-  h.held = false;
+  h.held = h.landed = false;
   _holdHide(h);
 }
 /** The recording is over with, and the line it last lit. @param {VoiceHold} h */
@@ -899,7 +900,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   const time = st.time;
   const lastFrag = React.useRef(-1);
   const userScrollAt = React.useRef(0);
-  const hold = React.useRef(/** @type {VoiceHold} */ ({ held: false, dir: 0, range: null, set: null }));
+  const hold = React.useRef(/** @type {VoiceHold} */ ({ held: false, landed: false, dir: 0, range: null, set: null }));
   const owed = React.useRef(false);
   // NEW WORDS UNDER THE SAME CLOCK. When the host swaps the text in place (a
   // Bible chapter moving to its recording's translation once that edition's
@@ -1119,10 +1120,15 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       const side = _sideOf(h.range, el);
       if (side) _holdShow(h, side); else _holdRelease(h);
     };
+    // The app is bringing him to words he asked for (a link, a highlight, a search): his place, as if his own hand had
+    // scrolled there. The next sentence took him off them again when he had last touched the page over 4 s before.
+    const onLanding = () => { userScrollAt.current = Date.now(); _cancelGlide(glide); h.held = h.landed = true; };
     const onScroll = () => { raf = raf || requestAnimationFrame(check); };
     el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('vot:landing', onLanding);
     return () => {
       el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('vot:landing', onLanding);
       cancelAnimationFrame(raf);
       if (pausedHere.current && _holdKey.current === key) _holdHide(h); else _holdEnd(h);
     };

@@ -9,16 +9,6 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (f) => readFileSync(resolve(here, f), 'utf8');
 
-describe('#22 Link to… names the two scopes in full', () => {
-  it('says Inside the text and Titles and references, never Full text or Titles & refs', () => {
-    const s = src('LinkPicker.jsx');
-    expect(s).not.toMatch(/>\s*Full text|'Full text'/);
-    expect(s).not.toMatch(/Titles &amp; refs|'Titles & refs'/);
-    expect(s).toMatch(/Inside the text/);
-    expect(s).toMatch(/Titles and references/);
-  });
-});
-
 describe('#23 empty Bookmarks: Start reading opens Letter 1 like Notes, Links, History and Highlights', () => {
   it('the bookmarks route hands the screen onStartReading', () => {
     const s = src('../screen-routes.jsx');

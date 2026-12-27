@@ -2,11 +2,6 @@
    LinksScreen — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* ── Helpers ─────────────────────────────────────────────────────── */
-
-/* Human-readable category label for a link endpoint.
-   Mirrors the logic in LinkCard inside index.html so the two surfaces
-   stay in sync. */
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -15,21 +10,11 @@ import { foldLower } from '../../utils/fold-accents.js';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
-import { psalmName } from '../../utils/chapter-name.js';
-import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
+import { endName, endPlace, endWords } from '../../utils/link-end.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
+import { isTranslationLoaded, readersBible } from '../../data/translations.js';
 
-export function _linkEndpointCategory(ep) {
-  if (!ep) return '';
-  if (ep.type === 'bible') return (typeof bookCategory === 'function') ? bookCategory(ep.bookId) : 'Bible';
-  if (ep.type === 'study') return 'Matthew Study Bible';
-  if (ep.type === 'study-letter') return ep.collection || 'Bible Study';
-  if (ep.type === 'letter') return ep.collection || 'Letter';
-  if (ep.type === 'wtlb') return ep.collection || 'Words To Live By';
-  if (ep.type === 'blessed') return 'The Blessed';
-  if (ep.type === 'holy-days') return 'Holy Days';
-  return '';   // a journal entry's name says it
-}
+/* ── Helpers ─────────────────────────────────────────────────────── */
 
 /* W49: the Bible, the VOT letters and the Bible Studies load lazily. Until the
    corpus an endpoint lives in has landed it cannot be checked, and an
@@ -108,11 +93,8 @@ function _corpusSignature() {
 /* Build a text string for the search index from an endpoint. */
 export function _epSearchText(ep) {
   if (!ep) return '';
-  return foldLower([ep.label || '', _linkEndpointCategory(ep), ep.text || '', ep.preview || ''].join(' '));
+  return foldLower([endName(ep), endPlace(ep), endWords(ep), ep.text || '', ep.preview || ''].join(' '));
 }
-
-/** An end's name as its row says it. @param {any} ep */
-const endName = (ep) => psalmName(ep && ep.label) || '(no longer here)';
 
 /* ── LinkRow (mock v2 l-links): From and To, each opening its own end; a door to My Web; ONE menu ── */
 /**
@@ -124,8 +106,8 @@ export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, o
   var date = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
   var half = function(ep, word, open) {
     var label = endName(ep);
-    var cat = _linkEndpointCategory(ep);
-    var preview = normalizeExcerptDisplay(ep && (ep.text || ep.preview));
+    var cat = endPlace(ep);
+    var preview = endWords(ep);
     return (
       <button type="button" className="link-half" onClick={function() { if (open) open(lnk); }} aria-label={word + ': ' + label + ', open it'}>
         <span className="link-half-word"><span>{word}</span>{cat && <span className="link-half-cat">{cat}</span>}</span>
@@ -224,7 +206,7 @@ export function LinksScreen(props) {
   var made = useMadeList({
     rows: allLinks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, ends: 2, keysOf: linkKeys,
     timeOf: function(lnk) { return lnk.created || 0; }, textOf: function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); },
-    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks],
+    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks, checkKey, isTranslationLoaded(readersBible())],
   });
   var displayLinks = made.shown;
 
@@ -250,7 +232,7 @@ export function LinksScreen(props) {
   var navigateToEndpoint = function(endpoint, label) {
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
-      onNavigateToSource(endpoint, { sourceLetterTitle: label || 'Links' });
+      onNavigateToSource(endpoint, { sourceLetterTitle: label || 'Links', lit: true });
     }
   };
 
@@ -261,7 +243,7 @@ export function LinksScreen(props) {
   var onNavigateTarget = function(lnk) {
     if (!lnk.target) { sayPlaceGone(); return; }
     if (typeof onNavigateToTarget === 'function') {
-      onNavigateToTarget(lnk.target, { sourceLetterTitle: 'Links' });
+      onNavigateToTarget(lnk.target, { sourceLetterTitle: 'Links', lit: true });
     } else {
       navigateToEndpoint(lnk.target, 'Links');
     }

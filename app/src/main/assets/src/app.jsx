@@ -32,6 +32,7 @@ import { putPlanNav } from './utils/plan-nav.js';
 import { landingMade } from './utils/scroll-key.js';
 import { placesUnder } from './utils/reading-list.js';
 import { useTour, touring } from './hooks/use-tour.js';
+import { guardDoubleTaps } from './utils/tap-guard.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
@@ -204,7 +205,7 @@ function App() {
   const [journalEntryId, setJournalEntryId] = tabField('journalEntryId');
   const {
     setFromLetterStack, pushFromLetter,
-    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside,
+    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside, inPage,
   } = useFromLetterStack({
     tabField,
     screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
@@ -232,6 +233,9 @@ function App() {
     hintCount: settings.fullscreenHintCount,
     onHintShown: (count) => updateSetting('fullscreenHintCount', count),
   });
+
+  // The second press of a double tap does nothing to what came under the finger meanwhile: another page, a sheet, a mark.
+  useEffect(() => guardDoubleTaps(), []);
 
   /* Mark-as-read state + helpers → src/hooks/useMarkAsRead.js (P7g
      `useReadProgress` export). Owns readItems + VERSION_ID +
@@ -427,7 +431,7 @@ function App() {
   useBackWatch(screen);   // first: it hears the entry the next line may add
   useHistorySync({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    genreId, gardenPage, journalEntryId,
+    genreId, gardenPage, journalEntryId, inPage,
   });
 
   /* useBibleStudies() call → moved UP to right after useReadingDwell
@@ -575,7 +579,7 @@ function App() {
      nav-helper glue + cancelDwell + the fromLetter stack. Called here,
      after every nav helper it threads (goStudiesHome is the last one). */
   useAndroidBack({
-    screen, bookId, chapterNum, letterId, studyChapterId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
+    screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
     journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab: tabActions.leaveNewTab,
     setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
     setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
