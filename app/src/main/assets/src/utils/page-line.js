@@ -10,6 +10,10 @@
  *  button: a place kept by the icon came back the height of its paragraph away. */
 export const BLOCKS = '[data-hl-key]:not([role="button"])';
 
+/** Words in a section he has folded (hidden="until-found", an Answers topic) have a box all the same, over what follows them:
+ *  no place of his. @param {Element} el */
+export const unfolded = (el) => !el.closest('[hidden]');
+
 /** @typedef {{ node: Text | Element, at: number, off: number }} Line  the character a line starts with (or a thing with no text), and how far below the scroller's top it sits */
 
 /** The line that character `at` of a text stands on, or a thing's own box. @param {Text | Element} node @param {number} at @returns {DOMRect | undefined} */
@@ -27,10 +31,12 @@ const OVER = '.back-hint-row:not(.at-head), .mini-title';
 /** An empty line between two others: it has no character to be found again by. @param {Node} n @returns {boolean} */
 const emptyLine = (n) => n.nodeName === 'BR' || (n.childNodes.length > 0 && [...n.childNodes].every(emptyLine));
 
-/** The first line of a column that shows: below its top, and below what stands over it.
- *  @param {Element} column @param {number} edge  the column's top @returns {Line | null} */
+/** Where a column's lines begin to show: below its top, and below what stands over it. @param {Element} column @param {number} edge  the column's top */
+export const showsFrom = (column, edge) => Math.max(edge, ...[...column.querySelectorAll(OVER)].map((el) => el.getBoundingClientRect().bottom));
+
+/** The first line of a column that shows. @param {Element} column @param {number} edge  the column's top @returns {Line | null} */
 export function firstLine(column, edge) {
-  const top = Math.max(edge, ...[...column.querySelectorAll(OVER)].map((el) => el.getBoundingClientRect().bottom));
+  const top = showsFrom(column, edge);
   let inside = column;
   for (;;) {
     let next = /** @type {Text | Element | null} */ (null);

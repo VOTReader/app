@@ -317,6 +317,24 @@ describe('the card and the page', () => {
     expect(card()).not.toBeNull();
     expect(seen.mock.calls.length).toBe(shown);
   });
+  /* A number low on the screen is glided clear of its card, and the second tap fell on what had come there: the card's ×, a
+     link, another number (both engines, 2026-12-27). */
+  it('the second tap of a double tap does nothing wherever the page has glided to; one elsewhere, or later, does its work', () => {
+    const onLink = vi.fn(), at = { detail: 1, clientX: 100, clientY: 700 };
+    render(<Page onLink={onLink} />);
+    for (const under of [() => $('.note-card-x'), () => $('.a-link'), () => num(1)]) {
+      fireEvent.click(num(2), at);
+      fireEvent.click(under(), { ...at, clientY: 706 });
+      expect($('.note-card-num').textContent).toBe('2');
+      expect(card()).not.toBeNull();
+      expect(onLink).not.toHaveBeenCalled();
+      later(() => fireEvent.click($('.note-card-x'), at));
+      expect(card()).toBeNull();
+    }
+    fireEvent.click(num(2), at);
+    fireEvent.click($('.note-card-x'), { ...at, clientY: 400 });
+    expect(card()).toBeNull();
+  });
   it('a link in the page does its own work, and the card goes', () => {
     const onLink = vi.fn();
     open(1, { onLink });
@@ -356,6 +374,30 @@ describe('the card and the page', () => {
     cleanup();
     open(1);
     expect(acts()).not.toContain('Back to the list');
+  });
+  /* A phone held sideways: the card has all but the bar and the title's band, and the number was left half under it, for the
+     band was taken to be as tall as on an upright phone (2026-12-27). */
+  it('lifts the number clear of the card, as far as the title over the page and no farther', () => {
+    const box = (top, bottom) => ({ top, bottom, left: 0, right: 20, width: 20, height: bottom - top });
+    const cardTop = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get');
+    const lift = (band, top) => {
+      cardTop.mockReturnValue(top);
+      render(<Page />);
+      const page = $('.screen-scroll');
+      page.scrollBy = vi.fn();
+      page.getBoundingClientRect = () => box(66, 360);
+      const title = page.appendChild(document.createElement('div'));
+      title.className = 'mini-title';
+      title.getBoundingClientRect = () => box(62, 62 + band);
+      num(2).getBoundingClientRect = () => box(302, 318);
+      fireEvent.click(num(2));
+      cleanup();
+      return page.scrollBy.mock.calls.map((c) => c[0].top);
+    };
+    expect(lift(51, 143), 'one line of title: 302 goes to 119, the card is at 143').toEqual([183]);
+    expect(lift(70, 143), 'two lines').toEqual([164]);
+    expect(lift(51, 260), 'room enough: 18 px over the card').toEqual([76]);
+    cardTop.mockRestore();
   });
   it('its words stay on it while it slides away, then it is out of the page', () => {
     vi.useFakeTimers();

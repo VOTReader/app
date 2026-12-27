@@ -126,6 +126,46 @@ describe('keepReadersLine', () => {
     expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(100);
   });
 
+  /* 12-27: Matthew 16:27's note is seven screens long; switched off deep in it, the page went to the chapter's first verse. */
+  it('a note longer than the screen too: the next text, far below, is not what he was at', () => {
+    const { scroller } = page();
+    const drawnWith = (/** @type {number} */ notes) => {
+      redraw(scroller, notes);
+      scroller.insertAdjacentHTML('beforeend', '<div class="mini-title"></div>');
+      /** @type {Element} */ (scroller.lastElementChild).getBoundingClientRect = () => /** @type {any} */ ({ top: 100, bottom: 150, height: 50 });
+    };
+    drawnWith(5000);                                // each verse 400 px, its note 5000 px under it
+    scroller.scrollTop = 7400;                      // deep in b's note; c begins 3400 px down, below the screen
+    keepReadersLine(() => drawnWith(0));
+    expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(150);   // clear of the title band
+  });
+
+  it('the words of a section folded away count for nothing, though they have a box', () => {
+    const { scroller } = page();
+    redraw(scroller, 0, ['a', 'b', 'c']);
+    /** @type {Element} */ (scroller.firstElementChild).insertAdjacentHTML('afterend', '<div hidden="until-found"><p data-hl-key="folded"></p></div>');
+    const away = /** @type {Element} */ (scroller.querySelector('[data-hl-key="folded"]'));
+    away.getBoundingClientRect = () => /** @type {any} */ ({ top: 500 - scroller.scrollTop, bottom: 5000, height: 4500 });
+    scroller.scrollTop = 450;                       // in b, 50 px past its top
+    keepReadersLine(() => redraw(scroller, 0, ['a', 'folded', 'b', 'c']));
+    expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(50);
+  });
+
+  /* 12-27: a shared passage in a topic he keeps folded, the topic's details a moment late: the line at the top of the screen
+     was in the section before, which folds, and the passage went off the screen. */
+  it('his line folded away by the change, the next one on his screen stays where it was', () => {
+    const { scroller } = page();
+    redraw(scroller, 0, ['a', 'b', 'c']);
+    scroller.scrollTop = 450;                       // in b; c begins half-way down the screen
+    const at = () => /** @type {Element} */ (scroller.querySelector('[data-hl-key="c"]')).getBoundingClientRect().top;
+    expect(at()).toBe(450);
+    keepReadersLine(() => {
+      redraw(scroller, 0, ['a', 'c']);
+      /** @type {Element} */ (scroller.firstElementChild).insertAdjacentHTML('afterend', '<div hidden="until-found"><p data-hl-key="b"></p></div>');
+    });
+    expect(at()).toBe(450);
+  });
+
   it('on the strip it is the page being read that keeps its line, not the one before it', () => {
     const { scroller, grow } = page();
     scroller.insertAdjacentHTML('beforebegin', '<div class="screen-scroll"><p data-hl-key="z"></p></div>');

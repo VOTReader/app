@@ -10,6 +10,7 @@ import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'Indexed
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useMarkAsRead, useReadProgress } from './useMarkAsRead.js';
+import { useReadTracker } from './use-read-tracker.js';
 import { HistoryStore } from '../stores/history-store.js';
 import { StateStore } from '../stores/state-store.js';
 
@@ -224,6 +225,25 @@ describe('useReadProgress — a mark made by hand, or a full listen, tells the r
     window.__readTrackerMeta = { key: 'v1:vol-one:the-wide-path' };
     act(() => window.__votAudioListened('one', 'the-wide-path'));
     expect(window.__readClaimed).toBe('v1:vol-one:the-wide-path');
+  });
+
+  it('Undo has the page on the screen count anew', () => {
+    vi.useFakeTimers();
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn(), getProgress: () => null };
+    window.__readTrackerMeta = { key: 'v1:volume-two:the-seventh-day' };
+    const complete = window.__onReadingComplete = vi.fn();
+    const root = document.body.appendChild(document.createElement('div'));
+    const box = /** @type {any} */ ({ top: 0, bottom: 100, height: 100, width: 100 });
+    root.innerHTML = '<p data-hl-key="a">' + 'word '.repeat(90) + '</p><div class="reading-end"></div>';
+    for (const el of [root, ...root.children]) el.getBoundingClientRect = () => box;
+    const visit = renderHook(() => useReadTracker({ current: root }, false, 'visit-1'));
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => { vi.advanceTimersByTime(8000); });
+    act(() => result.current.markRead('volume-two', 'the-seventh-day'));
+    act(() => result.current.unmarkRead('volume-two', 'the-seventh-day'));
+    act(() => { vi.advanceTimersByTime(60000); });
+    expect(complete).not.toHaveBeenCalled();
+    visit.unmount(); root.remove(); window.__onReadingComplete = null; vi.useRealTimers();
   });
 
   it('a recording of something else that ends leaves the claim of the page on the screen', () => {

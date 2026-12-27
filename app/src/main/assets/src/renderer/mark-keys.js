@@ -16,6 +16,9 @@ export const markedBlock = (root, key) => {
   return root.querySelector('[data-hl-key' + is + ',[data-hl-also~' + is);
 };
 
+/** The verses a study note is on ("16:18"): its block opens with them, and its words follow right after (StudyPanels, InlineNotes). */
+export const NOTE_NUMBER = '.scripture-ref-tag, .inline-note-tag, .vot-note-ref, .inline-vot-ref';
+
 /**
  * Words with a key were drawn after the page was (an Answers topic's body, Matthew's notes in their other place): the
  * annotation pass runs again over them (use-dom-annotation-sync), so the reader's marks are on them.

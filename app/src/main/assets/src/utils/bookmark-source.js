@@ -149,7 +149,8 @@ export function _bookmarkSourcePlace(hlKey) {
   var kind = parts[0];
   if (isTextKind(kind)) {
     var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
-    return ctx && ctx.collection ? ctx.collection : '';
+    if (!ctx || !ctx.collection) return '';
+    return ctx.studyId && ctx.collection === ctx.title ? 'Studies' : ctx.collection;   // the Odds Chart is one page: its name stands above
   }
   if (kind === 'bible') {
     return (typeof bookCategory === 'function') ? bookCategory(parts[1]) : '';

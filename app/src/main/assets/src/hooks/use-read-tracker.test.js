@@ -29,7 +29,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useReadTracker } from './use-read-tracker.js';
+import { useReadTracker, readUndone } from './use-read-tracker.js';
 
 let layouts = 0;      // every change of a rect is a new layout: another scrollHeight
 let measured = 0;     // blocks measured
@@ -221,6 +221,19 @@ describe('useReadTracker — DOM churn resilience (review locks)', () => {
   });
 });
 
+describe('useReadTracker — a page a link opened (2026-12-27)', () => {
+  it('inert under its first words as the visit began, it marks itself read as any other', () => {
+    root = buildContent(2, 45);
+    root.setAttribute('inert', '');
+    mount(root);
+    vi.advanceTimersByTime(3000);
+    root.removeAttribute('inert');
+    vi.advanceTimersByTime(11000);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].words).toBe(90);
+  });
+});
+
 describe('useReadTracker — frontier + pace plumbing', () => {
   it('reports the partial-read frontier on unmount EVEN IF the meta global was nulled first', () => {
     const recordProgress = vi.fn();
@@ -334,6 +347,67 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       expect(keeps(true, 3900, 0)).toBe(true);
       getProgress.mockReturnValue({ b: 6, c: [2, 3, 4], t: 1 });   // closed on its last screen in the middle of a second reading
       expect(keeps(true, 3900, 3200)).toBe(true);
+    });
+  });
+
+  /* 2026-12-27: read through, marked by hand a moment before the page would have marked itself, and undone: two to seven seconds
+     later it marked itself read. Of a letter opened again at its end and undone, nothing he then read on was kept. */
+  describe('after Undo', () => {
+    const recordProgress = vi.fn(), recordPaceSample = vi.fn();
+    /** A letter of 300 words with its end on the screen, all of it read but for a few seconds; and a way to scroll it.
+     *  @param {boolean} read */
+    const atItsEnd = (read) => {
+      /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress, recordPaceSample, getProgress: () => null };
+      window.__readTrackerMeta = { key: 'v1:test:item', read };
+      recordProgress.mockClear(); recordPaceSample.mockClear();
+      root = buildContent(6, 50);
+      const end = root.appendChild(document.createElement('div'));
+      end.className = 'reading-end';
+      const to = (/** @type {number} */ y) => { root.scrollTop = y; setRect(end, 3900 - y, 1); };
+      to(3200);
+      const h = mount(root);
+      vi.advanceTimersByTime(25000);
+      return { h, to };
+    };
+
+    it('the page does not mark itself read while he stays where he is, and keeps nothing of it; one marked by itself neither', () => {
+      let { h } = atItsEnd(false);
+      expect(complete).not.toHaveBeenCalled();
+      recordProgress.mockClear();
+      readUndone('v1:test:item');
+      vi.advanceTimersByTime(120000);
+      h.unmount(); root.remove();
+      expect(complete).not.toHaveBeenCalled();
+      expect(recordProgress).not.toHaveBeenCalled();
+      ({ h } = atItsEnd(false));
+      vi.advanceTimersByTime(10000);
+      expect(complete).toHaveBeenCalledTimes(1);
+      readUndone('v1:test:item');
+      vi.advanceTimersByTime(120000);
+      h.unmount();
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(recordPaceSample).not.toHaveBeenCalled();
+    });
+
+    it('what he reads on above its end is kept, of a page read before too, and gone through again it marks itself', () => {
+      const { h, to } = atItsEnd(true);
+      readUndone('v1:test:item');
+      paras(root).slice(2).forEach(hide);
+      to(1500);
+      vi.advanceTimersByTime(18000);
+      expect(recordProgress).toHaveBeenLastCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+      paras(root).forEach(show);
+      vi.advanceTimersByTime(14000);
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(complete.mock.calls[0][0].activeMs).toBeLessThan(33000);
+      h.unmount();
+    });
+
+    it('of another page (its copy elsewhere, or one in a list) it changes nothing here', () => {
+      atItsEnd(false);
+      readUndone('v1:test:other');
+      vi.advanceTimersByTime(10000);
+      expect(complete).toHaveBeenCalledTimes(1);
     });
   });
 

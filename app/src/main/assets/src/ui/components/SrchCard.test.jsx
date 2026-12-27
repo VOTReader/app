@@ -405,6 +405,20 @@ describe('a direct reference card says where it opens (audit 6)', () => {
   });
   /* WA4 (s-ref): Listen only where the chapter has a recording; "See it in the Scripture Web" only where the
      web has a door (window.__openScriptureWeb's check), and tapping it opens the web at the verse. */
+  it('the web door of a passage opens all of it, not its first verse alone; over a chapter’s end, the verse it begins at', () => {
+    const open = vi.fn((/** @type {any} */ _start) => true);
+    /** @type {any} */ (window).__openScriptureWeb = open;
+    const door = (/** @type {any} */ more) => {
+      const ref = { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16, ...more };
+      const { container } = render(<SrchCard entry={{ __direct: true, __label: 'John 3:16-18', __sub: 'For God so loved the world', ref }} terms={[]} onSelect={() => {}} isDirect />);
+      fireEvent.click(container.querySelector('.srch-direct-also button'));
+      cleanup();
+      return open.mock.calls.at(-1)[0];
+    };
+    expect(door({ verseEnd: 18 })).toEqual({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
+    expect(door({ verseEnd: 2, chapterEnd: 4 })).toEqual({ verse: { bookId: 'john', chapter: 3, verse: 16 } });
+    delete (/** @type {any} */ (window)).__openScriptureWeb;
+  });
   it('Listen plays the chapter, and the web door opens at the verse, each only where it leads somewhere', () => {
     const v = { __direct: true, __label: 'John 3:16', __sub: 'For God so loved the world', ref: { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 } };
     const open = vi.fn(() => true);

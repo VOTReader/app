@@ -208,7 +208,7 @@ export function useWebSelection({
     const f = resumeRef.current && resumeRef.current.focus;
     return f && f.scene === 'verse' && f.arc >= 0 ? (f.prophecy ? (graph ? graph.count + f.arc : -1) : f.arc) : -1;
   });
-  const [pathStop, setPathStop] = React.useState(-1);
+  const [pathStop, setPathStop] = React.useState(() => (resumeRef.current && resumeRef.current.pathStop) ?? -1);
   const [listOpen, setListOpen] = React.useState(false); // accessible nearby list
   const [tip, setTip] = React.useState(null);            // hover chip
   // what is open, for the trail's question (use-journey.js isAt): does the panel show this stop? Away
@@ -745,13 +745,13 @@ export function useWebSelection({
     const there = endRef(g, verse, fromVerse), from = endRef(g, fromVerse, verse);
     const found = describe({ kind: 'verse', verse, verseEnd: there.end });
     if (!found) return;
-    if (journey) {
-      journey.push({ verse, label: there.label, open: { mode: 'verse', verse, verseEnd: there.end }, via },
-        { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse, verseEnd: from.end } });
-    }
-    commitFound(found, { frame: false });
+    // back along the line he came by it is the stop he left (arrive), which may be a passage
+    const at = journey && journey.push({ verse, label: there.label, open: { mode: 'verse', verse, verseEnd: there.end }, via },
+      { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse, verseEnd: from.end } });
+    const passage = at && at.open && at.open.verseEnd > at.verse ? describe({ kind: 'verse', verse: at.verse, verseEnd: at.open.verseEnd }) : null;
+    commitFound(passage || found, { frame: false });
     if (typeof seekTo === 'function') seekTo(verse, fromVerse, { ms: FRAME_MS });
-    setAnnounce(followAnnouncement(there.label));
+    setAnnounce(followAnnouncement(passage ? at.label : there.label));
   }, [graph, camRef, describe, journey, commitFound, seekTo, setAnnounce]);
 
   /** Follow the chosen line to one of its ends (`info.far`: the end away from the reader, or the

@@ -57,6 +57,7 @@ import { useWebSelection } from '../scripture-web/use-web-selection.js';
 import { usePanelLayout, usePanelCover, coverOf, paintCover } from '../scripture-web/use-panel-layout.js';
 import { areaOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { measureLegend } from '../scripture-web/legend-fit.js';
+import { chromeMoved } from '../scripture-web/overlay-renderer.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
@@ -395,23 +396,28 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // the saved spot: the filters and the paths as the reader leaves (the screen goes, or the app
   // is put away, which on a phone may be the last the page hears), from My Web too. Filters nobody touched since
   // the last time are not written over those he had: a door at a verse opens without any. Nor is a path nobody walked
-  // on: another window may have, since.
+  // on: another window may have, since. A move along the path is kept unless the stored one is another's by now.
   const spotRef = React.useRef(/** @type {any} */ (web.filters));
   const setHereRef = React.useRef(false);
   if (spotRef.current !== web.filters) setHereRef.current = true;
   spotRef.current = web.filters;
   const trailWasRef = React.useRef(journey.trail);
-  const walkedRef = React.useRef(false);
+  const walkedRef = React.useRef(false), grewRef = React.useRef(false);
   if (trailWasRef.current !== journey.trail) walkedRef.current = true;
+  if (trailWasRef.current.stops.length !== journey.trail.stops.length) grewRef.current = true;
   trailWasRef.current = journey.trail;
+  const seenRef = React.useRef(JSON.stringify((keptRef.current || {}).trail || null));
   const snapRef = React.useRef(journey.snapshot);
   snapRef.current = journey.snapshot;
   React.useEffect(() => {
     const keep = () => {
       if (!graph) return;
       const was = readSavedSpot() || { filters: null, trail: null };
-      saveSpot(setHereRef.current ? spotRef.current : was.filters, walkedRef.current ? snapRef.current() : was.trail);
-      setHereRef.current = walkedRef.current = false;
+      const mine = grewRef.current || (walkedRef.current && JSON.stringify(was.trail) === seenRef.current);
+      const trail = mine ? snapRef.current() : was.trail;
+      saveSpot(setHereRef.current ? spotRef.current : was.filters, trail);
+      if (mine) seenRef.current = JSON.stringify(trail);
+      setHereRef.current = walkedRef.current = grewRef.current = false;
     };
     const hidden = () => { if (document.visibilityState === 'hidden') keep(); };
     document.addEventListener('visibilitychange', hidden);
@@ -571,8 +577,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // connected to is, so "Go to this verse" on My Web goes there; and the way back from it, in the panel
   // or the phone's, is the My Web card it was opened from
   const acrossRef = React.useRef(/** @type {null | { spec?: any, parent?: any, found?: any }} */ (null));
-  // the cards on the way here, each as it was left (web-panel.jsx cardOnWay): kept over to the other web, gone once closed
-  const wayRef = React.useRef(/** @type {any[]} */ ([]));
+  // the cards on the way here, each as it was left (web-panel.jsx cardOnWay): kept over to the other web and to the reader
+  // and back, gone once closed
+  const wayRef = React.useRef(/** @type {any[]} */ ((resumeRef.current && resumeRef.current.way) || []));
   React.useEffect(() => { if (!panelOpen && !acrossRef.current) wayRef.current.length = 0; }, [panelOpen]);
   React.useEffect(() => {
     const to = acrossRef.current;
@@ -625,10 +632,10 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     // and the hook snapshots the current screen as the return target — so a
     // jump from here comes back HERE.
     const cam = camRef.current;
-    resumeWeb = cam ? { mode: modeRef.current, cam: Object.assign({}, cam, { view: viewRef.current }), focus: Object.assign({}, focusRef.current), detail,
-      filters: web.filters, trail: journey.snapshot() } : null;
+    resumeWeb = cam ? { mode: modeRef.current, cam: Object.assign({}, cam, { view: viewRef.current }), focus: Object.assign({}, focusRef.current), detail, pathStop,
+      filters: web.filters, trail: journey.snapshot(), way: wayRef.current } : null;
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web' });
-  }, [navigateToLink, camRef, viewRef, focusRef, modeRef, detail, web.filters, journey]);
+  }, [navigateToLink, camRef, viewRef, focusRef, modeRef, detail, pathStop, web.filters, journey]);
 
   // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of
   // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where
@@ -644,12 +651,14 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     const read = () => setLegendAt(measureLegend(wbotRef.current, compactNow));
     read();
     if (typeof ResizeObserver !== 'function') return undefined;
-    const ro = new ResizeObserver(read);
+    // and the web is drawn again: the last frame was made before the key took its new size, so its names stood on it
+    const ro = new ResizeObserver(() => { read(); chromeMoved(bar); schedule(); });
     ro.observe(bar);
-    const line = bar.querySelector('.sw-legend-line');
+    const key = bar.querySelector('.sw-legend'), line = bar.querySelector('.sw-legend-line');
+    if (key) ro.observe(key);
     if (line) for (const k of line.children) ro.observe(k);
     return () => ro.disconnect();
-  }, [compactNow, layoutW, mode, graph, railZoom.whole, sideOpen, web.on, chromeHidden]);
+  }, [compactNow, layoutW, mode, graph, railZoom.whole, sideOpen, web.on, chromeHidden, schedule]);
 
   // ── render ──────────────────────────────────────────────────────────────
   if (loadError) return loadErrorPanel(loadError, retryLoad, onBack, !!(layout && layout.compact));
@@ -660,14 +669,15 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     const was = glLost ? webChapter(graph, detail, camRef.current, viewRef.current ? viewRef.current.W : 0) : -1;
     const hist = was < 0 && typeof HistoryStore !== 'undefined' ? HistoryStore.list() : [];
     const lastCh = (hist || []).find((h) => h && h.type === 'chapter' && h.bookId && h.chapterNum);
+    const verseOf = (/** @type {any} */ ref) => graph.chapters[ref.chapterIndex][2] + ref.verse - 1;
     return (
       <WebFallbackList graph={graph}
         initialChapter={was >= 0 ? was : startChapter(graph, lastCh && lastCh.bookId, lastCh && lastCh.chapterNum)} fromWeb={was >= 0}
         // the reader's back pill names the web, as openEndpoint's does (s22.4: it came back unlabelled)
-        onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse },
-          { sourceLetterTitle: 'The Scripture Web' })}
+        onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse,
+          verseEnd: ref.end && ref.verse + ref.end - verseOf(ref) }, { sourceLetterTitle: 'The Scripture Web' })}
         onRetry={retryGL} onMyWeb={() => switchMode('personal')}
-        onBack={onBack} verseText={(ref) => passageText(graph, graph.chapters[ref.chapterIndex][2] + ref.verse - 1, ref.end, translation)} />
+        onBack={onBack} verseText={(ref) => passageText(graph, verseOf(ref), ref.end, translation)} />
     );
   }
   // (noWebGL is only ever set by the renderer effect, which needs the graph,
@@ -822,7 +832,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         <FirstLine onMore={() => setGuideOpen(true)} onClose={closeGuide} />
       ) : null}
       {/* the pill names what is on; with the sheet open the sheet's own count does */}
-      {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} /> : null}
+      {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} chooseDensity={chooseDensity} /> : null}
       {emptyUp ? <FirstLine mine onMore={() => setGuideOpen(true)} onClose={dismissEmpty} /> : null}
       {tip && <TipChip info={tip} viewport={viewRef.current} />}
       {/* THE BOTTOM BAR (WA4, w-main): Go to, Filters (a count when any is on), List (was Nearby); the key

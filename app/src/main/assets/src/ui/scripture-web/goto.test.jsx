@@ -52,7 +52,7 @@ const graph = () => ({
 
 /**
  * The web, as the screen wires it; `api.current` is every hook's latest answer.
- * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, masks?: any, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
+ * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, masks?: any, translation?: string, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
  *   keys: the root's onKeyDown is the web's own (use-web-keys.js), not a spy; frame: the canvas in
  *   device px (default an 800x600 PC frame); web: the graph (default graph()); sheet: the panel's
  *   own docked panel (web-panel.jsx) renders for what is open, as the screen renders it (its focus
@@ -60,7 +60,7 @@ const graph = () => ({
  *   density box ({ current }) the web reads at each render (default Famous), changed then redrawn
  *   with the returned redraw(); masks: the filters' own, put in force on the graph as web-filters.jsx does
  */
-function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false, masks = null,
+function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false, masks = null, translation = 'nkjv',
   density: densityBox = { current: 'famous' } } = {}) {
   const g = web || graph();
   if (masks) setFilterMasks(g, masks);
@@ -89,7 +89,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo: camera.flyTo, seekTo: camera.seekTo, isFramed: camera.isFramed, journey, schedule: frames.schedule, setAnnounce,
     });
     const goTo = useGoTo({ graph: g, flyTo: camera.flyTo, seekTo: camera.seekTo, openPanel: sel.openPanel, openRow: sel.openRow, journey, lightThreads: sel.lightThreads, setAnnounce, start,
-      closePanel: sel.closeCards, density, mode: 'canonical', camRef: camera.camRef, viewRef: camera.viewRef,
+      closePanel: sel.closeCards, density, translation, mode: 'canonical', camRef: camera.camRef, viewRef: camera.viewRef,
       focusRef: camera.focusRef, onFrame: frames.onFrame, rootRef });
     const none = React.useRef(null);
     const web = useWebKeys({
@@ -238,6 +238,21 @@ describe('the go-to box (spec 4.5)', () => {
     expect(rowTexts(container)[0], 'no corpus yet: the reference alone').toBe('Genesis 1:1');
     act(() => { loaded = true; version = 1; for (const cb of subs) cb(); });
     expect(rowTexts(container)[0]).toBe('Genesis 1:1, In the beginning');
+  });
+
+  it('and turns to the chosen Bible when that lands (the app draws again then)', () => {
+    const W = /** @type {any} */ (window);
+    vi.stubGlobal('resolveVerseText', () => 'In the beginning');
+    vi.stubGlobal('translateVerse', (_b, _ch, v, code) => (code === 'kjv' && W.BIBLE_KJV ? 'KJV' : v.text));
+    const { container, get, redraw } = mountWeb({ translation: 'kjv' });
+    act(() => { get().goTo.open(); });
+    fireEvent.change(input(container), { target: { value: 'Gen 1:1' } });
+    expect(rowTexts(container)[0]).toBe('Genesis 1:1, In the beginning');
+    try {
+      W.BIBLE_KJV = {};
+      redraw();
+      expect(rowTexts(container)[0]).toBe('Genesis 1:1, KJV');
+    } finally { delete W.BIBLE_KJV; }
   });
 
   it('Enter on a verse: the box closes, the camera frames it, its threads light, verse mode opens; its first path has the one stop', async () => {
@@ -667,6 +682,21 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     expect(step(1)).toBe(2);
     expect(step(-1)).toBe(0);
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 100 });
+  });
+  // On John 3:16-18 they took the verse at the middle of the web, which has no line on the card: "No connections here with
+  // these filters.", with none set. And past a row opened with the mouse they took whichever end of it was nearer the middle.
+  it('[ and ] walk a whole passage as its card lists it, a chapter too, and go on from a row the reader opened', () => {
+    const { get, setAnnounce } = mountWeb({ cam: { x: 20100, ppv: 8 } });
+    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
+    for (const spec of [{ mode: 'verse', verse: 100, verseEnd: 200 }, { mode: 'group', chapterIndex: 0 }]) {
+      act(() => { get().sel.openPanel(spec); });
+      expect([step(1), step(1), step(1), step(1), step(-1)], spec.mode).toEqual([1, 2, 0, 1, 0]);
+      expect(setAnnounce).toHaveBeenLastCalledWith('Genesis 1:20101');
+    }
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
+    act(() => { get().sel.openRow(0); });
+    expect(step(1), 'its other verse is at the middle').toBe(2);
+    expect(setAnnounce).toHaveBeenLastCalledWith('Genesis 1:301');
   });
   // s24.5: the list was kept per verse whatever the density, so after a change [ and ] walked the
   // old density's lines (here thread 2, which Essential does not draw)

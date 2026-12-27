@@ -4,12 +4,12 @@ Commit hashes below are those of $SP/fix before any rebase; check with `git log`
 
 ## A. Continue button and Continue (mine)
 A1 A page left on its last screen opened at its top from the bar's Continue button and from the Volumes/Bible card. main: card the same. MENDED 14689ab69
-A2 Continue on the page after a finished one opened it on its last line if it had been read before (new since 40). MENDED 14689ab69
+A2 Continue on the page after a finished one opened it on its last line if it had been read before (new since 40). MENDED 14689ab69 | REVIEWER: main does it too (both engines), so not new since 40; the mend is right.
 A3 Back from the page the button opened went to its contents, not to where he was. MENDED cc624ef26
 A4 After The Wide Path is marked read, Home says The Seventh Day, the button The Wide Path (joint of 40 and 62). MENDED cc624ef26
 A5 On a study's own contents page the button named that page and did nothing. MENDED cc624ef26
-A6 Cold start with the studies' file still coming: button without a name, a tap opened nothing. MENDED cc624ef26
-A7 At 320 px with text at 180 % the scrolled title loses a word beside the Continue button. OPEN (minor; nothing to cut without a redesign)
+A6 Cold start with the studies' file still coming: button without a name, a tap opened nothing. MENDED cc624ef26 | REVIEWER: the button opens the study at its top, not where it was left, when the file comes late: D10, not the button.
+A7 At 320 px with text at 180 % the scrolled title loses a word beside the Continue button. OPEN (minor; nothing to cut without a redesign) | REVIEWER: not looked at. (A1, A3 to A7: the button is off unless a reader turns it on; every reader meets A2 and the card half of A1.)
 
 ## B. Answers (B1 mine; B2-B13 the tester's report, each to be checked by me)
 B1 With sections folded, Find opened each section it passed and left all open for good. MENDED 02447b307
@@ -28,6 +28,8 @@ B13 In a folded topic an open section's "Show fewer" touches the date line under
 B14 (mine) At 180 % on 360 px the lines the site sets in (The Messiah, The Father and The Son are One, The Coming of The Lord: 14 paragraphs) kept 96 px of margin and "Righteousness" broke in its middle. main the same. AnswersTopic.jsx:295. MENDED 6e75c12b9
 B15 (mine) With Fold on, a passage somebody was sent (?p=wtlb:regarding-what-is-an-abomination-to-the-lord:100) or a row of Yours is folded away when the topic's details come more than 300 ms after its text (passages 37, 100, 170 of the wave's build, all gone); and the gold line beside a shared passage goes in the same moment, folded or not, on today's main too. My own 57ce45741 opened a section only if it was shut as he landed, and 31b86f866 made it worse at large text. AnswersParts.jsx:128 draws the text anew, landing-mark.js knew only the old one. drive/answers/latefold.mjs, ledline.mjs MENDED 36349ff06
 B16 (mine) The app opened again in a folded topic with one section open: the place was kept by a paragraph folded away (its box lies over what follows), so the page stood 17 paragraphs off (40, not 57) until the details came; then right by luck on the wave and on main, but wrong for good (55) since my own 31b86f866. utils/scroll-place.js captureAnchor, the same in hooks/use-route-focus.js placeOnGlass. drive/answers/reopen.mjs, trace2.mjs MENDED a876d1261
+B17 (reviewer) Back from a topic to words the box had no row for: "Nothing in Answers" stays, though the engine has 8 topics. BROUGHT BY MY OWN 24eeb5e25 (AnswersHome.jsx:443 keeps the words as answered by the box also when it had nothing). Steps: type "what happens when we die" before the engine is ready, tap the closest topic, Back (seen in WebKit; the wave shows the 8). OPEN (cure in refute/cures.patch, this Back not tried with it, no test)
+B18 (reviewer) A question typed in the first four or five seconds after a cold start stays at "Nothing in Answers", also after 25 s; Enter once more or other words help. BROUGHT BY 24 (29a8fffa4: the engine is asked once per words, AnswersHome.jsx:442); main shows the 8 topics once the keyboard is put away. Chromium at full speed and slowed, WebKit too. OPEN (cure in refute/cures.patch: right in Chromium 1.5 s after typing; WebKit's answer not seen; a tap at the moment the list changes not tried; no test)
 
 ## C. Studies (tester, each checked by me)
 C1 Copy/Share of a mark on a Matthew study note runs its words together ("16:18The word"), loses a closing mark over 11:13-14, 11:23. BROUGHT BY 01 (f604552). MENDED d3b790bdb
@@ -41,6 +43,7 @@ C8 The Odds Chart's bookmark row says its title twice. main the same. utils/book
 C9 "41:37-45" breaks after its hyphen in Matthew 24's references. main the same. OPEN (trifle)
 C10 (mine) Study notes switched off from the menu deep in a long note (Matthew 16:27, notes in the text): the page goes to the chapter's first verse; the next verse, 4,536 px below the screen, was taken for the one he was at. main the same. utils/keep-line.js placeOf. drive/studies/s72-deep.mjs, s71-keeper.mjs MENDED efc98341a (both engines, 180 %, 1280)
 C11 (mine) The phone turned on its side deep in a long note: his words are 1,915 px on, five screens (notes in the text, Matthew 16 at 0.7 of the page: 290 to 2,205; turned back exact). Opened again on its side the same. main and the wave the same. With the notes at the end (the usual layout) less than a screen, but turned back it does not come home (297 to 439 to -183 at 0.9; 305 to 528 to 564 at 0.6; my build only, not held against main). The place in a note is kept by the next verse, however far below (utils/scroll-place.js captureAnchor), and a note's paragraphs have no key (page-line.js lineToKeep gives null). drive/studies/s73-innote.mjs OPEN (idea: for the turn, keep the line by its own text node, as keep-line.js does, in hooks/use-scroll-memory.js onResize)
+C12 (reviewer) Odds Chart, 390 px at 180 %: no digit is cut since 3b3d87bf5, but a figure breaks inside a group of three ("36,028,797,018,963,9" / "68"; 6 rows, 19 in WebKit at 360 and 240 %). app.css:2454 overflow-wrap:anywhere. OPEN (cure: lane/studies 0ec31e36a, in refute/cures.patch, not looked at in a browser, C5's own test not run against it)
 
 ## D. Bible and letters (tester; to be checked by me)
 D1 Double tap on a footnote number low on the page shuts its card, or leaves the page (Scripture Web); 36 cured only numbers that stay. main the same. MENDED 742f18d13
@@ -51,6 +54,8 @@ D5 A letter or chapter opened by a link never counts as read by itself: WebKit o
 D6 Stopping a recording loses the place when the chapter's words go back to his own Bible (Psalm 119 in the NET, verse 105: 445 px, at 180 % 1,114 px) (BibleChapterView.jsx:67). main the same. MENDED b547f16eb
 D7 A link into the very page he is reading loses his place there: "Back to Psalm 119" moves nothing, and Home's Continue opens at the link's verse (use-navigate-to-link.js:263, a page has one place per tab). main the same. OPEN (needs a second place kept through three hooks: not small)
 D8 Phone sideways: the lit footnote number stayed half under its card when the verse has four lines or more. main the same. MENDED e9f9f3441 (at 780x360 with text at 180 % the card itself reaches the title: no room, as before)
+D9 (reviewer) After Undo a SHORT page still marks itself read: "As God Is Three Aspects" (180 words) or "Envy" in Words To Live By (81), to its end, Mark as read, Undo, stay 12 to 20 s, go up: marked 0.15 to 1.5 s later, both engines. A hole in c9107ed12 (on main Undo does not hold at all): use-read-tracker.js goes on counting time and paragraphs at the end (290, 303-326), 299 only sets begun. OPEN (cure in refute/cures.patch: stayed not read for the 6 s watched, both engines; no test)
+D10 (reviewer) The reading place is lost when the letters' or studies' file comes later than about 1.5 s after the tap: The Wide Path read down to 900, the app opened anew, Continue: 0, not 900. Without anything held back also at 10 Mbit with the processor slowed 4x; right at 25 Mbit and once the files are on the phone. main the same. Continue once more, before scrolling, opens at 900. use-scroll-memory.js:242, 311: 90 frames, those with only "Loading…" counted too. OPEN (cure in refute/cures.patch: right with the file up to 8 s late, both engines; no test)
 
 ## E. Scripture Web (E1-E9 first report, 43-60; E10-E21 second report, 63-75; each to be checked by me)
 E1 "Show all" comes undone by itself: filter Nearby, Go to John 3:16 (13 of 48), Show all, open "Cited in the Volumes", Show 3 more, tap the row Genesis 22:12: the list falls back to 13 and the row does not open. BROUGHT BY 54. web-panel.jsx:306 against :485/:525 (one name `all` for both), 506 closes the row. script drive/weba/f1.mjs MENDED 8b6a0abf2
@@ -59,7 +64,7 @@ E3 Keyboard dead after Filters is opened from its pill (1280, Tab to the pill, E
 E4 An older window can still write over a newer path: tap "Where you left off" in B, walk on in A and put it away, put B away: A's last verse gone. Moving along the path counts as walking (ScriptureWebScreen.jsx:405). main always overwrites, so no worse. script drive/weba/k3.mjs MENDED 300785ccb and 520494f7c (the first had a hole of its own, found by k1.mjs)
 E5 With another Bible chosen, the card opened before that Bible's file has come keeps its verse in the NKJV for the whole visit while its list turns. main the same; 50 gave the Go to rows the same gap until you type. web-panel.jsx:456, goto.jsx:293. scripts drive/weba/g6.mjs, g7.mjs MENDED f8359154d (on main one quick opening in three showed it too: a card in two Bibles)
 E6 After "Strongest", the pill's x says "Filters cleared" but leaves Strength at Strong (15,402 of 63,418 shown). main the same. web-filters.jsx:148 does not reset it as :224 does. MENDED f09ab1482 (worse than noted: 48,016 of 63,418 lines stay out at every later visit, no pill says so; main same; drive/webb/e6.mjs)
-E7 58 (plus/minus keep the verse) does not reach My Web: with your own link's card open, three + push most of the link off the side. main the same. use-web-keys.js:147 DROPPED: a link has two ends and neither is the verse being read; My Web's camera is left where the reader put it on purpose (use-web-selection.js frameFound: My Web's cards stay where the reader put them); main the same (drive/weba/e7.mjs)
+E7 58 (plus/minus keep the verse) does not reach My Web: with your own link's card open, three + push most of the link off the side. main the same. use-web-keys.js:147 CURED ELSEWHERE (lane/web d725d48a1). My reason for dropping it was wrong, says the reviewer, who saw one end leave the screen on my build too, both engines: a link has two ends and neither is the verse being read; My Web's camera is left where the reader put it on purpose (use-web-selection.js frameFound: My Web's cards stay where the reader put them); main the same (drive/weba/e7.mjs)
 E8 Upright at 360 with a card open and zoomed in, the credit lies on the ruler. main the same. app.css:7458; picture shots/weba-credit-ruler--d-chromium-360.png MENDED 777c97059
 E9 WebKit only: the web jumps left while the "Your path" panel slides in, then settles. main the same. MENDED b2a5ea1d4 (worse than noted: in Chrome's engine too, each time Your path opens from its pill; drive/weba/e9b.mjs)
 E10 The line he came by is forgotten on a passage's card: John 3:16-18 > "Luke 19:10, from 3:17": "John 3:17" no longer says "you came from here", and with Old to New the row vanishes. BROUGHT BY 64 with 63. web-panel.jsx:475-484, use-journey.js:258 know a stop by its first verse only. drive/webb/p2b.mjs MENDED ff92a10bd
@@ -75,7 +80,7 @@ E19 Some cards forget their place after the reader (a letter from "Cited in the 
 E20 With a filter on, the key covers the book names on short screens (390x664, 360x640). main the same. legend-fit.js:30. shots/webb-h4b-sheet.png MENDED 777c97059
 E21 At 360 with text at 180 % the way back reads "The Scripture …" though there is room. main the same. app.css:2931. shots/webb-v2-sheet-all.png MENDED d71be6e3c
 E22 (mine) A shared link to a card on the web, 1280 with a keyboard, Safari's engine: the focus is on the body, and arrows, + -, [ ], Enter and Escape do nothing until a click. main the same. web-panel.jsx mount effect: focus() on a page still inert under the opening page (index.html:223). drive/webb/y5.mjs, y7.mjs MENDED 59d2cd88f
-E23 (mine) On a phone, when Filters closes or its filters are cleared, "cited in the Volumes" and "prophecy fulfilled" stand over Go to and Filters for up to 157 ms. main the same. app.css .sw-chip's transition over .sw-cues-1/2/off. drive/webb/e23.mjs MENDED e78410bfd
+E23 (mine) On a phone, when Filters closes or its filters are cleared, "cited in the Volumes" and "prophecy fulfilled" stand over Go to and Filters for up to 157 ms. main the same. app.css .sw-chip's transition over .sw-cues-1/2/off. drive/webb/e23.mjs MENDED e78410bfd | REVIEWER: smaller than said: only on short screens (360x640, 390x664), only when filters are cleared, 15 to 66 ms; the mend is right.
 
 ## F. Tests, gates and walks (nothing a reader meets)
 F1 3 red tests in BookmarksScreen.meta.test.jsx (relativeDate), red on wave-b too. MENDED 8f2276fe0 (the other reviewer's 2ac62f9db taken over)
@@ -84,7 +89,7 @@ F3 reading-chain walk red by its own expectations, on main too. CURED ELSEWHERE 
 F4 page-turn walk, "a second swipe during the slide", depends on the machine's speed (main failed 3 of 4 too). OPEN (the walk's own)
 F5 myweb-colour walk exit 1 with the same three lines on main. OPEN (the walk's own, as main)
 F6 myweb-r2 walk runs into its time limit with the same five complaints on main. OPEN (as main)
-F7 All lanes joined, bundle-b.js is 411,914 bytes, 314 over its ceiling of 411,600. OPEN (for whoever joins them; not of these lanes)
+F7 All lanes joined, bundle-b.js is 411,914 bytes, 314 over its ceiling of 411,600. OPEN (for whoever joins them; not of these lanes) | REVIEWER: the number is of the build with four of my mends. lane/answers 413,014, lane/studies 412,825 and lane/way 412,266 are over 411,600 by themselves.
 F8 The random reader's "empty page" = leaving the app by Back. DROPPED (not a fault)
 
 ## G. Found on the way, outside the subject
@@ -120,6 +125,9 @@ Answers: a real phone's keyboard, the remaining sources in WebKit and at 180 %.
 Studies: listening and read-along in the studies; real phones.
 Bible and letters: real finger scrolling in WebKit; a letter's other versions in WebKit; the paths of 35 and 39-42 that take 3 minutes (the engine's driver closed the page); Android's own back gesture.
 Scripture Web: real phones, the oldest engines (Chrome 108, Safari 16.4), TalkBack/VoiceOver, the web in two in-app tabs beyond what is named.
+
+## L. The reviewer (a fresh pair of eyes, 12:52-14:47 UTC, on the first 50 commits; refute/claims.md, refute/report.md)
+No mended fault was shown to be none. Every mend's test went red without its mend. Holes in three mends: D9 (c9107ed12), B17 (24eeb5e25), C12 (3b3d87bf5). New: B18, D10. Wrong in part: A2, A6, E7, E23, F7. Not looked at: A7, C8, C9, F4, F5, F6, F8 (it would take F8 next). I have read the four causes in the code and they are as it says; I have not tried its cures myself. It also names that no commit carries dist/: that is the brief's word.
 
 ## K. Where my mends meet other lanes' (measured 2026-12-27 12:55-13:13 UTC with my own fault scripts on their builds; lane heads: main 6a9f4dc7b, web 2d36a858f, answers 50adf72b5, studies aa7d3a93a, letter-2 d6210318d, way 9eec53b2a)
 Mended there too (either will do; on a clash theirs may stand):

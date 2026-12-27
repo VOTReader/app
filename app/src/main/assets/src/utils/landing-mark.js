@@ -102,6 +102,13 @@ export function openCardOf(at) {
   const shut = at && at.closest('.prophecy-card-body.collapsed');
   return !!shut && turnCard(shut);
 }
+/** A section of an Answers topic he has folded (AnswersTopic.jsx) opens too, as for the browser's own find. @param {Element} at */
+function openFoldOf(at) {
+  const shut = at.closest('.ans-fold[hidden]');
+  if (!shut) return;
+  shut.removeAttribute('hidden');   // now, as turnCard does
+  shut.dispatchEvent(new Event('beforematch'));
+}
 /** Fold a card, or open it. @param {Element} words */
 export function turnCard(words) {
   words.classList.toggle('collapsed');   // now: who asks measures it next, and React draws a moment later
@@ -119,6 +126,7 @@ export function turnCard(words) {
  */
 export function scrollLandingIntoView(el, range, behavior) {
   openCardOf(el);
+  openFoldOf(el);
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
@@ -140,8 +148,9 @@ export function scrollLandingIntoView(el, range, behavior) {
     return;
   }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }
-  const top = sc.scrollTop + (r.top + r.height / 2) - (sc.getBoundingClientRect().top + sc.clientHeight / 2);
-  sc.scrollTo({ top: Math.max(0, top), behavior });
+  // The words in the middle, but their first line under the band: a mark can be longer than the page.
+  const from = sc.scrollTop + r.top - sc.getBoundingClientRect().top;
+  sc.scrollTo({ top: Math.max(0, Math.min(from + (r.height - sc.clientHeight) / 2, from - (over ? over.offsetHeight : 0) - 16)), behavior });
 }
 
 /** @returns {any} the highlight registry, or null on an engine without one */
@@ -160,9 +169,10 @@ const PLACE = 'data-led-to';
  * It stays while the place is on the screen, so a reader who looks up late still sees which words were meant, and goes
  * once it has left (read past, or the page turned). An attribute, not a class or a <mark>: React rewrites a class, and
  * a mark taken out again takes the words he has chosen with it. The words themselves are never touched.
- * @param {Iterable<Element>} els @returns {() => void} takes it down now (the same nodes may show another chapter next)
+ * @param {Iterable<Element>} els @param {string} [how]  'still': not drawn again from the top down
+ * @returns {() => void} takes it down now (the same nodes may show another chapter next)
  */
-export function markPlace(els) {
+export function markPlace(els, how = '') {
   const on = new Set(Array.from(els, (el) => el.closest('.verse') || el));
   /** @type {Set<Element>} */ const seen = new Set();
   /** @param {Element} el */
@@ -170,8 +180,17 @@ export function markPlace(els) {
   const io = typeof IntersectionObserver !== 'function' ? null : new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) seen.add(e.target); else if (seen.has(e.target)) drop(e.target);
   });
-  on.forEach((el) => { el.setAttribute(PLACE, ''); if (io) io.observe(el); });
+  on.forEach((el) => { el.setAttribute(PLACE, how); if (io) io.observe(el); });
   return () => { on.forEach(drop); if (io) io.disconnect(); };
+}
+
+/**
+ * The page was drawn anew under a landing (an Answers topic, its details a second late): the same passage, open where
+ * they fold it, and the line beside it as it was. @param {Element} was @param {Element} el
+ */
+export function landedAnew(was, el) {
+  openFoldOf(el);
+  if (was.hasAttribute(PLACE)) markPlace([el], 'still');
 }
 
 /** Take the mark down: the landing has faded, or the view has gone. */

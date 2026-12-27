@@ -89,6 +89,7 @@ function chooseStrength(label) {
 import { LEG_PPV_CSS } from '../scripture-web/overlay-renderer.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { webFrame } from '../../utils/scripture-web/web-frame.js';
+import { NO_FILTERS } from '../../utils/scripture-web/filters.js';
 import { footX, arcShape, squashFactor, deepZoomFor, maxZoomFor, fitPPV } from '../../utils/scripture-web/geometry.js';
 
 /* The verse zoom (Corbin 2026-10-21) moved the camera's ceiling from the tap rule (44 CSS px a verse,
@@ -649,6 +650,46 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
       });
 
+      it('nor one that took up the old path while another walked on from it; alone, the place it moved to is kept', async () => {
+        await gone();
+        cleanup();
+        const own = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        expect([own.at, own.stops.map((s) => s.verse)], 'PRECONDITION: the reader is at the second').toEqual([1, [15551, 20100]]);
+        const alone = await mount({}, threaded);
+        fireEvent.click(screen.getByRole('button', { name: /^Where you left off/ }));
+        await until(() => alone.container.querySelector('.sw-panel'));
+        fireEvent.click(alone.container.querySelector('.sw-stops .sw-vr-head'));
+        fireEvent.click(screen.getByRole('button', { name: 'Go back here: Genesis 2:552' }));
+        await until(() => title(alone.container) === 'Genesis 2:552');
+        cleanup();
+        const moved = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        expect([moved.at, moved.stops.length], 'back along its own path').toEqual([0, 2]);
+        const older = await mount({}, threaded);
+        fireEvent.click(screen.getByRole('button', { name: /^Where you left off/ }));
+        await until(() => title(older.container) === 'Genesis 2:552');
+        const further = { ...moved, stops: [...moved.stops, { id: 2, verse: 300, label: 'Genesis 1:301', parent: 0, last: -1, open: { mode: 'verse', verse: 300 } }], at: 2 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail: further }));   // the other window walked on
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
+      });
+
+      it('nor when it was put away in between: the path it found there is still the other’s', async () => {
+        await gone();
+        const put = () => {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+          try { document.dispatchEvent(new Event('visibilitychange')); } finally { delete document.visibilityState; }
+        };
+        put();
+        const own = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        const further = { ...own, stops: [...own.stops, { id: 2, verse: 300, label: 'Genesis 1:301', parent: 1, last: -1, open: { mode: 'verse', verse: 300 } }], at: 2 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail: further }));   // the other window walked on
+        put();
+        fireEvent.click(screen.getByRole('button', { name: 'Back to Genesis 2:552' }));   // back along its own path
+        await wait(400);
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
+      });
+
       it('"Clear every path" is kept as well: nothing comes back the next time', async () => {
         await gone();
         fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
@@ -755,6 +796,58 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(zoomText()).toBe('Overview');
       expect(DRAWN[DRAWN.length - 1].focusArc).toBe(-1);
       expect(later.container.querySelector('.sw-sheet')).toBeNull();
+    });
+
+    it('and what he had set on that card: every verse shown, their order, the one that is open', async () => {
+      const near = Array.from({ length: 10 }, (_, i) => 15600 + 10 * i), far = [29000, 30000];
+      const joined = () => Object.assign(threaded(), {
+        count: 12, from: new Uint16Array(12).fill(15551), to: new Uint16Array([...near, ...far]), votes: new Int16Array(12).fill(30),
+        buckets: [{ off: 0, len: 12, off20: 12, off10: 12, segments: 8, chunks: [[15551, 30000]] }],
+      });
+      localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: { ...NO_FILTERS, distance: 'near' }, trail: null }));
+      const list = (c) => ({ title: c.querySelector('.sw-vlist-title').textContent, order: c.querySelector('.sw-vlist-order').textContent,
+        open: [...c.querySelectorAll('.sw-vr.is-open .sw-vr-ref')].map((e) => e.textContent) });
+      try {
+        const first = await mount({}, joined);
+        await pickNearby();
+        fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 2:552' }));
+        await until(() => title(first.container) === 'Genesis 2:552');
+        expect(list(first.container).title, 'PRECONDITION: the filter hides two').toBe('Connected verses \u00b7 10 of 12');
+        fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+        fireEvent.click(screen.getByRole('button', { name: /change the order$/ }));
+        fireEvent.click([...first.container.querySelectorAll('.sw-vr-head')].find((b) => /Genesis 2:15001/.test(b.textContent)));
+        await wait(40);
+        const left = list(first.container);
+        expect(left).toEqual({ title: 'Connected verses \u00b7 12', order: 'Bible order', open: ['Genesis 2:15001'] });
+        fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 2:15001' }));
+        first.unmount();
+        const back = await mount({}, joined);
+        await wait(40);
+        expect(list(back.container)).toEqual(left);
+      } finally { localStorage.removeItem('vot-sw-spot'); }
+    });
+
+    it('and the verse open in the path’s list, on which the list then stands', async () => {
+      const open = (/** @type {HTMLElement} */ c) => [...c.querySelectorAll('.sw-stops .sw-vr.is-open .sw-vr-ref')].map((e) => e.textContent);
+      const { container, unmount } = await mount({}, threaded);
+      await pickNearby();
+      fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 2:5101' }));
+      await until(() => title(container) === 'Genesis 2:5101');
+      fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
+      await wait(40);
+      const [stop] = container.querySelectorAll('.sw-stops .sw-vr-head');
+      fireEvent.click(stop);
+      expect(open(container), 'PRECONDITION: the first verse is open, the reader is at the second').toEqual(['Genesis 2:552']);
+      fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 2:552' }));
+      unmount();
+      const seen = /** @type {string[]} */ ([]), was = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function () { const r = this.querySelector('.sw-vr-ref'); if (r) seen.push(r.textContent || ''); };
+      try {
+        const back = await mount({}, threaded);
+        await wait(40);
+        expect(open(back.container)).toEqual(['Genesis 2:552']);
+        expect(seen.at(-1)).toBe('Genesis 2:552');
+      } finally { Element.prototype.scrollIntoView = was; }
     });
 
     /* sw1 (audit-web 10-05): under the baseline each chapter's bar is as TALL as the chapter is long, and was
@@ -2108,6 +2201,24 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     await act(async () => { await pause(60); });
     return { ...view, root: view.container.querySelector('.sw-root') };
   };
+
+  it('the web is drawn again when its key takes another size: a filter’s "1" on the pill leaves it a line more', async () => {
+    const watching = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb) { this.cb = cb; this.els = []; watching.push(this); }
+      observe(el) { this.els.push(el); }
+      unobserve() {}
+      disconnect() { this.els = []; }
+    });
+    const { root } = await mountAt(664, 390);
+    let drawn = -1;
+    while (drawn !== DRAWN.length) { drawn = DRAWN.length; await act(async () => { await pause(300); }); }   // until it is at rest
+    const key = root.querySelector('.sw-legend');
+    const its = watching.filter((o) => o.els.includes(key));
+    expect(its, 'the key is watched').toHaveLength(1);
+    await act(async () => { its[0].cb([{ target: key }]); await pause(60); });
+    expect(DRAWN.length, 'the names are placed again').toBeGreaterThan(drawn);
+  });
   afterEach(() => {
     for (const prop of ['clientWidth', 'clientHeight']) {
       delete HTMLCanvasElement.prototype[prop];
@@ -2179,6 +2290,52 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     await wait(30);
     expect(root.querySelector('.sw-filter-sheet'), 'Escape closes it').toBeNull();
     expect(document.activeElement).toBe(button);
+  });
+
+  /* The pill goes as it opens the sheet: the keyboard was left on nothing as the sheet closed, and the web's own keys
+     with it */
+  it('Filters opened from its pill gives the keyboard to the web as it closes', async () => {
+    const { root } = await mountAt(1600, 900);
+    const pill = () => root.querySelector('.sw-filter-pill-body');
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    await wait(30);
+    fireEvent.click([...root.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((b) => b.textContent === 'Far'));
+    fireEvent.click(screen.getByRole('button', { name: /^Close the filters/ }));
+    await wait(30);
+    pill().focus();
+    fireEvent.click(pill());
+    await wait(30);
+    expect(pill(), 'PRECONDITION: the pill goes').toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('.sw-filter-sheet'));
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    await wait(30);
+    expect(document.activeElement).toBe(root);
+  });
+
+  /* Stronger and Strongest stand on the strong connections alone (the setting webDensity): their pill's x took only the
+     votes away, said "Filters cleared", and three quarters of the lines stayed out, at every later visit too */
+  it('the pill’s x takes the whole of a strength away; Strong chosen by itself stays', async () => {
+    const { root } = await mountAt(1600, 900);
+    const row = () => [...root.querySelectorAll('.sw-filter-sheet [role="radiogroup"]')].find((g) => g.getAttribute('aria-labelledby') === 'sw-filter-Strength');
+    const at = () => row().querySelector('[aria-checked="true"]').textContent;
+    const choose = async (/** @type {string[]} */ ...names) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await wait(30);
+      for (const n of names) fireEvent.click([...root.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((b) => b.textContent === n));
+      const said = at();
+      fireEvent.click(screen.getByRole('button', { name: 'Close the filters' }));
+      await wait(30);
+      return said;
+    };
+    expect(await choose('Strongest')).toBe('Strongest');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the filters' }));
+    await wait(30);
+    expect(root.getAttribute('data-density')).toBe('famous');
+    expect(await choose()).toBe('All');
+    expect(await choose('Strong', 'Far')).toBe('Strong');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the filters' }));
+    await wait(30);
+    expect(await choose(), 'the pill named Far alone').toBe('Strong');
   });
 
   /* a tablet held up has no width to share: docked, its panel left the web 348 px of 768 */

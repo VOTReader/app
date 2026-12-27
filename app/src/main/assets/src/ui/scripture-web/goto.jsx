@@ -45,6 +45,7 @@ import { connectionsText } from '../../utils/scripture-web/describe.js';
 import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
 import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
 import { isChromeTarget } from './gestures.js';
+import { isTranslationLoaded } from '../../data/translations.js';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -156,7 +157,7 @@ export function useGoTo(web) {
   const buttonRef = React.useRef(null);
   const openerRef = React.useRef(null);
   const edgeKeyRef = React.useRef('|');
-  const stepRef = React.useRef({ verse: -1, all: /** @type {number[]} */ ([]) });
+  const stepRef = React.useRef({ lo: -1, hi: -1, rows: /** @type {import('../../utils/scripture-web/panel-model.js').ThreadRow[]} */ ([]) });
   const startedRef = React.useRef(false);
 
   const say = React.useCallback((s) => { if (typeof setAnnounce === 'function') setAnnounce(s); }, [setAnnounce]);
@@ -279,8 +280,8 @@ export function useGoTo(web) {
   }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, flyTo, seekTo, say]);
 
   // a verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes
-  // the text when it does (review 2026-10-18; the signal hooks/use-lazy-bundles.js reads). The
-  // version is a dependency the memo's body never names: verseText reads the corpus itself
+  // the text when it does (review 2026-10-18; the signal hooks/use-lazy-bundles.js reads), and the chosen
+  // Bible's when that lands. Both are dependencies the memo's body never names: verseText reads them itself
   const bibleVersion = React.useSyncExternalStore(subscribeBible, bibleCorpusVersion);
   const rows = React.useMemo(() => {
     if (!isOpen || !graph) return [];
@@ -290,7 +291,7 @@ export function useGoTo(web) {
     if (query.trim()) return goToRows(graph, query, { density, limit, translation });
     const been = journey && journey.trail ? journey.trail.stops.map((s) => s.label).reverse() : [];
     return restRows(graph, { been, density, limit: compact ? limit : limit - 1, translation });
-  }, [isOpen, graph, query, density, translation, viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, graph, query, density, translation, isTranslationLoaded(translation || ''), viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // with nothing typed the rows are offers: none is chosen until the arrows or the pointer choose it
   const selAt = rows.length && (moved || query.trim()) ? Math.min(sel, rows.length - 1) : -1;
   // the chosen row stays in view: a keyboard that leaves less than three rows scrolls the list
@@ -344,39 +345,34 @@ export function useGoTo(web) {
     return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, best)));
   }, [graph, live, camRef, viewRef, mode, centreVerse, density, say, openPanel]);
 
-  /** [ and ]: the next or the previous line at the chosen verse (a verse open, or the end of the
-   * chosen line nearer the centre, or else the centre verse), the strongest first. */
+  /** [ and ]: the next or the previous line of the card open (a verse, a passage, a chapter); with none, at the
+   * end of the chosen line nearer the centre, or else at the centre verse. The strongest first. */
   const step = React.useCallback((dir) => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const f = focusRef.current;
     const s = stepRef.current;
-    let verse;
-    const chosen = f.prophecy ? graph.count + f.arc : f.arc;
-    if (chosen >= 0 && s.verse >= 0 && s.all.indexOf(chosen) >= 0) verse = s.verse;
+    let lo, hi = -1;
+    const chosen = f.prophecy ? graph.count + f.arc : f.arc, has = (/** @type {any} */ r) => r.index === chosen;
+    const stands = f.scene === 'verse' && !!f.range && typeof openRow === 'function';
+    if (stands) [lo, hi] = f.range;
+    else if (chosen >= 0 && s.rows.some(has)) ({ lo, hi } = s);
     else if (f.arc >= 0) {
       const c = centreVerse(), [a, b] = threadEnds(graph, chosen);
-      verse = Math.abs(a - c) <= Math.abs(b - c) ? a : b;
-    } else if (f.range && f.range[0] === f.range[1]) verse = f.range[0];
-    else verse = centreVerse();
-    const all = s.verse === verse && s.all.length ? s.all : threadsFrom(graph, verse, verse).rows.map((r) => r.index);
-    stepRef.current = { verse, all };
-    // of all the verse's lines, those its card lists, which are the lit ones; with no card, those the
+      lo = Math.abs(a - c) <= Math.abs(b - c) ? a : b;
+    } else lo = f.range && f.range[0] === f.range[1] ? f.range[0] : centreVerse();
+    hi = Math.max(lo, hi);
+    const rows = s.lo === lo && s.hi === hi && s.rows.length ? s.rows : threadsFrom(graph, lo, hi).rows;
+    stepRef.current = { lo, hi, rows };
+    // of all its lines, those the card lists, which are the lit ones; with no card, those the
     // Filters sheet leaves (s24.5: [ and ] walked lines no longer drawn)
-    const stands = f.scene === 'verse' && typeof openRow === 'function';
-    const own = new Set(stands && f.lit ? f.lit : threadsKept(graph, all, density));
-    const list = all.filter((i) => own.has(i));
-    if (!list.length) { say(all.length ? 'No connections here with these filters.' : 'No threads at ' + refOfVerse(graph, verse).label); return false; }
-    const at = list.indexOf(chosen);
+    const own = new Set(stands && f.lit ? f.lit : threadsKept(graph, rows.map((r) => r.index), density));
+    const list = rows.filter((r) => own.has(r.index));
+    if (!list.length) { say(rows.length ? 'No connections here with these filters.' : 'No threads at ' + refOfVerse(graph, lo).label); return false; }
+    const at = list.findIndex(has);
     const next = at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + (dir > 0 ? 1 : list.length - 1)) % list.length;
     // at the verse the reader stands on, its row opens: they stay there
-    if (stands) {
-      const i = list[next];
-      openRow(i);
-      const [a, b] = threadEnds(graph, i);
-      say(refOfVerse(graph, a === verse ? b : a).label);
-      return true;
-    }
-    return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, list[next])));
+    if (stands) { openRow(list[next].index); say(list[next].other.label); return true; }
+    return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, list[next].index)));
   }, [graph, live, camRef, viewRef, mode, focusRef, centreVerse, density, say, openPanel, openRow]);
 
   /** An edge name's tap: the camera lets out until both ends of that thread are in view. */

@@ -132,11 +132,12 @@ export function legendChips({ web }) {
 
 /**
  * The pill at the top that names what is on and the count it leaves: tap it for the sheet, its x
- * clears every filter. Shown with the controls hidden too.
- * @param {{ web: ReturnType<typeof useWebFilters> }} p
+ * clears every filter, Stronger and Strongest with the density they stand on. Shown with the controls hidden too.
+ * @param {{ web: ReturnType<typeof useWebFilters>, chooseDensity: (d: any) => void }} p
  */
-export function FilterPill({ web }) {
+export function FilterPill({ web, chooseDensity }) {
   if (!web.on) return null;
+  const clear = () => { if (web.filters.strength !== 'all') chooseDensity('famous'); web.clear(); };
   const words = web.labels.map((l) => l.label).join(' · ');
   return (
     <div className="sw-filter-pill" role="group" aria-label="Filters on">
@@ -145,7 +146,7 @@ export function FilterPill({ web }) {
         <span className="sw-filter-pill-words">{words}</span>
         <span className="sw-filter-pill-count">{web.shown.toLocaleString()}</span>
       </button>
-      <button type="button" className="sw-filter-pill-clear" onClick={web.clear} aria-label="Clear the filters">
+      <button type="button" className="sw-filter-pill-clear" onClick={clear} aria-label="Clear the filters">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -193,9 +194,9 @@ export function strengthOf(f, density) {
  */
 export function FilterSheet({ web, graph, density, chooseDensity, total }) {
   // the keyboard goes in as it opens (here, as web-panel.jsx does) and back where it was as it closes
-  // (use-focus-trap.js, so before it); not modal: the web behind it is the point, showing what the
-  // filters leave
-  const ref = useFocusTrap(true, { modal: false });
+  // (use-focus-trap.js, so before it), or to the web's own keys: its pill goes as it opens; not modal: the web
+  // behind it is the point, showing what the filters leave
+  const ref = useFocusTrap(true, { modal: false, returnFocus: () => document.querySelector('.sw-root') });
   React.useEffect(() => { if (ref.current) ref.current.focus({ preventScroll: true }); }, [ref]);
   if (!graph) return null;
   const f = web.filters;

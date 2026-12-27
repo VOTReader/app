@@ -375,8 +375,11 @@ export function webStartOfRef(refStr) {
   // Permanent Rule 1: a range's dash is a hyphen before anything parses it
   const first = String(refStr || '').replace(/[\u2013\u2014]/g, '-').split(/[;,]/)[0]
     .replace(/\([^)]*\)/g, ' ').trim();
-  if (!first) return null;
-  const r = parseReference(first, { corpus: 'scriptures' });
+  return first ? webStartOf(parseReference(first, { corpus: 'scriptures' })) : null;
+}
+
+/** The same of a reference already read (Search's passage card). @param {any} r  search/ref-parser.js's @returns {ReturnType<typeof webStartOfRef>} */
+export function webStartOf(r) {
   if (!r || !r.bookId) return null;
   if (r.kind === 'ref-book') return { book: r.bookId };
   if (r.kind !== 'ref-bible' || !r.chapter) return null;

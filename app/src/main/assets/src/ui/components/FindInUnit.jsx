@@ -176,30 +176,31 @@ export function rangeFor(segs, a, b) {
 
 /**
  * Where the landing excerpt (search-index text, whitespace squashed) starts in
- * `flat`: its head is looked for at 40, then 24, then 12 characters, the way
- * excerptLanding does, in a squashed copy of flat mapped back. -1 when absent.
+ * `flat`: at the longest head of it that stands there, of 40 characters at most
+ * and 12 at least, in a squashed copy of flat mapped back. -1 when absent. A
+ * sentence's end counts as a space: the index closes a prophecy's name with a
+ * period the page has not, and the head cut off before it, "YahuShua Is a
+ * Descendant", opened the first of the four names that begin so.
  * @param {string} flat
  * @param {string} excerpt
  * @returns {number}
  */
 export function locate(flat, excerpt) {
-  const want = String(excerpt || '').replace(/\s+/g, ' ').trim();
+  const want = String(excerpt || '').replace(/[\s.?!]+/g, ' ').trim();
   if (!want) return -1;
   let sq = '';
   /** @type {number[]} */
   const map = [];
   let space = true;
   for (let i = 0; i < flat.length; i++) {
-    if (/\s/.test(flat[i])) {
+    if (/[\s.?!]/.test(flat[i])) {
       if (!space) { sq += ' '; map.push(i); space = true; }
     } else {
       sq += flat[i]; map.push(i); space = false;
     }
   }
-  for (const len of [40, 24, 12]) {
-    const head = want.slice(0, len);
-    if (!head) break;
-    const at = sq.indexOf(head);
+  for (let len = Math.min(40, want.length); len >= Math.min(12, want.length); len--) {
+    const at = sq.indexOf(want.slice(0, len));
     if (at >= 0) return map[at];
   }
   return -1;
@@ -393,9 +394,15 @@ function viewOf(root, sc) {
   return { sr, top, bottom: Math.max(top, bottom) };
 }
 
-/** The folded card opened for the place before: folded again when the find goes on from it ("beth" on the way to "bethlehem"),
- *  so the reader's folds stay as he left them but for the card he ends at. */
+/** The folded card, or a topic's folded section, opened for the place before: folded again when the find goes on from it ("beth"
+ *  on the way to "bethlehem"), so the reader's folds stay as he left them but for the one he ends at. */
 let lent = /** @type {Element | false} */ (false);
+/** Fold it again, by its own button; now, as turnCard does: who asks measures the page next. @param {Element} el */
+function foldAgain(el) {
+  if (!el.matches('.ans-fold')) { turnCard(el); return; }
+  el.setAttribute('hidden', 'until-found');
+  /** @type {HTMLElement} */ (el.previousElementSibling).click();
+}
 
 /**
  * Scroll a place 40% down the reading view (one reader-initiated write).
@@ -406,11 +413,11 @@ let lent = /** @type {Element | false} */ (false);
  */
 function reveal(root, place, far, tries = 30) {
   const sc = root.closest('.screen-scroll'), el = place && place.ranges.length ? place.ranges[0].startContainer.parentElement : null;
-  if (lent && !lent.contains(el)) { if (!lent.classList.contains('collapsed')) turnCard(lent); lent = false; }
+  if (lent && !lent.contains(el)) { if (!lent.matches(FOLDED)) foldAgain(lent); lent = false; }
   lent = openCardOf(el) || lent;
   const fold = el && el.closest(FOLD);
   if (fold && tries) {   // it opens as it does for the browser's own find, and the page goes there once it stands open
-    if (tries === 30) fold.dispatchEvent(new Event('beforematch'));
+    if (tries === 30) { fold.dispatchEvent(new Event('beforematch')); lent = fold; }
     requestAnimationFrame(() => reveal(root, place, far, tries - 1));
     return;
   }
@@ -594,6 +601,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     // at all once the reader has touched anything (the page, the autoscroll pill,
     // a key): then the page is theirs (review of b3841d3e).
     let tries = 0;
+    let from = -1;
     let last = -1;
     let still = 0;
     let settle = /** @type {any} */ (null);
@@ -607,16 +615,18 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       tries++;
       const busy = document.body.classList.contains('scroll-restoring') || document.body.classList.contains('autoscroll-running');
       const top = scroller ? scroller.scrollTop : 0;
-      // The host's landing scroll starts 150 ms in: judge nothing before it has.
+      // The host's landing scroll starts 150 ms in: judge nothing before it has. (Where the page stood until then: `from`.)
+      if (tries === 1) from = top;
       if (tries <= 5) { last = top; return; }
       still = (!busy && top === last) ? still + 1 : 0;
       last = top;
       if (still >= 2) {
         clearInterval(settle);
         if (unplaced && curRef.current < 0 && placesRef.current.length) {
-          // The place in view, else none on a page that landed somewhere; on one still at its top, the first.
+          // The place in view, else none on a page that landed somewhere; on one nothing moved (at its top, or where it
+          // was last left), the first.
           const seen = placesRef.current.findIndex((p) => inView(root, p));
-          curRef.current = seen >= 0 ? seen : top > 0 ? -1 : 0;
+          curRef.current = seen >= 0 ? seen : top !== from ? -1 : 0;
           setCur(curRef.current);
           mark(placesRef.current, curRef.current, asideRef.current, passageRef.current);
         }

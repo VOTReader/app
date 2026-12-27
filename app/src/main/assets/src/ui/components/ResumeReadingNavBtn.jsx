@@ -7,40 +7,28 @@
    bookmark (Corbin, 2026-09-11: "You shouldn't have the same icon for two
    different features").
 
-   ReadingDotContext is given by App() (ReadingChromeProvider):
+   ReadingDotContext is given by ReadingChromeProvider:
      screen   — the page on show
-     enabled  — the switch is on and something has been read
-     onGo     — goToLastRead (use-reading-position-nav), fresh each render
-     place    — where onGo goes, tab-shaped (lastReadPlace): it names the
-                button ("Continue reading: Genesis 1")
+     enabled  — the switch is on and there is something to go on with
+     onGo     — opens it, fresh each render
+     name     — its name, and so the button's ("Continue reading: Genesis 1")
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { describeTab } from '../../utils/tabs.js';
 import { sectionOf } from '../../utils/app-sections.js';
 
 export const ReadingDotContext = React.createContext(null);
-
-/** "Genesis 1", a letter's title, a study chapter's title; '' when the place is unknown or its corpus not loaded. */
-function placeName(place) {
-  if (!place) return '';
-  try {
-    const d = describeTab(place);
-    return d && d.resolved ? String(d.title) : '';
-  } catch (_e) { return ''; }   // a nav button never breaks on a place it cannot name
-}
 
 /** On the contents pages of the Read tab: not where he is reading, nor on the pages of the other tabs. */
 export function ResumeReadingNavBtn() {
   const ctx = React.useContext(ReadingDotContext);
   if (!ctx || !ctx.enabled || sectionOf(ctx.screen).tab !== 'read') return null;
-  const where = placeName(ctx.place);
   return (
     <button
       type="button"
       className="bar-action reading-dot-nav"
       onClick={ctx.onGo}
-      title={'Continue reading' + (where ? ' ' + where : '')}
-      aria-label={'Continue reading' + (where ? ': ' + where : '')}
+      title={'Continue reading' + (ctx.name ? ' ' + ctx.name : '')}
+      aria-label={'Continue reading' + (ctx.name ? ': ' + ctx.name : '')}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         <path d="M11 5h10" opacity="0.5" />

@@ -37,6 +37,7 @@ export const ROUTE_FOCUSABLE = 'a[href], button, summary, [role="button"], [role
 import { sharedState } from '../utils/shared-state.js';
 import { spotOf, pageHeading, focusHeading, focusPlace, isBackFromUpdate } from '../utils/focus-return.js';
 import { useTabsOpen } from '../utils/tab-switcher-state.js';
+import { unfolded } from '../utils/page-line.js';
 
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 /** A sheet, a dialog or a popup menu over the page (Quick settings and the More menus are role="menu"). */
@@ -165,7 +166,7 @@ export function placeOnGlass(root) {
   const top = Math.max(col.getBoundingClientRect().top, bar ? bar.getBoundingClientRect().bottom : 0);
   const seen = /** @type {HTMLElement[]} */ ([...col.querySelectorAll('[data-hl-key]')]).filter((el) => {
     const b = el.getBoundingClientRect();
-    return b.height > 0 && b.bottom > top + 1 && b.top < window.innerHeight;
+    return b.height > 0 && b.bottom > top + 1 && b.top < window.innerHeight && unfolded(el);
   });
   return seen.find((el) => el.getBoundingClientRect().top >= top - 1) || seen[0] || null;
 }

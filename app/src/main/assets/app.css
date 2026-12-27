@@ -2449,9 +2449,9 @@
     /* Studies pass 3 (hub, 2026-11-18): a chart the study sets as paragraphs reads as a table. The Odds Chart is 46
        lines "N prophecies = 1 chance in X"; as body paragraphs they ran five screens with a blank line between each.
        A row keeps its own paragraph (its highlight key, its words); the figure floats right, so a long one drops
-       under its words, right-aligned, and nothing is cut. */
+       under its words, right-aligned, and one longer than the row, at large text, goes on in a second line: nothing is cut. */
     .letter-para.is-figure-row { margin:0; padding:9px 0; border-top:1px solid var(--hairline); overflow:hidden; color:var(--text-2); font-size:var(--fs-16); line-height:1.45; }
-    .letter-para.is-figure-row .bold-italic { float:right; margin-left:var(--sp-3); color:var(--text-1); font-style:normal; font-variant-numeric:tabular-nums; }
+    .letter-para.is-figure-row .bold-italic { float:right; margin-left:var(--sp-3); text-align:right; overflow-wrap:anywhere; color:var(--text-1); font-style:normal; font-variant-numeric:tabular-nums; }
     .letter-para.is-figure-row + :not(.is-figure-row) { margin-top:2rem; }
 
     /* ── PROPHECY GROUP (collapsible stacked cards) ── */
@@ -2929,6 +2929,7 @@
     .back-hint-pill .back-hint-arrow { color:var(--accent); margin:0 -0.1rem 0 -0.2rem; }   /* the kit back icon (vot-ui) */
     .back-hint-pill .back-hint-lead { display:inline-flex; align-items:center; gap:0.35rem; flex:0 0 auto; }
     .back-hint-pill .back-hint-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:max(56vw, 100% - 6.2em); }
+    .vot-large-text .back-hint-pill .back-hint-title { max-width:100%; }   /* longer than the room beside "Back to", it has the next line whole */
     /* The volume and the letter: on one line where both fit, else the letter alone (the line above it, with the volume, is out of the box). */
     .back-hint-pill .back-hint-title.is-pair { display:flex; flex-wrap:wrap; align-content:flex-end; height:1.5em; line-height:1.5em; }
     .back-hint-title.is-pair > span { overflow:hidden; text-overflow:ellipsis; white-space:pre; max-width:100%; }
@@ -6388,7 +6389,7 @@
        themselves are drawn in WebGL and carry their own data palette. */
     .sw-root {
       position: fixed; inset: 0; background: var(--sw-canvas);
-      touch-action: none; overflow: hidden; outline: none;
+      touch-action: none; overflow: hidden; overflow: clip; outline: none;   /* clip: nothing (a focus, a scrollIntoView) can scroll it to a panel still sliding in */
       -webkit-user-select: none; user-select: none;
     }
     .sw-root:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
@@ -7456,9 +7457,10 @@
     .sw-root.sw-legend-row .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); align-self: auto; }
     .sw-root.sw-legend-row .sw-wbot .sw-legend-line { flex-wrap: wrap; row-gap: 6px; max-width: calc(100% + 14px); }
     .sw-root.sw-legend-up .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); align-self: auto; }
-    .sw-root.sw-cues-off .sw-wbot .sw-legend-line { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+    .sw-root.sw-cues-off .sw-wbot .sw-legend-line { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; transition: none; }
+    .sw-root.sw-cues-off .sw-wbot .sw-legend-line .sw-chip { transition: none; }   /* gone at once: a chip's ease kept it drawn over Go to and Filters */
     .sw-root.sw-cues-1 .sw-wbot .sw-legend-line > :nth-child(n + 2),
-    .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3) { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+    .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3) { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; transition: none; }
     /* hidden controls: the key stays, the bar's buttons go; "Show controls" keeps the corner */
     .sw-root.sw-chrome-hidden .sw-wbot > :not(.sw-legend) { visibility: hidden; }
     .sw-root.sw-chrome-hidden .sw-wpills { display: none; }
@@ -7781,6 +7783,9 @@ span.ans-metarow{display:block} /* the header of a paragraph that holds its pass
 /* Ask block: label, field, chips */
 .ans-ask{margin-top:24px}
 .ans-textbtn{display:flex;width:fit-content} /* block-level (each stands on its own line): at Text Size 3 an inline-flex one sat ~20px low in a line box */
+.ans-fold:not([hidden]){margin-top:var(--sp-4)}
+.ans-reading .is-in{padding-left:calc(var(--in) * 24px)}
+.vot-large-text .ans-reading .is-in{padding-left:calc(var(--in) * 5px)}
 .ans-search{position:relative;margin-top:4px}
 .ans-search-input{display:block;width:100%;height:56px;padding:0 56px 0 16px;border:1px solid var(--border);border-radius:12px;background:var(--bg3);color:var(--input-text);outline:none;-webkit-appearance:none}
 .ans-search-input:focus{border-color:var(--cream-muted);box-shadow:inset 0 0 0 1px var(--cream-muted)} /* r2: a 2px muted edge, no gold box */
@@ -8398,9 +8403,8 @@ button.ans-runhead.is-under::after{content:none}
 .ans-media-page .ans-media-sub{display:block;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 .ans-media-page .ans-box>.ans-row{gap:12px;padding-left:14px}
 .ans-saved-note{margin:6px 0 0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
-.ans-saved-row{position:relative;display:flex;align-items:flex-start;gap:4px;padding:14px 4px 14px 14px;border-bottom:1px solid var(--hairline)}
-.ans-saved-row:last-child{border-bottom:0}
-.ans-saved-row .ans-hit{flex:1;min-width:0;padding:0 0 0 14px;border:0;box-shadow:inset 4px 0 var(--accent);border-radius:0;background:none;color:var(--text-1)}
+.ans-saved-row{position:relative;display:flex;align-items:flex-start;gap:4px;padding:14px 4px 14px 14px}
+.ans-saved-row .ans-hit{flex:1;min-width:0;overflow-wrap:break-word;padding:0 0 0 14px;border:0;box-shadow:inset 4px 0 var(--accent);border-radius:0;background:none;color:var(--text-1)}
 .ans-saved-row .ans-hit-snip{display:block;font-family:var(--font-serif);font-size:var(--ts-headline);line-height:1.4;color:var(--text-1)}
 .ans-saved-row .ans-hit-src{display:block;margin-top:4px;font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
 .ans-saved-menu{display:flex;align-items:center;justify-content:center;flex:none;width:var(--tap);height:var(--tap);margin-top:-10px;color:var(--text-3)}

@@ -10,11 +10,16 @@ import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { useAnswersMetaState } from './AnswersParts.jsx';
 import * as loaders from '../../utils/sync-loaders.js';
 import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { AnswersPara, AnswersTopic } from './AnswersTopic.jsx';
+import { FindInUnit } from './FindInUnit.jsx';
+import { findPlaces } from '../../search/snippet.js';
+import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
+import { pageMenu } from '../../utils/page-menu.js';
 import { answersParaPlan, answersPlainOf, answersHeroMeta, answersFoldable, answersTocRows, answersEyebrow, answersRunTitle } from '../../utils/answers-topic.js';
 import { applyDOMHighlights } from '../../renderer/annotation-engine.jsx';
 import { answersShelfByKey, answersPlaceOf, answersSizeWords } from '../../utils/answers-browse.js';
@@ -136,6 +141,20 @@ describe('AnswersTopic — a centred poem is drawn line by line, as in the Lette
   });
 });
 
+describe('AnswersTopic — the lines the website sets in', () => {
+  it('say how far, for the page to draw it by the size of the text', () => {
+    const E = byId.get('the-messiah');
+    render(<AnswersTopic entry={E} entries={A} meta={M[E.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+      mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />);
+    const p = document.querySelector('[data-hl-key="wtlb:the-messiah:2"]');
+    expect(M[E.id].marks[2].indent).toBe(4);
+    expect(p.classList.contains('is-in')).toBe(true);
+    expect(p.style.getPropertyValue('--in')).toBe('4');
+    expect(p.style.paddingLeft).toBe('');
+    expect(document.querySelector('[data-hl-key="wtlb:the-messiah:20"]').classList.contains('is-in')).toBe(false);
+  });
+});
+
 describe('AnswersTopic — a mark survives Fold and find', () => {
   const FE = A.find((e) => answersFoldable(M[e.id]) && answersTocRows(e, M[e.id]).length >= 3);
   const rows = answersTocRows(FE, M[FE.id]);
@@ -184,6 +203,45 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
     expect(seen).toBe(2);
   });
 
+  // Read six sections down, the switch kept the page's scroll and not its words: off, the line went 10,000 px away; on, another section stood there.
+  it('Fold on puts the section he is reading under his eyes, Fold off keeps his line', () => {
+    const real = Element.prototype.getBoundingClientRect;
+    const sc = () => document.querySelector('.screen-scroll');
+    // every block 100 px tall, one under the other; the words of a folded section lie over what follows it, as a browser says
+    Element.prototype.getBoundingClientRect = function () {
+      if (this === sc()) return { top: 0, bottom: 800, height: 800 };
+      if (this.matches('.ans-reading')) return { top: 0, bottom: 1e5, height: 1e5 };
+      let y = -sc().scrollTop, inFold = 0;
+      for (const x of sc().querySelectorAll('[data-hl-key], h2[data-ans-sec]')) {
+        const shut = !!x.closest('.ans-fold[hidden]');
+        inFold = shut ? inFold + 100 : 0;
+        if (x === this) { const top = shut ? y + inFold - 100 : y; return { top, bottom: top + 100, height: 100 }; }
+        if (!shut) y += 100;
+      }
+      return { top: 0, bottom: 0, height: 0 };
+    };
+    const into = Element.prototype.scrollIntoView;   // jsdom has none
+    Element.prototype.scrollIntoView = function () { sc().scrollTop += this.getBoundingClientRect().top - parseFloat(this.style.scrollMarginTop || '0'); };
+    const back = () => { Element.prototype.getBoundingClientRect = real; Element.prototype.scrollIntoView = into; };
+    try {
+      const mainRef = { current: null }, turn = () => fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+      render(<div className="screen-scroll"><AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+        mainRef={mainRef} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} /></div>);
+      const y = (x) => x.getBoundingClientRect().top, name = () => document.querySelector('.ans-reading [data-ans-sec="1"]');
+      act(() => { sc().scrollTop = y(el()) - 30; sc().dispatchEvent(new Event('scroll')); });
+      return new Promise((r) => requestAnimationFrame(() => r(null))).then(() => {
+        expect(y(el())).toBe(30);
+        turn();
+        expect(el().closest('.ans-fold').hasAttribute('hidden')).toBe(true);
+        expect(y(name())).toBe(8);
+        fireEvent.click([...document.querySelectorAll('.ans-reading button[aria-expanded]')][1]);   // opened again, and read
+        act(() => { sc().scrollTop += y(el()) - 30; });
+        turn();
+        expect(y(el())).toBe(30);
+      }).finally(back);
+    } catch (e) { back(); throw e; }
+  });
+
   const shut = () => { const f = el().closest('.ans-fold'); return !!f && f.hasAttribute('hidden'); };
 
   it('a landing in a folded section opens it: a saved mark, a shared passage', () => {
@@ -194,6 +252,35 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
     expect(shut()).toBe(false);
     r.rerender(page(false));                       // the pulse has faded
     expect(shut()).toBe(false);
+  });
+
+  /* 12-27: the text is there before the topic's details are, plain and unfolded: the passage somebody sent him was on the
+     screen, and a second later it was folded away, and the gold line beside it gone, folded or not. */
+  it('a landing before the topic\'s details are in: they fold the page round it, and its line stays beside it', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [] }));
+    const mainRef = { current: null };
+    const drawn = (/** @type {any} */ meta, /** @type {any} */ e = FE) => (
+      <div className="screen-scroll"><AnswersTopic entry={e} entries={A} meta={meta && meta[e.id]} metaAll={meta} site={null} ready={true} ts2={false} landedPara={-1}
+        mainRef={mainRef} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} /></div>
+    );
+    const led = () => [...document.querySelectorAll('[data-led-to]')].map((x) => x.getAttribute('data-hl-key'));
+    const open = () => [...document.querySelectorAll('.ans-fold')].flatMap((f, k) => (f.hasAttribute('hidden') ? [] : [k]));
+    const r = render(drawn(null));
+    /** @type {any} */ (el()).scrollIntoView = () => {};
+    act(() => { scrollLandingIntoView(el(), null, 'instant'); markPlace([el()]); });
+    expect(led()).toEqual([key]);
+    r.rerender(drawn(M));
+    expect(open()).toEqual([1]);
+    expect(led()).toEqual([key]);
+    fireEvent.click([...document.querySelectorAll('.ans-reading button[aria-expanded]')][1]);   // he folds it himself
+    expect(shut()).toBe(true);
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));                  // and the switch is his too
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+    expect(open()).toEqual([]);
+    const other = A.find((/** @type {any} */ e) => e !== FE && answersFoldable(M[e.id]));
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [other.id]: [] }));
+    r.rerender(drawn(M, other));                    // the next topic, in the same page
+    expect(open()).toEqual([]);
   });
 
   it('a section he opened is open when he comes back, one he closed is not; Fold off keeps nothing', () => {
@@ -211,6 +298,53 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
     expect(shut()).toBe(true);
     fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
     expect(JSON.parse(localStorage.getItem('vot-answers-fold'))).toEqual({ other: 1 });
+  });
+
+  // 2026-12-27: "Find in this topic" opened the section of every place it stepped to, and the folded topic was left standing
+  // wide open, kept so for good. As in a study: folded again when the find goes on, but for the one he ends at.
+  it('Find in this topic leaves his folds as they were, but for the section he ends at', () => {
+    vi.useFakeTimers();
+    /** @type {any} */ (window).VotSearchMini = { findPlaces };
+    Element.prototype.scrollTo = vi.fn();
+    try {
+      localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [1] }));   // he has the second one open himself
+      const Page = () => {
+        const mainRef = React.useRef(null);
+        return (
+          <div className="screen-scroll">
+            <AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+              mainRef={mainRef} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+            <FindInUnit anchor={null} unitId={FE.id} mainRef={mainRef} noun="topic" keyPrefix={'wtlb:' + FE.id + ':'} />
+          </div>
+        );
+      };
+      render(<Page />);
+      const beat = () => act(() => { vi.advanceTimersByTime(400); });
+      const open = () => [...document.querySelectorAll('.ans-fold')].flatMap((f, k) => (f.hasAttribute('hidden') ? [] : [k]));
+      expect(open()).toEqual([1]);
+      act(() => { pageMenu().find((i) => i.key === 'find-in-unit').onSelect(); });
+      act(() => { fireEvent.change(document.querySelector('.find-pill-input'), { target: { value: 'the' } }); });
+      beat();
+      const been = new Set();
+      for (let i = 0; i < 400 && been.size < 4; i++) {
+        act(() => { fireEvent.click(document.querySelector('[aria-label="Next place"]')); });
+        beat();
+        const now = open().filter((k) => k !== 1);
+        expect(now.length, 'open beside his own: ' + now).toBeLessThan(2);
+        expect(open()).toContain(1);
+        now.forEach((k) => been.add(k));
+      }
+      expect(been.size).toBe(4);
+      const last = open();
+      act(() => { fireEvent.click(document.querySelector('.find-pill-done')); });
+      beat();
+      expect(open()).toEqual(last);
+      expect(JSON.parse(localStorage.getItem('vot-answers-fold'))[FE.id].sort()).toEqual([...last].sort());
+    } finally {
+      vi.useRealTimers();
+      delete Element.prototype.scrollTo;
+      delete /** @type {any} */ (window).VotSearchMini;
+    }
   });
 });
 
@@ -329,6 +463,26 @@ describe('AnswersTopic — the running head has room for its words', () => {
   }
   const scrollTo = (y) => act(() => { const sc = document.querySelector('.screen-scroll'); sc.scrollTop = y; sc.dispatchEvent(new Event('scroll')); });
 
+  it('is there as soon as the text is: a landing keeps clear of it, and in Safari a link\'s landing came first', async () => {
+    // drawn as a browser draws it, without act: what React leaves for a free moment has not been done when the text shows
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    let head = null;
+    const seenText = new MutationObserver(() => { if (head === null && host.querySelector('.screen-scroll [data-hl-key]')) head = !!host.querySelector('.ans-runhead'); });
+    seenText.observe(host, { childList: true, subtree: true });
+    try {
+      root.render(
+        <div className="screen-layout"><nav className="top-nav" />
+          <div className="screen-scroll">
+            <AnswersTopic entry={FALSE_DOCTRINES} entries={A} meta={M[FALSE_DOCTRINES.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+              mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+          </div>
+        </div>);
+      await vi.waitFor(() => expect(head).not.toBeNull());
+      expect(head).toBe(true);
+    } finally { seenText.disconnect(); root.unmount(); host.remove(); globalThis.IS_REACT_ACT_ENVIRONMENT = true; }
+  });
   it('hangs under a phone\'s bar, steps aside while the page is read down, and comes back on a look back', () => {
     const rh = open(360);
     expect(rh.classList.contains('is-under')).toBe(true);

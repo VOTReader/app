@@ -1,3 +1,7 @@
+To change before it is sent (2026-12-27): 81 findings now, 59 mended, 16 open, 4 cured elsewhere, 2 dropped, 55 commits; take the six lines from NOTES.md.
+17 is not new, main does it too. 21 opens at the top when the file comes late (D10). 31 is web-panel.jsx:425. 53: only on short screens, only when filters are cleared, 15 to 66 ms. 66: the sizes in NOTES.md, point 13. 70 is cured in lane/web d725d48a1, not dropped.
+To add: B15 36349ff06, B16 a876d1261, C10 efc98341a, and the open B17, B18, C11, C12, D9, D10.
+
 **Studies:** ready, with my mends. As the wave came, no: a copied study note ran its words together (41).
 **Answers:** ready, with my mends. As it came, no: three things were worse than on main (3, 15, 45).
 **The Bible:** ready, with my mends. The wave brought no fault of its own here.

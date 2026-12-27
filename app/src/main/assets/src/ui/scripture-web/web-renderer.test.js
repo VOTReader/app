@@ -917,7 +917,7 @@ describe('E1-E3: the visible set, the gesture backing, and a frame that sends on
     const g = threeArcs();
     const { calls, r } = build(g);
     frameOf(r, calls, view({}));
-    const masks = { threads: new Uint8Array([1, 0, 1]), pairs: new Uint8Array(0), kept: 2, keptPairs: 0, serial: 9 };
+    const masks = { threads: new Uint8Array([1, 0, 1]), pairs: new Uint8Array(0), kept: 2, keptPairs: 0, serial: 9, key: '' };
     setFilterMasks(g, masks);
     const on = frameOf(r, calls, view({}));
     const ups = on.calls.filter((c) => c[0] === 'texSubImage2D');

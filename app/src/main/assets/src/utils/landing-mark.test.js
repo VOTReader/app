@@ -62,6 +62,22 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
     expect(sc.scrollTo.mock.calls).toEqual(fromTop ? [[{ top: 1200 - 53 - 16, behavior: 'instant' }]] : []);
   });
 
+  // Saved answers, a highlight over the whole of a long paragraph: opened in its middle, its first line 2,600 px above the screen
+  it.each([[3000, 1200 - 50 - 16], [700, 1200 - 50 - 16], [300, 1200 - 250]])('words of %i px in it, under a band of 50: in the middle, but never begun above the page or behind the band', (height, top) => {
+    document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.mini-title'), 'offsetHeight', { value: 50 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 1266, bottom: 5266, height: 4000 });
+    sc.scrollTo = vi.fn();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.getBoundingClientRect = () => /** @type {any} */ ({ top: 1266, bottom: 1266 + height, height });
+    scrollLandingIntoView(el, range, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual([[{ top, behavior: 'instant' }]]);
+  });
+
   const tall = (top) => {
     document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
     const sc = /** @type {any} */ (document.querySelector('.screen-scroll'));
@@ -81,6 +97,17 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
     expect(tall(1200)).toBe(1200 - 50 - 16);
     expect(document.activeElement, 'its beginning is the page\'s title, where the voice is already').toBe(document.body);
   });
+});
+
+/* A shared passage of a topic he has folded opened at the page's top, a row of Yours at its end: the words were not drawn. */
+it('a landing in a section of a topic he has folded opens it, as the browser\'s own find does, and then goes there', () => {
+  document.body.innerHTML = '<div class="screen-scroll"><div class="ans-fold" hidden="until-found"><p id="w">words</p></div></div>';
+  const fold = /** @type {any} */ (document.querySelector('.ans-fold')), el = /** @type {any} */ (document.getElementById('w'));
+  const order = [];
+  fold.addEventListener('beforematch', () => order.push('opened'));
+  el.scrollIntoView = () => order.push(fold.hasAttribute('hidden') ? 'gone there while shut' : 'gone there');
+  scrollLandingIntoView(el, null, 'instant');
+  expect(order).toEqual(['opened', 'gone there']);
 });
 
 /* 2026-12-22 (TalkBack, S22): a search result opened at its sentence, and the voice began at the title, screens above. */

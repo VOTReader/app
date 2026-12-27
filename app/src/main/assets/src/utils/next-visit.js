@@ -36,17 +36,25 @@ export function isGone(e) {
 }
 
 /**
- * The page after a visit, as a History row would hold it. null at the end of the order, for a page in no order, and
- * where the next page is not one to read (the Garden's door).
+ * A page as a History row would hold it. null for a page in no order, and for one that is not to be read (the Garden's door).
+ * @param {import('./reading-order.js').Place | null} place @returns {any}
+ */
+export function visitOf(place) {
+  const shelf = sectionOf(place);
+  if (!place || !shelf) return null;
+  const { title } = placeName(place);
+  if (place.kind === 'bible') return { type: 'chapter', bookId: place.bookId, bookTitle: shelf.label, chapterNum: place.chapter };
+  if (place.kind === 'letter') return { type: 'letter', letterId: place.id, letterTitle: title, volumeScreen: COL_BY_KEY.get(place.col).indexScreen };
+  if (place.kind !== 'study') return null;
+  if (place.studyId === MATTHEW_STUDY) return { type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: place.chapterId };
+  return { type: 'study-chapter', studyId: place.studyId, studySlug: place.studyId, studyTitle: shelf.label, studyChapterId: place.chapterId, chapterTitle: title };
+}
+
+/**
+ * The page after a visit, as such a row; `next`: not one he comes back to, so it opens to be read. null at the end of the order too.
  * @param {any} entry @returns {any}
  */
 export function nextVisit(entry) {
-  const next = nextPlace(placeOfVisit(entry)), shelf = sectionOf(next);
-  if (!next || !shelf) return null;
-  const { title } = placeName(next);
-  if (next.kind === 'bible') return { type: 'chapter', bookId: next.bookId, bookTitle: shelf.label, chapterNum: next.chapter };
-  if (next.kind === 'letter') return { type: 'letter', letterId: next.id, letterTitle: title, volumeScreen: COL_BY_KEY.get(next.col).indexScreen };
-  if (next.kind !== 'study') return null;
-  if (next.studyId === MATTHEW_STUDY) return { type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: next.chapterId };
-  return { type: 'study-chapter', studyId: next.studyId, studySlug: next.studyId, studyTitle: shelf.label, studyChapterId: next.chapterId, chapterTitle: title };
+  const row = visitOf(nextPlace(placeOfVisit(entry)));
+  return row && { ...row, next: true };
 }

@@ -172,13 +172,13 @@ export function filterMasks(g, f, pairs) {
     // the pairs are the prophecy filter's own; with it off they follow the rest of the filters
     if (passes(g, f, pairs.from[k], pairs.to[k], -1, nt, cited)) { pairMask[k] = 1; keptPairs++; }
   }
-  return { threads, pairs: pairMask, kept, keptPairs, serial: ++SERIAL };
+  return { threads, pairs: pairMask, kept, keptPairs, serial: ++SERIAL, key: JSON.stringify(f) };
 }
 
 /**
- * @typedef {{ threads: Uint8Array, pairs: Uint8Array, kept: number, keptPairs: number, serial: number }} FilterMasks
+ * @typedef {{ threads: Uint8Array, pairs: Uint8Array, kept: number, keptPairs: number, serial: number, key: string }} FilterMasks
  *   threads: 1 a kept thread, by instance; pairs: 1 a kept prophecy pair, by index into g.prophecy;
- *   kept / keptPairs: how many; serial: new for every set of masks made (a cache's key)
+ *   kept / keptPairs: how many; serial: new for every set of masks made (a cache's key); key: the filters that made them
  */
 
 /* ── the masks in force, one set per graph ─────────────────────────────── */

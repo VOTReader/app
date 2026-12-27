@@ -147,6 +147,9 @@ describe('the docked panel (spec section 3)', () => {
   });
 
   // dead-control hunt (2026-10-22): turned, the reader's up and down is the glass's width
+  it('nothing scrolls the web itself: a stop shown in a panel still sliding in moved the whole web by the panel\'s width', () => {
+    expect(rule('.sw-root')).toMatch(/overflow: hidden; overflow: clip;/);
+  });
   it('turned (.sw-rotated), the panel lets a finger pan either way, so it scrolls along the reader\'s up and down', () => {
     const r = rule('.sw-root.sw-rotated .sw-panel, .sw-root.sw-rotated .sw-panel-body');
     expect(r).not.toBeNull();
@@ -197,6 +200,15 @@ describe('the docked panel (spec section 3)', () => {
     expect(/transition-property:\s*([^;]+);/.exec(btn)[1]).not.toMatch(/all|font-size|width|padding/);
   });
 
+  it('a cue that gives way is gone at once: a chip\'s ease kept it drawn at the row\'s start, over Go to and Filters', () => {
+    expect(rule('.sw-chip')).toMatch(/transition:/);
+    for (const s of ['.sw-root.sw-cues-off .sw-wbot .sw-legend-line',
+      '.sw-root.sw-cues-1 .sw-wbot .sw-legend-line > :nth-child(n + 2),\n    .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3)']) {
+      expect(rule(s), s).toMatch(/visibility: hidden;[^}]*transition: none;/);
+    }
+    // a chip inside a row that gives way eases its own inherited visibility
+    expect(rule('.sw-root.sw-cues-off .sw-wbot .sw-legend-line .sw-chip')).toMatch(/transition: none;/);
+  });
   it('collapsed, the menu hides and drops down from the more button', () => {
     expect(rule('.sw-root.sw-collapse .sw-menu')).toMatch(/display:\s*none/);
     const open = rule('.sw-root.sw-collapse.sw-menu-open .sw-menu');

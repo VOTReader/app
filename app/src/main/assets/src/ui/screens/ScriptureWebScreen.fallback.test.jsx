@@ -31,6 +31,7 @@ vi.mock('../scripture-web/web-renderer.js', async (importOriginal) => {
 });
 
 import { ScriptureWebScreen } from './ScriptureWebScreen.jsx';
+import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { _resetFallbackPlace } from '../scripture-web/WebFallbackList.jsx';
 
@@ -81,6 +82,18 @@ describe('Scripture Web without WebGL2: the web read as a list (A7)', () => {
     expect(nav.mock.calls[0][0]).toEqual({ type: 'bible', bookId: 'romans', chapter: 5, verse: 8 });
     // the reader's back pill is labelled with the web, as a jump from the drawn web's is (s22.4)
     expect(nav.mock.calls[0][1]).toEqual({ sourceLetterTitle: 'The Scripture Web' });
+  });
+
+  // "Matthew 1:22-23" opened verse 22 marked alone: the drawn web's doors open the whole passage (192a5e6c3), this one had been missed
+  it('a row that names a passage opens all of it', async () => {
+    const site = (/** @type {number} */ v, /** @type {number} */ ve, /** @type {string} */ part) => ({ v, studyId: 's', chapterId: 'c', key: 'study:s/c', at: [{ p: 4, ve, sub: [part, 0] }] });
+    vi.mocked(decodeGraph).mockImplementationOnce(() => /** @type {any} */ (Object.assign(FIXTURE(), {
+      prophecy: [{ a: 7, b: 23, studyId: 's', chapterId: 'c', p: 4 }], votEdges: [site(7, 8, 'ot'), site(23, 24, 'nt')] })));
+    const nav = vi.fn();
+    const { container } = await mountWithoutWebGL(nav);
+    const row = [...container.querySelectorAll('.swf-row')].find((r) => r.textContent.includes('Numbers 21:8-9'));
+    act(() => { fireEvent.click(row); });
+    expect(nav.mock.calls[0][0]).toEqual({ type: 'bible', bookId: 'numbers', chapter: 21, verse: 8, verseEnd: 9 });
   });
 
   it('opens on the reader’s last Bible chapter and steps through chapters', async () => {

@@ -40,10 +40,11 @@
    - selectStudy(id)          Smart router: single-chapter / singlePage
                               studies go directly to bible-study-chapter
                               (with chapter pre-selected); multi-chapter
-                              go to bible-study-index. Sets studyId,
-                              optionally studyChapterId, activeReadKey,
-                              and screen. Early-returns on locked /
-                              empty / unknown.
+                              go to bible-study-index. Sets studyId and
+                              screen, and with a chapter studyChapterId
+                              and activeReadKey (a contents page is not
+                              read). Early-returns on locked / empty /
+                              unknown.
    - selectStudyChapter(sid,  Direct chapter selection. Sets studyId,
                        chId)  studyChapterId, activeReadKey, screen.
                               Early-returns when study not found.
@@ -133,7 +134,6 @@ export function useBibleStudies({
       setScreen('bible-study-chapter');
     } else {
       setStudyChapterId(null);
-      setActiveReadKey(studyReadKey(study.slug));
       setScreen('bible-study-index');
     }
   };

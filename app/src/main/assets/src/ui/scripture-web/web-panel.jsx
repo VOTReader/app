@@ -51,14 +51,16 @@ import {
   passageText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
-import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
+import { litKeyOf, threadEnds } from '../../utils/scripture-web/focus-state.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { visitedOf } from './use-journey.js';
+import { openingUp, whenOpened } from '../../utils/opening.js';
+import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
+import { isTranslationLoaded } from '../../data/translations.js';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -92,6 +94,17 @@ function useCorpusVersion(name) {
   return React.useSyncExternalStore(subscribe, () => {
     const c = /** @type {any} */ (window)[name];
     return c && typeof c.getVersion === 'function' ? c.getVersion() : 0;
+  });
+}
+
+/** The panel takes the keyboard. A link's card can come up while the opening page is still over the app, where nothing
+ * takes it: then once that has gone, unless the reader has put it elsewhere. @param {HTMLElement} el */
+function takeFocus(el) {
+  const late = openingUp();
+  whenOpened(() => {
+    const a = document.activeElement;
+    if (late && a && a !== document.body) return;
+    try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
   });
 }
 
@@ -383,9 +396,10 @@ export function WebPanel(props) {
   const bar = pathBarOver(journey, webMode, detail, listOpen);
   const atHere = !!here && showsStop(here, detail, listOpen);
 
-  // no trap (digest #46): useFocusTrap's modal:false only hands focus back on close. It is called
+  // no trap (digest #46): useFocusTrap's modal:false only hands focus back on close (to the web where the path's
+  // pill opened it, which goes as it does). It is called
   // BEFORE the panel's own focus below, so it remembers where the reader was, not the panel.
-  const ref = useFocusTrap(true, { modal: false });
+  const ref = useFocusTrap(true, { modal: false, returnFocus: () => document.querySelector('.sw-root') });
   const bodyRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // the body scrolled off its top: app.css lays a band under the pinned close X (w4 review). It
   // comes in with the scroll (--sw-scrolled, 0 to 1), whole once the head has scrolled the band's
@@ -421,12 +435,10 @@ export function WebPanel(props) {
     el.style.setProperty('--sw-scrolled', String(Math.min(1, top / bandH)));
     setScrolled(top > 1);
     const a = document.activeElement;
-    if (firstRef.current || !a || a === document.body) {
-      try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
-    }
+    if (firstRef.current || !a || a === document.body) takeFocus(el);
     firstRef.current = false;
-    // the path opens on where the reader is, with the stops that led there above it
-    const at = key === 'path' && bodyRef.current ? bodyRef.current.querySelector('.sw-vr.is-here') : null;
+    // the path opens on where the reader is, with the stops that led there above it; back from the reader, on the stop he left open
+    const at = key === 'path' && place.row < 0 && bodyRef.current ? bodyRef.current.querySelector('.sw-vr.is-here') : null;
     if (at && typeof at.scrollIntoView === 'function') at.scrollIntoView({ block: 'nearest' });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new card is the trigger, not the band's height
   }, [key, ref]);
@@ -440,8 +452,9 @@ export function WebPanel(props) {
   const [studiesFailed, setStudiesFailed] = React.useState(false);
   const [studiesTry, setStudiesTry] = React.useState(0);
 
-  // the mode's model, read at render; read again when a corpus or the Studies land (one shape per
-  // mode, so typed loosely here; panel-model.js types each)
+  // the mode's model, read at render; read again when a corpus, the chosen Bible (use-translation-loader.js draws
+  // the app again) or the Studies land (one shape per mode, so typed loosely here; panel-model.js types each)
+  const inEdition = isTranslationLoaded(translation || '');
   const model = /** @type {any} */ (React.useMemo(() => {
     if (!g || !detail || mode === 'list' || mode === 'path') return null;
     const opts = { translation, corpus: corpusNow() };
@@ -453,7 +466,7 @@ export function WebPanel(props) {
     if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
-  }, [g, detail, mode, translation, bibleV, votV, studiesV]));
+  }, [g, detail, mode, translation, inEdition, bibleV, votV, studiesV]));
   const cited = model && model.cited ? model.cited : [];
   const wantStudies = cited.some((c) => c.collection === 'studies' && !c.excerpt);
   React.useEffect(() => {
@@ -470,10 +483,14 @@ export function WebPanel(props) {
     ? () => { setStudiesFailed(false); setStudiesTry((n) => n + 1); } : null;
 
   // of a verse's or a chapter's threads, those the filters leave, and always the one the reader came along;
-  // "Show all" lists the rest with them, until the filters change
+  // "Show all" lists the rest with them, until the filters change (place.listed: `all` is the citations' own, CitedSection)
   const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
-  const cameFrom = before ? before.verse : -1;
-  const under = density + (masks ? masks.serial : '');
+  // (a passage: the verse his line sets out from, use-journey.js arrive)
+  const via = g && before && here.via, line = via ? threadEnds(g, via.prophecy ? g.count + via.arc : via.arc) : [];
+  const near = line.find((v) => v !== here.verse && v >= before.verse && v <= endOf(before));
+  const cameFrom = !before ? -1 : near === undefined ? before.verse : near;
+  const under = density + (masks ? masks.key : '');
+  if (place.listed !== under) place.listed = '';
   const [, redraw] = React.useState(0);
   const threads = model && model.threads;
   const kept = React.useMemo(() => {
@@ -482,7 +499,7 @@ export function WebPanel(props) {
     const rows = threads.rows.filter((/** @type {any} */ r) => ids.has(r.index) || r.otherVerse === cameFrom);
     return rows.length < threads.rows.length ? { rows, ids: rows.map((/** @type {any} */ r) => r.index) } : threads;
   }, [g, threads, density, masks, cameFrom]);
-  const shows = place.all === under ? threads : kept;
+  const shows = place.listed ? threads : kept;
   // the lit set this mode keeps: every thread it lists, so what is written beside the web is what is
   // gold on it. A prophecy's is its own line's id, for the thread between its verses may be filtered out
   const lineOf = (/** @type {any} */ r) => (r.prophecyIndex >= 0 ? g.count + r.prophecyIndex : r.index);
@@ -522,7 +539,7 @@ export function WebPanel(props) {
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={shows.rows} of={threads.rows.length} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
       onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
-      onAll={kept === threads ? null : () => { place.all = place.all === under ? '' : under; redraw((n) => n + 1); }} />
+      onAll={kept === threads ? null : () => { place.listed = place.listed ? '' : under; redraw((n) => n + 1); }} />
   );
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit

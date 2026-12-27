@@ -83,6 +83,7 @@
 
 import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
+import { NOTE_NUMBER, alsoKeys } from '../renderer/mark-keys.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
 import { blockId, blockIndexOf } from './hl-keys.js';
@@ -443,9 +444,9 @@ const CITE = '.wtlb-cite, .inline-scrip-ref';
 /** The question a letter answers, the passage over a text (LetterView) and the KJV's title over a psalm: no mark is made on
     them, so they have no key, but what is chosen from them into the text goes out over it. */
 const UNKEYED = '.is-question, .section-intro-quote p, .psalm-title';
-/** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several, on a line of their own over
-    the words (StudyPanels, InlineNotes, NoteParts). */
-const NOTE_REF = '.scripture-ref-tag, .inline-note-tag, .vot-note-ref, .inline-vot-ref, .note-card-passage';
+/** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several (NoteParts), on a line of
+    their own over the words. */
+const NOTE_REF = NOTE_NUMBER + ', .note-card-passage';
 
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
     a line per line break of the text, per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number
@@ -584,6 +585,22 @@ export function mendedWords(groupId, words) {
   return words;
 }
 
+/** A mark's pieces in runs that hold no words twice: a study note in Matthew can stand on its page more than once, and each
+ *  copy has the mark (renderer/mark-keys.js). @param {Element[]} marks @returns {Element[][]} */
+function runsOf(marks) {
+  /** @type {Element[][]} */
+  const runs = [[]];
+  /** @type {string[]} */
+  let others = [];   // the other copies of the notes in this run
+  for (const m of marks) {
+    const copy = m.closest('[data-hl-also]');
+    if (copy && others.includes(copy.getAttribute('data-hl-key') || '')) { runs.push([]); others = []; }
+    runs[runs.length - 1].push(m);
+    others.push(...alsoKeys(copy));
+  }
+  return runs;
+}
+
 /**
  * A mark's words as its Copy and Share send them, the way a selection of them goes out: a psalm and a poem in their
  * lines, each verse on its own. That is read off the page, so only while the mark is on it and still stands on the
@@ -594,11 +611,13 @@ export function mendedWords(groupId, words) {
 export function markedWords(groupId, words) {
   const marks = [...document.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId);
   if (!marks.length) return words;
-  const range = document.createRange();
-  range.setStartBefore(marks[0]);
-  range.setEndAfter(marks[marks.length - 1]);
   const bare = (/** @type {string} */ s) => s.replace(/[^\p{L}\p{N}]+/gu, '');
-  const plain = passageCopy(range, { numbers: false, quote: false });
-  if (!plain || bare(plain.body) !== bare(words)) return words;
-  return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+  for (const run of runsOf(marks)) {
+    const range = document.createRange();
+    range.setStartBefore(run[0]);
+    range.setEndAfter(run[run.length - 1]);
+    const plain = passageCopy(range, { numbers: false, quote: false });
+    if (plain && bare(plain.body) === bare(words)) return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+  }
+  return words;
 }

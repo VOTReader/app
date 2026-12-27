@@ -45,6 +45,8 @@ import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
+import { keepReadersLine } from '../../utils/keep-line.js';
+import { landedAnew } from '../../utils/landing-mark.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, ANSWERS_CARD_MAX_WORDS } from '../../utils/answers-extras.js';
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
@@ -167,8 +169,8 @@ function trimRange(raw, from) {
  */
 const Para = React.memo(/**
  * @param {{ entry: any, meta: any, metaAll: any, byId: Map<string, any>, i: number, landed: boolean, first: boolean,
- *   ts2: boolean, secIdx: number | null }} props
- */ function Para({ entry, meta, metaAll, byId, i, landed, first, ts2, secIdx }) {
+ *   secIdx: number | null }} props
+ */ function Para({ entry, meta, metaAll, byId, i, landed, first, secIdx }) {
   const p = entry.paragraphs[i] || {};
   const raw = String(p.text || '');
   const plan = answersParaPlan(entry, meta, i);
@@ -291,12 +293,12 @@ const Para = React.memo(/**
     default: {
       const poem = p.align === 'center' && raw.indexOf('\n') >= 0;
       const al = p.align === 'center' ? ' is-center' + (poem ? ' letter-poetry' : '') : p.align === 'justify' ? ' is-justify' : p.align === 'right' ? ' is-right' : '';
-      const ind = pm && pm.marks && pm.marks.indent ? { paddingLeft: pm.marks.indent * (ts2 ? 12 : 24) + 'px' } : undefined;
+      const ind = pm && pm.marks && pm.marks.indent ? /** @type {any} */ ({ '--in': pm.marks.indent }) : undefined;   // set in on the site (app.css .is-in)
       // A closing with more of the passage after it (not its "~ [From ...]" line): clear space (mw-close).
       const mid = i + 1 < entry.paragraphs.length && endsOnClosing(raw) && answersParaPlan(entry, meta, i + 1).kind === 'p' ? ' letter-closing-mid' : '';
       return (
         <>
-          <p className={'letter-para' + al + mid + pulse} style={ind} {...hl}>{S(plan.headEnd
+          <p className={'letter-para' + al + mid + (ind ? ' is-in' : '') + pulse} style={ind} {...hl}>{S(plan.headEnd
             ? <><span className="ans-metarow">{nodes({ to: plan.headEnd })}</span>{nodes({ from: plan.headEnd + 2 })}</> : poem ? renderLines(answersInline(raw, pm), i) : nodes({}))}</p>
           <Figures meta={meta} i={i} />
         </>
@@ -381,6 +383,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const railBarRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const pinRef = React.useRef(0);
   const landRef = React.useRef(0);   // until when the page is on the app's own way to a landing (`vot:landing`), as MiniTitleBand has it
+  const ledRef = React.useRef(/** @type {Element | null} */ (null));   // the passage of the last such landing
   // The two-frame wait landAfterClose takes: cancelled if the topic unmounts first, so no
   // jump or state update lands after it (leak hunt 2026-11-01).
   const landFrameRef = React.useRef(0);
@@ -446,6 +449,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!inert && ready) markedWordsDrawn();
   }, [folded, inert, ready]);
 
+  // The running head hangs over the page from its layout, as soon as the text is there: a landing measures the page by it (Safari: a link landed first, behind it).
+  React.useLayoutEffect(() => {
+    if (!inert && ready && mainRef.current) setLayoutEl(mainRef.current.closest('.screen-layout'));
+  }, [entry.id, ready, inert, mainRef]);
+
   /* The running head: shown once the hero has gone; its section and bar follow the page. Under the bar it covers a line or
      two of the page, so there it steps aside while the page is read down, as the letters' own band does (MiniTitleBand). */
   React.useEffect(() => {
@@ -453,12 +461,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     const root = mainRef.current;
     const sc = root && root.closest('.screen-scroll');
     if (!sc) return undefined;
-    setLayoutEl(sc.closest('.screen-layout'));
     let heroVis = true, raf = 0;
     let at = sc.scrollTop, tall = sc.scrollHeight, down = 0, back = 0, reading = false;   // how far the page has moved each way, as MiniTitleBand counts it
     const head = () => setShown(!heroVis && !(reading && underRef.current));
     const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; down = back = 0; reading = false; };
-    const land = () => { landRef.current = Date.now() + 900; placed(); };
+    const land = (/** @type {any} */ e) => { landRef.current = Date.now() + 900; ledRef.current = e.detail; placed(); };
     const hand = () => { landRef.current = 0; };
     const IO = typeof IntersectionObserver !== 'undefined' ? IntersectionObserver : null;
     const io1 = IO && heroRef.current ? new IO((es) => {
@@ -523,7 +530,20 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mainRef is a stable ref; the body's shape (meta, fold) re-observes
   }, [entry.id, ready, inert, meta, folded, openSecs]);
 
-  const setFold = (/** @type {boolean} */ on) => { const now = on ? new Set() : null; writeFold(entry.id, now); putFold(now); };
+  // The line he reads stays where it is; where its section folds away, the section's name stands there, under the head.
+  const setFold = (/** @type {boolean} */ on) => {
+    const now = on ? new Set() : null, root = mainRef.current, sc = root && root.closest('.screen-scroll');
+    const top = sc ? sc.getBoundingClientRect().top : 0;
+    const name = () => root.querySelector('[data-ans-sec="' + cur + '"]');
+    // in a section: its name has reached the head (as `section` above counts it), the end of the text has not
+    const goes = on && !!sc && !!rows[cur] && !rows[cur].trumpet && !!name() && name().getBoundingClientRect().top < top + 88
+      && root.querySelector('.ans-reading').getBoundingClientRect().bottom > top;
+    writeFold(entry.id, now);
+    keepReadersLine(() => ReactDOM.flushSync(() => putFold(now)));
+    if (!goes) return;
+    name().style.scrollMarginTop = (answersHeadCover() + 8) + 'px';
+    name().scrollIntoView({ behavior: 'instant', block: 'start' });
+  };
   const toggleSec = (/** @type {number} */ k, /** @type {boolean} */ on) => putFold((was) => {
     const now = new Set(was);
     if (on) now.add(k); else now.delete(k);
@@ -542,6 +562,12 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (landedPara >= 0) unfoldFor(landedPara);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once a landing (the sidecar may fold the page after it); he can close the section again
   }, [landedPara, folded]);
+  // nor the one that came before the details: they draw the text anew, in the folds he keeps
+  React.useLayoutEffect(() => {
+    const was = ledRef.current, key = was && !was.isConnected && was.getAttribute('data-hl-key');
+    const el = key && mainRef.current && mainRef.current.querySelector('[data-hl-key="' + key + '"]');
+    if (el) landedAnew(/** @type {Element} */ (was), el);
+  }, [meta, mainRef]);
   /** After the sheet has closed (and given focus back without scrolling): land under the head. */
   const landAfterClose = (/** @type {() => void} */ go) => {
     setSheet(null);
@@ -671,7 +697,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       const head = s ? <h2 key={'syn' + i} className={'ans-sh' + (first ? ' is-first' : '')} id={s.anchor} tabIndex={-1} data-ans-sec={k == null ? undefined : k}>{s.title}</h2> : null;
       const para = (
         <Para key={entry.id + ':' + i + metaKey} entry={entry} meta={meta} metaAll={metaAll} byId={byId} i={i}
-          landed={landedPara === i} first={first && !s} ts2={ts2} secIdx={s ? null : k} />
+          landed={landedPara === i} first={first && !s} secIdx={s ? null : k} />
       );
       if (folded && k != null) {
         const r = rows[k];
@@ -687,7 +713,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // text-plain D12 (Corbin 2026-11-26: "Go and do the star"): no ✦ of the app's own after the last line; the foot's 40px holds the space.
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.paragraphs is corpus data; entry.id names it
-  }, [entry.id, meta, ready, landedPara, ts2, folded, openSecs, rows, byId]);
+  }, [entry.id, meta, ready, landedPara, folded, openSecs, rows, byId]);
 
   const tcBody = React.useMemo(() => {
     if (!ready || tcAt >= entry.paragraphs.length) return null;
@@ -695,11 +721,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     for (let i = tcAt; i < entry.paragraphs.length; i++) {
       const k = rows.findIndex((r) => r.at === i);
       out.push(<Para key={entry.id + ':' + i + (meta ? ':m' : ':p')} entry={entry} meta={meta} metaAll={metaAll} byId={byId} i={i}
-        landed={landedPara === i} first={false} ts2={ts2} secIdx={k >= 0 ? k : null} />);
+        landed={landedPara === i} first={false} secIdx={k >= 0 ? k : null} />);
     }
     return <div className="ans-reading">{out}</div>;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as the body
-  }, [entry.id, meta, ready, landedPara, ts2, tcAt, rows, byId]);
+  }, [entry.id, meta, ready, landedPara, tcAt, rows, byId]);
 
   // The Main Page's H1 is its own first paragraph (keyed, C2), drawn at the title's size.
   const h1 = main ? (

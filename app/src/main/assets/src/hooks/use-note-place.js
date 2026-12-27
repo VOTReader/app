@@ -30,6 +30,7 @@
 import { scrollBehavior } from '../utils/reduced-motion.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { STUDY_TEXT } from '../utils/note-view.js';
+import { stickyCover } from '../ui/components/MiniTitleBand.jsx';
 
 /** What opens a note. */
 const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture';
@@ -40,8 +41,10 @@ const LIVE = 'a, button, input, select, textarea, label, summary, [role="button"
 const OVER = '.select-sheet, .select-sheet-backdrop';
 /** A tap this fresh is the one that opened the card; an older one (Back, reopening a note) is not. */
 const TAP_MS = 1200;
-/** A tap on the lit number this soon after its card opened is the second of a double tap: the card stays. */
+/** A tap on the lit number this soon after its card opened is the second of a double tap: the card stays. So is one this
+ *  near the first, whatever lies there by now: the page may have glided the number away, and the card or a button come. */
 const DOUBLE_TAP_MS = 500;
+const SAME_SPOT = 24;
 /** Air between the lit words and the card, and under the top bar. */
 const CLEAR = 18;
 const UNDER_BAR = 72;
@@ -119,7 +122,8 @@ export function bringToMiddle(el, foot = window.innerHeight) {
  * }} opts  item: what the card shows; a new object is a new tap. From the list, the page goes to the number first
  */
 export function useNotePlace({ item, cardRef, rail, onClose }) {
-  const tapRef = React.useRef(/** @type {{ el: HTMLElement, at: number } | null} */ (null));
+  const tapRef = React.useRef(/** @type {{ el: HTMLElement, at: number, x: number, y: number } | null} */ (null));
+  const openedByRef = React.useRef(tapRef.current);
   const anchorRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const byHandRef = React.useRef(false);
   const shownAtRef = React.useRef(0);
@@ -133,7 +137,8 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (el) el.setAttribute('data-note-open', '');
   }, []);
 
-  /** Lift the lit words clear of the card. offsetTop is the card's resting place, whatever its slide is doing. */
+  /** Lift the lit words clear of the card, as far as the title over the page. offsetTop is the card's resting place, whatever
+   *  its slide is doing. */
   const keepClear = React.useCallback(() => {
     const el = anchorRef.current;
     const card = cardRef.current;
@@ -141,7 +146,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (!el || !card || !page || byHandRef.current) return;
     const at = el.getBoundingClientRect();
     const under = at.bottom + CLEAR - card.offsetTop;
-    const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
+    const room = at.top - page.getBoundingClientRect().top - stickyCover(el) - 2;
     if (under > 0 && room > 0) page.scrollBy({ top: Math.min(under, room), behavior: scrollBehavior() });
   }, [cardRef]);
 
@@ -160,7 +165,8 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
       const key = /** @type {KeyboardEvent} */ (e).key;
       if (e.type === 'keydown' && key !== 'Enter' && key !== ' ') return;
       const el = e.target instanceof Element ? e.target.closest(OPENERS) : null;
-      tapRef.current = el ? { el: /** @type {HTMLElement} */ (el), at: performance.now() } : null;
+      const { clientX: x, clientY: y } = /** @type {MouseEvent} */ (e);
+      tapRef.current = el ? { el: /** @type {HTMLElement} */ (el), at: performance.now(), x, y } : null;
     };
     document.addEventListener('click', remember, true);
     document.addEventListener('keydown', remember, true);
@@ -172,6 +178,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     shownAtRef.current = performance.now();
     const tap = tapRef.current;
     const fresh = tap && tap.el.isConnected && performance.now() - tap.at < TAP_MS ? tap.el : null;
+    openedByRef.current = fresh && tap;
     light(fresh || (item.num != null ? numberInText(item.num) : refInText(item.ref)));
     if (item.from === 'list') bringToMiddle(anchorRef.current, rail || !cardRef.current ? undefined : cardRef.current.offsetTop);
     else if (!rail) keepClear();
@@ -184,13 +191,14 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     const card = cardRef.current;
     if (!open || !card) return undefined;
     const onTap = (/** @type {MouseEvent} */ e) => {
-      const t = e.target;
+      const t = e.target, first = openedByRef.current, soon = performance.now() - shownAtRef.current < DOUBLE_TAP_MS;
+      if (soon && first && e.detail && Math.hypot(e.clientX - first.x, e.clientY - first.y) < SAME_SPOT) { e.preventDefault(); e.stopPropagation(); return; }
       if (!(t instanceof Element) || card.contains(t) || t.closest(OVER) || /** @type {any} */ (window).__scrollLiftPending) return;
       const opener = t.closest(OPENERS);
       if (opener && opener !== anchorRef.current) return;   // it opens its own
       if (rail && !opener) return;
       if (opener || !t.closest(LIVE)) { e.preventDefault(); e.stopPropagation(); }
-      if (opener && performance.now() - shownAtRef.current < DOUBLE_TAP_MS) return;   // a double tap opened it and shut it again
+      if (opener && soon) return;   // a double tap opened it and shut it again
       closeRef.current();
     };
     document.addEventListener('click', onTap, true);
