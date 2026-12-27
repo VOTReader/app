@@ -56,6 +56,7 @@ import { AnnotationHintItem } from './AnnotationHint.jsx';
 import { SheetGrab } from './SheetHandle.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { QuickSettingsRows, QuickSettingsLive, stepFontScale } from './QuickSettings.jsx';
+import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
 
 // The text-size step moved to QuickSettings.jsx with the block it serves (GEAR1); kept importable from here.
 export { stepFontScale };
@@ -289,10 +290,12 @@ export function MoreMenuBtn() {
                 </span>
               </button>
             ) : null}
-            <button type="button" role="menuitem" className="more-menu-item" onClick={() => { close(true); document.dispatchEvent(new CustomEvent('vot:fullscreen-toggle')); }}>
-              <UiIcon name="full" />
-              <span>Full screen</span>
-            </button>
+            {canFullScreen() ? (
+              <button type="button" role="menuitem" className="more-menu-item" onClick={() => { close(true); document.dispatchEvent(new CustomEvent('vot:fullscreen-toggle')); }}>
+                <UiIcon name="full" />
+                <span>Full screen</span>
+              </button>
+            ) : null}
           </div>
           {/* The look and the doors out: the same block the gear's Quick settings sheet draws (QuickSettings.jsx, GEAR1). */}
           {/* PO2 item 26 (main 3526b4a9a): choosing Light or Dark closes the menu, focus back on ⋯. */}

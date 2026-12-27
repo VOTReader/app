@@ -44,6 +44,7 @@ import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { useSlider } from '../../hooks/use-slider.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
+import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -1412,13 +1413,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.tapVerse !== false}
               onToggle={() => onToggle("tapVerse")}
             />
-            <SettingsRow
+            {canFullScreen() && <SettingsRow
               label="Double-tap for full screen"
               desc="On an empty part of the page"
               find="fullscreen click menu"
               checked={settings.doubleTapFullscreen !== false}
               onToggle={() => onToggle("doubleTapFullscreen")}
-            />
+            />}
             <SettingsRow
               label="Marks on the scrollbar"
               desc="Where the footnotes begin"

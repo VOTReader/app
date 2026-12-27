@@ -12,8 +12,8 @@ import * as ReactDOM from 'react-dom';
 import { MoreMenuBtn, NavMenuContext, stepFontScale } from './MoreMenu.jsx';
 import { useFocusTrap } from '../../hooks/use-focus-trap.js';
 
-beforeEach(() => { globalThis.ReactDOM = ReactDOM; });
-afterEach(() => { cleanup(); });
+beforeEach(() => { globalThis.ReactDOM = ReactDOM; document.documentElement.requestFullscreen = vi.fn(); });   // jsdom has none
+afterEach(() => { cleanup(); delete document.documentElement.requestFullscreen; });
 
 function setup(over = {}) {
   const value = {
@@ -51,6 +51,14 @@ describe('MoreMenuBtn — the compact bar', () => {
     expect(menu().getAttribute('role')).toBe('menu');
     expect(btn().getAttribute('aria-expanded')).toBe('true');
     expect(menu().parentElement).toBe(document.body);   // portaled over the page, not inside the bar
+  });
+
+  it('no Full screen where the browser has none (Safari on an iPhone): the row did nothing there', () => {
+    delete document.documentElement.requestFullscreen;
+    const { open, item } = setup();
+    open();
+    expect(item('Full screen')).toBeUndefined();
+    expect(document.activeElement).toBe(item('Smaller text'));
   });
 
   it('names every action that left the bar: History, the theme, Text size, Settings', () => {

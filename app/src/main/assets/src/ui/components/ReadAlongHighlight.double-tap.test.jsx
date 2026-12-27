@@ -108,6 +108,7 @@ beforeEach(() => {
   vi.spyOn(Date, 'now').mockImplementation(() => now);
   vi.spyOn(PlatformBridge, 'setImmersiveMode').mockImplementation(() => {});
   Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+  document.documentElement.requestFullscreen = vi.fn();   // jsdom has none
   globalThis.Audio = FakeAudio;
   globalThis.AUDIO_MANIFEST = MANIFEST;
   globalThis.AUDIO_SYNC = SYNC;
@@ -127,7 +128,7 @@ afterEach(() => {
   globalThis.cancelAnimationFrame = REAL_CAF;
   delete globalThis.Highlight; delete globalThis.Audio;
   delete globalThis.AUDIO_MANIFEST; delete globalThis.AUDIO_SYNC;
-  delete document.caretRangeFromPoint;
+  delete document.caretRangeFromPoint; delete document.documentElement.requestFullscreen;
   localStorage.removeItem('vot-audio-pos');
 });
 
