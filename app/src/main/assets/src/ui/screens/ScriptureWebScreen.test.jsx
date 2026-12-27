@@ -1461,13 +1461,13 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     from: new Uint16Array([100, 200]), to: new Uint16Array([20100, 300]), votes: new Int16Array([7, 30]),
     votEdges: [], prophecy: [], votLinks: [], chunkSize: 256,
   });
-  const mountList = async () => {
+  const mountList = async (prophecy = []) => {
     for (const [prop, px] of [['clientWidth', 800], ['clientHeight', 360]]) {
       Object.defineProperty(HTMLCanvasElement.prototype, prop, { configurable: true, get() { return px; } });
     }
     window.SCRIPTURE_WEB_DATA = { ok: true, count: 2 };
     if (!prevDecode) prevDecode = vi.mocked(decodeGraph).getMockImplementation();
-    vi.mocked(decodeGraph).mockImplementation(() => two());
+    vi.mocked(decodeGraph).mockImplementation(() => Object.assign(two(), { prophecy }));
     const view = render(<ScriptureWebScreen {...baseProps()} />);
     await act(async () => { await pause(60); });
     return view;
@@ -1525,6 +1525,23 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent, 'the far thread').toMatch(/Genesis 1:20101/);
     expect(list.textContent).toMatch(/1 connection(?!s)/);
+  });
+
+  it('with the prophecies alone on show, it lists and lights them, one of them a thread as well', async () => {
+    // the first joins the verses of the far thread, the second is a line of its own; the third is the first again
+    const { container } = await mountList([{ a: 100, b: 20100 }, { a: 400, b: 9000 }, { a: 20100, b: 100 }]);
+    fireEvent.click(screen.getByRole('switch', { name: 'Show only prophecy fulfilled' }));
+    await act(async () => { await pause(20); });
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await act(async () => { await pause(40); });
+    const list = container.querySelector('.sw-list');
+    expect(list.textContent, 'not "Nothing in view passes your filters."').toMatch(/2 connections/);
+    expect([...list.querySelectorAll('.sw-choice-row .sw-row-ref')].map((r) => r.textContent))
+      .toEqual(['Genesis 1:401 ↔ Genesis 1:9001', 'Genesis 1:101 ↔ Genesis 1:20101']);
+    expect([...DRAWN.filter((d) => !d.clear).pop().lit], 'their own lines, not the thread the filter hides').toEqual([3, 2]);
+    fireEvent.click(list.querySelector('.sw-choice-row'));
+    await act(async () => { await pause(40); });
+    expect(container.querySelector('.sw-sheet').textContent).toMatch(/Prophecy fulfilled/i);
   });
 
   // "Under the lens" retired (digest item 22: "Nearby" means one thing); the header still names the
