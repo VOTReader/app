@@ -281,6 +281,23 @@ describe('JournalEditorScreen — in a tab held from its start', () => {
     expect(words()).toEqual(['a body, and here', 'And there.']);
   });
 
+  it('what was put in there without a key, a voice note say, stays too when the editor is left; looking at an entry leaves nothing', async () => {
+    const leave = async (put) => {
+      await load([entry(part('b_1', 'a body'))]);
+      setRemoteWriteFence(true);
+      const page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+      for (const button of put) fireEvent.click(document.querySelector(button));
+      page.unmount();
+      await load([entry(part('b_1', 'a body, and there'))]);
+      restoreJournalDrafts();
+      await JournalStore.whenSaved();
+      return JournalStore.get('j_1').blocks.map((b) => b.mediaId || b.text).filter(Boolean);
+    };
+    expect(await leave([])).toEqual(['a body, and there']);
+    expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+    expect(await leave(['.jrn-ebar-insert', '[data-testid="open-rec"]', '[data-testid="rec-save"]'])).toEqual(['a body, and there', 'm_test']);
+  });
+
   it('one the other tab had deleted before leaves no draft either', async () => {
     await load([entry(part('b_1', 'a body'))]);
     const page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);

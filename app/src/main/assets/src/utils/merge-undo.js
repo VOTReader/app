@@ -508,14 +508,16 @@ export async function dropMergeUndo() {
  * fences the stores and reloads after, as the automatic snapshot's restore does).
  * @param {MergeUndoCopy} copy
  * @param {{ idb: { get: (s: string, k: string) => Promise<any>, put: (s: string, k: string, v: any) => Promise<any>, delete: (s: string, k: string) => Promise<any> },
- *   mediaStore: { allIds: () => Promise<string[]>, delete: (id: string) => Promise<any> }, onWrite?: () => void,
+ *   mediaStore: { allIds: () => Promise<string[]>, delete: (id: string) => Promise<any>, list?: () => Promise<any[]> }, onWrite?: () => void,
  *   join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
  * @returns {Promise<void>}
  */
 export async function applyMergeUndo(copy, env) {
   await _keepWritten(copy, env);
-  // Never a photo or voice note that an entry it puts back holds.
+  // Never a photo or voice note that an entry it puts back holds, nor one made here since the first try: it may stand in
+  // a draft, or wait to be put in.
   const before = new Set(copy.mediaBefore);
+  for (const m of env.mediaStore.list ? await env.mediaStore.list().catch(() => []) : []) if (m.created >= copy.at) before.add(m.id);
   for (const e of ((copy.pre['vot-journal'] || {}).list || [])) for (const b of (e && e.blocks) || []) if (b && b.mediaId) before.add(b.mediaId);
   const wrote = () => { if (env.onWrite) env.onWrite(); };   // after it: a refused write (a full disk) changed nothing
   const library = async () => {
