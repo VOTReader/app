@@ -113,4 +113,43 @@ describe('lw-data-16 records', () => {
     expect('b' in lib).toBe(false);
     expect([...media]).toEqual(['m1']);
   });
+
+  it('Undo cut short while the added photos go: the library is back already, so no entry stands there without its photo', async () => {
+    const lib = /** @type {Record<string, any>} */ ({ a: 'restored', b: 'restored' });
+    let reached = () => {}; const dying = new Promise((r) => { reached = () => r(undefined); });
+    const phone = {
+      idb: { get: async () => undefined, put: async (/** @type {string} */ s, /** @type {string} */ _k, /** @type {any} */ v) => { lib[s] = v; }, delete: async (/** @type {string} */ s) => { delete lib[s]; } },
+      mediaStore: { allIds: async () => ['m1', 'added-1', 'added-2'], delete: () => { reached(); return new Promise(() => {}); } },   // the phone dies at the first one
+    };
+    void applyMergeUndo({ token: 't', at: T, names: ['a', 'b'], pre: { a: 'orig-a', b: null }, mediaBefore: ['m1'], votes: null, kind: 'replace' }, phone);
+    await dying;
+    expect(lib).toEqual({ a: 'orig-a' });
+  });
+
+  it('Undo on a full phone waits for the room the photos leave: Chrome gives it back some seconds after they are gone', async () => {
+    const media = new Set(['m1', 'added-1']);
+    const lib = /** @type {Record<string, any>} */ ({ a: 'restored' });
+    let refusals = 0;
+    const phone = {
+      idb: { get: async () => undefined, put: async (/** @type {string} */ s, /** @type {string} */ _k, /** @type {any} */ v) => { if (media.size > 1 || refusals < 3) { refusals++; throw new DOMException('full', 'QuotaExceededError'); } lib[s] = v; }, delete: async () => {} },
+      mediaStore: { allIds: async () => [...media], delete: async (/** @type {string} */ id) => { media.delete(id); } },
+    };
+    await applyMergeUndo({ token: 't', at: T, names: ['a'], pre: { a: 'orig-a' }, mediaBefore: ['m1'], votes: null, kind: 'merge' }, phone);
+    expect(lib.a).toBe('orig-a');
+    expect([...media]).toEqual(['m1']);
+  });
+
+  it('an Undo refused for another reason than room takes no photo away', async () => {
+    const media = new Set(['m1', 'added-1']);
+    const phone = { idb: { get: async () => undefined, put: async () => { throw new DOMException('closed', 'InvalidStateError'); }, delete: async () => {} }, mediaStore: { allIds: async () => [...media], delete: async (/** @type {string} */ id) => { media.delete(id); } } };
+    await expect(applyMergeUndo({ token: 't', at: T, names: ['a'], pre: { a: 'orig-a' }, mediaBefore: ['m1'], votes: null, kind: 'merge' }, phone)).rejects.toThrow('closed');
+    expect([...media]).toEqual(['m1', 'added-1']);
+  });
+
+  it('a refused Undo with no added photo to give room for says so at once', async () => {
+    const t0 = Date.now();
+    const phone = { idb: { get: async () => undefined, put: async () => { throw new DOMException('full', 'QuotaExceededError'); }, delete: async () => {} }, mediaStore: { allIds: async () => ['m1'], delete: async () => {} } };
+    await expect(applyMergeUndo({ token: 't', at: T, names: ['a'], pre: { a: 'orig-a' }, mediaBefore: ['m1'], votes: null, kind: 'merge' }, phone)).rejects.toThrow('full');
+    expect(Date.now() - t0).toBeLessThan(400);
+  });
 });
