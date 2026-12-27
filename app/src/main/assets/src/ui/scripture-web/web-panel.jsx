@@ -231,16 +231,24 @@ function metaItems(meta) {
  * own title names it. */
 function VerseCard({ block, onOpen, onGo, named = true }) {
   const inVolumes = block.verse < 0;
+  const acts = (
+    <React.Fragment>
+      {inVolumes ? null : <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel('Go to this verse', block.ref.label)}>Go to this verse</button>}
+      <button type="button" className="sw-act" onClick={() => onOpen(block.endpoint)}
+        aria-label={openInReaderLabel(block.ref.label)}>Open in reader</button>
+    </React.Fragment>
+  );
   return (
     <div className={'sw-verse' + (named ? ' is-card' : '')}>
       {named ? <h3 className="sw-verse-ref">{block.ref.label}</h3> : null}
       {block.from ? <div className="sw-cite-source">{block.from}</div> : null}
-      {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
-      <div className="sw-vr-acts">
-        {inVolumes ? null : <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel('Go to this verse', block.ref.label)}>Go to this verse</button>}
-        <button type="button" className="sw-act" onClick={() => onOpen(block.endpoint)}
-          aria-label={openInReaderLabel(block.ref.label)}>Open in reader</button>
-      </div>
+      {/* seven verses or more, 1 Kings 22 whole: its beginning and "More", for its buttons and what cites it stood ten screens down */}
+      {block.text && block.verseEnd > block.verse + 5 ? <Quote passage text={block.text} title={block.ref.label}>{acts}</Quote> : (
+        <React.Fragment>
+          {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
+          <div className="sw-vr-acts">{acts}</div>
+        </React.Fragment>
+      )}
     </div>
   );
 }
@@ -252,7 +260,7 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
  * the clamp is measured (and again when the panel's width or the Text Size moves it); the length
  * stands in only where nothing is laid out.
  */
-function Quote({ text, title, children }) {
+function Quote({ text, title, children, passage = false }) {
   const [open, setOpen] = useKept('quote ' + title, false);
   const ref = React.useRef(/** @type {HTMLParagraphElement | null} */ (null));
   const [cut, setCut] = React.useState(text.length > QUOTE_LONG);
@@ -269,9 +277,9 @@ function Quote({ text, title, children }) {
   const long = cut || open;
   return (
     <React.Fragment>
-      <p ref={ref} className={'sw-cite-quote' + (open ? '' : ' is-clamped')}>{text}</p>
+      <p ref={ref} className={(passage ? 'sw-verse-text' : 'sw-cite-quote') + (open ? '' : ' is-clamped')}>{text}</p>
       {/* "more" ends the passage's own row of links (w4: on a row of its own it cost a line a quote) */}
-      <div className="sw-acts">
+      <div className={passage ? 'sw-vr-acts' : 'sw-acts'}>
         {children}
         {/* each passage's own "more", so a list of them is not "more, more, more" (ideas audit s27.1) */}
         {long ? (

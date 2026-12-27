@@ -995,6 +995,24 @@ describe("My Web's cards: a shelf, one of Timothy's threads, the reader's own li
     expect(cited[0].letterKey).toBe(letterKey);
   });
 
+  // 1 Kings 22:1-53: "Go to this verse" and the letter that cites it stood ten screens down the card
+  it('a passage of seven verses or more is cut, with its own "More"; a shorter one is whole', () => {
+    const e = g.votEdges.find((x) => x.v === JOHN_3_16), letterKey = pm.citedRows(g, [JOHN_3_16], undefined).at(-1).letterKey;
+    const card = (/** @type {number} */ verses) => mount({ mode: 'personal', detail: { kind: 'underlay', index: 0, verse: JOHN_3_16, cite: { letterKey },
+      source: { label: 'x', end: JOHN_3_16 + verses - 1 }, target: { label: e.title } } });
+    const short = card(6);
+    expect(short.panel.querySelector('.sw-verse .is-clamped')).toBeNull();
+    expect(short.byLabel(/^More of John/)).toEqual([]);
+    cleanup();
+    const { panel, byLabel, byText } = card(20);
+    const text = panel.querySelector('.sw-verse-text'), more = byLabel(/^More of John 3:16-35$/)[0];
+    expect(text.classList.contains('is-clamped')).toBe(true);
+    expect(more.closest('.sw-vr-acts').contains(byText(/^Go to this verse$/)[0]), 'on the row of its buttons').toBe(true);
+    fireEvent.click(more);
+    expect(text.classList.contains('is-clamped')).toBe(false);
+    expect(byLabel(/^Less of John 3:16-35$/)).toHaveLength(1);
+  });
+
   it("the reader's own link: both ends by name; the end in the Volumes is read, not gone to", () => {
     const { panel, byText, byLabel, props } = mount({ detail: link(), mode: 'personal' });
     expect(panel.querySelector('.sw-panel-title').textContent).toBe('Your link');
