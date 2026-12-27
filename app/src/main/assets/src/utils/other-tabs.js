@@ -20,8 +20,9 @@
      before writing anything. A tab that starts says 'asking', and one that is changing
      the library says 'changing' again: opened in the middle, it had heard nothing.
      One that sleeps in the background answers nothing: a restore's marker and the backup
-     lock together say it too. And one that is closed in the middle says no more: once
-     nobody holds the lock, what was changing has changed.
+     lock together say it too, once the lock is held for a second (a tab that tidies up
+     after a dead restore holds it for a moment). And one that is closed in the middle says
+     no more: once nobody holds the lock, what was changing has changed.
    Told either, tab B raises the remote write fence (stores/cached-store.js): no save
    reaches the database, so nothing old lands on the new library, and StorageHealth's
    banner asks for a reload. Every announcement names its operation (one page can start
@@ -187,7 +188,11 @@ export function watchOtherTabs() {
   _tell('asking');
   let marker = null;
   try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* no storage */ }
-  if (marker) void backupLockBusy().then((busy) => { if (busy && _stop) { _underWay('lock'); _sync(); } });
+  const look = (/** @type {any} */ first) => { void backupLockBusy().then((busy) => {
+    if (!busy || !_stop) return;
+    if (first) setTimeout(look, 1000); else { _underWay('lock'); _sync(); }
+  }); };
+  if (marker) look(1);
   _stop = () => {
     if (offVersion) offVersion();
     if (ch) ch.removeEventListener('message', onMessage);
