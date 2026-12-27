@@ -12,6 +12,7 @@
    =================================================================== */
 
 import { addScript } from '../utils/add-script.js';
+import { tongueOf } from '../utils/book-category.js';
 import { moveStudyMarks } from '../utils/study-mark-moves.js';
 
 export const _translationPromises = {}; // code -> Promise that resolves when loaded
@@ -40,20 +41,35 @@ export function loadTranslation(code) {
   // changed verses; the base translation must be loaded alongside so
   // translateVerse can resolve the rest. Over the NKJV (rnkjv) there is nothing
   // to load: it is the Bible on the page.
-  const base = baseOf(code);
-  if (base) return Promise.all([_loadTranslationScript(code), loadTranslation(base)]).then(() => {});
+  const beside = besideOf(code);
+  if (beside) return Promise.all([_loadTranslationScript(code), loadTranslation(beside)]).then(() => {});
   return _loadTranslationScript(code);
 }
+
+/** An edition's row in the registry, {} for none. @param {any} code @returns {any} */
+const optionOf = (code) => translationOptions().find((o) => o.id === code) || {};
 
 /**
  * The translation an overlay is written over (its line's `base`: it holds only the verses that differ), or null.
  * @param {string} code
  * @returns {string|null}
  */
-export function baseOf(code) {
-  const opt = translationOptions().find((o) => o.id === code);
-  return (opt && opt.base) || null;
+export const baseOf = (code) => optionOf(code).base || null;
+
+/**
+ * The Bible read where an edition of the Old Testament alone (registry `ot`: the Septuagint) has no book: the reader's own, or,
+ * where that is the one, the Bible he read before it (settings.bibleBefore, hooks/use-settings.js), else the NKJV.
+ */
+function otherBible() {
+  const s = _settings();
+  return [s.translation, s.bibleBefore].find((c) => optionOf(c).id && !optionOf(c).ot) || 'nkjv';
 }
+
+/** The edition a reader of `code` reads this book in: `code`, but for the New Testament beside the Septuagint. @param {string} code @param {string} bookId @returns {string} */
+export const bibleFor = (code, bookId) => (optionOf(code).ot && tongueOf(bookId) === 'Greek' ? otherBible() : code);
+
+/** The edition that has to be in memory beside this one, or null: what a sparse overlay lies over, the Septuagint's New Testament. @param {string} code */
+const besideOf = (code) => baseOf(code) || (optionOf(code).ot ? otherBible() : null);
 
 /** @param {string} code */
 function _loadTranslationScript(code) {
@@ -107,23 +123,6 @@ const _VERSIFICATION_ALIAS = {
   'hnv|romans|16': { 25: ['14', 24], 26: ['14', 25], 27: ['14', 26] },
 };
 
-// PERF-3: a tiny verse-index cache so translateVerse is O(1) per verse, not O(N)
-// — a full chapter render was O(N²) (each of N verses linear-scanned the N-verse alt
-// array). The reader shows ONE chapter at a time, so a handful of { n -> text } maps
-// keyed by translation:bookId:chNum is enough. It was a SINGLE entry until the sparse
-// Restored-Name overlays: a chain lookup (rkjv miss → kjv) alternates TWO keys per
-// verse, which would rebuild the index on every call — the small LRU keeps both hot.
-// Bounded, so it can't grow unbounded (alt-translation globals load whole, so no
-// partial staleness — a cached index never goes stale because the data never mutates
-// after its script loads, and _verseIndex is only reached once the global exists).
-// THAT PROMISE NOW HAS ONE EXCEPTION AND IT IS NAMED HERE ON PURPOSE:
-// releaseTranslationsExcept() frees an edition's global, so the same code CAN be
-// loaded again afterwards - and a surviving entry from the first load would be
-// handed back for the second. It purges this map by key prefix, which is the
-// only reason that stays true.
-const _xlateCache = new Map();
-const _xlateCacheMax = 8;
-
 /**
  * Free every loaded alt translation except the reader's selection and the
  * registry base it falls through to.
@@ -132,28 +131,18 @@ const _xlateCacheMax = 8;
  * nothing has ever released one, so a reader who tries several editions keeps
  * all of them for the life of the page.
  *
- * THREE THINGS GO TOGETHER OR THE EVICTION IS WORSE THAN NOTHING:
+ * TWO THINGS GO TOGETHER OR THE EVICTION IS WORSE THAN NOTHING:
  *
  *   the global      the memory itself
  *   the bookkeeping _loadTranslationScript returns the CACHED promise when
  *                   _translationPromises still holds one, so a global freed
  *                   with its promise left behind is permanently unloadable —
  *                   the promise resolves at once and the data never returns
- *   _xlateCache     keyed translation:book:chapter. It began as a CORRECTNESS
- *                   requirement: a surviving entry answered a RE-load with the
- *                   previous load's text. _verseIndex now checks each entry
- *                   against the edition object it was built from, so that
- *                   answer can no longer come back - and the same change made
- *                   the purge a MEMORY requirement after all: an entry holds
- *                   its edition object, so one left behind pins the whole
- *                   ~32 MB global this function exists to free. (Before that,
- *                   entries held only extracted strings: kilobytes, never the
- *                   32 MB.)
  *
  * And the BASE is not a nicety: KJV-R is a sparse overlay whose misses fall
  * through to KJV, so evicting KJV under a KJV-R reader does not fail loudly —
  * every miss quietly renders NKJV, which is a wrong verse rather than a
- * missing one.
+ * missing one. The Septuagint's New Testament (besideOf) stays for the same reason.
  *
  * The caller owns the selection because App owns it; keeping a second copy
  * here would be two definitions that have to agree. scripture-resolution's
@@ -166,12 +155,7 @@ const _xlateCacheMax = 8;
  */
 export function releaseTranslationsExcept(selected) {
   const keep = new Set(['nkjv']);
-  for (const code of [selected, ...Object.keys(_held)]) {
-    if (!code) continue;
-    keep.add(code);
-    const base = baseOf(code);
-    if (base) keep.add(base);
-  }
+  for (const code of [selected, ...Object.keys(_held)]) for (let c = /** @type {string|null} */ (code); c; c = besideOf(c)) keep.add(c);
   const freed = [];
   for (const code of Object.keys(_translationLoaded)) {
     if (keep.has(code)) continue;
@@ -186,10 +170,6 @@ export function releaseTranslationsExcept(selected) {
     }
     delete _translationLoaded[code];
     delete _translationPromises[code];
-    const prefix = code + ':';
-    for (const key of [..._xlateCache.keys()]) {
-      if (key.lastIndexOf(prefix, 0) === 0) _xlateCache.delete(key);
-    }
     freed.push(code);
   }
   return freed;
@@ -235,26 +215,6 @@ export function isTranslationLoaded(code) {
   return !base || base === 'nkjv' || !!w['BIBLE_' + base.toUpperCase()];
 }
 
-function _verseIndex(data, translation, bookId, chNum) {
-  const key = translation + ':' + bookId + ':' + chNum;
-  const hit = _xlateCache.get(key);
-  // An entry answers only for the edition object it was built from. The prefix
-  // purge in releaseTranslationsExcept covers the one re-load path the app has;
-  // this makes the cache correct by construction for any other (the flake hunt
-  // found every test that installs its own BIBLE_KJV reading a previous one's).
-  if (hit && hit.data === data) {
-    _xlateCache.delete(key); _xlateCache.set(key, hit); // refresh recency
-    return hit.idx;
-  }
-  const verses = data[bookId] && data[bookId][chNum];
-  const idx = Object.create(null);
-  if (verses) { for (let i = 0; i < verses.length; i++) idx[verses[i].n] = verses[i].text; }
-  _xlateCache.delete(key);
-  _xlateCache.set(key, { data, idx });
-  if (_xlateCache.size > _xlateCacheMax) _xlateCache.delete(_xlateCache.keys().next().value);
-  return idx;
-}
-
 /**
  * A verse value that would render a numbered row with nothing in it
  * (data-corpus-6, 2026-09-04). Blankness, NOT emptiness: the three shapes that
@@ -269,55 +229,62 @@ function _blank(v) {
   return typeof v !== 'string' || v.trim() === '';
 }
 
-export function translateVerse(bookId, chNum, verse, translation) {
-  if (!translation || translation === 'nkjv') return verse.text;
-  const data = window['BIBLE_' + translation.toUpperCase()];
-  if (data) {
-    const t = _verseIndex(data, translation, bookId, chNum)[verse.n];
-    // A BLANK verse counts as a miss. The HNV ships five of them (luke 17:36,
-    // acts 8:37, acts 15:34, acts 24:7, romans 16:25) — verses it does not
-    // carry, stored as empty strings rather than left out — and returning one
-    // gives the reader a numbered row with no scripture in it and no marker.
-    // The alias below, the base hop, and the NKJV fallback all beat that.
-    if (!_blank(t)) return t;
-    const alias = _VERSIFICATION_ALIAS[translation + '|' + bookId + '|' + chNum];
-    const to = alias && alias[verse.n];
-    if (to) {
-      const at = _verseIndex(data, translation, bookId, to[0])[to[1]];
-      if (!_blank(at)) return at;
-    }
-    // Deliberately NO `if (t !== undefined) return t` here any more: a
-    // non-blank value has already returned, so anything reaching this line is
-    // blank and must fall through rather than be rendered.
-  }
-  // Sparse overlay miss (or overlay not yet loaded) → consult the registry
-  // base translation (rkjv → kjv). nkjv-based overlays need no hop: falling
-  // through to verse.text IS the NKJV base.
-  const base = baseOf(translation);
-  if (base && base !== 'nkjv') {
-    const bd = window['BIBLE_' + base.toUpperCase()];
-    if (bd) {
-      const t = _verseIndex(bd, base, bookId, chNum)[verse.n];
-      if (!_blank(t)) return t;
-    }
-  }
-  return verse.text; // not loaded / verse absent or blank → NKJV fallback
+/** An edition's words at a place, '' where it has none. The verse n is the nth of its chapter but where one before it is left out.
+ *  @param {any} data @param {string} bookId @param {any} chNum @param {number} n @returns {string} */
+function _textAt(data, bookId, chNum, n) {
+  const list = (data && data[bookId] && data[bookId][chNum]) || [], v = list[n - 1];
+  const t = (v && v.n === n ? v : list.find((/** @type {any} */ x) => x && x.n === n) || {}).text;
+  return _blank(t) ? '' : t;
 }
 
-/** The reader's own Bible, from Settings ('nkjv'). StateStore is a global binding, read by name. @returns {string} */
-export function readersBible() {
-  try { return String((typeof StateStore !== 'undefined' && StateStore.get().settings.translation) || 'nkjv'); } catch (_e) { return 'nkjv'; }
+/**
+ * WHOSE WORDS STAND AT A VERSE for a reader of an edition, and those words: the one answer everything asks that shows, names, copies or
+ * speaks a verse. `code` is
+ *   the edition itself, where it has the verse (KJV-R too where its words are the KJV's);
+ *   another one's: the Bible read before, for a New Testament book beside the Septuagint; the NKJV for one of the few verses the
+ *     others leave out (Mark 9:44 in the BSB), and for every verse until the edition's file is in memory;
+ *   null, and no words: nobody's. The Septuagint lacks some two hundred verses of the Old Testament, and nothing may stand there
+ *     under its name. gapWords says so on the page.
+ * @param {string} bookId @param {number|string} chNum @param {any} n @param {string|undefined} code
+ * @param {any} nkjv  the NKJV's words there
+ * @param {Record<string, any>} [dataOf]  editions read for a comparison and let go, never put on window
+ * @returns {{ code: string|null, text: string }}
+ */
+export function wordsAt(bookId, chNum, n, code, nkjv, dataOf) {
+  const own = bibleFor(code || 'nkjv', bookId);
+  const get = (/** @type {string} */ c) => (dataOf && dataOf[c]) || /** @type {any} */ (window)['BIBLE_' + c.toUpperCase()];
+  for (let c = /** @type {string|null} */ (own); c && c !== 'nkjv'; c = baseOf(c)) {
+    // A BLANK verse counts as a miss (data-corpus-6): the row it would draw has a number and no scripture in it.
+    const to = (_VERSIFICATION_ALIAS[c + '|' + bookId + '|' + chNum] || {})[n];
+    const text = _textAt(get(c), bookId, chNum, +n) || (to && _textAt(get(c), bookId, to[0], to[1]));
+    if (text) return { code: get(own) ? own : c, text };
+  }
+  if (get(own) && optionOf(own).ot) return { code: null, text: '' };
+  return { code: get(own) && baseOf(own) === 'nkjv' ? own : 'nkjv', text: nkjv };
 }
+
+/** A verse's words for a reader of an edition (wordsAt), '' where they are nobody's. */
+export const translateVerse = (bookId, chNum, verse, translation) => wordsAt(bookId, chNum, verse.n, translation, verse.text).text;
+
+/** The reader's settings. StateStore is a global binding, read by name. @returns {any} */
+function _settings() {
+  try { return (typeof StateStore !== 'undefined' && StateStore.get().settings) || {}; } catch (_e) { return {}; }
+}
+
+/** The reader's own Bible, from Settings ('nkjv'). @returns {string} */
+export const readersBible = () => String(_settings().translation || 'nkjv');
 
 /**
  * How a chapter's verses read in the reader's own Bible, for what quotes them beside the page. For a reader of the Hebrew
  * and Greek that is the NKJV, as in Search and on My Web. Trimmed: the KJV has a space after a chapter's last verse.
+ * '' for a verse that is nobody's there (wordsAt).
  * @param {string} bookId @param {number|string} chNum @returns {(verse: any) => string}
  */
 export function inReadersBible(bookId, chNum) {
   const code = readersBible();
   return (verse) => (code === 'orig' ? verse.text : translateVerse(bookId, chNum, verse, code).trim());
 }
+
 /**
  * The book id an edition file keys a book under. A cite's "Matthew" finds the VOT study book (`matthew`, first in
  * __ALL_BOOKS); every edition file holds the plain Gospel as `matthew-plain`, as the reader's own Matthew does.
@@ -355,12 +322,7 @@ export function numberIn(bookId, chapter, n, from, to) {
 export const editionChapter = (bookId, chNum, code) => /** @type {any} */ (window)['BIBLE_' + code.toUpperCase()]?.[bookId]?.[chNum];
 
 /**
- * One verse as one edition prints it, or null when that edition does not carry
- * it (n166, Compare editions). translateVerse answers NKJV for every miss, which
- * is right for a chapter page and wrong beside an edition's name. Reads the
- * edition from `dataOf` when given (an edition file read for the comparison and
- * let go, never put on window), else from its window global; no cache, so a
- * borrowed edition object is never kept.
+ * One verse as one edition prints it, or null when that edition does not carry it (n166, Compare editions): wordsAt, but nobody else's.
  * @param {string} bookId
  * @param {number|string} chNum
  * @param {number} n
@@ -370,44 +332,40 @@ export const editionChapter = (bookId, chNum, code) => /** @type {any} */ (windo
  * @returns {string|null}
  */
 export function editionVerse(bookId, chNum, n, code, dataOf, nkjvText) {
-  const get = (/** @type {string} */ c) => (dataOf && dataOf[c]) || /** @type {any} */ (window)['BIBLE_' + c.toUpperCase()] || null;
-  const at = (/** @type {any} */ data, /** @type {any} */ ch, /** @type {number} */ v) => {
-    const list = data && data[bookId] && data[bookId][ch];
-    if (!Array.isArray(list)) return null;
-    for (let i = 0; i < list.length; i++) if (list[i] && list[i].n === v) return _blank(list[i].text) ? null : list[i].text;
-    return null;
-  };
-  const data = get(code);
-  if (!data) return null;
-  const t = at(data, chNum, n);
-  if (t) return t;
-  const alias = _VERSIFICATION_ALIAS[code + '|' + bookId + '|' + chNum];
-  const to = alias && alias[n];
-  if (to) {
-    const a = at(data, to[0], to[1]);
-    if (a) return a;
-  }
-  const base = baseOf(code);
-  if (base === 'nkjv') return _blank(nkjvText) ? null : /** @type {string} */ (nkjvText);
-  return base ? at(get(base), chNum, n) : null;
+  const at = wordsAt(bookId, chNum, n, code, nkjvText, dataOf);
+  return at.code === code && !_blank(at.text) ? at.text : null;
+}
+
+/** Whose words they are (wordsAt), without them. Of an edition whose file is not in memory yet: its own, as the page will show them.
+ * @param {string} bookId @param {number|string} chNum @param {any} n @param {string} code @returns {string|null} */
+export function whoseWords(bookId, chNum, n, code) {
+  const own = bibleFor(code, bookId);
+  return isTranslationLoaded(own) ? wordsAt(bookId, chNum, n, own, '-').code : own;
 }
 
 /**
- * Is this verse the NKJV's, lent to an edition that does not carry it (Mark 9:44 in the BSB)? translateVerse answers so;
- * the page, Copy and Share say so. False until the edition is in memory.
- * @param {string} bookId @param {number|string} chNum @param {number} n @param {string} code
- */
-export const isLentVerse = (bookId, chNum, n, code) => code !== 'nkjv' && isTranslationLoaded(code) && editionVerse(bookId, chNum, n, code, undefined, '-') === null;
-
-/**
- * Whose words a verse or a run of them is in: the edition's `name`, "NKJV" where it carries none of them, "BSB; 44 NKJV".
+ * Whose words a verse or a run of them is in: the edition's `name`, "NKJV" where it carries none of them, "BSB; 44 NKJV"; of a New
+ * Testament book beside the Septuagint, the name of the Bible read there.
  * @param {string} name @param {string} bookId @param {number|string} chNum @param {number} from @param {number} to @param {string} code
  */
 export function wordsOf(name, bookId, chNum, from, to, code) {
-  const lent = [];
-  for (let n = from; n <= to; n++) if (isLentVerse(bookId, chNum, n, code)) lent.push(n);
+  const own = bibleFor(code, bookId), lent = [];
+  if (own !== code) name = translationLabel(own);
+  if (own !== 'nkjv') for (let n = from; n <= to; n++) if (whoseWords(bookId, chNum, n, own) === 'nkjv') lent.push(n);
   if (!lent.length) return name;
   return lent.length > to - from ? 'NKJV' : name + '; ' + lent.join(', ') + ' NKJV';
+}
+
+/**
+ * What stands on the page for a verse that is nobody's: "With verse 17" or "With 12:24" where its words stand in another (that one's
+ * `has`, tools/regen-lxx.mjs), else "Not in the Septuagint".
+ * @param {string} bookId @param {any} chNum @param {number} n @param {string} code @param {any} [data]
+ */
+export function gapWords(bookId, chNum, n, code, data = /** @type {any} */ (window)['BIBLE_' + code.toUpperCase()]) {
+  for (const [c, verses] of Object.entries((data && data[bookId]) || {})) for (const v of /** @type {any[]} */ (verses)) {
+    if (v.has && v.has.includes(chNum + ':' + n)) return 'With ' + (c === String(chNum) ? 'verse ' : c + ':') + v.n;
+  }
+  return 'Not in the ' + translationName(code);
 }
 
 // ── Translation display labels ──────────────────────────────────────────
@@ -462,8 +420,7 @@ export const saveShown = (ids) => _save(ids.length < translationOptions().length
  * @returns {string}
  */
 export function translationLabel(code) {
-  const found = translationOptions().find((o) => o.id === (code || 'nkjv'));
-  return found ? found.label : 'NKJV';
+  return optionOf(code).label || 'NKJV';
 }
 
 /**
@@ -478,8 +435,7 @@ export function translationLabel(code) {
  */
 export function translationLang(code, text) {
   if (code === 'orig') return /[\u05d0-\u05ea]/.test(text || '') ? 'he' : 'el';
-  const found = translationOptions().find((o) => o.id === code);
-  return (found && found.lang) || undefined;
+  return optionOf(code).lang;
 }
 
 /**

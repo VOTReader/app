@@ -24,7 +24,7 @@ import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, letterKeyOf, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
 import { psalmName } from '../chapter-name.js';
-import { isLentVerse } from '../../data/translations.js';
+import { whoseWords } from '../../data/translations.js';
 
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
@@ -55,7 +55,7 @@ export function passageText(g, verse, verseEnd, translation, bare) {
   const parts = [];
   for (let v = verse; v <= last; v++) {
     const r = refOfVerse(g, v), text = verseText(r, translation);
-    if (text) parts.push((last > verse ? r.verse + ' ' : '') + (translation && !bare && isLentVerse(r.bookId, r.chapter, r.verse, translation) ? '(NKJV) ' : '') + text);
+    if (text) parts.push((last > verse ? r.verse + ' ' : '') + (translation && translation !== 'nkjv' && !bare && whoseWords(r.bookId, r.chapter, r.verse, translation) === 'nkjv' ? '(NKJV) ' : '') + text);
   }
   return parts.join(' ');
 }

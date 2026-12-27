@@ -1,7 +1,7 @@
 // @ts-nocheck — reads the window['BIBLE_<CODE>'] alt-translation globals
-/* translateVerse — resolves a verse to its alt-translation text (NKJV fallback). Pins
-   PERF-3: the single-entry { n -> text } index must give the SAME results as the old
-   linear scan AND rebuild on a chapter/translation change (no stale cross-chapter leak). */
+/* translateVerse — resolves a verse to its alt-translation text (NKJV fallback). Whose words those are: septuagint.test.js.
+   An index of the last chapters stood between it and the data until 2026-12-27; the tests that caught it answering with an
+   older text stay. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => { delete globalThis.BIBLE_KJV; });
 
-describe('translateVerse (PERF-3)', () => {
+describe('translateVerse', () => {
   it('returns NKJV (verse.text) for nkjv / no translation', () => {
     expect(translateVerse('john', 3, { n: 16, text: 'nkjv16' }, 'nkjv')).toBe('nkjv16');
     expect(translateVerse('john', 3, { n: 16, text: 'nkjv16' }, null)).toBe('nkjv16');
@@ -31,24 +31,19 @@ describe('translateVerse (PERF-3)', () => {
     expect(translateVerse('john', 99, { n: 1, text: 'nkjvC' }, 'kjv')).toBe('nkjvC');    // chapter absent
     expect(translateVerse('john', 3, { n: 999, text: 'nkjvV' }, 'kjv')).toBe('nkjvV');   // verse absent
   });
-  it('PERF-3: the single-entry index rebuilds on chapter change (no stale cross-chapter result)', () => {
+  it('one chapter after another: each answers with its own', () => {
     expect(translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv')).toBe('For God so loued the world');
     // switch chapters — n:1 must resolve to GENESIS 1:1, not a stale John index miss
     expect(translateVerse('genesis', 1, { n: 1, text: 'x' }, 'kjv')).toBe('In the beginning God created');
-    // back to John 3 — index rebuilt correctly
+    // back to John 3
     expect(translateVerse('john', 3, { n: 17, text: 'x' }, 'kjv')).toBe('For God sent not his Son');
   });
-  it('a cached index answers only for the data it was built from (a replaced global is re-read)', () => {
-    // Keyed by translation:book:chapter alone, the index handed a NEW edition object
-    // the previous one's text. releaseTranslationsExcept purges by prefix, but any
-    // other replacement (and every test here that installs its own BIBLE_KJV) got
-    // the stale answer: the flake hunt caught 6 tests in this file reading another
-    // test's fixture, --sequence.shuffle --sequence.seed=888.
+  it('a replaced global is re-read', () => {
     expect(translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv')).toBe('For God so loued the world');
     globalThis.BIBLE_KJV = { john: { 3: [{ n: 16, text: 'a second load' }] } };
     expect(translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv')).toBe('a second load');
   });
-  it('PERF-3: repeated calls for the same chapter are consistent (cache hit)', () => {
+  it('repeated calls for the same chapter are consistent', () => {
     const a = translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv');
     const b = translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv');
     expect(a).toBe(b);
@@ -175,8 +170,6 @@ describe('translateVerse — sparse overlay base chain', () => {
     // verse shadowed a perfectly good base verse.
     const savedR = globalThis.BIBLE_RKJV;
     const savedK = globalThis.BIBLE_KJV;
-    // titus, not john: _verseIndex caches by translation:book:chapter and the
-    // fixtures at the top of this file already warmed rkjv:john:3.
     globalThis.BIBLE_RKJV = { titus: { '1': [{ n: 2, text: '' }] } };
     globalThis.BIBLE_KJV = { titus: { '1': [{ n: 2, text: 'kjv titus 1:2' }] } };
     try {
@@ -194,7 +187,7 @@ describe('translateVerse — sparse overlay base chain', () => {
     } finally { globalThis.BIBLE_RKJV = savedR; globalThis.BIBLE_KJV = savedK; }
   });
 
-  it('chain lookups alternating overlay/base per verse stay consistent (LRU cache)', () => {
+  it('chain lookups alternating overlay/base per verse stay consistent', () => {
     for (let i = 0; i < 3; i++) {
       expect(translateVerse('john', 3, { n: 16, text: 'x' }, 'rkjv')).toBe('restored kjv 16');
       expect(translateVerse('john', 3, { n: 17, text: 'x' }, 'rkjv')).toBe('For God sent not his Son');
@@ -210,17 +203,13 @@ describe('translateVerse — sparse overlay base chain', () => {
    never cleared, `_translationLoaded` a code -> true map likewise, and the data
    itself hangs off window.
 
-   THE THREE THINGS AN EVICTION MUST NOT TAKE, and only the first is obvious:
+   THE TWO THINGS AN EVICTION MUST NOT TAKE, and only the first is obvious:
 
      1. the reader's SELECTION                       translations.js translateVerse
      2. its registry BASE                            baseOf: KJV-R falls back to KJV,
                                                      so evicting KJV while KJV-R is
                                                      selected reads undefined and every
                                                      overlay miss silently becomes NKJV
-     3. the per-verse index cache                    _xlateCache is keyed by translation
-                                                     and holds the extracted strings; drop
-                                                     the global and leave those and the
-                                                     eviction frees a reference, not memory
 
    The fourth reader, scripture-resolution.js's inline tag, needs no pin: it already
    handles an absent global by firing loadTranslation and rendering NKJV once.
@@ -304,11 +293,7 @@ describe('releaseTranslationsExcept (boot-performance-4)', () => {
     expect(_translationPromises.asv).toBeUndefined();
   });
 
-  it('the per-verse index cache is purged, or the eviction frees a reference and not memory', () => {
-    /* _xlateCache is keyed translation:book:chapter and holds the EXTRACTED verse
-       strings, so it pins the parsed data after the global is gone. Read through
-       the cache first to seed it, evict, then re-install the edition with DIFFERENT
-       text: a stale index answers with the old string. */
+  it('nothing of a freed edition answers for the one loaded after it', () => {
     expect(translateVerse('john', 3, { n: 16, text: 'nkjv16' }, 'asv')).toBe('asv 16');
     releaseTranslationsExcept('web');
     G.BIBLE_ASV = { john: { 3: [{ n: 16, text: 'asv 16 SECOND LOAD' }] } };
