@@ -139,6 +139,27 @@ describe('bookmark drill', () => {
     expect(['zebra', 'anna', 'otter', 'zebra love', ''].map(put)).toEqual(['z', 'l', 'o', 'o', 'o']);
   });
 
+  it('finds one from an older version by its line, by its thought and by its verse, and puts that one in', () => {
+    const was = {
+      a: { hlKey: 'bible:john:3:3', label: 'John 3', text: 'Jesus answered and said to him' }, w: { hlKey: 'bible:john:3:16:0-26', label: 'For God so loved the world', text: 'For God so loved the world' },
+      o: { hlKey: 'bible:john:3:30', label: 'Otter by the river', thought: 'For Anna' }, n: { hlKey: 'bible:john:3:36', label: 'John 3' },
+    };
+    const said = { a: 'Jesus answered and said to him', w: 'For God so loved the world', o: 'Otter by the river\nFor Anna', n: '' };
+    const places = ['n', 'o', 'w', 'a'].map((id) => ({ key: was[id].hlKey, said: said[id] }));
+    window.BookmarkStore = { all: () => [{ id: 'n', ids: ['a', 'w', 'o', 'n'], hlKey: 'bible:john:3', label: 'Otter by the river', thought: 'For Anna', places }], own: (id) => ({ id, ...was[id] }) };
+    const put = (typed) => {
+      const { onInsertBlock } = mountSheet();
+      fireEvent.click(screen.getByText('Bookmark'));
+      fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: typed } });
+      const row = screen.queryByText('Otter by the river');
+      if (row) fireEvent.click(row);
+      cleanup();
+      return row ? onInsertBlock.mock.calls[0][0].bookmarkId : 'No matches.';
+    };
+    expect(['for god so loved', 'said to him', 'for anna', 'john 3:16', 'john 3:3', 'john 3', ''].map((t) => t + ': ' + put(t)))
+      .toEqual(['for god so loved: w', 'said to him: a', 'for anna: o', 'john 3:16: w', 'john 3:3: a', 'john 3: o', ': o']);
+  });
+
   it('search filters rows', () => {
     window.BookmarkStore = { all: () => [
       { id: 'a', label: 'Psalm 23' }, { id: 'b', label: 'Isaiah 40' },
