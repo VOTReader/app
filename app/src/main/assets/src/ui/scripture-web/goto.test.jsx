@@ -545,6 +545,23 @@ describe('the edge names: where the chosen thread leaves the frame', () => {
     expect(get().journey.stack).toEqual([]);
   });
 
+  it('a prophecy\'s gold line is named as any other', async () => {
+    const web = Object.assign(graph(), { prophecy: [{ a: 15000, b: 100 }] });
+    const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 }, web });
+    act(() => { get().sel.openPanel({ mode: 'connection', arc: 0, prophecy: true }, { frame: false }); });
+    act(() => { get().frames.schedule(); });
+    settle();
+    expect(edge(container, 'right') && edge(container, 'right').textContent).toBe('Genesis 1:15001 ›');
+    expect(edge(container, 'left')).toBeNull();
+    fireEvent.click(edge(container, 'right'));
+    settle(); await flush(); settle();
+    expect(edge(container, 'right')).toBeNull();
+    for (const v of [100.5, 15000.5]) {
+      expect(verseToX(get().cam.camRef.current, 800, v)).toBeGreaterThan(0);
+      expect(verseToX(get().cam.camRef.current, 800, v)).toBeLessThan(800);
+    }
+  });
+
   it('compact (a root 500 px tall or less, not a narrow one) takes the compact names', () => {
     // the phone in landscape: 891x411 CSS px at 2.625, wider than any narrow root, but compact
     const phone = { W: Math.round(891 * 2.625), H: Math.round(411 * 2.625), DPR: 2.625 };

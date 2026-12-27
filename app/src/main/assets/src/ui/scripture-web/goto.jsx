@@ -389,7 +389,7 @@ export function useGoTo(web) {
     const e = edges[side];
     if (!e || !graph || !live) return;
     // (the name goes once that end is in view; the keyboard is the web's then, use-web-keys.js onFocus)
-    flyTo(connectionFrame(graph.from[e.arc], graph.to[e.arc]));
+    flyTo(connectionFrame(...threadEnds(graph, e.arc)));
   }, [edges, graph, live, flyTo]);
 
   /** Backspace on the web: one step back along the trail (journey.back: the stop before, or the
@@ -418,10 +418,10 @@ export function useGoTo(web) {
     if (!graph || !cam || !v || !v.W || !focusRef) return;
     const f = focusRef.current;
     let left = null, right = null;
-    const i = f.prophecy || mode === 'personal' ? -1 : f.arc;
-    if (i >= 0 && i < graph.count) {
+    const i = f.prophecy ? graph.count + f.arc : f.arc;
+    if (f.arc >= 0 && mode !== 'personal') {
       const vl = xToVerse(cam, v.W, 0), vr = xToVerse(cam, v.W, v.W);
-      const a = graph.from[i], b = graph.to[i];
+      const [a, b] = threadEnds(graph, i);
       const aIn = a + 0.5 >= vl && a + 0.5 <= vr, bIn = b + 0.5 >= vl && b + 0.5 <= vr;
       if (aIn !== bIn) {
         const out = aIn ? b : a;
