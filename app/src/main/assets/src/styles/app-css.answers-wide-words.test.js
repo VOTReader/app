@@ -59,6 +59,19 @@ describe('"Show all" under the Related Topics of a topic', () => {
   });
 });
 
+describe('the floating arrows, for a reader who has them, over the running head of a topic on a phone', () => {
+  it('stand on it, as on the band of a letter, and its words keep clear of them', () => {
+    const z = (/** @type {string} */ sel) => Number((/(?:^|;)z-index:(\d+)/.exec(body(sel)) || [])[1]);
+    const head = z('.ans-runhead:not(.is-hidden)');
+    expect(head).toBeGreaterThan(100);   // over the bar
+    expect(z('.screen-layout:has(> .ans-runhead.is-under:not(.is-hidden)) .chapter-nav-sticky')).toBeGreaterThan(head);
+    // the arrows' own margin (0.95rem), 44 px of arrow, and 0.55rem and 44 more where both stand on one side; 4 px between
+    expect(body('body:not(.arrows-off, .arrows-nav) .ans-runhead.is-under')).toBe('padding-inline:calc(0.95rem+48px)');
+    expect(body('body.arrows-right .ans-runhead.is-under')).toBe('padding-inline:16pxcalc(1.5rem+92px)');
+    expect(body('body.arrows-left .ans-runhead.is-under')).toBe('padding-inline:calc(1.5rem+92px)16px');
+  });
+});
+
 describe('an "Also see:" row of several names', () => {
   it('puts the names under its lead before one of them pushes the page sideways', () => {
     expect(body('.ans-reading .ans-alsosee.is-multi')).toBe('flex-wrap:wrap');

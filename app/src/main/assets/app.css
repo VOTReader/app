@@ -8312,6 +8312,12 @@ div.ans-runhead{border-color:transparent}
    letters' own band (.mini-title): the page's name small, the section's under it. */
 .ans-runhead.is-under{top:calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px));left:0;right:0;width:auto;max-width:none;margin:0;border:0;border-radius:0;height:auto;min-height:50px;padding:6px 16px;justify-content:center;text-align:center;border-bottom:1px solid var(--gold-border);font-size:var(--fsc-16)}
 button.ans-runhead.is-under::after{content:none}
+/* The floating arrows, for a reader who has them, stand on the strip as on the letters' band, and its words beside them: it
+   covered both, and a tap where Next stood opened the contents. */
+.screen-layout:has(> .ans-runhead.is-under:not(.is-hidden)) .chapter-nav-sticky{z-index:102}
+body:not(.arrows-off, .arrows-nav) .ans-runhead.is-under{padding-inline:calc(0.95rem + 48px)}
+body.arrows-right .ans-runhead.is-under{padding-inline:16px calc(1.5rem + 92px)}
+body.arrows-left .ans-runhead.is-under{padding-inline:calc(1.5rem + 92px) 16px}
 /* the topic's name across the strip, and under it the section with its chevron beside it: a short section ("Gather") under
    a long name had its chevron out at the name's end */
 .ans-runhead.is-under{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-content:center;align-items:center;gap:2px 4px}
