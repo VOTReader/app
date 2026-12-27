@@ -1160,7 +1160,8 @@ export function buildScreenRoutes({
       entries={entries}
       site={entries ? _answersSite() : null}
       pathLast={_answersPathOn ? readAnswersPath() : null}
-      onBack={() => { if (answersFromSearch() !== null) setScreen('search'); else goHome(); }}
+      onBack={() => { if (answersFromSearch() !== null) setScreen('search'); else if (backHint) tapThroughBack(); else goHome(); }}
+      backTo={backHint ? backHint.title : undefined}
       onOpenMedia={() => setScreen('answers-media')}
       onOpenSaved={() => setScreen('answers-saved')}
       /* Search switched off hides every door into Search (Settings: "Off hides the search button everywhere"),
@@ -1198,6 +1199,11 @@ export function buildScreenRoutes({
   const _answersNavProps = {
     onSearch: searchDoor, onOpenTopic: _openAnswersTopic,
   };
+  // The landing from a topic of a plan is a side trip, as what any link there opens is: Back is the plan's page.
+  const _toAnswersLanding = (/** @type {string} */ fromTitle) => {
+    if (inListNow()) navigateToLink({ screen: 'answers-home' }, { sourceLetterTitle: fromTitle || 'Answers' });
+    else setScreen('answers-home');
+  };
   // A topic page's hand-offs (AnswersTopic.jsx): its links, eyebrow, foot rows and the Main Page's
   // "See left column" row. A topic link goes through the tap-through stack, so Back returns to the
   // topic. A group and the landing are the collection's own screens, with its Back (use-android-back:
@@ -1208,7 +1214,7 @@ export function buildScreenRoutes({
     // Next / Previous in the site's order read on, as the arrows do (no new Back step)
     go: (id) => { setSurpriseAnchor(null); go(id); },
     openGroup: _openAnswersGroup,
-    openLanding: () => { resetAnswersLanding(); setScreen('answers-home'); },
+    openLanding: () => { resetAnswersLanding(); _toAnswersLanding(fromTitle); },
     // A study link is a tap-through like a topic link (reading2-1): it records the way back to this topic, so the
     // pill shows and Back returns here instead of to Studies. The entry's destination is where selectStudy lands:
     // the one page of a single-page study, or the study's index (which draws the pill and honours Back too).
@@ -1233,7 +1239,7 @@ export function buildScreenRoutes({
       // refused it then too. No web page, no back entry, and the reader's trail is kept.
     }),
     // product-3: with Search off, a topic's "search the library" link opens Answers' own finder on the same words
-    searchLibrary: (q) => { if (searchDoor) { setSearchQuery(q); searchDoor(); } else { openAnswersLandingWith(q); setScreen('answers-home'); } },
+    searchLibrary: (q) => { if (searchDoor) { setSearchQuery(q); searchDoor(); } else { openAnswersLandingWith(q); _toAnswersLanding(fromTitle); } },
     goToRef: (ref) => {
       const m = /^Exodus 20:(\d+)$/.exec(ref);
       if (m) navigateToLink({ type: 'bible', bookId: 'exodus', chapter: 20, verse: Number(m[1]) }, { sourceLetterTitle: fromTitle || 'Answers' });
