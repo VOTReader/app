@@ -173,7 +173,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         // with an annotation key (which is what the frontier records under).
         out.push({ el, key: el.dataset.hlKey ?? 'seg:' + el.dataset.readSeg, top: 0, bottom: 0 });
       }
-      if (out.length === 0 && !root.closest('[inert]') && countTextWords(root.textContent) > 0) {
+      if (!out.length && !foundInert && countTextWords(root.textContent)) {
         out.push({ el: root, key: '__root', top: 0, bottom: 0 });
       }
       return out;
@@ -251,14 +251,14 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var cands = find(root);
       var again = cands !== lastCands;
       lastCands = cands;
-      if (cands.length === 0) { lastTick = null; return; }
+      if (!cands.length) { lastTick = null; return; }
       if (again) {
         pieces = cands.flatMap((cand) => {
           var own = byKey.get(cand.key);
           if (!own) {
             var w = countTextWords(cand.el.textContent);
             // A verse is one: the store keeps a chapter's record by their number, and that is the same in every translation.
-            var n = cand.key.startsWith('bible:') ? 1 : Math.max(1, Math.round(w / PIECE_WORDS));
+            var n = /^bib/.test(cand.key) ? 1 : Math.round(w / PIECE_WORDS) || 1;
             own = Array.from({ length: n }, (_, k) => ({ words: Math.floor(w * (k + 1) / n) - Math.floor(w * k / n), since: 0 }));
             byKey.set(cand.key, own);
             totalWords += w;
