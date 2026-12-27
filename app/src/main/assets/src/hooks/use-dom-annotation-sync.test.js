@@ -225,6 +225,21 @@ describe('useDomAnnotationSync — apply pass', () => {
     document.body.removeChild(el);
   });
 
+  it('a mark on a study note opens at the copy this view of the notes has (renderer/mark-keys.js)', () => {
+    const el = document.createElement('div');
+    el.setAttribute('data-hl-key', 'study:matthew-11:panel-s4');
+    el.setAttribute('data-hl-also', 'study:matthew-11:14-s1 study:matthew-11:15-s2');
+    el.scrollIntoView = vi.fn();
+    document.body.appendChild(el);
+    navHandoff.set('pendingScrollHlKey', 'study:matthew-11:14-s1');
+    renderHook(() => useDomAnnotationSync(baseProps()));
+    act(() => { vi.advanceTimersByTime(0); });
+    act(() => { vi.advanceTimersByTime(70); });
+    expect(el.scrollIntoView).toHaveBeenCalled();
+    expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);
+    document.body.removeChild(el);
+  });
+
   it('a block taller than the screen lands on the marked words, not on its middle', () => {
     // A Blessed or WTLB entry is one block: The Blessed 3 is 6,669 px on a phone.
     const sc = document.createElement('div');

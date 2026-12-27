@@ -37,6 +37,7 @@ import { BLOCK_TAGS } from './icon-placement.js';
 import { ANNOTATION_CHROME, chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
+import { marksAt } from './mark-keys.js';
 
 /** An offset kept inside a text of `len` letters. @param {number} n @param {number} len */
 const within = (n, len) => Math.max(0, Math.min(n, len));
@@ -545,10 +546,11 @@ export function applyNoteIcons() {
   // applyDOMHighlights normalize. Runs before the insertion points are computed.
   document.querySelectorAll('[data-hl-dom]').forEach(c => c.normalize());
   // The last mark of a note, on each page that has one: the page beside is drawn too, and a note over two passages of a study
-  // can stand on both (a corpus edit put them in two chapters).
+  // can stand on both (a corpus edit put them in two chapters). So does each copy of a study note (mark-keys.js).
   const pages = [...document.querySelectorAll('.screen-scroll')], lastByGroup = new Map();
   document.querySelectorAll('[data-hl-dom] mark.hl-note[data-group-id]').forEach(mark => {
-    lastByGroup.set(pages.indexOf(/** @type {any} */ (mark.closest('.screen-scroll'))) + ' ' + mark.getAttribute('data-group-id'), mark);
+    const copy = mark.closest('[data-hl-also]');
+    lastByGroup.set(pages.indexOf(/** @type {any} */ (mark.closest('.screen-scroll'))) + ' ' + (copy ? copy.getAttribute('data-hl-key') : '') + ' ' + mark.getAttribute('data-group-id'), mark);
   });
   const groupsByTarget = new Map();
   lastByGroup.forEach((mark) => {
@@ -714,7 +716,7 @@ export function applyDOMHighlights() {
   // happens in the selector, so unannotated containers cost nothing here.
   document.querySelectorAll('[data-hl-key][data-hl-dom]').forEach(function(container) {
     var hlKey = container.getAttribute('data-hl-key');
-    var anns = AnnotationStore.get(hlKey);
+    var anns = marksAt(container, hlKey);
 
     // A4: scope the re-apply. useDomAnnotationSync re-runs this over EVERY
     // [data-hl-dom] block on any of 4 store bumps; skip a block whose annotation
