@@ -9,7 +9,7 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
+import { scrollLandingIntoView, markPlace, landingRange } from '../../utils/landing-mark.js';
 import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse.js';
 import { studyHlKey } from '../../utils/hl-keys.js';
 import { markedBlock, markedWordsDrawn } from '../../renderer/mark-keys.js';
@@ -45,7 +45,7 @@ export function ChapterView(props) {
   const [highlightedVerses, setHighlightedVerses] = React.useState([]);   // the landed verses, 4 s: where a read-along starts
   const unmark = React.useRef(() => {});   // takes the landing's line down (markPlace)
   /* "At the end": the verses whose notes are open under them (VerseNotes.jsx). */
-  const [openNotes, toggleNotes] = useOpenVerseNotes(book.id + '-' + chapter.num);
+  const [openNotes, toggleNotes] = useOpenVerseNotes(book.id + '-' + chapter.num, !inert && surpriseAnchor && surpriseAnchor.note && !surpriseAnchor.landed ? surpriseAnchor.verses[0] : 0);
   /* The other view of the notes, or a verse's notes just opened, are words drawn after the page was. */
   const notesDrawn = [mode, showStudy, openNotes].join();
   const notesWere = React.useRef(notesDrawn);
@@ -88,8 +88,11 @@ export function ChapterView(props) {
     const mark = window.navHandoff && window.navHandoff.peek('pendingScrollHlKey');
     const toNote = !!mark && /-[sv]\d+$/.test(mark) && !!bodyRef.current && !!markedBlock(bodyRef.current, mark);
     const timer = setTimeout(() => {
-      const el = !toNote && verseEls()[0];
-      if (el) scrollLandingIntoView(el, null, scrollBehavior());
+      // A note that search found (use-search.js): its own words, under the verse or where they stand "In the text".
+      const words = landingRange(bodyRef.current, surpriseAnchor.note);
+      const el = words ? words.startContainer.parentElement : !toNote && verseEls()[0];
+      if (words) { unmark.current(); unmark.current = markPlace([el]); }
+      if (el) scrollLandingIntoView(el, words, scrollBehavior());
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
     // v01-02: the cleanup cancels the fade, so it must also clear the landing: the

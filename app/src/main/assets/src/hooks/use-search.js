@@ -321,6 +321,7 @@ export function useSearch({
   const [searchScope, setSearchScope] = tabField('searchScope');
   const [searchContext, setSearchContext] = tabField('searchContext');
   const [fromSearchIndex, setFromSearchIndex] = tabField('fromSearchIndex');
+  const [, setShowStudy] = tabField('showStudy');
 
   // searchOriginRef so goSearchOrigin's closure reads the latest origin
   // without recreating the function each render (same pattern as the
@@ -574,13 +575,15 @@ export function useSearch({
       // Scriptures engine emits 'matthew-plain'. Route accordingly.
       setBookId(doc.bookId);
       setChapterNum(doc.chapterNum);
+      const note = k === 'study-note' && { note: (doc.text || '').slice(0, 48) };   // what was found is the note at the verse, not the verse: ChapterView goes to it
+      if (note) setShowStudy(true);
       if (doc.verseNum) {
         // `edition` (search200 idea A): a verse its KJV wording found opens in the KJV for this visit (BibleChapterView);
         // the Matthew Study Bible reads one edition.
         const edition = entry.kjvWording && doc.bookId !== 'matthew' ? kjvVisitEdition(doc.translation) : null;
         // a Bible story found whole (search/passages.js) lights as a range does
         const verses = k === 'passage' ? versesFrom(doc.verseNum, doc.verseEnd, doc.chapterEnd > doc.chapterNum) : [doc.verseNum];
-        setSurpriseAnchor(edition ? { type: 'verse', verses, edition } : { type: 'verse', verses });
+        setSurpriseAnchor({ type: 'verse', verses, ...(edition && { edition }), ...note });
       } else {
         setSurpriseAnchor(null);
       }
