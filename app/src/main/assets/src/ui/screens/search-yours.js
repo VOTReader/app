@@ -2,11 +2,12 @@
    search-yours — the reader's own words that match a search (feat-audit 5, hub ruling 11-28)
    ═══════════════════════════════════════════════════════════════════════
    Search ("Search everything") found none of what the reader made: each list in Library had its own field. The
-   Yours card, first under All, surfaces what is already kept on this device: bookmarks by their names, notes by
-   their own words, journal entries by what was typed into them. Highlights stay out (their words are the text's,
-   which Search already finds), and so do links (no words of the reader's own) and the letter text inside a
-   journal excerpt. Matched here from the stores, the way each list's own field matches (the whole query, accents
-   and case folded, spaces collapsed): nothing is indexed, stored or sent. Pure; the stores are handed in.
+   Yours card, first under All, surfaces what is already kept on this device: bookmarks by their names and by the
+   words beneath them (a thought, or a name an older version may have given), notes by their own words, journal
+   entries by what was typed into them. Highlights stay out (their words are the text's, which Search already
+   finds), and so do links (no words of the reader's own) and the letter text inside a journal excerpt. Matched
+   here from the stores, the way each list's own field matches (the whole query, accents and case folded, spaces
+   collapsed): nothing is indexed, stored or sent. Pure; the stores are handed in.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { foldLower } from '../../utils/fold-accents.js';
@@ -76,12 +77,14 @@ export function findYours(query, kept) {
   /** @type {YoursRow[]} */
   const rows = [];
   for (const b of kept.bookmarks || []) {
-    if (!b || !b.hlKey || !typedWords(b.label || '').includes(typedWords(q))) continue;
-    const label = psalmName(b.label).trim();
+    if (!b || !b.hlKey) continue;
+    const label = typedWords(b.label || '').includes(typedWords(q)) ? psalmName(b.label).trim() : matchedLine(b.thought, q);
+    if (!label) continue;
     const src = (_bookmarkSourceLabel(b.hlKey) || '') + studyTag(b.hlKey);
     const place = placeOf(b.hlKey);
     const where = [src && fold(src) !== fold(label) ? src : '', place === src ? '' : place].filter(Boolean).join(' · ');
-    rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: at(_bookmarkSourceEndpoint(b.hlKey), b.text) });
+    const line = (b.places || [])[0] || { key: b.hlKey, text: '' };   // one made on a line, before 12-26, opens at it, as in the list
+    rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: at(_bookmarkSourceEndpoint(line.key), line.text) });
   }
   for (const n of kept.notes || []) {
     if (!n || !n.body) continue;

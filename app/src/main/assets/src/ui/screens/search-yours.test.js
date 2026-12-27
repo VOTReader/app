@@ -43,6 +43,20 @@ describe('findYours', () => {
     expect(b.where).toBe('Bookmark · John 3:16');
     expect(findYours('john', { bookmarks: [{ id: 'b', hlKey: 'bible:john:3:16', label: 'John 3:16' }] })[0].where, 'its name says where').toBe('Bookmark');
   });
+  /* stores/bookmark-store.js: a name given in an older version stands beneath the page's title where it cannot be told from the app's own words. */
+  it('a bookmark is found by the words beneath its name too, and shows them', () => {
+    const bookmarks = [{ id: 'b', hlKey: 'bible:john:3', label: 'John 3', thought: 'He must increase, as Anna said\nRead with mother' }];
+    expect(findYours('anna said', { bookmarks }).map((x) => [x.title, x.where])).toEqual([['He must increase, as Anna said', 'Bookmark · John 3']]);
+    expect(findYours('mother', { bookmarks })[0].title).toBe('Read with mother');
+    expect(findYours('john 3', { bookmarks })[0].title).toBe('John 3');
+    expect(findYours('father', { bookmarks })).toEqual([]);
+  });
+  it('a bookmark opens its page; one made on a line, before 12-26, opens at the line, as in the list', () => {
+    const open = (b) => findYours('mine', { bookmarks: [{ id: 'b', label: 'Mine', ...b }] })[0].endpoint;
+    expect(open({ hlKey: 'bible:john:3', places: [{ key: 'bible:john:3:30', text: 'He must increase' }, { key: 'bible:john:3:16', text: '' }] })).toMatchObject({ chapter: 3, verse: 30, text: 'He must increase' });
+    expect(open({ hlKey: 'letter:x', places: [{ key: 'letter:x:4', text: '' }] }).key).toBe('letter:x:4');
+    expect(open({ hlKey: 'bible:john:3', places: [] })).toMatchObject({ key: 'bible:john:3', verse: null });
+  });
   it('a psalm\'s bookmark is found by either name, and named as the app names it', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:psalms:23:1', label: 'Psalms 23:1' }];   // kept before the app said "Psalm 23"
     for (const typed of ['psalm 23', 'psalms 23', 'psalm 23:1']) expect(findYours(typed, { bookmarks }).map((x) => [x.title, x.where]), typed).toEqual([['Psalm 23:1', 'Bookmark']]);

@@ -117,7 +117,7 @@ function knownTexts(settings) {
   const of = (/** @type {string} */ store, /** @type {string} */ fn) => (g[store] && g[store][fn] ? g[store][fn]() : null) || [];
   return seenTexts({
     history: settings.historyEnabled === false ? [] : of('HistoryStore', 'list'),
-    marks: Object.keys(of('AnnotationStore', 'all')).concat(of('BookmarkStore', 'all').map((/** @type {any} */ b) => b.hlKey), of('NoteStore', 'list').flatMap((/** @type {any} */ n) => n.keys || [])),
+    marks: Object.keys(of('AnnotationStore', 'all')).concat(of('BookmarkStore', 'records').map((/** @type {any} */ b) => b && b.hlKey), of('NoteStore', 'list').flatMap((/** @type {any} */ n) => n.keys || [])),
   });
 }
 /** A result's collection by its short name, beside a suggestion. @param {any} d */
