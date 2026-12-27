@@ -81,7 +81,17 @@ describe('OfflineEditions.check', () => {
 });
 
 describe('a translation the reader put away', () => {
-  const [WEB, KJV, RKJV] = ['web', 'kjv', 'rkjv'].map(editionUrl);
+  /** The worker's buckets: { name: [file, …] }. */
+  function stubBuckets(buckets) {
+    const held = Object.fromEntries(Object.entries(buckets).map(([name, files]) => [name, new Set(files)]));
+    vi.stubGlobal('caches', {
+      keys: async () => Object.keys(held),
+      match: vi.fn(async (url) => (Object.values(held).some((b) => b.has(url)) ? {} : undefined)),
+      open: async (name) => ({ match: async (url) => (held[name].has(url) ? {} : undefined), delete: async (url) => held[name].delete(url) }),
+    });
+    return () => Object.fromEntries(Object.entries(held).map(([name, files]) => [name, [...files]]));
+  }
+  const [WEB, KJV, RKJV, ORIG] = ['web', 'kjv', 'rkjv', 'orig'].map(editionUrl), OTHER = './dist/bundle-a-bible.js', STUDIES = './src/data/bible-studies.js';
 
   it('is not looked for, counted or downloaded; the row in Settings speaks of those in his list', async () => {
     const w = stubWorld({ held: ['web'] });
@@ -118,6 +128,103 @@ describe('a translation the reader put away', () => {
     expect(w.fetched).toEqual([WEB, KJV, RKJV]);
   });
 
+  it('leaves the phone, from the worker’s old buckets too; what is in his list, what that is written over, and every other file stay', async () => {
+    stubWorld();
+    const held = stubBuckets({ 'vot-core-v1': [OTHER, WEB], 'vot-corpus-c1': [WEB, KJV], 'vot-corpus-c2': [OTHER, STUDIES, WEB, KJV, RKJV] });
+    tellShown(['nkjv', 'rkjv'], 'nkjv');
+    await OfflineEditions.tidy();
+    expect(held()).toEqual({ 'vot-core-v1': [OTHER, WEB], 'vot-corpus-c1': [KJV], 'vot-corpus-c2': [OTHER, STUDIES, KJV, RKJV] });
+    expect(OfflineEditions.getState()).toMatchObject({ phase: 'complete', have: ['rkjv'] });
+    tellShown(['nkjv'], 'kjv');
+    await OfflineEditions.tidy();
+    expect(held()['vot-corpus-c2'], 'the one he reads stays, whatever he chose').toEqual([OTHER, STUDIES, KJV]);
+    tellShown(['nkjv'], 'nkjv');
+    await OfflineEditions.tidy(['kjv']);
+    expect(held()['vot-corpus-c2'], 'one more he still needs').toEqual([OTHER, STUDIES, KJV]);
+    await OfflineEditions.tidy();
+    expect(held()['vot-corpus-c2']).toEqual([OTHER, STUDIES]);
+  });
+
+  it('the Hebrew and Greek take the meaning of their words along; without their text those words are the verse sheet’s and stay', async () => {
+    stubWorld();
+    vi.stubGlobal('TRANSLATION_OPTIONS', [...OPTIONS, { id: 'orig', label: 'HEB/GK' }]);
+    const words = ['./src/data/strongs-greek.js', './src/data/words-john.js'];
+    tellShown(['nkjv'], 'nkjv');
+    const held = stubBuckets({ 'vot-corpus-c1': [...words], 'vot-corpus-c2': [ORIG, ...words] });
+    await OfflineEditions.tidy();
+    expect(held()).toEqual({ 'vot-corpus-c1': words, 'vot-corpus-c2': [] });
+  });
+
+  /** The one bucket of stubWorld, to sweep in. */
+  const bucketOf = (w) => Object.assign(globalThis.caches, {
+    keys: async () => ['vot-corpus-c1'],
+    open: async () => ({ match: async (url) => (w.cached.has(url) ? {} : undefined), delete: async (url) => w.cached.delete(url) }),
+  });
+
+  it('waits for the download that is running: what that was bringing goes too', async () => {
+    const w = stubWorld();
+    bucketOf(w);
+    let land = () => {};
+    vi.mocked(globalThis.fetch).mockImplementation((url) => new Promise((resolve) => { land = () => { w.cached.add(url); resolve(/** @type {any} */ ({ ok: true })); }; }));
+    const run = OfflineEditions.downloadAll();
+    await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
+    tellShown(['nkjv'], 'nkjv');
+    const swept = OfflineEditions.tidy();
+    await new Promise((r) => setTimeout(r));
+    land();
+    expect(await run).toBe('complete');
+    expect([...w.cached]).toEqual([WEB]);
+    await swept;
+    expect([...w.cached]).toEqual([]);
+  });
+
+  it('touches nothing where no worker keeps anything', async () => {
+    const w = stubWorld({ held: ['web'], controller: false });
+    bucketOf(w);
+    tellShown(['nkjv'], 'nkjv');
+    await OfflineEditions.tidy();
+    expect([...w.cached]).toEqual([WEB]);
+  });
+
+  describe('at each start', () => {
+    const start = async (settings, state = 'loaded', was = settings?.shownTranslations) => {
+      const w = stubWorld({ held: ['web', 'kjv'] });
+      bucketOf(w);
+      vi.stubGlobal('StateStore', { getState: () => state, get: () => ({ settings }) });
+      tellShown(settings?.shownTranslations, settings?.translation);
+      OfflineEditions.tidyAtStart(was);
+      await new Promise((r) => setTimeout(r));
+      return [...w.cached];
+    };
+
+    it('one that came back goes again, but not the one his voice reads', async () => {
+      expect(await start({ shownTranslations: ['nkjv'], translation: 'nkjv', bibleAudio: 'off' })).toEqual([]);
+      expect(await start({ shownTranslations: ['nkjv'], translation: 'nkjv', bibleAudio: 'brm-kjv' })).toEqual([KJV]);
+      expect(await start({ shownTranslations: ['nkjv'], translation: 'web', bibleAudio: 'off' })).toEqual([WEB]);
+    });
+
+    it('nothing goes on the word of a library that has all of them, or could not be read', async () => {
+      expect(await start({ translation: 'nkjv' })).toEqual([WEB, KJV]);
+      expect(await start({ shownTranslations: 'all', translation: 'nkjv' })).toEqual([WEB, KJV]);
+      expect(await start({ shownTranslations: ['nkjv'], translation: 'nkjv' }, 'pending')).toEqual([WEB, KJV]);
+      expect(await start(undefined)).toEqual([WEB, KJV]);
+    });
+
+    it('nor what he put away since the start: its Undo may still be on the screen', async () => {
+      expect(await start({ shownTranslations: ['nkjv'], translation: 'nkjv', bibleAudio: 'off' }, 'loaded', ['nkjv', 'web'])).toEqual([WEB]);
+      expect(await start({ shownTranslations: ['nkjv'], translation: 'nkjv', bibleAudio: 'off' }, 'loaded', null)).toEqual([WEB, KJV]);
+    });
+
+    it('nor what the page names and the library does not yet', async () => {
+      const w = stubWorld({ held: ['web', 'kjv'] });
+      bucketOf(w);
+      vi.stubGlobal('StateStore', { getState: () => 'loaded', get: () => ({ settings: { shownTranslations: ['nkjv', 'web'], bibleAudio: 'off' } }) });
+      tellShown(['nkjv', 'kjv'], 'nkjv');
+      OfflineEditions.tidyAtStart(['nkjv']);
+      await new Promise((r) => setTimeout(r));
+      expect([...w.cached]).toEqual([WEB, KJV]);
+    });
+  });
 });
 
 describe('OfflineEditions.downloadAll', () => {

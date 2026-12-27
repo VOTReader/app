@@ -282,13 +282,13 @@ export function hideToast(id) {
  * A toast whose one button puts things back ("Stopped · Undo", "History cleared · Undo"). Toasts share one spot, and
  * this one carries an action, so any other toast up steps aside. The text goes in as text; the button is built.
  * @param {string} id @param {string} text @param {() => void} onUndo
- * @param {{ label?: string, durationMs?: number }} [opts]
+ * @param {{ label?: string, durationMs?: number, onHide?: () => void }} [opts] onHide: showToast's, when Undo is no longer offered
  * @returns {void}
  */
 export function showUndoToast(id, text, onUndo, opts) {
   if (typeof document === 'undefined') return;
   document.querySelectorAll('.vot-toast.show').forEach((el) => { if (el.id && el.id !== id) hideToast(el.id); });
-  showToast({ id, className: 'vot-toast vot-toast-undo', durationMs: (opts && opts.durationMs) || 5000, text });
+  showToast({ ...opts, id, className: 'vot-toast vot-toast-undo', durationMs: (opts && opts.durationMs) || 5000, text });
   const el = document.getElementById(id);
   if (!el) return;
   el.querySelectorAll('.vot-undo-btn').forEach((b) => b.remove());   // a second action inside the window re-uses the toast

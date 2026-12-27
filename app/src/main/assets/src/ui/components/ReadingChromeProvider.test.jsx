@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { ReadingChromeProvider, clampEndDwell } from './ReadingChromeProvider.jsx';
 import { AutoScrollContext } from './AutoScrollControl.jsx';
+import { OfflineEditions } from '../../utils/offline-editions.js';
 import { saveShown, shownTranslations, tellShown } from '../../data/translations.js';
 import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
@@ -62,6 +63,21 @@ describe('the translations in the reader’s lists', () => {
     expect(drawn).toEqual(['nkjv,kjv', 'kjv', translationLines().map((o) => o.id).join()]);
     saveShown(['nkjv', 'kjv']);
     expect(updateSetting.mock.calls).toEqual([['shownTranslations', ['nkjv', 'kjv']]]);
+  });
+
+  it('five seconds after the start, once, what is in none of them is looked for on the phone', () => {
+    vi.useFakeTimers();
+    const tidy = vi.spyOn(OfflineEditions, 'tidyAtStart').mockImplementation(() => {});
+    const { rerender, unmount } = provide({ shownTranslations: ['nkjv', 'kjv'] });
+    vi.advanceTimersByTime(4900);
+    expect(tidy).not.toHaveBeenCalled();
+    rerender(<ReadingChromeProvider screen="home" onGo={() => {}} settings={{ shownTranslations: ['nkjv'] }} updateSetting={() => {}} />);
+    vi.advanceTimersByTime(60000);
+    expect(tidy.mock.calls, 'with the list the app opened on').toEqual([[['nkjv', 'kjv']]]);
+    unmount();
+    provide({}).unmount();
+    vi.advanceTimersByTime(60000);
+    expect(tidy).toHaveBeenCalledTimes(1);
   });
 });
 

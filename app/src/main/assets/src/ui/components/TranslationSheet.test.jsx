@@ -9,7 +9,7 @@ import { ReadingChromeProvider } from './ReadingChromeProvider.jsx';
 import { TranslationPill } from './TranslationPill.jsx';
 import { OfflineEditions, editionCodes } from '../../utils/offline-editions.js';
 import { tellShown } from '../../data/translations.js';
-import { _resetToasts } from '../../utils/toast.js';
+import { _resetToasts, hideToast } from '../../utils/toast.js';
 import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
 /** The app's own list and four more: one that is recommended and three that no new reader begins with, whatever line comes or goes. */
@@ -181,5 +181,46 @@ describe('what closing it says', () => {
     close();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(settings.shownTranslations).toBe('all');
+  });
+});
+
+describe('what he put away leaves the phone', () => {
+  let tidy;
+  beforeEach(() => { vi.useFakeTimers(); tidy = vi.spyOn(OfflineEditions, 'tidy').mockImplementation(async () => { tidied = editionCodes(); }); });
+  let tidied;
+  const later = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+
+  it('once Undo is over, not before', () => {
+    start({ translation: 'nkjv' });
+    fireEvent.click(chip('Recommended'));
+    close();
+    later(4000);
+    expect([toast() !== '', tidy.mock.calls.length]).toEqual([true, 0]);
+    later(2000);
+    expect([toast(), tidy.mock.calls]).toEqual(['', [[]]]);
+    expect(tidied.map(label)).toEqual(SET.slice(1));
+  });
+
+  it('and never what an Undo gave back', () => {
+    start({ translation: 'nkjv' });
+    fireEvent.click(chip('Recommended'));
+    close();
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Undo' })); });
+    later(30000);
+    expect(tidy).not.toHaveBeenCalled();
+  });
+
+  it('a second change within the first one’s Undo waits for its own', () => {
+    start({ translation: 'nkjv' });
+    fireEvent.click(chip('Recommended'));
+    close();
+    later(3000);
+    open(); press('Edit'); fireEvent.click(row('xa')); close();
+    later(4000);
+    expect([toast(), tidy.mock.calls.length]).toEqual(['XA removedUndo', 0]);
+    later(2000);
+    expect(tidy).toHaveBeenCalledTimes(1);
+    expect(tidied.map(label)).toEqual(SET.slice(1).filter((c) => c !== 'XA'));
+    act(() => hideToast('vot-toast-translations'));
   });
 });
