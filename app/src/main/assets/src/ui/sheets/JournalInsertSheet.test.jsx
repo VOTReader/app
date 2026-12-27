@@ -223,6 +223,21 @@ describe('journal drill — entry → block picker', () => {
     expect(screen.queryByText('— Divider —')).toBeNull();
   });
 
+  it('a paragraph left empty is no part to choose, and an entry of nothing else says so', () => {
+    setupJournal([{ ...source, blocks: [{ id: 'x1', type: 'p', text: '' }, ...source.blocks, { id: 'x2', type: 'p', text: ' \n' }, { id: 'x3', type: 'quote', text: '' }] },
+      { id: 'je3', title: 'Bare Entry', created: 1700000000002, blocks: [{ id: 'y1', type: 'p', text: '' }] }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Morning Entry'));
+    expect(Array.from(container.querySelectorAll('.jrn-picker-item')).map((n) => n.textContent)).toEqual(
+      ['The whole entryAdds a card that opens it', 'Wordsfirst paragraph', 'Words\u201cquoted line\u201d', 'Photo[Photo] \u2014 sunrise']);
+    cleanup();
+    mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Bare Entry'));
+    expect(screen.getByText('This entry has nothing in it yet.')).toBeTruthy();
+  });
+
   it('choosing a text block emits a journal-excerpt carrying source attribution', () => {
     setupJournal();
     const { onInsertBlock } = mountSheet();
