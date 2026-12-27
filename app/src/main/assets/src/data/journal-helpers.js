@@ -292,12 +292,12 @@ export var JournalHelpers = (function() {
      Returns { title, eyebrow, body, date, isExcerpt } or null. */
   function resolveLetterCard(volKey, letterId, excerpt) {
     if (typeof COL_BY_KEY === 'undefined' || typeof findEntryContext !== 'function') return null;
-    // 'study': a Bible study's chapter, whose study is its collection
+    // 'study': a Bible study's chapter, whose study is its collection. An answer has its name before its file is here.
     var col = volKey === 'study' ? null : COL_BY_KEY.get(volKey);
     if (!col && volKey !== 'study') return null;
     var ctx = findEntryContext(letterId, col ? col.kind : 'letter');
-    if (!ctx || !ctx.entry) return null;
-    var e = ctx.entry, place = col ? col.label : typeof studyShortTitle === 'function' ? studyShortTitle(ctx.collection) : ctx.collection;
+    if (!ctx) return null;
+    var e = ctx.entry || {}, place = col ? col.label : typeof studyShortTitle === 'function' ? studyShortTitle(ctx.collection) : ctx.collection;
     if (excerpt && typeof excerpt === 'string' && excerpt.trim().length) {
       // Don't truncate here — the viewer renderer handles collapse/expand
       // for long bodies via ExpandableText.
