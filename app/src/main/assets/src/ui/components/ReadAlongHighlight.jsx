@@ -552,7 +552,8 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
   // pointed away from a lit line under their finger until the window ran out.
   if (hold && hold.held) {
     const side = _sideOf(range, scroller);
-    if (side) { _holdShow(hold, side); return false; }
+    // Moved a little while the title was read (no line lit yet), the first line further down: he has not gone past it.
+    if (side < 0 || (side && (hold.range || hold.landed))) { _holdShow(hold, side); return false; }
     _holdRelease(hold);
   }
   if (Date.now() - userScrollAt.current < USER_SCROLL_MS) return false;
@@ -592,10 +593,10 @@ function _sideOf(range, scroller) {
 }
 
 /**
- * One reading pane's hold on its follow: `held` while the reader's hand has the lit line off screen, `dir` the side
- * the pill points to, `range` the line last lit (none before the first), `set` the pill's own setter (only the pill
- * re-renders, never the reading screen: header rule 2).
- * @typedef {{ held: boolean, dir: number, range: any, set: ((d: number) => void) | null }} VoiceHold
+ * One reading pane's hold on its follow: `held` while the reader's hand has the lit line off screen, `landed` where the
+ * app brought him to words he asked for, `dir` the side the pill points to, `range` the line last lit (none before the
+ * first), `set` the pill's own setter (only the pill re-renders, never the reading screen: header rule 2).
+ * @typedef {{ held: boolean, landed: boolean, dir: number, range: any, set: ((d: number) => void) | null }} VoiceHold
  */
 /** @param {VoiceHold} h @param {number} dir */
 function _holdShow(h, dir) {
@@ -608,8 +609,13 @@ function _holdHide(h) {
 }
 /** @param {VoiceHold} h */
 function _holdRelease(h) {
-  h.held = false;
-  if (h.dir) { h.dir = 0; if (h.set) h.set(0); }
+  h.held = h.landed = false;
+  _holdHide(h);
+}
+/** The recording is over with, and the line it last lit. @param {VoiceHold} h */
+function _holdEnd(h) {
+  _holdRelease(h);
+  h.range = null;
 }
 
 /** The page he left while he read ahead of the voice, and its recording. @type {{ at: string, track: any } | null} */
@@ -732,8 +738,9 @@ function _paintAt(frags, i, mainRef, letterId, hlKeyFn, readAlongFollow, userScr
   const H = /** @type {any} */ (globalThis).Highlight;
   if (typeof H !== 'function') { clear(); return false; }
   /** @type {any} */ (CSS).highlights.set(HL_NAME, new H(range));
+  const owing = readAlongFollow && _follow(range, mainRef, userScrollAt, glideRef, hold);
   if (hold) hold.range = range;
-  return readAlongFollow ? _follow(range, mainRef, userScrollAt, glideRef, hold) : false;
+  return owing;
 }
 
 /**
@@ -889,7 +896,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   const time = st.time;
   const lastFrag = React.useRef(-1);
   const userScrollAt = React.useRef(0);
-  const hold = React.useRef(/** @type {VoiceHold} */ ({ held: false, dir: 0, range: null, set: null }));
+  const hold = React.useRef(/** @type {VoiceHold} */ ({ held: false, landed: false, dir: 0, range: null, set: null }));
   const owed = React.useRef(false);
   // NEW WORDS UNDER THE SAME CLOCK. When the host swaps the text in place (a
   // Bible chapter moving to its recording's translation once that edition's
@@ -1098,7 +1105,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // lit line off screen holds the follow and raises the pill; one that brings it back lets go. Only while this pane
   // plays and follows. Auto-scroll is his own scrolling, however long it runs: where he stops it is his place. So is
   // where he goes while the title is read (some 18 s of a letter), before any line is lit. Both hold without a pill, and
-  // _follow settles it when the run stands still or the first line is lit.
+  // _follow settles it when the run stands still or the first line is lit: past that line he stays, before it he is taken there.
   const holding = active && readAlongOn && readAlongFollow;
   // Paused on this pane's recording: the pill hides and the hold stands, so reading ahead, pausing to think and
   // playing on does not pull the page back (the next frame's _follow shows the pill again, or lets go if the voice
@@ -1110,10 +1117,10 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   React.useEffect(() => {
     const el = _scrollerOf(mainRef);
     const h = hold.current;
-    if (!el || !holding) { if (pausedHere.current) _holdHide(h); else _holdRelease(h); return undefined; }
-    let raf = /** @type {number | null} */ (null);
+    if (!el || !holding) { if (pausedHere.current) _holdHide(h); else _holdEnd(h); return undefined; }
+    let raf = 0;
     const check = () => {
-      raf = null;
+      raf = 0;
       const auto = document.body.classList.contains('autoscroll-running');
       // Not the reader's scroll. Find in the page moves it for him: with its row open, whatever is no glide of ours is his.
       if (!auto && !h.held && Date.now() - userScrollAt.current >= USER_SCROLL_MS && (glide.current != null || !document.querySelector('.find-pill'))) return;
@@ -1123,22 +1130,19 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     };
     // The app is bringing him to words he asked for (a link, a highlight, a search): his place, as if his own hand had
     // scrolled there. The next sentence took him off them again when he had last touched the page over 4 s before.
-    const onLanding = () => { userScrollAt.current = Date.now(); _cancelGlide(glide); h.held = true; };
-    const onScroll = () => {
-      if (raf != null) return;
-      if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(check); else check();
-    };
+    const onLanding = () => { userScrollAt.current = Date.now(); _cancelGlide(glide); h.held = h.landed = true; };
+    const onScroll = () => { raf = raf || requestAnimationFrame(check); };
     el.addEventListener('scroll', onScroll, { passive: true });
     el.addEventListener('vot:landing', onLanding);
     return () => {
       el.removeEventListener('scroll', onScroll);
       el.removeEventListener('vot:landing', onLanding);
-      if (raf != null) { try { cancelAnimationFrame(raf); } catch (_e) { /* frame source gone */ } }
-      if (pausedHere.current && _holdKey.current === key) _holdHide(h); else _holdRelease(h);
+      cancelAnimationFrame(raf);
+      if (pausedHere.current && _holdKey.current === key) _holdHide(h); else _holdEnd(h);
     };
   }, [mainRef, key, holding]);
   // A hold kept through a pause ends when this page's recording leaves the bar (closed, another one started).
-  React.useEffect(() => { if (!loaded) _holdRelease(hold.current); }, [loaded]);
+  React.useEffect(() => { if (!loaded) _holdEnd(hold.current); }, [loaded]);
 
   // THE FRAME LOOP (header: THE CLOCK). Refs only — no state is written here,
   // so a frame costs one binary search and, on a sentence boundary, one paint.
