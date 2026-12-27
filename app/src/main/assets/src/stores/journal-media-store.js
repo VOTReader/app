@@ -215,7 +215,6 @@ export var JournalMediaStore = (function() {
   var IMPORT_STORE = 'import-staging';
   /** The kept place only: ids deleted since the mover last began ('*': all of them, a Replace). */
   var GONE = 'gone';
-  var ALL = [STORE, IMPORT_STORE, GONE];
   // PERF2: an LRU of live object URLs (id -> blob: URL). Each entry pins its blob in
   // heap until revoked, so this was an UNBOUNDED leak — browsing years of photos /
   // voice-memos accreted hundreds of MB of decoded blobs (only an explicit delete()
@@ -319,11 +318,12 @@ export var JournalMediaStore = (function() {
   /**
    * One database the media stand in: its connection and its writes, one at a time (the colliding lock is per database).
    * `door` is the way in, asked again each time it opens: a storage-door.js frame's, or the bucket's.
-   * @typedef {{ q: (job: () => Promise<any>) => Promise<any>, live: <T>(run: (db: IDBDatabase) => T | Promise<T>) => Promise<T> }} Place
+   * @typedef {{ q: (job: () => Promise<any>) => Promise<any>, live: <T>(run: (db: IDBDatabase) => T | Promise<T>) => Promise<T>, all: string[] }} Place
    * @param {() => any} door
+   * @param {string[]} all  its stores
    * @returns {Place}
    */
-  function place(door) {
+  function place(door, all) {
     /** @type {Promise<IDBDatabase> | null} */
     var opening = null;
     /** The open connection and the way it came in. @type {IDBDatabase | null} */
@@ -344,7 +344,7 @@ export var JournalMediaStore = (function() {
         req.onupgradeneeded = function() {
           var db = req.result;
           if (ended) { /** @type {IDBTransaction} */ (req.transaction).abort(); return; }   // a new, empty one: not the one this page had
-          (p_ === OLD ? [STORE, IMPORT_STORE] : ALL).forEach(function(name) {
+          all.forEach(function(name) {
             if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
           });
         };
@@ -381,14 +381,12 @@ export var JournalMediaStore = (function() {
       newDoor(db, from);
       _dropUrls();
     }
-    /** @type {Place} */
-    var p_ = { q: writeQueue(), live: function(run) { return onLive(openDb, onEnded, run); } };
-    return p_;
+    return { q: writeQueue(), live: function(run) { return onLive(openDb, onEnded, run); }, all: all };
   }
   /** The site's own database: all there was until 2026-12-27, and all there is where nothing is kept. */
-  var OLD = place(function() { return window.indexedDB; });
+  var OLD = place(function() { return window.indexedDB; }, [STORE, IMPORT_STORE]);
   /** The one in the bucket that Chrome leaves alone. */
-  var KEPT = place(function() { return Promise.resolve(keptBucket()).then(function(b) { return b.indexedDB; }); });
+  var KEPT = place(function() { return Promise.resolve(keptBucket()).then(function(b) { return b.indexedDB; }); }, [STORE, IMPORT_STORE, GONE]);
 
   /** Whether the browser granted the kept place. Yes stays yes; anything else is asked again, for the grant can come at any time, and
    *  another tab that got it moves the old ones there. @type {Promise<boolean> | null} */
@@ -424,15 +422,17 @@ export var JournalMediaStore = (function() {
    * S2: it settles on the TRANSACTION, not on the request, whose success can come before a commit that then fails (a
    * full disk, a Clear All): waiting on the request alone, an import hung for good. At a full disk Safari's transaction
    * has no error of its own; the refused request has.
+   * Every write takes all of the place's stores, so two tabs never have one open each: two at the moment of a kill, on whichever
+   * stores, and Chromium throws the whole database away (above). In the kept place it is on the disk itself when it resolves:
+   * the power going (a phone's empty battery) left a recording that was still being written over unreadable as a whole.
    * @param {Place} p
    * @param {(t: IDBTransaction) => IDBRequest | void} run
-   * @param {boolean | 'strict'} [write]  'strict': on the disk itself when it resolves
-   * @param {string[]} [names]
+   * @param {boolean} [write]
    * @returns {Promise<any>}
    */
-  function ask(p, run, write, names) {
+  function ask(p, run, write) {
     var go = function() { return p.live(function(db) { return new Promise(function(resolve, reject) {
-      var t = db.transaction(names || [STORE], write ? 'readwrite' : 'readonly', write === 'strict' ? { durability: 'strict' } : undefined);
+      var t = db.transaction(write ? p.all : STORE, write ? 'readwrite' : 'readonly', p === KEPT ? { durability: 'strict' } : undefined);
       /** @type {any} */ var bad = null;
       var req = run(t);
       t.addEventListener('error', function(e) { bad = bad || /** @type {IDBRequest} */ (e.target).error; });
@@ -541,7 +541,7 @@ export var JournalMediaStore = (function() {
           cursor.continue();
         };
       };
-    }, true, _staging === KEPT ? ALL : [STORE, IMPORT_STORE]).then(function() {
+    }, true).then(function() {
       _dropUrls();
       // What the other place held is replaced too. The import has landed: what cannot be cleared there is named by no entry and goes with the sweep.
       return mode === 'replace' && _staging === KEPT ? clearStore(OLD, STORE).catch(function() { /* the sweep */ }) : undefined;
@@ -557,7 +557,7 @@ export var JournalMediaStore = (function() {
    * @returns {Promise<void>}
    */
   function clearStore(p, name) {
-    return ask(p, function(t) { return t.objectStore(name).clear(); }, true, [name]);
+    return ask(p, function(t) { return t.objectStore(name).clear(); }, true);
   }
 
   return {
@@ -580,7 +580,7 @@ export var JournalMediaStore = (function() {
       if (!record || !record.id || !record.blob || !record.type) {
         return Promise.reject(new Error('Invalid staged media record'));
       }
-      return ask(_staging, function(t) { return t.objectStore(IMPORT_STORE).put(record); }, true, [IMPORT_STORE]);
+      return ask(_staging, function(t) { return t.objectStore(IMPORT_STORE).put(record); }, true);
     },
 
     /**
@@ -663,7 +663,7 @@ export var JournalMediaStore = (function() {
       return both(function(p) {
         // The mark is for a move that has read it in the old place. With no room left for it there is none for the move either.
         /** @param {boolean} [mark] */
-        var go = function(mark) { return ask(p, function(t) { if (mark) t.objectStore(GONE).put({ id: id }); return t.objectStore(STORE).delete(id); }, true, mark ? [STORE, GONE] : undefined); };
+        var go = function(mark) { return ask(p, function(t) { if (mark) t.objectStore(GONE).put({ id: id }); return t.objectStore(STORE).delete(id); }, true); };
         return p === OLD ? go() : go(true).catch(function() { return go(); });
       });
     },

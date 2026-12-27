@@ -6,7 +6,7 @@
 
    New ones go to the kept place at once (stores/journal-media-store.js, TWO PLACES). These are the ones that already stood
    in the site's own database. A few seconds after a start, quietly, the newest first and one at a time:
-     1. it is written to the kept place, onto the disk itself ('strict'), unless the reader has deleted it since;
+     1. it is written to the kept place, onto the disk itself, unless the reader has deleted it since;
      2. it is read back from there and every byte is compared;
      3. only then does the old one go, and only if it is still the one that was read.
    A kill between any two of these leaves one or two whole copies, never none, and two are one item to the app; the next
@@ -82,7 +82,7 @@ async function moveOne(id, old, kept, ask, room, silent) {
         if (!gone.result && !all.result && (!is || size(is) < size(was))) media.put({ ...is, ...was });
         commitNow(t);
       };
-    }, 'strict', ['media', 'gone']);
+    }, true);
   } catch (/** @type {any} */ e) { return e.name === 'QuotaExceededError' ? size(was) : Promise.reject(e); }
   const is = await at(kept);
   if (!is || size(is) < size(was)) return;                         // the reader deleted it, or replaced them all
@@ -108,7 +108,7 @@ export async function moveMedia(pause = 150, silent) {
     }
     // Only now, when nothing that was read is still to be written, have the marks of what was deleted done their work. Under the
     // backup lock: an import that is putting its own in the place of all these leaves one that must stand (commitStaged).
-    await withBackupLockWithin(() => ask(kept, (t) => t.objectStore('gone').clear(), true, ['gone']), 60000);
+    await withBackupLockWithin(() => ask(kept, (t) => t.objectStore('gone').clear(), true), 60000);
     await JournalStore.linkMediaWhenSaved((await JournalMediaStore.list()).filter((r) => r.unlinked).map((r) => r.id));
   });
 }
