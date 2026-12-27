@@ -66,8 +66,7 @@
        identity-stable, cached per-key by App()), and read-only as
        tabField('searchOrigin') (useSearch's) and tabField('navOrigin')
        (App's), so a detour from the top entry's destination does not
-       evict it, and tabField('scrollPositions') (useScrollMemory's), for
-       where a page a link opens again was left.
+       evict it.
      screen, bookId, chapterNum, letterId, studyId, studyChapterId,
        journalEntryId — current navigation position; read by _destMatches /
        the prune effect deps / backHint.
@@ -89,11 +88,10 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
-import { anchorAfterBack, scrollKeyForTabWith } from '../utils/scroll-key.js';
+import { anchorAfterBack } from '../utils/scroll-key.js';
 import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { markedWordsDrawn } from '../renderer/mark-keys.js';
-import { openingUp } from '../utils/opening.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
 const LOOK_MS = 180000;
@@ -202,9 +200,7 @@ export function useFromLetterStack({
     // A link to a passage of the page he is on opens nothing, and only an opened page scrolls to its mark: asked for here.
     if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
       const el = column();
-      // A friend's link to the page he had open: under the opening page it stands nowhere yet, so the place it was left at.
-      const kept = openingUp() && (tabField('scrollPositions')[0] || {})[scrollKeyForTabWith(here, COL_BY_LETTER_SC)];
-      if (el && !pushed.sourceSheet) entry.sourcePlace = kept || { y: el.scrollTop, ...captureAnchor(el) };
+      if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
       markedWordsDrawn();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
