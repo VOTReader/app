@@ -138,6 +138,11 @@ export function shareLinkSetting() {
   } catch (_e) { return 'site'; }
 }
 
+/** @type {Set<(up: boolean) => void>} */
+const _watchers = new Set();
+/** Hear the phone's own share sheet come up over the page (true) and go (false). @param {(up: boolean) => void} cb @returns {() => void} the way to stop */
+export function watchShareSheet(cb) { _watchers.add(cb); return () => { _watchers.delete(cb); }; }
+
 /**
  * Share `text` through the native share sheet; without one, or when the
  * share fails for any reason other than the reader cancelling, copy it.
@@ -158,7 +163,9 @@ export function shareText(text) {
   } catch (e) {
     pending = Promise.reject(e);
   }
-  return pending.then(
+  const say = (/** @type {boolean} */ up) => _watchers.forEach((cb) => cb(up));
+  say(true);
+  return pending.finally(() => say(false)).then(
     () => /** @type {ShareOutcome} */ ('shared'),
     (err) => (err && err.name === 'AbortError'
       ? /** @type {ShareOutcome} */ ('cancelled')

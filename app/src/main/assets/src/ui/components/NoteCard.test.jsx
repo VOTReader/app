@@ -9,6 +9,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NoteCard } from './NoteCard.jsx';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { pageLifted } from '../../hooks/use-note-place.js';
 import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
 
@@ -309,6 +310,20 @@ describe('the card and the page', () => {
     fireEvent.click($('.a-link'));
     expect(onLink).toHaveBeenCalledTimes(1);
     expect(card()).toBeNull();
+  });
+  it('a number the card would cover is lifted clear of it, and pageLifted() says how far (autoscroll asks)', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690, bottom: 710 } : { top: 0, bottom: 800 });
+    });
+    const before = pageLifted();
+    render(<Page />);
+    const page = $('.screen-scroll');
+    page.scrollBy = vi.fn();
+    fireEvent.click(num(1));
+    expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 128 }));
+    expect(pageLifted() - before).toBe(128);
+    vi.restoreAllMocks();
   });
   it('a tap that only lifted the page changes nothing', () => {
     open(1);

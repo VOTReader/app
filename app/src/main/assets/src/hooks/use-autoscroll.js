@@ -61,6 +61,12 @@
    the screens carrying the most annotations. So: POINTER EVENTS OWN
    PAUSE; scroll deltas own resync only.
 
+   A TOUCH ON THE PAGE LEAVES THE RUN OWED. It goes on RESUME_IDLE_MS after the last of what the touch began: the lift,
+   and the end of whatever it opened (a note, a verse's sheet, the words chosen and their toolbar), however long that took.
+   Where the touch was is what tells, so there is no list of sheets here: the page is viewRef; what opens from the bar over
+   it or from the player ends the run. So do the pause button, another page, and leaving the app. What comes over the page
+   by itself is waited for the same way.
+
    END OF PAGE = THE `.reading-end` SENTINEL, not scrollHeight. That
    sentinel sits at the end of BODY TEXT — before the footnote list, the
    ornament divider and the chain-nav cards (LetterView.jsx) — and
@@ -86,7 +92,10 @@
      - MAX_CHAIN caps consecutive advances with zero user interaction.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { AudioPlayer } from '../utils/audio-player.js';
+import { watchShareSheet } from '../utils/copy-share.js';
 import { turnPage } from '../utils/page-turn.js';
+import { pageCovered, pageLifted } from './use-note-place.js';
 
 // A stall or background tab must lose motion, not bank it.
 const MAX_DT = 50;
@@ -108,7 +117,7 @@ const MAX_DT = 50;
 const DRIFT_PX = 1.5;
 const RAMP_IN_MS = 350;
 const RAMP_OUT_MS = 250;
-// Stillness after the last finger lift before a soft (touch) pause resumes.
+// Stillness before a run that a touch paused goes on: after the finger's lift, and after what it opened has closed.
 const RESUME_IDLE_MS = 1200;
 // Floor on time-on-page before an auto-advance may fire.
 const MIN_PAGE_MS = 4000;
@@ -255,7 +264,10 @@ function smoothstep(t) {
  *   advance: (chain?: number) => void,
  *   isRestoring: () => boolean,
  *   isModalOpen: () => boolean,
+ *   isCovered: () => boolean,
  *   hasSelection: () => boolean,
+ *   voice: () => any,
+ *   lifted: () => number,
  *   reducedMotion: () => boolean,
  *   setKeepScreenOn: (on:boolean) => void,
  *   setRunningClass: (on:boolean) => void,
@@ -284,6 +296,11 @@ export function createAutoScroll(io) {
   // W45: this run began below the end of the text (the reader was in the
   // footnotes): it runs on to the real bottom instead of clamping back up.
   let pastEnd = false;
+
+  // The run a touch left owed
+  let down = '';          // what is on the page: a 'finger', or the 'mouse' with its button held
+  let heard = null;       // what the voice was reading already when the run gave way
+  let liftedAt = 0;       // pageLifted() as the page last moved by itself
 
   // Advance bookkeeping
   let pageStartedAt = 0;
@@ -346,11 +363,12 @@ export function createAutoScroll(io) {
     if (pastEnd) endTarget = Math.max(endTarget, Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0)));
   }
 
-  /** Metrics for a run starting at `pos` (W45: below the text's end = run to the bottom). */
-  function startMetrics(el) {
+  /** Metrics for a run starting at `pos` (W45: below the text's end = run to the bottom). `lift`: how much of that is not
+   *  the reader's doing. */
+  function startMetrics(el, lift = 0) {
     pastEnd = false;
     refreshMetrics(el, true);
-    if (pos > endTarget + 1) { pastEnd = true; refreshMetrics(el, true); }
+    if (pos - lift > endTarget + 1) { pastEnd = true; refreshMetrics(el, true); }
   }
 
   function pxPerSec() {
@@ -376,7 +394,7 @@ export function createAutoScroll(io) {
     pos = el.scrollTop || 0;
     lastWritten = pos;
     lastTs = null;
-    startMetrics(el);
+    startMetrics(el, owed() ? io.lifted() - liftedAt : 0);
     // The FIRST page needs its clock started here too. resetForPage() stamps
     // this for every auto-advanced page, but start() comes through
     // beginRunning(), which left pageStartedAt at its 0 initializer — so
@@ -385,6 +403,9 @@ export function createAutoScroll(io) {
     // page one. A short/unscrollable first page could chain onward
     // immediately at dwell 0.
     pageStartedAt = io.now();
+    // A note's card lifted the page over the end of the text: that is the end, not a wish to read the footnotes.
+    if (pos > endTarget + 1) { reachedEnd(); return; }
+    liftedAt = io.lifted();
     gainTarget = 1;
     if (io.reducedMotion()) gain = 1;
     setState('running');
@@ -444,6 +465,30 @@ export function createAutoScroll(io) {
     setState('paused', reason);
   }
 
+  const owed = () => state === 'paused' && pauseReason === 'touch';
+
+  /** Give way to the reader's hand: the run goes on by itself (resumeSoon). */
+  function owe() {
+    heard = io.voice();
+    // Still gliding to the stop he asked for with the pause button: that stands.
+    pause(state === 'running' && pendingState && pendingState.reason === 'user' ? 'user' : 'touch');
+  }
+
+  /** The hand is off the page, or something it opened has changed: go on once all is still. */
+  function resumeSoon() {
+    if (resumeToken != null) { try { io.cancelScheduled(resumeToken); } catch (_e) { /* ignore */ } }
+    resumeToken = io.schedule(() => {
+      resumeToken = null;
+      if (destroyed || !owed()) return;
+      // Moving the page under either is hostile. The run stays owed: look() asks again when they change.
+      if (io.isModalOpen() || io.hasSelection()) return;
+      // He chose the voice meanwhile. Its own follow gives way to a run, so the page would leave it behind.
+      const now = io.voice();
+      if (now && now !== heard) { setState('paused', 'voice'); return; }
+      beginRunning();
+    }, RESUME_IDLE_MS);
+  }
+
   /**
    * (Re)compute the end dwell and arm the advance timer.
    *
@@ -476,9 +521,9 @@ export function createAutoScroll(io) {
   function doAdvance() {
     dwellToken = null;
     if (destroyed || state !== 'enddwell') return;
-    // W45: never turn the page behind a sheet or menu opened during the dwell, or
-    // under a live selection: the same hard pause a resume would take.
-    if (io.isModalOpen() || io.hasSelection()) { setState('paused', 'blocked'); return; }
+    // W45: never turn the page behind a sheet opened during the dwell, or under a
+    // live selection: it waits for them as a touch does, and dwells again.
+    if (io.isCovered() || io.hasSelection()) { owe(); return; }
     chain += 1;
     setState('advancing');
     try {
@@ -523,7 +568,7 @@ export function createAutoScroll(io) {
 
     // A modal can open without any pointer landing on the reader (a deep
     // link, a bridge callback). Map.size — cheap enough per frame.
-    if (io.isModalOpen()) { gain = 0; gainTarget = 0; stopFrames(); commitStop('paused', 'modal'); return; }
+    if (io.isCovered()) { owe(); return; }
 
     const t = (typeof ts === 'number' && Number.isFinite(ts)) ? ts : io.now();
     const dt = lastTs == null ? 0 : Math.min(Math.max(t - lastTs, 0), MAX_DT);
@@ -592,7 +637,11 @@ export function createAutoScroll(io) {
     start() {
       if (destroyed) return;
       if (state === 'running') return;
-      if (io.isModalOpen() || io.hasSelection()) { setState('paused', 'blocked'); return; }
+      if (io.isCovered() || io.hasSelection()) {
+        if (!owed()) liftedAt = io.lifted();
+        owe();
+        return;
+      }
       chain = 0;
       beginRunning();
     },
@@ -611,49 +660,50 @@ export function createAutoScroll(io) {
      * A finger landed on the reader. Yield instantly — latency here is felt
      * directly — and remember that a soft resume is owed.
      */
-    pointerDown() {
+    pointerDown(what = 'finger') {
       if (destroyed) return;
+      down = what;
       // Any real interaction clears the runaway chain: the reader is present.
       chain = 0;
       if (resumeToken != null) { try { io.cancelScheduled(resumeToken); } catch (_e) { /* ignore */ } resumeToken = null; }
-      if (state === 'running') pause('touch');
-      // Not moving yet, but about to: a dwell countdown, or the post-advance
-      // settle loop that ends in beginRunning(). clearTimers() cancels both
-      // (settleToken included), so motion never starts under the finger and
-      // pointerUp's soft resume takes the run back up.
-      else if (state === 'enddwell' || state === 'advancing') { clearTimers(); setState('paused', 'touch'); }
+      // Not only while moving, but when about to: a dwell countdown, or the post-advance
+      // settle loop that ends in beginRunning(). Both are cancelled, so motion never
+      // starts under the finger and the soft resume takes the run back up.
+      if (state === 'running' || state === 'enddwell' || state === 'advancing') owe();
     },
-    /** Finger lifted — resume after stillness, unless something blocks it. */
+    /** Finger lifted — resume after stillness. */
     pointerUp() {
-      if (destroyed) return;
-      if (state !== 'paused' || pauseReason !== 'touch') return;
-      if (resumeToken != null) { try { io.cancelScheduled(resumeToken); } catch (_e) { /* ignore */ } }
-      resumeToken = io.schedule(() => {
-        resumeToken = null;
-        if (destroyed || state !== 'paused' || pauseReason !== 'touch') return;
-        // A live selection or an open sheet converts the soft pause into a
-        // hard one — resuming under either is hostile.
-        if (io.hasSelection() || io.isModalOpen()) { setState('paused', 'blocked'); return; }
-        beginRunning();
-      }, RESUME_IDLE_MS);
+      down = '';
+      this.look();
+    },
+    /** Something opened or closed, or other words are chosen: a run that waits for them goes on once they are gone. */
+    look() {
+      if (destroyed || !(state === 'running' || owed())) return;
+      if (io.hasSelection()) {
+        // A finger that chose words belongs to the browser from then on, and Android may never tell its lift.
+        if (down === 'finger') down = '';
+        // Chosen without a touch on the page: with the keys, or from the card beside it.
+        if (state === 'running') owe();
+      }
+      if (!down && owed()) resumeSoon();
     },
     /**
      * A navigation this controller did not initiate (a swipe, a tap, a deep
      * link). Always a hard stop: motion continuing onto a page the reader
-     * chose themselves is disorienting.
+     * chose themselves is disorienting. The same for what he opens from outside the page ('modal').
      */
-    externalNav() {
+    externalNav(reason = 'nav') {
       if (destroyed) return;
       clearTimers();
       stopFrames();
       gain = 0; gainTarget = 0; pendingState = null;
-      if (state !== 'idle') setState('paused', 'nav');
+      if (state !== 'idle') setState('paused', reason);
     },
-    /** Tab hidden. Pause and STAY paused — never resume motion unwatched. */
+    /** Tab hidden. Pause and STAY paused — never resume motion unwatched, nor what a touch left owed. */
     hidden() {
       if (destroyed) return;
       clearTimers();
-      if (state === 'idle' || state === 'paused') return;
+      if (state === 'idle' || (state === 'paused' && pauseReason !== 'touch')) return;
       gain = 0; gainTarget = 0; pendingState = null;
       stopFrames();
       setState('paused', 'hidden');
@@ -730,6 +780,8 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     const el = viewRef.current;
     if (!el || !enabled) return undefined;
 
+    // The phone's own share sheet lies over the page, and nothing in the app is open under it.
+    let sharing = false;
     const ctrl = createAutoScroll({
       getScrollEl: () => scrollRef.current,
       requestFrame: (cb) => (typeof requestAnimationFrame === 'function'
@@ -752,7 +804,12 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       isRestoring: () => typeof document !== 'undefined' && !!document.body
         && (document.body.classList.contains('scroll-restoring') || !!(viewRef.current && viewRef.current.classList.contains('is-moving'))),
       isModalOpen: () => {
-        try { return typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen(); }
+        try { return sharing || (typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen()); }
+        catch (_e) { return false; }
+      },
+      // The card beside the page is open but covers nothing: pressing play runs with it standing there.
+      isCovered: () => {
+        try { return sharing || (typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen() && pageCovered()); }
         catch (_e) { return false; }
       },
       hasSelection: () => {
@@ -761,6 +818,9 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
             && String(window.getSelection()).length > 0;
         } catch (_e) { return false; }
       },
+      // What is being read aloud, or null. The first of what is queued: it stays while one recording follows another.
+      voice: () => { const { status, queue } = AudioPlayer.getState(); return status === 'playing' || status === 'loading' ? queue[0] : null; },
+      lifted: pageLifted,
       reducedMotion: () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       setKeepScreenOn: (on) => {
@@ -794,7 +854,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     });
     ctrlRef.current = ctrl;
 
-    const onDown = () => ctrl.pointerDown();
+    const onDown = (/** @type {any} */ e) => ctrl.pointerDown(e.type === 'mousedown' ? 'mouse' : 'finger');
     const onUp = (/** @type {any} */ e) => { if (touchLiftEnds(e)) ctrl.pointerUp(); }; // W45: not while a finger is still down
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
     // Capture phase, passive: the yield must not be starvable by the pager's
@@ -803,19 +863,45 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     el.addEventListener('mousedown', onDown, { capture: true, passive: true });
     document.addEventListener('touchend', onUp, { capture: true, passive: true });
     document.addEventListener('touchcancel', onUp, { capture: true, passive: true });
-    document.addEventListener('mouseup', onUp, { capture: true, passive: true });
+    const lets = ['mouseup', 'dragend'];   // chosen words dragged with the mouse end in no mouseup
+    lets.forEach((type) => document.addEventListener(type, onUp, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', onVis);
-    // Wheel means the reader took over deliberately (desktop).
-    const onWheel = () => { ctrl.pointerDown(); ctrl.pointerUp(); };
-    el.addEventListener('wheel', onWheel, { capture: true, passive: true });
+    // Wheel means the reader took over deliberately (desktop). So does a key; and a note opened with
+    // the keyboard or by TalkBack makes no touch, only these.
+    const onHand = () => { ctrl.pointerDown(); ctrl.pointerUp(); };
+    const hands = ['wheel', 'click', 'keydown'];
+    hands.forEach((type) => el.addEventListener(type, onHand, { capture: true, passive: true }));
+
+    // Whether the last press was off the page: on the bar, its arrows or the player, or Find's shortcut.
+    let outside = false;
+    const onPress = (/** @type {any} */ e) => {
+      const on = e.target instanceof Element ? e.target : null;
+      outside = ((e.ctrlKey || e.metaKey) && /^f$/i.test(e.key)) || (!!on && !el.contains(on) && !!on.closest('.reader, .audio-bar'));
+      sharing = false;   // a press the page hears: nothing lies over it any more
+    };
+    const presses = ['pointerdown', 'click', 'keydown'];
+    presses.forEach((type) => document.addEventListener(type, onPress, { capture: true, passive: true }));
+    const onLook = () => ctrl.look();
+    document.addEventListener('selectionchange', onLook);
+    const unshare = watchShareSheet((up) => { sharing = up; ctrl.look(); });
+    const sheets = typeof modalRegistry !== 'undefined' && typeof modalRegistry.subscribe === 'function' ? modalRegistry : null;
+    let open = sheets ? sheets.openIds().length : 0;
+    const unwatch = sheets ? sheets.subscribe(() => {
+      const was = open;
+      open = sheets.openIds().length;
+      if (open > was && outside) ctrl.externalNav('modal'); else ctrl.look();
+    }) : () => {};
 
     return () => {
+      unwatch(); unshare();
+      hands.forEach((type) => el.removeEventListener(type, onHand, true));
+      presses.forEach((type) => document.removeEventListener(type, onPress, true));
+      document.removeEventListener('selectionchange', onLook);
       el.removeEventListener('touchstart', onDown, true);
       el.removeEventListener('mousedown', onDown, true);
-      el.removeEventListener('wheel', onWheel, true);
       document.removeEventListener('touchend', onUp, true);
       document.removeEventListener('touchcancel', onUp, true);
-      document.removeEventListener('mouseup', onUp, true);
+      lets.forEach((type) => document.removeEventListener(type, onUp, true));
       document.removeEventListener('visibilitychange', onVis);
       ctrl.destroy();
       ctrlRef.current = null;
