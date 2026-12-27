@@ -10,7 +10,7 @@
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import * as ReactDOM from 'react-dom';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;   // the sheets portal
@@ -18,7 +18,6 @@ import * as ReactDOM from 'react-dom';
 const letters = vi.hoisted(() => ({ find: /** @type {any} */ (null) }));
 vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get findEntryContext() { return letters.find || real.findEntryContext; } }; });
 
-/** @type {any} */ (globalThis).JournalCardMenu = JournalCardMenu;
 
 const LONG = 'In the beginning was the quiet hour. '.repeat(14); // ~520 chars
 

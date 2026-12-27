@@ -13,9 +13,6 @@
 
    ALLOWLIST: each entry names why. Adding one is a deliberate edit, like re-baselining the bundle budget.
      - ui/a11y/axe-run.js: loaded by the accessibility tools into a live page, never bundled.
-     - the Journal namespace: ui/components/Journal*.jsx exports are spread into one namespace object
-       (`...JournalParts`-style), so a member is read as `Journal.X`; the loose `.name` search already finds
-       those, and any name it cannot is listed below rather than allowed wholesale.
 
    Usage: node tools/check-orphans.mjs [--json]   (exit 1 on any finding). tools/check-orphans.test.js runs it. */
 import { readFileSync, readdirSync, statSync } from 'node:fs';

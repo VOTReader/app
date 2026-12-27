@@ -16,6 +16,7 @@ import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
+import { JournalCardMenu } from './JournalHubScreen.jsx';
 import { JRN_MARKS, blockPlainText } from '../../stores/journal-mark-rekey.js';
 
 /* Shared utility for rendering inline markup in p/h2/quote text. */
@@ -681,15 +682,6 @@ export function JournalAudioBlock(props) {
         />
       )}
     </div>
-  );
-}
-
-export function jrnPinIcon(filled) {
-  return (
-    <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 4.5 L19.5 15 M15 3.5 a1.5 1.5 0 0 1 0 2.1 L13 7.5 l1.8 4.6 -2 2 -8.4 -8.4 2-2 4.6 1.8 1.9-1.9 a1.5 1.5 0 0 1 2.1 0z" />
-      <path d="M8 12 L3 19" stroke="currentColor" fill="none" />
-    </svg>
   );
 }
 

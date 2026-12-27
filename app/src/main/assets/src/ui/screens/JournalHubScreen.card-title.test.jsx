@@ -3,11 +3,10 @@
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import * as ReactDOM from 'react-dom';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;
-/** @type {any} */ (globalThis).JournalCardMenu = JournalCardMenu;
 
 // The praying hands (two UTF-16 code units) start at index 49, so a 50-character title cut lands between them.
 const EMOJI = 'Thanks for every small mercy in this long week and'.slice(0, 49) + '\u{1F64F} and for the people who carried us.';

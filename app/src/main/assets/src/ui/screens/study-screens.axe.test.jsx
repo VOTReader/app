@@ -25,7 +25,7 @@ import { HighlightsScreen } from './HighlightsScreen.jsx';
 import { LinksScreen } from './LinksScreen.jsx';
 import { MyProgressScreen } from './MyProgressScreen.jsx';
 import { HistoryScreen } from './HistoryScreen.jsx';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
 import { JournalViewerScreen, JournalBlockView, JournalImageBlock, JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { NoteRow } from '../components/NoteRow.jsx';
@@ -445,7 +445,6 @@ function journalGlobals(entries = ENTRIES) {
     resolveChapterCard: () => ({ eyebrow: 'Bible', title: 'Psalms 23' }),
     resolveNotebookCard: () => ({ eyebrow: 'Notebook', title: 'Faith' }),
   });
-  put('JournalCardMenu', JournalCardMenu);
   put('JournalBlockView', JournalBlockView);
   put('JournalImageBlock', JournalImageBlock);
   put('JournalAudioBlock', JournalAudioBlock);

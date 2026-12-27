@@ -5,10 +5,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { JournalViewerScreen } from './JournalViewerScreen.jsx';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 
-/** @type {any} */ (globalThis).JournalCardMenu = JournalCardMenu;
 
 const at = (/** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ m, s = 0) => new Date(2026, 9, d, h, m, s).getTime();
 
