@@ -18,6 +18,13 @@ describe('journal helpers say photo and voice note (intuit-fix #70)', () => {
     expect(JournalHelpers.entryDisplayTitle({ blocks: [img, { type: 'p', text: '' }] })).toBe('Photo');
     expect(JournalHelpers.previewText({ blocks: [voice] }, 160)).toBe('Voice note');
   });
+  it('but its caption names it, as typed, where the reader gave it one', () => {
+    const lake = { ...img, caption: ' The lake_2 at  dawn ' };
+    expect(JournalHelpers.previewText({ blocks: [lake] }, 160)).toBe('The lake_2 at dawn');
+    expect(JournalHelpers.entryDisplayTitle({ blocks: [{ type: 'p', text: '' }, lake] })).toBe('The lake_2 at dawn');
+    expect(JournalHelpers.entryDisplayTitle({ blocks: [{ ...voice, caption: 'Mom' }] })).toBe('Mom');
+    expect(JournalHelpers.entryDisplayTitle({ blocks: [{ ...voice, caption: 'word '.repeat(20) }] })).toMatch(/^(word ){9}word\u2026$/);
+  });
   it('the attachment line counts photos and voice notes', () => {
     const labels = JournalHelpers.attachmentSummary({ blocks: [img, img, voice] }).map((x) => x.label);
     expect(labels).toContain('2 photos');
