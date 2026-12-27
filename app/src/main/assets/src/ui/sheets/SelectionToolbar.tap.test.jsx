@@ -683,4 +683,19 @@ describe('what a tap already does stays as it was', () => {
     tap(verse(3));
     expect(has('Remove highlight')).toBe(false);
   });
+
+  it('a mark over several verses: its color and style are lit as over one, and go as a verse without it is taken in', () => {
+    const lit = () => within(/** @type {HTMLElement} */ (sheet())).getAllByRole('radio', { checked: true }).map((e) => e.getAttribute('aria-label'));
+    const press = (/** @type {string} */ n) => { act(() => { fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: n })); }); act(() => { vi.advanceTimersByTime(400); }); };
+    g.HighlightStore.get = (/** @type {string} */ k) => ([KEY(2), KEY(3)].includes(k) ? [{ start: 0, end: V[k === KEY(2) ? 1 : 2].length - 1, groupId: 'g', kind: 'underline', color: 'green' }] : []);
+    render(<Reader />);
+    tap(verse(2));
+    expect(lit()).toEqual(['Underline', 'green underline']);
+    press('Add the next verse');
+    expect(name()).toBe('John 3:2-3');
+    expect(lit()).toEqual(['Underline', 'green underline']);
+    press('Add the next verse');
+    expect(name()).toBe('John 3:2-4');
+    expect(lit()).toEqual(['Underline']);
+  });
 });

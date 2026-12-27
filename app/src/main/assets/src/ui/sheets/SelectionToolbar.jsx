@@ -338,6 +338,19 @@ const wordsChosen = (container, all, start, end) => {
   return { ...r, whole: allWords(container, all, r.start, r.end) };
 };
 
+/** The mark that shows over all of these words (mark-overlap.js: a verse of a noted passage colored anew lies over the passage's
+    color). By its words, as a mark is kept: a tap chooses the verse with its full stop, which is in no mark, so a highlighted
+    verse had no Remove and none of its colors lit. Over several blocks: where one color and style is over them all.
+    @param {any[]} spans */
+const markOver = (spans) => {
+  const [one, ...more] = spans.map(({ container, key, start, end }) => {
+    const marks = marksDrawn(container, key), words = marks.length ? wordsChosen(container, container.textContent, start, end) : null;
+    const over = words ? marks.filter((h) => covers(h, words)) : [], seen = over.filter((h) => !h.dotted && annVisible(h));
+    return seen.length ? seen.reduce((a, b) => (annAbove(b, a) ? b : a)) : over[0];
+  });
+  return more.every((h) => (h && h.color + h.kind) === (one && one.color + one.kind)) && one;
+};
+
 /** The marks a selection makes: the words chosen in each of its blocks, by the offsets measured when the toolbar rose
     (sweep v32), never the live selection. None for a block where no word is. @param {any} selInfo */
 function marksFor(selInfo) {
@@ -889,6 +902,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // selection, or null when the text under it has no recording (the pane
       // on screen decides; see utils/listen-from.js).
       const listen = listenFromTarget(range);
+      /** @type {any} */ let chosen;
       if (isMultiVerse) {
         // Cross-container selection: every reading block the range reaches.
         // readingBlocksIn, not every [data-hl-key] it intersects: a select-all
@@ -910,21 +924,16 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           start: c.contains(range.startContainer) ? computeOffset(c, range.startContainer, range.startOffset) : 0,
           end: c.contains(range.endContainer) ? computeOffset(c, range.endContainer, range.endOffset) : c.textContent.length,
         }));
-        setSelInfo({ hlKey: null, start: 0, end: 0, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: null, multiVerse: true, multiContainers: allHlContainers, multiSpans, listen });
+        chosen = { hlKey: null, start: 0, end: 0, existingHl: markOver(multiSpans.filter((s) => s.start < s.end)), multiVerse: true, multiContainers: allHlContainers, multiSpans };
       } else {
         const hlKey = container.dataset.hlKey;
         const start = computeOffset(container, range.startContainer, range.startOffset);
         const end = computeOffset(container, endNode, endOff);
         if (start >= end) { setVisible(false); return; }
-        // By its words, as a mark is kept: a tap chooses the verse with its full stop, which is in no mark, so a
-        // highlighted verse had no Remove and none of its colors lit.
-        const marks = marksDrawn(container, hlKey), words = marks.length ? wordsChosen(container, container.textContent, start, end) : null;
-        const over = words ? marks.filter(h => covers(h, words)) : [], seen = over.filter(h => !h.dotted && annVisible(h));
-        // The one that shows (mark-overlap.js): a verse of a noted passage colored anew lies over the passage's color.
-        const existing = seen.length ? seen.reduce((a, b) => (annAbove(b, a) ? b : a)) : over[0];
-        if (existing && pickRef.current && !visibleRef.current) setActiveStyle(existing.kind || 'highlight');   // the mark's own style is the one lit
-        setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen });
+        chosen = { hlKey, start, end, existingHl: markOver([{ container, key: hlKey, start, end }]), multiVerse: false };
       }
+      if (chosen.existingHl && pickRef.current && !visibleRef.current) setActiveStyle(chosen.existingHl.kind || 'highlight');   // the mark's own style is the one lit
+      setSelInfo({ ...chosen, text, copyText: selCopyText, shareText: selShareText, share: selShare, listen });
       shownRangeRef.current = live.cloneRange();
       if (!visibleRef.current && !takeFocusRef.current && handRef.current === 'touch') takeFocusRef.current = 'sheet';
       setAdjusting(false);
@@ -1656,7 +1665,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       <PassageSteps info={selInfo} at={steps} words={words} said={said} more={!verses} onStep={takeStep} />
       {verses && (
         <div className="sel-head">
-          <span className="sel-head-ref">{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
+          <span className="sel-head-ref">{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{!mv && selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
           {steps && steps.less && sizer('less', true, 'Leave out the last verse', 'minus')}
           {steps && sizer('more', steps.more, 'Add the next verse', 'plus')}
           <button type="button" className="sel-head-x" onClick={closeSheet} aria-label="Close"><UiIcon name="x" /></button>
