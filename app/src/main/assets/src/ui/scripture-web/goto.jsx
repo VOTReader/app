@@ -48,6 +48,7 @@ import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { spendPress } from './gestures.js';
 import { Glyph } from './Glyph.jsx';
+import { isTranslationLoaded } from '../../data/translations.js';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -272,8 +273,8 @@ export function useGoTo(web) {
   }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, flyTo, seekTo, say]);
 
   // a verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes
-  // the text when it does (review 2026-10-18). The
-  // version is a dependency the memo's body never names: verseText reads the corpus itself
+  // the text when it does (review 2026-10-18), and the chosen Bible's when that lands. Both are dependencies the
+  // memo's body never names: verseText reads them itself
   const bibleVersion = useStoreVersionByName('__bibleCorpus');
   const rows = React.useMemo(() => {
     if (!isOpen || !graph) return [];
@@ -283,7 +284,7 @@ export function useGoTo(web) {
     if (query.trim()) return goToRows(graph, query, { density, limit, translation });
     const been = journey && journey.trail ? journey.trail.stops.map((s) => s.label).reverse() : [];
     return restRows(graph, { been, density, limit: compact ? limit : limit - 1, translation });
-  }, [isOpen, graph, query, density, translation, viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, graph, query, density, translation, isTranslationLoaded(translation || ''), viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // with nothing typed the rows are offers: none is chosen until the arrows or the pointer choose it
   const selAt = rows.length && (moved || query.trim()) ? Math.min(sel, rows.length - 1) : -1;
   // the chosen row stays in view: a keyboard that leaves less than three rows scrolls the list
