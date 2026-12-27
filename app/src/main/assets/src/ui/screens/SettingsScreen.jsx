@@ -1111,10 +1111,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const closeWipe = () => { setWipeConfirm(false); setWipeText(''); setWipeAudio(true); };
   // held4: the wipe dialog's downloaded-audio switch (on by default) and what it covers, read live while it is open
   const [wipeAudio, setWipeAudio] = React.useState(true);
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (wipeConfirm ? OfflineAudio.subscribe(cb) : () => {}), [wipeConfirm]),
-    () => (wipeConfirm ? OfflineAudio.getVersion() : 0)
-  );
+  useStoreVersion(wipeConfirm ? OfflineAudio : null);
   const wipeAudioSum = wipeConfirm ? downloadedAudioSummary() : null;
   const wipeAudioWords = wipeAudioSum ? downloadedAudioWords(wipeAudioSum) : null;
   const wipeAll = () => clearAllPersonalData(wipeAudioWords && wipeAudio ? { removeAudio: clearDownloadedAudio } : {});
