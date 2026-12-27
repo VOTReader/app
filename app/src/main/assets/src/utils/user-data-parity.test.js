@@ -315,7 +315,8 @@ describe('user-data parity — STORE_NAMES (the IDB schema)', () => {
     // 10-23 (869489717), the song votes. It stays outside USER_DATA_STORES so the
     // series cannot inflate the number it trends (see user-data-size.js); the one
     // reader-made key in it, the votes map, rides every backup beside `stores`
-    // (data-rest-n1; the next case classifies every key).
+    // (data-rest-n1; the next case classifies every key). A note's words not saved
+    // yet are there a second time (12-27, note-draft.js) and in no backup.
     // `offline-songs` (IDB v12, Songs of the Letters K1) holds the BYTES of the
     // songs kept on this phone: up to gigabytes the reader can fetch again from
     // the song sites, so they never ride the Settings export and never count in
@@ -335,6 +336,7 @@ describe('user-data parity — STORE_NAMES (the IDB schema)', () => {
     const META_WRITERS = {
       'stores/cached-store.js': 'migration bookkeeping (schema versions, the LS migration flag)',
       'utils/user-data-size.js': 'the storage-growth series (a measurement, not reader data)',
+      'utils/note-draft.js': 'the note draft a second time: words not saved yet, in no backup, like the localStorage key they copy',
       'utils/song-votes.js': 'song votes (classified key by key below)',
       'utils/song-votes-backup.js': 'the backup writing the votes map back',
       'utils/merge-undo.js': 'Undo of a merge writing the votes map back as it was (ORDER-merge)',
