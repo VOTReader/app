@@ -207,7 +207,8 @@ downloads and their size, the credits on About, the service worker, the tools an
   The same test names what is still missing, each with the command that makes it.
 - **Both:** then `npm run build`. Nobody downloads anything again: a text that only came or went leaves CORPUS_VERSION as it is.
 - **A line:** `id`; `label`, its short name; `desc`, "Name of the translation — what it is"; `mb`, the size of its files. Where they apply:
-  `base`, it holds only the verses that differ from that one; `lang`, it is in another language; `recommended: true`, a new reader
+  `base`, it holds only the verses that differ from that one; `ot: true`, it is only an Old Testament (a list is never that alone: the
+  NKJV stays with it); `lang`, it is in another language; `recommended: true`, a new reader
   begins with it and the sheet's "Recommended" takes it (one with a `lang` only where the phone speaks that language); `credit`, what
   About says of it, where `[words](https://…)` is a link (the NET's is what netbible.com/copyright asks for, word for word).
 - The NKJV and the KJV stay: the letters quote the one; the other is read aloud, and the KJV-R and search are built on it.

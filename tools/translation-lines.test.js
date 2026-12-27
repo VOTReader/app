@@ -56,6 +56,8 @@ function missing(lines, turnedIn = turned) {
         if (!(Math.abs(o.mb - mb) / mb < 0.03)) say(`its size is mb: ${mb.toFixed(2)}`);
         if (!read(files[0]).includes(`var BIBLE_${o.id.toUpperCase()} = `)) say(`${files[0]} does not set BIBLE_${o.id.toUpperCase()}`);
         if (!worker.includes(`'${files[0]}': '`)) say('the service worker does not know its text yet: npm run build');
+        const whole = !!o.base || versesOf(o.id).has('john 1:1');
+        if (whole === !!o.ot) say(whole ? 'it says ot: true, and its text has a New Testament' : 'its text has no New Testament, which its line has to say: ot: true');
         for (const at of turnedIn(o.id)) {
           const [, book, chapter, n] = /^(\S+) (\d+):(\d+)$/.exec(at), so = `prints ${at} and ${+n + 1} the other way round than the NKJV, which `;
           if (numberIn(book, +chapter, +n, 'nkjv', o.id) !== +n + 1) say(so + '_TURNED in src/data/translations.js has to say');
@@ -118,6 +120,11 @@ describe('the one list of translations (TRANSLATION_OPTIONS, index.html)', () =>
     expect(less(last)).toContain(`tools/bible-sums.json still has ${last}`);
     for (const o of lines.filter((p) => p.base)) expect(less(o.base)).toContain(`${o.label} (${o.id}): it holds only the verses that differ from ${o.base}`);
     for (const [name, { translation }] of Object.entries(BIBLE_AUDIO_EDITIONS)) if (lines.some((o) => o.id === translation)) expect(less(translation)).toContain(`the recording ${name} reads ${translation}`);
+  });
+
+  it('a Bible that is only an Old Testament has to say so, and a whole one not', () => {
+    const one = lines.find((o) => o.id !== 'nkjv' && !o.base && !o.ot);
+    expect(missing(lines.map((o) => (o === one ? { ...o, ot: true } : o)))).toContain(`${one.label} (${one.id}): it says ot: true, and its text has a New Testament`);
   });
 
   it('a wrong line is told what is wrong with it', () => {
