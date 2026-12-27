@@ -417,7 +417,7 @@ function App() {
     setFromStudies, setFromMatthewCh, setJournalEntryId,
   });
   // "Show me around": what it may do to the app, kept current every render.
-  useTour({ goHome, goScripturesHome, goJournalHub, setScreen, setLetterId, tabState, withLivePlace, forgetLivePlace });
+  useTour({ goHome, goScripturesHome, goJournalHub, setScreen, setLetterId, pushFromLetter, tabState, withLivePlace, forgetLivePlace });
   // The reading page turns with the audio at each unit boundary (w-audio-continue; live-pane rule in the hook).
   useAudioFollow({ enabled: settings.audioTurnPage !== false, screen, letterId, bookId, chapterNum, studyId, studyChapterId, listId: under });
 
