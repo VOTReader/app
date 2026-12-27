@@ -28,6 +28,13 @@ describe('a cite and the mark held to it at large text', () => {
   });
 });
 
+describe('an "Also see:" row of several names', () => {
+  it('puts the names under its lead before one of them pushes the page sideways', () => {
+    expect(body('.ans-reading .ans-alsosee.is-multi')).toBe('flex-wrap:wrap');
+    expect(body('.ans-alsosee.is-multi > span:not(.ans-lead)')).toBe('flex:10min-content;max-width:calc(100%+20px);overflow-wrap:break-word');
+  });
+});
+
 describe('a "The Truth:" row of the False Doctrines index', () => {
   it('goes under its lead before a word breaks, and is never wider than the row', () => {
     const d = body('.ans-fd-truth > strong:not(.ans-lead)');
