@@ -458,6 +458,22 @@ describe('AnswersHome — search (f06)', () => {
     } finally { delete window.VotSearchMini; }
   });
 
+  it('the main engine is asked as the reader set his search: Related words and Skip small words, on or off', () => {
+    const search = vi.fn(() => new Promise(() => {}));
+    window.VotSearchMini = { isCurrent: () => true, search, matchExcerpt: () => '' };
+    const settings = { searchSynonyms: false, searchUseStopWords: false };
+    vi.stubGlobal('StateStore', { get: () => ({ settings }) });
+    const asked = () => { const o = search.mock.calls.at(-1)[1]; return [o.synonyms !== false, o.useStopWords !== false]; };
+    try {
+      render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: 'charity' } });
+      expect(asked()).toEqual([false, false]);
+      Object.assign(settings, { searchSynonyms: true, searchUseStopWords: undefined });
+      fireEvent.change(field(), { target: { value: 'charity to men' } });
+      expect(asked()).toEqual([true, true]);
+    } finally { vi.unstubAllGlobals(); delete window.VotSearchMini; }
+  });
+
   it('"Nothing in Answers" is not said while the main engine is still on its way: it is waited for, and asked', async () => {
     const e = ANSWERS.find((x) => x.id === 'regarding-the-holy-days-of-god');
     let current = false, end;
