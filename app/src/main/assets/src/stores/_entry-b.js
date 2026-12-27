@@ -133,7 +133,7 @@ import { announceUpdateIfAny } from '../utils/update-toast.js';
 // ── Data ────────────────────────────────────────────────────────────────
 import { JournalHelpers } from '../data/journal-helpers.js';
 import {
-  COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC, COL_BY_READ_KEY, _NAV_ICONS,
+  COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC, COL_BY_READ_KEY,
   READING_CHAIN, colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET, _allBooks, _matthew, _studies, parseRefStr,
   splitCompoundRef, findBook, resolveVerseText, findEntryContext, lookupVersesFromBooks,
 } from '../data/scripture-resolution.js';
@@ -255,7 +255,7 @@ Object.assign(window, {
   // Data
   JournalHelpers,
   COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC,
-  COL_BY_READ_KEY, _NAV_ICONS,
+  COL_BY_READ_KEY,
   READING_CHAIN,
   colLetters, colPreface, colLetterArr,
   LETTER_SCREEN_SET, _allBooks, _matthew, _studies,

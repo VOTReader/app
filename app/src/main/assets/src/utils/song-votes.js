@@ -386,19 +386,15 @@ export function _resetSongVotesForTests() {
   if (_unlisten) { _unlisten(); _unlisten = null; }
 }
 
-/** The one vote store, on window as `SongVotes`. */
+/** The one vote store, on window as `SongVotes` for data-safety.js, which copies it when the database is gone. */
 export const SongVotes = {
   /** @param {() => void} cb @returns {() => void} */
   subscribe(cb) { _listeners.add(cb); return () => { _listeners.delete(cb); }; },
   getVersion() { return _version; },
   load: loadSongVotes,
   voteOf,
-  setVote: setSongVote,
   tap: tapSongVote,
-  downVotedIds,
   likedIds: likedSongIds,
   /** Every vote, as it is stored (data-safety's copy when the database is gone). @returns {Record<string, VoteEntry>} */
   all() { return Object.fromEntries(_votes); },
-  flush: flushSongVotes,
-  pending: pendingSongVotes,
 };

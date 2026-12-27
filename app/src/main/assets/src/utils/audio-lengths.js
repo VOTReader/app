@@ -58,5 +58,5 @@ export const lengthsReady = () => loadAudioLengths();
 /** useSyncExternalStore contract: bumps when the table lands. */
 export const lengthsStore = audioLengthsStore;
 
-/** The lazy screens' view of this module (the AudioLengths global, _entry-d.js). */
-export const AudioLengths = { lengthOf, bytesOf, secondsOf, lengthsLoaded, lengthsSettled, lengthsReady, lengthsStore };
+/** What the screens read as the AudioLengths global (_entry-d.js). */
+export const AudioLengths = { bytesOf, secondsOf, lengthsLoaded, lengthsReady, lengthsStore };
