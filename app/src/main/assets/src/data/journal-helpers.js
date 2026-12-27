@@ -397,7 +397,10 @@ export var JournalHelpers = (function() {
       case 'verse-block':   return '[' + (block.ref || 'Scripture') + ']';
       case 'bookmark-card': return '[Bookmark]';
       case 'note-card':     return '[Note]';
-      case 'journal-card':  return '[Linked journal entry]';
+      case 'journal-card': {
+        var je = typeof JournalStore === 'undefined' ? null : JournalStore.get(block.entryId);
+        return '[Journal entry' + (je ? ': ' + (entryDisplayTitle(je) || 'Untitled') : '') + ']';
+      }
       case 'notebook-card': {
         var rb = resolveNotebookCard(block.notebookId);
         return '[Notebook: ' + (rb ? rb.title : 'Notebook') + ']';
