@@ -13,7 +13,8 @@
    When it goes (lw-data-16, one record per restore id, see below): a finished Undo, Done on a landed result (that
    record and older ones), Clear all (the database is deleted with the rest), or MERGE_UNDO_KEEP_MS after the
    first try (the sheet then offers no Undo).
-   The result the sheet shows rides in localStorage (MERGE_RESULT_KEY), set only when the merge landed.
+   The result the sheet shows rides in localStorage (MERGE_RESULT_KEY), set only when the merge landed, and in the
+   record as its `note`: Chrome writes localStorage to the disk seconds later, and a phone can die in them.
    Replace (lw-data-1) keeps the same record and sheet, with `kind: 'replace'` on both (see MergeUndoCopy).
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -267,7 +268,7 @@ function _writePart(key, name, v) {
    a landed restore the reader closed (its own and every older one: confirmRestoreUndo), or age. Sheets only read.
    The old single record (key 'pre', builds before lw-data-16) reads as a landed record with its token as id. */
 
-/** @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed', tries: number }} UndoRecord */
+/** @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed', tries: number, note?: any }} UndoRecord */
 
 /** @param {UndoRecord | null | undefined} r */
 export const isFreshUndo = (r) => !!r && Date.now() - (+r.at || 0) < MERGE_UNDO_KEEP_MS;
@@ -286,7 +287,8 @@ async function _readLive() {
 }
 
 /** Any boot (lw-data-17): drop the copies past their day. A cheap read with no lock wait; a phone that never kept a
- *  copy is not given an empty database. True when a copy says its try still runs (another tab's, or one that died).
+ *  copy is not given an empty database. True when a copy says its try still runs (another tab's, or one that died), or
+ *  the newest holds the words of a landed restore nobody has closed.
  *  @returns {Promise<boolean>} */
 export async function dropOldUndo() {
   try {
@@ -299,7 +301,7 @@ export async function dropOldUndo() {
     // refute-undo-1: pieces of a copy that never got its head (a kill, or a full disk before its take-back ran) are
     // swept only while no restore holds the lock (one that runs is writing exactly such pieces).
     if (orphans.length) await withBackupLockIfFree(_sweepOrphans);
-    return recs.some((r) => r.status === 'running');
+    return recs.some((r) => r.status === 'running') || !!(topUndo(recs) || {}).note;
   } catch (_e) { return false; /* kept until a later boot */ }
 }
 
@@ -417,11 +419,12 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
 }
 
 /** The restore's last step, under the same lock: landed or failed. An Undo's first: running, so the next boot finds one
- *  the phone died in. @param {string} id @param {UndoRecord['status']} status */
-export async function endRestoreUndo(id, status) {
+ *  the phone died in. `note`: what the sheet says of a landed one, kept here too, for the phone that dies before
+ *  localStorage is on its disk. @param {string} id @param {UndoRecord['status']} status @param {any} [note] */
+export async function endRestoreUndo(id, status, note) {
   const hit = (await _all()).find((x) => x.rec.id === id);
   if (!hit) return;
-  await _writeSt(hit.key, { ...(hit.st || {}), status });
+  await _writeSt(hit.key, { ...(hit.st || {}), status, ...(note ? { note } : null) });
 }
 
 /** Drop one restore's record (a finished Undo). @param {string} id */

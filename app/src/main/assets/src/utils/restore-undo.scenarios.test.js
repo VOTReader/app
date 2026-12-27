@@ -52,11 +52,11 @@ const writeHalf = async (payload) => { LIB['vot-bookmarks'] = clone(payload.stor
 const writeAll = async (payload) => { for (const [k, v] of Object.entries(payload.stores)) LIB[k] = clone(v); return OK; };
 const REFUSED = () => new Error('another backup import is already in progress');
 
-/** One Replace of `file` from a fresh Settings screen (a new tab, or the same tab after a reload). */
-async function replace(file) {
+/** One Replace (`how` 'merge': one Add) of `file` from a fresh Settings screen (a new tab, or the same tab after a reload). */
+async function replace(file, how = true) {
   G.PlatformBridge.pickImportFile.mockResolvedValueOnce(new File([JSON.stringify(file)], 'b.json'));
   const ctx = { busyRef: { current: false }, reloadPendingRef: { current: false }, reloadTimerRef: { current: 0 },
-    setBusy: vi.fn(), setVerifyReport: vi.fn(), confirmImport: vi.fn(() => Promise.resolve(true)), diagnosticLog: [] };
+    setBusy: vi.fn(), setVerifyReport: vi.fn(), confirmImport: vi.fn(() => Promise.resolve(how)), diagnosticLog: [] };
   await createBackupFlow(ctx).importPersonalData();
 }
 /** A boot: the result sheet as the next page shows it. */
@@ -205,6 +205,30 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     localStorage.removeItem(MERGE_RESULT_KEY);
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('the phone dies right after a restore landed, before its note was on the disk: the next boot shows the same sheet, once', async () => {
+    const shown = () => (document.querySelector('.merge-result') || { textContent: '' }).textContent;
+    // What the disk still says in the note's place: nothing, or what an earlier try left there.
+    const older = JSON.stringify({ kind: 'replace', token: 'older', at: Date.now() - 60000, failed: true });
+    for (const [how, onDisk, close] of [[true, '', 'Undo'], ['merge', '', 'Undo'], [true, older, 'Done']]) {
+      LIB = clone(ORIGINAL);
+      await replace(fileA, how);
+      const landed = clone(LIB);
+      await boot();
+      const words = shown();
+      expect(words).toContain(how === true ? 'This phone now has the backup from July 1, 2026' : 'Added 1 ');
+      localStorage.clear();
+      if (onDisk) localStorage.setItem(MERGE_RESULT_KEY, onDisk);
+      await boot();
+      expect(shown()).toBe(words);
+      await tap(close);
+      if (close === 'Undo') await vi.waitFor(() => expect(localStorage.getItem('vot-merge-undone')).toBeTruthy(), { timeout: 3000 });
+      expect(LIB).toEqual(close === 'Undo' ? ORIGINAL : landed);
+      localStorage.clear();
+      await boot();
+      expect(shown()).toBe('');
+    }
   });
 
   it('an Undo the phone dies in is offered again at the next boot, though nothing it put in localStorage reached the disk', async () => {
