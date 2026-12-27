@@ -202,6 +202,12 @@ describe('a topic read to its end', () => {
     registerReadingList('pathplan', (id) => ({ id, next: () => null, prev: () => null, Bar: () => null }));
     localStorage.setItem('vot-answers-path', 'his-own');
     expect(read({ listId: 'pathplan:1', listAt: 'answers:the-topic' })).toEqual([1, 'his-own']);
+    // and so for a topic a link of the plan's page led to, while Back still leads into the plan
+    const plan = { listId: 'pathplan:1', listAt: 'answers:regarding-pride' };
+    expect(read({ ...plan, fromLetterStack: [{ sourceScreen: 'answers-entry', sourceLetterId: 'regarding-pride', sourceLetterTitle: 'Regarding Pride' }] })).toEqual([1, 'his-own']);
+    // no way back to the plan left: he reads for himself again
+    expect(read(plan)).toEqual([1, 'the-topic']);
+    localStorage.setItem('vot-answers-path', 'his-own');
     expect(read()).toEqual([1, 'the-topic']);
   });
 });
