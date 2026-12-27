@@ -71,9 +71,11 @@ export const LENT = [
   'utils/song-votes-backup.js',
   'utils/store-labels.js',
   'utils/toast.js',
+  'utils/verse-was.js',
   'utils/wait-notice.js',
   'utils/whats-new.js',
   'utils/written-refs.js',
+  'utils/your-data-link.js',
 ];
 
 const slashes = (/** @type {string} */ p) => p.replace(/\\/g, '/');

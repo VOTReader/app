@@ -102,6 +102,7 @@ import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '..
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { verseAt } from '../sheets/verse-tap.js';
+import { caretAt } from '../sheets/selection-drag.js';
 import { listenInPlan } from '../../utils/plan-mode.js';
 
 const HL_NAME = 'vot-reading';
@@ -403,32 +404,6 @@ export function offsetIn(el, node, nodeOffset) {
     pos += n.nodeValue.length;
   }
   return -1;
-}
-
-/**
- * The caret (text node + offset) under a viewport point, across both spellings
- * of the API. `caretPositionFromPoint` is the standard; Blink shipped
- * `caretRangeFromPoint` first and it is what the WebView floor (chrome108)
- * actually has, so neither may be assumed (Permanent Rule 6 — feature-detect,
- * never a target bump).
- *
- * @param {any} doc
- * @param {number} x
- * @param {number} y
- * @returns {{ node: any, offset: number } | null}
- */
-function caretAt(doc, x, y) {
-  try {
-    if (typeof doc.caretPositionFromPoint === 'function') {
-      const p = doc.caretPositionFromPoint(x, y);
-      return p && p.offsetNode ? { node: p.offsetNode, offset: p.offset } : null;
-    }
-    if (typeof doc.caretRangeFromPoint === 'function') {
-      const r = doc.caretRangeFromPoint(x, y);
-      return r ? { node: r.startContainer, offset: r.startOffset } : null;
-    }
-  } catch (_e) { /* detached document / hostile embed */ }
-  return null;
 }
 
 /**

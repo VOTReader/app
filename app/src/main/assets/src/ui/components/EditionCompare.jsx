@@ -24,15 +24,16 @@ import { bibleReady, compareEditions, compareParts, readCompare } from '../../ut
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
 
-/** Verses one after another, numbered when the passage has more than one. @param {{ verses: { n: number, text: string | null }[] }} props */
-export function VerseWords({ verses }) {
+/** Verses one after another, numbered when the passage has more than one.
+ *  @param {{ verses: { n: number, text: string | null }[], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
+export function VerseWords({ verses, place }) {
   return (
     <>
       {verses.filter((v) => v.text).map((v, i) => (
         <React.Fragment key={v.n}>
           {i ? ' ' : null}
           {verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null}
-          {quotesKept(/** @type {string} */ (v.text))}
+          {quotesKept(/** @type {string} */ (v.text), place && place + v.n)}
         </React.Fragment>
       ))}
     </>
@@ -42,12 +43,13 @@ export function VerseWords({ verses }) {
 /** @param {{ code: string, text: CompareText }} props */
 function CompareVerses({ code, text }) {
   const many = text.length > 1;
+  const placeOf = (/** @type {string} */ label) => { const p = code === 'orig' ? compareParts(label)[0] : null; return p ? 'bible:' + p.bookId + ':' + p.chapter + ':' : ''; };
   return (
     <>
       {text.map((part) => (
         <p key={part.label} className="sc-compare-text" data-copy-ref={part.label + ' (' + citedLabel(translationLabel(code)) + ')'} dir="auto" lang={translationLang(code, part.verses.map((v) => v.text).join())}>
           {many ? <span className="sc-compare-part">{part.label + ' '}</span> : null}
-          {part.verses.some((v) => v.text) ? <VerseWords verses={part.verses} /> : <span className="sc-compare-none">Not in this translation</span>}
+          {part.verses.some((v) => v.text) ? <VerseWords verses={part.verses} place={placeOf(part.label)} /> : <span className="sc-compare-none">Not in this translation</span>}
         </p>
       ))}
     </>

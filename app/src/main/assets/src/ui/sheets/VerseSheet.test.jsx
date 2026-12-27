@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { OriginalText } from '../../utils/original-words.js';
 import { OriginalWords } from '../components/OriginalWords.jsx';
+import { quotesKept } from '../components/VerseLines.jsx';
 import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 
@@ -229,6 +230,84 @@ describe('the lists around a verse', () => {
     expect(sheet().querySelector('.ow-word[aria-checked="true"]').textContent).toBe('κόσμον, world,');
     fireEvent.click(inSheet().getByRole('radio', { name: 'Related verses' }));
     expect(inSheet().getByRole('button', { name: /^Romans 5:8/ }).textContent, 'the verses around it are in English').toContain('But God demonstrates His own love toward us');
+  });
+
+  describe('the same words where they stand elsewhere', () => {
+    const john = () => OriginalText.verses({ bookId: 'john', chapter: 3, verse: 16, verseEnd: 16 })[0].words.map((x) => x.text).join(' ');
+    const settled = () => act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const onWord = () => document.querySelector('.ow-word[aria-checked="true"]').textContent;
+    /** A row whose own tap is `row`, with the verse in Greek; the caret under the finger is on `word`. */
+    const elsewhere = (/** @type {string} */ word, row = vi.fn()) => {
+      Object.assign(g, shipped('words-john', 'strongs-greek'));
+      const text = john();
+      render(<><div className="there" onClick={row} onKeyDown={row}>John 3:16 {quotesKept(text, 'bible:john:3:16')}</div>
+        <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const run = /** @type {HTMLElement} */ (document.querySelector('[data-ow]'));
+      /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: run.firstChild, offset: text.indexOf(word) + 1 });
+      return { row, run };
+    };
+    afterEach(() => { delete (/** @type {any} */ (document)).caretPositionFromPoint; });
+
+    it('a tap opens the card of the word, and the row under it keeps still; a tap beside it is the row’s', async () => {
+      const { row, run } = elsewhere('μονογενῆ');
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await settled();
+      expect(onWord()).toBe('μονογενῆ only begotten');
+      expect(row).not.toHaveBeenCalled();
+      fireEvent.click(document.querySelector('.there'));
+      expect(row).toHaveBeenCalledTimes(1);
+    });
+
+    it('Enter and Space open its first word; another key is not taken', async () => {
+      const { row, run } = elsewhere('οὕτως');
+      expect([run.getAttribute('role'), run.tabIndex, run.lang]).toEqual(['button', 0, 'el']);
+      fireEvent.keyDown(run, { key: 'j' });
+      expect(document.querySelector('.verse-sheet')).toBeNull();
+      expect(row).toHaveBeenCalledTimes(1);
+      fireEvent.keyDown(run, { key: 'Enter' });
+      await settled();
+      expect(onWord()).toBe('οὕτως Thus');
+    });
+
+    it('while words are chosen a tap lets them go, and opens nothing', async () => {
+      const { run } = elsewhere('κόσμον');
+      window.getSelection().selectAllChildren(run);
+      fireEvent.pointerDown(run);
+      window.getSelection().removeAllRanges();
+      fireEvent.click(run);
+      await settled();
+      expect(document.querySelector('.verse-sheet')).toBeNull();
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await settled();
+      expect(onWord()).toBe('κόσμον, world,');
+    });
+
+    it('in its chapter a verse opens with Enter; Space goes on paging', async () => {
+      Object.assign(g, shipped('words-john', 'strongs-greek'));
+      render(<><span className="verse" lang="el" tabIndex={0}><sup>16</sup><span data-hl-key="bible:john:3:16">{john()}</span></span>
+        <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const verse = document.querySelector('.verse');
+      expect(fireEvent.keyDown(verse, { key: ' ' }), 'not taken').toBe(true);
+      expect(document.querySelector('.verse-sheet')).toBeNull();
+      fireEvent.keyDown(verse, { key: 'Enter' });
+      await settled();
+      expect(onWord()).toBe('οὕτως Thus');
+    });
+
+    it('a number in Strong’s entry opens that entry in the card, with a way back', async () => {
+      const { run } = elsewhere('ἠγάπησεν');
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await settled();
+      const link = () => within(card()).getByRole('button', { name: /^G5368/ });
+      expect(link().textContent).toBe('G5368 (φιλέω)');
+      fireEvent.click(link());
+      await settled();
+      expect(card().textContent).toContain('to be a friend to');
+      expect(onWord(), 'the word of the verse stays the one chosen').toBe('ἠγάπησεν loved');
+      fireEvent.click(within(card()).getByRole('button', { name: 'Back to ἠγάπησεν' }));
+      expect(card().textContent).toContain('Strong’s G25, ἀγαπάω');
+      expect(within(card()).queryByRole('button', { name: /^Back to/ })).toBeNull();
+    });
   });
 
   it('words still in English under that setting (the Study Bible, an edition on its way) have the menu', () => {
