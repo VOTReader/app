@@ -30,7 +30,7 @@ import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../u
 import { HeroPlace } from './HeroPlace.jsx';
 import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
-import { readingHost, readingOf } from '../../utils/reading-list.js';
+import { inListNow } from '../../utils/reading-list.js';
 import { READ_DOWN, LOOK_BACK, LANDED } from './MiniTitleBand.jsx';
 import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import {
@@ -893,7 +893,7 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
   React.useEffect(() => { setAll(false); }, [entry.id]);
   // In a plan the page is one of the day's: what comes next there ends it, and no door to the rest of Answers stands on it
   // (as over the title, HeroPlace.jsx); a topic opened from it is a side trip, as one from its text is.
-  const host = readingHost(), inPlan = !!host && !!readingOf(host.tab()).bar;
+  const inPlan = inListNow();
   const goTopic = (/** @type {string} */ id) => (inPlan ? nav.openTopic(id, null) : nav.go(id));
   const topicSub = (id) => {
     const e = byId.get(id);

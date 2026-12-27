@@ -17,7 +17,7 @@
    Bundle-d only. With no tab (a test of one screen) nothing is kept.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { readingHost } from './reading-list.js';
+import { readingHost, tabNow } from './reading-list.js';
 
 /** What the screens of each tab show, by the tab's id. @type {Map<string, Record<string, any>>} */
 const live = new Map();
@@ -28,7 +28,6 @@ let soon = 0;
 
 const REST_MS = 300;
 const isRecord = (/** @type {any} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const tabNow = () => { const h = readingHost(); return (h && h.tab()) || null; };
 /** The tab on screen, by its id; '' with none. @returns {string} */
 export const tabOnScreen = () => { const t = tabNow(); return (t && t.id) || ''; };
 

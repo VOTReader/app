@@ -12,7 +12,7 @@ import { inAppTitleForUrl, findTitleIn, studyPartFor, sectionAt, titleKey } from
 import { answersSectionAnchor } from './answers-sections.js';
 import { refHeading, loneReference, isPointer, textFragment, passageOf } from './note-view.js';
 import { noteLoading, noteDone, noteGaveUp } from './wait-notice.js';
-import { readingHost, placeOfTab } from './reading-list.js';
+import { tabNow, placeOfTab } from './reading-list.js';
 import { placeKey } from './reading-order.js';
 
 const ANSWERS_NAME = 'Answers Only God Can Give';
@@ -94,7 +94,7 @@ export function openInAppPage(page, url, onInAppLink) {
 }
 
 /** The page the reader is on, to know after a wait whether he has gone on. */
-const here = () => { const host = readingHost(), at = host && placeOfTab(host.tab()); return at ? placeKey(at) : ''; };
+const here = () => placeKey(placeOfTab(tabNow())) || '';
 
 /**
  * Follow a link once the page it names is known. The studies' file (4 MB) comes when something asks for it, and a tap on

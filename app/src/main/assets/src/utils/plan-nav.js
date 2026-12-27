@@ -23,7 +23,7 @@
    title cut off). A plan being put together comes back too (keepDraft).
    Bundle-d only.
    ═══════════════════════════════════════════════════════════════════════ */
-import { readingHost } from './reading-list.js';
+import { readingHost, tabNow } from './reading-list.js';
 import { FRESH, leadsBackTo } from './tab-view.js';
 
 /**
@@ -44,13 +44,12 @@ let _version = 0;
 let _visit = 0;
 /** The screen's key, so one already on screen takes the pages and the plan it was opened with. It is the tab's own word: the
  *  tab hears of an opening a render or two later, and a key ahead of it mounted the screen on the pages from before. */
-export const planNavOpens = () => { const t = _tabNow(); return Number(t && t.plansAt && t.plansAt.visit) || 0; };
+export const planNavOpens = () => { const t = tabNow(); return Number(t && t.plansAt && t.plansAt.visit) || 0; };
 const _subs = new Set();
 /** @param {PlanView[]} next @param {number} [same] how many pages from the bottom stay the pages they were */
 const _set = (next, same = 0) => { _stack = next; _kept = _kept.slice(0, same); _version++; _save(); for (const f of _subs) f(); };
 
 const _idOf = (/** @type {any} */ t) => (t && t.id) || '';
-const _tabNow = () => { const h = readingHost(); return h ? h.tab() : null; };
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let _soon = 0;
 const _pages = () => ({ stack: _stack, kept: _kept, draft: _draft, visit: _visit });
@@ -85,10 +84,10 @@ export function plansLeft(tab) {
 export const planNavStack = () => _stack;
 
 /** Open Reading plans at these pages, here or on its next mount; with a plan to be started, a link's (utils/plan-link.js), that one is chosen. @param {PlanView[]} views @param {any} [draft] */
-export function openPlanNav(views, draft = null) { _tab = _idOf(_tabNow()); _draft = draft && { draft }; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
+export function openPlanNav(views, draft = null) { _tab = _idOf(tabNow()); _draft = draft && { draft }; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
 /** The tab's pages as they are now, or null: a plan a link brings comes over them, and Back puts them back (putPlanNav). */
 export function planNavNow() {
-  const t = _tabNow();
+  const t = tabNow();
   if (!t || !t.plansAt) return null;
   return JSON.parse(JSON.stringify(_tab === _idOf(t) ? _pages() : t.plansAt));
 }
@@ -113,10 +112,10 @@ export function keepPlanNav(id) {
   _save();
 }
 /** Will the next mount find the tab's pages again? */
-export const planNavKept = () => !!_of(_tabNow());
+export const planNavKept = () => !!_of(tabNow());
 /** The screen mounts: at the pages its tab kept, or, an entry from outside, at the bottom one. */
 export function planNavMounted() {
-  const t = _tabNow(), at = _of(t);
+  const t = tabNow(), at = _of(t);
   _tab = _idOf(t);
   _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null; _visit = at ? at.visit : 0;
   _version++;
