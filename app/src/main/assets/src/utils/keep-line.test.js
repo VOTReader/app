@@ -137,6 +137,19 @@ describe('keepReadersLine', () => {
     expect(scroller.querySelector('[data-hl-key="c"]').getBoundingClientRect().top).toBe(50);
   });
 
+  it('a section closed over the line leaves him at its own heading, also where no heading has a key', () => {
+    const { scroller } = page();
+    const at = (/** @type {Element} */ el, /** @type {number} */ y) => { el.getBoundingClientRect = () => /** @type {any} */ ({ top: 100 + y - scroller.scrollTop, bottom: 140 + y - scroller.scrollTop, height: 40 }); };
+    scroller.scrollTop = 850;                       // 50 px into c
+    keepReadersLine(() => {
+      scroller.innerHTML = '<h2>One</h2><button>Show</button><div hidden="until-found"><p data-hl-key="a"></p><p data-hl-key="b"></p></div>'
+        + '<h2>Two</h2><button>Show</button><div hidden="until-found"><p data-hl-key="c"></p></div><button>Next topic</button>';
+      [...scroller.children].forEach((el, i) => at(el, i * 40));
+      for (const p of scroller.querySelectorAll('p')) at(p, 240);
+    });
+    expect(scroller.querySelectorAll('h2')[1].getBoundingClientRect().top).toBe(100);
+  });
+
   it('on the strip it is the page being read that keeps its line, not the one before it', () => {
     const { scroller, grow } = page();
     scroller.insertAdjacentHTML('beforebegin', '<div class="screen-scroll"><p data-hl-key="z"></p></div>');

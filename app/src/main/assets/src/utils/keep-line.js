@@ -55,10 +55,16 @@ function putBack({ column, line, keys, off }) {
     const now = new Map();
     for (const el of column.querySelectorAll(BLOCKS)) if (el.getBoundingClientRect().height > 0) now.set(el.getAttribute('data-hl-key'), el);
     let i = keys.length - 1;
-    while (i >= 0 && !now.has(keys[i])) i -= 1;
-    if (i < 0) return;
-    // The block itself is gone: the one before it, at the top.
-    moved = /** @type {Element} */ (now.get(keys[i])).getBoundingClientRect().top - top - (i < keys.length - 1 ? 0 : off);
+    // Closed in with its section (an Answers topic's): that one's heading, over its button.
+    const shut = [...column.querySelectorAll('[hidden] > [data-hl-key]')].find((el) => el.getAttribute('data-hl-key') === keys[i]);
+    let to = shut && shut.parentElement.previousElementSibling && shut.parentElement.previousElementSibling.previousElementSibling;
+    if (!to) {
+      while (i >= 0 && !now.has(keys[i])) i -= 1;
+      if (i < 0) return;
+      to = /** @type {Element} */ (now.get(keys[i]));
+    }
+    // The block itself is gone: what stands for it, or the one before it, at the top.
+    moved = to.getBoundingClientRect().top - top - (shut || i < keys.length - 1 ? 0 : off);
   }
   if (Math.abs(moved) >= 1) column.scrollTop += moved;
   column.votLine = line && box ? { ...line, y: column.scrollTop } : null;
