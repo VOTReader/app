@@ -1,80 +1,17 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   useTapThrough — inbound content-link openers (P7f)
+   useTapThrough: a text opened from inside another text
    ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js.
+     goToLetterFromMatthew(vol, letter, excerpt)
+                 the Matthew study's letter cards. The chapter is marked
+                 (setFromMatthewCh), and Back returns to it.
+     openInAppLetter(target, meta)
+                 a link in a letter's note. The place it was tapped goes on the
+                 tap-through stack (pushFromLetter), so A > B > C unwinds.
 
-   The two "open a letter from inside content" tap-through entry points:
-
-     - goToLetterFromMatthew(vol, letter, excerpt)
-                          Called from the Matthew Study Bible's inline
-                          "VOT letter" reference chips. Source position
-                          is always Matthew chapter N; setFromMatthewCh
-                          marks the chapter so Back returns to it.
-
-     - openInAppLetter(target, meta)
-                          Called from any letter's footnote whose link
-                          is internal (collection + letterTitle). Source
-                          position is the current letter/chapter; pushed
-                          onto the fromLetterStack so multi-level tap-
-                          throughs (A → B → C) unwind correctly. Also
-                          records a destSnapshot so the back-hint pill
-                          is single-shot per landing.
-
-   Both share the same downstream side-effect shape:
-     - Resolve the target via resolveVotLetter (cross-bundle global)
-     - Set the navHandoff 'pendingHighlight' slot when the call carries
-       an excerpt, so the destination LetterView highlights the matched
-       text on next mount.
-     - Branch on dest.isStudy: route into bible-study-chapter (study)
-       OR the letter screen (volume); set studyId/studyChapterId OR
-       letterId.
-
-   OWNS:
-     - goToLetterFromMatthew (returned)
-     - openInAppLetter       (returned)
-
-   DOES NOT OWN:
-     - fromLetterStack itself + pushFromLetter — owned by
-       useFromLetterStack (P6i). This hook receives pushFromLetter as
-       a PARAM and calls it.
-     - resolveVotLetter — cross-bundle global (letter-linking.js).
-     - Where Continue reading stands: useReadingPositionNav arms it from the
-       place on screen, and leaves it alone when the link was followed from the
-       middle of a page.
-     - The destination screens themselves — render tree.
-
-   PARAMS:
-     screen, bookId, chapterNum, letterId, studyId, studyChapterId
-                       Current nav position. openInAppLetter snapshots
-                       these into pushFromLetter's source-context entry.
-                       chapterNum is also used by goToLetterFromMatthew
-                       (for the Matthew source title).
-     pushFromLetter    From useFromLetterStack (P6i). The tap-through
-                       back-stack pusher.
-     setScreen, setLetterId, setStudyId, setStudyChapterId
-                       Nav setters for the destination.
-     setFromMatthewCh  From useTabs tabField. goToLetterFromMatthew
-                       calls it (marks the Matthew chapter the user
-                       came from); the hook clears it once the reader
-                       is on matthew-ch again.
-     fromMatthewCh     That breadcrumb's value (read to know it is set).
-
-   RETURNS: { goToLetterFromMatthew, openInAppLetter }
-
-   STORAGE: none directly.
-
-   NAV HAND-OFF (navHandoff, see utils/nav-handoff.js):
-     'pendingHighlight'   ONE-SHOT data slot — both helpers set the
-                          excerpt + dest letterId for LetterView's
-                          mount-time highlight wrap; or clear it when no
-                          excerpt. NOT a handler bridge; no cleanup here.
-
-   READS FROM GLOBAL SCOPE (cross-bundle):
-     resolveVotLetter   letter-linking.js (bundle-b). Resolves
-                        collection + letterTitle / id to a `dest`
-                        object with shape:
-                        { id, screen, volKey, isStudy?, studyId?,
-                          studyChapterId?, activeReadKey? }
+   Both find the text through resolveVotLetter, hand the words to light up to
+   the page that opens (navHandoff 'pendingHighlight'), and go to a study's
+   chapter or to a letter. Where Continue reading stands is not theirs:
+   useReadingPositionNav keeps it.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**
