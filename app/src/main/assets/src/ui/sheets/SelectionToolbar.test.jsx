@@ -877,6 +877,23 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     expect(col.scrollTop).toBe(800);
   });
 
+  it('the phone turned: the page is put back at his place, and the words are brought clear of the sheet again', () => {
+    const { col, block } = column(1000), wide = window.innerWidth;
+    const turn = (/** @type {number} */ width, /** @type {number} */ y) => act(() => {
+      window.innerWidth = width; col.scrollTop = y;   // use-scroll-memory.js
+      window.dispatchEvent(new Event('resize')); vi.advanceTimersByTime(1);
+    });
+    mount();
+    try {
+      selectAt(block, 710, 763);
+      turn(844, 500); expect(col.scrollTop).toBe(700);
+      turn(390, 1000); expect(col.scrollTop).toBe(1200);
+      turn(390, 1190); expect(col.scrollTop, 'the address bar came or went').toBe(1190);
+      scrollTo(block, col, 600);
+      turn(844, 300); expect(col.scrollTop, 'he had gone on from them').toBe(300);
+    } finally { window.innerWidth = wide; }
+  });
+
   it('keeps the words off the player too: the sheet covers the bar, and the words clear the sheet', () => {
     // main's "keeps the toolbar off the player": the docked sheet sits over the mini player (z-index), so clearing
     // the sheet's top clears the dock as well; the words never end up between the two.
