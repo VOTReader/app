@@ -61,6 +61,12 @@ describe('findYours', () => {
     expect(at('me \u00b7 born')).toEqual([30]);
   });
 
+  it('one an older version named with the words of its line is found by them, and opens there', () => {
+    const line = 'For God so loved the world';
+    const b = { id: 'b', hlKey: 'bible:john:3', label: 'John 3', thought: '', places: [{ key: 'bible:john:3:30', text: '', name: 'verse 30', said: '' }, { key: 'bible:john:3:16:0-26', text: line, name: 'verse 16', said: line }] };
+    expect(findYours('so loved', { bookmarks: [b] }).map((x) => [x.title, x.where, x.endpoint.verse])).toEqual([[line, 'Bookmark · John 3', 16]]);
+  });
+
   /* stores/bookmark-store.js: a name given in an older version stands beneath the page's title where it cannot be told from the app's own words. */
   it('a bookmark is found by the words beneath its name too, and shows them', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:john:3', label: 'John 3', thought: 'He must increase, as Anna said\nRead with mother' }];

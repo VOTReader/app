@@ -214,6 +214,11 @@ describe('_bookmarkWords', () => {
     expect(places.map((p) => [p.name, p.said])).toEqual([['verse 30', 'Less of me'], ['verse 3', 'Born again\nRead with mother\nAnna']]);
   });
 
+  it('the words of the line it was made on are no name, and kept for finding it by them', () => {
+    const line = 'For God so loved the world', w = _bookmarkWords([{ hlKey: 'bible:john:3:16:0-26', label: line, text: line, thought: '' }], 'bible:john:3');
+    expect([w.label, w.thought, w.places[0].said]).toEqual(['John 3', '', line]);
+  });
+
   it('a bookmark on the whole page has no place', () => {
     for (const k of ['letter:x', 'bible:john:3', 'study:matthew-5', 'wtlb:y', 'journal:j']) expect(named([{ hlKey: k, label: 'n' }], k)).toEqual([]);
     expect(named([{ hlKey: 'study:matthew-5:8', label: 'n' }], 'study:matthew-5')).toEqual(['verse 8']);

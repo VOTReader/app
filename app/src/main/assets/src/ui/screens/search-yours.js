@@ -79,7 +79,7 @@ export function findYours(query, kept) {
   const has = (/** @type {string} */ s) => typedWords(s || '').includes(typedWords(q));
   for (const b of kept.bookmarks || []) {
     if (!b || !b.hlKey) continue;
-    const label = has(b.label) ? psalmName(b.label).trim() : matchedLine(b.thought, q);
+    const label = has(b.label) ? psalmName(b.label).trim() : matchedLine(b.thought, q) || matchedLine((b.places || []).map((/** @type {any} */ p) => p.said).join('\n'), q);
     if (!label) continue;
     const src = (_bookmarkSourceLabel(b.hlKey) || '') + studyTag(b.hlKey);
     const place = placeOf(b.hlKey);

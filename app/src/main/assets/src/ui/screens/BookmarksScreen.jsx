@@ -75,6 +75,9 @@ export function BookmarkRowActionSheet({ bkm, onClose, onNavigate, onRename, onD
 /* The orders the sort sheet offers (C2-C [C10]): the ones of all he made, and by the name he gave it. */
 export var BOOKMARK_SORTS = Object.freeze([...MADE_SORTS, { id: 'label-az', label: 'Name A-Z' }]);
 
+/** What finds a place an older version's bookmark was made on: the words it had there, and its verse. @param {any} p */
+var saidAt = function(p) { return p.said + '\n' + _bookmarkSourceLabel(p.key); };
+
 /* ── BookmarksScreen ─────────────────────────────────────────── */
 export function BookmarksScreen(props) {
   var onBack = props.onBack;
@@ -114,7 +117,7 @@ export function BookmarksScreen(props) {
   var allBookmarks = useMemo(function() { return BookmarkStore.all(); }, [bkmVer, corpora]);
   var sourceOf = useMemo(function() {
     var m = new Map();
-    allBookmarks.forEach(function(bkm) { var t = _bookmarkSourceLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
+    allBookmarks.forEach(function(bkm) { var t = _bookmarkSourceLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought, ...(bkm.places || []).map(saidAt)].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
     return m;
   }, [allBookmarks]);
 
@@ -127,9 +130,10 @@ export function BookmarksScreen(props) {
   });
   var displayBookmarks = made.shown;
 
-  /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line. */
+  /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line (found by its words or its verse, there). */
   var navigateToBookmark = function(bkm, place) {
-    var endpoint = bookmarkEndpoint(bkm, place);
+    var typed = foldLower(searchQuery.trim());
+    var endpoint = bookmarkEndpoint(bkm, place || (typed && (bkm.places || []).find(function(p) { return foldLower(saidAt(p)).includes(typed); })));
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
       onNavigateToSource(endpoint, { sourceLetterTitle: 'Bookmarks' });
