@@ -95,7 +95,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
     const web = useWebKeys({
       graph: g, guideOpen: false, emptyShown: false, listOpen: sel.listOpen, detail: sel.detail, tip: null,
       closeGuide: () => {}, dismissEmpty: () => {}, closeCards: sel.closeCards, camRef: camera.camRef, camVRef: none,
-      lastRailRef: none, viewRef: camera.viewRef, modeRef, personalRef, zoomCapFor: () => 1e9, yFrameFor: camera.yFrameFor,
+      lastRailRef: none, viewRef: camera.viewRef, focusRef: camera.focusRef, modeRef, personalRef, zoomCapFor: () => 1e9, yFrameFor: camera.yFrameFor,
       resetView: () => {}, onBack: rootKeys, dropHover: () => {}, setAnnounce, schedule: frames.schedule,
       cancelFly: camera.cancelFly, goTo: keys ? goTo : null,
     });

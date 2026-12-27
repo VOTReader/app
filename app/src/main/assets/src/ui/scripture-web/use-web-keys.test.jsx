@@ -7,7 +7,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, cleanup } from '@testing-library/react';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from './use-web-keys.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
-import { END_GUTTER } from '../../utils/scripture-web/geometry.js';
+import { END_GUTTER, verseToX } from '../../utils/scripture-web/geometry.js';
+import { focusState } from '../../utils/scripture-web/focus-state.js';
 
 afterEach(() => { cleanup(); document.body.innerHTML = ''; });
 
@@ -21,7 +22,7 @@ function mountKeys(over = {}) {
   const p = {
     graph: null, guideOpen: false, emptyShown: false, listOpen: false, detail: null, tip: null,
     closeGuide: vi.fn(), dismissEmpty: vi.fn(), closeCards: vi.fn(),
-    camRef: { current: null }, camVRef: { current: null }, lastRailRef: { current: 'bottom' },
+    camRef: { current: null }, camVRef: { current: null }, lastRailRef: { current: 'bottom' }, focusRef: { current: focusState() },
     viewRef: { current: { W: 0, H: 0, DPR: 1 } }, modeRef: { current: 'canonical' }, personalRef: { current: null },
     zoomCapFor: () => 1e9, yFrameFor: () => null, resetView: vi.fn(), onBack: vi.fn(), trailBack: vi.fn(() => false), dropHover: vi.fn(),
     setAnnounce: vi.fn(), schedule: vi.fn(), cancelFly: vi.fn(), goTo: goToStub(), ...over,
@@ -206,6 +207,37 @@ describe("the keys stop at the canon's ends", () => {
     const { keys } = mountKeys({ camRef: { current: cam }, viewRef: { current: { W: 3200, H: 1800, DPR: 2 } } });
     for (let i = 0; i < 20; i++) keys().onKeyDown(rootKey('ArrowRight'));
     expect((31102 - cam.x) * cam.ppv + 3200 / 2).toBeCloseTo(3200 * (1 - END_GUTTER), 6);
+  });
+});
+
+/* The buttons and the keys zoomed about the middle of the view: with the whole web in sight one press took
+   John 3:16, which stands at 84 % of its width, off the screen, and the reader was in the Psalms */
+describe('plus and minus keep what is chosen where it is', () => {
+  const W = 1000, JOHN = 26137;
+  const web = (range, detail = null, ppv = 0.03) => {
+    const cam = { x: 15551, ppv, total: 31102, y: 0 };
+    const m = mountKeys({ detail, camRef: { current: cam }, viewRef: { current: { W, H: 600, DPR: 1 } }, focusRef: { current: focusState({ range }) } });
+    return { cam, at: (v) => verseToX(cam, W, v + 0.5), press: (key) => m.keys().onKeyDown(rootKey(key)) };
+  };
+  it('a verse, a chapter by its middle, and of two connected verses the nearer', () => {
+    for (const [range, detail, kept] of /** @type {any[]} */ ([[[JOHN, JOHN], { kind: 'verse' }, JOHN], [[JOHN - 10, JOHN + 10], null, JOHN],
+      [null, { kind: 'arc', from: 5800, to: 25600, far: 'to' }, 5800], [null, { kind: 'arc', from: 5800, to: 25600, far: 'from' }, 25600]])) {
+      const { cam, at, press } = web(range, detail);
+      const x = at(kept);
+      press('+');
+      expect(cam.ppv).toBeCloseTo(0.048, 6);
+      expect(at(kept)).toBeCloseTo(x, 6);
+      press('+');
+      press('-');
+      expect(at(kept)).toBeCloseTo(x, 6);
+    }
+  });
+  it('nothing chosen, or out of sight, or a card with no one place: the middle of the view stays', () => {
+    for (const [range, detail, ppv] of /** @type {any[]} */ ([[null, null, 0.03], [[JOHN, JOHN], null, 1], [null, { kind: 'link', verses: [JOHN, -1] }, 0.03]])) {
+      const { cam, press } = web(range, detail, ppv);
+      press('+');
+      expect(cam.x).toBeCloseTo(15551, 6);
+    }
   });
 });
 
