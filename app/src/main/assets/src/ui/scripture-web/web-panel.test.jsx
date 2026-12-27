@@ -569,7 +569,7 @@ describe('verse mode: John 3:16', () => {
     it('a prophecy that is a thread too is listed under "Prophecy fulfilled", which keeps no thread', () => {
       const { panel } = mount({ detail: found({ kind: 'verse', verse: ISA_7_14 }), masks: masksOf({ prophecy: true }) });
       // Isaiah 7:14's three prophecies: two are no thread, John 1:14 is one
-      expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22']);
+      expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22-23']);
     });
   });
 

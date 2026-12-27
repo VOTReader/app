@@ -45,10 +45,10 @@
 
 import { ConnectionRow } from './connection-row.jsx';
 import {
-  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, endsOf, goToVerseLabel,
+  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, goToVerseLabel,
 } from '../../utils/scripture-web/describe.js';
 import {
-  verseText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
+  passageText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
@@ -530,9 +530,9 @@ export function WebPanel(props) {
   const quoteOf = (/** @type {any} */ c, /** @type {number} */ home) => {
     if (c.kind !== 'arc') return '';
     const near = (/** @type {number} */ v) => home >= 0 && g.chapterOfVerse[v] === home;
-    const end = near(c.from) && !near(c.to) ? c.b : near(c.to) && !near(c.from) ? c.a : endsOf(c)[1];
+    const far = near(c.from) && !near(c.to) ? c.to : near(c.to) && !near(c.from) ? c.from : Math.max(c.from, c.to);
     // WA5 (w-pick): the words alone, in italics; the row's title already names both ends
-    return verseText(end, translation) || '';
+    return passageText(g, far, (far === c.to ? c.b : c.a).end, translation);
   };
 
   // where lines crowd, the others the tap could have meant are under the one it opened, so no question
