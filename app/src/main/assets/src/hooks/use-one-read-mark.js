@@ -11,7 +11,9 @@
    page read outside it, so the plan's own switch decides whether that counts
    (reading-plan-store.js noteRead). A plan the letter was read in is not told
    "You read this on your own" of its other copy. "Undo" beside "Read" is told
-   to them of both; clearing a collection's marks leaves the plans as they are.
+   to them of both, and the read detector does not mark the page again while he
+   stays where he said it; clearing a collection's marks leaves the plans as
+   they are.
 
    In bundle-d, since it needs the reading order (reading-order.js twinKeys);
    App wraps useReadProgress's answer in it, and persists the marks as made.
@@ -19,7 +21,7 @@
 
 import { COL_BY_KEY } from '../data/scripture-resolution.js';
 import { twinKeys } from '../utils/reading-order.js';
-import { itemRef, planStore, rememberGiven, takeBack } from '../utils/plan-mode.js';
+import { itemRef, notReadHeld, planStore, rememberGiven, saidNotRead, saidRead, takeBack } from '../utils/plan-mode.js';
 
 const VERSION = 'v1:';
 
@@ -65,12 +67,17 @@ export function useOneReadMark(own) {
     ...own,
     readItems: shown,
     isRead: (bid, cid) => !!shown[getReadKey(bid, cid)],
-    markRead: (bid, cid, payload) => rememberGiven(() => { markRead(bid, cid, payload); alsoRead(bid, cid); }),
+    markRead: (bid, cid, payload) => {
+      if (!payload) saidRead(bid + ':' + cid);
+      else if (notReadHeld(bid + ':' + cid)) return;   // the read detector's
+      rememberGiven(() => { markRead(bid, cid, payload); alsoRead(bid, cid); });
+    },
     unmarkRead: (bid, cid) => {
       unmarkRead(bid, cid);
       takeBack(bid + ':' + cid);
       const twin = twinKeys().get(bid + ':' + cid);
       if (twin) { unmark(twin); takeBack(twin); }
+      saidNotRead(bid + ':' + cid);
     },
     clearReadForBook: (bid) => {
       clearReadForBook(bid);

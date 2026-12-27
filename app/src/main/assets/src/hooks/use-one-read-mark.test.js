@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { twinRead, useOneReadMark, withTwins } from './use-one-read-mark.js';
-import { useReadProgress } from './useMarkAsRead.js';
+import { useMarkAsRead, useReadProgress } from './useMarkAsRead.js';
+import { useReadTracker } from './use-read-tracker.js';
 import { openReading, planDayList, setPlanHost, toggleCheck } from '../utils/plan-mode.js';
 import { registerReadingList, setReadingHost } from '../utils/reading-list.js';
 import { twinKeys } from '../utils/reading-order.js';
@@ -217,5 +218,65 @@ describe('"Undo" beside "Read", and the reading plans (2026-12-27)', () => {
     act(() => result.current.clearReadForBook('volume-three'));
     expect(result.current.isRead('holy-days', 'unleavened')).toBe(false);
     expect(told()).toEqual(TOLD);
+  });
+
+  describe('with the page on the screen, where the read detector\u2019s seconds run on', () => {
+    /** @type {any} */ let visit, el;
+    /** The letter opened, the real detector on it: 40 words in the first of `screens` screens. */
+    function open(result, screens = 1) {
+      el = document.body.appendChild(document.createElement('div'));
+      const p = el.appendChild(document.createElement('p')), rect = (top, height) => ({ top, bottom: top + height, height, left: 0, right: 360, width: 360 });
+      p.setAttribute('data-hl-key', '0'); p.textContent = 'word '.repeat(40);
+      Object.defineProperties(el, { clientHeight: { value: 800 }, scrollHeight: { value: 800 * screens } });
+      el.getBoundingClientRect = () => rect(0, 800); p.getBoundingClientRect = () => rect(100 - el.scrollTop, 200);
+      globalThis.__scrollEl = el;
+      const marks = (payload) => result.current.markRead('volume-three', 'unleavened', payload);
+      visit = renderHook(() => { useMarkAsRead(true, marks, 'v1:' + KEY); useReadTracker({ current: el }, false, 'x'); });
+      pass(2);
+    }
+    const pass = (s) => act(() => { vi.advanceTimersByTime(s * 1000); });
+    const close = () => { visit.unmount(); el.remove(); globalThis.__scrollEl = null; globalThis.ReadingPlanStore.setSitting?.(null); };
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date', 'performance'] }); });
+    afterEach(() => { close(); vi.useRealTimers(); });
+
+    it('"Undo" stands while he stays where he is', async () => {
+      const { result, told, mark, undo } = await plans();
+      open(result);
+      mark('volume-three', 'unleavened'); undo('volume-three', 'unleavened');
+      undo('volume-three', 'another'); mark('volume-three', 'another');   // of another page: this one's stands
+      pass(20);
+      expect(result.current.isRead('volume-three', 'unleavened')).toBe(false);
+      expect(told()).toEqual(NOTHING);
+    });
+
+    it('so does a check taken off in the plan he reads it in, and one on a letter read before', async () => {
+      for (const saved of [{}, { ['v1:' + KEY]: 1 }]) {
+        const { result, told, store } = await plans(saved);
+        store.setSitting({ runId: 'own', keys: [KEY] });
+        open(result);
+        act(() => toggleCheck('own', KEY)); act(() => toggleCheck('own', KEY));
+        pass(20);
+        expect(told()[2]).toBe('own');
+        expect(result.current.isRead('volume-three', 'unleavened')).toBe('v1:' + KEY in saved);
+        close();
+      }
+    });
+
+    it('it is read when he moves on through the page, opens it again, or marks it after all', async () => {
+      const ways = {
+        moves: () => { el.scrollTop = 300; el.dispatchEvent(new Event('scroll')); pass(1); el.scrollTop = 900; el.dispatchEvent(new Event('scroll')); },
+        again: (result) => { close(); open(result); },
+        marks: (_result, mark) => mark('volume-three', 'unleavened'),
+      };
+      for (const [name, way] of Object.entries(ways)) {
+        const { result, told, mark, undo } = await plans();
+        open(result, 3);
+        mark('volume-three', 'unleavened'); undo('volume-three', 'unleavened');
+        way(result, mark);
+        pass(20);
+        expect([name, result.current.readItems['v1:' + KEY], ...told()]).toEqual([name, 1, ...TOLD]);
+        close();
+      }
+    });
   });
 });
