@@ -167,6 +167,27 @@ describe('HistoryStore — add()', () => {
   });
 });
 
+describe('HistoryStore — add(), the same visit told anew', () => {
+  /** @type {import('./history-store.js').HistoryEntry} */
+  const john = { type: 'chapter', bookId: 'john', chapterNum: 3 };
+
+  it('a look that became reading is one visit: its row is written over, and what it says of the end stays', () => {
+    HistoryStore.add({ ...john, chapterNum: 2 }, 1);
+    HistoryStore.add({ ...john, aside: true }, 2);
+    HistoryStore.finish('john', 3);
+    HistoryStore.add(john, 3, true);
+    expect(HistoryStore.list().map((e) => [e.chapterNum, e.ts, e.aside, e.done])).toEqual([[3, 3, undefined, true], [2, 1, undefined, undefined]]);
+  });
+
+  it('writes over no other page\'s row, nor an earlier visit to the same one', () => {
+    HistoryStore.add({ ...john, aside: true }, 1);
+    HistoryStore.add(john, 2);
+    expect(HistoryStore.list()).toHaveLength(2);
+    HistoryStore.add({ ...john, chapterNum: 4 }, 3, true);   // another window's visit came between
+    expect(HistoryStore.list().map((e) => e.chapterNum)).toEqual([4, 3, 3]);
+  });
+});
+
 describe('HistoryStore — clear()', () => {
   it('empties the list', () => {
     HistoryStore.add({ type: 'chapter', bookId: 'matthew', chapterNum: 5 });

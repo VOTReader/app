@@ -53,11 +53,13 @@
        App()-local closure: study.chapters.find(...) helper. Stateless lookup
        — depends only on its arguments.
      aside (optional)
-       A link in the middle of another page opened this one (useFromLetterStack).
+       A link in the middle of another page opened this one (useFromLetterStack),
+       or a hit of Search he has not read yet (useReadingPositionNav searchLook).
        The visit is recorded `aside`: Continue reading goes on with the page he
        left, not with it (HomeScreen continueEntry). A look that lasts stops
-       being one, and the visit is recorded again as `aside: false`: Continue
-       goes on with it until it is read. A visit to any other page says nothing.
+       being one, and the visit is told anew: a link's as `aside: false`, and
+       Continue goes on with it until it is read; a hit's like any other page's,
+       which says nothing.
 
    READS FROM GLOBAL SCOPE (cross-bundle, like the rest of the app):
      MATTHEW              — _matthew() result, attached via _entry-b
@@ -88,7 +90,7 @@
  *   letterId: string | null,
  *   studyId: string | null,
  *   studyChapterId: string | null,
- *   addToHistory: (entry: HistoryEntry) => void,
+ *   addToHistory: (entry: HistoryEntry, again?: boolean) => void,
  *   _findLetter: (volKey: string) => any,
  *   getStudyById: (id: string) => any,
  *   getStudyChapter: (study: any, chId: string) => any,
@@ -103,7 +105,10 @@ export function useNavHistoryTracking({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
   addToHistory: add, _findLetter, getStudyById, getStudyChapter, inList = false, aside = null,
 }) {
-  const addToHistory = (/** @type {HistoryEntry} */ entry) => add(aside == null ? entry : { ...entry, aside });
+  const addToHistory = (/** @type {HistoryEntry} */ entry) => {
+    const visit = aside == null ? entry : { ...entry, aside };
+    if (recordedKeyRef.current) add(visit, true); else add(visit);   // true: the same visit, told anew
+  };
   /* The nav position this hook has already written a history entry for.
      Set ONLY on a successful record, which is what makes the retry below
      safe: an unrecorded position keeps re-evaluating on later renders. */

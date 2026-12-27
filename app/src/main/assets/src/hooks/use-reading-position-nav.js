@@ -106,6 +106,8 @@
      selectMatthewCh, selectBibleCh, selectScriptureBook,
      goToLastRead,
      searchLanding, setSearchLanding,
+     searchLook,               the page on show is a hit of Search he has only
+                               looked at: the History's `aside` too
    }
 
    STORAGE:
@@ -185,7 +187,8 @@ function _isBibleBookId(id) {
  *   goToLastRead: () => void,
  *   lastReadPlace: () => ({ screen: string, letterId?: string, studyId?: string, studyChapterId?: string, bookId?: string, chapterNum?: number } | null),
  *   searchLanding: string | null,
- *   setSearchLanding: ((v: string | null) => void) | null
+ *   setSearchLanding: ((v: string | null) => void) | null,
+ *   searchLook: boolean
  * }}
  */
 export function useReadingPositionNav({
@@ -427,6 +430,6 @@ export function useReadingPositionNav({
     setLastReadForVol,
     selectMatthewCh, selectBibleCh, selectScriptureBook,
     goToLastRead, lastReadPlace,
-    searchLanding, setSearchLanding,
+    searchLanding, setSearchLanding, searchLook: lookHere,
   };
 }

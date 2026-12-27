@@ -135,6 +135,7 @@ describe('useNavHistoryTracking — a page a link opened', () => {
     h.rerender({ aside: false }); h.rerender({ aside: false }); h.rerender({ aside: true });
     expect(props.addToHistory).toHaveBeenCalledTimes(2);
     expect(props.addToHistory.mock.calls[1][0].aside).toBe(false);
+    expect(props.addToHistory.mock.calls.map((/** @type {any[]} */ c) => !!c[1]), 'the second tells the same visit anew').toEqual([false, true]);
   });
 
   /* 2026-12-27: past three minutes on it, Mark as read sent Continue on to the page after the one the link had opened, or
