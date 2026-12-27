@@ -519,6 +519,25 @@ describe('AnswersHome — search (f06)', () => {
     } finally { delete window.VotSearchData; }
   });
 
+  it('Back from a topic finds the list the box made, though the engine is ready by then; Enter asks it', () => {
+    let current = false;
+    const search = vi.fn(() => new Promise(() => {}));
+    window.VotSearchMini = { isCurrent: () => current, search, matchExcerpt: () => '' };
+    try {
+      const first = render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: 'sabbath' } });
+      const was = texts('.ans-results .ans-row-title');
+      current = true;
+      first.unmount();                                   // a topic opened, read, and left
+      render(<AnswersHome {...base} />);
+      expect(field().value).toBe('sabbath');
+      expect(search).not.toHaveBeenCalled();
+      expect(texts('.ans-results .ans-row-title')).toEqual(was);
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(search).toHaveBeenCalledTimes(1);
+    } finally { delete window.VotSearchMini; }
+  });
+
   it('Back with a question typed clears it before leaving the screen', () => {
     const onBack = vi.fn();
     render(<AnswersHome {...base} onBack={onBack} />);
