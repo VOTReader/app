@@ -26,7 +26,7 @@ export function _linkEndpointCategory(ep) {
   if (ep.type === 'wtlb') return ep.collection || 'Words To Live By';
   if (ep.type === 'blessed') return 'The Blessed';
   if (ep.type === 'holy-days') return 'Holy Days';
-  return ep.type || '';
+  return '';   // a journal entry's name says it
 }
 
 /* W49: the Bible, the VOT letters and the Bible Studies load lazily. Until the
