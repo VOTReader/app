@@ -811,6 +811,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         try {
           const frag = range.cloneContents();
           frag.querySelectorAll('.fn-ref, .hl-note-icon, .verse-num').forEach(function(el) { el.remove(); });
+          frag.querySelectorAll('br, div, p').forEach(function(el) { el.before(' '); });   // a poem's next line begins a word: not "willIndeed"
           return frag.textContent.trim();
         } catch (_e) {
           return sel.toString().trim();

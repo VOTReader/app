@@ -349,7 +349,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               <h2 className="ui-sheet-title" id="link-picker-done" ref={headRef} tabIndex={-1}>Linked to {linkedTo}</h2>
             </div>
             <p className="rd-note navpick-success-text">
-              {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + sourceLabel : '') + '.'}
+              {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + psalmName(sourceLabel) : '') + '.'}
             </p>
             <div className="rd-link-done-foot" onClickCapture={oneTap}>
               <button type="button" className="ui-btn is-text navpick-undo" onClick={undoLastLink} aria-label="Undo this link">Undo</button>
@@ -368,7 +368,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
         </div>
         {!mode && sourceKey && (
           <div className="navpick-context">
-            <div className="navpick-context-source">From {sourceLabel || 'this passage'}</div>
+            <div className="navpick-context-source">From {psalmName(sourceLabel) || 'this passage'}</div>
             {sourceText ? (
               <div className="rd-quote navpick-context-excerpt">{shortSource}</div>
             ) : null}

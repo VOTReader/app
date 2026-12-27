@@ -73,6 +73,15 @@ describe('LinkPicker source context', () => {
     expect(screen.getByText('From John 3:16')).toBeTruthy();
   });
 
+  it('names a psalm as the rest of the app does, before the link and after it', () => {
+    stubGlobals();
+    const at = { ...baseProps, sourceKey: 'bible:psalms:23:1', sourceLabel: 'Psalms 23:1' };
+    const { rerender } = render(<LinkPicker {...at} />);
+    expect(screen.getByText('From Psalm 23:1')).toBeTruthy();
+    rerender(<LinkPicker {...at} lastCreatedLink={{ id: 'lnk1', target: { label: 'John 10:11' } }} />);
+    expect(document.querySelector('.navpick-success-text').textContent).toBe('From these words in Psalm 23:1.');
+  });
+
   it('card/excerpt journal mode (no source) shows NO context strip', () => {
     stubGlobals();
     const { container } = render(
