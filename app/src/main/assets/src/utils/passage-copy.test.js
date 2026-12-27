@@ -4,7 +4,7 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, editionOf, sheetReference, quotedPassage, citedLabel, plainText, markedWords, mendedWords } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, pageEdition, sheetReference, quotedPassage, citedLabel, plainText, markedWords, mendedWords } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
@@ -434,7 +434,7 @@ describe('labels', () => {
     g.BIBLE_BSB = { mark: { 9: [43, 45, 47].map((n) => ({ n, text: 'verse ' + n })) } };
     try {
       expect(tags()).toEqual([' (BSB)', ' (NKJV)', ' (BSB; 44 NKJV)', ' (BSB; 44, 46 NKJV)', ' (BSB; 44 NKJV)']);
-      expect([editionOf('bible:mark:9:43'), editionOf('bible:mark:9:44')]).toEqual(['bsb', 'nkjv']);
+      expect(['bible:mark:9:44', 'study:matthew-5:3'].map(pageEdition)).toEqual(['bsb', 'bsb']);   // the Bible he reads there, whoever lends the verse
       expect(passageReference(['bible:mark:9:43', 'bible:mark:9:44'])).toBe('Mark 9:43-44 (BSB; 44 NKJV)');
       expect(passageReference(['bible:mark:9'])).toBe('Mark 9 (BSB)');
     } finally { delete g.BIBLE_BSB; }
