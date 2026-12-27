@@ -16,7 +16,7 @@ export function usePageEnd({ at, id, column, still }) {
   React.useEffect(() => {
     if (!list || typeof IntersectionObserver !== 'function') return undefined;
     let timer = /** @type {any} */ (0), tries = 0; let there = false;
-    const look = () => { clearTimeout(timer); if (there && document.visibilityState === 'visible') timer = setTimeout(() => sayRef.current(), 1000); };
+    const look = () => { clearTimeout(timer); if (there && document.visibilityState === 'visible') timer = setTimeout(() => sayRef.current(), Math.max(1000, leastLook(column.current))); };
     let io = /** @type {IntersectionObserver | null} */ (null);
     // The first page a reader opens may still wait for its text file: its end is looked for until it is there (two minutes at most).
     const watch = () => {
@@ -34,7 +34,16 @@ export function usePageEnd({ at, id, column, still }) {
   }, [id, !!list]);
   return (from, forward) => {
     const col = column.current;
+    if (!list || still.current.ms < leastLook(col)) return;
     if (col && col.querySelector('.route-fallback')) return;
     if (forward && from.id === visit.current.id && still.current.id === from.id && still.current.ms > 400) sayRef.current();
   };
+}
+
+/** How long a page has to be looked at before its end counts, in ms. One that stands whole on the screen shows its end as it opens:
+    the least its words take, as the read tracker has it (600 a minute). Down at the end of a longer one he has come to it. @param {any} col */
+function leastLook(col) {
+  let words = 0;
+  if (col && col.scrollTop <= 8) for (const el of col.querySelectorAll('[data-hl-key]')) words += (el.textContent.match(/\S+/g) || []).length;
+  return words * 100;
 }

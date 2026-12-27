@@ -62,6 +62,19 @@ describe('usePageEnd', () => {
     empty.current = column().current; pass(1500);
     see(true); pass(1100); expect(onEnd).toHaveBeenCalledTimes(1);
   });
+  it('a page that stands whole on the screen shows its end as it opens: it is read once its words can have been', () => {
+    const short = () => { const c = column(); c.current.innerHTML = '<span data-hl-key="bible:psalms:131:1">' + 'word '.repeat(60) + '</span><div class="reading-end"></div>'; return c; };
+    const open = (/** @type {any} */ col, ms) => {
+      const onEnd = vi.fn(), still = { current: { id: 'a', ms } };
+      const hook = renderHook((p) => usePageEnd(p), { initialProps: { at: { inList: true, list: { id: 'plan:r1:0', onEnd }, place: PLACE }, id: 'a', column: col, still } });
+      return { onEnd, on: () => act(() => hook.result.current({ id: 'a' }, true)) };
+    };
+    const a = open(short()); see(true); pass(5900); expect(a.onEnd, 'only opened').not.toHaveBeenCalled(); pass(200); expect(a.onEnd).toHaveBeenCalledTimes(1);
+    const b = open(short(), 5900); b.on(); expect(b.onEnd, 'leafed past').not.toHaveBeenCalled();
+    const c = open(short(), 6100); c.on(); expect(c.onEnd).toHaveBeenCalledTimes(1);
+    const down = short(); down.current.scrollTop = 900;   // the end of a longer page: he has come down to it
+    const d = open(down); see(true); pass(1100); expect(d.onEnd).toHaveBeenCalledTimes(1);
+  });
   it('reading outside a list tells nobody and watches nothing', () => {
     const { onEnd, still, leave } = mount({ inList: false });
     expect(see).toBeNull(); still.current = { id: 'a', ms: 900 }; leave('a', true); expect(onEnd).not.toHaveBeenCalled();
