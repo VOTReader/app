@@ -6,12 +6,15 @@
  * down), then lives in a plan: with touches, the phone's Back, and the app closed and opened again on another day. After
  * every case his own reading has not moved: History, Continue reading and every page's place are what they were.
  *
+ *   list         seven plans under Reading now, Paused and Ended: paused, gone on with, deleted, each undone; a finger that
+ *                taps twice; the way back from each page, and from a plan opened on Home
+ *   start        a new plan of the Volumes by a reader who has read in them: where it begins, and that it begins there
  *   first        a plan of a book and letters made on the start page, two days of it: by swipe, by the Next card, Done,
  *                Home, the next morning
  *   missed       four days missed, in a plan of so much a day and in one with a finish date, caught up both ways
  *   pace         the amount changed, then a weekday off: the finish moves, the days read stay
  *   eight        a day of eight short readings, its list opened in the middle; and one of twenty and more
- *   stop         stopped, its own page says so, gone on with two weeks later
+ *   stop         paused and stopped on its own page, which says so, gone on with two weeks later
  *   finished     the last reading of a plan, "You finished it", deleted and brought back, and started again
  *   two          two plans: the end of one's day opens the other's, and the way out is then the other's page
  *   old          all 36 plans as the app before the overhaul stored them: opened, and read in
@@ -66,7 +69,7 @@ async function ownStays(when = '') {
   check(now === own, 'his own reading has not moved' + (when && ': ' + when), { was: own, is: now });
 }
 const go = async () => { await d.tap('', '.pl-today .ui-btn.is-go'); await sleep(500); };
-const intoPlan = async () => { await d.plans(); await go(); };
+const intoPlan = async () => { await d.plan(); await go(); };
 const menu = async (/** @type {string} */ row) => { await d.tap('More', '.pm-bar .nav-more-btn'); await d.tap(row, 'button'); await sleep(500); };
 const shot = (/** @type {string} */ name) => d.shot(id + '-' + name);
 /** The page on screen is this one, in the plan. @param {string} what @param {{ h1?: string | RegExp, bar?: string | RegExp, parts?: string | RegExp, lit?: string, plan?: boolean, side?: boolean, screen?: string }} want */
@@ -83,6 +86,11 @@ async function readOn(by = 'swipe') {
 const today = () => d.text('.pl-today');
 const line = () => d.text('.pl-line, .pl-head-line, .pl-head p');
 const page = () => d.text('.screen-scroll');
+const toast = () => d.text('.vot-toast.show');
+/** The list as it stands: each heading, and under it the name and the button of each card. */
+const listed = () => d.page.evaluate(() => [...document.querySelectorAll('.plans-screen .ui-label')].map((l) => l.textContent + ': ' + [.../** @type {any} */ (l.nextElementSibling).querySelectorAll('.pl-card')].map((c) => c.querySelector('.ui-row-title').textContent + ' (' + c.querySelector('.ui-btn').textContent + ')').join(', ')).join(' | '));
+/** A finger that taps the same place twice. @param {string} t @param {string} sel */
+const twice = async (t, sel) => { const p = await d.find(t, sel); for (let i = 0; i < 2; i++) { await d.page.touchscreen.tap(p.x, p.y); await sleep(120); } await sleep(700); };
 
 /** What runs off the screen, or lies cut in a box that hides it. Runs in the page. */
 function cuts() {
@@ -102,6 +110,49 @@ async function fits(name) { await shot(name); const bad = await d.page.evaluate(
 
 /** @type {Record<string, () => Promise<void>>} */
 const CASES = {
+  async list() {
+    const ruth = (/** @type {any} */ over) => planOf([{ t: 'b', id: 'ruth', some: null }], { mode: 'days', n: 4 }, over);
+    const runs = [ruth({ id: 'one', name: 'Ruth' }), planOf([{ t: 'b', id: 'jonah', some: null }], { mode: 'days', n: 4 }, { id: 'two', name: 'Jonah', created: 1 }), old('donetoday', { name: 'Read today' }), old('paused', { name: 'Waits' }), old('stopped', { name: 'Over' }), old('finished', { name: 'Read through' })];
+    await reader({ runs }); await d.plans();
+    const all = 'Reading now: Ruth (Pause), Jonah (Pause), Read today (Pause) | Paused: Waits (Continue) | Ended: Read through (Delete), Over (Delete)';
+    check(await listed() === all, 'the list says how each plan stands, with its one button', await listed()); await shot('list');
+    check(/Read today Day 7 of 30 · done for today Tomorrow: Psalms 36-40/.test(await page()), 'one done for today says what comes tomorrow', (await page()).slice(0, 400));
+    await d.tap('Pause Ruth', '.pl-card > .ui-btn'); check(/^Ruth paused/.test(await toast()) && /Paused: Ruth \(Continue\), Waits/.test(await listed()), 'Pause pauses at once and says so', [await toast(), await listed()]); await shot('paused');
+    await d.tap('Undo', '.vot-undo-btn'); check(await listed() === all, 'and Undo takes it back', await listed());
+    await d.tap('Continue Waits', '.pl-card > .ui-btn'); check(/^Waits continued/.test(await toast()) && !/Paused:/.test(await listed()), 'Continue goes on with it', [await toast(), await listed()]);
+    await d.tap('Undo', '.vot-undo-btn'); check(await listed() === all, 'and Undo takes that back too', await listed());
+    await twice('Pause Ruth', '.pl-card > .ui-btn');
+    check((await d.runs()).filter((/** @type {any} */ r) => r.paused).length === 2, 'a finger that taps twice pauses one plan, not the one that came to stand there', await listed()); await d.tap('Undo', '.vot-undo-btn');
+    await d.tap('Delete Over', '.pl-card > .ui-btn'); check((await d.runs()).length === 6 && /Delete this plan\?/.test(await d.text('[role="dialog"]')), 'Delete asks first', await d.text('[role="dialog"]')); await shot('ask');
+    await d.tap('Cancel'); check((await d.runs()).length === 6, 'Cancel keeps it');
+    await d.tap('Delete Over', '.pl-card > .ui-btn'); await d.tap('Delete', '[role="dialog"] .ui-btn'); check((await d.runs()).length === 5, 'Delete deletes it'); await d.tap('Undo', '.vot-undo-btn'); check((await d.runs()).length === 6, 'and Undo brings it back');
+    for (const [name, into] of [['Ruth', 'All 4 days'], ['Ruth', 'How much a day'], ['Ruth', 'What you read'], ['Over', 'All 30 days']]) {
+      await d.tap(name, '.pl-card > .ui-row-main'); const own1 = (await d.where()).h1; await d.tap(into); const at = (await d.where()).h1; await d.back(); const up = (await d.where()).h1; await d.back();
+      check(own1 === name && at === into && up === name && (await d.where()).h1 === 'Reading plans', 'Back from "' + into + '" is the plan, then the list', [own1, at, up, (await d.where()).h1]);
+    }
+    await d.tap('Ruth', '.pl-card > .ui-row-main'); await d.page.evaluate(() => { const c = /** @type {any} */ (document.querySelector('.screen-scroll')); c.scrollTop = c.scrollHeight; }); await sleep(500);
+    check(await d.text('.bar-title.is-on') === 'Ruth', 'down at Stop and Delete the bar still says which plan', await d.text('.top-nav')); await shot('foot'); await d.back();
+    await d.back(); check((await d.where()).screen === 'library', 'and then where Reading plans was opened', await d.where());
+    await d.root('Read'); await d.tap('Reading plan'); await sleep(400); check((await d.where()).h1 === 'Ruth', 'Home\'s own row opens the plan it names', await d.where());
+    await d.back(); check((await d.where()).screen === 'home', 'and Back from there is Home', await d.where());
+    await ownStays('the list');
+  },
+
+  async start() {
+    const read = wholeItems({ t: 'l', id: 'one' }).slice(0, 9).map((it) => it.k);
+    await reader(); await d.page.evaluate(async (/** @type {string[]} */ ks) => { const x = /** @type {any} */ (window), st = x.StateStore.get(); x.__freezePersistState(true); x.StateStore.set({ ...st, readItems: Object.fromEntries(ks.map((k) => ['v1:' + k, 1])) }); await x.StateStore.whenSaved(); }, read);
+    await d.open(); await d.plans(); check(/^A reading plan What will you read\?/.test(await page()) && !(await d.has('Start', '.pl-foot button')), 'first it asks what to read, and only that', (await page()).slice(0, 200));
+    await d.tap('The Volumes of Truth'); const p = await page();
+    check(/Where it begins At the first letter A Word of Warning Where I am .+, without the 9 before it What counts Only what I read in this plan Everything I read, from today on How much a day/i.test(p), 'then where it begins, what counts and how much a day', p.slice(0, 500)); await shot('begin');
+    check(/^Begins with A Word of Warning Finishes/.test(await d.text('.pl-foot-text')), 'and the foot says with what it begins', await d.text('.pl-foot-text'));
+    await d.back(); check((await d.where()).h1 === 'A reading plan', 'Back is the question before'); await d.tap('The Volumes of Truth');
+    await d.tap('Start', '.pl-foot button'); await sleep(500); await go(); await on('with nothing touched it begins at the first letter, though that was read before', { bar: /Day 1 · 1 of/, h1: 'A Word of Warning' });
+    await d.tap('Leave the plan'); await sleep(400); await d.back(); check(/^Reading now: The Volumes of Truth \(Pause\)/.test(await listed()), 'Back from its page is the list, with the new plan on it', await listed());
+    await d.tap('Start a new plan'); await d.tap('The Volumes of Truth'); await d.tap('Start', '.pl-foot button'); await sleep(500); await d.back();
+    await twice('Pause The Volumes of Truth', '.pl-card > .ui-btn'); check(await listed() === 'Reading now: The Volumes of Truth (Pause) | Paused: The Volumes of Truth (Continue)', 'begun a second time, and Pause tapped twice: only one of the two is paused', await listed());
+    await ownStays('a new plan');
+  },
+
   async first() {
     await reader();
     await d.plans(); await on('with no plan, Reading plans is the start page', { plan: false, h1: 'A reading plan' }); await shot('start');
@@ -109,7 +160,7 @@ const CASES = {
     await d.amount(/letter|minutes|chapter/); await d.tap('Start', '.pl-foot button'); await sleep(500);
     const run = (await d.runs())[0], n = dayItems(run, 0).length;
     check(run && run.countAnywhere === false && run.tracks.length === 2, 'a book and letters make one plan, and only its own reading counts', run && [run.countAnywhere, run.tracks.length]);
-    check(/Only what you read in this plan counts/.test(await today()), 'and its page says so', await today()); await shot('plan');
+    check(/What counts Only what you read in this plan/.test(await page()), 'and its page says so', await page()); await shot('plan');
     await go(); await on('the first reading opens in the plan', { bar: /Day 1/, h1: 'Ruth 1' }); await shot('reading');
     for (let i = 0; i < n; i++) await readOn(i % 2 ? 'card' : 'swipe');
     await on('swipes and the Next card go through the day to its own page', { screen: 'plan-end', h1: 'Day 1 is done', parts: Array(n).fill('done').join(' ') }); await shot('done');
@@ -131,7 +182,7 @@ const CASES = {
     await reader({ runs: [planOf([{ t: 'b', id: 'psalms', some: null }], { mode: 'days', n: 30 }, { name: 'Psalms' })] });
     await intoPlan(); for (let i = (await d.where()).parts.split(' ').length; i > 0; i--) await readOn();
     await on('day 1 is read', { h1: 'Day 1 is done' });
-    await d.open('2026-12-27T08:00'); await d.plans();
+    await d.open('2026-12-27T08:00'); await d.plan();
     const says = await today(), at = await line();
     check(/You missed 4 days, so it finishes 4 days later\./.test(says), 'four days missed: it finishes four days later, said once', says); await shot('amount');
     check(/^Day 2 of 30/.test(at), 'and day 2 is still what is next', at);
@@ -141,11 +192,11 @@ const CASES = {
     check(/finishes 4 days later/.test(await today()), 'and back again', await today());
     await go(); const w = await on('it goes on with day 2', { bar: /Day 2/ });
     for (let i = 0; i < w.parts.split(' ').length; i++) await readOn();
-    await on('day 2 is read', { h1: 'Day 2 is done' }); await d.tap('Done'); await d.plans();
+    await on('day 2 is read', { h1: 'Day 2 is done' }); await d.tap('Done'); await d.plan();
     check(!/missed/i.test(await page()), 'read again, nothing says missed any more', (await page()).slice(0, 300));
     await ownStays('so much a day');
     // A finish date: the days are longer, and the other way is to stay at the amount.
-    await reader({ runs: [old('byDateMissed')] }); await d.plans();
+    await reader({ runs: [old('byDateMissed')] }); await d.plan();
     check(/You missed 4 days\. To finish by .+ it is \d+ minutes a day now\./.test(await today()), 'with a finish date set, it holds and the days are longer', await today()); await shot('date');
     await d.tap('Stay at '); await sleep(400);
     check(/You missed 4 days, so it finishes 4 days later\./.test(await today()), 'the other way: the amount stays and it finishes later', await today()); await shot('date-other');
@@ -156,11 +207,12 @@ const CASES = {
 
   async pace() {
     await reader({ runs: [old('ontrack')] });
-    await d.plans(); const was = await line(), read = Object.keys((await d.runs())[0].ticks).length;
-    await d.tap('Change plan'); await d.amount(/^2\d minutes/); await shot('change'); await d.back();
+    await d.plan(); const was = await line(), read = Object.keys((await d.runs())[0].ticks).length;
+    await d.tap('How much a day'); await d.amount(/^2\d minutes/); await shot('change'); await d.back();
     const more = await line(); check(more !== was && /^Day 6 of \d+/.test(more), 'more a day finishes sooner, and today is still day 6', { was, more }); await shot('after');
-    await d.tap('Change plan'); await d.tap('Sunday'); await sleep(300); await d.back();
-    const off = await line(); check(off !== more && /^Day 6 of/.test(off), 'Sundays off finishes later', { more, off });
+    check(/How much a day 2\d minutes, every day/.test(await page()), 'and the row says how much it is now', (await page()).slice(0, 500));
+    await d.tap('How much a day'); await d.tap('Sunday'); await sleep(300); await d.back();
+    const off = await line(); check(off !== more && /^Day 6 of/.test(off) && /minutes?, 6 days a week/.test(await page()), 'Sundays off finishes later', { more, off });
     check(Object.keys((await d.runs())[0].ticks).length === read, 'what was read stays read');
     await go(); await on('the changed day opens', { bar: /Day 6/ }); await d.read();
     await ownStays();
@@ -168,7 +220,7 @@ const CASES = {
 
   async eight() {
     await reader({ runs: [planOf([{ t: 'l', id: 'wtlb1', some: wholeItems({ t: 'l', id: 'wtlb1' }).map(itemId).slice(0, 30) }], { mode: 'minutes', n: 4 })] });
-    await d.plans(); await shot('plan'); await go(); await on('a day of eight', { bar: /1 of 8/, h1: 'Introduction' });
+    await d.plan(); await shot('plan'); await go(); await on('a day of eight', { bar: /1 of 8/, h1: 'Introduction' });
     const row = async (/** @type {string} */ name) => { await d.tap('', '.pm-day'); await d.tap(name, '.pl-read-open'); await sleep(600); };
     await readOn(); await on('on to the second', { bar: /2 of 8/, parts: /^done here -/, lit: 'Come, Love Awaits You' });
     await d.swipe('prev'); await on('back on one already read, its name is the lit one', { bar: /1 of 8/, h1: 'Introduction', parts: /^done - -/, lit: 'Introduction' }); await shot('back');
@@ -182,7 +234,7 @@ const CASES = {
     await row('Crowning Glory'); await on('a reading already read opens again from the end of the day', { bar: /3 of 8/, h1: 'Crowning Glory' });
     await ownStays('eight readings');
     await reader({ runs: [planOf([{ t: 'l', id: 'wtlb1', some: null }], { mode: 'items', n: 25 })] }); const many = dayItems((await d.runs())[0], 0).length;
-    await d.plans(); const btn = await d.find('', '.pl-today .ui-btn.is-go');
+    await d.plan(); const btn = await d.find('', '.pl-today .ui-btn.is-go');
     check(btn && btn.y < 860, 'with ' + many + ' readings the button is still on screen', btn); await shot('many'); await go();
     await on('and the bar says which one', { bar: 'My plan Day 1 · 1 of ' + many }); await d.tap('', '.pm-day'); await d.tap('All ' + many + ' readings'); await shot('many-list');
     check(/Introduction/.test(await d.text('.pm-sheet')), 'its list opens whole'); await d.back(); await on('Back closes the list', { bar: 'My plan Day 1 · 1 of ' + many });
@@ -192,12 +244,14 @@ const CASES = {
   async stop() {
     await reader({ runs: [old('ontrack')] });
     await intoPlan(); await d.read(); await d.tap('Leave the plan'); await sleep(400);
-    await d.tap('Change plan'); await d.tap('Stop this plan'); await sleep(500);
-    check(/Stopped on December 22, at day 6 of 365/.test(await page()), 'a stopped plan shows its own page', (await page()).slice(0, 300)); await shot('stopped');
-    await d.open('2027-01-05T07:30'); await d.plans(); await d.tap('Your plans'); await sleep(300); await d.tap('Bible in a Year'); await sleep(300);
+    await d.tap('Pause this plan'); check(/^Paused December 22 · day 6 of 365/.test(await line()) && !(await d.has('Pause this plan')), 'paused on its own page, which says so', await line()); await shot('paused');
+    await d.tap('Undo', '.vot-undo-btn'); check(/^Day 6 of 365/.test(await line()), 'and Undo takes it back', await line());
+    await d.tap('Stop this plan'); await sleep(500);
+    check(/^Stopped December 22 · day 6 of 365/.test(await line()) && !/Change this plan/i.test(await page()), 'a stopped plan shows its own page', (await page()).slice(0, 300)); await shot('stopped');
+    await d.open('2027-01-05T07:30'); await d.plans(); check(/^Ended: Bible in a Year \(Delete\)$/.test(await listed()), 'two weeks later it stands under Ended', await listed()); await d.tap('Bible in a Year', '.pl-card > .ui-row-main'); await sleep(300);
     await d.tap('Continue', '.pl-today .ui-btn.is-primary'); await sleep(700); await on('two weeks later it goes on where it was', { bar: /Day 6/, h1: 'Genesis 18' });
     await readOn(); await on('and reads on', { bar: /Day 6/, h1: 'Genesis 19' });
-    await d.tap('Leave the plan'); await d.plans(); check(!/missed/i.test(await page()), 'the days it was stopped are not missed days', (await page()).slice(0, 300)); await shot('on');
+    await d.tap('Leave the plan'); await d.plan(); check(!/missed/i.test(await page()), 'the days it was stopped are not missed days', (await page()).slice(0, 300)); await shot('on');
     await ownStays();
   },
 
@@ -208,8 +262,8 @@ const CASES = {
     await intoPlan(); await readOn(); await on('the last reading ends the plan', { screen: 'plan-end', h1: 'You finished it' }); await shot('end');
     await d.swipe('next'); await on('and nothing comes after it', { h1: 'You finished it' });
     await d.tap('Done'); await sleep(500); check(/finished/i.test(await page()), 'Done shows the finished plan', (await page()).slice(0, 300)); await shot('plan');
-    await d.tap('Delete this plan'); await sleep(500); check(!(await d.runs()).length && /^A reading plan/m.test(await page()), 'a plan that is over can be deleted', (await page()).slice(0, 200));
-    await d.tap('Undo'); await sleep(500); check((await d.runs()).length === 1, 'and Undo brings it back'); await d.tap('Your plans'); await d.tap(/** @type {any} */ (run).name || 'Ruth in four days'); await sleep(500);
+    await d.tap('Delete this plan'); await d.tap('Delete', '[role="dialog"] .ui-btn'); await sleep(500); check(!(await d.runs()).length && /^A reading plan/m.test(await page()), 'a plan that is over can be deleted', (await page()).slice(0, 200));
+    await d.tap('Undo'); await sleep(500); check((await d.runs()).length === 1 && /^Ended: /.test(await listed()), 'and Undo brings it back, into the list', await listed()); await d.tap('', '.pl-card > .ui-row-main'); await sleep(500);
     await d.tap('Start again from day 1'); await sleep(500); const again = (await d.runs()).find((/** @type {any} */ r) => r.status === 'running');
     check(again && !Object.keys(again.ticks).length && /^Day 1 of/.test(await line()), 'it starts again from day 1, with nothing read', again && again.ticks);
     await ownStays();
@@ -217,7 +271,7 @@ const CASES = {
 
   async two() {
     await reader({ runs: [planOf([{ t: 'b', id: 'ruth', some: null }], { mode: 'days', n: 4 }, { id: 'one', name: 'Ruth' }), planOf([{ t: 'b', id: 'jonah', some: null }], { mode: 'days', n: 4 }, { id: 'two', name: 'Jonah', created: 1 })] });
-    await d.plans(); await d.tap('Ruth'); await go(); await on('one of the two opens', { bar: /^Ruth Day 1/ }); await readOn();
+    await d.plan('Ruth'); await go(); await on('one of the two opens', { bar: /^Ruth Day 1/ }); await readOn();
     await on('its day ends', { screen: 'plan-end', h1: 'Day 1 is done' }); check(/Also today\s+Jonah 1\s+Jonah/i.test(await page()), 'and names the other, still waiting', (await page()).slice(0, 400)); await shot('end');
     await d.tap('Jonah 1', '.pm-page .ui-row'); await sleep(500); await on('a tap reads on in the other plan', { bar: /^Jonah Day 1/, h1: 'Jonah 1' });
     await readOn(); await on('whose day ends too', { h1: 'Day 1 is done' }); check(!/Also today/i.test(await page()), 'and nothing waits any more');
@@ -232,8 +286,7 @@ const CASES = {
     for (const one of ids) {
       const was = oldRun(one);
       await d.page.evaluate(async (/** @type {any} */ r) => { const s = /** @type {any} */ (window).ReadingPlanStore; s.replaceAll([r]); await s.whenSaved(); }, was);
-      await d.open(); await d.plans();
-      const more = await d.find('Your plans'); if ((await d.where()).h1 === 'A reading plan' && more) { await d.tap('Your plans'); await sleep(300); await d.tap('', '.pl-rows button, .pl-rows .ui-row'); await sleep(300); }
+      await d.open(); await d.plan();
       const kept = (await d.runs()).find((/** @type {any} */ r) => Object.keys(was.ticks).every((k) => k in r.ticks)), read = await d.has('', '.pl-today .ui-btn.is-go');
       let to = ''; if (read) { await go(); const a = await d.where(); await readOn(); const b = await d.where(); to = a.plan && b.plan ? 'opened ' + (a.h1 || a.screen) + ', on to ' + (b.h1 || b.screen) : 'NOT IN THE PLAN'; await d.root('Yours'); }
       check(kept && !/^NOT/.test(to) && !/undefined|NaN|null/.test(await page()), one + (to ? ': ' + to : ': shows its page'), { to, page: (await page()).slice(0, 200) });
@@ -288,7 +341,7 @@ const CASES = {
   async away() {
     await reader({ runs: [old('volumes')] }); await intoPlan(); await d.scrollTo(900); await sleep(500);
     const at = await d.where(), same = async (/** @type {string} */ what) => { const w = await d.where(); check(w.plan && !w.side && w.h1 === at.h1 && w.bar === at.bar && Math.abs(w.top - at.top) < 60, what, { h1: w.h1, bar: w.bar, top: w.top, was: at.top }); };
-    for (const row of ['Settings', 'History', 'Search', 'Reading plans']) { await menu(row); const gone = !(await d.where()).plan; await d.back(); await sleep(300); check(gone, row + ' opens from the menu'); await same('and Back returns to the same line'); }
+    for (const row of ['Settings', 'History', 'Search', 'Reading plans']) { await menu(row); const at2 = await d.where(); await d.back(); await sleep(300); check(!at2.plan && (row !== 'Reading plans' || at2.h1 === row), row + ' opens from the menu', at2); await same('and Back returns to the same line'); }
     await d.open('2026-12-22T21:15'); await same('closed and opened again: the same letter, the same line');
     await d.secondTab({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 5 }); own = await d.outside(); await same('a second tab beside it changes nothing');
     await menu('History'); await d.tap('Open tabs'); await sleep(900); await d.tap('Genesis', '.tab-tile-open'); await sleep(800); await on('the other tab is ordinary reading', { plan: false, h1: /Genesis 5/ });
@@ -313,11 +366,13 @@ const CASES = {
     const run = old('mixedSide', { name: 'Genesis 1-11, Volume One and what I still have to read of Volume Two' });
     for (const [tag, o] of /** @type {[string, any][]} */ ([['dark-360', { w: 360, h: 760 }], ['light-412', { theme: 'light' }], ['large-360', { w: 360, h: 760, scale: '1.8' }], ['light-large-412', { theme: 'light', scale: '1.8' }], ['wide', { w: 1280, h: 800, desktop: true }]])) {
       await reader({ ...o, runs: [run] }); const f = (/** @type {string} */ n) => fits(tag + ' ' + n);
-      await f('home'); await d.plans(); await f('plan'); await d.tap('Change plan'); await f('change'); await d.back(); await go(); await f('reading');
+      await f('home'); await d.plans(); await f('plans'); await d.tap('', '.pl-card > .ui-row-main'); await f('plan'); await d.scrollTo(9999); await f('plan end');
+      for (const row of ['All ', 'How much a day', 'What you read', 'What counts', 'Delete this plan']) { await d.tap(row, '.ui-row, .ui-btn'); await f(row.trim()); await d.back(); }
+      await go(); await f('reading');
       await d.tap('', '.pm-day'); await f('list'); await d.back(); await d.read(); await f('end');
       for (let i = 0; i < 6 && (await d.where()).screen !== 'plan-end'; i++) { await d.read(300); if (o.desktop) { await d.page.keyboard.press('ArrowRight'); await sleep(900); } else await d.swipe('next'); }
       await f('day end'); await ownStays(tag);
-      await reader({ ...o }); await d.plans(); await f('start'); await d.tap('Choose for yourself'); await f('choose');
+      await reader({ ...o }); await d.plans(); await f('start'); await d.tap('The Volumes of Truth'); await f('begin'); await d.back(); await d.tap('Choose for yourself'); await f('choose');
     }
   },
 };

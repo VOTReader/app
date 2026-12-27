@@ -4,7 +4,7 @@
    on the glass, in the store and in the reader's own reading afterwards.
 
    Also good by hand:  const d = await openReader({ at: '2026-12-22T09:30', theme: 'light', runs: [...] });
-                       await d.plans(); await d.tap('Read'); await d.shot('x'); await d.close(); */
+                       await d.plan(); await d.tap('Read'); await d.shot('x'); await d.close(); */
 import puppeteer from 'puppeteer';
 import { mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -168,8 +168,10 @@ export async function openReader(o = {}) {
       for (let i = 0; i < 8 && !(await d.has(name, '.tabbar-tab')); i++) await d.back();
       await d.tap(name, '.tabbar-tab');
     },
-    /** Reading plans, by its door in the Yours tab. */
+    /** Reading plans, by its door in the Yours tab: the list, or the start page while there is no plan. */
     async plans() { await d.root('Yours'); await d.tap('Reading plans'); await d.page.waitForSelector('.plans-screen'); await sleep(250); },
+    /** A plan's own page, by its card in the list: the one whose name begins so, else the first. @param {string} [name] */
+    async plan(name = '') { await d.plans(); await d.tap(name, '.pl-card > .ui-row-main'); await sleep(250); },
     /** @param {string} name */
     async shot(name) { if (!out) return ''; const f = join(out, name + '.png'); await d.page.screenshot({ path: f }); return f; },
     async close() { await browser.close().catch(() => {}); server.close(); try { rmSync(profile, { recursive: true, force: true }); } catch (_e) { /* Windows still holds a file */ } },

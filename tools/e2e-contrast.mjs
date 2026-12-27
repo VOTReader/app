@@ -545,14 +545,17 @@ async function runTheme(theme) {
     await tap('^done$'); await esc(2);
   });
 
-  // a reading plan: the start page, choosing, the plan's page, what counts, Change plan, reading in it
+  // a reading plan: what to read, how, the plan's page, what counts, every day, how much a day, reading in it; the list, Delete
   await step('plan', async () => {
     await tab('Yours'); await tap('^reading plans'); await sleep(900); await top(); await stop('plan-start');
-    await scrollTo('end'); await stop('plan-start-2');
-    await tap('^start$'); await sleep(1200); await top(); await stop('plan-page');
-    await tap('^change$'); await sleep(900); await stop('plan-counts'); await tap('^done$');
-    await tap('^change plan$'); await sleep(900); await top(); await stop('plan-change'); await esc();
-    await tap('^read genesis'); await sleep(1800); await stop('plan-mode');
+    await tap('^the bible'); await sleep(900); await top(); await stop('plan-begin'); await scrollTo('end'); await stop('plan-begin-2');
+    await tap('^start$'); await sleep(1200); await top(); await stop('plan-page'); await scrollTo('end'); await stop('plan-page-2');
+    await tap('^what counts'); await sleep(900); await stop('plan-counts'); await tap('^done$');
+    await tap('^all 365 days'); await sleep(900); await top(); await stop('plan-days'); await esc();
+    await tap('^how much a day'); await sleep(900); await top(); await stop('plan-change'); await esc();
+    await tap('^pause this plan'); await sleep(900); await top(); await stop('plan-paused');
+    await tap('^delete this plan'); await sleep(900); await stop('plan-delete'); await tap('^cancel$'); await esc(); await sleep(600); await stop('plan-list');
+    await must(click('.pl-card > .ui-row-main'), 'the plan in the list'); await sleep(900); await tap('^continue genesis'); await sleep(1800); await stop('plan-mode');
   });
 
   // songs: the first page, a list, its menu and its size, finding, Download; a song's page (the player) and its lyrics
