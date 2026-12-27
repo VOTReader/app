@@ -192,6 +192,12 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
       expect(scrolled).toEqual([]);
     });
 
+    it('to the passage itself where an earlier one opens with the same words', () => {
+      const opens = 'Thus says The Lord to all who dwell in this land: ';
+      const [hits] = page('<p>' + opens + 'Hear Me.</p><p>Another word.</p><p>' + opens + 'Turn from your ways and live, says The Lord.</p>', opens + 'Turn from your ways and live, says The Lord.');
+      expect(hits.map((/** @type {any} */ e) => e.textContent.slice(-9))).toEqual(['The Lord.']);
+    });
+
     it('in a letter quoted all but whole too, though nothing is marked there', () => {
       const [hits, top, sc] = page('<p>' + long + '</p>', 'Behold, the day is coming and is already here.');
       expect(hits).toEqual([]);
