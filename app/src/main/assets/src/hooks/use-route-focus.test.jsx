@@ -404,6 +404,9 @@ describe('invisible to a touch or mouse reader, and never a thief', () => {
     expect(placeOnGlass(root)).toBe(null);
     Object.defineProperty(col, 'scrollTop', { value: 300 });
     expect(placeOnGlass(root).getAttribute('data-hl-key')).toBe('v-3');
+    col.children[2].outerHTML = '<div hidden="until-found">' + col.children[2].outerHTML + '</div>';   // in a closed section: focus() on it does nothing
+    at(col.children[2].firstChild, 100, 240);
+    expect(placeOnGlass(root).getAttribute('data-hl-key')).toBe('v-4');
     root.remove();
   });
 
