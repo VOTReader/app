@@ -8482,7 +8482,7 @@ body.light .install-ask-go { color: #fff; }
    button under Got it. */
 .install-ask-have { display: block; width: 100%; min-height: 44px; margin-top: 0.3rem; padding: 0 0.5rem; background: none; border: 0; cursor: pointer; font-family: var(--font-ui); font-size: var(--fs-16); color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
 /* Under the steps: a short video of the same steps, a quiet line nobody meets who did not ask how. */
-.install-steps-watch { display: block; box-sizing: border-box; min-height: 44px; margin-top: 0.4rem; padding: 0.65rem 0; font-size: var(--fs-16); line-height: 1.5; color: var(--gold); text-align: center; text-underline-offset: 3px; }
+.install-steps-watch { display: block; box-sizing: border-box; min-height: 44px; margin-top: 0.4rem; padding: 0.65rem 0; font-size: min(var(--fs-16), 24px); line-height: 1.5; color: var(--gold); text-align: center; text-underline-offset: 3px; }
 .install-steps-watch:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .install-steps:focus { outline: none; }   /* the sheet takes focus itself so it opens at step 1; it is not a control */
 /* Large text: beside the picture the words ran one to a line ("Tap / Add / to / home / screen"); the picture goes under them. */
