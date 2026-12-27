@@ -396,6 +396,22 @@ describe('SelectionToolbar — annotation tap and click routing', () => {
   // `click` in the WebView, so MainActivity's GestureDetector hit-tests the tap
   // point through window.__nativeTapAnnotation(cssX, cssY). elementFromPoint is
   // stubbed because jsdom has no layout engine.
+  it('a reference inside marked words keeps its own tap; a mark on the reference alone opens its menu', () => {
+    mount();
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'wtlb:regarding-marriage:13');
+    p.innerHTML = '<mark class="hl-mark" data-group-id="g1">two of one flesh </mark><a href="#" class="wtlb-cite"><mark class="hl-mark" data-group-id="g1">(Genesis 2:21-24)</mark></a> '
+      + '<a href="#" class="wtlb-cite"><mark class="hl-mark" data-group-id="g2">(Mark 10:8)</mark></a>';
+    document.body.appendChild(p);
+    const [words, first, alone] = p.querySelectorAll('mark');
+    act(() => { fire(first, 'click', { clientX: 40, clientY: 60 }); });
+    expect(window.__showAnnChip).not.toHaveBeenCalled();
+    act(() => { fire(words, 'click', { clientX: 10, clientY: 60 }); });
+    expect(window.__showAnnChip).toHaveBeenLastCalledWith(10, 60, 'wtlb:regarding-marriage:13', 'g1');
+    act(() => { fire(alone, 'click', { clientX: 90, clientY: 60 }); });
+    expect(window.__showAnnChip).toHaveBeenLastCalledWith(90, 60, 'wtlb:regarding-marriage:13', 'g2');
+  });
+
   it('routes a native tap (__nativeTapAnnotation) on a highlight mark to __showAnnChip', () => {
     const c = readingContainer(
       'bible:test:1:2',
