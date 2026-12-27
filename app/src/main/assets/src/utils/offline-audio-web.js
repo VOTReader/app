@@ -50,6 +50,7 @@
 
 import { downloadsWait, networkType, onGateChange } from './download-gate.js';
 import { askToKeepStorage, inIosTab } from './keep-storage.js';
+import { isQuotaError } from './disk-full.js';
 
 export const RELAY = 'https://audio.votreader.workers.dev/';
 /* Past the browser's own cache: the copy that counts goes into Cache Storage. Its cache kept a second one for a day (the
@@ -904,7 +905,7 @@ async function _run(it) {
     let reason = e instanceof Failed ? e.reason : 'network';
     const status = e instanceof Failed ? e.status : 0;
     // The browser refused the write for room, whatever its estimate said (lw-data-24.1).
-    const refusedWrite = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
+    const refusedWrite = isQuotaError(e);
     if (refusedWrite) reason = 'space';
     if (job.stalled) reason = 'stalled';
     if (_items.has(it.url) && !it.update) { _landed(it, _items.get(it.url)?.bytes || 0); _persistQueue(); _emit({ type: 'done', url: it.url }); }
