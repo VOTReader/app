@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { changeContents, withNewLetters, withTail } from './plan-edit.js';
 import { planNow, settle } from './plan-now.js';
-import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, dayNum, dateOf, todayKey, tickItem } from '../data/plan-engine.js';
+import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, dayNum, dateOf, todayKey, tickItem, hasEmptyDays } from '../data/plan-engine.js';
 import { bibleItems, collectionItems, startPlan, wholeCollections } from '../data/plan-catalog.js';
 import { picksOfRun, picksTracks, picksWhole, picksName } from '../data/plan-builder.js';
 
@@ -152,6 +152,13 @@ describe('What you read, changed on a running plan', () => {
       expect(planDays(now).map((d, i) => (d.parts.length ? null : i)).filter((i) => i != null), more + ' in ' + days).toEqual([]);
       expect(hasEmptyDays(now), more + ' in ' + days).toBe(false);
     }
+  });
+
+  it('so many minutes a day are so many still: long readings put in and taken out again leave the plan as it was', () => {
+    const mark = newRun({ plan: 'mark', name: 'Mark', tracks: picksTracks([{ t: 'b', id: 'mark', some: null }]), share: 'side', pace: { mode: 'minutes', n: 8 } }, NOW);
+    const run = markDay(mark, 0, true, NOW), more = change(run, (p) => p.concat({ t: 'l', id: 'answers', some: null })), back = change(more, (p) => p.slice(0, 1));
+    expect(totalDays(more)).toBeGreaterThan(100);
+    expect([totalDays(back), back.pace]).toEqual([totalDays(run), { mode: 'minutes', n: 8 }]);
   });
 
   it('is as long from day 1 again as it is now', () => {
