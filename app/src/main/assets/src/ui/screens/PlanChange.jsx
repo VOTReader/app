@@ -28,7 +28,8 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
   const days = Array.isArray(run.weekdays) && run.weekdays.length === 7 && run.weekdays.some(Boolean) ? run.weekdays : [true, true, true, true, true, true, true];
   const paused = run.status === 'paused' || !!run.paused;
   const start = /** @type {number} */ (dayNum(firstRecutDate(told(run, now), now)));
-  const pace = run.pace && run.pace.mode === 'by' && run.pace.date ? run.pace : { mode: /** @type {'days'} */ ('days'), n: leftOf(run, now).days };
+  const own = leftOf(run, now), byDate = run.pace && run.pace.mode === 'by' && run.pace.date && own.days <= own.items.length;
+  const pace = byDate && run.pace ? run.pace : { mode: /** @type {'days'} */ ('days'), n: own.days };
   const setPace = (/** @type {import('../../data/plan-engine.js').PlanPace} */ p) => changeRun(run, (as, at) => {
     if (p.mode === 'by') return changePace(as, { mode: 'by', date: p.date }, at);
     // A number of days here is days left; the plan keeps the whole's, for Start again and Share.

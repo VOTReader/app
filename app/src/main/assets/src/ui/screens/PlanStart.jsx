@@ -65,7 +65,7 @@ export function PlanStart({ draft, onDraft, now, isRead, onChoose, onStart }) {
   const { kind, tracks, resume } = contentsOf(draft, isRead);
   const set = (/** @type {Partial<PlanDraft>} */ p) => onDraft({ ...draft, ...p });
   const items = React.useMemo(() => tracks.flatMap((t) => t.items), [JSON.stringify([draft.kind, draft.here, draft.picks])]);   // eslint-disable-line react-hooks/exhaustive-deps -- what makes the tracks, by content
-  const begin = kind ? kind.pace : OWN_PACE, pace = paceSet(draft, now) || begin, start = /** @type {number} */ (dayNum(todayKey(now)));
+  const begin = kind ? kind.pace : OWN_PACE, pace = oneADay(items, paceSet(draft, now) || begin), start = /** @type {number} */ (dayNum(todayKey(now)));
   const facts = items.length ? paceFacts(items, pace, EVERY_DAY, start) : null;
   // How long each ready-made plan takes as it is offered; the chosen one says it for the pace that is set.
   const usual = React.useMemo(() => new Map(PLAN_KINDS.map((k) => [k.id, k.pace.mode === 'days' ? Number(k.pace.n)

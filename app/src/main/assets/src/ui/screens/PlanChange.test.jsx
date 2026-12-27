@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PlanChange } from './PlanChange.jsx';
 import { startPlan } from '../../data/plan-catalog.js';
-import { changeWeekdays, dayItems, markDay, missedDates, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
+import { changeWeekdays, dayItems, hasEmptyDays, markDay, missedDates, newRun, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
 import { startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
 import { planDaysView, planNow } from '../../utils/plan-now.js';
@@ -78,6 +78,22 @@ describe('the next week’s audio', () => {
     expect(row().getAttribute('aria-checked')).toBe('true');
     fireEvent.click(row()); rerender(page());
     expect([run.autoAudio, row().getAttribute('aria-checked')]).toEqual([false, 'false']);
+  });
+});
+
+describe('a plan kept with more days than readings, as they were made until now', () => {
+  const laid = (pace, n) => ({ ...newRun({ plan: 'john', name: 'John', tracks: startPlan('john', NOW).tracks, pace: { mode: 'days', n } }, NOW), pace });
+  const made = () => laid({ mode: 'minutes', n: 1 }, 78), dated = () => laid({ mode: 'by', date: '2027-05-26' }, 156);
+  it('is told here as on its own page: its finish, how often it reads, its own stop on the slider', () => {
+    for (const plan of [made(), dated()]) {
+      run = plan;
+      const { container, unmount } = render(<PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />);
+      expect(hasEmptyDays(run)).toBe(true);
+      expect(screen.getByLabelText(/^Finish date/).value).toBe(planNow(run, NOW).finish);
+      expect(container.querySelector('.pl-pace-each').textContent).toBe('a chapter every ' + Math.round(totalDays(run) / 21) + ' days');
+      expect(screen.getByRole('slider').value).toBe('0');
+      unmount();
+    }
   });
 });
 
