@@ -6413,7 +6413,7 @@
        themselves are drawn in WebGL and carry their own data palette. */
     .sw-root {
       position: fixed; inset: 0; background: var(--sw-canvas);
-      touch-action: none; overflow: hidden; outline: none;
+      touch-action: none; overflow: hidden; overflow: clip; outline: none;   /* clip: nothing (a focus, a scrollIntoView) can scroll it to a panel still sliding in */
       -webkit-user-select: none; user-select: none;
     }
     .sw-root:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
