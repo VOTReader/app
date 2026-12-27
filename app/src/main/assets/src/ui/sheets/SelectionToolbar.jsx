@@ -403,15 +403,17 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     window.addEventListener('vot:verse-sheet', again);
     return () => window.removeEventListener('vot:verse-sheet', again);
   }, []);
+  // A touch that is no tap (it stopped a rolling page, was a second finger, or rested) was lifted then. Its click comes just after.
+  const refusedRef = React.useRef(-Infinity);
   // Hebrew or Greek wherever else it stands (VerseLines.jsx quotesKept), and with Enter in its chapter: the same card, over what is there.
   // First of all listeners: a row or a card under the word keeps its own tap for the rest of it.
   React.useEffect(() => {
-    let held = false;   // words were chosen as the finger came down: the tap lets them go
+    let held = -Infinity;   // when a finger last came down with words chosen: its tap lets them go
     const chosen = () => { const s = window.getSelection(); return !!s && !s.isCollapsed; };
-    const onDown = () => { held = chosen(); };
+    const onDown = () => { held = chosen() ? performance.now() : -Infinity; };
     const onWord = (/** @type {any} */ e) => {
       const el = e.target instanceof Element ? e.target : null, tap = e.type === 'click';
-      if (!el || (tap ? held || chosen() : e.key !== 'Enter' && e.key !== ' ')) return;
+      if (!el || (tap ? chosen() || performance.now() - Math.max(held, refusedRef.current) < 700 : e.key !== 'Enter' && e.key !== ' ')) return;
       const run = el.closest('[data-ow]') || (e.key === 'Enter' && el.matches('.verse[tabindex="0"]') ? el.querySelector('[data-hl-key]') : null);
       const word = run && wordAbout(run, e.clientX, e.clientY);
       if (!word || !word.parts.length) return;
@@ -1073,8 +1075,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // A TAP ON A VERSE (verse-tap.js) chooses it whole. `mayChoose`: settled as the finger lands. A tap that puts
     // something away (a menu, a hold's selection) chooses nothing.
     let mayChoose = true;
-    // A touch that is no tap: it stopped a rolling page, was a second finger, or rested. Its click comes just after the lift.
-    let noTap = false, refusedAt = -Infinity;
+    let noTap = false;   // see refusedRef
     let offWords = false;   // the press is on a button of the page, and words stood chosen before it
     let mouseHeld = false;   // a mouse dragging over words while the sheet stays up: it comes back once let go
     let lastClick = -Infinity;
@@ -1099,7 +1100,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
     const onVerseTap = (/** @type {EventTarget | null} */ target, /** @type {number} */ x, /** @type {number} */ y) => {
       const up = choosing();
-      if (window.__scrollLiftPending || performance.now() - refusedAt < 700 || !(up || (mayChoose && tapOpensVerse()))) return;
+      if (window.__scrollLiftPending || performance.now() - refusedRef.current < 700 || !(up || (mayChoose && tapOpensVerse()))) return;
       const verse = verseAt(target, x, y);
       // In the Hebrew and Greek a tap opens the word it is on, once no second tap (full screen) has come: a press
       // clears the timer. A hold chooses words, as anywhere.
@@ -1140,7 +1141,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       handRef.current = e.pointerType || '';
       pressedAtRef.current = performance.now();
       noTap = e.isPrimary === false || Date.now() - lastScroll.at < ROLLING_MS;
-      refusedAt = -Infinity;
+      refusedRef.current = -Infinity;
       // While a verse is chosen by a tap the sheet stays: this is the next one it goes to, or the page being scrolled to it.
       mouseHeld = handRef.current === 'mouse';
       mayChoose = choosing();
@@ -1160,7 +1161,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
     const onPointerUp = (e) => {
       mouseHeld = false;
-      if (noTap || (handRef.current !== 'mouse' && performance.now() - pressedAtRef.current >= TAP_MS)) refusedAt = performance.now();
+      if (noTap || (handRef.current !== 'mouse' && performance.now() - pressedAtRef.current >= TAP_MS)) refusedRef.current = performance.now();
       if (!dragRef.current) return;
       dragRef.current = false;
       const sel = window.getSelection();
