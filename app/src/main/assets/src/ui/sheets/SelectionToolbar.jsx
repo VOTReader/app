@@ -544,10 +544,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   }, [visible]);
   React.useEffect(() => {
     onPassageChosen(() => { takeFocusRef.current = 'steps'; steppedRef.current = String(window.getSelection()); setSaid('row'); if (raiseRef.current) raiseRef.current(); });
-    // Focus comes back to the verse it was about (above): Enter there raises the toolbar for it again.
+    // Focus comes back to the verse it was about (above): Enter there raises the toolbar for it again. Not the second Enter
+    // of two on a color: it chose the verse, no toolbar rose, and Escape then left the page.
     const onEnter = (/** @type {KeyboardEvent} */ e) => {
       const on = e.target instanceof Element ? e.target : null;
-      if (e.key !== 'Enter' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !on || on.getAttribute('role') || !on.matches('.verse[tabindex], [data-hl-key][tabindex]')) return;
+      if (e.key !== 'Enter' || suppressRef.current || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !on || on.getAttribute('role') || !on.matches('.verse[tabindex], [data-hl-key][tabindex]')) return;
       const own = on.matches('[data-hl-key]') ? on : on.querySelector('[data-hl-key]');
       if (openPassage(own)) e.preventDefault();
     };
