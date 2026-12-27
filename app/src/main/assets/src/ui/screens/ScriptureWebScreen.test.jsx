@@ -2354,6 +2354,18 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(container.querySelector('.sw-list')).toBeTruthy();
   });
 
+  /* its rows stand before its button in the page (section 9), so Tab went on past every one of them */
+  it('the menu takes the keyboard to its first row as it opens, as the app\'s other menus do', async () => {
+    const { container } = await mountAt(1600, 900);
+    const more = screen.getByRole('button', { name: 'More controls' });
+    more.focus();
+    fireEvent.click(more);
+    await wait(0);
+    expect(document.activeElement).toBe(container.querySelector('#sw-menu .sw-mrow'));
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(document.activeElement).toBe(more);
+  });
+
   it('a press outside the controls closes the menu', async () => {
     const { root } = await mountAt(891, 411);
     fireEvent.click(screen.getByRole('button', { name: 'More controls' }));
