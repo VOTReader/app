@@ -950,7 +950,7 @@ describe('song-keep — kept playlists that grow', () => {
   });
 
   it('kept as one of each, a song that is here stays the one, though the catalog now leads with a newer version', async () => {
-    const led = { ...grown(), songs: grown().songs.map((s) => (s.id === A1 ? { ...s, cr: null } : s.id === A2 ? { ...s, cr: 'Taylor' } : s)) };
+    const led = { ...grown(), songs: grown().songs.map((s) => (s.id === A1 ? { ...s, cr: null } : s.id === A2 ? { ...s, cr: 'Taylor', lyr: 1 } : s)) };
     Songs.adoptSongCatalog(led);
     expect(Songs.songsForKey('words', true).map((s) => s.id)).toContain(A2);
     await SongKeep.keep([A1]);
