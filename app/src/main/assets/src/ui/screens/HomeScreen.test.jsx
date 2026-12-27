@@ -533,7 +533,7 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(cards().filter((c) => c.querySelector('.home-half')).length, 'one card to carry').toBe(1);
     expect(container.querySelector('.home-now').compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(plan);
-    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id: 'r1' }]);
     expect(window.__loadVotCorpus).not.toHaveBeenCalled();
   });
 
@@ -545,7 +545,7 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(container.querySelector('.home-now')).toBeNull();
     expect(container.textContent).not.toContain('Start here');
     fireEvent.click(container.querySelector('.home-plan'));
-    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id: 'r1' }]);
   });
 
   it('a Bible chapter continues as book and chapter', () => {

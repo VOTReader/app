@@ -47,12 +47,12 @@ describe('plans people have open as they left them', () => {
         "notstarted": "soon | Day 1 | Starts December 26 · finishes January 25, 2027 | 3 min | Proverbs 1 | Saturday",
         "ontrack": "today | Today | Day 6 of 365 · finishes December 16, 2027 | 15 min | Genesis 17-20 | Today",
         "partway": "today | Today | Day 5 of 45 · finishes January 31, 2027 | 4 min left | Matthew 9-10 | Today",
-        "paused": "paused | Waiting for you | Paused on December 19, at day 9 of 260 | 4 min | Matthew 9 | Today",
+        "paused": "paused | Waiting for you | Paused December 19 · day 9 of 260 | 4 min | Matthew 9 | Today",
         "resumed": "today | Today | Day 9 of 31 · finishes January 13, 2027 | 1 min | Proverbs 9 | Today",
         "rp1": "today | Today | Day 7 of 365 · finishes December 15, 2027 | 9 min | Genesis 21-23 | Today",
         "someLetters": "today | Today | Day 3 of 6 · finishes December 25 | 1 min | A Day in The Lord | Today",
         "spread": "rest | No reading today | Day 6 of 14 · finishes December 30 | 3 min | Ruth 3 | Saturday",
-        "stopped": "stopped | Waiting for you | Stopped on December 16, at day 11 of 30 | 6 min | Psalms 51-55 | Today",
+        "stopped": "stopped | Waiting for you | Stopped December 16 · day 11 of 30 | 6 min | Psalms 51-55 | Today",
         "weekdaysOnly": "today | Today | Day 5 of 260 · finishes December 14, 2027 | 5 min | Matthew 5 | Today",
       }
     `);

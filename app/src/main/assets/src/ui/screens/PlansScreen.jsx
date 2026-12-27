@@ -8,13 +8,14 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { BarTextAction } from '../components/RootNav.jsx';
-import { UiButton, SectionLabel, ListGroup, ListRow } from '../components/UiParts.jsx';
+import { UiIcon } from '../components/UiIcon.jsx';
+import { UiButton, ListGroup, whole, nowrap } from '../components/UiParts.jsx';
 import { PlanStart, PlanChoose, PlanChooseFoot, newDraft, runOfDraft } from './PlanStart.jsx';
-import { PlanPage } from './PlanPage.jsx';
+import { PlanPage, DeletePlan } from './PlanPage.jsx';
 import { PlanChange } from './PlanChange.jsx';
-import { planNow } from '../../utils/plan-now.js';
+import { planNow, beginsAt } from '../../utils/plan-now.js';
 import { changeContents } from '../../utils/plan-edit.js';
-import { usePlans, useNow, saveRun, changeRun } from '../../utils/plan-runs.js';
+import { usePlans, useNow, saveRun, changeRun, pausePlan, continuePlan } from '../../utils/plan-runs.js';
 import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
@@ -24,17 +25,41 @@ import { runName } from '../../data/plan-catalog.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
-/** The plans followed, a way to start another, the earlier ones. @param {{ running: PlanRun[], earlier: PlanRun[], now: Date }} props */
+/** What a running plan has for its reader: today's readings not read yet, else the next ones and their day, so one done for
+ *  today does not look finished. @param {ReturnType<typeof planNow>} v */
+const nextOf = (v) => (v.state === 'today' ? 'Today: ' + v.rest : ['done', 'rest', 'soon'].includes(v.state) ? v.when + ': ' + v.title : '');
+
+/** A plan in the list: how far it is and what comes next. The card opens its page; its one button does what a reader of this
+ *  heading wants to do. @param {{ run: PlanRun, now: Date, act: string, onAct: (run: PlanRun) => void }} props */
+function PlanCard({ run, now, act, onAct }) {
+  const v = planNow(run, now), cut = v.name.lastIndexOf(' ') + 1, from = beginsAt(run), next = nextOf(v);
+  const said = v.state === 'today' ? v.place : v.state === 'done' ? v.place + ' · done for today' : v.state === 'rest' ? v.place + ' · no reading today' : v.line;
+  return (
+    <div className={'ui-row no-lead pl-card' + (v.state === 'paused' ? ' is-off' : '')} data-place={run.id}>
+      <button type="button" className="ui-row-main" onClick={() => pushPlanView({ v: 'plan', id: run.id })}>
+        <span className="ui-row-text"><span className="ui-row-title">{v.name.slice(0, cut)}<span className="ui-nowrap">{v.name.slice(cut)}<UiIcon name="chev" size="sm" /></span></span>
+          <span className="ui-row-meta">{nowrap(whole(said), /(day [\d,]+ of [\d,]+)$/)}</span>
+          {from ? <span className="ui-row-meta">From {from}</span> : null}
+          {next ? <span className={v.state === 'today' ? 'pl-card-today' : 'ui-row-meta'}>{nowrap(next, /(\d+-\d+|and \d+ \w+$)/)}</span> : null}</span>
+      </button>
+      <UiButton kind="text" small ariaLabel={act + ' ' + v.name} onClick={() => onAct(run)}>{act}</UiButton>
+    </div>
+  );
+}
+
+/** The plans, under the word for how they stand. @param {{ running: PlanRun[], earlier: PlanRun[], now: Date }} props */
 function PlansList({ running, earlier, now }) {
-  const row = (/** @type {PlanRun} */ r) => {
-    const v = planNow(r, now), today = v.state === 'today' ? 'Day ' + v.of + ' of ' + v.total + ' · today ' + v.title : v.state === 'done' ? 'Day ' + v.of + ' of ' + v.total + ' · done today' : v.line;
-    return <ListRow key={r.id} noLead chevron title={v.name} meta={today} onClick={() => pushPlanView({ v: 'plan', id: r.id })} />;
-  };
+  const [gone, setGone] = React.useState(/** @type {PlanRun | null} */ (null));
+  const state = (/** @type {PlanRun} */ r) => planNow(r, now).state, waits = (/** @type {PlanRun} */ r) => (state(r) === 'today' ? 0 : 1);
+  const group = (/** @type {string} */ label, /** @type {PlanRun[]} */ runs, /** @type {string} */ act, /** @type {(run: PlanRun) => void} */ onAct) => (runs.length
+    ? <ListGroup label={label}>{runs.map((r) => <PlanCard key={r.id} run={r} now={now} act={act} onAct={onAct} />)}</ListGroup> : null);
   return (
     <div className="root-screen pl-page">
-      {running.length ? <ListGroup className="pl-rows">{running.map(row)}</ListGroup> : null}
-      <UiButton wide onClick={() => pushPlanView({ v: 'start' })}>{running.length || earlier.length ? 'Start another plan' : 'Start a plan'}</UiButton>
-      {earlier.length ? <><SectionLabel>Earlier</SectionLabel><ListGroup className="pl-rows">{earlier.map(row)}</ListGroup></> : null}
+      {group('Reading now', running.filter((r) => state(r) !== 'paused').sort((a, b) => waits(a) - waits(b)), 'Pause', pausePlan)}
+      {group('Paused', running.filter((r) => state(r) === 'paused'), 'Continue', continuePlan)}
+      <UiButton wide onClick={() => pushPlanView({ v: 'start' })}>Start a new plan</UiButton>
+      {group('Ended', earlier, 'Delete', setGone)}
+      <DeletePlan run={gone} onClose={() => setGone(null)} />
     </div>
   );
 }
@@ -51,17 +76,13 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   const [asked] = React.useState({ draft, picks });
   React.useEffect(() => { if (draft !== asked.draft || picks !== asked.picks) keepDraft({ draft, picks }); }, [draft, picks, asked]);
   const store = planStore();
-  // The bottom page is the one plan followed, and still is when its last reading was checked off on it: it says that it is finished.
-  const [only, setOnly] = React.useState(''), one = running.length === 1 ? running[0].id : running.length ? '' : only;
-  if (one !== only) setOnly(one);
-  const read = !running.length && only && store ? store.get(only) : null;
-  const shown = (/** @type {any} */ x) => planPageOf(x, read && read.status === 'finished' ? [read] : running);
+  const shown = (/** @type {any} */ x) => planPageOf(x, running.concat(earlier));
   let view = /** @type {any} */ (shown(stack[stack.length - 1]));
   const run = /** @type {PlanRun | null} */ (view.id && store ? store.get(view.id) : null);
   if (view.id && !run) view = { v: 'list' };   // a plan removed meanwhile (another tab, a restore)
   // Finished or stopped meanwhile (its last reading heard to the end, another tab): nothing is left to change.
   if (run && !['running', 'paused'].includes(run.status) && (view.v === 'change' || view.v === 'contents')) view = { v: 'plan', id: run.id };
-  // A plan's page over a bottom page that is the same plan (Home's row, a plan just started) is the bottom page.
+  // The start page over a bottom page that is the start page (no plan yet) is the bottom page.
   const under = stack.length === 2 ? shown(stack[0]) : null;
   const inner = stack.length > 1 && !(under && under.v === view.v && under.id === view.id);
   const back = () => { setPicks(null); if (!inner || !popPlanView()) onBack(); };
@@ -95,7 +116,6 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   if (view.v === 'start') {
     body = <PlanStart draft={draft} onDraft={setDraft} now={now} isRead={isRead} onChoose={() => { setPicks(draft.picks); pushPlanView({ v: 'choose' }); }}
       onStart={() => { const next = runOfDraft(draft, new Date(), isRead); if (!next) return; saveRun(next); setDraft(newDraft()); started(next.id); if (typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation(); }} />;
-    if (earlier.length || running.length) actions.push(<BarTextAction label="Your plans" onClick={() => pushPlanView({ v: 'list' })} />);
   } else if (view.v === 'choose') {
     title = 'Choose what to read';
     const now2 = picks || draft.picks;
@@ -118,7 +138,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
     body = <PlanChange run={run} now={now} onContents={() => { setPicks(null); pushPlanView({ v: 'contents', id: run.id }); }} onDone={popPlanView} onStopped={() => started(run.id)} />;
   } else if (view.v === 'plan' && run) {
     if (run.status === 'running' || run.status === 'paused') actions.push(<BarTextAction label="Change plan" onClick={() => pushPlanView({ v: 'change', id: run.id })} />);
-    body = <PlanPage run={run} now={now} onAll={() => pushPlanView({ v: 'list' })} onStarted={started} onDeleted={() => { if (running.length + earlier.length > 1) popPlanView(); else resetPlanViews([{ v: 'home' }]); }} />;
+    body = <PlanPage run={run} now={now} onAll={() => pushPlanView({ v: 'list' })} onStarted={started} onDeleted={() => { if (!popPlanView()) resetPlanViews([{ v: 'home' }]); }} />;
   } else {
     title = 'Reading plans';
     body = <PlansList running={running} earlier={earlier} now={now} />;

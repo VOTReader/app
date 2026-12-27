@@ -27,7 +27,7 @@ import {
   runStatus, dayItems, planDays, itemsWords, minutesFor, dayNum, dateOf, todayKey, isReadingDay, missedDates, nthReadingDay, readingDaysBetween,
   schedule, dayDoneOn, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds, finishIfDone,
 } from '../data/plan-engine.js';
-import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.js';
+import { bookTitle, bookAt, chapterCount, runName, collectionItems, wholeCollections } from '../data/plan-catalog.js';
 import { listOf } from '../data/plan-builder.js';
 import { placeOfKey, placeName } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
@@ -148,6 +148,13 @@ export function perDay(items, days) {
   return (Math.abs(n - r) < 0.01 ? '' : 'about ') + count(r, noun);
 }
 
+/** The letter a plan of the Volumes begins at when it leaves out the ones before it ("Where I am"), else ''. @param {PlanRun} run */
+export function beginsAt(run) {
+  if (run.plan !== 'volumes') return '';
+  const it = run.tracks[0].items[0], all = collectionItems(wholeCollections(run)[0]), i = it ? all.findIndex((x) => x.k === it.k) : 0;
+  return i < 0 || all.slice(0, i).some((x) => !x.p) ? readingName(it).name : '';
+}
+
 // ── a missed day ─────────────────────────────────────────────────────────
 
 /** The words a day a finish-date plan was cut at, before keeping its date asked for more. @param {PlanRun} run */
@@ -261,9 +268,10 @@ const standing = (run, now) => runStatus(told(run, now), now);
  * line: the one sentence under the plan's name
  * label, right: the card's small line and its right end ("Today", "7 min left")
  * readings: the card's day; next: the first of them not read
+ * place: "Day 33 of 365"; rest: what of the card's day is not read yet, in one line
  * ahead: for done, rest: the next day's readings in one line and when they are due
  * @typedef {{ id: string, name: string, state: 'today' | 'done' | 'rest' | 'soon' | 'paused' | 'stopped' | 'finished', day: number, of: number,
- *   total: number, line: string, label: string, right: string, readings: Reading[], next: Reading | null, title: string, when: string,
+ *   total: number, place: string, rest: string, line: string, label: string, right: string, readings: Reading[], next: Reading | null, title: string, when: string,
  *   missed: ReturnType<typeof missedNote>, counts: string }} PlanNow
  */
 /** @type {WeakMap<PlanRun, { key: string, view: PlanNow }>} */
@@ -288,16 +296,16 @@ function build(run, now) {
   const minutes = min(readings), minutesLeft = min(left);
   const cardDay = state === 'done' ? st.lastDay : st.day;
   const said = state === 'done' ? st.lastDay : state === 'paused' || state === 'stopped' ? Math.min(heldDay(run, st), st.total - 1) : hasEmptyDays(run) ? st.todayDay : st.day;
-  const of = 'day ' + (said + 1).toLocaleString('en-US') + ' of ' + st.total.toLocaleString('en-US');
+  const of = 'ay ' + (said + 1).toLocaleString('en-US') + ' of ' + st.total.toLocaleString('en-US'), place = 'D' + of;
   const date = (/** @type {string | undefined} */ k) => longDate(k || '', now);
-  const line = state === 'finished' ? 'Finished ' + date(run.finished) : state === 'stopped' ? 'Stopped' + (run.stopped ? ' on ' + date(run.stopped) : '') + ', at ' + of
-    : state === 'paused' ? 'Paused' + (run.paused ? ' on ' + date(run.paused) : '') + ', at ' + of : state === 'soon' ? 'Starts ' + date(run.start) + ' · finishes ' + date(st.projected)
-      : of.charAt(0).toUpperCase() + of.slice(1) + ' · finishes ' + date(st.projected);
+  const line = state === 'finished' ? 'Finished ' + date(run.finished) : state === 'stopped' ? 'Stopped' + (run.stopped ? ' ' + date(run.stopped) : '') + ' · d' + of
+    : state === 'paused' ? 'Paused' + (run.paused ? ' ' + date(run.paused) : '') + ' · d' + of : state === 'soon' ? 'Starts ' + date(run.start) + ' · finishes ' + date(st.projected)
+      : place + ' · finishes ' + date(st.projected);
   const time = minutes ? (minutesLeft < minutes ? minutesLeft + ' min left' : minutes + ' min') : '';
   const label = state === 'today' ? 'Today' : state === 'done' ? 'Day ' + (st.lastDay + 1).toLocaleString('en-US') + ' is done' : state === 'rest' ? 'No reading today'
     : state === 'soon' ? 'Day 1' : state === 'finished' ? 'You finished it' : 'Waiting for you';
   const due = state === 'done' || state === 'rest' || state === 'soon' ? dueOf(run, now, st) : today;
-  return { id: run.id, name: runName(run), state, day: cardDay, of: cardDay + 1, total: st.total, line, label, right: time, readings,
+  return { id: run.id, name: runName(run), state, day: cardDay, of: cardDay + 1, total: st.total, place, rest: readingsLabel(items.filter((it) => left.some((r) => r.k === it.k))), line, label, right: time, readings,
     next: left[0] || null, title: readingsLabel(items), when: due ? dayWord(due, now) : '',
     missed: state === 'today' ? missedNote(run, now) : null, counts: countsText(run, now) };
 }

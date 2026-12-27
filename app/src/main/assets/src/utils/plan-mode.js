@@ -257,7 +257,7 @@ export function openReading(runId, day, k) {
   // Out of one plan's day into another's: the way out of it is the page of the plan being read now.
   if (at && at.runId !== runId && planNavKept()) openPlanNav([{ v: 'home' }, { v: 'plan', id: runId }]);
   if (at) { host.patch((/** @type {any} */ t) => turnPatch(t, { place, list: id })); return; }
-  if (host.tab().screen === 'reading-plans') keepPlanNav(runId);
+  if (host.tab().screen === 'reading-plans') keepPlanNav();
   openReadingList(id, place, runName(run));
 }
 

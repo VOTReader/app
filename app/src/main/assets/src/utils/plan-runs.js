@@ -10,9 +10,9 @@
    The run store is bundle-b's ReadingPlanStore, read at call time.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { todayKey, resumeRun, newRun, againPace } from '../data/plan-engine.js';
+import { todayKey, pauseRun, resumeRun, newRun, againPace } from '../data/plan-engine.js';
 import { runName, migrateRp1, isMovedRp1 } from '../data/plan-catalog.js';
-import { planNow, settle, told, lastRead, readingsLabel } from './plan-now.js';
+import { planNow, settle, told, lastRead } from './plan-now.js';
 import { oneADay } from './plan-pace.js';
 import { withNewLetters } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
@@ -68,12 +68,27 @@ export function saveRun(run) { const s = planStore(); if (s) s.put(run); }
  *  begins tomorrow. @param {PlanRun} run @param {(as: PlanRun, at: Date) => PlanRun} to */
 export function changeRun(run, to) { const at = new Date(); saveRun({ ...to(told(run, at), at), ticks: run.ticks }); }
 
-/** Delete a plan that is over, with a way back; what was read in it stays read in the app. @param {PlanRun} run */
+/** What one press did to a plan, said, with a way back: paused, continued, stopped, deleted. A plan still there keeps what was
+ *  checked off meanwhile, and is newer than what another window kept of the press. @param {PlanRun} run as it was @param {string} did */
+function sayDone(run, did) {
+  showUndoToast('vot-toast-plan', runName(run) + ' ' + did, () => {
+    const s = planStore(), at = s && s.get(run.id);
+    if (s) s.put(at ? { ...run, ticks: at.ticks, updated: Date.now() } : run);
+  }, { durationMs: 8000 });
+}
+
+/** Pause a plan. @param {PlanRun} run */
+export function pausePlan(run) { saveRun(pauseRun(run, new Date())); sayDone(run, 'paused'); }
+
+/** Go on with a paused plan. @param {PlanRun} run */
+export function continuePlan(run) { saveRun(goOn(run, new Date())); sayDone(run, 'continued'); }
+
+/** Delete a plan; what was read in it stays read in the app. @param {PlanRun} run */
 export function deleteRun(run) {
   const s = planStore();
   if (!s) return;
   s.remove(run.id);
-  showUndoToast('vot-toast-plan-deleted', runName(run) + ' deleted', () => s.put(run), { durationMs: 8000 });
+  sayDone(run, 'deleted');
 }
 
 /** Stop a plan: it stays, with what was read, among the earlier plans. @param {PlanRun} run @param {Date} now */
@@ -119,8 +134,7 @@ export function planLine(running, now) {
   if (!pick) return null;
   const { r, v } = pick, id = r.id;
   if (v.state === 'done') return { id, label: 'Reading plan', title: v.label, sub: v.name + (v.title ? ' · ' + v.when.toLowerCase().replace(/^(?!tomorrow)./, (c) => c.toUpperCase()) + ' ' + v.title : ''), done: true };
-  const left = r.tracks.length ? readingsLabel(r.tracks.flatMap((t) => t.items).filter((it) => v.readings.some((x) => x.k === it.k && !x.done))) : '';
-  if (v.state === 'today') return { id, label: 'Reading plan · Day ' + v.of.toLocaleString('en-US'), title: left || v.title, sub: v.name + ' · ' + v.right, done: false, ...(v.next ? { next: { day: v.day, k: v.next.k } } : {}) };
+  if (v.state === 'today') return { id, label: 'Reading plan · Day ' + v.of.toLocaleString('en-US'), title: v.rest, sub: v.name + ' · ' + v.right, done: false, ...(v.next ? { next: { day: v.day, k: v.next.k } } : {}) };
   if (v.state === 'paused') return { id, label: 'Reading plan · Paused', title: v.title, sub: v.name, done: false };
   return { id, label: 'Reading plan', title: v.title, sub: v.name + ' · ' + v.when, done: false };
 }
@@ -132,7 +146,7 @@ export function usePlanLine(except = '') {
   const line = planLine(except ? running.filter((r) => r.id !== except) : running, now);
   if (!line) return null;
   const { id, next } = line;
-  return { ...line, open: () => { const h = planHost(); if (h) h.openPlans([{ v: 'home' }, { v: 'plan', id }]); }, read: next ? () => openReading(id, next.day, next.k) : null };
+  return { ...line, open: () => { const h = planHost(); if (h) h.openPlans([{ v: 'plan', id }]); }, read: next ? () => openReading(id, next.day, next.k) : null };
 }
 
 /**
@@ -177,5 +191,5 @@ export function usePlanReminders(openPlans) {
   }, [store, version]);
   const openRef = React.useRef(openPlans);
   React.useEffect(() => { openRef.current = openPlans; });
-  React.useEffect(() => onReminderOpen((id) => { openPlanNav([{ v: 'home' }, { v: 'plan', id }]); openRef.current(); }), []);
+  React.useEffect(() => onReminderOpen((id) => { openRef.current(); openPlanNav([{ v: 'home' }, { v: 'plan', id }]); }), []);   // the door opens the list; then its plan
 }

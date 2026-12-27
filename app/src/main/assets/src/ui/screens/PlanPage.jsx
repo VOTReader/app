@@ -16,7 +16,7 @@ import { planNow, planDaysView, dayOf, finishedFacts } from '../../utils/plan-no
 import { saveRun, deleteRun, goOn, startAgain } from '../../utils/plan-runs.js';
 import { toggleCheck, openReading } from '../../utils/plan-mode.js';
 import { countsAnywhere, startToday } from '../../data/plan-engine.js';
-import { countChoice } from '../../data/plan-catalog.js';
+import { countChoice, runName } from '../../data/plan-catalog.js';
 import { useKept } from '../../utils/plan-nav.js';
 import { planLink } from '../../utils/plan-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
@@ -38,6 +38,16 @@ export function CountsSheet({ run, open, onClose }) {
   return (
     <ActionSheet id="plan-counts" open={open} onClose={onClose} title="What counts" confirm={{ only: true, stacked: true, label: 'Done', onConfirm: () => true }}>
       <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
+    </ActionSheet>
+  );
+}
+
+/** Delete a plan: asked first, as for everything a reader made. @param {{ run: PlanRun | null, onClose: () => void, onDeleted?: () => void }} props */
+export function DeletePlan({ run, onClose, onDeleted }) {
+  return (
+    <ActionSheet id="plan-delete" open={!!run} onClose={onClose} title="Delete this plan?"
+      confirm={{ label: 'Delete', danger: true, onConfirm: () => { deleteRun(/** @type {PlanRun} */ (run)); if (onDeleted) onDeleted(); } }}>
+      {run ? runName(run) + ' is removed from your plans. What you read in it stays read.' : null}
     </ActionSheet>
   );
 }

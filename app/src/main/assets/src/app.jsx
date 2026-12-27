@@ -28,7 +28,7 @@ import { lookOf } from './utils/tab-pictures.js';
 import { resolveActiveContent } from './utils/active-content.js';
 import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
-import { putPlanNav } from './utils/plan-nav.js';
+import { openPlanNav, planNavNow, putPlanNav } from './utils/plan-nav.js';
 import { landingMade } from './utils/scroll-key.js';
 import { placesUnder, readingHost } from './utils/reading-list.js';
 import { useTour, touring } from './hooks/use-tour.js';
@@ -467,6 +467,8 @@ function App() {
     if (o && o.gardenPage) { setGardenPage(o.gardenPage); if (o.garden) GardenPosStore.set(o.gardenPage); }
     if (o && 'plansAt' in o) putPlanNav(o.plansAt);
   };
+  // Every door that says "Reading plans" is a visit of its own, at the list; the pages a plan's reading goes back to come back with Back.
+  const goPlans = () => { const plansAt = planNavNow(); goReadingPlans(); setNavOrigin((o) => ({ ...o, plansAt })); openPlanNav([]); };
 
   /* ── Category → sub-section routing (handleScriptureSelect: useReadingPositionNav) ── */
   const handleVolumeSelect = (id) => {
@@ -637,7 +639,7 @@ function App() {
     goStudiesHome, goGardenBack, openGardenFromHome,
     goNotesIndex, goLinksIndex, goBookmarksIndex, goJournalHub, goHighlightsIndex,
     goProgress,
-    goReadingPlans,
+    goReadingPlans: goPlans,
     goJournalViewer, goJournalEditor,
     goSearchOrigin, searchOrigin, goColIdx,
     handleSelect, handleSurprise, handleScriptureSelect, handleVolumeSelect,
@@ -662,7 +664,7 @@ function App() {
         (top nav, ResumeReadingNavBtn owns its eligibility list) and the
         autoscroll transport (portaled pill). Config only — per-screen wiring
         reaches the pill from ScreenLayout, where it exists. */}
-    <ReadingChromeProvider screen={screen} history={readHistory} lastRead={lastReadPlace} onContinue={(e) => openHistoryEntry(_routeDeps, e)} settings={settings} updateSetting={updateSetting} nav={{ theme, onThemeChange: setTheme, onSettings: goSettings, onHistory: goHistory, onPlans: goReadingPlans }}>
+    <ReadingChromeProvider screen={screen} history={readHistory} lastRead={lastReadPlace} onContinue={(e) => openHistoryEntry(_routeDeps, e)} settings={settings} updateSetting={updateSetting} nav={{ theme, onThemeChange: setTheme, onSettings: goSettings, onHistory: goHistory, onPlans: goPlans }}>
       {null}
 
       {/* The app's own notices: see AppShellOverlays.jsx. */}

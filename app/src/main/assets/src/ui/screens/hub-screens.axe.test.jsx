@@ -209,6 +209,8 @@ describe('axe — Reading plans and the plan builder', () => {
       for (const it of run.tracks[0].items.slice(0, 3)) run = tickItem(run, it.k, todayKey(daysAgo(4)), 1);
       ReadingPlanStore.put(run);
       const { getByRole } = screenOf();
+      await check();   // the list
+      fireEvent.click(getByRole('button', { name: /^The Bible/ }));
       await check();
       fireEvent.click(getByRole('button', { name: /^Day 1/ }));
       await check();

@@ -1227,7 +1227,7 @@ export function buildScreenRoutes({
         onAbout={goAbout}
         onTasks={() => { keepView('about', { page: 'features', straight: true }); goAbout(); }}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
-        onOpenPlans={() => { _goFrom({ screen: 'settings' }, 'reading-plans'); }}
+        onOpenPlans={goReadingPlans}
         onOpenGarden={() => _toGarden({ screen: 'settings' })}
         onOpenProgress={() => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
         history={readHistory}
@@ -1334,7 +1334,7 @@ export function buildScreenRoutes({
           onOpenJournal={goJournalHub}
           onOpenHighlights={goHighlightsIndex}
           onOpenProgress={goProgress}
-          onOpenPlans={() => { _goFrom({ screen: 'library' }, 'reading-plans'); }}
+          onOpenPlans={goReadingPlans}
           totalReadCount={Object.keys(countedReads(readItems)).length} readKind={readKind(countedReads(readItems))}
           onSearch={searchDoor}
           onSettings={goSettings}

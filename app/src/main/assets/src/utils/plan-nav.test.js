@@ -1,7 +1,7 @@
 /* plan-nav — the pages of Reading plans belong to the tab: an entry from outside starts at the bottom; a reading, Settings,
    another tab, a reload or a page Chrome dropped comes back to the page it left; a caller can open a plan's page. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { planNavStack, openPlanNav, keepPlanNav, planNavMounted, planNavKept, pushPlanView, resetPlanViews, popPlanView, plansLeft, keptHere, keepTop, keptDraft, keepDraft, planNavNow, putPlanNav, planNavOpens, _resetPlanNavForTests } from './plan-nav.js';
+import { planNavStack, openPlanNav, keepPlanNav, planNavMounted, planNavKept, pushPlanView, resetPlanViews, popPlanView, plansLeft, keptHere, keepTop, keptDraft, keepDraft, planNavNow, putPlanNav, planNavOpens, planPageOf, _resetPlanNavForTests } from './plan-nav.js';
 import { setReadingHost } from './reading-list.js';
 
 /** The app: tabs that live on (they are saved whole), and the one on screen. */
@@ -107,16 +107,11 @@ describe('plan-nav', () => {
     expect(planNavStack()).toEqual([HOME, PLAN]);
     expect(keptHere('plan:r1')).toMatchObject({ top: 300, open: { all: true } });
   });
-  it('read from the bottom page, the plan is named: it comes back to the plan it finished, where the page stood', () => {
-    keptHere('plan:r1').top = 300;   // the one plan running is the bottom page
-    keepPlanNav('r1'); planNavMounted();
-    expect(planNavStack()).toEqual([HOME, PLAN]);
-    expect(keptHere('plan:r1').top).toBe(300);
-    keepPlanNav('r1');   // and again: no second page of the same plan
-    expect(planNavStack()).toEqual([HOME, PLAN]);
+  it('the bottom page is the list as soon as there is a plan, of whatever kind, and the start page while there is none', () => {
+    expect([planPageOf(HOME, []), planPageOf(HOME, [{ id: 'r1' }]), planPageOf(HOME, [{}, {}]), planPageOf(PLAN, [])]).toEqual([{ v: 'start' }, { v: 'list' }, { v: 'list' }, PLAN]);
   });
-  it('the bottom page turned into another page (its plan was stopped): that one starts at its top', () => {
-    keptHere('plan:r1').top = 300;
+  it('the bottom page turned into another page (its last plan was deleted): that one starts at its top', () => {
+    keptHere('list').top = 300;
     expect(keptHere('start').top).toBe(0);
   });
   it('opens at a plan\'s page when a caller asks', () => {

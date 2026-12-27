@@ -94,8 +94,8 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
     ['2026-11-24', '2026-11-25', '2026-11-26'].forEach((date, d) => { run = readDay(run, d, date); });
     const eve = at('2026-11-26', 21);
     run = pauseRun(run, eve);
-    expect(planNow(run, eve).line).toMatch(/^Paused .*, at day 4 of 7$/);
-    expect(planNow({ ...run, paused: undefined, status: 'stopped', stopped: '2026-11-26' }, eve).line).toMatch(/, at day 4 of 7$/);
+    expect(planNow(run, eve).line).toMatch(/^Paused .* · day 4 of 7$/);
+    expect(planNow({ ...run, paused: undefined, status: 'stopped', stopped: '2026-11-26' }, eve).line).toMatch(/ · day 4 of 7$/);
     expectSameAsBase(run, eve);
   });
 
@@ -166,7 +166,7 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
         if (!hasEmptyDays(fresh)) {
           fresh = pauseRun({ ...fresh }, now);
           const was = base.runStatus(fresh, now);
-          expect(planNow(fresh, now).line).toMatch(new RegExp('^Paused .*, at day ' + (was.day + 1) + ' of ' + was.total + '$'));
+          expect(planNow(fresh, now).line).toMatch(new RegExp('^Paused .* · day ' + (was.day + 1) + ' of ' + was.total + '$'));
           expectSameAsBase(fresh, now);
           early++;
           // Start today instead; or resume after the start (the pause made before it counts from the start).
@@ -182,11 +182,11 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
       } else if (q < 0.25) {
         run = pauseRun(run, at(dateOf(heldOn), 21));
         const was = base.runStatus(run, now);
-        if (!was.finished) { expect(planNow(run, now).line).toMatch(new RegExp('^Paused .*, at day ' + (was.day + 1) + ' of ' + was.total + '$')); held++; }
+        if (!was.finished) { expect(planNow(run, now).line).toMatch(new RegExp('^Paused .* · day ' + (was.day + 1) + ' of ' + was.total + '$')); held++; }
       } else if (q < 0.45) {
         run = { ...run, status: /** @type {'stopped'} */ ('stopped'), stopped: dateOf(heldOn) };
         const was = base.runStatus(run, now);
-        expect(planNow(run, now).line.split(', at ').pop()).toBe('day ' + Math.min(was.total, was.day + 1) + ' of ' + was.total.toLocaleString('en-US'));
+        expect(planNow(run, now).line.split(' · ').pop()).toBe('day ' + Math.min(was.total, was.day + 1) + ' of ' + was.total.toLocaleString('en-US'));
         held++;
         if (r() < 0.5) {
           // Continue where I stopped, a few days later: the stopped days become a pause.

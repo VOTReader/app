@@ -68,18 +68,19 @@ describe('a plan finished meanwhile (its last reading heard to the end, or read 
 });
 
 describe('the last reading of the only plan, checked off by its circle', () => {
-  it('the page stays the plan\'s and says that it is finished, and Back leaves Reading plans; found again, a new one can begin', async () => {
+  it('the page stays the plan\'s and says that it is finished; Back is the list, where it stands under Ended', async () => {
     ReadingPlanStore.put(newRun({ id: 'jude', plan: 'custom', name: 'Jude', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'jude:1', w: 600 }] }], pace: { mode: 'days', n: 1 } }, new Date()));
     render(<App />);
     await settle();
-    await press(button('Reading plans'));
+    await press(button('Reading plans')); await press(button(/^Jude/));
     await press(screen.getByRole('checkbox'));
     expect(ReadingPlanStore.get('jude').status).toBe('finished');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jude');
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'You finished it' }));
-    await press(button(/^Back to Yours|^Yours/));
-    await press(button('Reading plans'));
-    expect(heading()).toBe('A reading plan');
+    await press(button('Back'));
+    expect([screen.getByRole('heading', { level: 1 }).textContent, screen.getByRole('heading', { level: 2 }).textContent]).toEqual(['Reading plans', 'Ended']);
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });   // its card says something else now: the page's heading
+    expect(heading()).toBe('Reading plans');
   });
 });
 
@@ -90,7 +91,7 @@ describe('"What you read" changed with today read and tomorrow begun', () => {
     for (const it of [...dayItems(run, 0), dayItems(run, 1)[0]]) run = tickItem(run, it.k, day(0), now.getTime());
     ReadingPlanStore.put(run);
     render(<PlansScreen isRead={() => false} onBack={() => {}} />);
-    await settle();
+    await settle(); await press(button(/^John/));
     const line = () => document.querySelector('.pl-line').textContent, by = 'finishes ' + longDate(day(13), now);
     expect(line()).toContain(by);
     await press(button('Change plan')); await press(button(/^What you read/));
@@ -152,7 +153,9 @@ describe('focus follows the reader through Reading plans', () => {
     expect(heading()).toBe('Change plan');
     await press(button('Back'));
     expect(document.activeElement).toBe(button('Change plan'));
-    // out of the screen: the start page was between, and is gone; the row that opened Reading plans has it again
+    // out of the screen by the list, which the plan is on now; the row that opened Reading plans has it again
+    await press(button('Back'));
+    expect(heading()).toBe('Reading plans');
     await press(button(/^Back to Yours|^Yours/));
     expect(document.activeElement).toBe(button('Reading plans'));
   });
@@ -186,9 +189,7 @@ describe('focus follows the reader through Reading plans', () => {
     await press(button('Change plan'));
     await press(button(/^Stop this plan/));
     await press(button('Back'));
-    await press(button('Your plans'));
-    await press(button(/^The Bible/));
-    await press(button('Delete this plan'));
+    await press(button('Delete The Bible')); await press(button('Delete'));
     expect(document.querySelector('h1').textContent).toBe('A reading plan');
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     await press(button(/^Back to Yours|^Yours/));

@@ -139,18 +139,18 @@ describe('planLine: Home\'s own row for the plan', () => {
     ReadingPlanStore.replaceAll([clone(R.ontrack)]);
     const { result } = renderHook(() => usePlanLine());
     act(() => result.current.open());
-    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'st-ontrack' }]);
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id: 'st-ontrack' }]);   // Back from it is where he was
     act(() => ReadingPlanStore.remove('st-ontrack'));
     expect(result.current).toBe(null);
   });
 });
 
-describe('a plan that is over can be deleted', () => {
+describe('a plan can be deleted', () => {
   it('is gone from the plans, and Undo brings it back as it was', () => {
     ReadingPlanStore.replaceAll([clone(R.stopped), clone(R.ontrack)]);
     deleteRun(/** @type {any} */ (ReadingPlanStore.get('st-stopped')));
     expect(ReadingPlanStore.all().map((r) => r.id)).toEqual(['st-ontrack']);
-    /** @type {any} */ (document.querySelector('#vot-toast-plan-deleted .vot-undo-btn')).click();
+    /** @type {any} */ (document.querySelector('#vot-toast-plan .vot-undo-btn')).click();
     expect(clone(ReadingPlanStore.get('st-stopped'))).toEqual(clone(R.stopped));
   });
 });

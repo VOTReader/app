@@ -211,7 +211,7 @@ function screenContentPart(tab, screen) {
   if (screen === 'journal-viewer' || screen === 'journal-editor') return tab.journalEntryId || '';
   if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the start page adds nothing
     const at = tab.plansAt && tab.plansAt.stack, plans = planStore();
-    const top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' }, plans ? plans.active() : []);
+    const top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' }, plans ? plans.all() : []);
     return top.v === 'start' ? '' : JSON.stringify(top);
   }
   return '';
