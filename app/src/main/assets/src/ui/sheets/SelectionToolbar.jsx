@@ -1196,7 +1196,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const onClick = (e) => {
       lastClick = performance.now();
       const x = e.clientX || 0, y = e.clientY || 0;
-      if (toolbarRef.current && toolbarRef.current.contains(e.target)) return;
+      // By the way it came: React has drawn what the press did, and a button that goes with it (Remove) is in the sheet no more.
+      if (e.composedPath().includes(toolbarRef.current)) return;
       const spent = spentTap;
       spentTap = null;
       if (spent && lastClick <= spent.until && Math.hypot(x - spent.x, y - spent.y) <= MAX_TAP_DISTANCE_PX) return;

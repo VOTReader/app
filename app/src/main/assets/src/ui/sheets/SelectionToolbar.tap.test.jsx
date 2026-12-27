@@ -4,6 +4,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
+import { flushSync } from 'react-dom';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
@@ -576,6 +577,27 @@ describe('what a tap already does stays as it was', () => {
     tap(verse(3));
     expect(name()).toBe('John 3:3');
     expect(asked()).toBe(1);
+  });
+
+  // 12-27: with a mouse the click was taken for one beside the words, its button being gone. Remove asked nothing, and its mark could not go.
+  it('a button that goes with its own press leaves the sheet up: Remove asks, and the - keeps the one verse left', () => {
+    g.HighlightStore.get = (/** @type {string} */ k) => (k === KEY(2) ? [{ start: 0, end: V[1].length - 1, groupId: 'g', kind: 'highlight', color: 'green' }] : []);
+    /** As a browser sends it: React has drawn what the press did before the page hears of the click. */
+    const click = (/** @type {string} */ n) => {
+      document.body.addEventListener('click', () => flushSync(() => {}), { once: true });
+      act(() => { within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: n }).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 500, clientY: 500 })); });
+      act(() => { vi.advanceTimersByTime(400); });
+    };
+    render(<Reader />);
+    tap(verse(2), { kind: 'mouse', wait: 1000 });
+    click('Remove highlight');
+    expect(has('Yes, remove')).toBe(true);
+    click('Cancel');
+    expect(name()).toBe('John 3:2');
+    click('Add the next verse');
+    click('Leave out the last verse');
+    expect(name()).toBe('John 3:2');
+    expect(words()).toBe(V[1]);
   });
 
   it('a verse all in one color: its sheet has Remove, and the color it has is lit', () => {
