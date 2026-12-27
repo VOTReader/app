@@ -3142,7 +3142,7 @@
     .top-nav .nav-home { opacity: 1; }
     .top-nav :is(.nav-search-btn, .settings-gear-btn, .root-gear-btn, .nav-theme-btn, .nav-more-btn, .nav-bookmark-btn, .nav-home, .bar-action):active { background: var(--pressed); }
     @media (hover:hover) { .top-nav :is(.nav-search-btn, .settings-gear-btn, .root-gear-btn, .nav-theme-btn, .nav-more-btn, .nav-bookmark-btn, .nav-home, .bar-action):hover { background: var(--pressed); color: var(--bar-ink); } }
-    /* A utility bar's worded action ("Edit", "Done", "Change plan"): in a box as the Tabs button beside it is */
+    /* A utility bar's worded action ("Edit", "Done"): in a box as the Tabs button beside it is */
     .bar-text-action { position: relative; flex: none; height: 30px; margin: 0 var(--sp-1); padding: 0 11px; border: 1px solid var(--btn-line); border-radius: 7px; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--fsc-15); font-weight: 500; white-space: nowrap; cursor: pointer; }
     .bar-text-action::after { content: ''; position: absolute; inset: -8px -4px; }
     .bar-text-action:active { background: var(--pressed); }
@@ -3558,7 +3558,9 @@
     body.light { --pl-warm: #ead9b8; --pl-frame: #1b2d2f; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); }
     .pl-page { padding-bottom: 40px; font-family: var(--font-ui); }
     .pl-page > .pl-seg { margin-top: 12px; }
-    .pl-page > .ui-btn { margin-top: 12px; }
+    .pl-page > .ui-btn { margin-top: var(--apart); }
+    .pl-ends { display: grid; gap: var(--apart); margin-top: var(--label-above); }
+    .pl-ends > .ui-btn { border-width: 1px; border-color: var(--line); }   /* quieter than Read and Pause; Delete is told by its color */
     .pl-head { padding: 0 4px; text-align: center; }
     .pl-name { margin: 0; color: var(--text-1); font-family: var(--font-serif); font-size: min(var(--ts-display), 10vw); font-weight: 500; line-height: 1.17; overflow-wrap: break-word; text-wrap: balance; }
     .pl-line { margin: 6px 0 0; color: var(--text-2); font-family: var(--font-serif); font-size: var(--fs-16); font-style: italic; line-height: 1.35; text-wrap: balance; }
@@ -3611,7 +3613,8 @@
     .pl-card .ui-row-title svg { width: 15px; height: 15px; margin: 0 0 -1px 3px; color: var(--accent); }
     .pl-card.is-off .ui-row-title { color: var(--text-2); }
     .pl-card-today { display: block; margin-top: 3px; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; overflow-wrap: break-word; }
-    .pl-rows { margin-top: 18px; }
+    .pl-rows { margin-top: var(--apart); }
+    .pl-head + .pl-rows { margin-top: 0; }
     .pl-rows .ui-row-meta { white-space: normal; text-wrap: pretty; }
     /* the foot that stays: Start, and what is chosen */
     .pl-foot { position: sticky; bottom: calc(var(--dock-player) + var(--dock-sys)); z-index: 3; display: flex; align-items: center; gap: 14px; max-width: 36rem; margin: 0 auto; padding: 12px var(--gutter); border-top: 1px solid var(--hairline); box-sizing: border-box; background: var(--bg); font-family: var(--font-ui); }
@@ -3624,7 +3627,7 @@
     .pl-foot-sub { color: var(--text-2); font-size: var(--fs-14); }
     .pl-foot-when > .ui-nowrap { display: inline-block; max-width: 100%; white-space: normal; }   /* whole on its line, but never on under the button */
     /* the plan's page: the days read, today, the days ahead */
-    .pl-days + .pl-today, .pl-today + .pl-days { margin-top: var(--apart); }
+    .pl-days + .pl-days { margin-top: var(--apart); }
     .pl-day-list, .pl-reads { margin: 0; padding: 0; list-style: none; }
     .pl-day-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px var(--card-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .pl-days > .pl-day-list.pl-day-list { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; }
@@ -3649,9 +3652,7 @@
     .pl-today > .ui-btn { margin-top: 12px; }
     .pl-today > .ui-btn.is-go, .pm-page .ui-btn.is-go { width: 100%; font-size: var(--fs-18); height: auto; min-height: 50px; white-space: normal; text-align: left; }
     .pl-other { display: flex; width: fit-content; margin: 12px auto 0; }
-    .pl-counts { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); padding: 6px var(--card-pad); min-height: 40px; border-top: 1px solid var(--hairline); color: var(--text-1); font-size: var(--fs-15); line-height: 1.25; }
-    .pl-counts > span { flex: 1; min-width: 0; text-wrap: balance; }
-    .pl-foot-link { display: flex; width: fit-content; margin: 16px auto 0; }
+    .pl-foot-link { display: flex; width: fit-content; margin: 18px auto 0; }
     /* a reading: the circle checks it off, the rest of the row opens it */
     .pl-read { display: flex; align-items: center; min-height: 46px; }
     .pl-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 2px 0 -11px; padding: 0; border: 0; background: none; color: var(--accent-ink); cursor: pointer; }
@@ -3692,8 +3693,6 @@
     .vot-large-text .pl-day-when { width: 100%; }
     .vot-large-text .pl-read:has(> .pl-count) { flex-wrap: wrap; }
     .vot-large-text .pl-read > .pl-count { margin-left: 35px; }
-    .vot-large-text .pl-counts { flex-wrap: wrap; }
-    .vot-large-text .pl-counts > span { flex-basis: 100%; }
     .vot-large-text .pl-box-row { flex-wrap: wrap; }
     .vot-large-text .pl-box-row:has(> .pl-box-open) > .pl-box-main { flex-basis: calc(100% - 52px); }
     .vot-large-text .pl-box-row:has(> .pl-box-open) > .pl-box-amount { order: 3; flex-basis: 100%; padding: 0 0 8px 48px; }

@@ -7,7 +7,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
-import { whole } from './UiParts.jsx';
+import { whole, nowrap } from './UiParts.jsx';
 import { paceStops, nearestStop, paceFacts, finishOf } from '../../utils/plan-pace.js';
 import { longDate, perDay, count, dayWord } from '../../utils/plan-now.js';
 import { dayNum } from '../../data/plan-engine.js';
@@ -16,6 +16,9 @@ import { useDateField } from '../../hooks/use-date-field.js';
 
 /** @typedef {import('../../utils/plan-now.js').Reading} Reading */
 /** @typedef {import('../../data/plan-engine.js').PlanPace} PlanPace */
+
+/** A day's readings in a line that may break, but never inside "Leviticus 15-17" or "and 2 letters". @param {string} label */
+export const asRead = (label) => nowrap(label, /(\S+ \d+-\d+|and \d+ \w+$)/);
 
 /** The thin line with the gold diamond under a title. */
 export const Ornament = () => <div className="pl-orn" aria-hidden="true"><span /><i /><span /></div>;
@@ -85,12 +88,14 @@ export function PickRow({ on, name, line, opens = false, onClick }) {
   );
 }
 
-/** What counts for a plan (Corbin 12-22: "an obvious, front-and-center setting"). @param {{ anywhere: boolean, onChange: (anywhere: boolean) => void }} props */
-export function WhatCounts({ anywhere, onChange }) {
+/** What counts for a plan (Corbin 12-22: "an obvious, front-and-center setting"). The wider choice counts from the day it is
+ *  made, never what was read before (12-27). @param {{ anywhere: boolean, said?: string, onChange: (anywhere: boolean) => void }} props
+ *   said: what the plan says of it while the wider one is on (utils/plan-now.js countsText) */
+export function WhatCounts({ anywhere, said = '', onChange }) {
   return (
     <div className="ui-group pl-picks" role="radiogroup" aria-label="What counts">
       <PickRow on={!anywhere} name="Only what I read in this plan" onClick={() => onChange(false)} />
-      <PickRow on={anywhere} name="Everything I read in the app" onClick={() => onChange(true)} />
+      <PickRow on={anywhere} name={anywhere && said ? said.replace('you', 'I') : 'Everything I read, from today on'} onClick={() => onChange(true)} />
     </div>
   );
 }
@@ -139,7 +144,7 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
       {stops.length > 1 ? (
         <input type="range" className="pl-range" min={0} max={stops.length - 1} step={1} value={at} aria-label="How much a day"
           aria-valuetext={amount + ' a day' + (each ? ', ' + each : '') + ', finishes ' + longDate(finish, now)}
-          style={/** @type {any} */ ({ '--at': stops.length > 1 ? at / (stops.length - 1) : 0 })}
+          style={/** @type {any} */ ({ '--at': at / (stops.length - 1) })}
           {...slider.bind} />
       ) : null}
       <label className="pl-finish">

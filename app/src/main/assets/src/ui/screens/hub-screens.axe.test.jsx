@@ -201,7 +201,7 @@ describe('axe — Reading plans and the plan builder', () => {
     await check();
   });
 
-  it('a plan that missed days: its page, a past day open, what counts, Change plan and what it reads', async () => {
+  it('a plan that missed days: the list, its page, every day with a past one open, what counts, how much a day and what it reads', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-22T12:00:00') });
     try {
       plans();
@@ -212,13 +212,19 @@ describe('axe — Reading plans and the plan builder', () => {
       await check();   // the list
       fireEvent.click(getByRole('button', { name: /^The Bible/ }));
       await check();
+      fireEvent.click(getByRole('button', { name: /^All 365 days/ }));
       fireEvent.click(getByRole('button', { name: /^Day 1/ }));
       await check();
-      fireEvent.click(getByRole('button', { name: 'Change what counts' }));
+      fireEvent.click(getByRole('button', { name: 'Back' }));
+      fireEvent.click(getByRole('button', { name: /^What counts/ }));
       await check();
       fireEvent.click(getByRole('button', { name: 'Done' }));
-      fireEvent.click(getByRole('button', { name: 'Change plan' }));
+      fireEvent.click(getByRole('button', { name: 'Delete this plan' }));
       await check();
+      fireEvent.click(getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(getByRole('button', { name: /^How much a day/ }));
+      await check();
+      fireEvent.click(getByRole('button', { name: 'Back' }));
       fireEvent.click(getByRole('button', { name: /^What you read/ }));
       await check();
     } finally { vi.useRealTimers(); }

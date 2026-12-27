@@ -169,7 +169,7 @@ describe('leaks — Reading plans', () => {
       await leakFree('PlansScreen', screenOf, (r) => {
         const row = r.queryAllByRole('button', { name: /Day 2 of 365/ })[0];   // the list, when the plan of the shared setup runs too
         if (row) fireEvent.click(row);
-        fireEvent.click(r.getAllByRole('button', { name: 'Change what counts' })[0]);
+        fireEvent.click(r.getAllByRole('button', { name: /^What counts/ })[0]);
       });
     } finally { vi.useRealTimers(); }
   });

@@ -1,25 +1,31 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   PlanPage — a reading plan's page: its table of contents, today open
+   PlanPage — a reading plan's own page: today, and all there is to do
    ═══════════════════════════════════════════════════════════════════════
-   The days read (one line, opens), today's readings with the one button,
-   what counts, the days ahead. Everything it says comes from
-   utils/plan-now.js; every state of a plan (today, done today, a day off,
-   paused, stopped, finished, not started) is this same page with another
-   card. No percent, no ring, no streak: the list is the progress.
+   Today's readings with the one button, every day behind one row
+   (PlanDays.jsx), Pause, then what can be changed, each row saying what is
+   set; at the foot Start again, Stop and Delete, for a plan being read too
+   (Corbin 12-27: "it's hard for me to tell [...] how to pause one, how to
+   start one, how to change one [...] it doesn't offer me a delete button").
+   Everything it says comes from utils/plan-now.js; every state of a plan
+   (today, done today, a day off, paused, stopped, finished, not started) is
+   this same page with another card. No percent, no ring, no streak.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from '../components/UiIcon.jsx';
-import { UiButton, whole } from '../components/UiParts.jsx';
+import { UiButton, ListGroup, ListRow, whole } from '../components/UiParts.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { DayReadings, PlanHead, WhatCounts } from '../components/PlanParts.jsx';
-import { planNow, planDaysView, dayOf, finishedFacts } from '../../utils/plan-now.js';
-import { saveRun, deleteRun, goOn, startAgain } from '../../utils/plan-runs.js';
+import { DayReadings, PlanHead, WhatCounts, asRead } from '../components/PlanParts.jsx';
+import { planNow, planDaysView, finishedFacts, beginsAt } from '../../utils/plan-now.js';
+import { saveRun, deleteRun, goOn, pausePlan, stopPlan, startOver } from '../../utils/plan-runs.js';
 import { toggleCheck, openReading } from '../../utils/plan-mode.js';
 import { countsAnywhere, startToday } from '../../data/plan-engine.js';
 import { countChoice, runName } from '../../data/plan-catalog.js';
-import { useKept } from '../../utils/plan-nav.js';
+import { picksName, picksOfRun } from '../../data/plan-builder.js';
+import { pushPlanView } from '../../utils/plan-nav.js';
 import { planLink } from '../../utils/plan-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
+import { supported as canRemind } from '../../utils/plan-reminder.js';
+import { canTell } from '../../utils/download-gate.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
@@ -27,19 +33,10 @@ import { shareAndSay } from '../../utils/copy-share.js';
 const goText = (verb, r, begun = false) => (r && (verb + r.name).length <= 23 ? verb + ' ' + r.name : verb === 'Continue' ? 'Continue' : begun ? 'Keep reading' : 'Start reading');
 
 /** Change what counts, from now on. @param {PlanRun} run @param {boolean} anywhere */
-export function setCounts(run, anywhere) {
+function setCounts(run, anywhere) {
   if (anywhere === countsAnywhere(run)) return;
   const now = new Date(), { countFrom: _was, ...rest } = run;
   saveRun({ ...rest, ...countChoice(anywhere, now), updated: now.getTime() });
-}
-
-/** What counts, as a sheet: the same two choices as on the start page. @param {{ run: PlanRun, open: boolean, onClose: () => void }} props */
-export function CountsSheet({ run, open, onClose }) {
-  return (
-    <ActionSheet id="plan-counts" open={open} onClose={onClose} title="What counts" confirm={{ only: true, stacked: true, label: 'Done', onConfirm: () => true }}>
-      <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
-    </ActionSheet>
-  );
 }
 
 /** Delete a plan: asked first, as for everything a reader made. @param {{ run: PlanRun | null, onClose: () => void, onDeleted?: () => void }} props */
@@ -52,40 +49,18 @@ export function DeletePlan({ run, onClose, onDeleted }) {
   );
 }
 
-/** One day of the list: tap it and its readings open in place. @param {{ run: PlanRun, day: number, when: string, label: string, done: boolean, now: Date }} props */
-function DayRow({ run, day, when, label, done, now }) {
-  const [open, setOpen] = useKept('day-' + day, false);
-  const d = open ? dayOf(run, day) : null;
-  return (
-    <li className={'pl-day' + (open ? ' is-open' : '')}>
-      <button type="button" className="pl-day-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="pl-day-when">{when}</span><span className="pl-day-what">{whole(label)}</span>{done ? <><span className="ws1-sr-only">, read</span><UiIcon name="check" size="sm" className="pl-day-ok" /></> : null}
-        <UiIcon name={open ? 'up' : 'down'} size="sm" className="pl-chev" />
-      </button>
-      {d ? <DayReadings readings={d.readings} now={now} onOpen={(r) => openReading(run.id, day, r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} /> : null}
-    </li>
-  );
-}
-
-/** A week and a day of rows is a list; more of them stood between the reader and today, the oldest first. */
-const LONG_PAST = 8, RECENT = 6;
-const daysText = (/** @type {number} */ n) => (n === 1 ? 'Day 1' : 'Days 1-' + n.toLocaleString('en-US'));
-
-/** @param {{ run: PlanRun, now: Date, onAll: () => void, onStarted: (id: string) => void, onDeleted: () => void }} props */
+/** @param {{ run: PlanRun, now: Date, onAll: (() => void) | null, onStarted: (id: string) => void, onDeleted: () => void }} props
+ *   onAll: to the list, from a page whose Back leads elsewhere (Home's row) */
 export function PlanPage({ run, now, onAll, onStarted, onDeleted }) {
   const v = planNow(run, now), days = React.useMemo(() => planDaysView(run, now), [run, now]);
-  const [pastOpen, setPastOpen] = useKept('past', false), [pastAll, setPastAll] = useKept('past-all', false), [allOpen, setAllOpen] = useKept('all', false), [counts, setCountsOpen] = React.useState(false);
+  const [sheet, setSheet] = React.useState('');
   const open = (/** @type {string} */ k) => openReading(run.id, readDay, k);
   // The day the card's button reads: the one shown, or after a day done the next one.
   const readDay = v.state === 'done' ? (days.nextDay ?? v.day) : v.day;
-  const go = (/** @type {PlanRun} */ next) => { saveRun(next); if (v.next) openReading(run.id, v.day, v.next.k); };
   const waits = v.state === 'paused' || v.state === 'stopped';
   const list = v.state === 'today' || waits;
-  const ahead = allOpen ? days.ahead : days.ahead.slice(0, 6);
-  const past = days.past ? days.past.rows : [], recent = pastAll || past.length <= LONG_PAST ? past : past.slice(-RECENT);
-  const before = past.slice(0, past.length - recent.length).reduce((n, r) => ('gap' in r ? n : r.day + 1), 0);
-  const link = planLink(run);
-  const facts = v.state === 'finished' ? finishedFacts(run, now) : null;
+  const facts = v.state === 'finished' ? finishedFacts(run, now) : null, over = v.state === 'stopped' || !!facts;
+  const link = planLink(run), from = beginsAt(run), to = (/** @type {any} */ view) => pushPlanView({ v: view, id: run.id });
   // A day done, a plan begun or gone on with: the card says something new and the control that did it is gone. The card has
   // the focus then, so "Day 1 is done" is the next thing a voice says.
   const card = React.useRef(/** @type {HTMLElement | null} */ (null)), pressed = React.useRef({ label: '', at: 0 });
@@ -94,46 +69,44 @@ export function PlanPage({ run, now, onAll, onStarted, onDeleted }) {
     if (!was.label || was.label === v.label || Date.now() - was.at > 2000) return;
     if (card.current && (!at || at === document.body || card.current.contains(at))) card.current.focus({ preventScroll: true });
   }, [v.label]);
-  const again = () => { const next = startAgain(run, new Date()); saveRun(next); onStarted(next.id); };
+  const then = v.state === 'today' ? days.ahead[1] : null;
   return (
     <div className="root-screen pl-page">
       <PlanHead name={v.name} line={v.line} />
-      {days.past && !facts ? (
-        <div className="ui-group pl-days">
-          <button type="button" className="pl-day-row" aria-expanded={pastOpen} onClick={() => setPastOpen(!pastOpen)}>
-            <span className="pl-day-when">{whole(daysText(days.past.days))}</span><span className="pl-day-what">{whole(days.past.label)}</span><span className="ws1-sr-only">, read</span>
-            <UiIcon name="check" size="sm" className="pl-day-ok" /><UiIcon name={pastOpen ? 'up' : 'down'} size="sm" className="pl-chev" />
-          </button>
-          {pastOpen && before ? <button type="button" className="pl-day-row pl-all" onClick={() => setPastAll(true)}><span className="pl-day-what">{whole(daysText(before))}</span><UiIcon name="down" size="sm" className="pl-chev" /></button> : null}
-          {pastOpen ? <ul className="pl-day-list">{recent.map((r) => ('gap' in r
-            ? <li key={'gap' + r.gap} className="pl-day pl-gap"><span className="pl-day-when">{r.gap}</span><span className="pl-day-what">No reading</span></li>
-            : <DayRow key={r.day} run={run} now={now} {...r} />))}</ul> : null}
-        </div>
-      ) : null}
       <section className="ui-card pl-today" aria-label={v.label} ref={card} tabIndex={-1} onClickCapture={() => { pressed.current = { label: v.label, at: Date.now() }; }}>
         <p className="pl-today-head"><span className="ui-eyebrow">{v.label}</span>{v.right && list ? <span className="pl-today-right">{v.right}</span> : null}</p>
         {v.missed ? <p className="pl-missed">{v.missed.text}</p> : null}
         {facts ? <><p className="pl-big">{facts.amount}</p><p className="pl-today-facts"><span>{facts.dates}</span></p></> : null}
         {list ? <DayReadings key={v.day} readings={v.readings} now={now} onOpen={(r) => open(r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
           : !facts && v.title ? <><p className="pl-today-facts is-when"><span>{v.when}</span><span>{v.right}</span></p><p className="pl-big">{whole(v.title)}</p></> : null}
-        {v.state === 'today' && v.next ? <button type="button" className="ui-btn is-primary is-go" onClick={() => open(/** @type {any} */ (v.next).k)}>{goText('Read', v.next, v.readings.some((r) => r.done))}<UiIcon name="go" /></button> : null}
-        {waits ? <button type="button" className="ui-btn is-primary is-go" onClick={() => go(goOn(run, new Date()))}>{goText('Continue', v.next)}<UiIcon name="go" /></button> : null}
+        {list ? <button type="button" className="ui-btn is-primary is-go" onClick={() => { if (waits) saveRun(goOn(run, new Date())); if (v.next) open(v.next.k); }}>{goText(waits ? 'Continue' : 'Read', v.next, v.readings.some((r) => r.done))}<UiIcon name="go" /></button> : null}
         {(v.state === 'done' || v.state === 'rest') && v.next ? <UiButton wide onClick={() => open(/** @type {any} */ (v.next).k)}>{v.state === 'done' ? 'Keep reading' : 'Read it now'}</UiButton> : null}
         {v.state === 'soon' ? <UiButton kind="primary" wide onClick={() => saveRun(startToday(run, new Date()))}>Start today</UiButton> : null}
         {v.missed && v.missed.other ? <button type="button" className="ui-link pl-other" onClick={() => saveRun(/** @type {any} */ (v.missed).other.change(run, new Date()))}>{v.missed.other.text}</button> : null}
-        {v.state === 'stopped' || facts ? <button type="button" className="ui-link pl-other" onClick={again}>Start again from day 1</button> : null}
-        {!facts && v.state !== 'stopped' ? <p className="pl-counts"><span>{v.counts}</span><button type="button" className="ui-link" aria-label="Change what counts" onClick={() => setCountsOpen(true)}>Change</button></p> : null}
       </section>
-      {ahead.length ? (
-        <div className="ui-group pl-days">
-          <ul className="pl-day-list">{ahead.map((r) => <DayRow key={r.day} run={run} now={now} {...r} />)}</ul>
-          {days.ahead.length > ahead.length ? <button type="button" className="pl-day-row pl-all" onClick={() => setAllOpen(true)}><span className="pl-day-what">{'All ' + v.total.toLocaleString('en-US') + ' days'}</span><UiIcon name="down" size="sm" className="pl-chev" /></button> : null}
-        </div>
-      ) : null}
+      {facts || v.total < 2 ? null : <ListGroup className="pl-rows"><ListRow noLead title={'All ' + v.total.toLocaleString('en-US') + ' days'} meta={then ? asRead(then.when + ': ' + then.label) : null} onClick={() => to('days')} /></ListGroup>}
+      {over ? null : (<>
+        {waits ? null : <UiButton wide onClick={() => pausePlan(run)}>Pause this plan</UiButton>}
+        <ListGroup label="Change this plan">
+          <ListRow noLead title="How much a day" meta={v.pace} onClick={() => to('change')} />
+          <ListRow noLead title="What you read" meta={from ? 'The Volumes of Truth, from ' + from : picksName(picksOfRun(run))} onClick={() => to('contents')} />
+          <ListRow noLead title="What counts" meta={v.counts} onClick={() => setSheet('counts')} />
+          {/* It waits for Wi-Fi (auto-download.js): only where the phone can tell, as the Downloads page has its own. */}
+          {canTell() ? <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={run.autoAudio !== false} onClick={() => saveRun({ ...run, autoAudio: run.autoAudio === false, updated: Date.now() })} /> : null}
+          {run.remind && canRemind() ? <ListRow noLead title={'Daily reminder at ' + run.remind} meta="Once you turn it off, you can’t turn it on again" switchOn onClick={() => { const { remind: _off, ...rest } = run; saveRun({ ...rest, updated: Date.now() }); }} /> : null}
+        </ListGroup>
+      </>)}
+      <div className="pl-ends">
+        {Object.keys(run.ticks || {}).length ? <UiButton wide onClick={() => onStarted(startOver(run).id)}>Start again from day 1</UiButton> : null}
+        {over ? null : <UiButton wide onClick={() => stopPlan(run)}>Stop this plan</UiButton>}
+        <UiButton wide danger onClick={() => setSheet('delete')}>Delete this plan</UiButton>
+      </div>
       {link ? <button type="button" className="ui-link pl-foot-link" onClick={() => shareAndSay(v.name + ' · Reading plan\n' + link)}>Share this plan</button> : null}
-      <button type="button" className="ui-link pl-foot-link" onClick={onAll}>All reading plans</button>
-      {v.state === 'stopped' || facts ? <button type="button" className="ui-link pl-foot-link" onClick={() => { deleteRun(run); onDeleted(); }}>Delete this plan</button> : null}
-      <CountsSheet run={run} open={counts} onClose={() => setCountsOpen(false)} />
+      {onAll ? <button type="button" className="ui-link pl-foot-link" onClick={onAll}>All reading plans</button> : null}
+      <ActionSheet id="plan-counts" open={sheet === 'counts'} onClose={() => setSheet('')} title="What counts" confirm={{ only: true, stacked: true, label: 'Done', onConfirm: () => true }}>
+        <WhatCounts anywhere={countsAnywhere(run)} said={v.counts} onChange={(anywhere) => setCounts(run, anywhere)} />
+      </ActionSheet>
+      <DeletePlan run={sheet === 'delete' ? run : null} onClose={() => setSheet('')} onDeleted={onDeleted} />
     </div>
   );
 }

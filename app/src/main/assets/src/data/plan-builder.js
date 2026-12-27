@@ -122,7 +122,7 @@ export function picksTracks(picks) {
 export const picksWhole = (picks) => picks.filter((p) => p.t === 'l' && !p.some).map((p) => p.id);
 
 /**
- * What a run reads, as picks (Change plan's "What you read"): a book or collection it holds all of is a whole pick.
+ * What a run reads, as picks ("What you read" on its page): a book or collection it holds all of is a whole pick.
  * @param {import('./plan-engine.js').PlanRun} run @returns {Pick[]}
  */
 export function picksOfRun(run) {

@@ -47,12 +47,12 @@ describe('plans people have open as they left them', () => {
         "notstarted": "soon | Day 1 | Starts December 26 · finishes January 25, 2027 | 3 min | Proverbs 1 | Saturday",
         "ontrack": "today | Today | Day 6 of 365 · finishes December 16, 2027 | 15 min | Genesis 17-20 | Today",
         "partway": "today | Today | Day 5 of 45 · finishes January 31, 2027 | 4 min left | Matthew 9-10 | Today",
-        "paused": "paused | Waiting for you | Paused December 19 · day 9 of 260 | 4 min | Matthew 9 | Today",
+        "paused": "paused | Day 9 | Paused December 19 · day 9 of 260 | 4 min | Matthew 9 | Today",
         "resumed": "today | Today | Day 9 of 31 · finishes January 13, 2027 | 1 min | Proverbs 9 | Today",
         "rp1": "today | Today | Day 7 of 365 · finishes December 15, 2027 | 9 min | Genesis 21-23 | Today",
         "someLetters": "today | Today | Day 3 of 6 · finishes December 25 | 1 min | A Day in The Lord | Today",
         "spread": "rest | No reading today | Day 6 of 14 · finishes December 30 | 3 min | Ruth 3 | Saturday",
-        "stopped": "stopped | Waiting for you | Stopped December 16 · day 11 of 30 | 6 min | Psalms 51-55 | Today",
+        "stopped": "stopped | Day 11 | Stopped December 16 · day 11 of 30 | 6 min | Psalms 51-55 | Today",
         "weekdaysOnly": "today | Today | Day 5 of 260 · finishes December 14, 2027 | 5 min | Matthew 5 | Today",
       }
     `);
@@ -154,17 +154,17 @@ describe('the plan today', () => {
     expect([v.state, v.label, v.when, v.next.k]).toEqual(['done', 'Day 7 is done', 'Tomorrow', st.todayItems[1].k]);
     expect(v.right).toMatch(/min left$/);
     expect(v.line).toBe(planNow(R.donetoday, NOW).line);   // "Day 7 of 30 · finishes January 14"
-    // The card says tomorrow; the list under it goes on from the day after, to the same end.
+    // The list of its days goes on from tomorrow's, as the card does, to the same end.
     const ahead = planDaysView(run, NOW).ahead;
     expect(ahead).toEqual(planDaysView(R.donetoday, NOW).ahead);
-    expect(ahead[0].when).toBe('Thursday');
+    expect(ahead[0].when).toBe('Tomorrow');
   });
 
   it('lists the days read with their dates and the dates with no reading, and the days ahead with theirs', () => {
     const d = planDaysView(settle(clone(R.missed3), NOW), NOW);
     expect(d.past.days).toBe(6);
     expect(d.past.rows.map((r) => r.gap || r.when)).toEqual(['Dec 13', 'Dec 14', 'Dec 15', 'Dec 16', 'Dec 17', 'Dec 18', 'Dec 19-21']);
-    expect(d.ahead.slice(0, 7).map((r) => r.when)).toEqual(['Tomorrow', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Dec 29']);
+    expect(d.ahead.slice(0, 8).map((r) => r.when)).toEqual(['Today', 'Tomorrow', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Dec 29']);
     expect(planDaysView(R.paused, NOW).ahead[0].when).toMatch(/^Day \d+$/);
     expect([d.past.label, planDaysView(R.volumes, NOW).past.label, planDaysView(R.mixedSide, NOW).past.label]).toEqual(['Matthew 1-12', '10 letters and a preface', 'Genesis 1-4 and 13 letters']);
   });
@@ -180,9 +180,9 @@ describe('the plan today', () => {
   it('knows what the reader read on his own', () => {
     const run = { ...clone(R.ontrack), countAnywhere: false, own: { 'genesis:18': '2026-12-22' } };
     expect(planNow(run, NOW).readings.map((r) => [r.name, r.own])).toEqual([['Genesis 17', ''], ['Genesis 18', '2026-12-22'], ['Genesis 19', ''], ['Genesis 20', '']]);
-    expect(countsText(run, NOW)).toBe('Only what you read in this plan counts');
-    expect(countsText({ ...run, countAnywhere: true, countFrom: '2026-12-22' }, NOW)).toBe('Everything you read in the app counts, since December 22');
-    expect(countsText(R.ontrack, NOW)).toBe('Everything you read in the app counts');
+    expect(countsText(run, NOW)).toBe('Only what you read in this plan');
+    expect(countsText({ ...run, countAnywhere: true, countFrom: '2026-12-22' }, NOW)).toBe('Everything you read, since December 22');
+    expect(countsText(R.ontrack, NOW)).toBe('Everything you read in the app');
   });
 });
 
@@ -203,6 +203,10 @@ describe('words', () => {
     expect([perDay(b('psalms'), 30), amountOf(b('psalms')), amountOf(collectionItems('wtlb1')), amountOf([...collectionItems('wtlb1'), ...collectionItems('two')])]).toEqual(['5 psalms', '150 psalms', '149 entries', '178 letters']);
     expect([dayWord(key(0), NOW), dayWord(key(1), NOW), dayWord(key(2), NOW), dayWord(key(7), NOW), dayWord('2029-01-03', NOW)]).toEqual(['Today', 'Tomorrow', 'Thursday', 'Dec 29', 'Jan 3, 2029']);
     expect([longDate('2026-12-29', NOW), longDate('2027-12-16', NOW)]).toEqual(['December 29', 'December 16, 2027']);
+  });
+
+  it('how much a day and how often', () => {
+    expect(['ontrack', 'weekdaysOnly'].map((id) => view(id).pace)).toEqual(['11 minutes, every day', '3 minutes, 5 days a week']);
   });
 
   it('how long a plan is, said as a person would', () => {

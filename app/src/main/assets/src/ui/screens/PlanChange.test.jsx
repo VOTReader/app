@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* "Change plan" counts the days left; the plan's own pace is a number of days for the whole of it. */
+/* "How much a day" counts the days left; the plan's own pace is a number of days for the whole of it. */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PlanChange } from './PlanChange.jsx';
@@ -20,7 +20,7 @@ describe('the slider of a plan partly read', () => {
     const day = (n) => new Date(2026, 11, 20 + n, 9, 30);
     run = startPlan('john', day(0));
     for (let d = 0; d < 2; d++) for (const it of runStatus(run, day(d)).todayItems) run = tickItem(run, it.k, todayKey(day(d)), day(d).getTime());
-    const was = run, page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />;
+    const was = run, page = () => <PlanChange run={run} now={NOW} />;
     const { rerender } = render(page());
     const slide = (to) => { fireEvent.change(screen.getByRole('slider'), { target: { value: String(to) } }); rerender(page()); };
     const begin = Number(screen.getByRole('slider').value);
@@ -35,7 +35,7 @@ describe('the slider of a plan partly read', () => {
   it('today read and tomorrow begun, it finishes on the day the plan\'s page says, and by the date picked', () => {
     run = startPlan('psalms', NOW);
     for (const it of [...dayItems(run, 0), dayItems(run, 1)[0]]) run = tickItem(run, it.k, todayKey(NOW), NOW.getTime());
-    const page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />, ticks = run.ticks;
+    const page = () => <PlanChange run={run} now={NOW} />, ticks = run.ticks;
     const { rerender } = render(page()), field = () => screen.getByLabelText(/^Finish date/), said = () => planNow(run, NOW).line.split(' · finishes ')[1];
     expect(longDate(field().value, NOW)).toBe(said());
     fireEvent.change(screen.getByRole('slider'), { target: { value: String(Number(screen.getByRole('slider').value) + 1) } }); rerender(page());

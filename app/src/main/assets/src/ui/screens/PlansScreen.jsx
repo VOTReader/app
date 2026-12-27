@@ -1,18 +1,19 @@
 /* ═══════════════════════════════════════════════════════════════════════
    PlansScreen — Reading plans: one app screen, a few pages
    ═══════════════════════════════════════════════════════════════════════
-   The pages are PlanStart (and choosing), PlanPage, PlanChange and the list
-   below; utils/plan-nav.js holds where the reader is among them. Reading
+   The pages are PlanStart (and choosing), PlanPage, PlanDays, PlanChange and
+   the list below; utils/plan-nav.js holds where the reader is among them. Reading
    itself is not here: a reading opens in the reader, inside the plan's frame
    (ui/components/PlanMode.jsx).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BarTextAction } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { UiButton, ListGroup, whole, nowrap } from '../components/UiParts.jsx';
+import { asRead } from '../components/PlanParts.jsx';
 import { PlanStart, PlanChoose, PlanChooseFoot, newDraft, runOfDraft } from './PlanStart.jsx';
 import { PlanPage, DeletePlan } from './PlanPage.jsx';
 import { PlanChange } from './PlanChange.jsx';
+import { PlanDays } from './PlanDays.jsx';
 import { planNow, beginsAt } from '../../utils/plan-now.js';
 import { changeContents } from '../../utils/plan-edit.js';
 import { usePlans, useNow, saveRun, changeRun, pausePlan, continuePlan } from '../../utils/plan-runs.js';
@@ -22,6 +23,7 @@ import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, rese
 import { announcePlaced } from '../../utils/scroll-place.js';
 import { picksOfRun, picksName, picksTracks, picksWhole } from '../../data/plan-builder.js';
 import { runName } from '../../data/plan-catalog.js';
+import { totalDays } from '../../data/plan-engine.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
@@ -40,7 +42,7 @@ function PlanCard({ run, now, act, onAct }) {
         <span className="ui-row-text"><span className="ui-row-title">{v.name.slice(0, cut)}<span className="ui-nowrap">{v.name.slice(cut)}<UiIcon name="chev" size="sm" /></span></span>
           <span className="ui-row-meta">{nowrap(whole(said), /(day [\d,]+ of [\d,]+)$/)}</span>
           {from ? <span className="ui-row-meta">From {from}</span> : null}
-          {next ? <span className={v.state === 'today' ? 'pl-card-today' : 'ui-row-meta'}>{nowrap(next, /(\d+-\d+|and \d+ \w+$)/)}</span> : null}</span>
+          {next ? <span className={v.state === 'today' ? 'pl-card-today' : 'ui-row-meta'}>{asRead(next)}</span> : null}</span>
       </button>
       <UiButton kind="text" small ariaLabel={act + ' ' + v.name} onClick={() => onAct(run)}>{act}</UiButton>
     </div>
@@ -111,8 +113,8 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   }, [at, stack.length]);   // eslint-disable-line react-hooks/exhaustive-deps -- a page's own mount; kept is that page's
   const started = (/** @type {string} */ id) => resetPlanViews([{ v: 'home' }, { v: 'plan', id }]);
 
-  /** @type {any} */ let body = null, foot = null, title = '';
-  /** @type {any[]} */ const actions = [];
+  // The bar's name: a page's own, or the one of its heading, once that has scrolled away.
+  /** @type {any} */ let body = null, foot = null, title = '', hero = '';
   if (view.v === 'start') {
     body = <PlanStart draft={draft} onDraft={setDraft} now={now} isRead={isRead} onChoose={() => { setPicks(draft.picks); pushPlanView({ v: 'choose' }); }}
       onStart={() => { const next = runOfDraft(draft, new Date(), isRead); if (!next) return; saveRun(next); setDraft(newDraft()); started(next.id); if (typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation(); }} />;
@@ -134,18 +136,21 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
       setPicks(null); popPlanView();
     }} />;
   } else if (view.v === 'change' && run) {
-    title = 'Change plan';
-    body = <PlanChange run={run} now={now} onContents={() => { setPicks(null); pushPlanView({ v: 'contents', id: run.id }); }} onDone={popPlanView} onStopped={() => started(run.id)} />;
+    title = 'How much a day';
+    body = <PlanChange run={run} now={now} />;
+  } else if (view.v === 'days' && run) {
+    title = 'All ' + totalDays(run).toLocaleString('en-US') + ' days';
+    body = <PlanDays run={run} now={now} />;
   } else if (view.v === 'plan' && run) {
-    if (run.status === 'running' || run.status === 'paused') actions.push(<BarTextAction label="Change plan" onClick={() => pushPlanView({ v: 'change', id: run.id })} />);
-    body = <PlanPage run={run} now={now} onAll={() => pushPlanView({ v: 'list' })} onStarted={started} onDeleted={() => { if (!popPlanView()) resetPlanViews([{ v: 'home' }]); }} />;
+    hero = runName(run);
+    body = <PlanPage run={run} now={now} onAll={inner ? null : () => pushPlanView({ v: 'list' })} onStarted={started} onDeleted={() => { if (!popPlanView()) resetPlanViews([{ v: 'home' }]); }} />;
   } else {
     title = 'Reading plans';
     body = <PlansList running={running} earlier={earlier} now={now} />;
   }
   return (
     <ScreenLayout key={at + ':' + stack.length} className="plans-screen"
-      utility={{ title, onBack: back, backLabel: inner ? 'Back' : backLabel, actions }}>
+      utility={{ title, heroTitle: hero, onBack: back, backLabel: inner ? 'Back' : backLabel }}>
       {body}{foot}
     </ScreenLayout>
   );

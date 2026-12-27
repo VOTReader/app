@@ -69,10 +69,12 @@ export function saveRun(run) { const s = planStore(); if (s) s.put(run); }
 export function changeRun(run, to) { const at = new Date(); saveRun({ ...to(told(run, at), at), ticks: run.ticks }); }
 
 /** What one press did to a plan, said, with a way back: paused, continued, stopped, deleted. A plan still there keeps what was
- *  checked off meanwhile, and is newer than what another window kept of the press. @param {PlanRun} run as it was @param {string} did */
-function sayDone(run, did) {
+ *  checked off meanwhile, and is newer than what another window kept of the press. @param {PlanRun} run as it was @param {string} did
+ *  @param {string} [made] the plan the press made, which goes again */
+function sayDone(run, did, made) {
   showUndoToast('vot-toast-plan', runName(run) + ' ' + did, () => {
     const s = planStore(), at = s && s.get(run.id);
+    if (s && made) s.remove(made);
     if (s) s.put(at ? { ...run, ticks: at.ticks, updated: Date.now() } : run);
   }, { durationMs: 8000 });
 }
@@ -83,6 +85,18 @@ export function pausePlan(run) { saveRun(pauseRun(run, new Date())); sayDone(run
 /** Go on with a paused plan. @param {PlanRun} run */
 export function continuePlan(run) { saveRun(goOn(run, new Date())); sayDone(run, 'continued'); }
 
+/** Stop a plan: it has ended, with what was read in it. @param {PlanRun} run */
+export function stopPlan(run) { saveRun(stopped(run, new Date())); sayDone(run, 'stopped'); }
+
+/** Start a plan again from day 1. The round it was in ends there and stays, with what was read in it. @param {PlanRun} run @returns {PlanRun} the new round */
+export function startOver(run) {
+  const now = new Date(), next = startAgain(run, now);
+  if (run.status === 'running' || run.status === 'paused') saveRun(stopped(run, now));
+  saveRun(next);
+  sayDone(run, 'started again', next.id);
+  return next;
+}
+
 /** Delete a plan; what was read in it stays read in the app. @param {PlanRun} run */
 export function deleteRun(run) {
   const s = planStore();
@@ -91,7 +105,7 @@ export function deleteRun(run) {
   sayDone(run, 'deleted');
 }
 
-/** Stop a plan: it stays, with what was read, among the earlier plans. @param {PlanRun} run @param {Date} now */
+/** A plan stopped: it stays, with what was read, among the ended ones. @param {PlanRun} run @param {Date} now */
 export const stopped = (run, now) => ({ ...run, status: /** @type {'stopped'} */ ('stopped'), updated: now.getTime(), stopped: todayKey(now) });
 
 /**
@@ -178,7 +192,7 @@ export function usePlanKeeper({ legacy, onLegacyMoved }) {
 
 /**
  * The daily Android reminder (PlanReminder.kt) of a reader who has one on: it follows the plans, and a tapped one opens
- * its plan. The app offers no reminder any more (Corbin 12-22: "We do not need to send out notifications"); Change plan
+ * its plan. The app offers no reminder any more (Corbin 12-22: "We do not need to send out notifications"); the plan's page
  * has the off switch for whoever still has one. A no-op on the web. @param {() => void} openPlans
  */
 export function usePlanReminders(openPlans) {

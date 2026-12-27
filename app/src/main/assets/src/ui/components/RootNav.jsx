@@ -61,8 +61,9 @@ export function RootGear({ onSettings }) {
 export const UTILITY_MAX_ACTIONS = 2;
 
 /**
- * A contents page's name in the bar, once the one in its hero (.sty-hero h1) has scrolled up behind the bar: the reader
- * always sees where he is, and never the same name twice. Drawn only (the h1 is the heading a screen reader has).
+ * A contents page's name in the bar, or a reading plan's, once the one at its top (.sty-hero h1, .pl-name) has scrolled up
+ * behind the bar: the reader always sees where he is, and never the same name twice. Drawn only (the h1 is the heading a
+ * screen reader has).
  * @param {{ title: string }} props
  */
 function HeroBarTitle({ title }) {
@@ -75,7 +76,7 @@ function HeroBarTitle({ title }) {
   React.useEffect(() => {
     const bar = ref.current && ref.current.closest('.top-nav');
     const page = bar && bar.parentElement;
-    const name = page && page.querySelector('.sty-hero h1');
+    const name = page && page.querySelector('.sty-hero h1, .pl-name');
     if (!bar || name === watch.current.name || typeof IntersectionObserver !== 'function') return;
     if (watch.current.io) watch.current.io.disconnect();
     watch.current = { name, io: null };
