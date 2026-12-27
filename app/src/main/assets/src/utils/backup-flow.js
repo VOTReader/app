@@ -900,9 +900,9 @@ export function createBackupFlow(ctx) {
       }
       /** @param {boolean} failed @param {Record<string, any>} [extra] */
       const _leaveResult = (failed, extra) => {
-        try {
-          localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: undoToken, at: Date.now(), failed: !!failed, was: wasKinds, ...(extra || {}) }));
-        } catch (_e) { /* no sheet: the restore stands */ }
+        const note = { kind: 'replace', token: undoToken, at: Date.now(), failed: !!failed, was: wasKinds, ...(extra || {}) };
+        try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(note)); } catch (_e) { /* no sheet: the restore stands */ }
+        if (!failed) void endRestoreUndo(undoToken, 'landed', note).catch(() => { /* the note alone */ });
       };
 
       let kept = false;
@@ -1160,11 +1160,9 @@ export function createBackupFlow(ctx) {
       try {
         if (!restoreMarker || localStorage.getItem(RESTORE_INFLIGHT_KEY) === restoreMarker.token) localStorage.removeItem(RESTORE_INFLIGHT_KEY);
       } catch (_e) { /* best-effort */ }
-      try {
-        localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({
-          token: undoToken, at: Date.now(), counts: res.counts, newMedia: Math.max(0, newMedia.length - mediaFailed), missingMedia: res.missingMedia.length, problems,
-        }));
-      } catch (_e) { /* no sheet: the merge still landed */ }
+      const note = { token: undoToken, at: Date.now(), counts: res.counts, newMedia: Math.max(0, newMedia.length - mediaFailed), missingMedia: res.missingMedia.length, problems };
+      try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(note)); } catch (_e) { /* no sheet: the merge still landed */ }
+      void endRestoreUndo(undoToken, 'landed', note).catch(() => { /* the note alone */ });
       _showToast('Backup added. Reloading…', 0);
       _scheduleBackupReload(600);
     };

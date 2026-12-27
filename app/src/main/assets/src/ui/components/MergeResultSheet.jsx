@@ -219,7 +219,7 @@ export function MergeResultSheet() {
         r = { ...(top.kind === 'replace' ? { kind: 'replace' } : {}), token: top.id, at: Date.now(), failed: true };
         try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(r)); } catch (_e) { /* shown this once */ }
         setResult(r);
-      }
+      } else if (top && top.status === 'landed' && top.note && top.note.at > ((r && r.at) || 0)) setResult(r = top.note);   // it landed, only its note was lost
       if (!r) return;
       const mine = recs.find((x) => x.id === r.token);
       setShown(mine && mine === top && (cut || mine.status !== 'running') ? mine : null);
