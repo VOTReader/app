@@ -2,6 +2,7 @@
 /* Reading plans is one screen holding pages of its own (utils/plan-nav.js). 2026-12-22, by keyboard and by ear: Start
    dropped the focus to <body>, and nothing said that a plan had begun. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import * as ReactDOM from 'react-dom';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
@@ -113,6 +114,29 @@ describe('Pause and Stop, tapped twice by a finger', () => {
     fireEvent.click(button(there), { detail: 1, clientX: 183, clientY: y - 4 });
     await settle();
     expect(ReadingPlanStore.all().map((r) => r.status)).toEqual([status]);
+  });
+});
+
+describe('a page of the plan he comes back to', () => {
+  it('stands where he left it: its days at their real height, the room for the bar at the foot counted', async () => {
+    // Drawn anew, a day off the screen is 50 px high until the body's class lifts that (app.css), and the room comes a frame on.
+    const at = new WeakMap(), own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    let longest = 562;
+    Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true,
+      get() { return at.get(this) || 0; },
+      set(y) { at.set(this, Math.min(y, document.body.classList.contains('scroll-restoring') ? longest : 190)); } });
+    try {
+      render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+      await press(button(/^Start/));
+      at.set(__scrollEl, 600); fireEvent.scroll(__scrollEl);
+      await press(button('Change plan'));
+      expect(__scrollEl.scrollTop).toBe(0);
+      requestAnimationFrame(() => { longest = 642; });
+      await press(button('Back'));
+      expect(__scrollEl.scrollTop).toBe(600);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+      expect(readFileSync('app/src/main/assets/app.css', 'utf8')).toMatch(/body\.scroll-restoring \.pl-day[ ,][^{}]*\{ content-visibility: visible/);
+    } finally { Object.defineProperty(Element.prototype, 'scrollTop', own); }
   });
 });
 

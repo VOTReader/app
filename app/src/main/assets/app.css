@@ -2437,7 +2437,7 @@
        position once real heights render in (~1-2 s later). One frame only; the
        forced layout populates the `auto` remembered sizes, so re-engaging the
        optimization changes no geometry. */
-    body.scroll-restoring .letter-para, body.scroll-restoring .section-block, body.scroll-restoring .sg-rows > * { content-visibility: visible; }
+    body.scroll-restoring .letter-para, body.scroll-restoring .section-block, body.scroll-restoring .sg-rows > *, body.scroll-restoring .pl-day { content-visibility: visible; }
     .letter-intro { font-size:var(--fs-18); line-height:var(--lh-read); color:var(--cream); margin-bottom:1.8rem; }
     /* A study's headings: centred, set as the UI pass sets a section label (UI face, 600, caps, --track-label, accent). */
     .study-heading { font-family:var(--font-ui); font-size:var(--fs-15); font-weight:500; letter-spacing:var(--track-label); color: var(--label); text-transform:uppercase; text-align:center; margin:2.4rem 0 1rem; line-height:var(--lh-label); text-wrap:balance; }
