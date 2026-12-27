@@ -28,7 +28,8 @@ export function useSlider(value, onPick, settle) {
   return { at: ahead ?? value, held: ahead !== null, bind: {
     onPointerDown: (e) => {
       press.current = pressAt(e);
-      try { e.target.setPointerCapture(e.pointerId); } catch { /* jsdom */ }   // a mouse let go beside the slider is heard too
+      // A mouse let go beside the slider is heard too: by the window. Captured, it moves nothing in Safari's engine.
+      if (press.current.on) window.addEventListener('pointerup', end, { once: true });
     },
     onPointerMove: (e) => { isSliding(press.current, e); },
     onPointerUp: end,
