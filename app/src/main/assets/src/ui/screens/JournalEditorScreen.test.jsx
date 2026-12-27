@@ -23,6 +23,7 @@ import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'Indexed
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { JournalEditorScreen, restoreJournalDrafts } from './JournalEditorScreen.jsx';
+import { clearJournalDraft } from '../../utils/journal-drafts.js';
 import { JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
@@ -1310,6 +1311,26 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     const given = JournalStore.add({ title: 'Morning of day 3', blocks: [JournalHelpers.newBlock('p')] });
     localStorage.setItem('vot-journal-new-entry-stats', given.id);
     expect(await leaveAndDelete(given, () => { type('x')(); type('')(); })).toBeFalsy();
+  });
+
+  it('left and deleted at once: neither of its two timers comes after that, and no draft of it is written again', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'the last words' } });
+      unmount();
+      expect(JournalStore.get(entry.id).blocks[0].text).toBe('the last words');
+      JournalStore.remove(entry.id);
+      clearJournalDraft(entry.id);   // as the Journal's list and the opened entry do
+      for (const ms of [300, 900, 1500]) {   // past the draft's quarter second, the save's pause, its two seconds
+        await act(async () => { vi.advanceTimersByTime(ms); await Promise.resolve(); await Promise.resolve(); });
+        expect(localStorage.getItem('vot-journal-draft') || '').not.toContain(entry.id);
+      }
+      restoreJournalDrafts();
+      expect(JournalStore.get(entry.id)).toBeFalsy();
+    } finally { vi.useRealTimers(); }
   });
 
   // id-datasafe 76: before the store loads (or while writes are fenced) a save is only queued,
