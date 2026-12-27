@@ -1113,6 +1113,26 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
         expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
       });
 
+      it('an entry of the journal that one of two tabs deleted does not come back by the other one, whichever saves last', async () => {
+        const e = (/** @type {string} */ id, updated = 5) => ({ id, title: id, blocks: [], created: 1, updated });
+        const entries = () => JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-journal'].list.map((/** @type {any} */ x) => x.id).sort();
+        const journal = CachedStore('vot-journal', { list: [] }, { idb: true });
+        await IDBAdapter.put('vot-journal', 'v', { list: [e('a')] });
+        await journal._hydrate();
+        await healthyBoot(sink);
+        journal._cache = { list: [e('a'), e('deleted'), e('back'), e('written', 90)] };        // it never heard of the deletions
+        await gone();
+        await saved();
+        const theirs = JSON.parse(sink.save.mock.calls.at(-1)[0]);
+        theirs.stores = { ...theirs.stores, 'vot-journal': { list: [e('a'), e('back'), e('theirs')], gone: { deleted: 50, back: 40, written: 50 } } };
+        await sink.save(JSON.stringify(theirs));
+        expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+        expect(entries()).toEqual(['a', 'back', 'theirs', 'written']);
+        journal._cache = { list: [e('a'), e('back')], gone: { theirs: 60, back: 60 } };        // and the other way about
+        await DataSafety.saveLatest({ sink });
+        expect(entries()).toEqual(['a', 'back']);
+      });
+
       it("another tab's note that came into this page's own copy from the database stays, though its memory never saw it", async () => {
         await healthyBoot(sink);
         await IDBAdapter.put('vot-notes', 'v', { ...NOTES, theirs: note('theirs') });
