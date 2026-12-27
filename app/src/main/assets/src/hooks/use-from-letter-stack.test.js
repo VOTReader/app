@@ -160,6 +160,12 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
       expect(back(john, { sourceSheet: { parts: [{ verse: 16 }] } })).toBe(2400);
     });
 
+    // "Letters" of a word in a footnote's card led to the letter he was in: Back left him at the passage.
+    it('a sheet over a letter keeps no verse of that page: back where it was', () => {
+      const letter = { screen: 'vot-one-letter', letterId: 'a', bookId: null, chapterNum: null };
+      expect(back(letter, { sourceScreen: 'vot-one-letter', sourceLetterId: 'a', sourceBookId: null, sourceChapterNum: null, sourceSheet: { parts: [{ verse: 16 }] } }, letter)).toBe(700);
+    });
+
     // He read on to the next chapter, so this page was left at its end: "Back to John 3:16" opened it at verse 36.
     it('does so from a page turned to since, and ends the page’s own restore first', () => {
       const at = /** @type {number[]} */ ([]);
