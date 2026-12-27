@@ -12,7 +12,7 @@ import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { saveWhenRoom, holdTake } from '../../utils/memo-draft.js';
+import { saveWhenRoom, holdTake, letTakeGo } from '../../utils/memo-draft.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
@@ -27,13 +27,14 @@ let rows;
 beforeEach(() => {
   cleanup();
   localStorage.clear();
+  letTakeGo('m7');
   JournalStore._resetForTests({ forceLoaded: true });
   globalThis.JournalStore = JournalStore;
   globalThis.JournalHelpers = JournalHelpers;
   globalThis.createPressDrag = createPressDrag;
   rows = [];
   globalThis.JournalMediaStore = {
-    compressImage: vi.fn(), put: vi.fn(), delete: vi.fn(() => Promise.resolve()),
+    compressImage: vi.fn(), put: vi.fn(), delete: vi.fn(() => Promise.resolve()), markLinked: vi.fn(() => Promise.resolve()),
     // the store's own AND: marked and referenced by no entry
     get: vi.fn((id) => Promise.resolve(rows.find((r) => r.id === id) || null)),
     unclaimed: vi.fn((refs) => Promise.resolve(rows.filter((r) => !(refs || []).includes(r.id)))),
@@ -54,7 +55,9 @@ beforeEach(() => {
 // by then, and the late write threw into a run whose tests had all passed: the hook ran the whole suite again.
 afterAll(() => { cleanup(); return JournalStore.whenSaved(); });
 
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
+/** The journal on the disk was asked (a tap on Add it or Delete). */
+const asked = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
 describe('lw-data-13 — the editor offers back a take kept while it recorded', () => {
   it('offers it in its own entry, with its length; Add it puts it in the entry', async () => {
@@ -64,7 +67,7 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     await flush();
     expect(screen.getByText('The voice note you were recording is still here (0:04).')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add it' }));
-    await flush();
+    await asked();
     expect(screen.queryByText(/was kept/)).toBeNull();
     cleanup();                                                 // the exit save
     const audio = JournalStore.get('j1').blocks.filter((b) => b.type === 'audio');
@@ -122,7 +125,7 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     await flush();
     rows = [];
     fireEvent.click(screen.getByRole('button', { name: 'Add it' }));
-    await flush();
+    await asked();
     expect(screen.queryByText(/still here/)).toBeNull();
     cleanup();
     expect(JournalStore.get('j1').blocks.map((b) => b.type)).toEqual(['p']);
@@ -136,7 +139,7 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     fireEvent.click(screen.getByText('Yes, delete'));
-    await flush();
+    await asked();
     expect(disk).toHaveBeenCalled();
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
     expect(screen.queryByText(/still here/)).toBeNull();

@@ -13,7 +13,8 @@ import { foundSpans, typedWords } from '../../utils/list-find.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { inQuotes } from '../../utils/share-ending.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
-import { takeInHand } from '../../utils/memo-draft.js';
+import { dropMedia, letTakeGo, notInHand, takeUp } from '../../utils/memo-draft.js';
+import { KeptTake } from '../components/KeptTake.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
 
 /* The entry menu (mock v2 l-jmenu) and the three-step delete kept as one sheet with a step bar (l-jdel). Owner call
@@ -145,8 +146,6 @@ export function JournalHubScreen(props) {
   // the block that is missing its bytes: one path, with everything in view.
   var _unclaimed = useState([]);
   var unclaimed = _unclaimed[0]; var setUnclaimed = _unclaimed[1];
-  var _discarding = useState(null);
-  var discarding = _discarding[0]; var setDiscarding = _discarding[1];
 
   var storeVersion = JournalStore.getVersion();
   // MED 4: voice memos the app let go are taken in a few seconds after boot; the list is read again when they land.
@@ -168,15 +167,20 @@ export function JournalHubScreen(props) {
     if (typeof JournalStore.isReady === 'function' && !JournalStore.isReady()) { setUnclaimed([]); return undefined; }
     JournalStore.mediaIdsOnDisk()
       .then(function(disk) { return JournalMediaStore.unclaimed(JournalStore.collectAllMediaIds().concat(disk || [])); })
-      .then(function(rows) { if (!cancelled) setUnclaimed((rows || []).filter(function(r) { return !takeInHand(r.id); })); })
+      .then(function(rows) { return notInHand(rows || []); })
+      .then(function(rows) { if (!cancelled) setUnclaimed(rows); })
       .catch(function() { if (!cancelled) setUnclaimed([]); /* a failed read must not take the hub down, nor offer a guess */ });
     return function() { cancelled = true; };
   }, [storeVersion, recoveredRuns, setUnclaimed]);
 
+  function dropUnclaimed(rec) { setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); }); }
   function recoverUnclaimed(rec) {
-    setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
-    // Asked again at the tap: another window may have deleted it since the list was built.
-    JournalMediaStore.get(rec.id).then(function(is) { if (is) putInEntry(is); }).catch(function() { setRecoveredRuns(function(n) { return n + 1; }); /* not read: it stays kept, and listed */ });
+    dropUnclaimed(rec);
+    // Asked again at the tap: another window may have deleted it since the list was built, or put it in an entry itself.
+    takeUp(rec.id).then(function(mine) { return mine && JournalMediaStore.get(rec.id); }).then(function(is) { if (is) putInEntry(is); else letTakeGo(rec.id); }).catch(function() {
+      letTakeGo(rec.id);
+      setRecoveredRuns(function(n) { return n + 1; });   // not read: it stays kept, and listed
+    });
   }
   function putInEntry(rec) {
     // No samples: the waveform degrades to a flat bar. Inventing samples would
@@ -188,20 +192,15 @@ export function JournalHubScreen(props) {
     // W16 refuter: an entry with content like any other, so it counts once (every
     // delete or exit prune of a counted entry takes one back).
     try { JournalStatsStore.recordNewEntry((e && e.created) || Date.now()); } catch (_e) { /* stats are best-effort */ }
-    if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([rec.id]);   // the marker clears once the new entry is on disk
+    if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([rec.id]).then(function(ids) { letTakeGo(ids[0]); });   // the marker clears once the new entry is on disk
   }
 
   function discardUnclaimed(rec) {
-    setDiscarding(null);
     // lw-data-22: the row leaves only once the bytes are gone, or an entry holds the memo (it is attached, not unclaimed);
     // a failed read or delete leaves it on the list, since nothing was deleted.
-    var drop = function() { setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); }); };
     // lw-data-18 (refuter): asked again at the tap, from the disk: a sibling tab may have attached it since the list
-    // was built. Held by an entry, or the disk cannot say: nothing is deleted.
-    JournalStore.mediaIdsOnDisk().then(function(disk) {
-      if ((disk || []).indexOf(rec.id) >= 0 || JournalStore.collectAllMediaIds().indexOf(rec.id) >= 0) { drop(); return undefined; }
-      return Promise.resolve(JournalMediaStore.delete(rec.id)).then(drop);
-    }).catch(function() { /* kept: a failed read never deletes, and the row stays */ });
+    // was built, or have it in hand. Held by an entry, or the disk cannot say: nothing is deleted.
+    dropMedia(rec.id).then(function() { dropUnclaimed(rec); }, function() { /* kept: a failed read never deletes, and the row stays */ });
   }
 
   function renderUnclaimed() {
@@ -215,29 +214,9 @@ export function JournalHubScreen(props) {
             : n + ' voice notes were saved but are not in any entry.'}
         </div>
         {unclaimed.map(function(rec) {
-          var when = (typeof JournalHelpers !== 'undefined' && JournalHelpers.longDate)
-            ? JournalHelpers.longDate(rec.created) : '';
-          var len = (typeof JournalHelpers !== 'undefined' && JournalHelpers.formatDuration)
-            ? JournalHelpers.formatDuration(rec.duration || 0) : '';
-          return (
-            <div className="jrn-unclaimed-row" key={rec.id}>
-              <span className="jrn-unclaimed-when">{when}{len ? ' · ' + len : ''}</span>
-              {discarding === rec.id ? (
-                <ConfirmStrip
-                  className="jrn-unclaimed-confirm"
-                  question="Delete this voice note?"
-                  yesLabel="Yes, delete"
-                  onCancel={function() { setDiscarding(null); }}
-                  onConfirm={function() { discardUnclaimed(rec); }}
-                />
-              ) : (
-                <span className="jrn-unclaimed-actions">
-                  <button type="button" className="ui-btn is-primary is-small" onClick={function() { recoverUnclaimed(rec); }}>Put it in an entry</button>
-                  <button type="button" className="ui-btn is-small" onClick={function() { setDiscarding(rec.id); }}>Delete</button>
-                </span>
-              )}
-            </div>
-          );
+          var len = JournalHelpers.formatDuration(rec.duration || 0);
+          return <KeptTake key={rec.id} words={JournalHelpers.longDate(rec.created) + (len ? ' · ' + len : '')}
+            add="Put it in an entry" onAdd={function() { recoverUnclaimed(rec); }} onDelete={function() { discardUnclaimed(rec); }} />;
         })}
       </div>
     );

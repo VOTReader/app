@@ -22,6 +22,7 @@ function setupGlobals() {
     collectAllMediaIds: () => [],            // memory: nothing (not loaded, or another tab added the entry)
     isReady: () => ready,
     mediaIdsOnDisk: () => onDisk(),
+    whenSaved: async () => true, withSavesHeld: (fn) => fn(),
   };
   window.JournalMediaStore = {
     unclaimed: vi.fn(async (referenced) => (referenced.indexOf(MEMO.id) >= 0 ? [] : [MEMO])),

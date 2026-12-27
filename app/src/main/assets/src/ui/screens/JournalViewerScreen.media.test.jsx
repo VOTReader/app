@@ -22,7 +22,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { JournalAudioBlock, JournalImageBlock } from './JournalViewerScreen.jsx';
 import { JournalHubScreen } from './JournalHubScreen.jsx';
-import { saveWhenRoom } from '../../utils/memo-draft.js';
+import { letTakeGo, saveWhenRoom } from '../../utils/memo-draft.js';
 
 /**
  * objectUrl resolves `url` (null = no url could be minted).
@@ -194,6 +194,7 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
       collectAllMediaIds: () => [],
       mediaIdsOnDisk: () => Promise.resolve([]),
       linkMediaWhenSaved: vi.fn(() => Promise.resolve([])),
+      whenSaved: async () => true, withSavesHeld: (fn) => fn(),
       add: vi.fn((seed) => { added.push(seed); return { id: 'e-new', ...seed }; }),
       togglePin: vi.fn(),
       remove: vi.fn(),
@@ -220,6 +221,7 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
   }
 
   afterEach(() => {
+    letTakeGo('m_lost');
     delete window.ScreenLayout;
     delete window.LibraryNav;
     delete window.JournalStore;

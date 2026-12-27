@@ -14,6 +14,7 @@ import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { pressAt, isSliding } from '../../hooks/use-slider.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
+import { DeleteVoiceNote } from '../components/KeptTake.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
 import { JournalCardMenu } from './JournalHubScreen.jsx';
@@ -592,17 +593,12 @@ export function JournalAudioBlock(props) {
   // below is NOT that — it removes this block from the entry the user is
   // editing, and dropping it would strand a dead block with no way to clear
   // it. The visual treatment is Design & Performance's; this is the contract.
+  var askDelete = <DeleteVoiceNote className="jrn-aud-confirm" onCancel={props.onCancelDelete} onConfirm={props.onConfirmDelete} />;
   if (media.missing) {
     return (
       <div className={'jrn-embed-audio is-missing' + (editable ? ' is-editable' : '')}>
         {editable && confirming ? (
-          <ConfirmStrip
-            className="jrn-aud-confirm"
-            question="Delete this voice note?"
-            yesLabel="Yes, delete"
-            onCancel={props.onCancelDelete}
-            onConfirm={props.onConfirmDelete}
-          />
+          askDelete
         ) : (
           <>
             <div className="jrn-aud-body">
@@ -626,13 +622,7 @@ export function JournalAudioBlock(props) {
   return (
     <div className={'jrn-embed-audio' + (editable ? ' is-editable' : '')}>
       {editable && confirming ? (
-        <ConfirmStrip
-          className="jrn-aud-confirm"
-          question="Delete this voice note?"
-          yesLabel="Yes, delete"
-          onCancel={props.onCancelDelete}
-          onConfirm={props.onConfirmDelete}
-        />
+        askDelete
       ) : (
         <>
           <button className="jrn-aud-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>

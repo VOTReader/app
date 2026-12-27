@@ -185,6 +185,7 @@ if (typeof navigator !== 'undefined' && navigator && !navigator.locks) {
      */
     request(name, optsOrCb, maybeCb) {
       const cb = typeof optsOrCb === 'function' ? optsOrCb : maybeCb;
+      if (typeof optsOrCb === 'object' && optsOrCb.ifAvailable && _lockTails.has(name)) return Promise.resolve().then(() => cb(null));
       const prev = _lockTails.get(name) || Promise.resolve();
       let releaseChain;
       const chain = new Promise((r) => { releaseChain = r; });

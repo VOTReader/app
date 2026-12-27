@@ -874,9 +874,9 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     // The marker stays: the editor clears it once the entry holding this
     // recording is on disk (JournalStore.linkMediaWhenSaved). Clearing it here,
     // before that save lands, handed the record to another tab's sweep with
-    // nothing on disk protecting it (review 11-26).
+    // nothing on disk protecting it (review 11-26). And it stays in hand until
+    // then, or another tab would offer it back, to be deleted or added twice.
     committedIdRef.current = null;
-    letTakeGo(id);
     cleanup();
   }
 
