@@ -562,7 +562,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
         onBlur={() => { hadFocus.current = false; setFocused(false); }}
         onKeyDown={(e) => { if (e.key === 'Enter') rememberQuery(query); }} />
       {query ? (
-        <button type="button" className="ans-search-btn" aria-label="Clear search" onPointerDown={(e) => e.preventDefault()} onClick={() => { hadFocus.current = true; setQuery(''); }}><AnsIcon name="close" /></button>
+        <button type="button" className="ans-search-btn" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={() => { hadFocus.current = true; setQuery(''); }}><AnsIcon name="close" /></button>
       ) : (
         // lw-check-a11y: it only focuses the field beside it (named "Search Answers"); as a button named "Search" it
         // doubled the top bar's Search, which opens the app's search, and took a Tab stop. A tap still works.
@@ -605,10 +605,10 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
             <div className="ans-results ans-recent">
               <div className="ans-results-sum">
                 <p className="ans-label">Recent searches</p>
-                <button type="button" className="ui-link ans-textbtn" onPointerDown={(e) => e.preventDefault()} onClick={() => { writeRecent([]); setRecent([]); }}>Clear</button>
+                <button type="button" className="ui-link ans-textbtn" onMouseDown={(e) => e.preventDefault()} onClick={() => { writeRecent([]); setRecent([]); }}>Clear</button>
               </div>
               {recent.map((r) => (
-                <button key={r} type="button" className="ans-row" onPointerDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
+                <button key={r} type="button" className="ans-row" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
                   <AnsIcon name="search" /><span className="ans-row-body"><span className="ans-row-title">{r}</span></span>
                 </button>
               ))}
