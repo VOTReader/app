@@ -414,7 +414,9 @@ function viewOf(root, sc) {
       }
       return false;
     };
-    for (let y = sr.top + 2; y < bottom; y += 6) {
+    // (the row of "Back to results" and the title under it let a tap through beside their words, so they are asked for by name)
+    const bars = [...sc.querySelectorAll('.back-hint-row, .mini-title.shown')].map((b) => b.getBoundingClientRect()).filter((b) => b.height > 0);
+    for (let y = Math.max(sr.top + 2, ...bars.map((b) => b.bottom)); y < bottom; y += 6) {
       const el = document.elementFromPoint(x, y);
       if (el && (root.contains(el) || !pinned(el))) { top = y; break; }
     }

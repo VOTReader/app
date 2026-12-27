@@ -236,6 +236,29 @@ describe('FindInUnit', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  /* "I do not change" ends its paragraph: the landing centred the paragraph and left the words under "Back to results" and the
+     title, which let a tap through beside their own words, so the page was asked and said nothing covered it (2026-12-27). */
+  it('words left under the bars at the top of the page are brought into view', () => {
+    vi.useFakeTimers();
+    const real = Element.prototype.getBoundingClientRect;
+    const box = (/** @type {number} */ top, /** @type {number} */ bottom) => /** @type {any} */ ({ top, bottom, left: 0, right: 412, width: 412, height: bottom - top });
+    try {
+      Element.prototype.getBoundingClientRect = function () {
+        return this.matches('.screen-scroll') ? box(66, 860) : this.matches('.back-hint-row') ? box(66, 111) : this.matches('.mini-title') ? box(111, 164) : this.matches('.letter-body') ? box(-500, 3000) : box(0, 0);
+      };
+      /** @type {any} */ (document).elementFromPoint = () => document.querySelector('.letter-body p');
+      /** @type {any} */ (Range.prototype).getBoundingClientRect = () => box(73, 104);
+      const { container } = render(<Host anchor={anchor('nor shall I flood the face of the earth')} />);
+      container.querySelector('.screen-scroll').insertAdjacentHTML('afterbegin', '<div class="back-hint-row"><div class="mini-title shown">Vengeance Is Mine</div></div>');
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      Element.prototype.getBoundingClientRect = real;
+      delete /** @type {any} */ (document).elementFromPoint;
+    }
+  });
+
   it('a landing that holds the words a little further on is on that place', () => {
     render(<Host anchor={anchor('For that which I pour out shall not Be a flood of')} />);
     expect(pill().textContent).toContain('3 of 3');
