@@ -90,9 +90,10 @@ function measureInPage(isLight) {
     // above el: anything painting over it (a scrim, a sheet) means it is not meant to be read now
     let cover = { r: 0, g: 0, b: 0, a: 0 };
     for (const n of st.slice(0, i)) {
-      if (n.contains(el)) continue;
+      const drawn = n instanceof SVGGeometryElement;   // the tour's veil is a drawn shape (12-26); an icon's own covers nothing
+      if (n.contains(el) || (drawn && el.contains(n))) continue;
       if (/^(IMG|CANVAS|VIDEO)$/.test(n.tagName)) return null;
-      const c = parse(getComputedStyle(n).backgroundColor);
+      const cs = getComputedStyle(n), c = parse(drawn ? cs.fill : cs.backgroundColor);
       if (c && c.a > 0) cover = over(cover, { ...c, a: c.a * opa(n) });
     }
     if (cover.a > 0.25) return null;
