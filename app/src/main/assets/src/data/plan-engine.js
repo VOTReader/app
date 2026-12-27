@@ -41,6 +41,8 @@
    a day. Pure: no state, no DOM, no storage.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { dayKey as todayKey } from '../utils/day-words.js';
+
 /** Reading speed for the minute estimates (words a minute). */
 export const WORDS_PER_MIN = 200;
 
@@ -89,10 +91,8 @@ export function dateOf(n) {
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
 }
 
-/** The local calendar date of `now`. @param {Date} now */
-export function todayKey(now) {
-  return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-}
+/** The local calendar date of `now`, as every plan names a day. */
+export { todayKey };
 
 /** 0 (Sunday) .. 6. @param {number} n */
 const weekdayOf = (n) => ((n + 4) % 7 + 7) % 7;   // 1970-01-01 was a Thursday

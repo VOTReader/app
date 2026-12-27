@@ -37,6 +37,7 @@
 
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { JournalMediaStore } from '../stores/journal-media-store.js';
+import { dayKey } from './day-words.js';
 import { BACKUP_PARTS } from './import-validators.js';
 
 /**
@@ -142,14 +143,6 @@ var SAMPLES_KEY = 'user-data-samples';
 /** Roughly two months of daily points — bounded so this can never grow. */
 var MAX_SAMPLES = 60;
 
-/** Local calendar day, mirroring _jrnDateStr (inlined: this module has no imports). */
-function _sampleDayKey(ts) {
-  var d = new Date(ts);
-  var m = d.getMonth() + 1;
-  var day = d.getDate();
-  return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
-}
-
 /**
  * Read the stored series, keeping "the read FAILED" apart from "nothing is
  * stored yet": null on a rejected read, an array (possibly empty) otherwise.
@@ -194,7 +187,7 @@ export async function getUserDataSamples() {
 export async function recordUserDataSample(totalBytes) {
   var bytes = Math.max(0, Math.round(Number(totalBytes) || 0));
   if (!isFinite(bytes)) return [];
-  var today = _sampleDayKey(Date.now());
+  var today = dayKey(new Date(Date.now()));
   var series = await _readSamples();
   if (series === null) return [{ d: today, b: bytes }];
   var last = series.length ? series[series.length - 1] : null;

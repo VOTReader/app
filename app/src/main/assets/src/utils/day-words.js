@@ -1,5 +1,5 @@
 /* ===================================================================
-   day-words: the months, and a day written out
+   day-words: the months, a day written out, a day's key
    ===================================================================
    Both bundles need these (the journal's helpers stand in bundle-b, the
    lists, the plans and the search in bundle-d), so this file remembers
@@ -19,4 +19,14 @@ export function dateWords(ts) {
   if (!ts) return '';
   const d = new Date(ts);
   return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+}
+
+/**
+ * The reader's own calendar day as a key: "2026-07-03". toISOString is UTC: an evening in the Americas is tomorrow
+ * there, and a backup made then was named for the day after (lw1).
+ * @param {Date} d
+ * @returns {string}
+ */
+export function dayKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }

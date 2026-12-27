@@ -29,6 +29,7 @@
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeJournalStatsStore } from './store-merge.js';
+import { dayKey } from '../utils/day-words.js';
 
 /**
  * On-disk shape.
@@ -51,11 +52,7 @@ import { mergeJournalStatsStore } from './store-merge.js';
  * @returns {string}
  */
 export function _jrnDateStr(ts) {
-  var d = ts ? new Date(ts) : new Date();
-  var y = d.getFullYear();
-  var m = String(d.getMonth() + 1).padStart(2, '0');
-  var day = String(d.getDate()).padStart(2, '0');
-  return y + '-' + m + '-' + day;
+  return dayKey(ts ? new Date(ts) : new Date());
 }
 
 /**
