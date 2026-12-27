@@ -204,6 +204,19 @@ describe("ChapterIndex — the reader's row comes on the screen while it is news
     expect(visit({ currentChapter: 3 })).toBe(0);
   });
 
+  // Its row half under the bar as he tapped it, the list stood half a screen further on Back.
+  it('and stands still when any of its row is on the screen; opened anew, the row comes there whole', () => {
+    let top = 30;
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () { return this.matches('.sty-row') ? new DOMRect(0, top, 380, 65) : new DOMRect(0, 56, 412, 744); });
+    const inPage = (el) => <div className="screen-scroll">{el}</div>;
+    try {
+      expect(visit({}, inPage)).toBe(1);
+      expect(visit({ currentChapter: 3 }, inPage)).toBe(0);
+      top = -20;
+      expect(visit({}, inPage)).toBe(1);
+    } finally { box.mockRestore(); }
+  });
+
   it('another book, and another tab, are lists of their own', () => {
     visit();
     expect(visit({ book: { ...BOOK, id: 'proverbs' } })).toBe(1);
