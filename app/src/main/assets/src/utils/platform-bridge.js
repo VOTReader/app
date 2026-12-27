@@ -731,11 +731,11 @@ function webRequestMicPermission() {
   // calling; we fire it from the async result. Stream is stored for
   // nativeRecordStart to consume next.
   const cbName = '__onMicPermissionResult';
-  /** @param {boolean} granted */
-  const fire = (granted) => {
+  /** @param {[granted: boolean, why?: string]} answer */
+  const fire = (...answer) => {
     const cb = /** @type {any} */ (window)[cbName];
     if (typeof cb === 'function') {
-      try { cb(granted); } catch (_e) { /* consumer-side error — best-effort */ }
+      try { cb(...answer); } catch (_e) { /* consumer-side error — best-effort */ }
     }
   };
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -757,10 +757,8 @@ function webRequestMicPermission() {
       _webRecorder.mediaStream = stream;
       fire(true);
     })
-    .catch((/** @type {any} */ _err) => {
-      // NotAllowedError / NotFoundError / NotReadableError / etc.
-      fire(false);
-    });
+    // Refused, none there or held by another app: NotAllowedError / NotFoundError / NotReadableError / etc.
+    .catch((/** @type {any} */ err) => fire(false, String(err && err.name)));
 }
 
 /** @returns {string} */
