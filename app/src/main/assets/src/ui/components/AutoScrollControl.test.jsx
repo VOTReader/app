@@ -8,7 +8,7 @@
    stand down. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { AutoScrollControl, AutoScrollContext, measureWordsPerLine } from './AutoScrollControl.jsx';
 
@@ -181,6 +181,54 @@ describe('measured reading rate', () => {
       </AutoScrollContext.Provider>
     );
     expect(screen.getByRole('status').textContent).toBe('About 120 words a minute');
+  });
+
+  it('measures again when the lines break anew: the phone turned, another text size or font', async () => {
+    const says = (n) => waitFor(() => expect(screen.getByRole('status').textContent).toBe('About ' + n + ' words a minute'));
+    const { rerender, scrollRef } = mount(makeCfg({ speedLpm: 20, type: '1serif' }), { spans: [['a b c d e f g h', 2]] });
+    await says(80);
+    paintSpans(scrollRef.current, [['a b c d e f g h', 1]]);
+    fireEvent(window, new Event('resize'));
+    await says(160);
+    paintSpans(scrollRef.current, [['a b c d e f g h', 4]]);
+    rerender(
+      <AutoScrollContext.Provider value={makeCfg({ speedLpm: 20, type: '1.8serif' })}>
+        <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-23" />
+      </AutoScrollContext.Provider>
+    );
+    await says(40);
+  });
+
+  it('measures nothing for a reader who has the pill switched off', async () => {
+    const { scrollRef } = mount(makeCfg({ enabled: false }));
+    const asked = vi.spyOn(scrollRef.current, 'querySelectorAll');
+    fireEvent(window, new Event('resize'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(asked).not.toHaveBeenCalled();
+  });
+});
+
+describe('idle fade', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([['a press', (el) => fireEvent.pointerDown(el)], ['a key', (el) => fireEvent.keyDown(el, { key: 'Tab' })]])('fades while the page runs, comes back at %s on the pill, and fades again', (_label, hand) => {
+    vi.useFakeTimers();
+    const { scrollRef } = mount(makeCfg());
+    Object.defineProperty(scrollRef.current, 'scrollHeight', { value: 90000 });
+    const wait = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+    const dim = () => document.querySelector('.ascroll-pill').classList.contains('is-dim');
+    fireEvent.click(screen.getByLabelText('Start auto-scroll'));
+    wait(2900);
+    expect(dim()).toBe(false);
+    wait(200);
+    expect(dim()).toBe(true);
+    hand(screen.getByLabelText('Faster'));
+    expect(dim()).toBe(false);
+    wait(3100);
+    expect(dim()).toBe(true);
+    fireEvent.click(screen.getByLabelText('Pause auto-scroll'));
+    wait(1000);
+    expect(dim()).toBe(false);
   });
 });
 
