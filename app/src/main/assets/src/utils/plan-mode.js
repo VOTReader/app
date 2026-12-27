@@ -24,7 +24,8 @@
 
    An uncheck is an answer ("I did not read that"), so the end of that page
    does not check it again by itself until the reader opens it from the plan
-   or checks it by hand.
+   or checks it by hand. The app's read detector heeds it too, as it does
+   "Undo" beside "Read" (saidNotRead).
 
    The run store is bundle-b's ReadingPlanStore, read at call time.
    Bundle-d only (one copy of the state).
@@ -70,6 +71,36 @@ export function itemRef(k) {
 const _held = new Set(), _wrote = new Set();
 /** The checks a read outside a plan gave it since the app was opened, by the same names, with their day. @type {Map<string, string>} */
 const _given = new Map();
+/** The page on screen, once he has said on this visit that it is not read, as '<bid>:<cid>', and what ends that. */
+let _notRead = '', _endNotRead = () => {};
+
+/**
+ * He says a page is not read: "Undo" beside "Read", or its check in a plan taken off. When it is the page on screen the
+ * read detector's seconds run on, and where the page stands whole on the screen the mark was back by itself before he had
+ * left. It is not heard now (notReadHeld) until he moves on through the page, reads it on another visit, or marks it
+ * himself (saidRead).
+ * @param {string} key '<bid>:<cid>'
+ */
+export function saidNotRead(key) {
+  const meta = window.__readTrackerMeta, el = typeof __scrollEl === 'undefined' ? null : /** @type {any} */ (__scrollEl);
+  if (!el || !meta || meta.key !== 'v1:' + key) return;
+  _endNotRead();
+  const from = el.scrollTop, far = Math.max(60, Math.min(el.clientHeight, Math.max(from, el.scrollHeight - el.clientHeight - from)) / 2);
+  const moved = () => { if (Math.abs(el.scrollTop - from) > far) _endNotRead(); };
+  _endNotRead = () => {
+    _notRead = ''; _endNotRead = () => {};
+    el.removeEventListener('scroll', moved);
+    if (window.__readClaimed === meta.key) window.__readClaimed = null;
+  };
+  _notRead = key; window.__readClaimed = meta.key;   // the visit's: use-read-tracker.js empties it, and keeps no part-read place meanwhile
+  el.addEventListener('scroll', moved, { passive: true });
+}
+
+/** He marks it read himself, or opens it from its plan again. @param {string} key '<bid>:<cid>' */
+export const saidRead = (key) => { if (_notRead === key) _endNotRead(); };
+
+/** Whether the read detector is not to be heard on this page. @param {string} key '<bid>:<cid>' */
+export const notReadHeld = (key) => _notRead === key && window.__readClaimed === 'v1:' + key;
 
 /**
  * Check a reading off. One read on its own on an earlier day is dated by that day.
@@ -98,6 +129,7 @@ export function uncheck(runId, k) {
   _held.add(id);
   _given.delete(id);
   if (_host && _wrote.delete(id)) { const ref = itemRef(k); _host.unmarkRead(ref.bid, ref.cid); }
+  saidNotRead(k);
 }
 
 /** @param {string} runId @param {string} k */
@@ -251,6 +283,7 @@ export function planOnScreen() {
 export function openReading(runId, day, k) {
   const place = placeOfKey(k), host = readingHost(), run = runOf(runId);
   _held.delete(runId + '|' + k);
+  saidRead(k);
   if (!place || !host || !run) return;
   const id = planListId(runId, day);
   const at = planOnScreen();
@@ -289,4 +322,4 @@ export function listenInPlan() {
 }
 
 /** Tests. */
-export function _resetPlanModeForTests() { _host = null; _held.clear(); _wrote.clear(); _given.clear(); }
+export function _resetPlanModeForTests() { _host = null; _held.clear(); _wrote.clear(); _given.clear(); _endNotRead(); }
