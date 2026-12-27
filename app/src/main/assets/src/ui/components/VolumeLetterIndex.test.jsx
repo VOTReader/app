@@ -226,9 +226,10 @@ it('after a place that is being put back, the list goes to the letter he is in n
   document.body.classList.add('scroll-restoring');
   try {
     renderIndex({ currentLetter: LETTER_A.id });
+    vi.advanceTimersByTime(400);   // a slow phone
     expect(moves).not.toHaveBeenCalled();
     document.body.classList.remove('scroll-restoring');
     vi.advanceTimersByTime(1000);
-    expect(moves).toHaveBeenCalledTimes(1);
+    expect(moves.mock.calls).toEqual([[{ block: 'center', behavior: 'instant' }]]);   // it stands there: a glide of fifteen letters ran on under his finger
   } finally { document.body.classList.remove('scroll-restoring'); moves.mockRestore(); vi.useRealTimers(); }
 });
