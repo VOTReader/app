@@ -145,6 +145,14 @@ describe('speed unit', () => {
     expect(measureLineHeight({ querySelectorAll: () => page })).toBe(32.4);
   });
 
+  it('nor a verse\'s notes, opened under it in small print', () => {
+    const page = document.createElement('div');
+    page.innerHTML = '<p data-hl-key="v18">And I also say to you</p><div class="inline-notes"><div data-hl-key="v18-v0">' + 'a long note '.repeat(9) + '</div></div>';
+    /** @type {any} */ (page.firstChild).__lh = 33.3;
+    /** @type {any} */ (page.lastChild.firstChild).__lh = 21;
+    expect(measureLineHeight(page)).toBe(33.3);
+  });
+
   it('falls back to font-size when line-height computes to "normal"', () => {
     globalThis.getComputedStyle = /** @type {any} */ (() => ({ lineHeight: 'normal', fontSize: '18px' }));
     expect(measureLineHeight(makeEl())).toBe(27);
