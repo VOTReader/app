@@ -1300,6 +1300,16 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       expect(await IDBAdapter.get('meta', 'new')).toBeUndefined();
     });
 
+    it('the status says whether every photo and voice note stands in the kept place; one that cannot say is a no', async () => {
+      const was = window.JournalMediaStore;
+      try {
+        for (const [allKept, kept] of [[async () => true, true], [async () => false, false], [async () => null, null], [async () => { throw new Error('no'); }, null]]) {
+          window.JournalMediaStore = { allKept };
+          expect((await DataSafety.status({ sink: memorySink() })).kept).toBe(kept);
+        }
+      } finally { window.JournalMediaStore = was; }
+    });
+
     it('a kept place that would not be deleted is told to Delete all my data; the phone app and a browser without one stay as they were', async () => {
       const home = navigator.storage, no = async () => { throw new Error('no'); };
       Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: no } });

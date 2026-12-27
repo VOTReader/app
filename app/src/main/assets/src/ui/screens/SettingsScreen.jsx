@@ -977,7 +977,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const storageInfo = useStorageInfo();
 
   // datasafe 10-05: the automatic snapshots' line in Your Data (DataSafety lives in bundle-b).
-  const [safety, setSafety] = React.useState(/** @type {{ where: string | null, count: number, newestAt: number, tooBig?: number, copies?: { name: string, at: number, size?: number, before?: boolean }[] } | null} */ (null));
+  const [safety, setSafety] = React.useState(/** @type {{ where: string | null, count: number, newestAt: number, tooBig?: number, kept?: boolean | null, copies?: { name: string, at: number, size?: number, before?: boolean }[] } | null} */ (null));
   const [copyPick, setCopyPick] = React.useState(false);
   // dl-weekly: the weekly copy in Downloads (phone app, Android 10+).
   const [weekly, setWeekly] = React.useState(/** @type {{ supported: boolean, on: boolean, count: number, newestAt: number } | null} */ (null));
@@ -1007,7 +1007,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     // On Android it clears a nearly full phone, whatever persisted() says there. With that yes the copies stand apart from it (snapshot-sink.js dir), else they go too.
     if (/Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform()) && (storageInfo.persisted || !(storageInfo.persistDenied || storageInfo.persistable))) {
       return !storageInfo.persisted || !('storageBuckets' in navigator) ? may : { pill: deviceCopy('On this phone'),
-        line: deviceCopy('If this phone is nearly full, the browser may clear what you saved here. The automatic copies bring it back, all but photos and voice notes.') + priv };
+        line: deviceCopy('If this phone is nearly full, the browser may clear what you saved here. The automatic copies bring it back' + (safety && safety.kept ? '' : ', all but photos and voice notes') + '.') + priv };
     }
     if (storageInfo.persisted) return { line: 'The browser won’t clear your data by itself.' + priv, pill: 'Protected' };
     if (storageInfo.persistDenied) return { line: 'The browser said no. Back up regularly to keep your data safe.', pill: 'Not protected' };
