@@ -78,8 +78,13 @@ a part back without its photo.
 ## State of the tests on this branch
 - Build: both positions of the switch fit the bundle ceilings (f44ae7bb).
 - Typecheck clean, eslint of the changed files clean (19d7be27).
-- Whole run: see the last lines of this file.
+- Whole run (19,678 tests, three parts): 87 red at first. 6 were this lane's own tests (ec0d2e40, 3c32013d). 2 are red on bare `lane/evening`
+  95906865 too: `StudyFigure.test.jsx` (-299.99999999999994 against -300) and `tools/check-ui-words.test.js` (it takes the codes in
+  `utils/song-times-table.js` for a long sentence). The other 79 were this machine's: the old dist put back in the middle of the
+  run (service worker, stamp-worker) and time-outs of 20 s under load. All eight files repeated on a fresh build at 3c32013d:
+  358 of 360 green, only those 2 red. Typecheck and lint of the whole tree: clean.
 - Walks (a), (b), refuters' scripts, smoke:ci, gates, w1 to w14, random lives: NOT yet run on this branch. They were on `lane/kept-media`.
+  Walk (b) at b1be025f: bucket well, moved, slow, refusing, never answering: 5 of 5 all good. Walk (a) at c03eb240: 4 of 4 the same as the older build.
 
 ## The archive (`scripts.tar.xz`)
 RECORD.md is the log of the whole job. `steps/` walks (a) `s1.mjs <old|one> <''|refuse|never|slow>` and (b) `s2.mjs "" <''|moved|slow|refuse|never>`
