@@ -1740,7 +1740,7 @@
       .audio-library-screen { width:100%; max-width:860px; margin:0 auto; padding:1.4rem var(--gutter) 3rem; background:var(--bg); }   /* look-3: the page gutter at every size */
       /* Studies (Codex critique 2 + 4, 2026-09-23): the head's listen/read split, and a partly recorded study's text-only chapters. */
       .audio-collection-text-only { position:relative; z-index:1; margin:var(--sp-2) 2px var(--sp-3); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-      .audio-collection-text-only-link { background:none; border:0; padding:.2rem 0; min-height:24px; color:var(--accent); font:inherit; text-decoration:underline; text-decoration-color:var(--gold-border); text-underline-offset:.18em; cursor:pointer; }
+      .audio-collection-text-only-link { background:none; border:0; padding:.2rem 0; min-height:24px; color:var(--accent); font:inherit; text-align:left; text-decoration:underline; text-decoration-color:var(--gold-border); text-underline-offset:.18em; cursor:pointer; }
       /* ── DOWNLOADS TO THE PHONE (listening item 8, 2026-09-24) — what is on it, and the On this phone shelf. ── */
       .offline-icon { width:14px; height:14px; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
       /* D4 (downloads brief 3h, pictures 14, 17): the on-phone tick that ends a row's line, the ring + count under a
