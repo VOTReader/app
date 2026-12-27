@@ -9,7 +9,7 @@ import { TourDoneFlagStore } from '../../stores/app-flag-stores.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 
 const HOME = '<div class="top-nav" data-box="0 0 360 60"><button class="nav-search-btn" aria-label="Search" data-box="250 8 40 40">s</button><button class="root-gear-btn" data-box="310 8 40 40">g</button></div>'
-  + '<button class="home-tile" data-box="20 100 320 80">The Volumes of Truth</button><button class="home-tile" data-box="20 200 320 80">The Bible</button><nav class="tabbar" data-box="0 580 360 60">tabs</nav>';
+  + '<button class="home-tile home-volumes" data-box="20 100 320 80">The Volumes of Truth</button><button class="home-tile home-scriptures" data-box="20 200 320 80">The Bible</button><nav class="tabbar" data-box="0 580 360 60">tabs</nav>';
 const LETTER = '<div class="top-nav" data-box="0 0 360 60"><button class="nav-more-btn" data-box="310 8 40 40">m</button></div><button class="hero-play-pill" data-box="100 120 160 40">Listen</button>'
   + '<p class="letter-para"><span class="bold-italic" data-box="20 220 300 30">Thus says The Lord</span></p>';
 /** @type {HTMLElement} */ let page;
@@ -67,6 +67,14 @@ describe('TourOverlay', () => {
     expect(document.querySelector('.tour-dim')?.getAttribute('d')?.match(/z/g)).toHaveLength(3);
     press('Next');
     expect(rings()).toEqual(['304 2 52 52']);
+  });
+
+  // "Continue reading · John 3" tells a screen reader that John 3 is in The Bible: moved above the books, it was ringed as one of them.
+  it('the books are ringed wherever they stand, and no other card that names one', () => {
+    show(HOME.replace('<button class="home-tile home-volumes"', '<div class="home-tile home-resume" data-box="20 60 320 30">Continue reading John 3 The Bible</div>$&'));
+    TourController.attachNav({});
+    begin();
+    expect(rings()).toEqual(['14 94 332 92', '14 194 332 92']);
   });
 
   it('a tap in the ring is Next; a tap or a long press beside it is nothing; the page behind hears neither', () => {
