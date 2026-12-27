@@ -33,6 +33,7 @@ import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../u
 import { HeroPlace } from './HeroPlace.jsx';
 import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
+import { readingHost, readingOf } from '../../utils/reading-list.js';
 import { READ_DOWN, LOOK_BACK, LANDED, HAND } from './MiniTitleBand.jsx';
 import {
   answersEyebrow, answersLongTitle, answersHeroMeta, answersTocRows, answersTocRowAt,
@@ -892,6 +893,10 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
   const ends = usePageEnds();
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
+  // In a plan the page is one of the day's: what comes next there ends it, and no door to the rest of Answers stands on it
+  // (as over the title, HeroPlace.jsx); a topic opened from it is a side trip, as one from its text is.
+  const host = readingHost(), inPlan = !!host && !!readingOf(host.tab()).bar;
+  const goTopic = (/** @type {string} */ id) => (inPlan ? nav.openTopic(id, null) : nav.go(id));
   const topicSub = (id) => {
     const e = byId.get(id);
     if (!e) return null;
@@ -967,25 +972,26 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
       // What is before and after the topic is the reading order's, as on every page (the site's own order, topic by topic).
       const topicAt = (/** @type {any} */ end) => (end && end.place.kind === 'letter' && end.place.col === 'answers' && byId.get(end.place.id)) || null;
       const nx = topicAt(ends.next), pv = topicAt(ends.prev);
-      if (nx && !(sn && sn.end)) rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={ends.next.onClick} />);
+      if (ends.next && !nx) rows.push(<KRow key="n" kicker={ends.next.label} title={ends.next.title} onClick={ends.next.onClick} />);   // the day's end, a chapter
+      else if (nx && !(sn && sn.end)) rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={ends.next.onClick} />);
       if (ends.prev) step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={(pv ? 'Previous topic: ' : 'Previous: ') + ends.prev.title} onClick={ends.prev.onClick}><AnsIcon name="left" />{pv ? 'Previous topic' : 'Previous page'}</button>);
       if (sn && sn.end && sn.proceed) {
         const pr = sn.proceed;
         rows.push(
           <div key="e" className="ans-end">
             <h3 className="ans-foot-h3">{sn.end}</h3>
-            <KRow kicker="Proceed to:" title={pr.title} onClick={nx && nx.id === pr.id ? ends.next.onClick : () => nav.go(pr.id)} />
+            <KRow kicker="Proceed to:" title={pr.title} onClick={nx && nx.id === pr.id ? ends.next.onClick : () => goTopic(pr.id)} />
           </div>,
         );
       }
-      if (sn && sn.ret) rows.push(<KRow key="ret" kicker="Return to:" title="Start here" onClick={() => nav.go(sn.ret)} />);
+      if (sn && sn.ret) rows.push(<KRow key="ret" kicker="Return to:" title="Start here" onClick={() => goTopic(sn.ret)} />);
       const ext = fd && meta && meta.siteNav && meta.siteNav.proceed && meta.siteNav.proceed.kind === 'external' ? meta.siteNav.proceed : null;
       if (ext) rows.push(<KRow key="x" kicker="Proceed to:" title={ext.title} href={ext.url} />);
       const shelf = answersSiteShelfOf(entries, entry.id);
       // every topic, as the button says; the topic's own group is one tap away above its title
-      if (shelf && shelf.kind !== 'index' && !main) step.push(<button key="g" type="button" className="ans-tile-btn" onClick={() => nav.openLanding()}><AnsIcon name="list" />All answers</button>);
+      if (shelf && shelf.kind !== 'index' && !main && !inPlan) step.push(<button key="g" type="button" className="ans-tile-btn" onClick={() => nav.openLanding()}><AnsIcon name="list" />All answers</button>);
       if (step.length) rows.push(<div key="st" className="ans-two ans-end-step">{step}</div>);
-      if (!main && !fd && !step.length) rows.push(<a key="h" className="ui-link ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
+      if (!main && !fd && !step.length && !inPlan) rows.push(<a key="h" className="ui-link ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
       parts.push(
         <nav key="nav" className="ans-foot-nav" aria-labelledby={'ans-nav-' + entry.id}>
           <h2 className="ans-foot-k" id={'ans-nav-' + entry.id}>Keep reading</h2>
