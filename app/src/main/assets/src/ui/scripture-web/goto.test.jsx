@@ -668,6 +668,21 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     expect(step(-1)).toBe(0);
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 100 });
   });
+  // On John 3:16-18 they took the verse at the middle of the web, which has no line on the card: "No connections here with
+  // these filters.", with none set. And past a row opened with the mouse they took whichever end of it was nearer the middle.
+  it('[ and ] walk a whole passage as its card lists it, a chapter too, and go on from a row the reader opened', () => {
+    const { get, setAnnounce } = mountWeb({ cam: { x: 20100, ppv: 8 } });
+    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
+    for (const spec of [{ mode: 'verse', verse: 100, verseEnd: 200 }, { mode: 'group', chapterIndex: 0 }]) {
+      act(() => { get().sel.openPanel(spec); });
+      expect([step(1), step(1), step(1), step(1), step(-1)], spec.mode).toEqual([1, 2, 0, 1, 0]);
+      expect(setAnnounce).toHaveBeenLastCalledWith('Genesis 1:20101');
+    }
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
+    act(() => { get().sel.openRow(0); });
+    expect(step(1), 'its other verse is at the middle').toBe(2);
+    expect(setAnnounce).toHaveBeenLastCalledWith('Genesis 1:301');
+  });
   // s24.5: the list was kept per verse whatever the density, so after a change [ and ] walked the
   // old density's lines (here thread 2, which Essential does not draw)
   it('[ and ] list the verse again when the density changes', () => {
