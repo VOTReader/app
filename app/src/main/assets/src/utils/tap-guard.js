@@ -46,8 +46,8 @@ export function tapToggle(act) {
 const CONTROL = 'button, a, summary, label, ' + ['button', 'link', 'tab', 'radio', 'checkbox', 'switch', 'option', 'menuitem', 'heading'].map((r) => '[role=' + r + ']').join(', ');
 /** @param {any} on @returns {HTMLElement | null} */
 const controlOf = (on) => (on && on.closest ? on.closest(CONTROL) : null);
-/** Controls that do the same thing on two pages: Back wherever it leads, else the same look and the same name. @param {Element} el */
-const kindOf = (el) => { const name = el.getAttribute('aria-label') || el.textContent || ''; return name.startsWith('Back') ? 'Back' : el.className + ' ' + name; };
+/** Controls that do the same thing on two pages: Back wherever it leads, else the same look and the same name, in the same row of a list. @param {Element} el */
+const kindOf = (el) => { const name = el.getAttribute('aria-label') || el.textContent || ''; return name.startsWith('Back') ? 'Back' : [el.className, name, (el.closest('[data-place]') || el).getAttribute('data-place')].join(' '); };
 const leftOf = (/** @type {Element} */ el) => el.getBoundingClientRect().left;
 
 /**

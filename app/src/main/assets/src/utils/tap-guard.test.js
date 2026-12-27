@@ -98,6 +98,7 @@ describe('guardDoubleTaps', () => {
   it.each([
     ['another page\u2019s row', '<button class="book">Genesis</button>', '<button class="chapter">Genesis 2</button>'],
     ['the next of a list of the same kind', '<button class="row">Psalm 117</button>', '<button class="row">Psalm 118</button>'],
+    ['the next of a list that has the same name', '<button class="row" data-place="r1">Pause John</button>', '<button class="row" data-place="r2">Pause John</button>'],
     ['the answer to its own question', '<button class="is-small" aria-label="Delete link">Delete</button>', '<button class="is-danger">Yes, delete</button>'],
     ['the words under a sheet that closed', '<button aria-label="yellow"></button>', '<p>For God so <mark>loved</mark> the world</p>'],
     ['the verse that slid up where a heading was', '<div role="heading">The New Birth</div>', '<p>There was a man of the Pharisees</p>'],
