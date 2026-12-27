@@ -1101,4 +1101,4 @@ export async function weeklyCopy(p) {
   return 'failed';
 }
 
-export const DataSafety = { savePreImport, whenJudged, judgedHealthy, weeklyStatus, setWeeklyOn, clearWeeklyCopies, run, saveLatest, freshDatabase, restoreMissing, acceptCurrent, beginClear, abortClear, clearSnapshots, status, summarize, score, looksDamaged, mergeForRestore, HEALTH_SKIP_KEY, SKIP_CLEAR_ALL, PROGRESS_RESET_KEY, _resetForTests };
+export const DataSafety = { savePreImport, whenJudged, judgedHealthy, weeklyStatus, setWeeklyOn, clearWeeklyCopies, run, saveLatest, freshDatabase, restoreMissing, acceptCurrent, beginClear, abortClear, clearSnapshots, status, _resetForTests };

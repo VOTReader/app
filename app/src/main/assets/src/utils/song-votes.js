@@ -386,17 +386,13 @@ export function _resetSongVotesForTests() {
   if (_unlisten) { _unlisten(); _unlisten = null; }
 }
 
-/** The one vote store, on window as `SongVotes`. */
+/** The one vote store. */
 export const SongVotes = {
   /** @param {() => void} cb @returns {() => void} */
   subscribe(cb) { _listeners.add(cb); return () => { _listeners.delete(cb); }; },
   getVersion() { return _version; },
   load: loadSongVotes,
   voteOf,
-  setVote: setSongVote,
   tap: tapSongVote,
-  downVotedIds,
   likedIds: likedSongIds,
-  flush: flushSongVotes,
-  pending: pendingSongVotes,
 };
