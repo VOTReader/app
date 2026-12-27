@@ -14,6 +14,7 @@ import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import {
   readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved, NOTE_DRAFT_DELAY_MS,

@@ -20,6 +20,7 @@ import { pickupBuzz } from '../../utils/press-drag.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { EntryDate } from '../components/EntryDate.jsx';
 import { NOTE_DRAFT_DELAY_MS } from '../../utils/note-draft.js';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';

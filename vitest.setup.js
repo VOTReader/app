@@ -42,8 +42,6 @@ import { useReadTracker } from './app/src/main/assets/src/hooks/use-read-tracker
 import { useRailMode } from './app/src/main/assets/src/hooks/use-rail-mode.js';
 import { suppressNextHistoryPush, clearSuppressNextHistoryPush } from './app/src/main/assets/src/hooks/use-history-sync.js';
 import { SheetHandle } from './app/src/main/assets/src/ui/components/SheetHandle.jsx';
-import { WrittenRefs } from './app/src/main/assets/src/ui/components/WrittenRefs.jsx';
-import { EntryDate } from './app/src/main/assets/src/ui/components/EntryDate.jsx';
 import { lastPlace, withPlacesOf } from './app/src/main/assets/src/utils/tab-places.js';
 /* NOT here, deliberately: the audio machinery bundle-h's Listening Library
    screens read as window slots (AudioShelf's rows and icons, the seek slider,
@@ -78,8 +76,6 @@ globalThis.flushBeforeLazyReload = flushBeforeLazyReload;
 globalThis.SheetHandle = SheetHandle;
 // (1d'') where a page was read last, over all tabs: bundle-d's globals, called by name from bundle-b's hooks.
 Object.assign(globalThis, { lastPlace, withPlacesOf });
-// (1d') the places written in a note, and an entry's date, bundle-b's globals to the screens in bundle-d.
-Object.assign(globalThis, { WrittenRefs, EntryDate });
 // (1e) useReadTracker — ScreenLayout calls it as a free variable on every
 //      screen (2026-08-03 read detector). The REAL hook, not a stub: it
 //      self-disarms when no reading view holds the __onReadingComplete

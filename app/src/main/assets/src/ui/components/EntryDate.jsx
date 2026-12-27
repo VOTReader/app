@@ -10,7 +10,7 @@ const dayOf = (ts) => {
 };
 const FIRST = '1900-01-01';
 
-/** `children`: the small arrow, drawn by the caller (the icons live in bundle-d). @param {{ at: number, onPick: (ts: number) => void, children?: any }} props */
+/** `children`: the small arrow, drawn by the caller. @param {{ at: number, onPick: (ts: number) => void, children?: any }} props */
 export function EntryDate({ at, onPick, children }) {
   const [now, setNow] = React.useState(at), was = React.useRef(at);
   const today = dayOf(Date.now()), long = JournalHelpers.longDate(now);

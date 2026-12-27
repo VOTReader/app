@@ -54,9 +54,6 @@ import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStore, JournalNotebookStore } from './journal-store.js';
 
 // ── Components ──────────────────────────────────────────────────────────
-import { JrnExpandable } from '../components/ExpandableText.jsx';
-import { WrittenRefs } from '../ui/components/WrittenRefs.jsx';
-import { EntryDate } from '../ui/components/EntryDate.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { HydrationGate } from '../components/HydrationGate.jsx';
 import { OriginalWords } from '../ui/components/OriginalWords.jsx';
@@ -186,8 +183,6 @@ Object.assign(window, {
   JournalIndexStore,
   JournalStore, JournalNotebookStore,
   // Components
-  JrnExpandable,
-  WrittenRefs, EntryDate,
   ErrorBoundary,
   HydrationGate,
   // Hooks

@@ -26,7 +26,6 @@ import { JournalViewerScreen, JournalBlockView, JournalImageBlock, JournalAudioB
 import { NoteRow } from '../components/NoteRow.jsx';
 import { HistoryEntryCard } from '../components/HistoryEntryCard.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { JournalInsertSheet } from '../sheets/JournalInsertSheet.jsx';
 
 import { DEFAULT_LIBRARY_ORDER } from '../../stores/library-order-store.js';
@@ -55,9 +54,6 @@ vi.mock('../../utils/storage-health.js', async (importOriginal) => { const real 
 /* ── one ledger of installed globals, cleared after every test ───────── */
 const installed = new Set();
 const put = (k, v) => { installed.add(k); globalThis[k] = v; };
-// ExpandableText's module installs these on import; the tests own them from here.
-delete window.JrnExpandable;
-delete window.ExpandableText;
 
 beforeEach(() => {
   modalRegistry._reset();
@@ -67,7 +63,6 @@ beforeEach(() => {
   put('ReactDOM', ReactDOM);   // the sheets portal to <body>
   put('LibraryNav', (opts) => <>{(opts && opts.leftExtras) || null}{(opts && opts.rightExtras) || null}</>);
   put('ConfirmStrip', ConfirmStrip);
-  put('JrnExpandable', ExpandableText);
   put('relativeDate', () => '2d ago');
 });
 

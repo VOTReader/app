@@ -74,7 +74,6 @@ export const LENT = [
   'utils/verse-was.js',
   'utils/wait-notice.js',
   'utils/whats-new.js',
-  'utils/written-refs.js',
   'utils/your-data-link.js',
 ];
 

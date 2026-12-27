@@ -4,7 +4,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import { JournalBlockView } from './JournalViewerScreen.jsx';
-import '../../components/ExpandableText.jsx';   // installs window.JrnExpandable, as bundle-b does
 
 const g = /** @type {any} */ (globalThis);
 const V4 = 'Abide in Me, and I in you.', V5 = 'I am the vine, you are the branches.';
