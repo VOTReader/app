@@ -275,12 +275,12 @@ function BesideRows({ title, songs }) {
 
 /* ── the words ──────────────────────────────────────────────────────────── */
 
-const WordsPara = React.memo(function WordsPara(/** @type {{ para: import('../../utils/song-words.js').WordsPara, now: number }} */ { para, now }) {
+const WordsPara = React.memo(function WordsPara(/** @type {{ para: import('../../utils/song-words.js').WordsPara, now: number, sung: Set<number> }} */ { para, now, sung }) {
   return (
     <p dir="auto" className={(para.verse ? '' : 'is-prose') + (para.kind ? ' is-' + para.kind : '') + (para.tight ? ' is-tight' : '')}>
       {para.lines.map((ln, i) => (
         <span key={i} className="sp-line">
-          {ln.map((x, k) => <React.Fragment key={x.c}>{k ? ' ' : ''}<span data-c={x.c} className={x.c === now ? 'is-now' : undefined}>{x.t}</span></React.Fragment>)}
+          {ln.map((x, k) => <React.Fragment key={x.c}>{k ? ' ' : ''}<span data-c={x.c} className={x.c === now ? 'is-now' : sung.has(x.c) ? 'is-sung' : undefined}>{x.t}</span></React.Fragment>)}
         </span>
       ))}
     </p>
@@ -381,6 +381,8 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the letters' own version stands for what wordsOf reads of them
   const words = React.useMemo(() => (song && lyrics ? wordsOf(song, lyrics) : null), [id, lyrics, corpora]);
   const find = React.useMemo(() => (words && words.at.length ? (/** @type {number} */ t) => { const i = lyricLineAt(words.at, t); return i < 0 ? -1 : words.at[i].c; } : null), [words]);
+  /** The lines this version sings, with a second to go to. */
+  const sung = React.useMemo(() => new Set(words ? words.at.map((x) => x.c) : []), [words]);
   const time = Number(state.time) || 0;
   const now = useLiveIndex(find, time);
 
@@ -419,8 +421,9 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const hear = (/** @type {any} */ e) => {
     const el = e.target && e.target.closest ? e.target.closest('[data-c]') : null;
     const sel = typeof window.getSelection === 'function' ? window.getSelection() : null;
-    const line = el && words ? words.at.find((x) => x.c === Number(el.dataset.c)) : null;
-    if (!line || (sel && !sel.isCollapsed)) return;
+    if (!el || !words || (sel && !sel.isCollapsed)) return;
+    const line = words.at.find((x) => x.c === Number(el.dataset.c));
+    if (!line) { sayDone(sung.size ? 'Not sung in this version' : 'This song can’t jump to a line yet'); return; }
     setAway(false);
     box.letGo();
     AudioPlayer.seek(line.s);
@@ -530,7 +533,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
         onTouchMove={(e) => { hand(); const dy = e.touches[0].clientY - y0.current; if (dy < -14) setReading(true); else if (dy > 40 && e.currentTarget.scrollTop <= 0) setReading(false); }}
         onWheel={(e) => { hand(); if (e.deltaY > 0) setReading(true); else if (e.currentTarget.scrollTop <= 0) setReading(false); }}
         onKeyDown={(e) => { if (e.target !== e.currentTarget) return; hand(); if (/^(ArrowDown|PageDown|End)$/.test(e.key)) setReading(true); else if (/^(ArrowUp|PageUp|Home)$/.test(e.key) && e.currentTarget.scrollTop <= 0) setReading(false); }}>
-        {words ? <div className={'sp-text' + (words.at.length ? ' is-live' : '')}>{words.paras.map((p, i) => <WordsPara key={(words.of || id) + i} para={p} now={p.lines.some((ln) => ln.some((x) => x.c === now)) ? now : -1} />)}</div>
+        {words ? <div className="sp-text">{words.paras.map((p, i) => <WordsPara key={(words.of || id) + i} para={p} sung={sung} now={p.lines.some((ln) => ln.some((x) => x.c === now)) ? now : -1} />)}</div>
           : song && song.dl === 'instrumental' ? <p className="sp-none">Instrumental</p> : null}
         {['More from', 'With words from', 'Inspired by'].map((t, i) => <BesideRows key={t} title={t + ' this ' + unit} songs={beside[i]} />)}
         <BesideRows title={beside[3].length > 1 ? 'Other songs with this name' : 'Another song with this name'} songs={beside[3]} />
