@@ -15,7 +15,8 @@ import { itemNoun, tracksSeconds } from './AudioCollectionScreen.jsx';
 import { letterVoiceValue } from './AudioLibraryScreen.jsx';
 import { VoicePickSheet, AUTOMATIC_VOICE, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
-import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
@@ -84,12 +85,9 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
     return sizeWords(col, items.length, total);
   };
 
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-    void lengthsReady();
-  }, []);
+  React.useEffect(() => { void lengthsReady(); }, []);
   useStoreVersion(lengthsStore);
-  useStoreVersionByName('__votCorpus');
+  useLazyCorpus('vot');
 
   const collections = typeof COLLECTIONS !== 'undefined' ? COLLECTIONS.filter((collection) => collection.cardId) : [];
   const votReady = votAudioReady();

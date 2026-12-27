@@ -15,7 +15,8 @@ import { SongKeep } from '../../utils/song-keep.js';
 import { SongVotes } from '../../utils/song-votes.js';
 import { groupOf, listOf, placeName, placesIn, songsOf } from '../../utils/song-places.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
-import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 import { audioLibraryStore } from '../components/AudioShelf.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
 import { OfflineNote } from '../components/OfflineAudioControls.jsx';
@@ -51,11 +52,10 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   const library = audioLibraryStore();
   useStoreVersion(library);
   // The letters' titles and order ride the lazy corpus.
-  useStoreVersionByName('__votCorpus');
+  useLazyCorpus('vot');
   React.useEffect(() => {
     if (!SongCatalog.loaded) void SongCatalog.load();
     void SongVotes.load();   // Liked, and what a shuffle leaves out
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
   }, []);
   const frames = Array.isArray(route) && route.length ? route : [{ k: 'hub' }];
   const top = frames[frames.length - 1], under = frames[frames.length - 2], loaded = SongCatalog.loaded;

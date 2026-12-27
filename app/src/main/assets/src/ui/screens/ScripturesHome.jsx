@@ -19,6 +19,7 @@ import { BookGroups, testamentOf } from '../components/ChapterPicker.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
 /** @type {'ot' | 'nt' | null} the reader's own pick */
 let picked = null;
@@ -34,17 +35,9 @@ const keptHalf = (drawn) => { const v = viewOf('scriptures-home', drawn); return
  *   history: null with History switched off; group: the group a tab from before 12-22 was left on
  */
 export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTranslation, history = null, onContinue, group = null }) {
-  // Q8: pre-trigger the Bible corpus load when this screen mounts so the
-  // user's likely next action (tap a book) doesn't pay the full ~7 MB
-  // download wait. Every book answers at once, loaded or not: onSelect opens
-  // the "Loading the Bible…" view until the text lands.
-  React.useEffect(() => {
-    if (typeof window.__loadBibleCorpus === 'function') {
-      window.__loadBibleCorpus().catch((e) => console.warn('Bible corpus pre-load failed', e));
-    }
-    // (s22.2: the Matthew Study Bible loads when it is opened, from plain Matthew's "Read with study notes" or
-    // Studies; this screen no longer offers it, so it no longer downloads it on every visit.)
-  }, []);
+  // The Bible is on its way before a book is picked. Every book answers at once, loaded or not: onSelect opens the
+  // "Loading the Bible…" view until the text lands. (Matthew's study notes load when they are opened, not here.)
+  useLazyCorpus('bible');
 
   const drawn = React.useContext(BgDrawContext);
   const last = Array.isArray(history) ? history.find((e) => e && e.type === 'chapter' && e.bookId) : null;

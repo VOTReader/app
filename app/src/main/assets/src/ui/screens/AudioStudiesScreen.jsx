@@ -15,7 +15,8 @@
 
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
-import { useStoreVersionByName, usePlayerShape } from '../../hooks/use-store-version.js';
+import { usePlayerShape } from '../../hooks/use-store-version.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 import { inReadingOrder, MATTHEW_STUDY, readingSections, studyUnit } from '../../utils/reading-order.js';
 import { STUDY_BIBLE_VOL } from '../../utils/audio-track.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -88,10 +89,7 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpe
   usePlayerShape();
   // The recordings ride the lazy VOT corpus (the manifest) and the studies are
   // their own lazy file: warm both, and re-render as each lands.
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, []);
-  useStoreVersionByName('__votCorpus');
+  useLazyCorpus('vot');
   const [, setStudiesLanded] = React.useState(0);
   // n6-09: loadBibleStudies resolves false when the fetch failed; say so, and
   // let the reader try again (as StudiesHome does), not "Loading..." for good.

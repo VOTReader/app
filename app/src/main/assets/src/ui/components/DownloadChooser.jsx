@@ -29,19 +29,11 @@ import {
   toggleReading, voiceSplit, byReaderWords, partsOnPhone,
 } from '../../utils/download-tree.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** A press this long on a chapter starts a range from it (brief 3c). */
 const LONG_PRESS_MS = 500;
-
-/** The lazy VOT corpus's version (letters and their audio arrive with it). */
-function useCorpusVersion() {
-  // Called as methods: the corpus's subscribe keeps its listeners on `this`.
-  return React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => { const c = /** @type {any} */ (window).__votCorpus; return c ? c.subscribe(cb) : () => {}; }, []),
-    () => { const c = /** @type {any} */ (window).__votCorpus; return c ? c.getVersion() : 0; },
-  );
-}
 
 /** @param {string} url @returns {number | null} */
 function _secondsOf(url) {
@@ -54,12 +46,8 @@ function _secondsOf(url) {
  * @param {{ voice?: string }} o
  */
 export function useDownloadTrees({ voice = '' }) {
-  const corpus = useCorpusVersion();
+  const corpus = useLazyCorpus('vot');
   const player = typeof AudioPlayer !== 'undefined' && AudioPlayer && typeof AudioPlayer.playbackTracks === 'function' ? AudioPlayer : _noPlayer;
-  React.useEffect(() => {
-    const w = /** @type {any} */ (window);
-    if (typeof w.__loadVotCorpus === 'function') void w.__loadVotCorpus();
-  }, []);
   const editions = React.useMemo(() => (typeof BIBLE_AUDIO_EDITIONS !== 'undefined'
     ? Object.entries(BIBLE_AUDIO_EDITIONS).filter(([, e]) => typeof bibleAudioOffered !== 'function' || bibleAudioOffered(e)) : []), []);
   const tvot = React.useMemo(() => buildTvot({
@@ -78,13 +66,7 @@ export function useDownloadTrees({ voice = '' }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- corpus: the Bible manifest is read from globals too
   })).filter((b) => b.tree.units.length), [editions, corpus]);
   // The studies registry is its own lazy file: asked for here, the branch fills in when it lands.
-  const [studiesIn, setStudiesIn] = React.useState(0);
-  React.useEffect(() => {
-    let live = true;
-    const load = /** @type {any} */ (window).loadBibleStudies;
-    if (typeof load === 'function') Promise.resolve(load()).then(() => { if (live) setStudiesIn((n) => n + 1); }, () => {});
-    return () => { live = false; };
-  }, []);
+  const studiesIn = useStudies();
   const studies = React.useMemo(() => buildStudies({
     studies: typeof BIBLE_STUDIES !== 'undefined' && Array.isArray(BIBLE_STUDIES) ? BIBLE_STUDIES : [], player,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- studiesIn, corpus: the registry and manifest are read from globals

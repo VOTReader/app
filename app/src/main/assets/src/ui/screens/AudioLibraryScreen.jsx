@@ -30,7 +30,8 @@ import { requestFullPlayer, playerFailLine } from '../components/player-open.js'
 import { songwriterOf, songCountLabel } from '../components/SongParts.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
-import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** Rows shown before "Show all" — enough to recognize the trail, short enough
@@ -161,18 +162,9 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
 
   // The VOT registry and manifest are lazy. Warming them here lets the rows name real available recordings
   // without duplicating a catalog. The Bible editions ride bundle-a and are NEVER gated behind this.
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, []);
-  useStoreVersionByName('__votCorpus');
+  useLazyCorpus('vot');
   // The studies are their own lazy file (bible-studies.js); re-render once the registry lands.
-  const [, setStudiesLanded] = React.useState(0);
-  React.useEffect(() => {
-    let live = true;
-    const load = /** @type {any} */ (window).loadBibleStudies;
-    if (typeof load === 'function') Promise.resolve(load()).then(() => { if (live) setStudiesLanded((n) => n + 1); }, () => {});
-    return () => { live = false; };
-  }, []);
+  useStudies();
 
   const [recentAll, setRecentAll] = React.useState(false);
 
