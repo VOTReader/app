@@ -296,6 +296,25 @@ describe('a corpus thread opens its letter AT the citing paragraph (B4, item 15)
   });
 });
 
+/* 1,101 of My Web's 2,710 threads go to a passage of several verses, and each was named, read and opened by its first
+   verse alone: Matthew 5:23 over a letter that "cites Matthew 5:23-24". */
+describe("one of Timothy's notes on My Web goes to the whole passage its letter cites", () => {
+  const note = (/** @type {any} */ e) => ds.describeFound({ kind: 'underlay', index: 0 }, { g, density: 'famous', personal: {
+    underlay: { records: [e], versePos: [e.v], votPos: [0] }, votRail: { nodes: [{ title: e.title }], segments: [], total: 1 } } });
+  it('its name, its words, the reader and the way to it', () => {
+    const e = g.votEdges.find((/** @type {any} */ x) => x.v === vid('matthew-plain', 5, 23) && x.at[0].ve === x.v + 1);
+    const d = note(e), { ends: [end], cited } = pm.myThreadModel(g, d, { corpus });
+    expect([ds.connectionTitle(d), d.source.label]).toEqual(['Matthew 5:23-24 ↔ ' + e.title, 'Matthew 5:23-24']);
+    expect(end).toMatchObject({ verse: e.v, verseEnd: e.v + 1, ref: { label: 'Matthew 5:23-24' }, endpoint: { verse: 23, verseEnd: 24 } });
+    expect(end.text).toBe('23 TEXT matthew-plain 5:23 24 TEXT matthew-plain 5:24');
+    expect(cited[0]).toMatchObject({ letterKey: letterKeyOf(e), cites: 'Matthew 5:23-24' });
+  });
+  it('of one verse, that verse', () => {
+    const e = g.votEdges.find((/** @type {any} */ x) => x.v === JOHN_3_16 && !(x.at[0].ve > x.v));
+    expect(pm.myThreadModel(g, note(e), { corpus }).ends[0]).toMatchObject({ verseEnd: undefined, text: 'TEXT john 3:16', endpoint: { verse: 16, verseEnd: undefined } });
+  });
+});
+
 describe('shared pieces', () => {
   it('passage labels take an ASCII hyphen', () => {
     expect(pm.passageLabel(g, JOHN_3_16, JOHN_3_16 + 2)).toBe('John 3:16-18');

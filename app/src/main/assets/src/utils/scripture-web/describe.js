@@ -23,7 +23,7 @@ import { railUnit } from './personal-graph.js';
 import { endpointFor, collectionName, letterKeyOf, letterCiteSites, COLLECTION_NAMES } from './vot-citations.js';
 import { letterShelf, shelfLinks, describeShelf } from './shelves.js';
 import { chapterEndpoint, endpointLabel, rangeLabel } from './places.js';
-import { endRef } from './panel-model.js';
+import { endRef, refTo } from './panel-model.js';
 import { chapterName, psalmName } from '../chapter-name.js';
 
 /** What the live region says when + does nothing because it can do nothing. */
@@ -173,7 +173,8 @@ export function describeFound(found, { g, personal, density }) {
     const edge = underlay && underlay.records && underlay.records[found.index];
     const node = p && p.votRail && p.votRail.nodes[underlay && underlay.votPos[found.index]];
     if (!underlay || !edge || !node) return null;
-    const source = refOfVerse(g, underlay.versePos[found.index]);
+    // the whole passage, where its letter first cites it: that is the place `cite` opens
+    const source = refTo(g, underlay.versePos[found.index], ((edge.at || [])[0] || {}).ve);
     // the citing paragraph of the edge, opened through vot-citations' endpointFor (the reader's
     // block key at that paragraph, the collection a reader knows): today's card opened every
     // letter at its top and named its collection by the raw volKey (digest item 15)
