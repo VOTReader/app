@@ -130,6 +130,28 @@ describe('useDesktopKeyboard — Ctrl+F finds on this page', () => {
     expect(document.activeElement).toBe(box);
     expect([box.selectionStart, box.selectionEnd]).toEqual([0, 11]);
   });
+
+  /* 2026-12-27: after a press on "Next place" the keys that scroll did nothing, and Ctrl+F opened the browser's own find beside the app's. */
+  it('its bar covers nothing: the keys stay with the page, and Ctrl+F goes back to the words', () => {
+    page('');
+    const field = document.body.appendChild(document.createElement('input'));
+    const next = document.body.appendChild(document.createElement('button'));
+    field.className = 'find-pill-input'; field.value = 'faith';
+    modalRegistry.register({ id: 'find-in-unit', dismiss: vi.fn() });
+    mount();
+    next.focus();
+    press('PageDown', { target: next });
+    expect(document.activeElement.tagName).toBe('MAIN');
+    press('f', { ctrlKey: true, target: document.activeElement });
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+    next.focus();
+    modalRegistry.register({ id: 'more-menu', dismiss: vi.fn() });
+    press('PageDown', { target: next });
+    press('f', { ctrlKey: true, target: next });
+    expect(document.activeElement).toBe(next);
+    modalRegistry._reset();
+  });
 });
 
 /* 2026-12-23: with the focus on a title or a button in the bar, the keys that scroll did nothing. */
