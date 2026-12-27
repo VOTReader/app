@@ -217,7 +217,7 @@ function screenContentPart(tab, screen) {
 const CHAPTER = ['bookId', 'chapterNum'];
 /** @type {Record<string, string[]>} */
 const SHOWS = {
-  'bible-ch': CHAPTER, 'matthew-ch': CHAPTER, 'bible-idx': ['bookId'], 'matthew-idx': ['bookId'], 'scripture-genre': ['genreId'],
+  'bible-ch': CHAPTER, 'matthew-ch': CHAPTER, 'bible-idx': ['bookId'], 'matthew-idx': ['bookId'], 'scripture-genre': ['genreId'], 'scriptures-home': ['genreId'],
   'bible-study-index': ['studyId'], 'bible-study-chapter': ['studyId', 'studyChapterId'], 'answers-group': ['letterId'], 'answers-subject': ['letterId'], 'garden-view': ['gardenPage'],
 };
 

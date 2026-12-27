@@ -100,6 +100,11 @@ describe('tabContentKey', () => {
       expect(tabContentKey({ screen: 'journal-viewer', journalEntryId: 'j1' }))
         .not.toBe(tabContentKey({ screen: 'journal-viewer', journalEntryId: 'j2' }));
     });
+    it('the Bible\'s first page in a tab from before 12-22, opened at one Testament, is another page than the other\'s', () => {
+      const at = (/** @type {any} */ genreId) => tabContentKey({ screen: 'scriptures-home', genreId });
+      expect(at('gospels')).not.toBe(at('law'));
+      expect(at(null)).toBe('scriptures-home|||||||');
+    });
     it('Reading plans: two plans stay apart, and its first page keys as before', () => {
       const at = (/** @type {any[]} */ ...stack) => tabContentKey({ screen: 'reading-plans', plansAt: { stack: [{ v: 'home' }, ...stack] } });
       expect(at({ v: 'plan', id: 'r1' })).not.toBe(at({ v: 'plan', id: 'r2' }));
