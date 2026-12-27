@@ -78,6 +78,8 @@ const num = (n) => $('.fn-ref[data-fn-num="' + n + '"]');
 const card = () => $('.note-card.open');
 const acts = () => [...document.querySelectorAll('.note-card .note-act')].map((b) => b.textContent);
 const press = (label) => fireEvent.click([...document.querySelectorAll('.note-card .note-act')].find((b) => b.textContent === label));
+/** A tap made a while after the last one: not the second of a double tap (use-note-place.js DOUBLE_TAP_MS). */
+const later = (tap) => { const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 600); tap(); now.mockRestore(); };
 const open = (n, props) => { const r = render(<Page {...props} />); fireEvent.click(num(n)); return r; };
 
 describe('what the card shows', () => {
@@ -300,8 +302,20 @@ describe('the card and the page', () => {
     fireEvent.click(num(2));
     expect($('.note-card-num').textContent).toBe('2');
     expect([num(1), num(2)].map((e) => e.hasAttribute('data-note-open'))).toEqual([false, true]);
-    fireEvent.click(num(2));
+    later(() => fireEvent.click(num(2)));
     expect(card()).toBeNull();
+  });
+  /* A number high on the screen does not move when its card opens, so the second tap of a double tap landed on the lit
+     number and shut the card again: the reader saw nothing open (both engines, 2026-12-27). */
+  it('a double tap on a number leaves its card open, and its own click is not run twice', () => {
+    const seen = vi.fn();
+    render(<Page seen={seen} />);
+    fireEvent.click(num(2));
+    const shown = seen.mock.calls.length;
+    fireEvent.click(num(2));
+    expect($('.note-card-num').textContent).toBe('2');
+    expect(card()).not.toBeNull();
+    expect(seen.mock.calls.length).toBe(shown);
   });
   it('a link in the page does its own work, and the card goes', () => {
     const onLink = vi.fn();
@@ -368,7 +382,7 @@ describe('in the companion rail', () => {
     expect(document.activeElement).toBe(num(1));
     fireEvent.click($('p'));
     expect(card()).not.toBeNull();
-    fireEvent.click(num(1));
+    later(() => fireEvent.click(num(1)));
     expect(card()).toBeNull();
   });
   it('stands level with the number it was opened from, higher only where it would run off the foot', () => {
@@ -378,7 +392,7 @@ describe('in the companion rail', () => {
       num(1).getBoundingClientRect = () => ({ top, bottom: top + 14, left: 0, right: 9, width: 9, height: 14 });
       fireEvent.click(num(1));
       const at = $('.note-card').style.getPropertyValue('--note-top');
-      fireEvent.click(num(1));
+      later(() => fireEvent.click(num(1)));
       return at;
     };
     window.innerHeight = 900;
