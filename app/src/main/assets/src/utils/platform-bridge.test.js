@@ -160,8 +160,8 @@ describe('PlatformBridge — Android impl (passthrough)', () => {
     // These two are the WEB v3 file primitives (FS Access API / sliceable Blob);
     // Android streams through the v3Export*/v3Import* chunked methods instead, so
     // SettingsScreen never calls these on Android. They reject loudly if anything does.
-    await expect(bridge.openExportSink('b.votbak')).rejects.toThrow(/web-only/);
-    await expect(bridge.pickImportFile()).rejects.toThrow(/web-only/);
+    await expect(bridge.openExportSink('b.votbak')).rejects.toThrow(/web only/);
+    await expect(bridge.pickImportFile()).rejects.toThrow(/web only/);
   });
 
   /** @type {Array<[string, any[]]>} */
