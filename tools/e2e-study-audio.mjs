@@ -189,7 +189,7 @@ try {
   await goHome();
   await click('Open listening controls', { settle: 800, contains: true });
   // The desk's opener reads "Open the letter — …" (a chapter's: "Open the chapter — …"; it read "Open the reading").
-  const OPENER = /^Open the (reading|letter|chapter)\b/;
+  const OPENER = /^Open the (reading|letter|chapter|part)\b/;
   const opener = (await controls()).find((c) => OPENER.test(c));
   note(`3: desk opener ${JSON.stringify(opener || null)}`);
   if (!opener) fail('3: the desk has no "Open the letter — …" control for the study recording (hasTextDestination)');
