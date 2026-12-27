@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { GENRES, basesOf, shortId, songSort, versionName } from './song-sort.js';
-import { SORTED_GENRES, SORTED_WORDS } from './song-sort-table.js';
+import { basesOf, shortPart, songSort, versionName } from './song-sort.js';
+import { SORTED_PARTS } from './song-sort-table.js';
 import {
   SONG_SETS, SongCatalog, _resetSongCatalogForTests, adoptSongCatalog, familiesFor, isPlaylistKey, songById, songQueue, songsForKey, songsForLetter, songTier,
 } from './song-catalog.js';
@@ -16,13 +16,21 @@ describe('what a song is', () => {
   it('goes by the catalog where it says', () => {
     expect(songSort({ id: 'aaaaaaaaaaa1', w: 'only', k: 'letter', g: 'rock', g2: 'metal' }, ['pop'])).toMatchObject({ w: 'only', k: 'letter', g: 'rock', g2: 'metal' });
   });
-  it('knows today\'s songs when the catalog does not say yet', () => {
-    expect(songSort({ id: 'c89c7189eb8b' }, ['folk'])).toMatchObject({ w: 'only', k: 'letter', from: 'wtlb2:in-the-image-of-god' });
-    expect(SORTED_WORDS['only:letter']).toContain(shortId('c89c7189eb8b'));
+  it('knows which Letter a song says that was never linked to one', () => {
+    expect(songSort({ id: 'c46e76ffacc9' }, [])).toMatchObject({ from: 'wtlb1:eternity-with-the-lord' });
+  });
+  it('knows which songs sing a part of their text, until the catalog says it itself', () => {
+    const id = '861fdb4810c1';                                       // "I AM" by Yah's Beats: the first quarter of the Letter
+    expect(SORTED_PARTS).toContain(shortPart(id, [25, 0]));
+    expect(songSort({ id }, []).pt).toEqual([25, 0]);
+    expect(songSort({ id, pt: 0 }, []).pt, 'heard to the end after all').toBeNull();
+    expect(songSort({ id, pt: [40, 25] }, []).pt).toEqual([40, 25]);
+    expect(songSort({ id: 'aaaaaaaaaaa1' }, []).pt).toBeNull();
+    for (const pt of [[0, 0], [120, 0], [50], ['x', 'y'], 'half']) expect(songSort({ id: 'aaaaaaaaaaa1', pt }, []).pt).toBeNull();
   });
   it('reads a song nobody has sorted by the tags it came with, and a value it does not know as nothing', () => {
-    expect(songSort({ id: 'aaaaaaaaaaa1', w: 'most', g: 'polka' }, ['retro', 'blues', 'pop'])).toEqual({ w: '', k: '', g: 'rnb', g2: 'pop', from: '', heard: false });
-    expect(songSort({ id: 'aaaaaaaaaaa1' }, [])).toEqual({ w: '', k: '', g: '', g2: '', from: '', heard: false });
+    expect(songSort({ id: 'aaaaaaaaaaa1', w: 'most', g: 'polka' }, ['retro', 'blues', 'pop'])).toEqual({ w: '', k: '', g: 'rnb', g2: 'pop', from: '', heard: false, pt: null });
+    expect(songSort({ id: 'aaaaaaaaaaa1' }, [])).toEqual({ w: '', k: '', g: '', g2: '', from: '', heard: false, pt: null });
   });
   it('a version is named by the sound it has, not by the folder it came from', () => {
     expect(versionName('Main version · Hip-hop · Cinematic · Taylor', 'rock', '')).toBe('Main version · Rock · Taylor');
@@ -30,15 +38,9 @@ describe('what a song is', () => {
     expect(versionName('Take 2', 'rock', '')).toBe('Take 2');
     expect(versionName('Spoken · Cinematic', '', '')).toBe('Spoken');
   });
-  it('read aloud with no music, it has no sound, whatever its row, the table or an old tag says (seven, 12-24)', () => {
-    for (const id of ['f5a7ff0b3f6b', '64840302dbcd', '05d03ffed4b9', 'f6a4d5e0a0bb', '83dbc6ce75d1', '2ecaa7e92132', 'eee2899f4f25']) {
-      expect(songSort({ id }, []).g, 'the table still names one').not.toBe('');
-      expect(songSort({ id, dv: 'spoken', g: 'rock', g2: 'folk' }, ['cinematic', 'spoken'])).toMatchObject({ g: '', g2: '', heard: true });
-    }
-    expect(songSort({ id: 'f5a7ff0b3f6b', dv: 'spoken-music' }, []).g, 'music under the voice has a sound').toBe('cinematic');
-  });
-  it('the table names only sounds the app has', () => {
-    for (const key of Object.keys(SORTED_GENRES)) for (const g of key.split(':')) expect(GENRES).toHaveProperty(g);
+  it('read aloud with no music, it has no sound, whatever its row or an old tag says', () => {
+    expect(songSort({ id: 'f5a7ff0b3f6b', dv: 'spoken', g: 'rock', g2: 'folk' }, ['cinematic', 'spoken'])).toMatchObject({ g: '', g2: '', heard: true });
+    expect(songSort({ id: 'f5a7ff0b3f6b', dv: 'spoken-music', g: 'cinematic' }, []).g, 'music under the voice has a sound').toBe('cinematic');
   });
   it('the proof decides what a song was sorted as', () => {
     expect(basesOf('only', 'letter', 'inspired', '', 0.3)).toEqual({ bs: 'letter-words', bs2: '' });
@@ -89,7 +91,7 @@ describe('the catalog, sorted', () => {
     expect(ids(songQueue({ filter: { style: 'spanish' } }))).toBe('6');
   });
   it('a song found to say a Letter goes to that Letter, its family with it', () => {
-    adoptSongCatalog(catalogOf([row({ id: 'c89c7189eb8b', lang: 'en', bs: 'inspired' })]));
-    expect(SongCatalog.familyById('fam-c89c7189eb8b')).toMatchObject({ col: 'wtlb2', src: { k: 'letter', id: 'wtlb2:in-the-image-of-god' } });
+    adoptSongCatalog(catalogOf([row({ id: 'c46e76ffacc9', w: 'only', k: 'letter', lang: 'es', bs: 'inspired' })]));
+    expect(SongCatalog.familyById('fam-c46e76ffacc9')).toMatchObject({ col: 'wtlb1', src: { k: 'letter', id: 'wtlb1:eternity-with-the-lord' } });
   });
 });
