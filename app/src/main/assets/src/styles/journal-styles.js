@@ -296,7 +296,8 @@
   R('.jrn-ebar .ui-btn { flex: 0 0 auto; gap: 6px; padding-inline: min(14px, 3.05vw); }');   // the four whole at 360 px
   R('.jrn-ebar-say { flex: 1; align-self: center; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
   // intuit-fix #68: at large text the bar still scrolls; its far edge fades so a cut button reads as more, not broken.
-  R('.vot-large-text .jrn-ebar { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');
+  // (Not the one for moving parts, which is no toolbar: it ends in Done.)
+  R('.vot-large-text .jrn-ebar[role="toolbar"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');
   // Insert: ten tiles in four groups, one view.
   R('.jrn-ins-groups { padding: 0 0 var(--sp-5); overflow-y: auto; }');
   // POL1: the mock's sheet: grabber on top, the gutter at the sides, tiles the sheet's full width.

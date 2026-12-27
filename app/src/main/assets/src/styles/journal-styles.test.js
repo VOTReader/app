@@ -257,6 +257,14 @@ describe('journal-styles — confirm and triple-delete', () => {
   });
 });
 
+describe('journal-styles — the bar at the bottom', () => {
+  // Done stands at the end of the bar for moving parts, which has nothing more to scroll to: faded, it read as cut off.
+  it('at large text the far edge fades only on the bars that scroll on, the toolbars', () => {
+    const faded = rules.filter((r) => r.selector.includes('.jrn-ebar') && decl(r.body, 'mask-image'));
+    expect(faded.map((r) => r.selector)).toEqual(['.vot-large-text .jrn-ebar[role="toolbar"]']);
+  });
+});
+
 describe('journal-styles — recording', () => {
   it('the waveform is a 64px flex row of 3px bars', () => {
     const wave = rulesFor(rules, '.jrn-rec-waveform')[0].body;
