@@ -53,14 +53,12 @@ const arcOf = (i) => found({ kind: 'arc', hit: { index: i, from: g.from[i], to: 
 
 let saved;
 beforeEach(() => {
-  saved = { r: globalThis.resolveVerseText, t: globalThis.translateVerse };
+  saved = { r: globalThis.resolveVerseText };
   globalThis.resolveVerseText = (ep) => 'TEXT ' + ep.bookId + ' ' + ep.chapter + ':' + ep.verse;
-  delete globalThis.translateVerse;
 });
 afterEach(() => {
   cleanup();
   globalThis.resolveVerseText = saved.r;
-  globalThis.translateVerse = saved.t;
 });
 
 /** A journey as the panel reads it (use-journey.js): a real trail, every move a spy. */
@@ -434,15 +432,14 @@ describe('verse mode: John 3:16', () => {
   // the app draws again as the chosen Bible lands: the list turned to it, and the verse over it stayed the NKJV's as long as the card was up
   it('when the chosen Bible lands, the verse turns to it with its list', () => {
     const W = /** @type {any} */ (window);
-    globalThis.translateVerse = (b, ch, v, code) => (code === 'kjv' && W.BIBLE_KJV ? 'KJV ' + b + ' ' + ch + ':' + v.n : v.text);
     const { props, panel, rerender } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }), translation: 'kjv' });
     const words = () => [panel.querySelector('.sw-verse-text').textContent, panel.querySelector('.sw-vr-text').textContent.slice(0, 4)];
     expect(words(), 'PRECONDITION: its file is on the way').toEqual(['TEXT john 3:16', 'TEXT']);
     try {
-      const verses = Array.from({ length: 180 }, (_, i) => ({ n: i + 1, text: 'KJV' }));   // the whole of it: every verse of every chapter
+      const verses = Array.from({ length: 180 }, (_, i) => ({ n: i + 1, text: 'KJV ' + (i + 1) }));   // the whole of it: every verse of every chapter
       W.BIBLE_KJV = new Proxy({}, { get: () => new Proxy({}, { get: () => verses }) });
       rerender(<WebPanel {...props} />);
-      expect(words()).toEqual(['KJV john 3:16', 'KJV ']);
+      expect(words()).toEqual(['KJV 16', 'KJV ']);
     } finally { delete W.BIBLE_KJV; }
   });
 

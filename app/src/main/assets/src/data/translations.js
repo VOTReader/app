@@ -58,11 +58,12 @@ export const baseOf = (code) => optionOf(code).base || null;
 
 /**
  * The Bible read where an edition of the Old Testament alone (registry `ot`: the Septuagint) has no book: the reader's own, or,
- * where that is the one, the Bible he read before it (settings.bibleBefore, hooks/use-settings.js), else the NKJV.
+ * where that is the one, the Bible he read before it (settings.bibleBefore, hooks/use-settings.js), else the NKJV. Never the Greek:
+ * it stands among English words, and a search reads both.
  */
 function otherBible() {
   const s = _settings();
-  return [s.translation, s.bibleBefore].find((c) => optionOf(c).id && !optionOf(c).ot) || 'nkjv';
+  return [s.translation, s.bibleBefore].find((c) => c !== 'orig' && optionOf(c).id && !optionOf(c).ot) || 'nkjv';
 }
 
 /** The edition a reader of `code` reads this book in: `code`, but for the New Testament beside the Septuagint. @param {string} code @param {string} bookId @returns {string} */
@@ -298,9 +299,9 @@ export function editionBookId(bookId) { return bookId === 'matthew' ? 'matthew-p
  * @param {any} ref  a ref-bible parse (search/ref-parser.js) @param {string} [code]
  */
 export function pageRef(ref, code) {
-  for (const key in ref && !ref.chapterEnd ? _VERSIFICATION_ALIAS : {}) {
+  for (const key in ref && code && !ref.chapterEnd ? _VERSIFICATION_ALIAS : {}) {
     const [of, book, ch] = key.split('|'), own = _VERSIFICATION_ALIAS[key];
-    if (of === code && book === ref.bookId) for (const n in own) if (+own[n][0] === ref.chapter && own[n][1] === ref.verseStart) return { ...ref, chapter: +ch, verseStart: +n, verseEnd: ref.verseEnd && +n + ref.verseEnd - ref.verseStart };
+    if (of === bibleFor(/** @type {string} */ (code), book) && book === ref.bookId) for (const n in own) if (+own[n][0] === ref.chapter && own[n][1] === ref.verseStart) return { ...ref, chapter: +ch, verseStart: +n, verseEnd: ref.verseEnd && +n + ref.verseEnd - ref.verseStart };
   }
   return ref;
 }
@@ -359,14 +360,38 @@ export function wordsOf(name, bookId, chNum, from, to, code) {
 /**
  * What stands on the page for a verse that is nobody's: "With verse 17" or "With 12:24" where its words stand in another (that one's
  * `has`, tools/regen-lxx.mjs), else "Not in the Septuagint".
- * @param {string} bookId @param {any} chNum @param {number} n @param {string} code @param {any} [data]
+ * @param {string} bookId @param {any} chNum @param {number} n @param {string} code @param {Record<string, any>} [dataOf]
  */
-export function gapWords(bookId, chNum, n, code, data = /** @type {any} */ (window)['BIBLE_' + code.toUpperCase()]) {
-  for (const [c, verses] of Object.entries((data && data[bookId]) || {})) for (const v of /** @type {any[]} */ (verses)) {
+export function gapWords(bookId, chNum, n, code, dataOf = /** @type {any} */ ({})) {
+  const data = dataOf[code] || /** @type {any} */ (window)['BIBLE_' + code.toUpperCase()] || {};
+  for (const [c, verses] of Object.entries(data[bookId] || {})) for (const v of /** @type {any[]} */ (verses)) {
     if (v.has && v.has.includes(chNum + ':' + n)) return 'With ' + (c === String(chNum) ? 'verse ' : c + ':') + v.n;
   }
   return 'Not in the ' + translationName(code);
 }
+
+/** @typedef {{ from: number, to: number, words: string }} Gap */
+/**
+ * The verses of a chapter that are nobody's, those side by side with the same words as one: verse -> its gap.
+ * @param {string} bookId @param {any} chNum @param {number[]} ns  the verses, first to last @param {string} code @param {Record<string, any>} [dataOf]
+ * @returns {Record<number, Gap>}
+ */
+export function gapsIn(bookId, chNum, ns, code, dataOf) {
+  const out = /** @type {Record<number, Gap>} */ ({});
+  if (optionOf(code).ot) for (const n of ns) {
+    if (wordsAt(bookId, chNum, n, code, '', dataOf).code) continue;
+    const words = gapWords(bookId, chNum, n, code, dataOf), last = out[n - 1];
+    out[n] = last && last.words === words ? last : { from: n, to: n, words };
+    out[n].to = n;
+  }
+  return out;
+}
+
+/** A gap's verses as its number says them: "14-26". @param {Gap} gap */
+export const gapSpan = (gap) => gap.from + (gap.to > gap.from ? '-' + gap.to : '');
+
+/** What stands over a book its reader's edition has not, naming the Bible it is shown in; '' over any other. @param {string} code @param {string} bookId @param {string} [shown] */
+export const elseWhere = (code, bookId, shown = bibleFor(code, bookId)) => (bibleFor(code, bookId) === code ? '' : translationLabel(shown) + ' text: the ' + translationName(code) + ' has no New Testament');
 
 // ── Translation display labels ──────────────────────────────────────────
 // The chrome that names the active Bible version (the home "Scriptures of

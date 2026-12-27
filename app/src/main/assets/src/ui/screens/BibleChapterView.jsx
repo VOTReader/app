@@ -13,7 +13,7 @@ import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ChapterLetters } from '../components/ChapterLetters.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { bibleHlKey } from '../../utils/hl-keys.js';
-import { translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded, whoseWords } from '../../data/translations.js';
+import { bibleFor, elseWhere, gapSpan, gapsIn, translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded, whoseWords } from '../../data/translations.js';
 import { recordingTranslationFor, textForRecording } from '../../utils/audio-text-edition.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
@@ -41,8 +41,10 @@ const ownAgain = new WeakSet();
 const leaveVisit = (visit) => { if (visit) ownAgain.add(visit.from); return null; };
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
+  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
   const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num }, from: { sourceLetterTitle: chapterName(book.title, chapter.num) }, onNavigateToLink, onWriteInJournal };
+  // The Septuagint has no New Testament: that is the Bible he read before, wholly, and one line says so.
+  const readerTranslation = bibleFor(picked, book.id);
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
   const ends = usePageEnds();
@@ -69,8 +71,8 @@ export function BibleChapterView(props) {
     document.addEventListener('vot:translation-pick', pickOwn);
     return () => document.removeEventListener('vot:translation-pick', pickOwn);
   }, [inert, pickOwn]);
-  const recordingEdition = ownPick ? (readerTranslation || 'nkjv') : textForRecording(readerTranslation, recording);
-  const matchingRecording = recordingEdition !== (readerTranslation || 'nkjv');
+  const recordingEdition = ownPick ? readerTranslation : textForRecording(readerTranslation, recording);
+  const matchingRecording = recordingEdition !== readerTranslation;
   /* THE KJV FOR THIS VISIT (search200 idea A, 2026-10-22, PICKS.md A). A verse its KJV wording found opens in the
      KJV (the search anchor's `edition`) under one row beneath "‹ Back to results": "Shown in KJV, as you searched"
      and "Read in <the reader's edition>". The visit is this chapter, this time: the row's button, another chapter or
@@ -79,9 +81,10 @@ export function BibleChapterView(props) {
   const chapterKey = book.id + ':' + chapter.num;
   const chapterKeyRef = React.useRef(chapterKey);
   chapterKeyRef.current = chapterKey;
-  const visitEdition = !inert && !matchingRecording && visit && visit.key === chapterKey && visit.ed !== (readerTranslation || 'nkjv') ? visit.ed : null;
+  const asked = !inert && !matchingRecording && visit && visit.key === chapterKey ? visit.ed : picked;
+  const visitEdition = asked !== picked && bibleFor(asked, book.id) !== readerTranslation ? bibleFor(asked, book.id) : null;
   const translation = visitEdition || recordingEdition;
-  const altShown = translation !== (readerTranslation || 'nkjv');
+  const altShown = translation !== picked;
   // An alt edition is a lazy script; translateVerse answers NKJV until it lands,
   // so its arrival is a render input here (App's own tick follows only Settings).
   const [textTick, setTextTick] = React.useState(0);
@@ -191,8 +194,9 @@ export function BibleChapterView(props) {
   const restoredCh = restored && restored.chapters.find((c) => c.num === chapter.num) || null;
   const displayChapterTitle = restoredCh && restoredCh.title || chapter.title;
   const linesAt = (/** @type {any} */ v, vText = translateVerse(book.id, chapter.num, v, translation)) => linesOf(chapterLines, v.n, vText, !!poemLines);
-  /** Is a section's heading drawn? In eight Bibles the verses of Psalm 119 open with their letter: it stands once, theirs. */
-  const headed = (/** @type {any} */ sec) => !!sec.heading && !(book.id === 'psalms' && chapter.num === 119 && (linesAt(sec.verses[0]) || {}).title);
+  const gaps = gapsIn(book.id, chapter.num, chapter.sections.flatMap((/** @type {any} */ s) => s.verses.map((/** @type {any} */ v) => v.n)), translation);
+  /** Is a section's heading drawn? In eight Bibles the verses of Psalm 119 open with their letter: it stands once, theirs. Not over verses none of which is there. */
+  const headed = (/** @type {any} */ sec) => !!sec.heading && !sec.verses.every((/** @type {any} */ v) => gaps[v.n]) && !(book.id === 'psalms' && chapter.num === 119 && (linesAt(sec.verses[0]) || {}).title);
   const getSectionHeading = (si, sec) => {
     const its = restoredCh && restoredCh.sections && restoredCh.sections[si];
     return apostrophes((its && its.heading) || sec.heading);
@@ -293,6 +297,7 @@ export function BibleChapterView(props) {
               <button type="button" className="ui-link hero-audio-own" onClick={inert ? undefined : pickOwn}>Read in {translationLabel(readerTranslation)}</button>
             </div>
           )}
+          {!recordingTextShown && elseWhere(asked, book.id) && <div className="hero-audio-row"><div className="hero-audio-text">{elseWhere(asked, book.id, shownTranslation)}</div></div>}
           <h1 className="hero-title">{pick.title}</h1>
           <HeroHeadings text={showChapterTitle && displayChapterTitle} line={(restored && restored.subtitle) || book.subtitle} hidden={titleFocusHidden} setHidden={setTitleFocusHidden} what="the chapter title" />
           {/* Recorded Bible edition (comment corrected 2026-08-10): every
@@ -328,6 +333,17 @@ export function BibleChapterView(props) {
             const headingsVisible = showSectionHeadings && !headingsFocusHidden;
             const psalmTitle = titleOf(chapterLines);
             const renderVerse = (v, vi) => {
+              // A verse the edition has not: its number and why, a run of them as one line. No words of Scripture, so nothing here can be marked or copied;
+              // a place in it that a link led to is this line, and the reading record counts
+              // it as a verse without words (use-read-tracker.js), so that a chapter has as many in every edition.
+              const gap = gaps[v.n];
+              if (gap) return gap.from < v.n ? null : (
+                <span key={vi} className="verse is-gap">
+                  <span className="verse-num">{gapSpan(gap)}{' '}</span>
+                  {Array.from({ length: gap.to - v.n + 1 }, (_, i) => <span key={i} id={'v-' + (v.n + i)} data-read-seg={v.n + i} />)}
+                  {gap.words}
+                </span>
+              );
               const vHlKey = bibleHlKey(book.id, chapter.num, v.n);
               const vText = translateVerse(book.id, chapter.num, v, translation);
               // A Spanish, Hebrew or Greek verse says so once its text is on the page (until then translateVerse

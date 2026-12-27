@@ -27,9 +27,9 @@ describe('the Bible’s pages', () => {
     expect(rule('.vl')).toMatch(/white-space:\s*pre-wrap;\s*font-size:\s*0/);
   });
 
-  it('the gutter a verse’s number stands in stops growing before it takes the room of the words, in all its four places', () => {
+  it('the gutter a verse’s number stands in stops growing before it takes the room of the words, in all its five places', () => {
     expect(CSS).toMatch(/--verse-gut:\s*min\(1\.8rem,\s*10vw\)/);
-    expect(CSS.match(/var\(--verse-gut\)/g)).toHaveLength(4);
+    expect(CSS.match(/var\(--verse-gut\)/g)).toHaveLength(5);
   });
 
   it('the mark beside a chapter’s name stands at its last word, also when the name takes two lines', () => {

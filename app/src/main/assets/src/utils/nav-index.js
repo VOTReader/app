@@ -337,7 +337,7 @@ export function buildNavTree() {
 export function navItemPreview(it) {
   if (it.verse) {   // all the words of a range
     const say = it.kind === 'study-chapter' ? (/** @type {any} */ v) => v.text : inReadersBible(it.bookId, it.chapter);
-    return versesOf(it).filter((/** @type {any} */ v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map(say).join(' ');
+    return versesOf(it).filter((/** @type {any} */ v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map(say).filter(Boolean).join(' ');
   }
   const ch = chapterOf(it);
   return (ch && (it.kind === 'study-chapter' ? ch.title : ch.sections && ch.sections[0] && ch.sections[0].heading)) || '';

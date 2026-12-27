@@ -14,7 +14,7 @@
    fetched unasked.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { translationLabel, translationName, translationLang } from '../../data/translations.js';
+import { gapSpan, translationLabel, translationName, translationLang } from '../../data/translations.js';
 import { OfflineEditions, editionCodes, editionsSize } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
@@ -24,17 +24,17 @@ import { bibleReady, compareEditions, compareParts, readCompare } from '../../ut
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
 
-/** Verses one after another, numbered when the passage has more than one; one the edition leaves out says so in its place, which no copy takes (passage-copy.js).
- *  @param {{ verses: { n: number, text: string | null }[], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
+/** Verses one after another, numbered when the passage has more than one; one the edition leaves out, or a run the Septuagint has not, says so in its place, which no copy takes (passage-copy.js).
+ *  @param {{ verses: import('../../utils/edition-compare.js').CompareText[0]['verses'], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
 export function VerseWords({ verses, place }) {
   return (
     <>
       {verses.map((v, i) => {
-        const n = verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null;
+        const n = verses.length > 1 ? <sup className="sc-compare-vn">{v.gap ? gapSpan(v.gap) : v.n}</sup> : null;
         return (
           <React.Fragment key={v.n}>
             {i ? ' ' : null}
-            {v.text ? <>{n}{quotesKept(v.text, place && place + v.n)}</> : <span className="sc-compare-none">{n}Not in this translation</span>}
+            {v.text ? <>{n}{quotesKept(v.text, place && place + v.n)}</> : <span className="sc-compare-none">{n}{v.gap ? v.gap.words : 'Not in this translation'}</span>}
           </React.Fragment>
         );
       })}
@@ -112,7 +112,7 @@ function Compared({ cite, nkjv = false }) {
       try { await OfflineEditions.check(); } catch (_e) { /* the store says what it can */ }
       if (!live) return;
       const parts = compareParts(cite);
-      const { shown, missing } = compareEditions(nkjv);
+      const { shown, missing } = compareEditions(nkjv, parts);
       if (!parts.length) { setSeen({ ...NOTHING, cite, phase: 'ready', none: true }); return; }
       setSeen((s) => ({ ...s, phase: 'ready', missing, none: false,
         ...(s.order.length ? {} : { order: [...shown, ...missing], away: shown.length }) }));
