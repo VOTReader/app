@@ -184,6 +184,28 @@ describe('useReadProgress — a first read claimed, then measured, is one read (
   });
 });
 
+describe('useReadProgress — a mark made by hand, or a full listen, tells the read tracker (2026-12-27)', () => {
+  afterEach(() => { delete window.__readClaimed; delete window.ReadingStatsStore; });
+
+  it('Mark as read and a full listen claim the key for this visit; Undo gives it back', () => {
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => result.current.markRead('volume-two', 'the-seventh-day'));
+    expect(window.__readClaimed).toBe('v1:volume-two:the-seventh-day');
+    act(() => result.current.unmarkRead('volume-two', 'the-seventh-day'));
+    expect(window.__readClaimed).toBeNull();
+    act(() => window.__votAudioListened('one', 'the-wide-path'));
+    expect(window.__readClaimed).toBe('v1:vol-one:the-wide-path');
+  });
+
+  it('a read the detector measured claims nothing: its own completion already ends the visit\u2019s frontier', () => {
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => result.current.markRead('genesis', 4, { words: 800, activeMs: 90000 }));
+    expect(window.__readClaimed).toBeUndefined();
+  });
+});
+
 describe('useReadProgress — reading plans tick even with Mark as read off (mw18, call 3b), and the read record follows the switch alone (12-22)', () => {
   it('a completed read, a manual mark and a full listen each tick the running plan, and mark nothing read in the app', async () => {
     const { ReadingPlanStore } = await import('../stores/reading-plan-store.js');
