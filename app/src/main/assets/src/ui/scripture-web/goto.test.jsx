@@ -13,6 +13,8 @@ import { useWebKeys } from './use-web-keys.js';
 import { WebPanel } from './web-panel.jsx';
 import { verseToX, fitPPV, maxZoomFor, PPV_MAX_CSS } from '../../utils/scripture-web/geometry.js';
 import { focusState } from '../../utils/scripture-web/focus-state.js';
+import { NO_FILTERS, filterMasks, setFilterMasks } from '../../utils/scripture-web/filters.js';
+import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 
 let prevData;
 beforeAll(async () => {
@@ -639,6 +641,18 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     const near = mountWeb({ cam: { x: 300, ppv: 8 } });
     act(() => { near.get().goTo.selectCentre(); });
     expect(near.get().sel.detail, 'feet at 300: threads 1 and 2; 1 is the stronger').toMatchObject({ kind: 'arc', index: 1 });
+  });
+  it('selectCentre chooses among what the filters keep: never a thread they hide, a prophecy where those are what is left', () => {
+    const choose = (/** @type {any} */ filters) => {
+      const web = Object.assign(graph(), { prophecy: [{ a: 280, b: 9000 }] });
+      setFilterMasks(web, filterMasks(web, { ...NO_FILTERS, ...filters }, prophecySet(web)));
+      const { get } = mountWeb({ cam: { x: 300, ppv: 8 }, web });
+      act(() => { get().goTo.selectCentre(); });
+      return get().sel.detail;
+    };
+    expect(choose({}), 'nothing filtered: the strongest at 300').toMatchObject({ kind: 'arc', index: 1 });
+    expect(choose({ distance: 'far' }), 'the threads at 300 are near ones').toBeNull();
+    expect(choose({ prophecy: true })).toMatchObject({ kind: 'arc', prophecy: true, prophecyIndex: 0, from: 280, to: 9000 });
   });
   it('[ and ] step through the threads at the chosen verse, strongest first, round and round', () => {
     const { get } = mountWeb({ cam: { x: 100, ppv: 8 } });
