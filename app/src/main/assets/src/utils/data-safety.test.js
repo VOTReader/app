@@ -53,6 +53,7 @@ beforeEach(async () => {
   // An ordinary boot: the database was there. (Each case's fake database is created afresh,
   // which would otherwise read as a database the browser threw away - W9.)
   vi.spyOn(IDBAdapter, 'openInfo').mockReturnValue(null);
+  await IDBAdapter.delete('meta', 'new');
   _resetStoreRegistry();
   stores = ['vot-annotations', 'vot-notes', 'vot-links', 'vot-state', 'vot-history'].map((n) => {
     const s = CachedStore(n, n === 'vot-links' || n === 'vot-history' ? [] : {}, { idb: true });
@@ -1204,6 +1205,26 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       }
     });
 
+    /* 12-27: the journal's photos stand in a place of their own that a clearing leaves alone. Where there was no copy to bring the library
+       back from, no entry named them any more, and the sweep deleted them a week later. */
+    it('a database made anew with no copy to put back: what is left of the journal is kept from the sweep, unless Clear All made it so', async () => {
+      const seen = () => localStorage.getItem('vot-media-orphans-seen');
+      expect(await DataSafety.run({ sink: memorySink() })).toBe('empty');
+      expect(seen()).toBeNull();                                  // an empty library is no loss
+      vi.mocked(IDBAdapter.openInfo).mockReturnValue(FRESH);
+      localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
+      await DataSafety.run({ sink: memorySink() });
+      expect(seen()).toBeNull();
+      for (const [info, mark] of [[FRESH, 0], [null, 1]]) {       // the start that made it, and the next, when that one was killed first
+        vi.mocked(IDBAdapter.openInfo).mockReturnValue(info);
+        if (mark) await IDBAdapter.put('meta', 'new', 1);
+        localStorage.clear();
+        expect(await DataSafety.run({ sink: memorySink() })).toBe('empty');
+        expect(JSON.parse(seen())).toEqual({ '*': 1 });
+        expect(await IDBAdapter.get('meta', 'new'), 'judged once').toBeUndefined();
+      }
+    });
+
     it("Clear All's own token holds on the fresh database Clear All made (when its snapshot delete failed)", async () => {
       const sink = memorySink();
       await snapshotYesterday(sink);
@@ -1214,6 +1235,42 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       expect(await DataSafety.run({ sink, reload })).toBe('snapshotted');
       expect(reload).not.toHaveBeenCalled();
       expect(StorageHealth.getReport().dataMissing).toBeNull();
+    });
+
+    /* 12-27: one journal entry weighs 3, and under 5 nothing was ever called a loss: after Chrome's clearing the copy stood there and the
+       entry did not come back. */
+    it('a small library comes back too, where the database is new: one note, or a page read; also when the start that made it was killed', async () => {
+      navigator.storageBuckets = {};
+      try {
+        for (const lib of [{ 'vot-notes': { n1: { id: 'n1', text: 'One' } } }, { 'vot-history': [{ key: 'h1', ts: 1 }] }]) {
+          const sink = memorySink('opfs');
+          await snapshotYesterday(sink, lib);
+          await wipe();
+          const run = () => DataSafety.run({ sink, reload: vi.fn() });
+          expect(await run(), 'the same database, emptied by the reader').not.toBe('restored');
+          DataSafety._resetForTests();
+          vi.mocked(IDBAdapter.openInfo).mockReturnValue(FRESH);
+          localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
+          expect(await run(), 'Delete all my data').not.toBe('restored');
+          localStorage.clear(); DataSafety._resetForTests();
+          for (const [info, cut] of [[FRESH, 0], [null, 0], [null, 1]]) {      // the start that made the database; the next; one that had begun to put it back
+            const again = memorySink('opfs');
+            vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
+            await snapshotYesterday(again, cut ? { ...lib, 'vot-links': LINKS } : lib);
+            await wipe();
+            if (cut) await seed({ 'vot-links': LINKS });
+            vi.mocked(IDBAdapter.openInfo).mockReturnValue(info);
+            if (!info) await IDBAdapter.put('meta', 'new', 1);
+            expect(await DataSafety.run({ sink: again, reload: vi.fn() })).toBe(cut ? 'damaged' : 'restored');
+            if (cut) expect(StorageHealth.getReport().dataMissing).toBeTruthy();
+            else for (const name in lib) expect(await IDBAdapter.get(name, 'v')).toMatchObject(lib[name]);
+            expect(await IDBAdapter.get('meta', 'new'), 'until it is whole').toBe(cut || undefined);
+            vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
+            await IDBAdapter.delete('meta', 'new');
+            localStorage.clear(); DataSafety._resetForTests(); setStoreWriteFence(false); StorageHealth.setDataMissing(null); await wipe();
+          }
+        }
+      } finally { delete navigator.storageBuckets; }
     });
 
     it('a newest snapshot cut short (a power cut) is walked past: the library is judged against the newest that reads', async () => {
