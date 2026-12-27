@@ -3617,6 +3617,8 @@
     .pl-weekday[aria-checked="true"] { background: radial-gradient(circle closest-side, var(--pl-warm) calc(100% - 3.300px), var(--accent) calc(100% - 2.900px), var(--accent) calc(100% - 2.200px), transparent calc(100% - 1.800px)); color: var(--accent); font-weight: 600; }
     /* Safari 18 lets words kept together at a line's end stand a space too far right: nothing is cut of them (12-27, "day 9 of 3") */
     .pl-page :is(.ui-row-title, .ui-row-meta) { overflow: visible; }
+    /* "1 Corinthians 10-13" is kept together while a line holds it */
+    .pl-page :is(.pl-day-what, .pl-card-today, .ui-row-meta) > .ui-nowrap { display: inline-block; white-space: normal; }
     .pl-card { flex-wrap: wrap; gap: 10px; padding-right: 12px; }
     .pl-card > .ui-row-main { flex: 1 1 11rem; }   /* less room than that beside the button (a narrow screen, large text), and the button goes under the words */
     .pl-card > .ui-row-main::after { content: ''; position: absolute; inset: 0; }   /* the whole card opens the plan, but for its button */
@@ -3631,27 +3633,26 @@
     /* the foot that stays: Start, and what is chosen; at the bottom under a short page too */
     .plans-screen > .screen-scroll { display: flex; flex-direction: column; }
     .plans-screen > .screen-scroll > * { flex: none; }
-    .pl-foot { position: sticky; bottom: calc(var(--dock-player) + var(--dock-sys)); z-index: 3; display: flex; align-items: center; gap: 14px; width: 100%; max-width: 36rem; margin: auto auto 0; padding: 12px var(--gutter); border-top: 1px solid var(--hairline); box-sizing: border-box; background: var(--bg); font-family: var(--font-ui); }
+    .pl-foot { position: sticky; bottom: calc(var(--dock-player) + var(--dock-sys)); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: 100%; max-width: 36rem; margin: auto auto 0; padding: 12px var(--gutter); border-top: 1px solid var(--hairline); box-sizing: border-box; background: var(--bg); font-family: var(--font-ui); }
     /* the column ends a little over the bar (or the player): the foot stands on it all the way down, as it does higher up (.dl-footer above) */
     body.tabbar-on .pl-foot { margin-bottom: -16px; }
     body.tabbar-on.audio-bar-open .pl-foot { margin-bottom: calc(-0.75rem - 2px); }
-    .pl-foot > .ui-btn { flex: none; }
-    .pl-foot-text { flex: 1; min-width: 0; margin: 0; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; }
+    /* the words take what the button leaves; with less than 9.5rem of it the button has a line of its own, all of it */
+    .pl-foot > .ui-btn { flex: 1 0 auto; }
+    .pl-foot-text { flex: 999 1 9.5rem; min-width: 0; margin: 0; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; }
     .pl-foot-text > span { display: block; overflow-wrap: break-word; }
     .pl-foot-sub { color: var(--text-2); font-size: var(--fs-14); }
     /* the plan's page: the days read, today, the days ahead */
     .pl-days + .pl-days { margin-top: var(--apart); }
     .pl-day-list, .pl-reads { margin: 0; padding: 0; list-style: none; }
-    .pl-day-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px var(--card-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .pl-day-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px var(--card-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .pl-days > .pl-day-list.pl-day-list { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; }
     .pl-day { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }   /* laid out whole: the page is put back by pixels (utils/plan-nav.js) */
-    /* with less room than 17.5rem (a narrow screen, larger text) the day has a line of its own, and what is read the next */
-    .pl-day-when { flex: none; width: clamp(5.4rem, (17.5rem - 100%) * 999, 100%); color: var(--text-2); font-size: var(--fs-15); line-height: 1.25; }
+    .pl-day-when { flex: none; width: 5.4rem; color: var(--text-2); font-size: var(--fs-15); line-height: 1.25; }
     .pl-day-what { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-17); line-height: 1.25; overflow-wrap: break-word; text-wrap: balance; }
-    .pl-day-what .ui-nowrap { display: inline-block; white-space: normal; }   /* "Deuteronomy 24-27" is kept together while a line holds it */
     .pl-day-ok { flex: none; color: var(--accent); }
     .pl-all .pl-day-what { color: var(--accent); font-weight: 500; }
-    .pl-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 48px; padding: 6px var(--card-pad); box-sizing: border-box; }
+    .pl-gap { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px var(--card-pad); box-sizing: border-box; }
     .pl-gap .pl-day-what { color: var(--text-2); font-size: var(--fs-16); }
     .pl-day.is-open { background: var(--pl-warm); }
     .pl-day.is-open > .pl-reads { padding: 0 var(--card-pad) 8px; }
@@ -3690,7 +3691,7 @@
     /* choosing: a line of the app's own lists with a box on it */
     .pl-box-row { display: flex; align-items: center; min-height: 50px; padding: 0 4px 0 0; }
     .pl-box-row[data-level="1"] { padding-left: 20px; }
-    .pl-box-main { flex: 1; display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 50px; margin: 0; padding: 6px 8px 6px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .pl-box-main { flex: 1; display: flex; align-items: center; gap: 13px; min-width: min-content; min-height: 50px; margin: 0; padding: 6px 8px 6px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .pl-box { flex: none; display: grid; place-items: center; width: 21px; height: 21px; border: 1.3px solid var(--btn-line); border-radius: 6px; box-sizing: border-box; color: var(--accent-ink); }
     .pl-box > svg { width: 15px; height: 15px; stroke-width: 2.4; }
     .pl-box[data-state="all"] { border-color: var(--accent); background: var(--accent); }
@@ -3698,25 +3699,28 @@
     body.light .pl-box { color: var(--bg); }
     .pl-box-name { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-18); font-weight: 500; line-height: 1.25; overflow-wrap: break-word; }
     .pl-box-row[data-level="1"] .pl-box-name { color: var(--text-1); font-size: var(--fs-17); font-weight: 400; }
-    .pl-box-amount { flex: none; color: var(--text-2); font-size: var(--fs-14); }
+    .pl-box-amount { color: var(--text-2); font-size: var(--fs-14); text-align: right; }
     .pl-box-open { flex: none; display: grid; place-items: center; width: 44px; height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; }
     .pl-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 10px 14px 14px; background: var(--pl-warm); }
     .pl-chapter { min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-chip); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer; }
     .pl-chapter[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }   /* its line and its gold number say it; a book of them filled was a slab of gold */
     .pl-pick:active, .pl-day-row:active, .pl-box-main:active, .pl-read-open:active { background: var(--pressed); }
     :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-box-open, .pl-read-open, .pl-more, .pl-check, .pl-chapter, .pl-weekday, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-chip); }
-    /* large text: the words get the line; what stood beside them goes under */
+    /* short of room (a small phone, larger text) the words get the line; what stood beside them goes over them or under */
+    .pl-days, .pl-choose > .ui-group { container: pl-list / inline-size; }
+    @container pl-list (max-width: 19.5rem) {
+      .pl-day-row, .pl-gap { flex-wrap: wrap; gap: 0 10px; }
+      .pl-day-when { width: 100%; }
+      .pl-box-row { flex-wrap: wrap; }
+      .pl-box-main { min-width: 0; }
+      .pl-box-row:has(> .pl-box-open) > .pl-box-main { flex-basis: calc(100% - 52px); }
+      .pl-box-row:has(> .pl-box-open) > .pl-box-amount { order: 3; flex-basis: 100%; padding: 0 0 8px 48px; text-align: left; }
+    }
     .vot-large-text .pl-read:has(> .pl-count) { flex-wrap: wrap; }
     .vot-large-text .pl-read:has(> .pl-count) > .pl-read-open { flex-basis: calc(100% - 44px); }
     .vot-large-text .pl-read > .pl-count { margin-left: 35px; }
     .vot-large-text .pl-read-open:has(> .pl-here) { flex-wrap: wrap; }
     .vot-large-text .pl-read-text:has(+ .pl-here) { flex-basis: 100%; }
-    .vot-large-text .pl-box-row { flex-wrap: wrap; }
-    .vot-large-text .pl-box-row:has(> .pl-box-open) > .pl-box-main { flex-basis: calc(100% - 52px); }
-    .vot-large-text .pl-box-row:has(> .pl-box-open) > .pl-box-amount { order: 3; flex-basis: 100%; padding: 0 0 8px 48px; }
-    .vot-large-text .pl-foot { flex-wrap: wrap; gap: 8px 14px; }
-    .vot-large-text .pl-foot > .ui-btn { flex: 1 1 auto; }
-    .vot-large-text .pl-foot-text { flex: 1 1 100%; }
     .vot-large-text .pl-foot-when { display: none; }   /* the card above says the date; the foot must leave the page some room */
 
     /* ── PLAN MODE (Corbin 12-22: "a self-contained container while they are reading"). The bar and a thin frame in the
