@@ -199,6 +199,9 @@ export const NO_PATH = Object.freeze({ ids: null, side: null, key: '', stops: nu
  * @param {Stop} s */
 export const isVerseStop = (s) => !!s.via || !!(s.open && s.open.mode === 'verse');
 
+/** The last verse of a stop: a passage ("Matthew 5:34-35") is read, sent and set out from whole. @param {any} s */
+export const endOf = (s) => (s.open && s.open.verseEnd) || s.verse;
+
 /** A stop's thread as the top pass takes it: an OpenBible arc's id, or a prophecy pair k as -1 - k. */
 const threadOf = (/** @type {Stop} */ s) => (s.via && s.via.arc >= 0 ? (s.via.prophecy ? -1 - s.via.arc : s.via.arc) : null);
 
@@ -375,7 +378,7 @@ export function arrive(t, entry, origin) {
     d.at = d.add(entry, root);
     return d.done();
   }
-  if (entry.via && valid(origin) && origin.verse !== from.verse) {
+  if (entry.via && valid(origin) && (origin.verse < from.verse || origin.verse > endOf(from))) {
     // a thread that sets out from somewhere other than where the reader is: its near end first,
     // so the stop before the arrival is the verse its thread came from
     const there = kidAt(d, from, /** @type {JourneyEntry} */ (origin).verse);

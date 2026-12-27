@@ -354,6 +354,17 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(verses(chainTo(arrive(t, at(900), at(800)), 2))).toEqual([5, 100, 900]);
   });
 
+  // On John 3:16-18, a line of verse 17: "John 3:17" stood in the path as a stop of its own, and Back opened that card,
+  // which the reader had never seen, before the passage they set out from.
+  it('a thread of any verse of the passage the reader is on sets out from the passage', () => {
+    const on = at(100, { label: 'the passage', open: { mode: 'verse', verse: 100, verseEnd: 102 } });
+    const t = arrive(arrive(EMPTY_TRAIL, on), at(900, { via: { arc: 7 } }), at(102));
+    expect(verses(chainTo(t, t.at))).toEqual([100, 900]);
+    expect(t.stops[0]).toMatchObject({ label: 'the passage', open: { verse: 100, verseEnd: 102 } });
+    const past = arrive(arrive(EMPTY_TRAIL, on), at(900, { via: { arc: 7 } }), at(103));
+    expect(verses(chainTo(past, past.at)), 'the verse after it is another place').toEqual([100, 103, 900]);
+  });
+
   it(`keeps at most ${TRAIL_CAP} stops: the oldest branch ends go first, never the way to where the reader is`, () => {
     let t = arrive(EMPTY_TRAIL, at(2, { via: { arc: 1 } }), at(1));
     for (let v = 3; v <= 100; v++) t = arrive(t, at(v, { via: { arc: v } }), at(v - 1));

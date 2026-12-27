@@ -25,12 +25,9 @@ import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { namedPassage } from '../../utils/share-ending.js';
 import { canShareText, copyText, shareText } from '../../utils/copy-share.js';
-import { isVerseStop, stopOf } from './use-journey.js';
+import { isVerseStop, stopOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseRow, VerseActs, RowChevron } from './verse-rows.jsx';
-
-/** The last verse of a stop: a passage ("Matthew 5:34-35") is read, and sent, whole. @param {any} s */
-const endOf = (s) => (s.open && s.open.verseEnd) || s.verse;
 
 /** A side path names this many of its stops before "and n more". */
 const SIDE_NAMED = 3;
