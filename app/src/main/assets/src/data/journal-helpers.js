@@ -624,6 +624,11 @@ export var JournalHelpers = (function() {
     while (s < e && /\s/.test(text[s])) s++;
     while (e > s && /\s/.test(text[e - 1])) e--;
     if (e <= s) return null;
+    // Marks taken in with the words ("Select all") stand around them: what counts is the words.
+    ['**', '_', '**'].forEach(function(m) {
+      var words = text.slice(s + m.length, e - m.length);
+      if (kind !== 'ref' && words.trim() && words.indexOf(m) < 0 && text.slice(s, e) === m + words + m) { s += m.length; e -= m.length; }
+    });
     var inner = text.slice(s, e);
     if (kind === 'italic' && /\n/.test(inner)) {
       var ITALIC = /^(\s*)_([^_]+)_(\s*)$/, lines = inner.split('\n');
