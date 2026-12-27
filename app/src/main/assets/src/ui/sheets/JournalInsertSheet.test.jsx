@@ -11,7 +11,7 @@
    stores are stubbed as the bare globals the sheet reads. */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { JournalInsertSheet } from './JournalInsertSheet.jsx';
 
@@ -19,6 +19,9 @@ import { JournalInsertSheet } from './JournalInsertSheet.jsx';
 vi.mock('../../stores/bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return /** @type {any} */ (globalThis).BookmarkStore; } }; });
 vi.mock('../../stores/note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return /** @type {any} */ (globalThis).NoteStore; } }; });
 vi.mock('../../stores/notebook-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NotebookStore() { return /** @type {any} */ (globalThis).NotebookStore; } }; });
+
+const { studies } = vi.hoisted(() => ({ studies: vi.fn() }));
+vi.mock('../../data/translations.js', () => ({ loadBibleStudies: studies }));
 
 /** @type {any} */ (globalThis).JournalHelpers = JournalHelpers;
 
@@ -173,6 +176,25 @@ describe('note drill', () => {
     expect(document.querySelectorAll('.jrn-picker-item')).toHaveLength(200);
     expect(screen.getByText('Showing 200 of 230 notes. Search to find the others.')).toBeTruthy();
   });
+});
+
+/* 12-27: in an entry with nothing of a study in it, the studies were never asked for, and a note or a bookmark made in one
+   was offered as "Lamb Of God Ch1" for as long as the sheet was open. */
+it.each(['Note', 'Bookmark'])("%s: one made in a study's part has the part's name", async (tile) => {
+  const key = 'letter:lamb-of-god-ch1:3';
+  const had = [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES];
+  g.AnnotationStore = { all: () => ({ [key]: [{}] }) };
+  g.__votCorpus = { loaded: true, getVersion: () => 1, subscribe: () => () => {} };
+  g.findEntryContext = () => (g.BIBLE_STUDIES ? { title: 'I Am The Passover' } : null);
+  delete g.BIBLE_STUDIES;
+  studies.mockReset().mockImplementation(async () => { g.BIBLE_STUDIES = []; return true; });
+  window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: key, label: 'My place', updated: 5 }] };
+  window.NoteStore = { list: () => [{ groupId: 'n1', keys: [key], body: 'My note', updated: 5 }] };
+  try {
+    mountSheet();
+    await act(async () => { fireEvent.click(screen.getByText(tile)); });
+    expect(document.querySelector('.jrn-picker-cat').textContent).toBe('I Am The Passover');
+  } finally { [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES] = had; }
 });
 
 describe('journal drill — entry → block picker', () => {

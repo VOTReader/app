@@ -14,6 +14,7 @@ import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { countOf } from '../../utils/download-tree.js';
 import { noteSourceLabel } from '../../utils/note-source.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 
 /** The note picker lists the newest this many (a long list is slow to draw). */
 var NOTE_PICKER_CAP = 200;
@@ -37,6 +38,7 @@ export function JournalInsertSheet(props) {
   var _drilled = useState(null);
   var drilledEntry = _drilled[0]; var setDrilledEntry = _drilled[1];
   var trapRef = useFocusTrap(true);
+  useMarkedCorpora();   // a mark made in a Bible study has its part's name in the lists below
 
   function close() { try { onClose && onClose(); } catch (_e) { /* helper may throw on malformed data; treat as missing */ } }
 
