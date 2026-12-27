@@ -63,7 +63,7 @@ import { _stopWarming } from './prefetch.js';
 import { _rebuildInFlight, _rebuildRestored, _rebuildRestoredQueue, _toggleRebuildStart } from './restore.js';
 import { _seamStop } from './seam.js';
 import { _resetSectionFollow, _setSecLastT } from './sections.js';
-import { _clearSleepTimer } from './sleep.js';
+import { _clearSleepTimer, _sleepOverInPause } from './sleep.js';
 import { _repeatMode } from './songs.js';
 import { _endWait } from './wait.js';
 
@@ -95,6 +95,7 @@ export function toggle() {
     _markPaused();
     return;
   }
+  _sleepOverInPause();
 
   // Paused at the END of a recording (a sleep that ended with it, a passage repeat's last pass at the end): Play moves
   // on. play() on an ended element starts it again from 0:00 (the media spec; native's STATE_ENDED seeks to 0 too), so

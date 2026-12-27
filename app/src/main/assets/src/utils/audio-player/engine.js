@@ -62,7 +62,7 @@ import {
 import { _giveSpare, _maybePrefetchNext, _readySpare, _takeAhead, _takeBack } from './prefetch.js';
 import { _seamHold, _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
-import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncVolume } from './sleep.js';
+import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepOverInPause, _sleepTimerFire, _sleepsAtThisEnd, _syncVolume } from './sleep.js';
 import { sayingStart } from './voice-place.js';
 import { _endWait, _waitForConnection } from './wait.js';
 
@@ -596,6 +596,7 @@ export function _start(placeOf) {
   // PREVIOUS track is no longer this element's business.
   _seekGen++;
   _nativePlaced = -1;
+  _sleepOverInPause();
   _clearOfflineSkip();
   _endWait();
   _resetSectionFollow();   // a new file: no letter under its clock yet, nothing heard
