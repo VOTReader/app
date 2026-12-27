@@ -319,7 +319,7 @@ describe('the go-to box (spec 4.5)', () => {
     expect(box(container)).toBeNull();
   });
 
-  it('the press on the web that closes the box is not taken by the web; one on a control still is', () => {
+  it('the press on the web that closes the box opens nothing there; one on a control is its own', () => {
     const { container, get, getByRole } = mountWeb();
     const root = container.querySelector('.sw-root');
     const web = root.appendChild(document.createElement('canvas'));
@@ -328,14 +328,12 @@ describe('the go-to box (spec 4.5)', () => {
     act(() => { get().goTo.open(); });
     fireEvent.pointerDown(web);
     expect(box(container)).toBeNull();
-    expect(pressed, 'the gestures never saw it: no thread opens').not.toHaveBeenCalled();
     fireEvent.pointerDown(web);
-    expect(pressed, 'the next press is the web\'s own').toHaveBeenCalledTimes(1);
     act(() => { get().goTo.open(); });
     const other = container.querySelector('.sw-controls').appendChild(document.createElement('button'));
     fireEvent.pointerDown(other);
     expect(box(container)).toBeNull();
-    expect(pressed).toHaveBeenCalledTimes(2);
+    expect(pressed.mock.calls.map(([e]) => !!e.spent), 'the gestures hear of each, and that the first is spent').toEqual([true, false, false]);
     expect(getByRole('button', { name: /go to a book, chapter or verse/i })).toBeTruthy();
   });
 

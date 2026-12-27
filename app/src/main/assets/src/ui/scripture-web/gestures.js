@@ -45,13 +45,13 @@ export function isChromeTarget(target) {
 }
 
 /**
- * The press that closes a box or a menu lying over the web is spent on that: it opened whatever
- * thread lay under the finger too. One on a control still reaches it.
- * @param {Event} e
+ * The press that closes a box or a menu lying over the web is spent on that: its tap opens nothing there (it opened
+ * whatever thread lay under the finger). It can still begin a drag, a pinch or a double tap.
+ * @param {any} e
  * @param {HTMLElement | null} root
  */
 export function spendPress(e, root) {
-  if (root && root.contains(/** @type {any} */ (e.target)) && !isChromeTarget(e.target)) e.stopPropagation();
+  e.spent = !!root && root.contains(e.target) && !isChromeTarget(e.target);
 }
 
 /* A1 (w2 digest): how far a pointer may wander, CSS px, and still be a tap. A fingertip is wide
@@ -235,13 +235,13 @@ export function attachWebGestures(el, deps) {
     // pan, follows the finger until it lifts; a tap on the track is the same
     // function called once. Absent, or null, the pointer is the web's.
     drag = { id: e.pointerId, x: pt.x, y: pt.y, camx: dc.x, camy: dc.y || 0, cam: dc,
-             lift: deps.lift ? deps.lift(pt.x, pt.y) : null, slop: slopFor(e.pointerType), samples: [] };
+             lift: deps.lift ? deps.lift(pt.x, pt.y) : null, slop: slopFor(e.pointerType), samples: [], spent: e.spent };
     sample(drag, pt);
     // a press held still is a long press: the handler says whether it took it (a book name's
     // filter); taken, the press is no tap and its lift does nothing
     clearHold();
     const held = drag;
-    if (!held.lift && !gliding) {
+    if (!held.lift && !gliding && !e.spent) {
       holdTimer = setTimeout(() => {
         holdTimer = 0;
         if (drag !== held || moved || pinch) return;
@@ -362,9 +362,9 @@ export function attachWebGestures(el, deps) {
       lastTap = null;
     } else if (!moved) {
       if (!doubled(e)) {
-        const pt = loc(e), h = handlers();
-        lastTap = { e, undo: h.snapshot ? h.snapshot() : null };
-        h.tap(pt.x, pt.y);
+        const pt = loc(e), h = handlers(), { spent } = drag;
+        lastTap = { e, undo: h.snapshot && !spent ? h.snapshot() : null };
+        if (!spent) h.tap(pt.x, pt.y);
       }
     } else {
       sample(drag, loc(e));
