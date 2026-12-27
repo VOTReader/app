@@ -14,6 +14,7 @@
 import { h, Fragment } from '../jsx-h.js';
 import { answersLeadSplit } from '../../utils/answers-browse.js';
 import { loadAnswersMeta } from '../../utils/sync-loaders.js';
+import { keepReadersLine } from '../../utils/keep-line.js';
 import { answersSaved } from '../../utils/answers-extras.js';
 
 /** 24 × 24 outline paths (§2.4). */
@@ -124,7 +125,8 @@ export function useAnswersMetaState(enabled = true) {
     let live = true, t = /** @type {any} */ (0);
     loadAnswersMeta().then(() => {
       if (!live) return;
-      if (read()) setMeta(read());
+      // the topic was being read without them, and every section grows or shrinks as they come in: his line stays where it is
+      if (read()) keepReadersLine(() => ReactDOM.flushSync(() => setMeta(read())));
       else if (tries) setTries(2);
       else t = setTimeout(() => setTries(1), 3000);
     });
