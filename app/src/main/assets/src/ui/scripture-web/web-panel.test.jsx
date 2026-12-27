@@ -549,6 +549,18 @@ describe('verse mode: John 3:16', () => {
       expect(count(panel)).toBe(old.length + ' of 48');
     });
 
+    it('"Show all" stands when more of its citations are shown too', () => {
+      const masks = masksOf({ testament: 'on' }), weak = rows.find((r) => r.otherVerse >= newTestamentStart(g));
+      const { panel, props, rerender } = verses({ masks });
+      fireEvent.click(panel.querySelector('.sw-vlist > .sw-more'));
+      expect(count(panel)).toBe('48');
+      if (!panel.querySelector('.sw-sec-cited .sw-more')) fireEvent.click(panel.querySelector('.sw-sec-cited .sw-sec-toggle'));
+      fireEvent.click(panel.querySelector('.sw-sec-cited .sw-more'));
+      rerender(<WebPanel {...props} row={weak.index} />);   // a row the filter hides is opened
+      expect(count(panel)).toBe('48');
+      expect(props.onRow).not.toHaveBeenCalled();
+    });
+
     it('none left: it says so, with the way to them; a new filter is followed, "Show all" or not', () => {
       const { panel, props, rerender } = verses({ masks: masksOf({ testament: 'oo' }) });
       expect(count(panel)).toBe('0 of 48');
