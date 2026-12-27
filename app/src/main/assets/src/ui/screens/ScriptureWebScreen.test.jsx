@@ -2313,6 +2313,25 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  /* A card under the sheet is hidden and cannot take the keyboard: the List opened while Filters was up stood there for a
+     moment, so the keyboard stayed on the List's button (found after b99205bf7) */
+  it('the List or a card opened while Filters is up takes its place at once, and the keyboard with it', async () => {
+    const { root } = await mountAt(1600, 900);
+    const focus = HTMLElement.prototype.focus, under = /** @type {boolean[]} */ ([]);
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (o) {
+      if (this.classList.contains('sw-panel')) under.push(!!root.querySelector('.sw-filter-sheet'));
+      return focus.call(this, o);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    await wait(30);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await wait(30);
+    spy.mockRestore();
+    expect(root.querySelector('.sw-filter-sheet')).toBeNull();
+    expect(under, 'was the sheet still over it as it took the keyboard').toEqual([false]);
+    expect(document.activeElement).toBe(root.querySelector('.sw-panel'));
+  });
+
   /* a tablet held up has no width to share: docked, its panel left the web 348 px of 768 */
   it('a tablet 768x1024: the panel is a sheet at the foot, half the height, under the whole width of the web', async () => {
     const { root } = await mountAt(768, 1024);
