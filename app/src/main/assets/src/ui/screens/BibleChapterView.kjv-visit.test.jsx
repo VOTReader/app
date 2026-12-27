@@ -120,6 +120,17 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     expect(calls.length).toBe(landed + 1);
   });
 
+  // Read on from the verse, then Back from Settings: the chapter is drawn anew at the place read to, and the visit's words threw it back to the verse.
+  it('a chapter that comes back where it was read to is shown in the KJV, and stays there', () => {
+    const calls = [];
+    Element.prototype.scrollIntoView = function () { calls.push(this.id); };
+    render(at(20, { type: 'verse', verses: [13], edition: 'kjv', landed: true }));
+    vi.advanceTimersByTime(4500);
+    expect(verse(13)).toContain('Thou shalt not kill.');
+    expect(row().textContent).toContain('Shown in KJV, as you searched');
+    expect(calls).toEqual([]);
+  });
+
   it('a page beside the one being read never takes the visit', () => {
     render(<OnStrip active={false}>{at(20, { type: 'verse', verses: [13], edition: 'kjv' })}</OnStrip>);
     expect(verse(13)).toContain('You shall not murder.');

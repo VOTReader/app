@@ -187,8 +187,9 @@ export function BibleChapterView(props) {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
     // idea A: the edition the search found the verse in, for this visit of this chapter
-    setVisit(surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null);
-    if (surpriseAnchor.landed) return;   // made before: the page opens where it was left (utils/scroll-key.js)
+    const found = surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null;
+    setVisit(found);
+    if (surpriseAnchor.landed) { visitCentredRef.current = found; return; }   // made before: the page opens where it was left (utils/scroll-key.js)
     setHighlightedVerses(vs);
     const verseEls = () => vs.map((n) => bodyRef.current && bodyRef.current.querySelector('#v-' + n)).filter(Boolean);   // this page's own: its neighbours have a verse 1 too
     unmark.current = markPlace(verseEls());
