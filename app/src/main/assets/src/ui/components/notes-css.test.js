@@ -13,4 +13,9 @@ describe('the boxes of the notes hold their words', () => {
     expect(rule('.note-sheet-empty-btn')).toBeTruthy();
     expect(rule('.note-sheet-empty-btn')).not.toMatch(/padding/);
   });
+
+  it('the tag of a notebook with a long name wraps inside its card, and its sign keeps its size', () => {
+    expect(rule('.note-row-nb')).toMatch(/min-width: 0;.*overflow-wrap: anywhere;/);
+    expect(rule('.note-row-nb-icon')).toMatch(/flex: none;/);
+  });
 });
