@@ -89,7 +89,8 @@ for (const [name, which, at, legs] of CASES) {
   if (!word || !held.length) wrong.push('no word was chosen');
   if (far > Math.max(1, away.length * 0.1)) wrong.push(`the end was away from the finger ${far} times of ${away.length}, up to ${Math.round(Math.max(...away))} px`);
   if (seen.some((s) => s.out)) wrong.push('something outside the letter was chosen');
-  if (still < 0 && held.some((s) => s.sheet && s.t > 500)) wrong.push('the menu rose with the finger on the handle');
+  // (A frame that comes half a second or more after the last still has the sheet as it was: its fade runs in frames.)
+  if (still < 0 && held.some((s, i) => s.sheet && s.t > 500 && s.t - (held[i - 1]?.t || 0) < 500)) wrong.push('the menu rose with the finger on the handle');
   let fastest = 0;
   for (let i = 6; i < held.length; i++) fastest = Math.max(fastest, Math.abs(held[i].top - held[i - 6].top) / Math.max(60, held[i].t - held[i - 6].t) * 1000);
   if (still < 0 && fastest > 650) wrong.push(`the page ran at ${Math.round(fastest)} px/s`);
