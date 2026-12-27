@@ -7827,6 +7827,7 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
 
 /* Search results, recent searches, saved answers */
 .ans-results-sum{flex-wrap:wrap;margin:16px 0 0}
+.ans-results-sum+.ans-box{margin-top:var(--apart)}
 .ans-hit{display:block;width:100%;padding:12px 0 12px 16px;border-bottom:1px solid var(--border)}
 .ans-hit-snip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-18);line-height:1.6;color:var(--cream-dim)} /* r2: dim, so group titles lead; the term stays --cream 600 */
 .ans-hit-snip mark{background:none;color:var(--cream);font-weight:600}
