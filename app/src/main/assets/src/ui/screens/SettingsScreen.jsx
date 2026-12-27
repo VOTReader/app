@@ -1438,10 +1438,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.showReadingDot}
               onToggle={() => onToggle("showReadingDot")}
             />
-            {/* AOGCG (2026-10-22): off hides the path's ticks, counts and Continue and keeps what is stored (U16). */}
+            {/* AOGCG (2026-10-22): off hides the path's Continue and keeps what is stored (U16). */}
             <SettingsRow
               label="Answers progress"
-              desc="Check marks and Continue in Answers"
+              desc="Continue in Answers"
               find="answers screen reading path progress"
               checked={settings.answersReadingPath !== false}
               onToggle={() => onToggle("answersReadingPath")}

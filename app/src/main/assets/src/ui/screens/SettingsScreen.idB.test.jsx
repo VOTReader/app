@@ -27,6 +27,12 @@ describe('the find box matches the start of a word (s23.3)', () => {
     expect(row('Search')).toBeUndefined();
   });
 
+  it('the Answers switch promises what there is: Continue, and no check marks, since none are drawn there', () => {
+    renderSettings();
+    expect(row('Answers progress').textContent).toContain('Continue in Answers');
+    expect(row('Answers progress').textContent).not.toMatch(/check marks/i);
+  });
+
   it('a word typed in part still finds its rows, and the middle of a word does not', () => {
     renderSettings({}, {}, { expandGroups: false });
     find('backu');
