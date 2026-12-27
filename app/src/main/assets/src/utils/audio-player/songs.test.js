@@ -57,6 +57,7 @@ vi.mock('./catalog.js', () => ({
 }));
 
 vi.mock('../song-catalog.js', () => ({
+  areTakes: (/** @type {any} */ a, /** @type {any} */ b) => !!a && !!b && a.f === b.f,
   cleanSongSwaps: (/** @type {any} */ s) => s || null,
   normalizeSongFilter: (/** @type {any} */ f) => f || {},
   seededShuffle: h.seededShuffle,
@@ -321,14 +322,24 @@ describe('audio-player songs', () => {
     expect(h.source.startKey).toBeNull();
   });
 
-  it('switchSongVersion moves to a version the queue holds already, and drops none', () => {
+  it('switchSongVersion changes places with a version the queue holds past other songs', () => {
     h.source = { mode: 'songs', one: false, ids: [A, B, D], filter: null, swaps: null };
     h.state.queue = [songTrack(A), songTrack(B), songTrack(D)];
+    expect(S.switchSongVersion(D)).toBe(true);
+    expect(h.state.queue.map((/** @type {any} */ t) => t.key)).toEqual(['song:' + D, 'song:' + B, 'song:' + A]);
+    expect(h.state.qi).toBe(0);
+    expect(h.source.ids).toEqual([D, B, A]);
+  });
+
+  it('switchSongVersion moves to a version the queue holds already, and drops none', () => {
+    h.source = { mode: 'songs', one: false, ids: [B, A, D], filter: null, swaps: null };
+    h.state.queue = [songTrack(B), songTrack(A), songTrack(D)];
+    h.state.qi = 1;
     expect(S.switchSongVersion(D, { at: 12 })).toBe(true);
-    expect(h.state.queue.map((/** @type {any} */ t) => t.key)).toEqual(['song:' + A, 'song:' + B, 'song:' + D]);
+    expect(h.state.queue.map((/** @type {any} */ t) => t.key)).toEqual(['song:' + B, 'song:' + A, 'song:' + D]);
     expect(h.state.qi).toBe(2);
     expect(h.place).toBe(12);
-    expect(h.source.ids).toEqual([A, B, D]);
+    expect(h.source.ids).toEqual([B, A, D]);
     expect(h.persist).toHaveBeenCalledTimes(1);
   });
 

@@ -160,25 +160,34 @@ describe('a list', () => {
     list('snd:rock');
     expect(headings()).toEqual(['The Lord’s Word only', 'Partly the Word', 'In the flock’s own words']);
     expect(titles()).toEqual(['Come', 'Hear', 'Mixed', 'Home']);
-    expect(lines('Come')).toEqual(['Ann and others · 4 versions', 'Volume One · 1']);
+    expect(lines('Come')).toEqual(['Ann and another · 3 versions', 'Volume One · 1']);
     expect(lines('Mixed')).toEqual(['Ben', 'With words from Volume Two · 2']);
   });
 
   it('a song has one number of versions wherever it stands, the one its page says; what a list plays stays its own', () => {
-    // Ben's second take is not sorted as the Word only: it is in no Word list, and counts all the same.
+    // Ben sings it in Spanish, and a song of his own words by that name: neither is a version of the Letter's words in English.
     adoptSongCatalog({ ...RAW, songs: RAW.songs.concat(song(20, 'come', 'Come', 'Ben', 'pop', { src: LETTER })) });
     draw({ k: 'hub' });
-    expect(said(document.querySelector('.sg-card-n'))).toBe('5 versions');
-    expect([...document.querySelectorAll('.sg-face-word')].map(said)).toEqual(['2 versions', '2 versions', 'Folk']);
+    expect(said(document.querySelector('.sg-card-n'))).toBe('3 versions');
+    expect([...document.querySelectorAll('.sg-face-word')].map(said)).toEqual(['2 versions', 'Spanish', 'Folk']);
     fireEvent.click(b('Play The Lord’s Word only'));
     expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [1, 5, 6, 7].map(id), label: 'The Lord’s Word only', shuffle: false });
     cleanup(); list('snd:folk');
-    expect(lines('Come')[0]).toBe('Ann and others · 5 versions');
+    expect(lines('Come')[0]).toBe('Ann and another · 3 versions');
     cleanup(); list('set:maker:Ben');
-    expect(lines('Come')[0]).toBe('5 versions');
+    expect(lines('Come')).toEqual(['Volume One · 1 · Spanish']);
     // The one that is on lights its song's row, in this list or not.
     cleanup(); player.on(id(20)); list('snd:folk');
     expect([...document.querySelectorAll('.sg-row.is-current .sg-row-title')].map(said)).toEqual(['Come']);
+  });
+
+  it('the Letter sung by another name is in a row of its own: neither says a number its page does not, both show there is more', () => {
+    adoptSongCatalog({ ...RAW, songs: RAW.songs.concat(song(20, 'call', 'The Call', 'Cid', 'pop', { ...word, src: LETTER })) });
+    list('snd:folk');
+    expect(lines('Come')[0]).toBe('Ann and another');
+    cleanup(); list('snd:pop');
+    expect(lines('The Call')[0]).toBe('Cid');
+    expect(line('The Call')[0].closest('.sg-row').querySelectorAll('.sg-edge').length).toBe(2);
   });
 
   it('one more take without a name is "and another", not "and others"', () => {
