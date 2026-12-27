@@ -69,7 +69,10 @@
    a completion-time sample is biased toward exactly the 600-wpm
    ceiling on every fits-viewport page. The cleanup reports the FINAL
    activeMs via ReadingStatsStore.recordPaceSample, which also rejects
-   sessions that ended at the minimum (walk-away noise).
+   sessions that ended at the minimum (walk-away noise). How long the
+   page stayed open after it counted as read goes with it (moreMs), as
+   far as mostMs allows: "Time spent reading" said a fifth of what a
+   reader of short entries had spent (2026-12-27).
 
    FRONTIER REPORTING: while a read is in progress, the indices of the
    credited pieces (document order) flow throttled into
@@ -112,6 +115,8 @@ var EARLIER = -2;
 
 /** The least time so many words take. @param {number} words */
 var leastMs = (words) => Math.min(Math.max(words * MS_PER_WORD, REQUIRED_FLOOR_MS), REQUIRED_CAP_MS);
+/** The longest that counts as spent on them: a slow 100 words a minute, and half a minute over. @param {number} words */
+var mostMs = (words) => words * 600 + 30000;
 
 /** @typedef {{ words: number, since: number }} Piece  since: when it came on the screen, 0 while it is not on it; then READ or EARLIER */
 
@@ -143,6 +148,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var earlierWords = 0;     // of those, the ones an earlier sitting read
     var earlierMs = 0;        // ... and the time it had for them
     var keptMs = 0;           // the time the record was last kept with
+    var countedMs = 0;        // the time it was counted as read with
     var completedFired = false;
     var activeMs = 0;
     var lastTick = /** @type {number | null} */ (null);
@@ -215,6 +221,9 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       creditedWords += p.words;
       if (as === EARLIER) earlierWords += p.words;
     };
+
+    /** The time spent on the page, a page left open on a desk not for hours. */
+    var spent = () => Math.min(earlierMs + activeMs, mostMs(totalWords));
 
     // What an earlier sitting read counts with this one, while the page has the very words its record was made of. (Until
     // 2026-12-27 a record counted whole blocks.)
@@ -330,10 +339,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       }
 
       var coverage = creditedWords / totalWords;
-      var ms = earlierMs + activeMs;
-      if (!completedFired && coverage >= COVERAGE_REQUIRED && ms >= leastMs(totalWords)) {
+      if (!completedFired && coverage >= COVERAGE_REQUIRED && earlierMs + activeMs >= leastMs(totalWords)) {
         completedFired = true;
-        try { window.__onReadingComplete({ words: totalWords, activeMs: Math.round(ms), coverage }); }
+        countedMs = spent();
+        try { window.__onReadingComplete({ words: totalWords, activeMs: Math.round(countedMs), coverage }); }
         catch (e) { console.warn('read completion handler failed', e); }
         _record('clearProgress', trackKeySnapshot);   // with Mark as read off too, where only a plan hears of it
       }
@@ -359,7 +368,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // header's pace-sampling note.
       if (completedFired) {
         var own = totalWords - earlierWords;
-        _record('recordPaceSample', { words: own, activeMs: Math.round(activeMs), requiredMs: leastMs(own) });
+        _record('recordPaceSample', { key: trackKeySnapshot, words: own, activeMs: Math.round(activeMs), requiredMs: leastMs(own), moreMs: spent() - countedMs });
       }
     };
     // placeKey identifies the VISIT: navigation to another chapter remounts

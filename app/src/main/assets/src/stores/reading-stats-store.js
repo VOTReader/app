@@ -76,6 +76,8 @@ var WPM_MIN = 30;
 var WPM_MAX = 1500;
 // A measured pace is only shown once it rests on this many samples.
 var WPM_MIN_SAMPLES = 5;
+/** The page whose reading was just counted, until it is left: with Mark as read off none is. */
+var _justCounted = '';
 
 /**
  * W10: a sample recordPaceSample would have kept: a positive word count and time
@@ -214,6 +216,7 @@ export var ReadingStatsStore = extendStore(
       data.totalWordsRead = _count(data.totalWordsRead) + words;
       data.totalActiveMs = _count(data.totalActiveMs) + ms;
       data.totalCompletions = _count(data.totalCompletions) + 1;
+      _justCounted = args.key;
       if (args && args.wasReadBefore) data.rereads = _count(data.rereads) + 1;
 
       var day = _jrnDateStr(args && args.ts);
@@ -346,11 +349,22 @@ export var ReadingStatsStore = extendStore(
      * samples where the reader demonstrably kept reading past the minimum
      * become evidence.
      *
-     * @param {{ words: number, activeMs: number, requiredMs: number }} args
+     * `moreMs`: how long the page stayed open after it was counted, which is
+     * time spent reading too (use-read-tracker.js).
+     *
+     * @param {{ words: number, activeMs: number, requiredMs: number, key?: string | null, moreMs?: number }} args
      * @returns {void}
      */
     recordPaceSample(args) {
       if (this._shouldDefer('recordPaceSample', args)) return;
+      var more = Math.round((args && args.moreMs) || 0);
+      if (more > 0 && args.key === _justCounted) {
+        var stats = this._load();
+        stats.totalActiveMs = _count(stats.totalActiveMs) + more;
+        this._save();
+        this._bump();
+      }
+      _justCounted = '';
       var words = Math.max(0, Math.round((args && args.words) || 0));
       var ms = Math.max(0, Math.round((args && args.activeMs) || 0));
       var required = Math.max(0, Math.round((args && args.requiredMs) || 0));
