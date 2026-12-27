@@ -89,6 +89,7 @@ function chooseStrength(label) {
 import { LEG_PPV_CSS } from '../scripture-web/overlay-renderer.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { useNewTabClick } from '../../hooks/use-new-tab-click.js';
+import { setReadingHost } from '../../utils/reading-list.js';
 import { webFrame } from '../../utils/scripture-web/web-frame.js';
 import { footX, arcShape, squashFactor, deepZoomFor, maxZoomFor, fitPPV } from '../../utils/scripture-web/geometry.js';
 
@@ -805,6 +806,28 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(title(container)).toBe('Two connected verses');
     });
 
+    // the app keeps what a page shows with its tab (utils/tab-view.js); the web alone forgot the card and the zoom
+    it('another of the app\'s tabs and back: the web as it was left; left for another page of its own tab, a new visit', async () => {
+      let on = 'one';
+      setReadingHost({ tab: () => ({ id: on }), patch: () => {} });
+      try {
+        const first = await mount({ tab: 'one' }, threaded);
+        for (let i = 0; i < 40; i++) await pressFrame('+');
+        await pickNearby();
+        const at = zoomText();
+        on = 'two';
+        first.unmount();
+        DRAWN.length = 0;
+        on = 'one';
+        const back = await mount({ tab: 'one' }, threaded);
+        expect([title(back.container), zoomText()]).toEqual(['Two connected verses', at]);
+        back.unmount();
+        DRAWN.length = 0;
+        const anew = await mount({ tab: 'one' }, threaded);
+        expect([title(anew.container), zoomText()]).toEqual([null, 'Overview']);
+      } finally { setReadingHost(null); }
+    });
+
     // the click runs as ever and what it opened moves to a tab of its own (use-new-tab-click.js), whose Back found the
     // whole web and no card once each tab had its own place
     it('"Open in reader" by Ctrl-click: Back in the tab it opened is this card, as in this one', async () => {
@@ -826,6 +849,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(tabs.map((t) => t.screen)).toEqual(['scripture-web', 'bible-ch']);
       first.unmount();
       for (const { id } of tabs) {
+        DRAWN.length = 0;
         const { container, unmount } = await mount({ tab: id }, threaded);
         expect([title(container), zoomText()], id).toEqual(['Two connected verses', at]);
         unmount();
