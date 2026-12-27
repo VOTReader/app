@@ -14,10 +14,9 @@
      bytes >= 1 TB        → "X TB" (one decimal place)
      null / undefined / negative / NaN → "?"
 
-   Uses 1024 (binary KB/MB/GB) — matches the Chrome dev-tools storage
-   panel + every Android device-storage UI. Some browsers/specs use
-   1000 (SI); we pick binary for consistency with what users see in
-   their OS settings.
+   Uses 1000, as phoneSize does and as the phones' own storage screens do.
+   It used 1024: Your data said "29.0 MB of 10.0 GB" over a Downloads row
+   with "10.7 GB free", more free than there was.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**
@@ -28,7 +27,7 @@
  */
 export function phoneSize(n) {
   if (!(n > 0)) return '';
-  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + ' GB';
+  if (n >= 1e9) return (n >= 1e12 ? n / 1e12 : n / 1e9).toFixed(1).replace(/\.0$/, '') + (n >= 1e12 ? ' TB' : ' GB');
   const mb = n / 1e6;
   return (mb < 10 ? mb.toFixed(1).replace(/\.0$/, '') : String(Math.round(mb))) + ' MB';
 }
@@ -45,13 +44,13 @@ export function phoneSize(n) {
  */
 export function formatBytes(bytes) {
   if (bytes == null || typeof bytes !== 'number' || !isFinite(bytes) || bytes < 0) return '?';
-  if (bytes < 1024) return bytes + ' B';
-  // A unit is chosen by its ROUNDED figure: 1023.97 KB shows as "1.0 MB", never "1024.0 KB".
-  let v = bytes / 1024;
+  if (bytes < 1000) return bytes + ' B';
+  // A unit is chosen by its ROUNDED figure: 999.97 KB shows as "1.0 MB", never "1000.0 KB".
+  let v = bytes / 1000;
   for (const unit of ['KB', 'MB', 'GB']) {
     const shown = v.toFixed(1);
-    if (Number(shown) < 1024) return shown + ' ' + unit;
-    v /= 1024;
+    if (Number(shown) < 1000) return shown + ' ' + unit;
+    v /= 1000;
   }
   return v.toFixed(1) + ' TB';
 }
