@@ -217,6 +217,22 @@ describe('the kept place', () => {
     expect((await store.allIds()).sort()).toEqual(['a', 'b']);
   });
 
+  /* Chromium throws a whole database away when a kill meets two open writes in it, and a power cut takes what is not on the disk itself. */
+  it('every write takes all stores of its place, so no two tabs have one open each; in the kept place it is on the disk when it is said', async () => {
+    await before(b, rec('a', 9), rec('x', 3));
+    const p = await b.page(), { store } = p;
+    await store.put(rec('b', 7, { unlinked: true }));
+    await store.markLinked('b');
+    await store.delete('x');
+    await p.move(0);
+    await store.beginImportReplace();
+    await store.stageImportRecord(rec('z', 5));
+    await store.commitImportReplace(1);
+    await store.abortImportReplace();
+    expect(p.writes.length).toBeGreaterThan(12);
+    expect(p.writes.filter((w) => !w.all || w.strict !== (w.place === 'kept'))).toEqual([]);
+  });
+
   it('all deleted in another tab: this page makes no empty database again, and says it cannot read', async () => {
     const { store } = await b.page();
     await store.put(rec('a', 9));

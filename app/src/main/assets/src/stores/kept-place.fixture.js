@@ -53,7 +53,7 @@ export function browser({ granted = true } = {}) {
     /** A page: the store of today, or with `older` one that knows only the site's own database, as every build before did. `late`: its way
      *  into the old database is held until p.letIn(). */
     async page({ older = false, late = false } = {}) {
-      const p = { dead: false, dbs: { old: [], kept: [] }, txs: new Set(), ways: [] };
+      const p = { dead: false, dbs: { old: [], kept: [] }, txs: new Set(), ways: [], writes: [] };
       /** The factory as this page sees it. */
       const door = (place) => (late && place === 'old' ? new Promise((ok) => { p.letIn = () => ok(way(place)); }) : way(place));
       const way = (place) => { const w = { open: (...a) => {
@@ -65,6 +65,7 @@ export function browser({ granted = true } = {}) {
           db.transaction = (...t) => {
             if (p.dead) throw new Error('killed');
             const tx = make(...t);
+            if (t[1] === 'readwrite') p.writes.push({ place, all: [...tx.objectStoreNames].length === db.objectStoreNames.length, strict: !!t[2] && t[2].durability === 'strict' });
             p.txs.add(tx);
             tx.addEventListener('complete', () => p.txs.delete(tx));
             tx.addEventListener('abort', () => p.txs.delete(tx));
