@@ -99,6 +99,7 @@ export function applyDOMLinks() {
       var srcKey = link.source && typeof link.source.key === 'string' ? link.source.key : null;
       var isSourceHere = srcKey && (srcKey === hlKey || srcKey.indexOf(keyPrefix) === 0);
 
+      var at = null;
       [link.source, link.target].forEach(function(ep) {
         if (!ep || typeof ep.key !== 'string' || !ep.key) return;
         if (ep.key !== hlKey && ep.key.indexOf(keyPrefix) !== 0) return;
@@ -119,6 +120,8 @@ export function applyDOMLinks() {
           var found = refindRange(view, startPos, endPos, ep.text);
           if (found) endPos = found.end;
         }
+        if (endPos === at) return;   // a passage linked to itself is one link
+        at = endPos;
         var prev = byEndPos[endPos] || { count: 0, anySource: false };
         byEndPos[endPos] = {
           count: prev.count + 1,

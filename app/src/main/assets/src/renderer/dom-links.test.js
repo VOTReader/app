@@ -79,6 +79,14 @@ describe('applyDOMLinks', () => {
     expect(icon.getAttribute('data-count')).toBe('2');
   });
 
+  it('counts a passage linked to itself once', () => {
+    links = [{ source: { key: 'k', start: 0, end: 5 }, target: { key: 'k:0-5', start: 0, end: 5 } }];
+    const c = setup('Hello world');
+    applyDOMLinks();
+    expect(icons(c).length).toBe(1);
+    expect(c.querySelector('.inline-link-icon').title).toBe('1 link');
+  });
+
   it('falls back to a single end-of-block icon for a legacy link (no position)', () => {
     links = [{ source: { key: 'k' }, target: { key: 'other' } }];
     const c = setup('Hello world');

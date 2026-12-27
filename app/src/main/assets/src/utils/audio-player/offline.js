@@ -58,7 +58,7 @@ export function _songKept(track) {
  */
 export function _srcFor(track) {
   if (_native) return track.url;
-  if (!_isSong(track)) return OfflineAudio.webSrc(track.url, _el && !_el.error ? _el.src : '');
+  if (!_isSong(track)) return OfflineAudio.webSrc(track.url);
   return SongKeep.objectUrlFor(songIdOfKey(track.key)) || track.url;
 }
 

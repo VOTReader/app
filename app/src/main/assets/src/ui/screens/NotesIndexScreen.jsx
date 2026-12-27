@@ -422,7 +422,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
       </ActionSheet>
       <ActionSheet open={nbSheet === 'delete'} onClose={closeNbSheet} title={'Delete “' + drilledTitle + '”?'}
         confirm={{ label: 'Delete', danger: true, onConfirm: deleteCurrent }} portal>
-        Its notes stay, in {NOT_IN_A_NOTEBOOK}.
+        Its notes stay. Those in no other notebook go to {NOT_IN_A_NOTEBOOK}.
       </ActionSheet>
     </ScreenLayout>
   );

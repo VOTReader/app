@@ -7,7 +7,7 @@
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyOrder } from '../../utils/made-place.js';
-import { studyTag } from '../../utils/bookmark-source.js';
+import { markSourceLabel } from '../../utils/note-source.js';
 import { dotLine } from '../../utils/dot-line.js';
 import { useCorporaVersion } from '../../hooks/use-store-version.js';
 import { foldLower } from '../../utils/fold-accents.js';
@@ -44,12 +44,12 @@ export function _collectMarks() {
       if (!g) {
         g = groups[gid] = {
           groupId: gid, kind: a.kind, color: a.color || 'yellow',
-          hlKey: hlKey, created: a.created || 0, updated: a.updated || a.created || 0,
+          created: a.created || 0, updated: a.updated || a.created || 0,
           segs: []
         };
       }
       g.segs.push({ key: hlKey, start: a.start || 0, text: a.text || '', created: a.created || 0 });
-      if ((a.created || 0) < g.created || g.created === 0) { g.created = a.created || 0; g.hlKey = hlKey; }
+      if ((a.created || 0) < g.created || g.created === 0) g.created = a.created || 0;
       if ((a.updated || a.created || 0) > g.updated) g.updated = a.updated || a.created || 0;
     }
   });
@@ -62,6 +62,7 @@ export function _collectMarks() {
       return (x.created - y.created) || (x.key === y.key ? x.start - y.start : keyOrder(x.key, y.key));
     });
     g.keys = g.segs.map(function(s) { return s.key; });
+    g.hlKey = g.keys[0];   // where its words begin: what a tap opens
     g.text = normalizeExcerptDisplay(g.segs.map(function(s) { return s.text; }).join(' ').replace(/\s+/g, ' ').trim());
     return g;
   });
@@ -80,7 +81,7 @@ export var KIND_NAME = { highlight: 'Highlighter', underline: 'Underline', squig
    underline or a squiggle under them), then "place · when". The whole row opens the place. */
 export function HighlightRow(props) {
   var m = props.mark;
-  var sourceLabel = props.source || _bookmarkSourceLabel(m.hlKey) + studyTag(m.hlKey);
+  var sourceLabel = props.source || markSourceLabel(m.keys || [m.hlKey], window._bookmarkSourceLabel);
   var date = relativeDate(m.created || m.updated);
   var hex = _hlColorHex(m.color);
   // A line and a swatch read the theme's palette token (light: the hue at 3:1 on parchment), the hex its fallback.
@@ -138,7 +139,7 @@ export function HighlightsScreen(props) {
   var sourceOf = useMemo(function() {
     var m = new Map();
     marks.forEach(function(mk) {
-      var t = (_bookmarkSourceLabel(mk.hlKey) || '') + studyTag(mk.hlKey);
+      var t = markSourceLabel(mk.keys, window._bookmarkSourceLabel);
       m.set(mk, { text: t, lower: foldLower(t + ' ' + (mk.text || '')) });
     });
     return m;

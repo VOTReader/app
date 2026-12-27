@@ -2,7 +2,7 @@
    LinkSidebar — Cluster D (esbuild bundle-d.js)
    r-links (the UI pass, mock v2 readers): a tap on a link mark opens "Links here", a bottom sheet with
    the count and a close, then one card per link (To / From, the place, where it sits and when, its
-   words) with Open <place> | My Web | Remove under it. (The name is the old right-hand panel's.)
+   words) with Open | My Web | Delete under it. (The name is the old right-hand panel's.)
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';

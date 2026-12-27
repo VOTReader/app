@@ -23,7 +23,8 @@
 
    The glide is one jump for one tap, as every landing is, not a sixth
    writer of the page's place (use-autoscroll.js, the lease): an open card is
-   in the modal registry, and that holds autoscroll still.
+   in the modal registry, and that holds autoscroll still; closed, it goes on.
+   In the rail nothing glides, and there autoscroll may run beside the card.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { scrollBehavior } from '../utils/reduced-motion.js';
@@ -50,6 +51,15 @@ const RAIL_FOOT = 64;
 function pageScroller() {
   return document.querySelector('.pager-page.is-active .screen-scroll') || document.querySelector('.screen-scroll');
 }
+
+/** Does something open lie over the page? The card in the rail does not; a reference opened in it is an entry of its own. */
+export function pageCovered() {
+  return modalRegistry.openIds().length > document.querySelectorAll('.note-card.rail.open, .note-card.rail .note-card-back').length;
+}
+
+let _lifted = 0;
+/** How far cards have lifted the page to keep the lit words in sight, all together (CSS px). */
+export function pageLifted() { return _lifted; }
 
 /** A footnote's number in the page being read, or null. @param {string | number | null | undefined} num @returns {HTMLElement | null} */
 export function numberInText(num) {
@@ -138,7 +148,10 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     const at = el.getBoundingClientRect();
     const under = at.bottom + CLEAR - card.offsetTop;
     const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
-    if (under > 0 && room > 0) page.scrollBy({ top: Math.min(under, room), behavior: scrollBehavior() });
+    if (under <= 0 || room <= 0) return;
+    const by = Math.min(under, room);
+    _lifted += by;
+    page.scrollBy({ top: by, behavior: scrollBehavior() });
   }, [cardRef]);
 
   /** Beside the page: its head level with the lit words, higher only when it would run off the foot. */

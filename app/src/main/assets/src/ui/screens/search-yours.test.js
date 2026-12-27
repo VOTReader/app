@@ -44,6 +44,21 @@ describe('findYours', () => {
     expect(b.where).toBe('Bookmark · John 3:16');
     expect(findYours('john', { bookmarks: [{ id: 'b', hlKey: 'bible:john:3:16', label: 'John 3:16' }] })[0].where, 'its name says where').toBe('Bookmark');
   });
+  it('a bookmark made on a verse or a line, before 12-26, opens there, as from the list; a whole page\'s opens the page', () => {
+    const places = [{ key: 'bible:john:3:16', text: 'For God so loved the world', name: 'verse 16' }, { key: 'bible:john:3:2', text: '', name: 'verse 2' }];
+    const [old] = findYours('nicodemus', { bookmarks: [{ id: 'b', hlKey: 'bible:john:3', label: 'Nicodemus at night', places }] });
+    expect(old.endpoint).toMatchObject({ key: 'bible:john:3:16', verse: 16, text: 'For God so loved the world' });
+    const [page] = findYours('nicodemus', { bookmarks: [{ id: 'b', hlKey: 'bible:john:3', label: 'Nicodemus at night', places: [] }] });
+    expect(page.endpoint).toMatchObject({ key: 'bible:john:3', chapter: 3 });
+    expect(page.endpoint.text).toBeUndefined();
+  });
+
+  it('one an older version named with the words of its line is found by them, and opens there', () => {
+    const line = 'For God so loved the world';
+    const b = { id: 'b', hlKey: 'bible:john:3', label: 'John 3', thought: '', places: [{ key: 'bible:john:3:30', text: '', name: 'verse 30', said: '' }, { key: 'bible:john:3:16:0-26', text: line, name: 'verse 16', said: line }] };
+    expect(findYours('so loved', { bookmarks: [b] }).map((x) => [x.title, x.where, x.endpoint.verse])).toEqual([[line, 'Bookmark · John 3', 16]]);
+  });
+
   /* stores/bookmark-store.js: a name given in an older version stands beneath the page's title where it cannot be told from the app's own words. */
   it('a bookmark is found by the words beneath its name too, and shows them', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:john:3', label: 'John 3', thought: 'He must increase, as Anna said\nRead with mother' }];
@@ -51,12 +66,6 @@ describe('findYours', () => {
     expect(findYours('mother', { bookmarks })[0].title).toBe('Read with mother');
     expect(findYours('john 3', { bookmarks })[0].title).toBe('John 3');
     expect(findYours('father', { bookmarks })).toEqual([]);
-  });
-  it('a bookmark opens its page; one made on a line, before 12-26, opens at the line, as in the list', () => {
-    const open = (b) => findYours('mine', { bookmarks: [{ id: 'b', label: 'Mine', ...b }] })[0].endpoint;
-    expect(open({ hlKey: 'bible:john:3', places: [{ key: 'bible:john:3:30', text: 'He must increase' }, { key: 'bible:john:3:16', text: '' }] })).toMatchObject({ chapter: 3, verse: 30, text: 'He must increase' });
-    expect(open({ hlKey: 'letter:x', places: [{ key: 'letter:x:4', text: '' }] }).key).toBe('letter:x:4');
-    expect(open({ hlKey: 'bible:john:3', places: [] })).toMatchObject({ key: 'bible:john:3', verse: null });
   });
   it('found by what one of the page\'s older bookmarks says, it opens where that one was made', () => {
     const recs = [

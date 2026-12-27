@@ -304,7 +304,7 @@ describe('BookmarkStore — one bookmark for a page', () => {
     seed();
     const before = BookmarkStore.get('line');
     BookmarkStore.update('line', { label: 'The narrow gate' });
-    const but = (/** @type {any} */ b) => ({ ...b, whole: '', places: b.places.map((/** @type {any} */ p) => ({ ...p, said: '' })) });   // what he says of a place holds the name
+    const but = (/** @type {any} */ b) => ({ ...b, whole: '', places: b.places.map((/** @type {any} */ p) => ({ ...p, said: '', his: '' })) });   // what he says of a place holds the name
     expect(but(BookmarkStore.get('page'))).toEqual(but({ ...before, label: 'The narrow gate', updated: 31 }));
     expect(stored().filter((b) => b.label === 'The narrow gate').map((b) => [b.id, b.updated])).toEqual([['page', 11], ['line', 21], ['named', 31]]);
     expect(BookmarkStore.ofPage('bible:john:3').label).toBe('Born again');

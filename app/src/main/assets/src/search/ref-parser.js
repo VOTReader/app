@@ -19,6 +19,8 @@ import { searchData } from './search-data.js';
 import { parseTextQuery } from './query-parse.js';
 import { lemma } from './passage.js';
 import { sound } from './near-word.js';
+import { roundNumbers } from './numbers.js';
+import { expandContractions, kjvEncode } from './tokenize.js';
 
 /* NAMED PASSAGES AS READERS TYPE THEM (search audit 2026-09-27). A passage was found
    only by a key typed exactly as it is written, so "the lord's prayer", "the ten
@@ -30,28 +32,21 @@ const PASSAGE_SKIP = new Set(['the', 'a', 'an', 'of', 'on', 'in', 'to', 'and']);
 const PRINTED = [[/^(?:yahushua|yeshua|yahshua|yahusha|yeshu)s?$/, 'jesus'], [/^(?:hamashiach|mashiach|messiah)s?$/, 'christ'], [/^(?:yahuwah|yahweh|yhwh|jehovah|yahuah)s?$/, 'lord']];
 
 /**
- * A named-passage key or a query in the shape they are matched in: lower case, the
- * apostrophes gone, the little words (the, a, an, of, on, in, to, and) dropped, a
- * number word as its digits, His names as the Bible prints them. "The Lord’s Prayer" and "lords prayer" are one key;
- * "the ten commandments" and "10 commandments" another.
+ * A named-passage key or a query in the shape they are matched in: read as the texts are (kjvEncode: a number word as its
+ * digits, "ye" as "you"), a contraction and a round number spelled out as the engine does to a line before it looks ("don't
+ * go to bed angry", "gideon's 300 men"), the apostrophes gone, the little words (the, a, an, of, on, in, to, and) dropped,
+ * His names as the Bible prints them. "The Lord’s Prayer" and "lords prayer" are one key; "the ten commandments" and "10
+ * commandments" another.
  * @param {string} s
  * @returns {string}
  */
 export function passageKey(s) {
-  const D = searchData();
-  const words = String(s || '').toLowerCase().replace(/['\u2018\u2019]/g, '').split(/[^a-z0-9]+/);
-  const out = [];
-  for (const w of words) {
-    if (!w || PASSAGE_SKIP.has(w)) continue;
-    const his = PRINTED.find(([restored]) => restored.test(w));
-    if (his) { out.push(his[1]); continue; }
-    out.push(D.WORD_NUMS && Object.prototype.hasOwnProperty.call(D.WORD_NUMS, w) ? String(D.WORD_NUMS[w]) : w);
-  }
-  return out.join(' ');
+  const words = kjvEncode(roundNumbers(expandContractions(s || '')).replace(/['\u2018\u2019]/g, ''));
+  return words.filter((w) => !PASSAGE_SKIP.has(w)).map((w) => (PRINTED.find(([restored]) => restored.test(w)) || [0, w])[1]).join(' ');
 }
 
 /** What a story told in a sentence says beside its name: "when jesus was born", "the good samaritan story". */
-const TELLING = /^(?:is|was|when|how|story)$/;
+export const TELLING = /^(?:is|was|when|how|story)$/;
 /** A name of three words or more, in any order and any of their forms: "solomon cut baby half" ("our fathers" is no "our father").
  *  @param {string} key  passageKey's */
 const anyOrder = (key) => { const w = key.split(' ').filter((x) => !TELLING.test(x)); return w.length > 2 ? '~' + w.map(lemma).sort().join(' ') : w.join(' '); };
@@ -204,9 +199,10 @@ export function damerau(a, b, cap) {
  * A book name a slip or two off, or begun and not finished, in a query that goes on
  * with a chapter (search audit 2026-09-27: "philipians 4:13", "Duet 6:4", "Isaih 53",
  * "Galations 5:22", "Habbakuk 2:4", "eccles 3:1", "Jam 4:7" each fell through to a
- * text search of the misspelling). The nearest book name or abbreviation of four
- * letters or more by damerau: within one slip for a word of four or five letters,
- * two for a longer one; failing that, the one book whose names the word begins. A
+ * text search of the misspelling). The one book whose names a word of five letters or
+ * more begins; else the nearest book name or abbreviation of four letters or more by
+ * damerau: within one slip for a word of four or five letters, two for a longer one;
+ * failing that, the one book a shorter word begins. A
  * word of three letters is read only as a beginning, and only before a chapter and
  * verse ("jam 4:7"; "day 7" and "son 3" stay words). Null when two books are as near.
  * @param {string} raw  the words before the chapter
@@ -222,6 +218,8 @@ export function nearBookToken(raw, withVerse) {
   if (D.VOLUME_TOKEN_MAP && D.VOLUME_TOKEN_MAP[t]) return null;   // the Volumes' own words ("vol", "v7")
   const keys = Object.keys(D.BOOK_ABBREVS);
   const budget = letters.length <= 3 ? 0 : letters.length <= 5 ? 1 : 2;
+  const begun = new Set(keys.filter((k) => { const kk = k.replace(/\s+/g, ''); return kk.length > t.length && kk.startsWith(t); }).map((k) => D.BOOK_ABBREVS[k]));
+  if (begun.size === 1 && letters.length > 4) return /** @type {string} */ (begun.values().next().value);   // "philip 4:13": Philippians, however near "philem" is
   if (budget > 0) {
     let best = null;
     let bestD = budget + 1;
@@ -238,22 +236,17 @@ export function nearBookToken(raw, withVerse) {
     if (best && !tie) return best;
     if (best) return null;
   }
-  const ids = new Set();
-  for (const k of keys) {
-    const kk = k.replace(/\s+/g, '');
-    if (kk.length > t.length && kk.startsWith(t)) ids.add(D.BOOK_ABBREVS[k]);
-  }
-  if (ids.size === 1) return /** @type {string} */ (ids.values().next().value);
-  // ...or the one book that sounds so ("filipians 4 13", "collosions 3:2")
-  const heard = sound(letters);
-  const alike = new Set(heard ? keys.filter((k) => sound(k.replace(/\s+/g, '').replace(/^[123]/, '')) === heard && (/^[123]/.test(k) ? k[0] : '') === (/^[123]/.test(t) ? t[0] : '')).map((k) => D.BOOK_ABBREVS[k]) : []);
-  return alike.size === 1 ? /** @type {string} */ (alike.values().next().value) : null;
+  if (begun.size === 1) return /** @type {string} */ (begun.values().next().value);
+  // ...or the one book whose name sounds so ("filipians 4 13", "collosions 3:2"): a short form is no name ("philem" sounds as "volume")
+  const heard = sound(letters), no = (/** @type {string} */ s) => (/^[123]/.exec(s) || [''])[0];
+  const alike = heard ? Object.keys(D.BOOK_DISPLAY).map((id) => D.BOOK_DISPLAY[id].toLowerCase().replace(/\s+/g, '')).filter((n) => no(n) === no(t) && sound(n.replace(/^[123]/, '')) === heard && D.BOOK_ABBREVS[n]) : [];
+  return alike.length === 1 ? D.BOOK_ABBREVS[alike[0]] : null;
 }
 
 /* A REFERENCE AS READERS TYPE IT (search audit 2026-09-27): "John chapter 3", "John 3
    verse 16", "John 3:16 KJV", "John 3:16,17", "1st cor 13", "2nd tim 3:16" and "Psalm
    23:1-6" typed with an en dash each fell through to a text search of its words and digits. */
-const TRANSLATION_TAG = /\s+\(?(?:kjv|nkjv|niv|esv|nasb|nlt|rsv|nrsv|asv|web|ylt|amp|msg|csb|hcsb|net|cjb|brm|wop)\)?$/;
+const TRANSLATION_TAG = /\s+\(?(?:kjv|nkjv|niv|esv|nasb|nlt|rsv|nrsv|asv|web|ylt|amp|msg|csb|hcsb|net|cjb|brm|wop|bsb|hnv|lsv|lsb|gnv|geneva|ebr|rvr|darby|n?kjv-r)\)?$/;
 /**
  * A reference in the shape the Bible-reference patterns read: a pasted dash as a
  * hyphen, a translation's name dropped, an ordinal as its digit, "chapter" and
@@ -268,7 +261,8 @@ export function refShape(lower) {
     .replace(/^(?:1st|first)\s+/, '1 ')
     .replace(/^(?:2nd|second)\s+/, '2 ')
     .replace(/^(?:3rd|third)\s+/, '3 ')
-    .replace(/\b(?:chapter|chap|ch)\.?\s*(?=\d)/g, '')
+    .replace(/^(one|two|three)\s+(?=([a-z]{2,}))/, (m, n, book) => (resolveBookToken(ONES[/** @type {'one'} */ (n)] + ' ' + book) ? ONES[/** @type {'one'} */ (n)] + ' ' : m))   // "one corinthians 13"
+    .replace(/([a-z]\.?\s*)\b(?:chapter|chap|ch)\.?\s*(?=\d)/g, '$1')   // after a book's name: "1 ch 29" is Chronicles
     .replace(/(\d)\s*(?:verses|verse|vv|vs|v)\.?\s*(?=\d)/g, '$1:')
     .replace(/(\d);(?=\d)/g, '$1:')   // the key beside it ("gen 1;1")
     .replace(/(\d)\s*,\s*(?=\d)/g, '$1-');

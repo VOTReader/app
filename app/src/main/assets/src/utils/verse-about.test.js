@@ -20,6 +20,13 @@ describe('partsOf', () => {
     expect(partsOf(['bible:john:3:16:4-19'])).toEqual(partsOf(['bible:john:3:16']));
   });
 
+  it('a key of several verses, as a link of them is kept, is all of them', () => {
+    expect(partsOf(['bible:john:3:16-18'])).toEqual([{ bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 }]);
+    expect(partsOf(['study:matthew-5:3-5:0-9'])).toEqual([{ bookId: 'matthew', chapter: 5, verse: 3, verseEnd: 5 }]);
+    expect(partsOf(['bible:john:3:16-18', 'bible:john:3:17'])).toEqual(partsOf(['bible:john:3:16-18']));
+    expect(partsOf(['study:matthew-5:12-s0']), 'a study note').toEqual([]);
+  });
+
   it('knows the study Matthew’s verses, and leaves out what is no verse', () => {
     expect(partsOf(['study:matthew-5:3', 'letter:the-wide-path:4'])).toEqual([{ bookId: 'matthew', chapter: 5, verse: 3, verseEnd: 3 }]);
   });

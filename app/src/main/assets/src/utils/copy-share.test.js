@@ -1,7 +1,7 @@
 /* copy-share — the outcome words are the contract SelectionToolbar and
    NoteSheet act on (A15). Every path resolves; nothing rejects. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { copyText, copyNow, COPY_WAIT_MS, shareText, copyFromSelection, shareCanvasImage } from './copy-share.js';
+import { copyText, copyNow, COPY_WAIT_MS, shareText, watchShareSheet, copyFromSelection, shareCanvasImage } from './copy-share.js';
 
 /** @type {PropertyDescriptor | undefined} */ let origClipboard;
 /** @type {PropertyDescriptor | undefined} */ let origShare;
@@ -64,6 +64,24 @@ describe('shareText', () => {
     setShare(share);
     await expect(shareText('Peace')).resolves.toBe('shared');
     expect(share).toHaveBeenCalledWith({ text: 'Peace' });
+  });
+
+  it('says when the sheet is up over the page, and when it is gone, however it went', async () => {
+    /** @type {boolean[]} */ const said = [];
+    const stop = watchShareSheet((up) => said.push(up));
+    /** @type {any} */ let done;
+    setShare(() => new Promise((yes) => { done = yes; }));
+    const shared = shareText('Peace');
+    expect(said).toEqual([true]);
+    done();
+    await shared;
+    expect(said).toEqual([true, false]);
+    setShare(rejectWith('AbortError'));
+    await shareText('Peace');
+    expect(said).toEqual([true, false, true, false]);
+    stop();
+    await shareText('Peace');
+    expect(said).toHaveLength(4);
   });
 
   it("resolves 'cancelled' on AbortError and copies nothing", async () => {

@@ -331,4 +331,11 @@ describe('the header keeps clear of the strip and the chips (w4)', () => {
     expect(rule('.sw-title')).toMatch(/min-width:\s*0/);
     expect(rule('.sw-root.sw-compact.sw-panel-open .sw-title')).toMatch(/flex-wrap:\s*wrap/);
   });
+
+  // Side by side on a phone on its side, "1 link points to a passage this web can't place" ran on under the tabs button.
+  it('My Web\'s two lines stand one under the other, and stop short of the tabs button and the ⋯', () => {
+    expect(parseFloat((/max-width:\s*calc\(100% - (\d+)px\)/.exec(rule('.sw-root .sw-topbar')) || [])[1])).toBeGreaterThanOrEqual(12 + 107 + 8);   // its left, the two buttons to the right edge, a gap
+    expect(rule('.sw-root .sw-topbar .sw-said')).toMatch(/min-width:\s*0/);
+    expect(rule('.sw-root .sw-topbar .sw-said')).not.toMatch(/display:\s*flex/);
+  });
 });

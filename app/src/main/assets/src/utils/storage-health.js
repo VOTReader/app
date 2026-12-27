@@ -637,9 +637,16 @@ function _failKind(err) {
   return 'other';
 }
 
-/** lw-data-9: the browser force-closed the database (data-safety's onBrowserClose). The next failure says so. */
-function _setDatabaseClosed() {
+/** The whole storage of the site was cleared under the page (_setDatabaseClosed): a save that fails is nothing to tell. */
+let _cleared = false;
+/**
+ * lw-data-9: the browser force-closed the database (data-safety's onBrowserClose). The next failure says so.
+ * @param {boolean} [cleared] with the worker and all (sw-register.js): the page goes on from memory, copied at every leave, and reloads by
+ *   itself. "Close the app and open it again" would only take it from a reader with no signal.
+ */
+function _setDatabaseClosed(cleared) {
   _dbClosed = true;
+  _cleared = _cleared || !!cleared;
   // lw-data-10: a close that follows a full disk is the full disk: "close the app and open it again" then opens
   // on an empty library (the database cannot open with no room), and anything still on screen is lost.
   const kind = _writeFailKind === 'full' || diskNearlyFull() ? 'full' : 'closed';
@@ -671,6 +678,7 @@ export function diskNearlyFull() {
 }
 
 function _onWriteFailure(err, writer) {
+  if (_cleared) return;
   _failedWriters.add(writer || '');
   _writeFailedThisSession = true;
   _writeFailKind = _failKind(err);
@@ -1042,7 +1050,7 @@ function _resetForTests(opts) {
   _writeFailedThisSession = false;
   _writeFailKind = null;
   _unknownWriteFailure = false;
-  _dbClosed = _told = false;
+  _dbClosed = _told = _cleared = false;
   _failedWriters = new Set();
   _sessionDismissals = new Set();
   _lastAssessedAt = 0;

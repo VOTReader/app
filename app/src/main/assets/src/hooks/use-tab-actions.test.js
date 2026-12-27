@@ -188,6 +188,13 @@ describe('closing many', () => {
     press();
     expect(t.ids()).toBe('1234'); expect(t.on()).toBe('4');
   });
+  it('a tab that shows something else on the same screen is no duplicate: an open notebook stays', async () => {
+    G.tabContentKey = (await import('../utils/tabs.js')).tabContentKey;
+    const notes = (/** @type {string} */ id, /** @type {any} */ view) => ({ id, screen: 'notes-index', views: view ? { 'notes-index': view } : {} });
+    const t = mount([notes('1', { drilledNbId: 'devotional', searchQuery: '' }), notes('2', null), notes('3', { drilledNbId: null, searchQuery: '' })], 1);
+    t.does((r) => r.deduplicateTabs());
+    expect(t.ids()).toBe('12');
+  });
   it('searches for different words are different pages (sweep v38)', () => {
     const s = (/** @type {string} */ id, /** @type {string} */ q) => ({ id, screen: 'search', searchQuery: q });
     const t = mount([s('1', 'grace'), s('2', 'mercy'), s('3', 'grace')], 1);

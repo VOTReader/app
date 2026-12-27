@@ -283,7 +283,7 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     expect(ReadingPlanStore.holds('psalms', 2)).toBe(true);
     for (const f of [WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore, AnnHintDismissedFlagStore, TourDoneFlagStore]) expect(f.is()).toBe(true);
     expect(RecentNavStore.list()).toHaveLength(2);
-    expect([ProphecyCardsStore.getOne('prophecy-1'), ProphecyCardsStore.getOne('prophecy-2')]).toEqual([true, false]);
+    expect(ProphecyCardsStore.getAll()).toMatchObject({ 'prophecy-1': true, 'prophecy-2': false });
     // the reader's own order of the doors, with the cards that joined it since (12-22) where they stood
     const keptOrder = Object.fromEntries(MAIN.databases['votreader'].stores['vot-home-order'].records).v;
     expect(HomeOrderStore.get().filter((id) => keptOrder.includes(id))).toEqual(keptOrder);

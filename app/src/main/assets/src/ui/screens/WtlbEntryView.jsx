@@ -19,7 +19,8 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { announceLanding } from '../../utils/scroll-place.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { whenOpened } from '../../utils/opening.js';
-import { AnswersTopic, answersHeadCover, answersHlDomChanged } from '../components/AnswersTopic.jsx';
+import { AnswersTopic, answersHeadCover } from '../components/AnswersTopic.jsx';
+import { hlDomChanged } from '../../utils/hl-dom-changed.js';
 import { useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { passageTextBefore } from '../../utils/answers-contents.js';
 import { answersAnchorPara, answersMetaFor } from '../../utils/answers-sections.js';
@@ -79,7 +80,7 @@ export function WtlbEntryView(props) {
   // the body's keyed paragraphs mount late (and again decorated): the annotation pass re-runs over them
   React.useEffect(() => {
     if (!isAns || inert || !ansReady) return;
-    answersHlDomChanged();
+    hlDomChanged();
   }, [isAns, inert, ansReady, ansDecorated, entry.id]);
   /* The one note open on this page: a cited passage, with the edition the site's own link opens (Answers' refMeta, O2),
      or a footnote by its number (NoteCard.jsx). */

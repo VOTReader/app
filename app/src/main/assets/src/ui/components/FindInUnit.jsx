@@ -65,6 +65,7 @@ import { usePageMenu } from '../../utils/page-menu.js';
 import { markStopWords } from '../screens/search-model.js';
 import { UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
+import { foldLower } from '../../utils/fold-accents.js';
 import { focusPlace, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
 const HL_ALL = 'vot-find';
@@ -279,6 +280,39 @@ function readingAt(root, segs) {
   return 0;
 }
 
+/** A line as its bare words, a space about each. @param {string} s */
+const wordsOf = (s) => ' ' + foldLower(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+
+/**
+ * A place's words as they are marked: where the text says them as they were typed they are one run, the small words between them
+ * with them ("holidays of men"), and about them where it says the whole line ("I do not change"); else each stands alone. The
+ * related ones always do.
+ * @param {string} flat
+ * @param {Array<{ idx: number, len: number, rel?: boolean }>} hits  in text order
+ * @param {string} label  what was typed
+ * @returns {Array<{ from: number, to: number, rel: boolean }>}
+ */
+export function runsOf(flat, hits, label) {
+  const said = wordsOf(label);
+  /** @type {Array<{ from: number, to: number, rel: boolean }>} */ const runs = [];
+  let own = /** @type {{ from: number, to: number, rel: boolean } | null} */ (null);
+  for (const h of hits) {
+    const to = wordEnd(flat, h.idx + h.len);
+    if (own && !h.rel && (to <= own.to || said.includes(wordsOf(flat.slice(own.from, to))))) { own.to = Math.max(own.to, to); continue; }
+    const run = { from: h.idx, to, rel: !!h.rel };
+    runs.push(run);
+    if (!h.rel) own = run;
+  }
+  for (const r of runs) {
+    if (r.rel) continue;
+    let { from, to } = r;
+    for (let m; (m = /[\p{L}\p{N}'’]+[^\p{L}\p{N}]*$/u.exec(flat.slice(Math.max(0, from - 40), from))) && said.includes(wordsOf(flat.slice(from - m[0].length, to)));) from -= m[0].length;
+    for (let m; (m = /^[^\p{L}\p{N}]*[\p{L}\p{N}'’]+/u.exec(flat.slice(to, to + 40))) && said.includes(wordsOf(flat.slice(from, to + m[0].length)));) to += m[0].length;
+    if (wordsOf(flat.slice(from, to)) === said) { r.from = from; r.to = to; }
+  }
+  return runs;
+}
+
 /** The API is there (chrome 105+, Safari 17.2+). */
 function canMark() {
   return canHighlight();
@@ -380,7 +414,9 @@ function viewOf(root, sc) {
       }
       return false;
     };
-    for (let y = sr.top + 2; y < bottom; y += 6) {
+    // (the row of "Back to results" and the title under it let a tap through beside their words, so they are asked for by name)
+    const bars = [...sc.querySelectorAll('.back-hint-row, .mini-title.shown')].map((b) => b.getBoundingClientRect()).filter((b) => b.height > 0);
+    for (let y = Math.max(sr.top + 2, ...bars.map((b) => b.bottom)); y < bottom; y += 6) {
       const el = document.elementFromPoint(x, y);
       if (el && (root.contains(el) || !pinned(el))) { top = y; break; }
     }
@@ -432,7 +468,7 @@ function inView(root, place) {
  * @param {string} [props.keyPrefix]  the unit's block keys ('letter:<id>:'): only those blocks are read
  */
 export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter', keyPrefix = '' }) {
-  const searchFind = (anchor && anchor.type === 'excerpt' && anchor.find && Array.isArray(anchor.find.terms) && anchor.find.terms.length
+  const searchFind = (anchor && anchor.type === 'excerpt' && !anchor.found && anchor.find && Array.isArray(anchor.find.terms) && anchor.find.terms.length
     && (!anchor.letterId || anchor.letterId === unitId)) ? anchor.find : null;
   const [closed, setClosed] = React.useState(false);
   const [count, setCount] = React.useState(0);
@@ -502,7 +538,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       if (!(block && focusPlace(block))) focusHeading(pageHeading());
     }, 0);
   };
-  const closeAsk = () => { landFocus(); setAsking(false); setQ(''); setTyped(null); setClosed(true); };
+  // Done with the words he searched for: kept on the landing itself, so that Back from a link opened since does not bring them again.
+  const done = () => { landFocus(); if (anchor) anchor.found = true; setClosed(true); };
+  const closeAsk = () => { done(); setAsking(false); setQ(''); setTyped(null); };
 
   // The ⋯ menu's "Find in this letter", while this unit is the one on screen.
   const menuItems = React.useMemo(() => [{ key: 'find-in-unit', label: 'Find in this ' + noun, icon: /** @type {'find'} */ ('find'), onSelect: () => openAskRef.current() }], [noun]);
@@ -533,9 +571,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       for (const p of sm.findPlaces(flat, find.terms, PLACE_LEN, Array.isArray(find.typed) ? find.typed : undefined)) {
         /** @type {Range[]} */ const ranges = [];
         /** @type {Range[]} */ const rel = [];
-        for (const h of p.hits) {
-          const r = rangeFor(segs, h.idx, wordEnd(flat, h.idx + h.len));
-          if (r) (h.rel ? rel : ranges).push(r);
+        for (const w of runsOf(flat, p.hits, find.label || '')) {
+          const r = rangeFor(segs, w.from, w.to);
+          if (r) (w.rel ? rel : ranges).push(r);
         }
         if (ranges.length || rel.length) found.push({ start: p.start, span: p.span, ranges, rel });
       }
@@ -702,7 +740,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       </div>
       <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={count < 2 && cur >= 0} onClick={() => go(-1)}><UiIcon name="up" /></button>
       <button type="button" className="find-pill-btn" aria-label="Next place" disabled={count < 2 && cur >= 0} onClick={() => go(1)}><UiIcon name="down" /></button>
-      <button type="button" className="find-pill-done" onClick={() => { landFocus(); setClosed(true); }}>Done</button>
+      <button type="button" className="find-pill-done" onClick={done}>Done</button>
     </div>,
     document.body
   );

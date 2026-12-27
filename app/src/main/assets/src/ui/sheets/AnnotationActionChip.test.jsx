@@ -11,6 +11,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { AnnotationActionChip } from './AnnotationActionChip.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+import { changeMarks } from '../../utils/annotation-undo.js';
 
 // The chip's confirm mode renders the REAL ConfirmStrip (a bare global at
 // runtime) so the confirm-gate test below is non-vacuous.
@@ -119,6 +120,28 @@ describe('AnnotationActionChip style switcher', () => {
     expect(labels).toEqual(['Copy', 'Share', 'Remove']); // no Add note on an existing note
   });
 
+  it('Add note tapped twice: the second tap never reaches the note sheet that rises there', () => {
+    setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'green', text: 'hi' });
+    const onNoteRequest = vi.fn(), chosen = vi.fn(), at = { detail: 1, clientX: 60, clientY: 700 };
+    render(<><AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={onNoteRequest} /><button onClick={chosen}>a color</button></>);
+    fireEvent.click(screen.getByTitle('Add a note'), at);
+    fireEvent.click(screen.getByText('a color'), at);
+    expect(onNoteRequest).toHaveBeenCalledTimes(1);
+    expect(chosen).not.toHaveBeenCalled();
+  });
+
+  it.each([['color', 'green', 200], ['style', 'Underline', 300]])('another %s tapped twice: the second tap never reaches the words under the sheet', (_what, name, clientX) => {
+    setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'hi' });
+    const onClose = vi.fn(), opened = vi.fn(), at = { detail: 1, clientX, clientY: 500 };
+    render(<><AnnotationActionChip chip={chipProps} onClose={onClose} onNoteRequest={() => {}} /><p>the words</p></>);
+    fireEvent.click(screen.getByRole('radio', { name }), at);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const words = screen.getByText('the words'), tap = ['pointerdown', 'pointerup', 'click'];
+    tap.forEach((type) => words.addEventListener(type, opened));
+    tap.forEach((type) => words.dispatchEvent(new MouseEvent(type, { ...at, bubbles: true, cancelable: true, detail: type === 'click' ? 1 : 0 })));
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   it('Remove still confirm-gates: tapping it swaps to the ConfirmStrip, not an instant delete', () => {
     setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'hi' });
     render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
@@ -200,5 +223,19 @@ describe('AnnotationActionChip: Copy and Share say how it went', () => {
   it('Share with no share sheet copies instead and says "Copied"', async () => {
     const show = await tap('Share', { clipboard: { writeText: vi.fn(() => Promise.resolve()) } });
     expect(show).toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String), text: 'Copied' }));
+  });
+});
+
+describe('Add note on a mark just made', () => {
+  it('"Highlighted · Undo" goes: its Undo would take the words from under the note', () => {
+    const ann = { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'hi' };
+    setupStores(ann);
+    window.AnnotationStore.all = () => [];
+    changeMarks(['k'], 'Highlighted', () => 'g1');
+    const shown = () => document.getElementById('vot-toast-mark-added').classList.contains('show');
+    expect(shown()).toBe(true);
+    render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
+    fireEvent.click(screen.getByText('Add note'));
+    expect(shown()).toBe(false);
   });
 });

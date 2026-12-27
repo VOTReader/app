@@ -5,8 +5,8 @@
    "No links" count row is suppressed when the passage has no links (the
    empty body message already says so). Reads bare globals, so we stub. */
 
-import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { LinkSidebar } from './LinkSidebar.jsx';
 
 function stubStore(links) {
@@ -61,5 +61,50 @@ describe('LinkSidebar on a Bible verse (mw17 s29.4)', () => {
     expect(document.querySelector('.link-sidebar-count').textContent).toBe('1 link');
     expect(document.querySelector('.stub-card').textContent).toBe('p1');
     delete window.LinkCard;
+  });
+
+  // 141 letters of Romans 8:1 end in "but according to..." on a phone, and 150 were asked for before "Show more" stood there.
+  it('"Show more" stands under every quote its three lines cut, and under no other', async () => {
+    window.LinkCard = (await import('../components/LinkCard.jsx')).LinkCard;
+    window.resolveVerseText = () => '';
+    const heights = (/** @type {number} */ all) => {
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(66);
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(all);
+    };
+    const card = (/** @type {string} */ text) => {
+      stubStore([{ id: 'r1', created: 1, source: { type: 'letter', key: 'letter:wide-path:2', label: 'The Wide Path', text }, target: { type: 'bible', key: 'bible:john:3:16', label: 'John 3:16' } }]);
+      return render(<LinkSidebar hlKey="bible:john:3:16" onClose={() => {}} onNavigate={() => {}} />);
+    };
+    heights(88);
+    const { unmount } = card('w'.repeat(141));
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(screen.getByRole('button', { name: 'Show less' })).toBeTruthy();
+    unmount();
+    heights(66);
+    card('w'.repeat(160));
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    vi.restoreAllMocks();
+    delete window.LinkCard; delete window.resolveVerseText;
+  });
+
+  it('a space stands where a chosen line ended', async () => {
+    window.LinkCard = (await import('../components/LinkCard.jsx')).LinkCard;
+    window.resolveVerseText = () => '';
+    stubStore([{ id: 'r1', created: 1, source: { type: 'letter', key: 'letter:wide-path:2', label: 'The Wide Path', text: 'have chosen!Repent, and kiss The' }, target: { type: 'bible', key: 'bible:john:3:16', label: 'John 3:16' } }]);
+    render(<LinkSidebar hlKey="bible:john:3:16" onClose={() => {}} onNavigate={() => {}} />);
+    expect(document.querySelector('.link-card-preview').textContent).toBe('have chosen! Repent, and kiss The');
+    delete window.LinkCard; delete window.resolveVerseText;
+  });
+
+  it('at a later verse of a typed range the card shows the other passage, not the range itself', async () => {
+    window.LinkCard = (await import('../components/LinkCard.jsx')).LinkCard;
+    window.resolveVerseText = () => '';
+    stubStore([{ id: 'r1', created: 1,
+      source: { type: 'letter', key: 'letter:wide-path:2', label: 'The Wide Path' },
+      target: { type: 'bible', key: 'bible:romans:8:1', label: 'Romans 8:1-4', bookId: 'romans', chapter: 8, verse: 1, verseEnd: 4 },
+    }]);
+    render(<LinkSidebar hlKey="bible:romans:8:3" onClose={() => {}} onNavigate={() => {}} />);
+    expect(document.querySelector('.link-card-ref').textContent).toBe('The Wide Path');
+    delete window.LinkCard; delete window.resolveVerseText;
   });
 });

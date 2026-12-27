@@ -721,6 +721,16 @@ describe('write-path integration', () => {
     sheet.remove();
   });
 
+  it('the whole site was cleared under the page: it goes on from memory and mends itself, so a failed save is nothing to tell', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    StorageHealth.setDatabaseClosed(true);
+    StorageHealth.setDatabaseClosed();                                         // data-safety's own word, whichever comes first
+    StorageHealth.onWriteFailure(new Error('x'), 'vot-notes');
+    expect(StorageHealth.getReport().writeFailedThisSession).toBe(false);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it('a save that lands says the database is open: a later failure is not called "closed"', async () => {
     StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
     await StorageHealth.assess();

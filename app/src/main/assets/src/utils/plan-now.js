@@ -25,7 +25,7 @@
 
 import {
   runStatus, dayItems, planDays, itemsWords, minutesFor, dayNum, dateOf, todayKey, isReadingDay, missedDates, nthReadingDay, readingDaysBetween,
-  schedule, dayDoneOn, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds,
+  schedule, dayDoneOn, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds, finishIfDone,
 } from '../data/plan-engine.js';
 import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.js';
 import { listOf } from '../data/plan-builder.js';
@@ -158,7 +158,11 @@ function setWords(run) {
   return Math.max(1, itemsWords(items) / Math.max(1, seg.days));
 }
 
-const leftWords = (/** @type {PlanRun} */ run, /** @type {number} */ day) => { let w = 0; for (let d = day; d < planDays(run).length; d++) w += itemsWords(dayItems(run, d)); return w; };
+/** What is left to read from a day on. @param {PlanRun} run @param {number} day */
+const leftOf = (run, day) => { /** @type {PlanItem[]} */ const out = []; for (let d = day; d < planDays(run).length; d++) out.push(...dayItems(run, d)); return out; };
+const leftWords = (/** @type {PlanRun} */ run, /** @type {number} */ day) => itemsWords(leftOf(run, day));
+/** The days it takes at so many words a day, and no more than there are readings. @param {PlanRun} run @param {number} day @param {number} words */
+const daysAt = (run, day, words) => { const left = leftOf(run, day); return Math.max(1, Math.min(left.length, Math.round(itemsWords(left) / words))); };
 
 /** Whether what is left fits before `date` at no more than twice `words` a day. @param {PlanRun} run @param {string} date @param {number} words @param {Date} now */
 function fits(run, date, words, now) {
@@ -175,9 +179,10 @@ function fits(run, date, words, now) {
  * @param {PlanRun} run @param {Date} now @returns {PlanRun}
  */
 export function settle(run, now) {
-  if (run.status !== 'running' || run.paused) return run;
-  let out = run;
   const today = todayKey(now);
+  // Its last readings were checked while it was stopped, or in two windows, neither of which saw them all: it is finished.
+  let out = /** @type {PlanRun} */ (finishIfDone(run, lastRead(run) || today));
+  if (out !== run || run.status !== 'running' || run.paused) return out;
   if (!Object.keys(run.ticks || {}).length && run.start < today) out = startToday({ ...run, start: dateOf(/** @type {number} */ (dayNum(today)) + 1) }, now);
   const pace = out.pace;
   if (!pace || pace.mode !== 'by' || !pace.date) return out;
@@ -185,7 +190,7 @@ export function settle(run, now) {
   if (st.finished || st.notStarted || st.projected <= pace.date) return out;
   const words = setWords(out);
   if (fits(out, pace.date, words, now)) return changePace(out, { ...pace, words }, now);
-  return changePace(out, { mode: 'minutes', n: minutesFor(words) }, now, Math.max(1, Math.round(leftWords(out, st.day) / words)));
+  return changePace(out, { mode: 'minutes', n: minutesFor(words) }, now, daysAt(out, st.day, words));
 }
 
 /** The date of the last reading made in the plan; '' when none has a date. @param {PlanRun} run */
@@ -211,8 +216,9 @@ export function missedNote(run, now) {
   const pace = run.pace;
   if (pace && pace.mode === 'by' && pace.date) {
     const min = minutesFor(st.perDay.words), was = minutesFor(setWords(run));
-    if (min <= was) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
-    const keep = Math.max(1, Math.round(leftWords(run, st.day) / setWords(run)));
+    // With a day or more for each reading left, no day asks for more than it did.
+    if (min <= was || leftOf(run, st.day).length <= st.total - st.day) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
+    const keep = daysAt(run, st.day, setWords(run));
     const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was }, at, keep);
     return { days: n, text: you + '. To finish by ' + date(pace.date) + ' it is ' + count(min, 'minute') + ' a day now.',
       other: { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(runStatus(stay(run, now), now).projected), change: stay } };
@@ -237,7 +243,7 @@ export function countsText(run, now) {
  * The run as its days are told, with one thing the engine leaves open: a reader who finished today's and went on into
  * tomorrow's has still finished today, and tomorrow's is still tomorrow's. @param {PlanRun} run @param {Date} now @returns {PlanRun}
  */
-function told(run, now) {
+export function told(run, now) {
   const st = runStatus(run, now);
   if (st.doneToday || !st.todayTicked || st.lastDay < 0 || dayDoneOn(run, st.lastDay) !== todayKey(now)) return run;
   const ticks = { ...run.ticks };
@@ -326,7 +332,7 @@ export function planDaysView(run, now) {
       let z = seen;
       while (z + 1 < missed.length && missed[z + 1] < before && /** @type {number} */ (dayNum(missed[z + 1])) === /** @type {number} */ (dayNum(missed[z])) + 1) z++;
       const a = dayWord(missed[seen], now), b = dayWord(missed[z], now);
-      rows.push({ gap: a === b ? a : a.slice(0, 3) === b.slice(0, 3) ? a + '-' + b.slice(4) : a + ' to ' + b });
+      rows.push({ gap: a === b ? a : missed[seen].slice(0, 7) === missed[z].slice(0, 7) ? a.split(',')[0] + '-' + b.slice(4) : a + ' to ' + b });
       seen = z + 1;
     }
   };

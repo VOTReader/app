@@ -72,6 +72,11 @@ describe('a tab\u2019s card keeps its name whole (lw-engine-13 F1)', () => {
   it('F4: a Listen recording row\'s reader and length wrap instead of clipping', () => {
     expect(rule('.listen-recs .ui-row-meta')).toMatch(/white-space:\s*normal/);
   });
+  it('the name grows with the text size, as far as its card holds "1 Thessalonians" on a line (at 180 % it stayed 15 px)', () => {
+    expect(rule('.tab-grid')).toMatch(/--tile-fs:\s*max\(var\(--fsc-15\), min\(var\(--fsc-15\) \* var\(--font-scale, 1\), var\(--tile-cap\)\)\)/);
+    for (const sel of ['.tab-tile-title', '.tab-tile-name b']) expect(rule(sel), sel).toMatch(/font-size:\s*var\(--tile-fs\)/);
+    for (const sel of ['.tab-tile-sub', '.tab-tile-name']) expect(rule(sel), sel).toMatch(/font-size:\s*calc\(var\(--tile-fs\) \* \.8\)/);
+  });
   it('two cards a row on every phone', () => {
     expect(rule('.tab-grid')).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
   });

@@ -44,7 +44,7 @@ import { songById, songAssetUrl, SONGS_HOST, SongCatalog, songsForKey, joinedSin
 import { isSongId, isSongUrl } from './audio-track.js';
 import { OfflineAudio } from './offline-audio.js';
 import { downloadsWait, onGateChange } from './download-gate.js';
-import { askToKeepStorage } from './keep-storage.js';
+import { askToKeepStorage, inIosTab } from './keep-storage.js';
 import { phoneSize } from './format-bytes.js';
 
 /** Permanent Rule 5's guard: a song is 2-7 MB; nothing larger is ever read into memory to be kept. */
@@ -230,14 +230,6 @@ function _readAgain() {
   }).catch(() => { /* not opened again: they play from the internet */ });
 }
 
-/** @returns {boolean} this display is an installed app (Home Screen / standalone) */
-function _standalone() {
-  try {
-    if (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) return true;
-  } catch (_e) { /* no media queries */ }
-  return /** @type {any} */ (navigator).standalone === true;
-}
-
 /**
  * Can this phone keep songs? 'ok'; 'ios-tab' (an iPhone or iPad in a Safari tab: add to Home Screen first);
  * 'none' (a browser without IndexedDB, fetch or crypto.subtle).
@@ -249,9 +241,7 @@ function availability() {
     || typeof Blob === 'undefined' || !_store()) return 'none';
   const subtle = typeof crypto !== 'undefined' && crypto ? crypto.subtle : null;
   if (!subtle || typeof subtle.digest !== 'function') return 'none';
-  // navigator.standalone exists only on iOS Safari; there a site's storage is cleared after about a week unused.
-  if (typeof (/** @type {any} */ (navigator)).standalone === 'boolean' && !_standalone()) return 'ios-tab';
-  return 'ok';
+  return inIosTab() ? 'ios-tab' : 'ok';
 }
 
 /** @param {unknown} id @returns {boolean} this song plays with no signal */

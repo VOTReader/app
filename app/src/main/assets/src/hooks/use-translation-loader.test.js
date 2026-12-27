@@ -169,6 +169,21 @@ describe('useTranslationLoader — an edition that never arrived (mw16 O1)', () 
     expect(showToast).not.toHaveBeenCalled();
   });
 
+  it('KJV-R is laid over the KJV: its own small file here and the KJV’s not, it says so and loads it again', async () => {
+    g().TRANSLATION_OPTIONS.push({ id: 'kjv', label: 'KJV' }, { id: 'rkjv', label: 'KJV-R', base: 'kjv' });
+    g().BIBLE_RKJV = {};
+    try {
+      renderHook(() => useTranslationLoader('rkjv', vi.fn()));
+      resolveLoad(); await flush();
+      expect(vi.mocked(showToast).mock.calls.map((c) => c[0].text)).toEqual([expect.stringMatching(/^KJV-R isn’t on this phone yet, so the Bible shows NKJV/)]);
+      act(() => { window.dispatchEvent(new Event('online')); });
+      expect(g().loadTranslation).toHaveBeenCalledTimes(2);
+      g().BIBLE_KJV = {};
+      resolveLoad(); await flush();
+      expect(hideToast).toHaveBeenCalledWith('vot-toast-translation-missing');
+    } finally { delete g().BIBLE_RKJV; delete g().BIBLE_KJV; }
+  });
+
   it('the connection returning while the first load is still failing is not missed (refuter)', async () => {
     renderHook(() => useTranslationLoader('rvr', vi.fn()));
     onLine.mockReturnValue(true);

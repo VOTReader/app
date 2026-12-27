@@ -11,7 +11,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useAndroidBack } from './use-android-back.js';
 import { modalRegistry } from './use-modal-registry.js';
-import { useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush, _resetHistoryEntries } from './use-history-sync.js';
+import { useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush, isHistoryPushSuppressed, _resetHistoryEntries } from './use-history-sync.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
@@ -520,6 +520,24 @@ describe('useAndroidBack — history-push suppress flag (navigation-tabs-2)', ()
     const leaveNewTab = vi.fn(() => null);
     renderHook(() => useAndroidBack({ ...baseProps({ screen: 'home' }), leaveNewTab }));
     expect(window.handleAndroidBack()).toBe('false');
+  });
+
+  it('Back from a link to a passage of the page he is on moves no page, and says so', () => {
+    const john = { sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, sourceLetterId: 'chosen-by-god', destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null } };
+    const path = { sourceScreen: 'vot-one-letter', sourceLetterId: 'the-wide-path', sourceBookId: 'john', destSnapshot: { screen: 'vot-one-letter', letterId: 'the-wide-path', bookId: null } };
+    const armed = (/** @type {string} */ screen, /** @type {any} */ entry) => {
+      const h = renderHook(() => useAndroidBack(baseProps({ screen, bookId: 'john', backActive: true, fromLetterRef: { current: [entry] } })));
+      suppressNextHistoryPush();
+      expect(window.handleAndroidBack()).toBe('true');
+      h.unmount();
+      return isHistoryPushSuppressed();
+    };
+    expect(armed('bible-ch', john), 'in one chapter').toBe(false);
+    expect(armed('vot-one-letter', path), 'in one letter').toBe(false);
+    // from another page, or from one he has turned to since, a page comes, and its commit takes the flag
+    expect(armed('bible-ch', { ...john, sourceChapterNum: 4 })).toBe(true);
+    expect(armed('vot-one-letter', { ...path, sourceScreen: 'bible-ch' })).toBe(true);
+    expect(armed('vot-one-letter', { ...path, turned: 1, destSnapshot: { screen: 'vot-one-letter', letterId: 'the-narrow-gate', bookId: null } })).toBe(true);
   });
 
   it('a registered modal dismiss does not strand the flag either', () => {

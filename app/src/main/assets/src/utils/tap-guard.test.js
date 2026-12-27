@@ -76,6 +76,19 @@ describe('swallowFollowUpClicks', () => {
     } finally { document.removeEventListener('click', seen); }
   });
 
+  it('eats a second tap at the first one\u2019s place, which an iPhone counts as a single press; a tap elsewhere acts', () => {
+    const color = document.createElement('button');
+    document.body.appendChild(color);
+    const seen = vi.fn();
+    color.addEventListener('click', seen);
+    const tap = (/** @type {number} */ x, /** @type {number} */ y) => color.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
+    swallowFollowUpClicks(500, document, new MouseEvent('click', { detail: 1, clientX: 60, clientY: 700 }));
+    tap(64, 690);
+    expect(seen).not.toHaveBeenCalled();
+    tap(200, 700);
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
   it('stands down after a moment: a later double-click selects as usual', () => {
     vi.useFakeTimers();
     const verse = document.createElement('span');
@@ -90,7 +103,7 @@ describe('swallowFollowUpClicks', () => {
     const page = /** @type {any} */ ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
     swallowFollowUpClicks(300, page);
     vi.advanceTimersByTime(400);
-    expect(page.addEventListener).toHaveBeenCalledTimes(4);
+    expect(page.addEventListener).toHaveBeenCalledTimes(6);
     expect(page.removeEventListener.mock.calls).toEqual(page.addEventListener.mock.calls);
   });
 });

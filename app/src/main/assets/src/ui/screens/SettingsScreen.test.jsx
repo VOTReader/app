@@ -503,6 +503,36 @@ describe('Listening group', () => {
     } finally { StorageHealth.getPlatform = was; }
   });
 
+  it('in Chrome on Android the Protection row does not call the data Protected: a nearly full phone is cleared all the same', async () => {
+    const nav = /** @type {any} */ (navigator);
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36');
+    const look = async (persisted = true) => {
+      teardownSettingsGlobals();
+      setupSettingsGlobals({
+        useStorageInfo: () => ({ status: 'ready', usage: 5e8, quota: 2e9, persisted, persistDenied: false, persistable: false }),
+        measureUserData: () => Promise.resolve({ total: 2e6, structured: 2e6, media: 0, mediaCount: 0 }),
+      });
+      const was = StorageHealth.getPlatform;
+      StorageHealth.getPlatform = /** @type {any} */ (() => 'chrome');
+      try {
+        cleanup();
+        renderSettings();
+        await act(async () => { await Promise.resolve(); });
+        return row('Protection').textContent;
+      } finally { StorageHealth.getPlatform = was; }
+    };
+    try {
+      expect(await look()).toContain('This browser may clear your data by itself.');            // no buckets: the copies would go too
+      Object.defineProperty(nav, 'storageBuckets', { configurable: true, value: {} });
+      const said = await look();
+      expect(said).toContain('The automatic copies bring it back, all but photos and voice notes.');
+      expect(said).not.toContain('Protected');
+      expect(await look(false)).toContain('This browser may clear your data by itself.');       // not granted: the copies' place is not kept either
+      ua.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36');
+      expect(await look()).toContain('Protected');
+    } finally { ua.mockRestore(); delete nav.storageBuckets; }
+  });
+
   it('the Protection row does not call an unbacked phone Saved: the APK has no persistence lever, so it says On this device', async () => {
     teardownSettingsGlobals();
     setupSettingsGlobals({

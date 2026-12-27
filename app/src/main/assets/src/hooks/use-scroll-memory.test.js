@@ -439,6 +439,21 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(el.scrollTop).toBe(650);                    // the reader's place, not yanked to the record
   });
 
+  it('the shown tab moved in the row (an earlier one closed, a drag, a pin) stays where the reader is', () => {
+    const A = { id: 'a', letterId: 'zeta', scrollPositions: {} };
+    const X = { id: 'x', letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 200 } } };
+    const props = (/** @type {any[]} */ all) => baseProps({ setTabs: vi.fn(), tabs: all, activeTab: X, activeTabIdx: all.indexOf(X), letterId: X.letterId });
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props([A, X]) });
+    settleRestoreRaf();
+    act(() => { scrollTo(650); vi.advanceTimersByTime(150); });
+    rerender(props([X]));                              // A closed from the overview: X is first now
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(650);                    // pre-fix: 200, where he was the last time the place was saved
+    rerender(props([A, X]));                           // Undo
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(650);
+  });
+
 });
 
 describe('hooks-3: no poll for the scroll container', () => {

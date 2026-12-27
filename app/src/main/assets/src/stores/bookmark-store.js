@@ -58,7 +58,7 @@ import { pageKeyOf, pagesMarked } from '../utils/hl-keys.js';
  * and the places on the page they were made on (newest first; it opens at the first, so nobody loses where he was), with what
  * he said of each; `whole` is what he said of the page itself.
  * @typedef {{ id: string, hlKey: string, label: string, thought: string, whole?: string, created: number, updated: number, ids: string[],
- *   places: { key: string, text: string, name: string, said: string }[] }} PageBookmark
+ *   places: { key: string, text: string, name: string, said: string, his?: string }[] }} PageBookmark
  */
 
 /**

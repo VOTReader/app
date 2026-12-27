@@ -10,7 +10,8 @@ import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopp
 import { planNow } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
-import { missedDates, pauseRun, runStatus, tickItem, todayKey } from '../data/plan-engine.js';
+import { missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays } from '../data/plan-engine.js';
+import { startPlan } from '../data/plan-catalog.js';
 import { mergePlanStore } from '../stores/store-merge.js';
 
 const NOW = new Date(FIX.now);
@@ -66,6 +67,31 @@ describe('usePlanKeeper', () => {
     expect(ReadingPlanStore.all().map((r) => [r.id, Object.keys(r.ticks)])).toEqual([['rp1_bible-year_2026-12-01', ['genesis:1', 'genesis:2', 'genesis:3']], ['rp1_volumes_2026-12-10', []]]);
     expect(moved).toHaveBeenCalledWith([]);
     delete ReadingPlanStore.whenSaved;
+  });
+});
+
+describe('a plan read to its end is finished, however it got there', () => {
+  const psalms = () => startPlan('psalms', NOW), keep = () => renderHook(() => usePlanKeeper({ legacy: [], onLegacyMoved: vi.fn() }));
+  const read = (run, from, to) => run.tracks[0].items.slice(from, to).reduce((r, it) => tickItem(r, it.k, '2026-12-21', NOW.getTime()), run);
+  const over = () => { const [r] = ReadingPlanStore.all(), { running, earlier } = renderHook(() => usePlans()).result.current; return [r.status, r.finished, planNow(r, NOW).line, running.length, earlier.length]; };
+  const END = ['finished', '2026-12-21', 'Finished December 21', 0, 1];
+  it('stopped, the rest checked off on its page, then gone on with', () => {
+    ReadingPlanStore.replaceAll([goOn(read(stopped(psalms(), NOW), 0, 150), NOW)]);
+    keep();
+    expect(over()).toEqual(END);
+  });
+  it('its last readings read in two windows', () => {
+    const was = read(psalms(), 0, 148), here = read(was, 148, 149), there = read(was, 149, 150);
+    ReadingPlanStore.replaceAll(mergePlanStore([was], [here], [there]));
+    keep();
+    expect(over()).toEqual(END);
+  });
+  it('its last reading read in one window, and the plan paused in another that had not seen it', () => {
+    const was = read(psalms(), 0, 149), read1 = read(was, 149, 150), waits = pauseRun(was, new Date(NOW.getTime() + 5000)), [both] = mergePlanStore([was], [waits], [read1]);
+    expect([both.status, Object.keys(both.ticks).length]).toEqual(['paused', 150]);
+    ReadingPlanStore.replaceAll([both]);
+    keep();
+    expect(over()).toEqual(END);
   });
 });
 
@@ -147,5 +173,12 @@ describe('a plan that waits goes on', () => {
     expect([next.name, next.start, next.ticks, next.countAnywhere]).toEqual(['Bible in a Year', '2026-12-22', {}, false]);
     expect(startAgain({ ...off, countAnywhere: true }, NOW)).toMatchObject({ countAnywhere: true, countFrom: '2026-12-22' });
     expect(tickItem(next, 'genesis:1', todayKey(NOW), 1).ticks).toEqual({ 'genesis:1': '2026-12-22' });
+  });
+  it('a plan stored with more days than readings, in days or in minutes, starts again with a day for each', () => {
+    const tracks = [{ kind: 'bible', by: 'count', items: [1, 2, 3, 4].map((c) => ({ k: 'ruth:' + c, w: 600 })) }];
+    for (const pace of [{ mode: 'days', n: 14 }, { mode: 'minutes', n: 1 }]) {
+      const old = newRun({ plan: 'custom', tracks, pace }, NOW);
+      expect([totalDays(old) > 4, totalDays(startAgain(old, NOW))]).toEqual([true, 4]);
+    }
   });
 });

@@ -13,6 +13,7 @@
    - isTextKind
    - _bookmarkSourceLabel
    - _bookmarkSourceEndpoint
+   - bookmarkEndpoint (where a page's bookmark opens)
    - _bookmarkWords (the name and the words of a page's bookmark, for BookmarkStore)
    - bookmarkPlace (where on its page it opens)
    - _bookmarkSourcePlace (W2, the UI pass: where it is, for a row's meta line)
@@ -111,11 +112,11 @@ const _line = (s) => String(s || '').replace(/\s+/g, ' ').trim();
  * 2026-10-13, and one or two words brought their sentence along) they are shown, beneath the title. One marked `named` is
  * the reader's own, whatever it looks like.
  * @param {any} b @param {string} title
- * @returns {{ name?: string, words?: string }}
+ * @returns {{ name?: string, words?: string, line?: string }} line: the app's own words, for finding the bookmark only
  */
 function _said(b, title) {
   const label = _line(b.label), text = _line(b.text), range = /:(\d+)-(\d+)$/.exec(b.hlKey), size = label.length;
-  if (!label || (!b.named && ((size === 120 && label.endsWith('...')) || (range && label === text)))) return {};
+  if (!label || (!b.named && ((size === 120 && label.endsWith('...')) || (range && label === text)))) return { line: label };
   const own = title.toLowerCase();
   if ([own, own.replace('psalm ', 'psalms '), own + ' (study)', 'bookmark', 'chapter bookmark', 'letter bookmark', 'bookmark in ' + own].includes(label.toLowerCase())) return {};
   const spare = range ? Number(range[2]) - Number(range[1]) - size : 0;
@@ -133,9 +134,10 @@ export const bookmarkSaid = (b, said = _said(b, _bookmarkSourceLabel(pageKeyOf(b
 /**
  * A page's bookmark in words, from every record an older version may have kept on the page (stores/bookmark-store.js): the
  * names the reader gave them, or the page's title; what he wrote on them; and the lines and paragraphs they were made on,
- * for opening the page there, with what he said of each. Two in one paragraph are one place. `whole`: what he said of the whole page.
+ * for opening the page there, with what finds each (`said`) and what of that is his own (`his`). Two in one paragraph are one
+ * place. `whole`: what he said of the whole page.
  * @param {any[]} recs newest first @param {string} hlKey the page's
- * @returns {{ label: string, thought: string, whole: string, places: { key: string, text: string, name: string, said: string }[] }}
+ * @returns {{ label: string, thought: string, whole: string, places: { key: string, text: string, name: string, said: string, his: string }[] }}
  */
 export function _bookmarkWords(recs, hlKey) {
   const title = _bookmarkSourceLabel(hlKey), said = recs.map((b) => _said(b, title));
@@ -143,11 +145,11 @@ export function _bookmarkWords(recs, hlKey) {
   let whole = '';
   recs.forEach((b, i) => {
     const parts = b.hlKey.replace(/:\d+-\d+$/, '').split(':'), at = parts.join(':'), verse = /^(bible|study)$/.test(parts[0]) && parseInt(parts[parts[0] === 'bible' ? 3 : 2], 10);
-    const his = bookmarkSaid(b, said[i]), here = places.get(at);
+    const his = bookmarkSaid(b, said[i]), all = _once([said[i].line, his], '\n'), here = places.get(at);
     if (parts.length < (parts[0] === 'bible' ? 4 : 3)) { whole = _once([whole, his], '\n'); return; }
-    if (here) { here.said = _once([here.said, his], '\n'); return; }
+    if (here) { here.said = _once([here.said, all], '\n'); here.his = _once([here.his, his], '\n'); return; }
     const words = _line(b.text || said[i].words || said[i].name).split(' ').slice(0, 8).join(' '), name = verse ? 'verse ' + verse : words && '“' + words + '”';
-    places.set(at, { key: b.hlKey, text: b.text || '', said: his, name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
+    places.set(at, { key: b.hlKey, text: b.text || '', said: all, his, name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
   });
   return { label: _once(said.map((s) => s.name), '\u00a0· ') || title, thought: _once(said.map((s) => s.words).concat(recs.map((b) => b.thought)), '\n'), whole, places: [...places.values()] };
 }
@@ -171,8 +173,11 @@ export function bookmarkSought(rows, typed, said, keyOf) {
  */
 export function bookmarkPlace(bkm, typed) {
   const places = /** @type {any[]} */ (bkm.places || []);
-  return bookmarkSought([...places, { key: bkm.hlKey, text: '', said: bkm.whole || '' }], typed, (p) => p.said || '', (p) => p.key) || places[0];
+  return bookmarkSought([...places, { key: bkm.hlKey, text: '', his: bkm.whole }], typed, (p) => p.his || '', (p) => p.key) || findInList(places, typed, (p) => foldLower(saidAt(p)))[0] || places[0];
 }
+
+/** What finds a place an older version's bookmark was made on: what was said of it, the words it had there, and its verse. @param {any} p */
+export const saidAt = (p) => p.said + '\n' + _bookmarkSourceLabel(p.key);
 
 /* ── Where a bookmark (or any hlKey) is, beyond its own name ─────────
    "Volume One" for a letter, the book's testament for a chapter ("New Testament"), "Studies", "Journal": the
@@ -235,4 +240,15 @@ export function _bookmarkSourceEndpoint(hlKey) {
     return { type: 'journal', key: hlKey, entryId: parts[1], screen: 'journal-viewer' };
   }
   return null;
+}
+
+/**
+ * Where a page's bookmark opens, from the list as from Search: at the line or paragraph it was made on (one from before 2026-12-26), with
+ * the words there; else as the page opens from anywhere.
+ * @param {any} bkm  from BookmarkStore @param {any} [place]  one of its places
+ * @returns {any} null when nothing is there any more
+ */
+export function bookmarkEndpoint(bkm, place) {
+  const at = place || (bkm.places || [])[0], to = _bookmarkSourceEndpoint(at ? at.key : bkm.hlKey);
+  return to && at ? { ...to, text: at.text } : to;
 }

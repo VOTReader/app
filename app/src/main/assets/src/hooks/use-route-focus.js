@@ -180,10 +180,9 @@ export function focusQuietly(el) {
 /**
  * The manager behind the hook (plain object, testable without React).
  * @param {Document} doc
- * @param {{ raf?: (cb: () => void) => any }} [opts]
  */
-export function createRouteFocus(doc, opts = {}) {
-  const raf = opts.raf || ((cb) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(cb) : setTimeout(cb, 16)));
+export function createRouteFocus(doc) {
+  const raf = (/** @type {() => void} */ cb) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(cb) : setTimeout(cb, 16));
   /** @type {Map<string, Array<{ key: string, opener: { sig: string, n: number } | null }>>} */
   const stacks = new Map();
   let screen = ''; let tab = ''; let overlay = false; /** @type {string | null} */ let sub = null; let unit = '';

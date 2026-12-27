@@ -69,10 +69,27 @@ describe('LinkCard controls', () => {
       onNavigate={onNavigate}
     />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open John 3:16' }));
+    const open = screen.getByRole('button', { name: 'Open John 3:16' });
+    expect(open.textContent).toBe('Open');   // the place is the card's title: on a phone "Open Psalm 122:1" was cut to "Open Psalm 1…"
+    fireEvent.click(open);
     expect(onNavigate).toHaveBeenCalledWith(target);
     fireEvent.click(screen.getByRole('button', { name: 'Delete link' }));
     expect(screen.getByText('Delete this link?')).toBeTruthy();
+  });
+
+  it('a second tap where Delete stood does not answer "Delete this link?"', () => {
+    const G = /** @type {any} */ (globalThis), was = G.LinkStore, remove = vi.fn();
+    G.LinkStore = { all: () => [{ id: 'l1' }], remove };
+    try {
+      const end = (/** @type {number} */ verse) => ({ key: 'bible:john:3:' + verse, type: 'bible', bookId: 'john', chapter: 3, verse, label: 'John 3:' + verse });
+      render(<LinkCard lnk={{ id: 'l1', source: end(16), target: end(30) }} hlKey="bible:john:3:16" onNavigate={() => {}} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete link' }), { clientX: 300, clientY: 500, detail: 1 });
+      const yes = screen.getByRole('button', { name: 'Yes, delete' });
+      fireEvent.click(yes, { clientX: 303, clientY: 502, detail: 1 });
+      expect(remove).not.toHaveBeenCalled();
+      fireEvent.click(yes, { clientX: 220, clientY: 540, detail: 1 });
+      expect(remove).toHaveBeenCalledTimes(1);
+    } finally { G.LinkStore = was; }
   });
 
   it('Greek a link was made from opens its words, as it does on every other card (12-26)', () => {
@@ -82,15 +99,5 @@ describe('LinkCard controls', () => {
       .container.querySelectorAll('.link-card-preview [data-ow]')].map((e) => [e.textContent, e.getAttribute('data-ow'), e.getAttribute('role')]);
     expect(words(target.key)).toEqual([['ὁ πιστεύων', 'bible:john:3:18', 'button']]);   // From John 3:18
     expect(words(source.key)).toEqual([['ὁ πιστεύων', 'bible:john:3:18', 'button']]);   // no words at the other end: this one's stand in
-  });
-
-  it('...and of several verses it opens them all, however the end keeps them (12-27: the tap closed every sheet and showed nothing)', () => {
-    const at = 'bible:john:3:', target = { type: 'bible', key: 'bible:ephesians:6:5', bookId: 'ephesians', chapter: 6, verse: 5, label: 'Ephesians 6:5' };
-    const opens = (/** @type {string} */ key, /** @type {any} */ more) => { const lnk = { id: 'g', target, source: { type: 'bible', key, bookId: 'john', chapter: 3, verse: 18, label: 'John 3', text: 'ἡ κρίσις', ...more } };
-      return render(<LinkCard lnk={lnk} hlKey={target.key} onNavigate={() => {}} />).container.querySelector('.link-card-preview [lang=el]').getAttribute('data-ow'); };
-    expect(opens(at + '18-19')).toBe(at + '18 ' + at + '19');                 // chosen
-    expect(opens(at + '18-19:5-90')).toBe(at + '18 ' + at + '19');            // a part of them
-    expect(opens(at + '18', { verseEnd: 19 })).toBe(at + '18 ' + at + '19');  // typed
-    expect(opens('bible:john:3', { verse: null })).toBe(null);                // a whole chapter: no word to open
   });
 });

@@ -483,25 +483,6 @@ describe('IDBAdapter — put retry on AbortError', () => {
   });
 });
 
-describe('IDBAdapter — commitMigration (W7.1b: atomic data + version)', () => {
-  it('writes the data blob (key "v") and the schema version (meta) together', async () => {
-    await IDBAdapter.commitMigration('vot-bookmarks', [{ id: 'b1' }], 2);
-    expect(await IDBAdapter.get('vot-bookmarks', 'v')).toEqual([{ id: 'b1' }]);
-    expect(await IDBAdapter.get('meta', 'schema:vot-bookmarks')).toBe(2);
-  });
-
-  it('overwrites prior data + version on a later migration', async () => {
-    await IDBAdapter.commitMigration('vot-bookmarks', [{ id: 'old' }], 2);
-    await IDBAdapter.commitMigration('vot-bookmarks', [{ id: 'new' }], 3);
-    expect(await IDBAdapter.get('vot-bookmarks', 'v')).toEqual([{ id: 'new' }]);
-    expect(await IDBAdapter.get('meta', 'schema:vot-bookmarks')).toBe(3);
-  });
-
-  it('rejects an unknown store name (validated before the transaction)', async () => {
-    await expect(IDBAdapter.commitMigration('not-a-store', [], 2)).rejects.toThrow(/Unknown IDB store/);
-  });
-});
-
 /* 2026-10-11: the owner's WebView threw the database away a second time and nothing on the
    device said why. Chromium tells the page on the upgradeneeded of the open that recreated the
    store (dataLoss / dataLossMessage, non-standard); a store it finds corrupt mid-session is
@@ -575,7 +556,7 @@ describe('a database the browser created fresh, or closed', () => {
     it('a dead connection that never said so: the next save, read and delete each find their way', async () => {
       await IDBAdapter.put('vot-notes', 'v', { a: 1 });
       for (const work of [() => IDBAdapter.get('vot-notes', 'v'), () => IDBAdapter.getAll('vot-notes'), () => IDBAdapter.put('vot-notes', 'v', { a: 1 }),
-        () => IDBAdapter.commitMigration('vot-notes', { a: 1 }, 2), () => IDBAdapter.delete('vot-links', 'v')]) {
+        () => IDBAdapter.delete('vot-links', 'v')]) {
         (await IDBAdapter.open()).close();
         await work();
       }
@@ -751,12 +732,6 @@ describe('IDBAdapter - small values, small transactions, one write at a time (id
     expect(await rawRows('vot-history')).toEqual([]);
   });
 
-  it('commitMigration makes a big migrated value current together with its schema version', async () => {
-    await IDBAdapter.commitMigration('vot-history', history(3000), 4);
-    expect(await IDBAdapter.get('vot-history', 'v')).toEqual(history(3000));
-    expect(await IDBAdapter.get('meta', 'schema:vot-history')).toBe(4);
-  });
-
   it('a record written before this change (one big value) still reads, and its next write splits it', async () => {
     await rawPut('vot-history', 'v', history(3000));
     expect(await IDBAdapter.get('vot-history', 'v')).toEqual(history(3000));
@@ -793,7 +768,7 @@ describe('IDBAdapter - small values, small transactions, one write at a time (id
       IDBAdapter.put('vot-state', 'v', { readItems: { a: 1 } }),
       IDBAdapter.put('vot-notes', 'v', { n1: { body: 'x' } }),
       IDBAdapter.delete('vot-links', 'v'),
-      IDBAdapter.commitMigration('vot-bookmarks', [], 3),
+      IDBAdapter.put('vot-bookmarks', 'v', []),
     ]);
     vi.restoreAllMocks();
     expect(maxActive).toBe(1);
@@ -849,11 +824,10 @@ describe('IDBAdapter W8 - the fences are checked again right before the transact
     expect(await IDBAdapter.get('vot-state', 'v')).toBeUndefined();
   });
 
-  it('under another tab\'s hold a direct write, delete or migration commit is refused, not silently dropped', async () => {
+  it('under another tab\'s hold a direct write or delete is refused, not silently dropped', async () => {
     IDBAdapter.setHoldCheck(() => true);
     await expect(IDBAdapter.put('offline-songs', 's1', { id: 's1' })).rejects.toMatchObject({ name: 'WriteFenced' });
     await expect(IDBAdapter.delete('vot-notes', 'v')).rejects.toMatchObject({ name: 'WriteFenced' });
-    await expect(IDBAdapter.commitMigration('vot-bookmarks', [], 3)).rejects.toMatchObject({ name: 'WriteFenced' });
     IDBAdapter.setHoldCheck(null);
     expect(await IDBAdapter.get('offline-songs', 's1')).toBeUndefined();
   });
@@ -867,7 +841,7 @@ describe('IDBAdapter W8 - the fences are checked again right before the transact
 
 /* votreader-tests-7 item 9: the branches the suites above never reached — describeUpgrade's reset
    wording, the engine line's fallbacks, versionchange listeners, open() failing three ways, an
-   upgrade over stores that already exist, delete/commitMigration under the fences (at the door and
+   upgrade over stores that already exist, delete under the fences (at the door and
    again in the queue), and getAll's cursor/abort failures. */
 describe('IDBAdapter — item 9 branches (votreader-tests-7)', () => {
   const history = (n) => Array.from({ length: n }, (_, i) => ({ key: 'bible:john:' + i, ts: 1791749447996 + i, title: 'John ' + i + ' — “In the beginning”' }));
@@ -1009,15 +983,6 @@ describe('IDBAdapter — item 9 branches (votreader-tests-7)', () => {
     expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ n: 1 });
   });
 
-  it('commitMigration under Clear All’s fence resolves and lands nothing', async () => {
-    IDBAdapter.setWriteFence(true);
-    try {
-      await expect(IDBAdapter.commitMigration('vot-bookmarks', [{ id: 'b1' }], 2)).resolves.toBeUndefined();
-    } finally { IDBAdapter.setWriteFence(false); }
-    expect(await IDBAdapter.get('vot-bookmarks', 'v')).toBeUndefined();
-    expect(await IDBAdapter.get('meta', 'schema:vot-bookmarks')).toBeUndefined();
-  });
-
   it('delete is refused when a hold rises while it waits in the queue, and again after open()', async () => {
     let calls = 0;
     IDBAdapter.setHoldCheck(() => { calls += 1; return calls >= 2; });
@@ -1026,17 +991,6 @@ describe('IDBAdapter — item 9 branches (votreader-tests-7)', () => {
     IDBAdapter.setHoldCheck(() => { calls += 1; return calls >= 3; });
     await expect(IDBAdapter.delete('vot-notes', 'v')).rejects.toMatchObject({ name: 'WriteFenced' });
     IDBAdapter.setHoldCheck(null);
-  });
-
-  it('commitMigration is refused when a hold rises while it waits in the queue, and again after open()', async () => {
-    let calls = 0;
-    IDBAdapter.setHoldCheck(() => { calls += 1; return calls >= 2; });
-    await expect(IDBAdapter.commitMigration('vot-bookmarks', [], 3)).rejects.toMatchObject({ name: 'WriteFenced' });
-    calls = 0;
-    IDBAdapter.setHoldCheck(() => { calls += 1; return calls >= 3; });
-    await expect(IDBAdapter.commitMigration('vot-bookmarks', [], 3)).rejects.toMatchObject({ name: 'WriteFenced' });
-    IDBAdapter.setHoldCheck(null);
-    expect(await IDBAdapter.get('meta', 'schema:vot-bookmarks')).toBeUndefined();
   });
 
   it('getAll rejects with a DataError when a value’s pieces do not add up', async () => {

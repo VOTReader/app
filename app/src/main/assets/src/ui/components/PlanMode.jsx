@@ -156,19 +156,25 @@ export function PlanDayPage({ place, active }) {
           {other && other.read ? <ListGroup label="Also today"><ListRow noLead title={whole(other.title)} meta={other.sub} onClick={other.read} /></ListGroup> : null}
           <button type="button" className="ui-btn is-primary is-wide" onClick={leavePlan}>Done</button>
           {last ? <button type="button" className="ui-link pm-under" onClick={() => { if (host) host.openPlans([{ v: 'home' }, { v: 'start' }]); }}>Start another plan</button>
-            : v.state !== 'finished' && next ? <button type="button" className="ui-link pm-under" onClick={() => turnPage('next')}>Keep reading</button> : null}
+            : v.state !== 'finished' && next ? <button type="button" className="ui-link pm-under" onClick={() => goOn(run, place.day, next.day)}>Keep reading</button> : null}
         </>)}
       </div>
     </ScreenLayout>
   );
 }
 
-/** The first day after `day` with something left to read: when it is due, and its readings. @param {any} run @param {number} day @param {Date} now */
+/** The next day with something left to read: which, when it is due, and its readings. From a day read again it is the plan's own. @param {any} run @param {number} day @param {Date} now */
 function nextDay(run, day, now) {
-  const v = planNow(run, now);
-  if ((v.state === 'done' || v.state === 'rest') && v.title) return { when: v.when, label: v.title };
-  const row = planDaysView(run, now).ahead.find((d) => d.day > day && !d.done);
-  return row ? { when: row.when, label: row.label } : null;
+  const v = planNow(run, now), view = planDaysView(run, now), to = view.nextDay;
+  if ((v.state === 'done' || v.state === 'rest') && v.title && to != null) return { day: to, when: v.when, label: v.title };
+  if (to != null && v.day > day) return { day: v.day, when: v.state === 'today' ? v.when : 'Day ' + v.of, label: v.title };
+  return view.ahead.find((d) => d.day > day && !d.done) || null;
+}
+
+/** On to the day the page names: a page turned when it is the next one, else opened at its first reading left. @param {any} run @param {number} day @param {number} to */
+function goOn(run, day, to) {
+  const { readings } = dayOf(run, to), k = (readings.find((r) => !r.done) || readings[0]).k;
+  if (to === day + 1 && k === readings[0].k) turnPage('next'); else openReading(run.id, to, k);
 }
 
 registerReadingList('plan', (id) => { const list = planDayList(id); return list && /** @type {any} */ ({ ...list, Bar: PlanBar }); });

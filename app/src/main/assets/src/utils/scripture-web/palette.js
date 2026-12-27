@@ -139,12 +139,9 @@ vec3 distanceRamp(float t){
  * The ground is a constant beside it, because this screen has one palette while the app's shared
  * tokens flip under `body.light`: read live, `--bg` would put parchment on the canvas. The rest of
  * the ink is sw-ink.js's.
- *
- * @param {Element} [el] element to resolve against (defaults to <body>)
  */
-export function readChromeTokens(el) {
-  const root = el || (typeof document !== 'undefined'
-    ? (document.body || document.documentElement) : null);
+export function readChromeTokens() {
+  const root = typeof document !== 'undefined' ? (document.body || document.documentElement) : null;
   if (!root || typeof getComputedStyle !== 'function') return FALLBACK_CHROME;
   const cs = getComputedStyle(root);
   const get = (name, fallback) => {

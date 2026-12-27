@@ -92,6 +92,23 @@ describe('a verse chosen by keyboard', () => {
     expect(document.activeElement).toBe(step('Add the next verse'));
   });
 
+  // lane marks 12-27: at the foot of a letter the door chose its first paragraph, off the glass, and marked it unseen
+  it('with every verse above the glass it takes the last one, and brings it back', () => {
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(/** @this {Element} */ function () {
+      const n = +(/:3:(\d)$/.exec(this.getAttribute('data-hl-key') || '') || [])[1];
+      const [top, bottom] = n ? [n * 100 - 900, n * 100 - 860] : this.matches('.screen-scroll') ? [0, 700] : [0, 50];
+      return /** @type {any} */ ({ top, bottom, left: 0, right: 300, width: 300, height: bottom - top });
+    });
+    const came = vi.fn();
+    Element.prototype.scrollIntoView = /** @this {Element} */ function () { came(this.getAttribute('data-hl-key')); };
+    try {
+      render(<Reader />);
+      openDoor();
+      expect(words()).toBe(V[2]);
+      expect(came).toHaveBeenCalledWith(KEY(3));
+    } finally { rects.mockRestore(); delete /** @type {any} */ (Element.prototype).scrollIntoView; }
+  });
+
   /* access (12-23, TalkBack on the S22): two steps on, Back put the voice on the verse the first press had stood on. */
   it('closed after a step, it leaves the reader on the verse chosen last', async () => {
     render(<Reader />);

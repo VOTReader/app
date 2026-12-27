@@ -92,7 +92,7 @@ export function setUp() {
   g.srchSortCanonical = srchSortCanonical;
   g.SRCH_CANONICAL_BOOK_INDEX = SRCH_CANONICAL_BOOK_INDEX;
   g.ConfirmStrip = ConfirmStrip;
-  g.SRCH_QUICK_PICKS = ['Peace', 'Armor of God'];
+  g.SRCH_QUICK_PICKS = { volumes: 'Peace|Healing|The Sabbath|Christmas|The rapture|Dinosaurs|Two robes', scriptures: 'Psalm 91|Armor of God|Giants' };
   const w = /** @type {any} */ (window);
   w.VotSearchMini = {
     getState: () => ({ ready: true }), init: () => Promise.resolve(), suggest: () => [], fuzzyBookSuggest: () => null,
