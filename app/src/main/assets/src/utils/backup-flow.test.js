@@ -1189,7 +1189,9 @@ describe('sweep v034: the safety copies go only once the library has', () => {
   it('a kept place that would not go is said; what is deleted stays deleted', async () => {
     deletes(() => 'onsuccess');
     ds.clearSnapshots.mockResolvedValue(false);
+    localStorage.setItem('vot-media-kept', '1');
     await createBackupFlow(ctx).clearAllPersonalData();
+    expect(localStorage.getItem('vot-media-kept')).toBe('1');                 // what is left there is still seen, and swept (kept-step.js)
     expect(lastToast()).toBe('Not everything was deleted. The app reloads now; then try again.');
     expect(localStorage.getItem('vot-health-skip')).toBe('clear-all');        // the next start puts nothing back
     expect(ctx.reloadPendingRef.current).toBe(true);

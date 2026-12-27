@@ -123,9 +123,9 @@ describe('the kept place', () => {
     b.full = { kept: 'UnknownError' };                           // the kept place alone refuses
     await store.put(rec('t', 20, { type: 'audio', unlinked: true }));
     expect((await store.get('t')).size).toBe(20);
-    expect(ids(await b.disk('kept'))).toEqual([]);
     b.full = {};
     b.clear();                                                   // what stands there is as safe as it was before
+    expect((await store.get('t')).size).toBe(9);                 // and the beginning of it safer
   });
 
   it('no yes from the browser: everything as before, in the site’s own database; a yes that comes later is taken', async () => {
@@ -143,10 +143,12 @@ describe('the kept place', () => {
   });
 
   it('a browser with no such place is asked nothing and has one database', async () => {
+    b.end(); b = browser({ marked: null });
     const p = await b.page({ older: true });
     await p.store.put(rec('a', 9));
     await p.move(0);
     expect(await p.store.allIds()).toEqual(['a']);
+    expect(await p.store.get('none')).toBeNull();
     expect(await p.store.allKept()).toBeNull();
     expect(ids(await b.disk('old'))).toEqual(['a']);
     expect((await b.kept.databases())).toEqual([]);

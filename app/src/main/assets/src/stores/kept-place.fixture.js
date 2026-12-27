@@ -23,7 +23,9 @@ IDBObjectStore.prototype.put = function(v, ...k) {
   return req;
 };
 
-export function browser({ granted = true } = {}) {
+/** `marked`: since when a page of the second update has been here (kept-step.js); null: none yet. */
+export function browser({ granted = true, marked = 1 } = {}) {
+  if (marked === null) localStorage.removeItem('vot-media-kept'); else localStorage.setItem('vot-media-kept', String(marked));
   const b = {
     granted, old: new IDBFactory(), kept: new IDBFactory(), pages: [],
     /** Records larger than this find no room (a full disk). */
@@ -34,6 +36,10 @@ export function browser({ granted = true } = {}) {
     named: new Set(),
     /** Opening the bucket fails with this. */
     refuse: null,
+    /** It never answers ('never'), or only after so many ms. */
+    slow: 0,
+    /** How often it was asked for. */
+    asked: 0,
     /** Chrome clears a nearly full phone: the site's own storage goes, under every open page; the bucket stays. */
     clear() { b.old = new IDBFactory(); for (const p of b.pages) p.cut('old'); },
     /** The reader deletes all: the bucket goes too. */
@@ -51,12 +57,13 @@ export function browser({ granted = true } = {}) {
       return Object.fromEntries(all.map((r) => [r.id, r]));
     },
     /** A page: the store of today, or with `older` one that knows only the site's own database, as every build before did. `late`: its way
-     *  into the old database is held until p.letIn(). */
-    async page({ older = false, late = false } = {}) {
+     *  into the old database is held until p.letIn(). `step`: which of the two updates it is (kept-step.js). */
+    async page({ older = false, late = false, step = 2 } = {}) {
       const p = { dead: false, dbs: { old: [], kept: [] }, txs: new Set(), ways: [], writes: [] };
       /** The factory as this page sees it. */
       const door = (place) => (late && place === 'old' ? new Promise((ok) => { p.letIn = () => ok(way(place)); }) : way(place));
       const way = (place) => { const w = { open: (...a) => {
+        p.ways.push(new WeakRef(w));
         const req = b[place].open(...a);
         req.addEventListener('success', () => {
           const db = req.result, make = db.transaction.bind(db);
@@ -73,7 +80,7 @@ export function browser({ granted = true } = {}) {
           };
         });
         return req;
-      } }; p.ways.push(new WeakRef(w)); return w; };
+      } }; return w; };
       p.cut = (place) => {
         const dbs = p.dbs[place]; p.dbs[place] = [];
         for (const tx of p.txs) if (dbs.includes(tx.db) && tx._state !== 'finished') tx._abort('AbortError');
@@ -87,12 +94,15 @@ export function browser({ granted = true } = {}) {
       vi.resetModules();
       vi.doMock('../utils/snapshot-sink.js', () => ({ keptBucket: () => {
         if (older) return null;
-        return b.refuse ? Promise.reject(b.refuse) : Promise.resolve({ persisted: async () => b.granted, indexedDB: door('kept') });
+        b.asked++;
+        const it = b.refuse ? Promise.reject(b.refuse) : Promise.resolve({ persisted: async () => b.granted, indexedDB: door('kept') });
+        return b.slow ? new Promise((ok, no) => { if (b.slow !== 'never') setTimeout(() => it.then(ok, no), b.slow); }) : it;
       } }));
+      vi.doMock('./kept-step.js', async (real) => ({ ...(await real()), NEW_ONES_KEPT: step === 2 }));
       Object.defineProperty(window, 'indexedDB', { configurable: true, value: door('old') });
       p.store = (await import('./journal-media-store.js')).JournalMediaStore;
       p.move = (await import('../utils/media-move.js')).moveMedia;
-      if (!late) await p.store.allIds().catch(() => {});   // its connections are its own from here
+      if (!late && b.slow !== 'never') await p.store.allIds().catch(() => {});   // its connections are its own from here
       /** The mover of this page, held before each of its transactions until `at(n)` is through. */
       p.moveBy = async (at) => {
         const places = p.store.places; let n = 0;
@@ -107,7 +117,7 @@ export function browser({ granted = true } = {}) {
     const p = b.pages.filter((x) => !x.dead).at(-1);
     await Promise.all(ids.filter((id) => b.named.has(id)).map((id) => p.store.markLinked(id)));
   } };
-  b.end = () => { for (const p of b.pages) if (!p.dead) p.kill(); vi.doUnmock('../utils/snapshot-sink.js'); };
+  b.end = () => { for (const p of b.pages) if (!p.dead) p.kill(); vi.doUnmock('../utils/snapshot-sink.js'); vi.doUnmock('./kept-step.js'); };
   return b;
 }
 
