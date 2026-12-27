@@ -967,7 +967,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       bars.push(
         <div
           key={i}
-          className={'bar' + ((i / count) <= prog ? ' is-played' : '')}
+          className={'bar' + (prog > 0 && (i / count) <= prog ? ' is-played' : '')}
           style={{ height: h + 'px' }}
         />
       );
