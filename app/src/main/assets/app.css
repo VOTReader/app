@@ -5582,7 +5582,7 @@
     /* ── end W2f readers (r-link1, r-link2, r-link3) ── */
     /* ── W2g readers (mock v2 r-link2, r-links): the chosen verse is washed gold with its number in a gold
        disc; the letter twin's find field. "Links here" is a bottom sheet: count and close in the head, a card per
-       link on surface-2, then Open <place> | My Web | Remove. ── */
+       link on surface-2, then Open | My Web | Delete. ── */
     .picker-verse-num { position: relative; vertical-align: 0.4em; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; }
     .picker-verse-num::before { content: ''; position: absolute; inset: -12px -8px; }
     .picker-verse-selectable.is-selected { border-radius: 4px; background: var(--accent-soft); box-shadow: 0 0 0 5px var(--accent-soft); }
@@ -5603,10 +5603,9 @@
     .link-card-preview.is-open { display: block; -webkit-line-clamp: unset; overflow: visible; }
     .link-card-from-label { font-style: normal; color: var(--text-2); }
     .link-card-show-more { margin: 4px 0 -6px -8px; }
-    .link-card-actions { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+    .link-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
     .link-card-actions.is-2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .link-card-actions .ui-btn { min-width: 0; border-radius: var(--r-pill); }
-    .link-card-open-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .link-card-web, .link-card-remove { background: var(--surface-2); }
     .link-card-web svg { flex: none; margin-right: 6px; color: var(--accent); }
     .link-card-remove { color: var(--tone-danger); }
