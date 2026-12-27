@@ -113,7 +113,6 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @property {import('../hooks/use-tabs.js').TabSetter<'studyId'>} [setStudyId]
  * @property {import('../hooks/use-tabs.js').Tab['studyChapterId']} studyChapterId
  * @property {import('../hooks/use-tabs.js').TabSetter<'studyChapterId'>} setStudyChapterId
- * @property {import('../hooks/use-tabs.js').Tab['fromStudies']} fromStudies
  * @property {import('../hooks/use-tabs.js').TabSetter<'fromStudies'>} setFromStudies
  * @property {import('../hooks/use-tabs.js').Tab['fromSearch']} fromSearch
  * @property {import('../hooks/use-tabs.js').TabSetter<'fromSearch'>} setFromSearch
@@ -282,7 +281,7 @@ export function buildScreenRoutes({
   bookId, setBookId, chapterNum, setChapterNum,
   letterId, setLetterId,
   studyId, studyChapterId, setStudyChapterId,
-  fromStudies, setFromStudies,
+  setFromStudies,
   fromSearch, setFromSearch, setFromSurprise,
   mode, setMode, showStudy, setShowStudy,
   genreId, setGenreId, surpriseAnchor, setSurpriseAnchor,
@@ -1644,19 +1643,17 @@ export function buildScreenRoutes({
       if (typeof MATTHEW === 'undefined') return _matthewView(_barTo(goStudiesHome, 'Studies'));
       // Wave 0: onBack + backLabel mirror the matthew-idx hardware-back
       // branch in use-android-back.js — fromSearch is consumed FIRST (a
-      // book-level search result lands here; P1-13), then fromStudies,
-      // then the genre / Scriptures hub fallbacks that bible-idx already
-      // had (matthew-idx previously skipped its parent hub to Home).
+      // book-level search result lands here; P1-13), then Studies, which
+      // lists it (the Bible lists a Matthew of its own).
       return (
         <ChapterIndex
           book={MATTHEW}
           eyebrow="Study Bible"
           bibleAudio={bibleAudioFor(MATTHEW.id)}
           onSelect={(num) => { _pickFromIndex(); selectMatthewCh(num); }}
-          onBack={() => { if (fromSearch) { _backToResults(); } else if (fromStudies) { setFromStudies(false); goStudiesHome(); } else if (genreId) { setScreen('scripture-genre'); } else { goScripturesHome(); } }}
-          // Wave 0: label names the real destination (Search / Studies /
-          // the Bible — never "Books").
-          backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : 'The Bible'}
+          onBack={() => { if (fromSearch) { _backToResults(); } else { setFromStudies(false); goStudiesHome(); } }}
+          // Wave 0: label names the real destination (Search / Studies).
+          backLabel={fromSearch ? RESULTS_LABEL : 'Studies'}
           onSearch={searchDoor}
           currentChapter={chapterIndexCurrentChapter('matthew', lastReadChapters)}
           isRead={(num) => isRead('matthew', num)}

@@ -621,7 +621,7 @@ function App() {
     bookId, setBookId, chapterNum, setChapterNum,
     letterId, setLetterId,
     studyId, setStudyId, studyChapterId, setStudyChapterId,
-    fromStudies, setFromStudies,
+    setFromStudies,
     fromSearch, setFromSearch, // Wave 0 (P1-13): index onBack props consume it
     setFromSurprise, // v01-04/05: a pick from an index or a hub starts a new trail
     mode, setMode, showStudy, setShowStudy,
