@@ -144,8 +144,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var lastReportAt = 0;
     var reportedCount = 0;
     var restoreSettled = false;
-    // Opened with its end on the screen (Back to it, the app opened again on it) a page he had read is one he has come back to,
-    // until he goes up to its first screen and begins it again.
+    // A page he had read, opened below its top (Back to it from the chapter of a note, a link into it, the app opened again on
+    // it), is one he has come back to, until he goes up there and begins it again.
     var begun = false;
     var trackKeySnapshot = /** @type {string | null} */ (null);
     var readBefore = false;   // when the visit began
@@ -191,8 +191,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // Marked as read by hand, or heard to its end, on this visit (useReadProgress): the visit's frontier is not written
       // over that. It was, on the way out, and the contents page said "48% read" of a letter just marked as read.
       if (!trackKeySnapshot || completedFired || window.__readClaimed === trackKeySnapshot) return;
-      // Nor for the lines that stand at the end of a page he only came back to: a few seconds more at the end of a letter just
-      // read, and its contents page said "5% read".
+      // Nor for the lines on the screen of a page he only came back to: a few seconds more at the end of a letter just read, and
+      // its contents page said "5% read".
       if (readBefore && !begun && !_record('getProgress', trackKeySnapshot)) return;
       // No more words than the time on the page allows: a short letter stands whole on the screen, and a second's
       // look at it was kept as all of it read (Home then went on with the letter after it).
@@ -287,7 +287,6 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         if (document.body.classList.contains('scroll-restoring')) { lastTick = null; return; }
         restoreSettled = true;
         lastTick = null;
-        begun = !atTextEnd(root, root.scrollTop);
         return;
       }
       var now = performance.now();
@@ -300,7 +299,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var rootRect = root.getBoundingClientRect();
       var rootH = rootRect.height;
       var at = root.scrollTop;
-      if (!begun && at < rootH) begun = !atTextEnd(root, at);
+      if (!begun && at < rootH / 8) begun = !atTextEnd(root, at);
       var size = rootRect.width + ' ' + rootH + ' ' + root.scrollHeight;
       var measure = size !== measuredAt;
       measuredAt = size;
@@ -330,6 +329,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         completedFired = true;
         try { window.__onReadingComplete({ words: totalWords, activeMs: Math.round(activeMs), coverage }); }
         catch (e) { console.warn('read completion handler failed', e); }
+        _record('clearProgress', trackKeySnapshot);   // with Mark as read off too, where only a plan hears of it
       }
       flushProgress(false);
     };
