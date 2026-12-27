@@ -63,8 +63,9 @@
                        read from here to restore scroll on screen change.
                        On the Songs screen its audioColKey names the frame
                        on top, and each frame keeps its own place (W2-01).
-     activeTabIdx    — active tab index (useTabs); in the restore-effect
-                       dep array so a tab switch also triggers restore.
+     activeTabIdx    — active tab index (useTabs); tells a switch where
+                       there is no tabs array. No dep of the restore: the
+                       same tab moved in the row stays where it stands.
      updateActiveTab — stable updater (useTabs); the sole dep of
                        flushScrollToActiveTab's useCallback.
      surpriseAnchor  — useTabs via tabField; if truthy the screen-change
@@ -739,8 +740,8 @@ export function useScrollMemory({
     // this layout effect's cleanup cancels pending frames if a rapid re-nav
     // supersedes the restore.
     return startRestore(saved, picked ? atTop : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs; tabSwitchCount re-runs it for a switch at the same index and key (a close, Undo's Reopen). surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
-  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, inList, activeTabIdx, tabSwitchCount]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. tabSwitchCount re-runs it for another tab, whatever its index and key (a close, Undo's Reopen); activeTabIdx is no dep, or an earlier tab closed threw the page back to its last saved place. surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. The closure is of the render whose deps changed, so updateActiveTab is never stale.
+  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, inList, tabSwitchCount]);
 
   /** The tab on screen as it is closed, with the place it stands at now: scrolling reaches the tab only when he leaves the
    *  page, and Undo put it back where it was before that (a letter closed at 600 came back at 1768, 12-23). */

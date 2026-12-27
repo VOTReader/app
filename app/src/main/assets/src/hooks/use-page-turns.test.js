@@ -43,6 +43,16 @@ describe('usePageTurns', () => {
     act(() => h.result.current.setTab((/** @type {any} */ t) => ({ ...t, screen: 'home', fromLetterStack: [] })));
     expect(h.result.current.tab.plansAt).toBe(null);
   });
+  it('the reader starts a new strip for another tab, not for the same one moved in the row', () => {
+    const [a, b] = ['a', 'b'].map((id) => ({ ...DEFAULT_TAB, id }));
+    const at = (/** @type {any[]} */ tabs, /** @type {any} */ tab) => ({ activeTab: tab, updateActiveTab: () => {}, tabs, activeTabIdx: tabs.indexOf(tab) });
+    const h = renderHook((p) => usePageTurns(p).epoch, { initialProps: at([a, b], b) });
+    const first = h.result.current;
+    h.rerender(at([b], b));                            // the tab before it closed: his page stays drawn as it is
+    expect(h.result.current).toBe(first);
+    h.rerender(at([a, b], a));
+    expect(h.result.current).not.toBe(first);
+  });
 });
 
 describe('a page in a list keeps to itself', () => {
