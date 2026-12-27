@@ -8,13 +8,13 @@
    chapter's "how much is there to read" answer would swing wildly with UI
    state if they counted.
 
-   Both sides of the measurement engine already agree with that, and must
-   keep agreeing: `word-count.js`'s blockWords does NOT descend into
-   `prophecy-group` blocks, and these blocks carry no `data-read-seg`, so
-   `use-read-tracker.js` never measures them. Flipping them to canonical
-   means changing BOTH (plus a corpus-baseline regen) — it is an owner
-   decision, not a bug fix, because it would multiply every study chapter's
-   minute estimate.
+   `word-count.js`'s blockWords does NOT descend into `prophecy-group`
+   blocks. Flipping them to canonical there (plus a corpus-baseline regen)
+   is an owner decision, not a bug fix, because it would multiply every
+   study chapter's minute estimate. `use-read-tracker.js` has seen their
+   blocks since they carry `data-hl-key` (below): the cards that stand open
+   are part of what is read on the page, those folded shut are not
+   (2026-12-27).
 
    ANNOTATION CONTRACT (2026-08-09, owner directive): measurement and
    annotatability are SEPARATE concerns. The prose inside these cards is
@@ -23,7 +23,7 @@
    blocks use) — highlights/notes/bookmarks work here like anywhere else.
    Keys ride the letter: namespace via the card's stable stateKey:
    `letter:<chapterId>:<groupIdx>:<ot|nt|vot|intro>:<blockIdx>`. Only
-   `data-read-seg` stays absent — annotation on, measurement off. */
+   `data-read-seg` stays absent: that is for prose no mark can be made on. */
 
 import { letterHlKey, blockId } from '../../utils/hl-keys.js';
 import { IconFrame } from './UiIcon.jsx';
