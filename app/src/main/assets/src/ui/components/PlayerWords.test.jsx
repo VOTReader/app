@@ -7,15 +7,6 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { PlayerWords, chapterParas, unitParas } from './PlayerWords.jsx';
 
-// The KJV's words for the Bible card's tests; any other edition or verse answers the NKJV base it is handed.
-const { KJV } = vi.hoisted(() => ({ KJV: { 'john|1|1': 'In the beginning was the Word,', 'john|1|2': 'The same was in the beginning with God.' } }));
-vi.mock('../../data/translations.js', () => ({
-  translateVerse: (bookId, ch, v, tr) => (tr === 'kjv' ? KJV[bookId + '|' + ch + '|' + v.n] : null) || v.text,
-  loadTranslation: () => Promise.resolve(),
-  holdTranslation: () => () => {},
-  isTranslationLoaded: () => true,
-}));
-
 class FakeAudio extends EventTarget {
   constructor() {
     super();
@@ -256,23 +247,39 @@ describe('PlayerWords: a Bible chapter', () => {
     globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:john': [['brm2_john_001', '', 'Chapter 1'], ['brm2_john_002', '', 'Chapter 2']] };
     globalThis.BIBLE_AUDIO_BOOKS = [['john', 'John']];
     globalThis.BIBLE_SYNC_BRM_KJV = { john: { 1: [500, 1200, 0] } };   // verse 3 not proven
+    globalThis.BIBLE_KJV = { john: { 1: ['In the beginning was the Word,', 'The same was in the beginning with God.', 'All things were made by him;'].map((text, i) => ({ n: i + 1, text })) } };
     globalThis.resolveVerseText = ({ chapter, verse }) => (verse <= 3 ? 'NKJV ' + chapter + ':' + verse : '');
   });
   afterEach(() => {
-    for (const k of ['BIBLE_AUDIO_MANIFEST', 'BIBLE_AUDIO_BOOKS', 'BIBLE_SYNC_BRM_KJV', 'resolveVerseText']) delete globalThis[k];
+    for (const k of ['BIBLE_AUDIO_MANIFEST', 'BIBLE_AUDIO_BOOKS', 'BIBLE_SYNC_BRM_KJV', 'BIBLE_KJV', 'BIBLE_WEB', 'resolveVerseText']) delete globalThis[k];
   });
 
   it('shows every verse in the edition playing, the one being read lit', () => {
     act(() => { AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'john', label: 'KJV', chapterNum: 1 }); });
     const { rerender } = draw(3, { title: 'John 1' });
-    expect([...box().children].map((p) => p.textContent)).toEqual(['1 In the beginning was the Word,', '2 The same was in the beginning with God.', '3 NKJV 1:3']);
+    expect([...box().children].map((p) => p.textContent)).toEqual(['1 In the beginning was the Word,', '2 The same was in the beginning with God.', '3 All things were made by him;']);
     expect(lit()).toBe('');                                             // the chapter's heading is being read
     rerender(<PlayerWords track={current()} time={20} title="John 1" onOpen={() => {}} />);
     expect(lit()).toBe('The same was in the beginning with God.');      // verse 3 unproven: 2 holds
     expect(screen.getByRole('button', { name: 'Open the chapter — John 1; playback continues' }).textContent).toBe('Open the chapter');
   });
 
+  /* The World English Bible has no Acts 8:37, and the end of Romans at 14:24-26, not at 16:25-27. */
+  it('shows what the recording reads, under its own numbers: no verse it leaves out, and those it has at another place', () => {
+    const web = (...ns) => ns.map((n) => ({ n, text: 'WEB ' + n }));
+    globalThis.resolveVerseText = ({ verse }) => (verse <= 40 ? 'NKJV ' + verse : '');
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-web:acts': [['web']], 'bible-web:romans': [['web']] };
+    const words = (book, chapter, rows) => chapterParas({ key: 'bible-web:' + book, url: '/web.mp3', partLabel: 'Chapter ' + chapter }, rows).map((p) => [p.n, p.pieces[0].t, p.pieces[0].row]);
+    expect(words('acts', 8, null).length, 'the NKJV until its own words are here').toBe(40);
+    globalThis.BIBLE_WEB = { acts: { 8: web(36, 38) }, romans: { 14: web(23, 24, 25, 26), 16: web(24) } };
+    expect(words('acts', 8, [[1, 36], [2, 38]])).toEqual([[36, 'WEB 36', 0], [38, 'WEB 38', 1]]);
+    expect(words('acts', 8, null)).toEqual([[36, 'WEB 36', -1], [38, 'WEB 38', -1]]);   // its times still on their way
+    expect(words('romans', 14, [[1, 23], [2, 24], [3, 25], [4, 26]])).toEqual([23, 24, 25, 26].map((n, i) => [n, 'WEB ' + n, i]));
+    expect(words('romans', 16, [[1, 24]])).toEqual([[24, 'WEB 24', 0]]);
+  });
+
   it('keeps two closing marks on one line (VerseLines.jsx quotesKept)', () => {
+    globalThis.BIBLE_KJV = undefined;
     globalThis.resolveVerseText = ({ verse }) => (verse === 3 ? 'And, ‘You shall not dash your foot against a stone.’ ”' : '');
     act(() => { AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'john', label: 'KJV', chapterNum: 1 }); });
     draw(3, { title: 'John 1' });

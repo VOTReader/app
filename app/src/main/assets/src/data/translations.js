@@ -314,6 +314,10 @@ export function readersBible() {
  */
 export function editionBookId(bookId) { return bookId === 'matthew' ? 'matthew-plain' : bookId; }
 
+/** A chapter as an edition divides it, under its own numbers: undefined until it is in memory.
+ *  @param {string} bookId @param {number} chNum @param {string} code @returns {{ n: number, text: string }[] | undefined} */
+export const editionChapter = (bookId, chNum, code) => /** @type {any} */ (window)['BIBLE_' + code.toUpperCase()]?.[bookId]?.[chNum];
+
 /**
  * One verse as one edition prints it, or null when that edition does not carry
  * it (n166, Compare editions). translateVerse answers NKJV for every miss, which
