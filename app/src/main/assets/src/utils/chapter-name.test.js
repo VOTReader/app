@@ -18,4 +18,9 @@ describe('a chapter by its name', () => {
     expect(psalmName('My Psalms 5 list')).toBe('My Psalm 5 list');
     expect(psalmName(null)).toBe('');
   });
+  it('a link kept on one of Matthew’s study notes is named by the verse or the chapter, never by the note’s key', () => {
+    expect(psalmName('Matthew 16:18-s0')).toBe('Matthew 16:18 (study note)');
+    expect(psalmName('Matthew 16:panel-v2')).toBe('Matthew 16 (study notes)');
+    expect(psalmName('Matthew 16:18-19')).toBe('Matthew 16:18-19');
+  });
 });

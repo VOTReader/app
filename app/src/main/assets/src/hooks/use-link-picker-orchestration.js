@@ -29,12 +29,14 @@
 
    WINDOW: 2 handler bridges (see OWNS). Bare-name globals read inside
      openLinkPicker (_allBooks / findEntryContext / JournalStore /
-     JournalHelpers) come from other bundles; accessed by bare name, no imports.
+     JournalHelpers) come from other bundles; accessed by bare name.
 
    RETURNS: the 6 state slots + their openers/closers/setters that
      useSheetOrchestration spreads straight into its own return, so App()'s
      destructure is unchanged.
    ═══════════════════════════════════════════════════════════════════════ */
+
+import { psalmName } from '../utils/chapter-name.js';
 
 /**
  * The link-picker / link-sidebar state container + its three window bridges.
@@ -81,6 +83,7 @@ export function useLinkPickerOrchestration() {
         label = 'Journal · ' + (JournalHelpers.entryDisplayTitle(je) || 'Untitled');
       }
     }
+    label = psalmName(label);
     const src = typeof selInfo === 'string'
       ? { key: hlKey, label }
       : { key: hlKey, label, start: selInfo.start, end: selInfo.end, text: selInfo.text };
