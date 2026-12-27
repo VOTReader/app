@@ -78,6 +78,7 @@ import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
 import { tabItOpensIn } from '../../hooks/use-new-tab-click.js';
+import { tabOnScreen } from '../../utils/tab-view.js';
 
 /* The zoom ceiling (maxZoomOf), the frame, the render arguments and the y
    frame live in utils/scripture-web/web-frame.js, pure and tested; the
@@ -628,18 +629,29 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   });
   backRef.current = goBack;
 
+  /** The web as it stands, for the one who comes back to it. */
+  const placeRef = React.useRef(/** @type {any} */ (null));
+  placeRef.current = () => {
+    const at = (/** @type {any} */ cam) => cam && Object.assign({}, cam, { view: viewRef.current });
+    return camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: webCamsRef.current,
+      focus: Object.assign({}, focusRef.current), detail, row, pathStop, way: wayRef.current,
+      filters: web.filters, trail: journey.snapshot(), off: !journey.here, putAway } : null;
+  };
+  // another of the app's tabs came on: what a page shows is kept with its tab (utils/tab-view.js), for as long as the app is open
+  React.useEffect(() => () => {
+    const on = tabOnScreen();
+    if (on && on !== tab) resumeWeb[tab] = placeRef.current();
+  }, [tab]);
+
   const openEndpoint = React.useCallback((endpoint) => {
     if (!endpoint || typeof navigateToLink !== 'function') return;
+    // a Ctrl-click's place opens in a tab of its own, whose Back comes here too
+    resumeWeb[tab] = resumeWeb[tabItOpensIn(tab)] = placeRef.current();
     // meta.sourceLetterTitle is what the reader's back pill is labelled with,
     // and the hook snapshots the current screen as the return target — so a
     // jump from here comes back HERE.
-    const at = (/** @type {any} */ cam) => cam && Object.assign({}, cam, { view: viewRef.current });
-    // a Ctrl-click's place opens in a tab of its own, whose Back comes here too
-    resumeWeb[tab] = resumeWeb[tabItOpensIn(tab)] = camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: webCamsRef.current,
-      focus: Object.assign({}, focusRef.current), detail, row, pathStop, way: wayRef.current,
-      filters: web.filters, trail: journey.snapshot(), off: !journey.here, putAway } : null;
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web', lit: true });
-  }, [navigateToLink, camRef, camVRef, viewRef, focusRef, modeRef, detail, row, pathStop, web.filters, journey, putAway, tab]);
+  }, [navigateToLink, tab]);
 
   // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of
   // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where
