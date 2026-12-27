@@ -72,14 +72,18 @@ export function linesHeard(w, clauses) {
   });
 }
 
-/** Lines the program did not catch, where there is room for them between two that it did. @param {Line[]} at @param {string[]} clauses @returns {Line[]} */
-export function filled(at, clauses) {
+/**
+ * Lines the program did not catch, where there is room for them between two that it did and some words were heard there: where none were, the music plays.
+ * @param {Line[]} at @param {string[]} clauses @param {Heard[]} w @returns {Line[]}
+ */
+export function filled(at, clauses, w) {
   const out = at.slice(0, 1);
   for (const x of at.slice(1)) {
     const a = out[out.length - 1], left = [];
     for (let c = a.c + 1; c < x.c; c++) left.push({ c, n: words(clauses[c]).length });
     const all = left.reduce((n, l) => n + l.n, 0), room = x.s - a.e;
-    if (all && all <= 40 && room >= all * PACE[0] + 0.3) {
+    const there = w.filter((y) => y.s > a.e - 0.2 && y.e < x.s + 0.2).length;
+    if (all && all <= 40 && room >= all * PACE[0] + 0.3 && there >= all / 4) {
       const pace = Math.min(PACE[1], (room - 0.2) / all);
       let s = Math.max(a.e + 0.1, x.s - all * pace);
       for (const l of left) { out.push({ c: l.c, s, e: s + l.n * pace, m: 0, n: l.n, k: 0, guess: true }); s += l.n * pace; }
@@ -134,7 +138,7 @@ async function main() {
     const timed = lyrics && lyrics.synced && s.lyr === 2;
     /** @type {{ t: string, s: number, e: number }[]} */ let made = [];
     if (!timed) {
-      const all = filled(at, letter.clauses);
+      const all = filled(at, letter.clauses, w);
       if (!all.length) continue;
       sum.whole++; sum.wholeLines += all.length; sum.guessed += all.filter((x) => x.guess).length;
       whole.push(app.shortTimes(s.id, letter.clauses.length, all));
