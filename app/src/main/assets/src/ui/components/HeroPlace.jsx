@@ -4,7 +4,7 @@
    words: the chapter's name is the way to every other chapter and to the book's page (ChapterPicker).
    While the tab reads in a list of its own (a plan's day) the line is only words: the way on is the list's (its bar). */
 import { UiIcon } from './UiIcon.jsx';
-import { readingHost, readingOf } from '../../utils/reading-list.js';
+import { inListNow } from '../../utils/reading-list.js';
 
 /**
  * @param {{ onOpen?: (() => void) | null, opens?: string, className?: string, col?: string | null, pos?: string | null, children?: any }} props
@@ -13,13 +13,12 @@ import { readingHost, readingOf } from '../../utils/reading-list.js';
  *   opens: what a tap brings, said to a screen reader and a mouse
  */
 export function HeroPlace({ onOpen = null, opens = '', className = '', col = '', pos = '', children = null }) {
-  const host = readingHost(), inPlan = !!host && !!readingOf(host.tab()).bar;
   const cls = 'hero-eyebrow' + (col ? ' has-col' : '') + (className ? ' ' + className : '');
   const words = !col ? pos || children : <>
     <span className="hero-eyebrow-col">{col}</span>
     {pos ? <><span className="hero-eyebrow-dot">{'\u00a0\u00a0\u00b7\u00a0 '}</span><span className="hero-eyebrow-pos">{pos}</span></> : null}
   </>;
-  if (!onOpen || inPlan) return <div className={cls}>{words}</div>;
+  if (!onOpen || inListNow()) return <div className={cls}>{words}</div>;
   return (
     <button type="button" className={cls} title={opens || undefined} onClick={() => onOpen()}>
       {words}<UiIcon name="chev" size="sm" className="ui-inline-chev" />

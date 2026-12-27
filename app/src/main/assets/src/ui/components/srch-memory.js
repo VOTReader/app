@@ -12,7 +12,7 @@
    search of its own all find the list as it was. With no tab (a test) it is this module's alone.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { readingHost } from '../../utils/reading-list.js';
+import { readingHost, tabNow } from '../../utils/reading-list.js';
 
 /** @typedef {{ tab: string, memo: string, opened: Map<string, any> }} Kept */
 /** @type {Kept | null} */
@@ -21,9 +21,7 @@ let saving = false;
 
 /** What the tab on screen has open: this page's, or the tab's own record. @returns {Kept} */
 function mine() {
-  const host = readingHost();
-  const tab = host && host.tab();
-  const id = (tab && tab.id) || '';
+  const tab = tabNow(), id = (tab && tab.id) || '';
   if (kept && kept.tab === id) return kept;
   const was = tab && tab.searchOpen;
   const ok = was && typeof was.memo === 'string' && was.opened && typeof was.opened === 'object';

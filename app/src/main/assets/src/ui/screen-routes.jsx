@@ -47,7 +47,7 @@ import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
 import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
 import { planOfLink } from '../utils/plan-link.js';
-import { readingHost, readingOf } from '../utils/reading-list.js';
+import { tabNow, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
@@ -78,7 +78,7 @@ import { onTheWeb } from '../utils/scripture-web/verse-cites.js';
 import { showToast } from '../utils/toast.js';
 import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
-import { keepView } from '../utils/tab-view.js';
+import { keepView, tabOnScreen } from '../utils/tab-view.js';
 import { continueEntry, continueLabel } from './screens/HomeScreen.jsx';
 import { readKind, countedReads } from '../utils/read-kind.js';
 import { deviceCopy } from '../utils/device-word.js';
@@ -417,13 +417,12 @@ export function buildScreenRoutes({
   // Back from a plan's page: Home when Home opened it; from inside a reading of it, where its page led before; else Library.
   const _openPlansAt = (/** @type {any[]} */ views, /** @type {any} */ draft = null) => {
     openPlanNav(views, draft);
-    const host = readingHost(), inList = !!host && readingOf(host.tab()).inList;
-    if (!(inList && navOrigin)) setNavOrigin({ screen: screen === 'home' ? 'home' : 'library', returnOrigin: null });
+    if (!(readingOf(tabNow()).inList && navOrigin)) setNavOrigin({ screen: screen === 'home' ? 'home' : 'library', returnOrigin: null });
     setScreen('reading-plans');
   };
   const _leaveList = () => { if (!backActive) return false; tapThroughBack(); return true; };
   if (!bgDraw) {
-    const host = readingHost(), at = host ? readingOf(host.tab()) : null, inPlan = !!at && at.inList && at.list.id.startsWith('plan:');
+    const at = readingOf(tabNow()), inPlan = at.inList && at.list.id.startsWith('plan:');
     setPlanHost({
       markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _leaveList, search: searchDoor,
       listen: (refs, label, runId) => {
@@ -1399,7 +1398,7 @@ export function buildScreenRoutes({
     ),
     // The reading plans: one screen, a stack of pages (utils/plan-nav.js); back returns to where it was opened.
     'reading-plans': () => (
-      <PlansScreen key={(readingHost() ? readingHost().tab().id : '') + '-plans' + planNavOpens()} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} over={!!navOrigin && navOrigin.screen === 'reading-plans'} />
+      <PlansScreen key={tabOnScreen() + '-plans' + planNavOpens()} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} over={!!navOrigin && navOrigin.screen === 'reading-plans'} />
     ),
     // The Personal Study screens.
     'my-progress': () => _kickVot(
