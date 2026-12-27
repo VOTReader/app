@@ -64,6 +64,7 @@ async function install(o = {}) {
     toggleSongSaved: vi.fn(), songKept: () => o.listed || o.kept || [], setSongsKept: () => {}, songSets: () => o.sets || [], setSongSet: vi.fn(), removeSongSet: vi.fn(),
   };
   globalThis.AudioLibraryStore = library;
+  globalThis.AudioPlayer = player;   // the song lists hear it as it stands on the page (usePlayerShape)
   SongKeep._reset(); await SongKeep.ready();
 }
 const push = vi.fn(), replace = vi.fn(), back = vi.fn();

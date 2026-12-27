@@ -78,6 +78,7 @@ beforeEach(() => {
     return body ? Promise.resolve({ ok: true, json: () => Promise.resolve(body) }) : Promise.reject(new TypeError('offline'));
   });
   globalThis.Audio = FakeAudio;
+  globalThis.AudioPlayer = AudioPlayer;   // the song lists hear it as it stands on the page (usePlayerShape)
   globalThis.ReactDOM = ReactDOM;
   globalThis.AudioLibraryStore = library();
   globalThis.COL_BY_KEY = new Map([['wtlb1', { volKey: 'wtlb1', label: 'Words to Live By, Part One', letterScreen: 'wtlb1-entry' }]]);
@@ -95,7 +96,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   AudioPlayer.stop();
-  for (const k of ['Audio', 'AudioLibraryStore', 'COL_BY_KEY', 'colLetterArr', 'AUDIO_MANIFEST']) delete globalThis[k];
+  for (const k of ['Audio', 'AudioPlayer', 'AudioLibraryStore', 'COL_BY_KEY', 'colLetterArr', 'AUDIO_MANIFEST']) delete globalThis[k];
   delete window.__openAudioText;
   globalThis.fetch = realFetch;
   _resetSongCatalogForTests();
