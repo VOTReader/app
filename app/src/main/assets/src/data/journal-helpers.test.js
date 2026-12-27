@@ -160,6 +160,15 @@ describe('formatSelection — B / I / Scripture marks', () => {
     expect(f('_one_\ntwo', 0, 9, 'italic').text).toBe('_one_\n_two_');
     expect(f('**one**\n_**two**_', 0, 17, 'italic').text).toBe('_**one**_\n_**two**_');
   });
+  it('a selection that takes in the marks, as "Select all" does, is one over the words within them', () => {
+    expect(f('**_two_**', 0, 9, 'italic')).toEqual({ text: '**two**', start: 2, end: 5 });
+    expect(f('**_two_**', 0, 9, 'bold')).toEqual({ text: '_two_', start: 1, end: 4 });
+    expect(f('_**two**_', 0, 9, 'bold')).toEqual({ text: '_two_', start: 1, end: 4 });
+    expect(f('**one\ntwo**', 0, 11, 'italic').text).toBe('**_one_\n_two_**');
+    // two marked words: no mark stands around them both
+    expect(f('**one** and **two**', 0, 19, 'italic').text).toBe('_**one** and **two**_');
+    expect(f('**one** **two**', 5, 10, 'italic').text).toBe('**one_** **_two**');   // no words between the two: as it was
+  });
 });
 
 describe('search ignores accents (i18n-text-n4)', () => {
