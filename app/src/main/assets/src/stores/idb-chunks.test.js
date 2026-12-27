@@ -204,7 +204,7 @@ describe('refuter findings (10-11)', () => {
     const v = { big: 'x'.repeat(INLINE_MAX_CHARS * 2), when: new Date(5) };
     await writeValue(db, 's', 'odd', v);
     await writeValue(db, 's', 'odd', v);
-    expect(warn.mock.calls.filter((c) => /s\/odd is too big but is not plain JSON/.test(c[1]))).toHaveLength(1);
+    expect(warn.mock.calls.filter((c) => /s\/odd is too big and not plain JSON/.test(c[1]))).toHaveLength(1);
   });
 
   it('two pages writing the same key in the same millisecond never share a generation', async () => {
