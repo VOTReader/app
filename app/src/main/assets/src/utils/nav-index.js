@@ -434,8 +434,11 @@ export function searchNavIndex(query, limit) {
   return scored.slice(0, limit);
 }
 
+/** The words of the verses an item names, all of a range's. @param {any[] | undefined} verses @param {any} it */
+const wordsOf = (verses, it) => (verses || []).filter((v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map((v) => v.text).join(' ');
+
 /**
- * Resolve the preview text for a nav item — used by LinkPicker rows.
+ * Resolve the preview text for a nav item — used by LinkPicker rows, and kept with the link.
  * Bible/study chapter items return the verse text (if `it.verse` set)
  * OR the chapter title/first heading. Other kinds return ''.
  *
@@ -448,10 +451,7 @@ export function navItemPreview(it) {
     if (!b) return '';
     const ch = b.chapters && b.chapters.find(c => c.num === it.chapter);
     if (!ch) return '';
-    if (it.verse) {
-      const v = ch.sections && ch.sections.flatMap(s => s.verses).find(v => v.n === it.verse);
-      return v ? v.text : '';
-    }
+    if (it.verse) return wordsOf(ch.sections && ch.sections.flatMap(s => s.verses), it);
     // Show chapter title or first verse
     return (ch.sections && ch.sections[0] && ch.sections[0].heading) || '';
   }
@@ -460,10 +460,7 @@ export function navItemPreview(it) {
     if (!M) return '';
     const ch = M.chapters && M.chapters.find(c => c.num === it.chapter);
     if (!ch) return '';
-    if (it.verse) {
-      const v = ch.verses && ch.verses.find(v => v.n === it.verse);
-      return v ? v.text : '';
-    }
+    if (it.verse) return wordsOf(ch.verses, it);
     return ch.title || '';
   }
   return '';
