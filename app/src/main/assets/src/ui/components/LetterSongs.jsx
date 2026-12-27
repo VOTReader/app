@@ -53,6 +53,7 @@ import { NotOnPhonePill, useListenMinutes } from './OfflineAudioControls.jsx';
 import { leadNow, leadsNow, songLine } from '../../utils/song-places.js';
 import { ListGroup, ListLink, SectionLabel } from './UiParts.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** Songs of this letter shown in the card before "All N songs". */
 const CARD_SONGS = 3;
@@ -100,9 +101,9 @@ function lettersSongs(want, letterKey, spoken = false) {
   return want && SongCatalog.loaded ? SongCatalog.songsForLetter(letterKey, { verbatim: true, spoken }) : [];
 }
 
-const MUSIC_NOTE = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3.5v11.1a3.6 3.6 0 1 0 2 3.2V8.2l6.5-1.6V3z" /></svg>;
-const PLAY = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>;
-const PAUSE = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /></svg>;
+const MUSIC_NOTE = <IconFrame solid><path d="M10 3.5v11.1a3.6 3.6 0 1 0 2 3.2V8.2l6.5-1.6V3z" /></IconFrame>;
+const PLAY = <IconFrame solid><path d="M8 5v14l11-7z" /></IconFrame>;
+const PAUSE = <IconFrame solid><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /></IconFrame>;
 
 /**
  * @param {{ volKey: string, letter: { id: string, title?: string }, collectionLabel: string | null, showSongs?: boolean }} props

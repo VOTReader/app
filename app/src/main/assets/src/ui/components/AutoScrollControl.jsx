@@ -31,6 +31,7 @@
 import { useAutoScroll, clampLpm, clampEndDwell, lineHeightOf } from '../../hooks/use-autoscroll.js';
 import { onIdle } from '../../utils/on-idle.js';
 import { hearAll } from '../../utils/reader-hand.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /**
  * Reading-transport configuration, provided by App (ReadingChromeProvider).
@@ -251,9 +252,9 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
           aria-label={running ? 'Pause auto-scroll' : 'Start auto-scroll'}
         >
           {running ? (
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" /></svg>
+            <IconFrame><rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" /></IconFrame>
           ) : (
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+            <IconFrame><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></IconFrame>
           )}
         </button>
         <button
@@ -271,10 +272,10 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
             aria-expanded={dwellOpen}
             aria-label="Adjust the pause before the next page"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <IconFrame w="1.7" round>
               <circle cx="12" cy="13" r="8" />
               <path d="M12 9v4l2.8 1.7M9 2.6h6" />
-            </svg>
+            </IconFrame>
           </button>
         ) : null}
         {/* The running countdown ('N min left') changes every minute, then every 5 s: it stays out of

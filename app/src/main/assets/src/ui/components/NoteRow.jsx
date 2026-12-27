@@ -6,7 +6,7 @@ import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
 import { nearFound } from '../../utils/list-find.js';
 import { ExpandableText } from '../../components/ExpandableText.jsx';
-import { UiIcon } from './UiIcon.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { Found } from './LibraryList.jsx';
 import { quotesKept } from './VerseLines.jsx';
 
@@ -122,11 +122,10 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
               <span key={nb.id} className="note-row-nb">
                 {/* [11] the chip's folder icon carries the notebook's color
                     tag; no color set = the default (inherited gold). */}
-                <svg className="note-row-nb-icon" viewBox="0 0 24 24" aria-hidden="true"
-                  style={nb.color ? { color: 'var(--nb-' + nb.color + ', var(--hl-' + nb.color + '))' } : undefined}>
+                <IconFrame className="note-row-nb-icon" style={nb.color ? { color: 'var(--nb-' + nb.color + ', var(--hl-' + nb.color + '))' } : undefined}>
                   <path d="M4 4h11l5 5v11a1 1 0 0 1-1 1H4z" />
                   <polyline points="15 4 15 9 20 9" />
-                </svg>
+                </IconFrame>
                 {nb.name}
               </span>
             ))}

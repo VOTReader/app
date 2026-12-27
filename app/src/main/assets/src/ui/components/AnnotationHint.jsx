@@ -26,6 +26,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { tapOpensVerse } from '../sheets/verse-tap.js';
 import { MenuRow } from './MenuRow.jsx';
+import { IconFrame } from './UiIcon.jsx';
 
 /** True while the tip still has someone to teach. */
 export function useAnnotationHintWanted() {
@@ -41,11 +42,11 @@ export function useAnnotationHintWanted() {
 }
 
 const HAND = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <IconFrame w="1.6" round>
     <path d="M9 11.5V5.5a1.5 1.5 0 0 1 3 0v5" />
     <path d="M12 10.5v-1a1.5 1.5 0 0 1 3 0v2" />
     <path d="M15 11.5v-.5a1.5 1.5 0 0 1 3 0v3.5c0 3.5-2 6-5.5 6S7.3 18.6 6 16l-1.8-3.5a1.4 1.4 0 0 1 2.4-1.4L8 13V7" />
-  </svg>
+  </IconFrame>
 );
 
 const VERSE_WORDS = 'Tap a verse to highlight it, write a note, copy it or see related verses.';

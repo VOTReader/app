@@ -32,6 +32,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { collectionOf, openingOf, pagesIn } from '../../utils/collection-pages.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** A press this long on a chapter starts a range from it (brief 3c). */
 const LONG_PRESS_MS = 500;
@@ -120,7 +121,7 @@ function Box({ state, removing, label, onClick }) {
     <button type="button" role="checkbox" aria-checked={state === 'all' ? true : state === 'some' ? 'mixed' : false}
       aria-label={label} className={'dl-box is-' + state + (removing && state === 'none' ? ' is-remove' : '')} onClick={onClick}>
       <span className="ui-check" data-state={state === 'all' ? 'on' : state === 'some' ? 'some' : 'off'} aria-hidden="true">
-        {state === 'all' ? <svg viewBox="0 0 24 24"><CheckGlyph /></svg> : state === 'some' ? <svg viewBox="0 0 24 24"><path d="M7 12h10" /></svg> : null}
+        {state === 'all' ? <IconFrame><CheckGlyph /></IconFrame> : state === 'some' ? <IconFrame><path d="M7 12h10" /></IconFrame> : null}
       </span>
     </button>
   );
@@ -133,17 +134,17 @@ function PhoneMark({ here, count }) {
   const arc = Math.max(0.08, here / count) * 56.5;
   return (
     <span className={'dl-mark' + (all ? ' is-all' : ' is-some')}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
+      <IconFrame>
         <circle cx="12" cy="12" r="9" className="dl-mark-ring" />
         {all ? <CheckGlyph /> : <circle cx="12" cy="12" r="9" className="dl-mark-arc" strokeDasharray={arc + ' 56.5'} transform="rotate(-90 12 12)" />}
-      </svg>
+      </IconFrame>
       <span>{all ? deviceCopy('On this phone') : here + ' of ' + count + deviceCopy(' on this phone')}</span>
     </span>
   );
 }
 
 function Chevron({ open }) {
-  return <svg className={'dl-chevron' + (open ? ' is-open' : '')} viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg>;
+  return <IconFrame className={'dl-chevron' + (open ? ' is-open' : '')}><path d="M6 9.5l6 6 6-6" /></IconFrame>;
 }
 
 /**
@@ -254,7 +255,7 @@ function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
             return (
               <button key={id} type="button" className={'dl-reading ' + cls + (r.tracks === unit.tracks ? ' is-fetch' : '')}
                 role="checkbox" aria-checked={ticked} aria-label={name + said} onClick={() => onReading(r.reader)}>
-                {here && ticked ? <svg className="dl-reading-tick" viewBox="0 0 24 24" aria-hidden="true"><CheckGlyph /></svg> : null}
+                {here && ticked ? <IconFrame className="dl-reading-tick"><CheckGlyph /></IconFrame> : null}
                 {name}
               </button>
             );
@@ -316,7 +317,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
               onClick={() => tap(u)} onPointerDown={() => start(u.id)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
               onContextMenu={(e) => e.preventDefault()}>
               {u.chapter}
-              {here && on ? <svg className="dl-chip-tick" viewBox="0 0 24 24" aria-hidden="true"><CheckGlyph /></svg> : null}
+              {here && on ? <IconFrame className="dl-chip-tick"><CheckGlyph /></IconFrame> : null}
             </button>
           );
         })}

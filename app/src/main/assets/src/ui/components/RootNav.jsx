@@ -15,7 +15,7 @@
      <ScreenLayout root navChildren={rootNavStart({ title, onSearch })} navEnd={<RootGear onSettings={...} />}>
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { UiIcon } from './UiIcon.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { GearMenuBtn } from './GearMenu.jsx';
 import { searchTitle } from './NavButtons.jsx';
 
@@ -30,10 +30,10 @@ export function rootNavStart({ title, onSearch, mark = false }) {
       {mark ? <><span className="app-mark" aria-hidden="true" /><h1 className="sr-only">{title}</h1></> : <h1 className="root-title">{title}</h1>}
       {onSearch ? (
         <button type="button" className="nav-search-btn" onClick={onSearch} title={searchTitle()} aria-label="Search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <IconFrame w="1.6">
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          </IconFrame>
         </button>
       ) : null}
     </>

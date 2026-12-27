@@ -13,6 +13,7 @@
 import { ofBytes, OnPhoneRing, AlertIcon } from './OfflineAudioControls.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** Waiting rows shown at a time; "Show 50 more" adds a page. */
 export const QUEUE_PAGE = 50;
@@ -64,10 +65,10 @@ export function titleFromUrl(url) {
 }
 
 function ClockIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></svg>;
+  return <IconFrame className="offline-icon"><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></IconFrame>;
 }
 function CloseGlyph() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11" /><path d="M17.5 6.5l-11 11" /></svg>;
+  return <IconFrame><path d="M6.5 6.5l11 11" /><path d="M17.5 6.5l-11 11" /></IconFrame>;
 }
 
 /** @param {{ off: any, only?: 'all' | 'failed' }} props */

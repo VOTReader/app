@@ -22,7 +22,7 @@
 */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
-import { UiIcon } from './UiIcon.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLabel, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
@@ -170,23 +170,22 @@ function voiceChoices(current) {
 }
 
 /* ── icons (the pictures' line set) ─────────────────────────────────────── */
-const ICON = { viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: /** @type {'round'} */ ('round'), strokeLinejoin: /** @type {'round'} */ ('round') };
-function DownIcon() { return <svg {...ICON} strokeWidth={2}><path d="M5 9l7 7 7-7" /></svg>; }
-function PrevItemIcon() { return <svg {...ICON}><path d="M17 5L9 12l8 7z" /><path d="M6.5 5v14" /></svg>; }
-function NextItemIcon() { return <svg {...ICON}><path d="M7 5l8 7-8 7z" /><path d="M17.5 5v14" /></svg>; }
+function DownIcon() { return <IconFrame w="2" round><path d="M5 9l7 7 7-7" /></IconFrame>; }
+function PrevItemIcon() { return <IconFrame w="1.7" round><path d="M17 5L9 12l8 7z" /><path d="M6.5 5v14" /></IconFrame>; }
+function NextItemIcon() { return <IconFrame w="1.7" round><path d="M7 5l8 7-8 7z" /><path d="M17.5 5v14" /></IconFrame>; }
 /** A curved arrow round the skip step ("10"): back (dir -1) or forward (dir 1). @param {{ dir: number, sec: number }} props */
 function SkipIcon({ dir, sec }) {
   return (
-    <svg {...ICON} strokeWidth={1.6}>
+    <IconFrame w="1.6" round>
       {dir < 0
         ? <><path d="M9 4.5L6 7.5l3 3" /><path d="M6.5 7.5H13a6.5 6.5 0 1 1-6.4 7.6" /></>
         : <><path d="M15 4.5l3 3-3 3" /><path d="M17.5 7.5H11a6.5 6.5 0 1 0 6.4 7.6" /></>}
       <text x="12" y="17.4" textAnchor="middle" fontSize="7.6" fontWeight="600" fill="currentColor" stroke="none" fontFamily="inherit">{sec}</text>
-    </svg>
+    </IconFrame>
   );
 }
-function MoonIcon() { return <svg {...ICON}><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" /></svg>; }
-function ListIcon() { return <svg {...ICON}><path d="M5 7h14M5 12h14M5 17h9" /></svg>; }
+function MoonIcon() { return <IconFrame w="1.7" round><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" /></IconFrame>; }
+function ListIcon() { return <IconFrame w="1.7" round><path d="M5 7h14M5 12h14M5 17h9" /></IconFrame>; }
 
 /**
  * What the kicker counts this recording as: "Letter 3 of 30", "Chapter 3 of 50", "Recording 2 of 6".

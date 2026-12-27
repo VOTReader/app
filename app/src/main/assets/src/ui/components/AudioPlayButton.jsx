@@ -29,6 +29,7 @@ import { neutralSections, relabelOrNull } from '../../utils/section-labels.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
 import { lettersOfKey } from '../../utils/collection-pages.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /* The VOT corpus (index.html's __votCorpus) holds the WTLB entries a range is read from. */
 const votCorpus = () => /** @type {any} */ (globalThis).__votCorpus || null;
@@ -149,13 +150,13 @@ export function AudioPlayButton({ label, onClick, resume = null, face = null, mi
       aria-label={label || listen.label}
     >
       {listen.pause ? (
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <IconFrame solid>
           <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" />
-        </svg>
+        </IconFrame>
       ) : (
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <IconFrame solid>
           <path d="M8 5v14l11-7z" />
-        </svg>
+        </IconFrame>
       )}
       {/* RC.8: at large text "· N min left" drops (app.css .vot-large-text .pill-left), so Resume fits the phone. */}
       {listen.text.startsWith('Continue · ')
