@@ -17,7 +17,7 @@
 
 import { MONTHS } from './dates.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
-import { passageSourceFor } from './passage-copy.js';
+import { markedWords, passageSourceFor } from './passage-copy.js';
 import { inQuotes } from './share-ending.js';
 
 /**
@@ -115,7 +115,7 @@ export function composeNotesExport({ title, notes, resolveLabel, now }) {
     lines.push('## ' + label);
     groupNotes.forEach(note => {
       const parts = [];
-      const anchor = normalizeExcerptDisplay(note.fullText);
+      const anchor = markedWords(note.groupId || '', normalizeExcerptDisplay(note.fullText));
       if (anchor) {
         // Blockquote every line so a multi-line anchor stays one quote.
         parts.push(inQuotes(anchor, passageSourceFor(note.keys || [])?.excerpts).split('\n').map(l => '> ' + l).join('\n'));
