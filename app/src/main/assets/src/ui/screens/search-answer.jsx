@@ -19,7 +19,7 @@ import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { pageSides } from '../../search/page-order.js';
 import { passageKey } from '../../search/ref-parser.js';
-import { refQuote, refWords, placeLine, placeMissing, isStopTerm, markStopWords, letterRefCards, matchCountLabel, correctedQuery, tabsOf, editionAsked } from './search-model.js';
+import { refQuote, refWords, refGap, placeLine, placeMissing, isStopTerm, markStopWords, letterRefCards, matchCountLabel, correctedQuery, tabsOf, editionAsked } from './search-model.js';
 import { pickEngine, LATE_FROM, SEARCH_TOTAL_LIMIT } from './search-run.js';
 
 /* The parses that answer with a card of their own (directEntries). */
@@ -95,7 +95,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     if (p.kind === 'ref-bible' || p.kind === 'named-passage') {
       const lbl = placeLabel(p);
       const quote = refQuote(p, shown);
-      out.push({ __direct: true, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote,
+      out.push({ __direct: true, __label: lbl, __sub: quote || placeLine(p) || refGap(p, shown), __quote: !!quote,
         __trans: [quote ? refWords(p, shown) : shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
         ref: visit ? { ...p, edition: visit } : p });
     } else if (p.kind === 'ref-letter') {

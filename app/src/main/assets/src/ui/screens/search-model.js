@@ -9,7 +9,7 @@
 import { kjvEncode } from '../../search/tokenize.js';
 import { applyCorrections } from '../../search/query-parse.js';
 import { verseText } from '../../utils/scripture-web/panel-model.js';
-import { editionBookId, isTranslationLoaded, translationLabel, wordsOf } from '../../data/translations.js';
+import { editionBookId, gapWords, isTranslationLoaded, translationLabel, whoseWords, wordsOf } from '../../data/translations.js';
 import { sideOf, withPassage } from '../../search/page-order.js';
 import { countOf } from '../../utils/download-tree.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -42,6 +42,12 @@ export function refQuote(p, translation) {
     if (t) said.push(t);
   }
   return said.join(' ') + (said.length && (p.verseEnd || p.verseStart) > last ? ' …' : '');
+}
+
+/** What the page has where a card's verse is nobody's: "Not in the Septuagint"; '' for any other. @param {any} p @param {string} translation */
+export function refGap(p, translation) {
+  const at = /** @type {const} */ ([editionBookId(p.bookId), p.chapter, p.verseStart, translation]);
+  return p.verseStart && whoseWords(...at) === null ? gapWords(...at) : '';
 }
 
 /**
@@ -261,7 +267,7 @@ export function editionAsked(q, editions) {
   const m = /\d (?:in )?(?:the )?([a-z][a-z ]*(?:1960)?)$/.exec(flat(q));
   if (!m) return null;
   const said = m[1].replace(/ (?:version|bible|translation)$/, '');
-  const has = editions.find((o) => o.id !== 'orig' && (o.id === said || flat(o.label) === said || (said.length > 5 && flat(o.desc).startsWith(said))));
+  const has = editions.find((o) => o.id !== 'orig' && (o.id === said || flat(o.label) === said || (said.length > 5 && flat(o.desc).startsWith(said)) || (o.id === 'lxx' && said === 'brenton')));
   return has ? { id: has.id, name: has.label } : /^(?:niv|esv|nasb|nlt|csb|amp|msg|n?rsv)$/.test(said) ? { name: said.toUpperCase() } : null;
 }
 

@@ -20,7 +20,7 @@ const BOOKS = {
 };
 const BIBLE_KJV = { psalms: { 23: [{ n: 1, text: 'The LORD is my shepherd; I shall not want, saith the psalmist.' }] } };
 const ANSWERS = [{ id: 'lilies', num: 1, title: 'Of the Lilies', paragraphs: [{ text: 'Consider the lilies of the field, how they grow in the zebulonite valley.' }] }];
-const SET = ['BOOKS', 'ANSWERS', 'BIBLE_KJV', 'loadBibleStudies', '__loadAnswersCorpus', 'loadTranslation', 'caches', 'requestIdleCallback'];
+const SET = ['BOOKS', 'ANSWERS', 'BIBLE_KJV', 'BIBLE_BSB', 'BIBLE_LXX', 'TRANSLATION_OPTIONS', 'StateStore', 'translateVerse', 'loadBibleStudies', '__loadAnswersCorpus', 'loadTranslation', 'caches', 'requestIdleCallback'];
 
 /** A promise and the hand that settles it. */
 function deferred() {
@@ -108,6 +108,26 @@ describe('the index is for the edition asked', () => {
     expect(r.results[0].doc.translation).toBe('kjv');
     expect(r.results[0].doc.text).toContain('saith');
     expect(E.getState().translation).toBe('kjv');
+  });
+
+  /* 12-27: read KJV, then the Septuagint, then the BSB, then the Septuagint again: the index kept the first time held the KJV's New Testament. */
+  it('beside the Septuagint the New Testament is the Bible read before it: another one is another index; not in memory, all of it is the NKJV', async () => {
+    const settings = { translation: 'lxx', bibleBefore: 'kjv' }, at = (/** @type {string} */ text) => ({ john: { 3: [{ n: 16, text: 'For God so loved the world, ' + text }] } });
+    Object.assign(g, {
+      TRANSLATION_OPTIONS: [{ id: 'nkjv' }, { id: 'kjv' }, { id: 'bsb' }, { id: 'lxx', ot: true }], StateStore: { get: () => ({ settings }) },
+      translateVerse: (await import('../data/translations.js')).translateVerse,
+      BOOKS: { ...BOOKS, john: { id: 'john', title: 'John', chapters: [{ num: 3, sections: [{ heading: '', verses: [{ n: 16, text: 'For God so loved the world that He gave' }] }] }] } },
+      BIBLE_LXX: { psalms: { 23: [{ n: 1, text: 'The Lord tends me as a shepherd, and I shall want nothing.' }] } },
+      BIBLE_KJV: at('that whosoever believeth'), BIBLE_BSB: at('that everyone who believes'),
+    });
+    const first = async (/** @type {string} */ q) => { const { doc } = (await E.search(q, { translation: 'lxx' })).results[0]; return [doc.translation, doc.text]; };
+    expect(await first('shepherd')).toEqual(['lxx', expect.stringContaining('tends me')]);
+    expect(await first('loved world')).toEqual(['lxx', expect.stringContaining('believeth')]);
+    settings.bibleBefore = 'bsb';
+    expect(E.isCurrent({ translation: 'lxx' })).toBe(false);
+    expect(await first('loved world')).toEqual(['lxx', expect.stringContaining('everyone')]);
+    delete g.BIBLE_BSB;
+    expect(await first('shepherd')).toEqual(['nkjv', expect.stringContaining('The LORD is my shepherd')]);
   });
 
   it('a call that names no edition uses the one built', async () => {

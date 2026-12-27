@@ -65,6 +65,17 @@ describe('search-model', () => {
     } finally { g.resolveVerseText = prev; }
   });
 
+  it('refGap: a verse the Septuagint lacks says so on its card; one it has, and one of the New Testament, say nothing', () => {
+    const g = /** @type {any} */ (globalThis), had = [g.TRANSLATION_OPTIONS, g.BIBLE_LXX];
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint \u2014 in English (Brenton 1851), Old Testament only' }];
+    g.BIBLE_LXX = { psalms: { 14: [{ n: 3, text: 'They are all gone out of the way' }] }, john: {} };
+    const at = (/** @type {string} */ bookId, /** @type {number} */ chapter, /** @type {number} */ verseStart) => M.refGap({ kind: 'ref-bible', bookId, chapter, verseStart }, 'lxx');
+    try {
+      expect([at('psalms', 14, 4), at('psalms', 14, 3), at('john', 3, 16), M.refGap({ kind: 'ref-bible', bookId: 'psalms', chapter: 14 }, 'lxx')]).toEqual(['Not in the Septuagint', '', '', '']);
+      for (const q of ['isaiah 7:14 lxx', 'isaiah 7:14 septuagint', 'isaiah 7:14 in the septuagint', 'isaiah 7:14 brenton']) expect(M.editionAsked(q, g.TRANSLATION_OPTIONS), q).toEqual({ id: 'lxx', name: 'LXX' });
+    } finally { [g.TRANSLATION_OPTIONS, g.BIBLE_LXX] = had; }
+  });
+
   it('refWords: whose words the card quotes, the NKJV\u2019s where the edition has no such verse', () => {
     const g = /** @type {any} */ (globalThis);
     const had = [g.TRANSLATION_OPTIONS, g.BIBLE_BSB];
