@@ -663,7 +663,7 @@ export async function savePreImport(opts) {
     if (score(summary) === 0 && summary.history === 0) return false;   // nothing to keep
     const json = snapshotJson(stores, summary, ((opts && opts.now) || Date.now)(), await _collectMeta());
     const ok = await sink.savePreImport(json.replace('"snapshot":true', '"snapshot":true,"preImport":true'));
-    DiagnosticLog.warn('data-health', ok ? 'kept the library as it was before the import' : 'could not keep a pre-import copy');
+    DiagnosticLog[ok ? 'note' : 'warn']('data-health', ok ? 'kept the library as it was before the import' : 'could not keep a pre-import copy');
     return !!ok;
   } catch (e) {
     DiagnosticLog.warn('data-health', 'pre-import copy failed: ' + ((e && /** @type {any} */ (e).name) || e));
