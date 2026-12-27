@@ -316,6 +316,8 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     expect(left()).toEqual(['letter:v2-l7:p3', 'Turn back.', 12]);
     act(() => { result.current.navigateToLink({ ...end, key: 'letter:v2-l7:0', text: undefined, start: undefined }, { lit: true }); });
     expect(left(), 'the whole of it').toEqual(['letter:v2-l7:0', null, -1]);
+    act(() => { result.current.navigateToLink({ type: 'study', bookId: 'matthew', chapter: 5, verse: 1, key: 'study:matthew-5:1' }, { lit: true }); });
+    expect(left()[2], 'a verse is a place of its own').not.toBe(-1);
     navHandoff.clear('pendingScrollFlash');
   });
 

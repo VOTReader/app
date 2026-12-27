@@ -337,7 +337,7 @@ export function useNavigateToLink({
     window.navHandoff.set('pendingScrollText', endpoint.text || null);
     if (meta && meta.lit) {   // a link's end: its words are shown (a verse has its own mark)
       window.navHandoff.set('pendingScrollFlash', scrollKey);
-      window.navHandoff.set('pendingScrollAt', endpoint.text ? endpoint.start : -1);
+      window.navHandoff.set('pendingScrollAt', endpoint.text || endpoint.verse ? endpoint.start : -1);
     }
     pushFromLetter(backEntry);
     if (toMatthew) {

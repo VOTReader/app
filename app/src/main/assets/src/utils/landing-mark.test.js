@@ -53,11 +53,18 @@ describe('scrollLandingIntoView: the words a link or a search hit points to', ()
     expect(el.scrollIntoView).not.toHaveBeenCalled();
   });
 
-  // a bookmark, or a page whose first passage begins under the fold (a study's cards, a phone on its side)
-  it.each([[520, false], [780, true]])('a first passage at %i px, the whole letter %s: brought to it', (top, whole) => {
-    const { sc, el } = page(top, 500);
+  it.each([[1200, 500], [0, 0]])('and where a picture stands over that passage, or it is in a prophecy card he keeps folded, the title of a study chapter', (top, height) => {
+    const { sc, el } = page(top, height);
+    el.setAttribute('data-hl-key', 'letter:lamb-of-god-ch11:1');
+    el.insertAdjacentHTML('beforebegin', '<div class="letter-meta" data-hl-key="letter:lamb-of-god-ch11:0"></div>');   // the lines over "Atonement" have a key
+    scrollLandingIntoView(el, null, 'instant', true);
+    expect(sc.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+  });
+
+  it('a bookmark on a first passage is brought to it', () => {
+    const { sc, el } = page(520, 500);
     el.setAttribute('data-hl-key', 'letter:lamb-of-god-ch11:0');
-    scrollLandingIntoView(el, null, 'instant', whole);
+    scrollLandingIntoView(el, null, 'instant', false);
     expect(sc.scrollTo).not.toHaveBeenCalled();
     expect(el.scrollIntoView).toHaveBeenCalled();
   });
