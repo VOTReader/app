@@ -1089,9 +1089,11 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     // Listen and Continue ask for the voice: that press is no scroll, nor is the way up to the button, and it ends a hold
     // (a link's words read while the voice was paused).
     const press = (/** @type {any} */ e) => { if (e.target.closest('.hero-play-pill:not(.is-playing)')) backToVoice(); };
-    const noPress = hearAll(el, ['click'], press), noHand = hearAll(el, ['wheel', 'touchmove', 'pointerdown'], mark);
+    const noPress = hearAll(el, ['click'], press), noHand = hearAll(el, ['wheel', 'touchmove', 'pointerdown', 'keydown'], mark);
+    // The first key that scrolls comes here as the focus it hands the page (use-desktop-keyboard.js).
+    const noFocus = hearAll(el, ['focusin'], (e) => { if (e.target === el) mark(); });
     window.addEventListener('vot:to-voice', backToVoice);
-    return () => { noPress(); noHand(); window.removeEventListener('vot:to-voice', backToVoice); };
+    return () => { noPress(); noHand(); noFocus(); window.removeEventListener('vot:to-voice', backToVoice); };
   }, [mainRef, key, backToVoice]);
   // Ahead of the voice he looks something up (a related verse, a footnote's passage) and comes back: the page is his still,
   // as long as that recording is on. Before the effect that lets go, so that this one's cleanup runs first.
