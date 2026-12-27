@@ -192,6 +192,19 @@ describe('openSharedPassage', () => {
     expect(nav.mock.calls[0][0]).toMatchObject({ screen: 'bible-study-chapter', key: 'letter:lamb-of-god-ch1:3' });
   });
 
+  it('and where they do not come the second time either, the page has a way into the app', async () => {
+    const nav = vi.fn(), o = cover();
+    /** @type {any} */ (globalThis).findEntryContext = () => null;
+    const { win } = winOf('?p=letter%3Alamb-of-god-ch1%3A3', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: () => Promise.resolve(false) });
+    openSharedPassage(win, nav);
+    await flush();
+    o.el.querySelector('button').click();
+    await flush();
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Open VOTReader');
+    o.el.querySelector('button').click();
+    expect([o.el, nav.mock.calls.length]).toEqual([null, 0]);
+  });
+
   /* The page index.html lays over the app for a link (utils/opening.js). */
   const cover = () => { const o = { kind: 'p', after: [], el: document.createElement('div'), words: null, moved: 0, say: (t, b, fn) => { const d = document.createElement('div'); d.append(t); const btn = document.createElement('button'); btn.textContent = b; btn.onclick = fn; d.append(btn); o.el.replaceChildren(d); }, close: () => { o.el = null; o.after.splice(0).forEach((f) => f()); } }; return o; };
   const winOf = (search, load, extra) => ({ ...fakeWin(search, { __loadBibleCorpus: load, document, setTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), ...extra }) });
