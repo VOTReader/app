@@ -502,7 +502,8 @@ export function WebPanel(props) {
     before && before.verse === r.otherVerse ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={model.threads.rows} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
-      onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from} empty="No connections here with these filters." />
+      onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
+      empty={density === 'essential' ? 'No connections here with these filters.' : 'No connections here.'} />
   );
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
