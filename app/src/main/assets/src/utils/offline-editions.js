@@ -191,10 +191,10 @@ export const OfflineEditions = {
    downloads", for exactly as long as the text is neither in memory nor on the device. Where the store cannot tell
    (the APK carries every edition; a page no worker controls), it says nothing more than the edition's name. */
 
-/** @param {string} [code] settings.translation @returns {string} */
-export function editionShownLabel(code) {
+/** @param {string} [code] settings.translation @param {string} [label] what this place calls it, if not by its letters
+ *  @returns {string} */
+export function editionShownLabel(code, label = translationLabel(code || 'nkjv')) {
   const c = code || 'nkjv';
-  const label = translationLabel(c);
   if (c === 'nkjv' || c === 'orig' || isTranslationLoaded(c)) return label;   // 'orig' is missing until every word's meaning is here; its text may be
   return _state.missing.includes(c) ? label + ' · NKJV until it downloads' : label;
 }
