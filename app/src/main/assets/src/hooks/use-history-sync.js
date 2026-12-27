@@ -217,6 +217,25 @@ export function keepBackEntry(screen) {
   pushHistoryEntry();
 }
 
+/**
+ * Does Back at Home lead out: to the page before the app in this window, or, on an Android phone, out of the app?
+ * On an iPhone's Home Screen it has neither. Asked right after a push: no entry lies ahead then.
+ *
+ * @returns {boolean}
+ */
+export function hasWayOut() {
+  return /Android/i.test(navigator.userAgent) || history.length - 1 > _at;
+}
+
+/**
+ * Out, over every entry the app has here. Chrome's own Back does that by itself; Safari's took them one by one (12-27).
+ *
+ * @returns {void}
+ */
+export function leaveApp() {
+  history.go(-1 - _at);
+}
+
 /** Is the page before this one the app too? A link opened in the installed app comes up in the window it already has, where
  *  Back would load the app again only to show the same words. (Not told: Safari before 26.2.) @returns {boolean} */
 function appIsBehind() {

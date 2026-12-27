@@ -12,7 +12,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useAndroidBack } from './use-android-back.js';
 import { useFromLetterStack } from './use-from-letter-stack.js';
 import { modalRegistry } from './use-modal-registry.js';
-import { useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush, isHistoryPushSuppressed, _resetHistoryEntries } from './use-history-sync.js';
+import { useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush, isHistoryPushSuppressed, pushHistoryEntry, _resetHistoryEntries } from './use-history-sync.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
@@ -998,9 +998,12 @@ describe('useAndroidBack — W1.5(c) Escape key (web only)', () => {
 });
 
 describe('useAndroidBack — W1.5(d) popstate + root double-tap exit (web only)', () => {
-  let suppress, clear, pushSpy;
+  let suppress, clear, pushSpy, goSpy, entries;
   beforeEach(async () => {
     PlatformBridge.isAndroid = false;
+    entries = 9;   // the window's, the ones before the app included
+    vi.spyOn(history, 'length', 'get').mockImplementation(() => entries);
+    goSpy = vi.spyOn(history, 'go').mockImplementation(() => {});
     const toast = await import('../utils/root-exit-toast.js');
     toast._reset();
     let armed = false;
@@ -1071,17 +1074,36 @@ describe('useAndroidBack — W1.5(d) popstate + root double-tap exit (web only)'
     expect(pushSpy).not.toHaveBeenCalled();
   });
 
-  it('first back at root pushes a replacement entry and arms the exit toast; the second lets the exit happen', async () => {
+  /* Chrome's own Back leaves over every entry the app added; Safari's took them one by one, a press and a message each: after six
+     pages, thirteen presses at Home, "Press back again to exit" on every other one (2026-12-27, a real window). */
+  it('first back at root pushes a replacement entry and arms the exit toast; the second leaves, over every page he has read', async () => {
     const { isArmed } = await import('../utils/root-exit-toast.js');
-    const props = baseProps({ screen: 'home' });
-    renderHook(() => useAndroidBack(props));
-    pop();
+    const popTo = (n) => window.dispatchEvent(new PopStateEvent('popstate', { state: { n } }));
+    renderHook(() => useAndroidBack(baseProps({ screen: 'home' })));
+    for (let i = 0; i < 6; i++) pushHistoryEntry();
+    pushSpy.mockClear();
+    popTo(5);
     expect(clear).toHaveBeenCalledTimes(1);
     expect(pushSpy).toHaveBeenCalledTimes(1);
     expect(isArmed()).toBe(true);
-    pop();
+    expect(goSpy).not.toHaveBeenCalled();
+    popTo(5);
     expect(pushSpy).toHaveBeenCalledTimes(1); // no second replacement
     expect(isArmed()).toBe(false);
+    expect(goSpy).toHaveBeenCalledExactlyOnceWith(-6);   // five entries of the app, and the page it stands on
+  });
+
+  it('nothing to leave to (the app on an iPhone\'s Home Screen): a Back at Home says nothing; an Android phone closes it', async () => {
+    const { isArmed } = await import('../utils/root-exit-toast.js');
+    renderHook(() => useAndroidBack(baseProps({ screen: 'home' })));
+    entries = 2;   // the app's own, and the replacement
+    pop();
+    expect(isArmed()).toBe(false);
+    expect(pushSpy).toHaveBeenCalledTimes(1);   // the app stays
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15; Pixel 9 Pro) Chrome/159.0.0.0 Mobile');
+    pop();
+    expect(isArmed()).toBe(true);
+    ua.mockRestore();
   });
 
   it('a blocked pushState at root still arms the toast', async () => {
