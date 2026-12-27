@@ -431,6 +431,30 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(continueEntry([{ ...john, bookId: 'revelation', bookTitle: 'Revelation', chapterNum: 22 }], bible)).toMatchObject({ bookId: 'revelation', chapterNum: 22 });
   });
 
+  /* 2026-12-27: finish a letter, leave the app on it and open it again, or follow a note under its last line and come Back:
+     the visit that made said nothing of the end, and Continue offered the letter he had just read. */
+  it('a page he has just read is not offered again when he only comes back to it; begun again, or read long ago, it is', () => {
+    const visit = (chapterNum, more) => ({ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum, ...more });
+    const read = visit(15, { done: true }), back = visit(15), note = visit(1);
+    const goesOnWith = (...visits) => continueEntry(visits).chapterNum;
+    expect(goesOnWith(back, read), 'the app opened again on it').toBe(16);
+    expect(goesOnWith(back, note, read), 'Back from a note').toBe(16);
+    expect(goesOnWith(back, note, note, note, note, note, note, back, note, note, note, read), 'and from one after another').toBe(16);
+    expect(goesOnWith(back, note, note, note, note, note, note, note, note, read), 'read some time ago, opened now').toBe(15);
+    expect(goesOnWith(back, visit(16, { done: true }), read), 'the page after it is just read too').toBe(17);
+    globalThis.READ_VERSION_ID = 'v1';
+    globalThis.ReadingStatsStore = { getProgress: (k) => (k === 'v1:john:15' ? { b: 10, c: [0, 1], t: 1 } : null), measuredWpm: () => null };
+    expect(goesOnWith(back, read), 'part way through it once more').toBe(15);
+    expect(goesOnWith(read), 'what the tracker holds of it from before').toBe(16);
+  });
+
+  it('a study part just read goes on with the next one too, and stays while he is part way through it once more', () => {
+    const part = (more) => ({ type: 'study-chapter', studyId: 'purity', studySlug: 'purity', studyTitle: 'Purity', studyChapterId: 'purity-ch1', ...more });
+    expect(continueEntry([part(), part({ done: true })]).studyChapterId).toBe('purity-ch2');
+    globalThis.ReadingStatsStore = { getProgress: (k) => (k === 'v1:bible-study-purity:purity-ch1' ? { b: 10, c: [0, 1], t: 1 } : null), measuredWpm: () => null };
+    expect(continueEntry([part(), part({ done: true })]).studyChapterId).toBe('purity-ch1');
+  });
+
   it('before any reading it says where to begin, which opens the first letter', () => {
     setupGlobals();
     const onStartHere = vi.fn();
