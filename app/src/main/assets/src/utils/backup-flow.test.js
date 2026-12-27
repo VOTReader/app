@@ -1185,6 +1185,16 @@ describe('sweep v034: the safety copies go only once the library has', () => {
     expect(lastToast()).toBe('All your data is deleted. Reloading…');
   });
 
+  /* 12-27: the journal's photos stand in the same kept place as the copies, and are the reader's own. */
+  it('a kept place that would not go is said; what is deleted stays deleted', async () => {
+    deletes(() => 'onsuccess');
+    ds.clearSnapshots.mockResolvedValue(false);
+    await createBackupFlow(ctx).clearAllPersonalData();
+    expect(lastToast()).toBe('Not everything was deleted. The app reloads now; then try again.');
+    expect(localStorage.getItem('vot-health-skip')).toBe('clear-all');        // the next start puts nothing back
+    expect(ctx.reloadPendingRef.current).toBe(true);
+  });
+
   it('a library that will not delete keeps its snapshots and weekly copies, and DataSafety saves again', async () => {
     deletes((name) => (name === 'votreader' ? 'onerror' : 'onsuccess'));
     await createBackupFlow(ctx).clearAllPersonalData();

@@ -91,6 +91,7 @@ const NOT_BACKUP_TEXT = 'This file isn’t a VOTReader backup. Pick another one.
  *  notes saved as text, is no backup, and "damaged" told its reader his backup was. @param {string} text @param {string} [name] */
 const unparsedText = (text, name) => (/^$|^\s*[{\0]/.test(text) || /\.votbak$/i.test(name || '') ? BACKUP_DAMAGED_TEXT : NOT_BACKUP_TEXT);
 const FILE_CHANGED_TEXT = 'Couldn’t read this file. It may have changed or moved. Pick it again.';
+const NOT_ALL = 'Not everything was deleted. The app reloads now; then try again.';
 /** @param {any} e  @param {string} fallback */
 const unreadableOr = (e, fallback) => (e && e.name === 'NotReadableError' ? FILE_CHANGED_TEXT : fallback);
 const VERIFY_TOO_LARGE_TEXT = 'That file is too large to be a VOTReader backup (over 50 MB). Pick another one.';
@@ -1619,8 +1620,11 @@ export function createBackupFlow(ctx) {
       // vs3: so do the weekly copies in Downloads/VOTReader, which outlive an uninstall.
       // v034: only now. Taken before the deletes, a delete that then failed left the
       // library on the device with every copy of it gone.
+      // 2026-12-27: the journal's photos and voice notes stand in the place of these copies. If it would not go, that is said, and
+      // what is deleted stays deleted (the token below).
+      let left = false;
       try {
-        if (ds && typeof ds.clearSnapshots === 'function') await ds.clearSnapshots();
+        if (ds && typeof ds.clearSnapshots === 'function') left = await ds.clearSnapshots() === false;
       } catch (_e) { /* best-effort: never block the data wipe on it */ }
       try {
         if (ds && typeof ds.clearWeeklyCopies === 'function') ds.clearWeeklyCopies();
@@ -1651,7 +1655,7 @@ export function createBackupFlow(ctx) {
       // W9: named, because the next boot meets the fresh database this wipe made, where
       // any other token is ignored (data-safety.js SKIP_CLEAR_ALL).
       try { localStorage.setItem('vot-health-skip', 'clear-all'); } catch (_e) { /* no storage */ }
-      _showToast('All your data is deleted. Reloading…', 0);
+      _showToast(left ? NOT_ALL : 'All your data is deleted. Reloading…', 0);
       // Keep the backup controls disabled through the reload window — a new
       // import starting against the just-wiped state would race the teardown.
       _scheduleBackupReload(600);
@@ -1670,7 +1674,7 @@ export function createBackupFlow(ctx) {
         // delete took is a loss to it like any other, and v034 kept the
         // snapshots to restore it from), and the reader runs Clear All again.
         // DataSafety stays marked: this page saves no copy before the reload.
-        _showToast('Not everything was deleted. The app reloads now; then try again.', 0);
+        _showToast(NOT_ALL, 0);
         _scheduleBackupReload(stillDeleting ? CLEAR_UNFINISHED_RELOAD_MS : 600);
         return undefined;
       }

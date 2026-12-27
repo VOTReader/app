@@ -1086,14 +1086,15 @@ export function abortClear() {
   _cleared = false;
 }
 
-/** Clear All My Data: the snapshots go with the data they copy. */
+/** Clear All My Data: the snapshots go with the data they copy, and with them the bucket the journal's photos and voice notes stand in.
+ *  False where that is still there. */
 export async function clearSnapshots() {
   _cleared = true;
   const sink = snapshotSink();
   if (!sink) return true;
   const ok = (await sink.clear()) || (await sink.clear());
   if (!ok) DiagnosticLog.warn('data-health', 'Clear All could not delete the automatic snapshots');
-  return ok;
+  return ok || sink.kind === 'android' || !(/** @type {any} */ (navigator).storageBuckets);
 }
 
 // ─── The weekly copy in Downloads/VOTReader (dl-weekly, phone app only) ─────
