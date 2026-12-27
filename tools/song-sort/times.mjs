@@ -131,6 +131,7 @@ async function main() {
     if (look && s.id !== look) continue;
     const letter = app.linesOf(s.src.id), lyrics = json(path.join(arg('lyrics'), s.id + '.json'));
     if (!letter) continue;
+    if (lyrics && lyrics.offset) for (const l of lyrics.lines) { l.s = cs(l.s + lyrics.offset); l.e = cs(l.e + lyrics.offset); }
     const [best] = arg('heard').split(',').map((dir) => json(path.join(dir, s.id + '.json'))).filter(Boolean)
       .map((h) => { const words = heardWords(h), [from, to] = OTHER[s.id] || [1, 0], lines = linesHeard(words, letter.clauses).filter((x) => x.c < from || x.c > to); return { words, lines, n: lines.reduce((n, x) => n + x.m, 0) }; }).sort((a, b) => b.n - a.n);
     if (!best) { sum.unheard++; continue; }
