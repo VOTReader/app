@@ -697,6 +697,20 @@ describe('useSearch — handleSearchSelect (Orama doc results)', () => {
     expect(props.setScreen).toHaveBeenCalledWith('bible-ch');
   });
 
+  // 2026-12-27: the words found stand in the note, not in the verse the hit goes to: with the study notes Off the page showed
+  // nothing of it, and with them at the end only a small sign.
+  it('a study note opens with the study notes on, and the page is told its first words', () => {
+    const fields = {};
+    const { result, props } = setup({ tabField: (k) => [null, fields[k] = fields[k] || vi.fn()] });
+    const open = (kind) => act(() => { result.current.handleSearchSelect({ doc: { kind, bookId: 'matthew', chapterNum: 21, verseNum: 23, text: 'Call upon My name in sincerity and in truth, and you shall truly be free!' } }); });
+    open('heading');
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [23] });
+    expect(fields.showStudy ? fields.showStudy.mock.calls : []).toEqual([]);
+    open('study-note');
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [23], note: 'Call upon My name in sincerity and in truth, and' });
+    expect(fields.showStudy.mock.calls).toEqual([[true]]);
+  });
+
   it.each([
     'letter', 'letter-title', 'footnote',
     'wtlb', 'wtlb-title',
