@@ -17,7 +17,7 @@
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { SongCatalog, areTakes, songThumbUrl } from '../../utils/song-catalog.js';
-import { songPeople, personName, plainTitle, versionWord, songPart, songPlace, songFromLine, songUnit } from '../../utils/song-people.js';
+import { songPeople, personName, plainTitle, versionWord, songPart, songPlace, songClock, songFromLine, songUnit } from '../../utils/song-people.js';
 import { rankOf, songLine } from '../../utils/song-places.js';
 import { letterLines, songWords, sameLine, LEAD } from '../../utils/song-words.js';
 import { sungTimes } from '../../utils/song-times.js';
@@ -27,7 +27,7 @@ import { SongVotes } from '../../utils/song-votes.js';
 import { prefersReducedMotion, scrollBehavior } from '../../utils/reduced-motion.js';
 import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
 import { useFollowWords, useLiveIndex } from '../../hooks/use-live-words.js';
-import { SongCover, loadSongLyrics, useSongLyrics, lyricLineAt, songClock } from './SongParts.jsx';
+import { SongCover, loadSongLyrics, useSongLyrics, lyricLineAt } from './SongParts.jsx';
 import { songDownload, useSongsOnline } from './SongKeepParts.jsx';
 import { songFile } from './SongFilesParts.jsx';
 import { CoverStack, Name } from './SongRows.jsx';

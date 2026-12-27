@@ -199,10 +199,11 @@ describe('order — the seeded shuffle and songQueue', () => {
     expect(list[0]).toBe(0);   // the input is untouched
   });
 
-  it('shuffle plays ONE version per family — the featured one, unless a filter needs another', () => {
+  it('shuffle plays ONE version of each song — the featured one, unless a filter needs another', () => {
     adoptSongCatalog(SONG_FIXTURE);
     const all = songQueue({ filter: {}, one: true, shuffle: true, seed: 7 }).map((s) => s.id).sort();
-    expect(all).toEqual(['aaaaaaaaaaa1', 'bbbbbbbbbbb1', 'ccccccccccc2']);
+    // fam-c's two are not one song: c2 sings the letter, c1 only has its title.
+    expect(all).toEqual(['aaaaaaaaaaa1', 'bbbbbbbbbbb1', 'ccccccccccc1', 'ccccccccccc2']);
     // Worship: fam-c's featured version is rock, so its worship take stands in.
     expect(songQueue({ filter: { style: 'worship' }, one: true, shuffle: true, seed: 7 }).map((s) => s.id).sort()).toEqual(['bbbbbbbbbbb1', 'ccccccccccc1']);
   });
@@ -220,13 +221,13 @@ describe('order — the seeded shuffle and songQueue', () => {
       .toEqual(['aaaaaaaaaaa1', 'aaaaaaaaaaa2', 'bbbbbbbbbbb1', 'ccccccccccc2', 'ccccccccccc1']);
     expect(songQueue({ filter: {}, startKey: 'song:bbbbbbbbbbb1' }).map((s) => s.id))
       .toEqual(['bbbbbbbbbbb1', 'ccccccccccc2', 'ccccccccccc1']);
-    // One version per family: the chosen take fills its family's slot.
+    // One version of each song: the chosen take fills its song's slot.
     const one = songQueue({ filter: {}, one: true, shuffle: true, seed: 3, startKey: 'song:aaaaaaaaaaa2' }).map((s) => s.id);
     expect(one[0]).toBe('aaaaaaaaaaa2');
     expect(one).not.toContain('aaaaaaaaaaa1');
-    expect(one).toHaveLength(3);
+    expect(one).toHaveLength(4);
     expect(songQueue({ filter: {}, one: true, startKey: 'song:ccccccccccc1' }).map((s) => s.id))
-      .toEqual(['ccccccccccc1']);                     // plain: forward-only from fam-c's slot, take 1 in it
+      .toEqual(['ccccccccccc1']);                     // plain: forward-only from its slot, the last
     // Shuffle REORDERS: the same five songs as the plain list, the chosen one first.
     const all = songQueue({ filter: {}, shuffle: true, seed: 3, startKey: 'song:aaaaaaaaaaa2' }).map((s) => s.id);
     expect(all[0]).toBe('aaaaaaaaaaa2');
@@ -622,15 +623,15 @@ describe('song-catalog -- the versions of a song', () => {
 
   it('in every list one letter\'s songs stand together and in that order, the whole letter first, whatever their names', () => {
     expect(ids(SongCatalog.songsForKey('only', false))).toBe('ddd1 ccc1 bbb1 aaa1 aaa2 eee1 fff1 2001');
-    expect(ids(SongCatalog.songsForKey('col:one', false)), 'a title\'s own words come with it').toBe('ddd1 ccc1 bbb1 aaa1 aaa2 abd1 eee1 fff1 abc1');
+    expect(ids(SongCatalog.songsForKey('col:one', false)), 'a song of that title about the letter comes after all that sing it').toBe('ddd1 ccc1 bbb1 aaa1 aaa2 eee1 fff1 abc1 abd1');
     expect(SongCatalog.rankFamilies(['i-am', 'i-am-the-amen', 'you-are', 'and-he'].map(familyById)).map((f) => f.id), 'what a search finds').toEqual(['and-he', 'i-am-the-amen', 'i-am', 'you-are']);
   });
 
   it('a queue of one song each keeps the version chosen in a song\'s place, by any title; never another song', () => {
     const at = (/** @type {any} */ swaps) => ids(songQueue({ filter: { col: 'one' }, one: true, swaps }));
-    expect(at(null)).toBe('aaa1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
-    expect(at({ aaa000000001: 'ccc000000001', ccc000000001: 'aaa000000001' })).toBe('ccc1 bbb1 abc1 aaa1 ddd1 eee1 fff1');
-    expect(at({ aaa000000001: 'abd000000001' }), 'its own title, in other words').toBe('abd1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
-    expect(at({ aaa000000001: 'abc000000001' })).toBe('aaa1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
+    expect(at(null)).toBe('aaa1 abd1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
+    expect(at({ aaa000000001: 'ccc000000001', ccc000000001: 'aaa000000001' })).toBe('ccc1 abd1 bbb1 abc1 aaa1 ddd1 eee1 fff1');
+    expect(at({ aaa000000001: 'abd000000001' }), 'its title in other words is a song of its own, and heard once').toBe('aaa1 abd1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
+    expect(at({ aaa000000001: 'abc000000001' })).toBe('aaa1 abd1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
   });
 });

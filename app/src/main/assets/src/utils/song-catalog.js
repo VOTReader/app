@@ -70,7 +70,7 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
  * @typedef {{ schema: number, version: string, generated: string, songs: Song[], families: SongFamily[],
  *   readings: SongReading[], styles: Record<string, string>,
- *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]>, takes: Map<string, Song[]>,
+ *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]>, takes: Map<string, Song[]>, n: number,
  *   zips: Record<string, SongZip> }} SongCatalogData
  * @typedef {{ u: string, b: number, n: number, at: string, p: { u: string, b: number, n: number }[] }} SongZip  a playlist's
  *   ready-made zip ("Download the files"): one file (u), or a set over 1 GB in parts (p, in order; u ''), b and n the totals
@@ -277,7 +277,7 @@ export function normalizeSongCatalog(value) {
     .map((r) => ({ key: _str(r.key, 240), song: isSongId(r.song) ? r.song : null, d: _num(r.d) }));
   return {
     schema: SONG_CATALOG_SCHEMA, version: _str(raw.version, 64), generated: _str(raw.generated, 64),
-    songs, families: Array.from(famById.values()), readings, styles, byId, famById, versions, takes, zips,
+    songs, families: Array.from(famById.values()), readings, styles, byId, famById, versions, takes, zips, n: leadsOf(songs.filter(_visible)).length,
   };
 }
 
@@ -615,6 +615,33 @@ export function areTakes(a, b) {
   return !!a && !!b && _takeKey(a) === _takeKey(b);
 }
 
+/** What a list goes by: the versions of one song that have one title stand in one row. Under one title the Letter can be sung,
+ *  read aloud, and sung in Spanish: a row each, for the page of one has none of the others. @param {Song} s @returns {string} */
+export function rowKeyOf(s) {
+  const own = s.f || s.id, takes = _takeKey(s);
+  return takes === own ? own : own + ' ' + takes;
+}
+
+/** Songs a row each (rowKeyOf), in the order each one's first stands. @param {Song[]} list @returns {Song[][]} */
+export function bySong(list) {
+  return _together(list, rowKeyOf);
+}
+
+/** Where a song belongs in a list that has one version of each: in its row, else (one the lists do not show) in its title's;
+ *  -1 where the list has neither. @param {Song[]} list @param {Song} song @returns {number} */
+export function placeIn(list, song) {
+  const at = list.findIndex((s) => rowKeyOf(s) === rowKeyOf(song));
+  return at < 0 ? list.findIndex((s) => !!s.f && s.f === song.f) : at;
+}
+
+/** @param {Song[]} list @param {(s: Song) => string} keyOf @returns {Song[][]} */
+function _together(list, keyOf) {
+  /** @type {Map<string, Song[]>} */
+  const by = new Map();
+  for (const s of list) { const k = keyOf(s), own = by.get(k); if (own) own.push(s); else by.set(k, [s]); }
+  return [...by.values()];
+}
+
 /**
  * A filter any caller or restored snapshot hands in, reduced to the known
  * keys with bounded string values. `{}` means every song.
@@ -705,7 +732,7 @@ export function songsForLetter(letterKey, opts) {
   if (opts && opts.verbatim) return (_catalog.takes.get(['letter', letterKey, opts.spoken ? 'read' : 'sung', 'en'].join(' ')) || []).slice();
   const f = { letter: letterKey };
   // One Letter's songs, closest to the Word first (Corbin 2026-12-02), then A to Z.
-  return _flat(familiesFor(f).map((fam) => _rows(fam, _matchingVersions(fam, f))).sort(_byWord));
+  return _flat(familiesFor(f).flatMap((fam) => _rows(fam, _matchingVersions(fam, f))).sort(_byWord));
 }
 
 /**
@@ -819,7 +846,7 @@ function _inSet(name, s) {
   if (name === 'all') return true;
   if (name === 'noname') return !s.cr;
   if (name.indexOf(SOUND) === 0) return songSounds(s, name.slice(SOUND.length));
-  if (name === WORD_ONLY || name === 'several') return ONLY_SETS.indexOf(songTier(s)) >= 0;
+  if (name === WORD_ONLY) return ONLY_SETS.indexOf(songTier(s)) >= 0;
   if (name === 'bible') return [basisOf(s), s.bs2].some((b) => b === 'bible-words' || b === 'bible-inspired');
   return songTier(s) === name;
 }
@@ -917,13 +944,15 @@ function _byTitle(a, b) {
   return lx < ly ? -1 : lx > ly ? 1 : 0;
 }
 
-/** @typedef {{ fam: SongFamily, list: Song[], rank: number, pos: number[], top: Song, at: number }} SongRows  a family and
- *  its songs in a list; `top`, `at`: the first of all the versions of its song (takesOf), and how far down them it stands */
+/** @typedef {{ fam: SongFamily, list: Song[], rank: number, pos: number[], top: Song, at: number }} SongRows  a row of a list:
+ *  a family's songs, or those of them that are one song; `top`, `at`: the first of all its versions (takesOf), and how far down them it stands */
 
-/** @param {SongFamily} fam @param {Song[]} list @returns {SongRows} */
-function _rows(fam, list) {
-  const tier = songTier(list[0]), all = takesOf(list[0]);
-  return { fam, list, rank: Object.prototype.hasOwnProperty.call(TIER_RANK, tier) ? TIER_RANK[tier] : SONG_SETS.length, pos: _textPos(fam, list[0]), top: all[0], at: all.indexOf(list[0]) };
+/** A family's songs in a list, a row for each song they are (bySong). @param {SongFamily} fam @param {Song[]} songs @returns {SongRows[]} */
+function _rows(fam, songs) {
+  return bySong(songs).map((list) => {
+    const tier = songTier(list[0]), all = takesOf(list[0]);
+    return { fam, list, rank: Object.prototype.hasOwnProperty.call(TIER_RANK, tier) ? TIER_RANK[tier] : SONG_SETS.length, pos: _textPos(fam, list[0]), top: all[0], at: all.indexOf(list[0]) };
+  });
 }
 
 /** @param {number[]} a @param {number[]} b */
@@ -957,29 +986,33 @@ export function rankFamilies(fams) {
   const rows = [];
   for (const fam of Array.isArray(fams) ? fams : []) {
     const lead = featuredOf(fam);
-    if (lead) rows.push(_rows(fam, [lead]));
+    if (lead) rows.push(..._rows(fam, [lead]));
   }
   return rows.sort(_byWord).map((r) => r.fam);
 }
 
+/** The songs of the Lord's Word that two or more people sing, whatever each calls it: all the versions of each. @returns {Song[][]} */
+export function songsBySeveral() {
+  const named = (/** @type {Song[]} */ list) => new Set(list.map((s) => s.cr).filter(Boolean)).size;
+  return _together(songs().filter((s) => _visible(s) && isWordOnly(s) && !isSpokenSong(s)), _takeKey).map((l) => takesOf(l[0])).filter((l) => named(l) > 1)
+    .sort((a, b) => _byPos(_srcPos(a[0].src), _srcPos(b[0].src)));
+}
+
 /**
- * The visible songs of one set in its order (above), grouped by family, each family's versions in theirs. [] for a set
+ * The visible songs of one set in its order (above), a title's versions together and in theirs. [] for a set
  * this build does not know, or before the catalog loads.
  * @param {unknown} name @returns {Song[]}
  */
 export function songsInSet(name) {
   if (!isSongSet(name)) return [];
   const key = /** @type {string} */ (name);
+  if (key === 'several') return songsBySeveral().flat();
   /** @type {SongRows[]} */
   const rows = [];
-  for (const fam of families()) {
-    const list = versionsOf(fam).filter((x) => _inSet(key, x));
-    if (key === 'several' && new Set(list.map((x) => x.cr).filter(Boolean)).size < 2) continue;
-    if (list.length) rows.push(_rows(fam, list));
-  }
+  for (const fam of families()) rows.push(..._rows(fam, versionsOf(fam).filter((x) => _inSet(key, x))));
   // Every song stands in the catalog's own order, the one a queue of all of them plays (songQueue). The Lord's Word only
   // goes through the Letters in reading order, a Letter's sung and spoken songs together.
-  return _flat(key === 'all' ? rows : rows.sort(key === WORD_ONLY || key === 'several' ? _byLetter : _byWord));
+  return _flat(key === 'all' ? rows : rows.sort(key === WORD_ONLY ? _byLetter : _byWord));
 }
 
 /**
@@ -1015,7 +1048,7 @@ export function songsInVolume(col, split) {
   const rows = [];
   for (const fam of families()) {
     const list = versionsOf(fam).filter((s) => songVolume(s) === col).filter((s) => !want || basisOf(s) === want || s.bs2 === want);
-    if (list.length) rows.push({ ..._rows(fam, list), pos: _srcPos(list[0].src) });
+    rows.push(..._rows(fam, list).map((r) => ({ ...r, pos: _srcPos(r.list[0].src) })));
   }
   return _flat(rows.sort(_byLetter));
 }
@@ -1043,10 +1076,9 @@ export function songTitle(song) {
   return (fam && versionsOf(fam).length > 1 && fam.t) || song.t;
 }
 
-/** The first song of each family in a family-grouped list (each family's lead). @param {Song[]} list @returns {Song[]} */
+/** The first of each song of a list (bySong). @param {Song[]} list @returns {Song[]} */
 export function leadsOf(list) {
-  const seen = new Set();
-  return list.filter((s) => (seen.has(s.f) ? false : (seen.add(s.f), true)));
+  return bySong(list).map((l) => l[0]);
 }
 
 /**
@@ -1175,8 +1207,8 @@ export function cleanDownIds(down) {
 
 /**
  * Begin a list at the song the listener chose. The chosen song takes its own
- * SLOT — itself, or, in a one-version-per-family list, its family's pick (a
- * listener who chose take 6 hears take 6, not the featured take as well). A
+ * SLOT — itself, or, in a list of one version of each song, that of its song
+ * (a listener who chose take 6 hears take 6, not the featured take as well). A
  * shuffled list opens on it; a plain list is FORWARD-ONLY from its slot, the
  * rule every other queue in the player keeps.
  * @param {Song[]} list @param {string} startId @param {boolean} shuffled @param {boolean} one @param {boolean} [wrap]
@@ -1186,13 +1218,12 @@ function _fromStart(list, startId, shuffled, one, wrap) {
   const start = startId ? songById(startId) : null;
   if (!_visible(start)) return list;
   const s = /** @type {Song} */ (start);
-  const slot = (/** @type {Song} */ x) => (one ? x.f === s.f : x.id === s.id);
-  if (shuffled) return [s].concat(list.filter((x) => !slot(x)));
-  const at = list.findIndex(slot);
+  const at = one ? placeIn(list, s) : list.findIndex((x) => x.id === s.id);
+  if (shuffled) return [s].concat(list.filter((_x, i) => i !== at));
   if (at < 0) return [s].concat(list);
   // `wrap`: the whole list, rotated to begin here, the songs before it coming after the last (Shuffle off keeps
   // every song it had; sweep n3-01). Otherwise forward-only.
-  return [s].concat(list.slice(at + 1), wrap ? list.slice(0, at).filter((x) => !slot(x)) : []);
+  return [s].concat(list.slice(at + 1), wrap ? list.slice(0, at) : []);
 }
 
 /**
@@ -1221,8 +1252,8 @@ export function cleanSongSwaps(swaps) {
  *            applied once, when the queue is made, and the ids stored as
  *            played); hidden and unknown ids drop out.
  *   filter   otherwise: every admitted version, family by family, featured
- *            first — or, with `one`, ONE version per family (the featured one,
- *            or the first the filter admits), which is what "Shuffle all
+ *            first — or, with `one`, ONE version of each song (bySong: the featured
+ *            one, or the first the filter admits), which is what "Shuffle all
  *            songs" plays so 912 different songs come before any repeat.
  *   shuffle  a seeded permutation (`seed`) of that same list. Turning shuffle
  *            on or off reorders a queue; it never changes which songs are in it.
@@ -1252,7 +1283,7 @@ export function songQueue(desc) {
   let list = [];
   for (const fam of familiesFor(f)) {
     const versions = _matchingVersions(fam, f);
-    if (one) list.push(versions[0]); else for (const s of versions) list.push(s);
+    list.push(...(one ? leadsOf(versions) : versions));
   }
   if (d.shuffle) {
     const down = cleanDownIds(d.down);
@@ -1265,7 +1296,7 @@ export function songQueue(desc) {
   if (!swaps) return ordered;
   return ordered.map((s) => {
     const to = swaps[s.id] ? songById(swaps[s.id]) : null;
-    return to && _visible(to) && (to.f === s.f || areTakes(to, s)) ? /** @type {Song} */ (to) : s;
+    return to && _visible(to) && areTakes(to, s) ? /** @type {Song} */ (to) : s;
   });
 }
 
@@ -1309,6 +1340,8 @@ export const SongCatalog = {
   catalogVersion() { return _catalog ? _catalog.version : ''; },
   load: loadSongCatalog,
   songs,
+  /** How many songs there are, as the lists count them (bySong). @returns {number} */
+  count() { return _catalog ? _catalog.n : 0; },
   families,
   readings() { return _catalog ? _catalog.readings : []; },
   styles() { return _catalog ? _catalog.styles : {}; },

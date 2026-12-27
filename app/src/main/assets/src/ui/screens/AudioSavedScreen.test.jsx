@@ -57,7 +57,7 @@ function installGlobals({ saved = [wide, narrow] } = {}) {
 
 /** The catalog with one song in it. */
 const S1 = '0000000000a1';
-const oneSong = (o = {}) => NetStatus._reset() || adoptSongCatalog({ schema: 1, songs: [{ id: S1, t: 'A Test Song', cr: 'The flock', d: 125, sh: 1, g: 'rock', f: 'one', ...o }], families: [{ id: 'one', t: 'A Test Song' }] });
+const oneSong = (o = {}, ...more) => NetStatus._reset() || adoptSongCatalog({ schema: 1, songs: [o, ...more].map((x) => ({ id: S1, t: 'A Test Song', cr: 'The flock', d: 125, sh: 1, g: 'rock', f: 'one', ...x })), families: [{ id: 'one', t: 'A Test Song' }] });
 
 function renderScreen(overrides = {}) {
   return render(
@@ -207,6 +207,15 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Remove A Test Song from Saved' }));
       expect(globalThis.AudioLibraryStore.toggleSongSaved).toHaveBeenCalledWith(S1);
     } finally { delete player.playSongs; }
+  });
+
+  it('two saved songs of one name, by one person and of one sound, say how long each is', () => {
+    const S2 = S1.slice(0, -1) + 'f';
+    oneSong({ cr: 'Ann', d: 125 }, { id: S2, cr: 'Ann', d: 250 });
+    globalThis.AudioLibraryStore.songSaved = () => [S1, S2];
+    globalThis.AudioLibraryStore.isSongSaved = () => true;
+    renderScreen();
+    expect([...document.querySelectorAll('.sg-row')].map((r) => r.querySelector('.sg-row-line').textContent.replace(/\u00a0/g, ' '))).toEqual(['Ann · 2:05', 'Ann · 4:10']);
   });
 
   /* review of batch 50 (sheets-3): a phone types ' where a title has ’, and the row shows the songwriter. */

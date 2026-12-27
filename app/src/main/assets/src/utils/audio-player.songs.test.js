@@ -438,17 +438,18 @@ describe('repeat and shuffle', () => {
     expect(keys.slice().sort()).toEqual(['song:aaaaaaaaaaa1', 'song:aaaaaaaaaaa2']);
   });
 
-  it('"Shuffle all songs" is one version per family, and stays so when shuffle is turned off', () => {
+  it('"Shuffle all songs" is one version of each song, and stays so when shuffle is turned off', () => {
     AudioPlayer.playSongs({ filter: {}, shuffle: true, seed: 11 });
     let s = AudioPlayer.getState();
-    expect(s.queue).toHaveLength(3);                          // fam-a, fam-b, fam-c: one take each
-    expect(new Set(s.queue.map((t) => Songs.songById(t.key.slice(5)).f)).size).toBe(3);
+    const songs = () => new Set(AudioPlayer.getState().queue.map((t) => Songs.rowKeyOf(Songs.songById(t.key.slice(5))))).size;
+    expect(s.queue).toHaveLength(4);                          // fam-a, fam-b, one take each; fam-c's two are two songs
+    expect(songs()).toBe(4);
     const playing = s.queue[0];
     expect(AudioPlayer.setShuffle(false)).toBe(true);
     s = AudioPlayer.getState();
     expect(s.shuffle).toBe(false);
     expect(s.queue[0]).toEqual(playing);
-    expect(s.queue.every((t, i, q) => q.findIndex((u) => Songs.songById(u.key.slice(5)).f === Songs.songById(t.key.slice(5)).f) === i)).toBe(true);
+    expect(songs()).toBe(s.queue.length);
     AudioPlayer.toggle();                                     // the snapshot carries the rule
     expect(JSON.parse(localStorage.getItem('vot-audio-pos'))).toMatchObject({ mode: 'songs', one: true });
   });
@@ -926,7 +927,7 @@ describe('a version switch in a mixed queue (fix list 29)', () => {
 /* Corbin 2026-12-27: what Next brings can be chosen on the page, and the other way round. Every recording of a letter's own
    words is a version of one song, under whatever title. */
 describe('songs - versions of one letter under titles of their own', () => {
-  const [I_AM, I_AM_2, AMEN, QUOTES, THE_I_AM, WHOLE] = ['aaa000000001', 'aaa000000002', 'bbb000000001', 'abc000000001', 'ccc000000001', 'ddd000000001'];
+  const [I_AM, I_AM_2, OWN, AMEN, QUOTES, THE_I_AM, WHOLE] = ['aaa000000001', 'aaa000000002', 'abd000000001', 'bbb000000001', 'abc000000001', 'ccc000000001', 'ddd000000001'];
   const queue = () => AudioPlayer.getState().queue.map((t) => t.key.slice(5));
   const here = () => playingKey().slice(5);
   const saved = () => JSON.parse(localStorage.getItem('vot-audio-pos'));
@@ -963,24 +964,24 @@ describe('songs - versions of one letter under titles of their own', () => {
 
   it('in every song shuffled too: a restart keeps their new places, and shuffle turned off gives each its own back', async () => {
     AudioPlayer.playSongs({ filter: { col: 'one' }, onePerFamily: true });
-    const list = [I_AM, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001'];
+    const list = [I_AM, OWN, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001'];
     expect(queue()).toEqual(list);
     expect(AudioPlayer.switchSongVersion(THE_I_AM)).toBe(true);
-    const moved = [THE_I_AM, AMEN, QUOTES, I_AM, WHOLE, 'eee000000001', 'fff000000001'];
+    const moved = [THE_I_AM, OWN, AMEN, QUOTES, I_AM, WHOLE, 'eee000000001', 'fff000000001'];
     expect(queue()).toEqual(moved);
     AudioPlayer.toggle();
     await load(TAKES_FIXTURE);
     AudioPlayer.toggle();
     await vi.waitFor(() => expect(queue()).toEqual(moved));
     // On from there: back to the first by its new place, and a take that is in no list.
-    for (let i = 0; i < 3; i++) AudioPlayer.next();
+    for (let i = 0; i < 4; i++) AudioPlayer.next();
     expect(here()).toBe(I_AM);
     expect(AudioPlayer.switchSongVersion(I_AM_2)).toBe(true);
-    expect(queue()).toEqual([THE_I_AM, AMEN, QUOTES, I_AM_2, WHOLE, 'eee000000001', 'fff000000001']);
+    expect(queue()).toEqual([THE_I_AM, OWN, AMEN, QUOTES, I_AM_2, WHOLE, 'eee000000001', 'fff000000001']);
     expect(AudioPlayer.setShuffle(true)).toBe(true);
     expect(here()).toBe(I_AM_2);
-    expect([...queue()].sort()).toEqual([I_AM_2, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001'].sort());
+    expect([...queue()].sort()).toEqual([I_AM_2, OWN, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001'].sort());
     expect(AudioPlayer.setShuffle(false)).toBe(true);
-    expect(queue()).toEqual([I_AM_2, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001']);
+    expect(queue()).toEqual([I_AM_2, OWN, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001']);
   });
 });

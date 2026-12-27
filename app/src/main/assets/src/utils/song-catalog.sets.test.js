@@ -160,17 +160,17 @@ describe('the sets on bs and dv', () => {
 describe('a kept playlist by its key', () => {
   beforeEach(() => { adoptSongCatalog(SORTED); });
 
-  it('reads a set, a maker, a volume and a volume split; one of each takes each family\'s lead', () => {
+  it('reads a set, a maker, a volume and a volume split; one of each takes each song\'s lead', () => {
     expect(ids(songsForKey('maker:Sky', false))).toEqual(['a00000000001', 'a00000000003']);
     expect(ids(songsForKey('maker:Sky', true))).toEqual(['a00000000001']);
     expect(ids(songsForKey('col:one:words', false))).toEqual(['a00000000001', 'a00000000002']);
     expect(ids(songsForKey('col:one', true))).toEqual(['a00000000001', 'd00000000001']);
-    expect(ids(songsForKey('bible', true))).toEqual(['b00000000001']);
+    expect(ids(songsForKey('bible', true)), 'one title: Scripture\'s words, and a song about them').toEqual(['b00000000001', 'b00000000002']);
     expect(ids(songsForKey('scripture', true))).toEqual(['b00000000001']);
     expect(ids(songsForKey('passage', true))).toEqual(['b00000000002']);
     expect(songsForKey('col:one:bogus', false)).toEqual([]);
     expect(songsForKey(7, false)).toEqual([]);
-    expect(ids(leadsOf(songsInSet('bible')))).toEqual(['b00000000001']);
+    expect(ids(leadsOf(songsInSet('words')))).toEqual(['a00000000001']);
   });
 
   it('joinedSince: songs first seen on a later day than the keep, none for no date', () => {
@@ -219,7 +219,7 @@ describe('hybrids: a second basis (bs2)', () => {
     expect(ids(songsInSet('about'))).toEqual(['a00000000003']);
     expect(ids(songsInSet('inspired'))).toEqual(['e00000000001']);
     // an older build's Bible songs still holds every song with a Bible basis, the Word's own words first
-    expect(ids(songsInSet('bible'))).toEqual(['b00000000001', 'b00000000002', 'ba0000000001']);
+    expect(ids(songsInSet('bible'))).toEqual(['b00000000001', 'ba0000000001', 'b00000000002']);
     expect(ids(songsInVolume('one', 'about'))).toEqual(['aa0000000001', 'a00000000003']);
     expect(ids(songsInVolume('one', 'words'))).toContain('aa0000000001');
     expect(ids(songsForKey('col:one:about', true))).toEqual(['aa0000000001', 'a00000000003']);
