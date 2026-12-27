@@ -414,7 +414,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                   ...(offline && !bible && !(held && held.state === 'saved') && typeof window.__openDownloads === 'function'
                     ? [{ id: 'download', icon: 'dl', label: 'Download this ' + noun + '…',
                       onSelect: () => window.__openDownloads({ tab: 'choose', focus: volKey, pick: volKey + ':' + item.id }, label) }] : []),
-                  ...queued.map((q) => ({ id: q.id, icon: q.id === 'next' ? 'next' : 'plus', label: q.id === 'queue' ? 'Add to Up next' : q.text, onSelect: q.onSelect })),
+                  ...queued,
                   // A row with its star saves from the star; only a row with none (a Bible book) says Save here (listen item 3).
                   ...(starTrack && bible ? [{ id: 'save', icon: 'star', label: starred ? 'Remove from Saved' : 'Save', onSelect: toggleStar }] : []),
                   ...renditions.filter((/** @type {any} */ r) => r !== reading).map((/** @type {any} */ r) => ({
