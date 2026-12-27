@@ -57,4 +57,16 @@ describe('what comes after a day of a plan', () => {
     expect(p.next).toBe('Day 3John 3');
     p.keep(); expect(openReading).toHaveBeenCalledWith(run.id, 2, 'john:3');
   });
+  it('the last day read ahead, the one before it read last: the plan is finished, and the page says so', () => {
+    const run = john([[20, 21], ...Array.from({ length: 20 }, (_, d) => [d, 22])]);
+    expect(run.status).toBe('finished');
+    ReadingPlanStore.replaceAll([run]);
+    const draw = (day) => render(<PlanDayPage place={{ kind: 'plan-end', runId: run.id, day }} active />).container;
+    const now = draw(19);
+    expect(now.querySelector('h1').textContent).toBe('You finished it');
+    expect(now.textContent).toContain('21 chapters in 2 days');
+    expect(now.textContent).toContain('Start another plan');
+    expect(ReadingPlanStore.get(run.id).seen).toBe(true);
+    expect(draw(4).querySelector('h1').textContent).toBe('Day 5 is done');   // once told, an old day is only that
+  });
 });
