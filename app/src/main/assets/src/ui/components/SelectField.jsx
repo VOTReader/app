@@ -63,16 +63,18 @@ export function SelectField({ title = '', label, desc, value, options, onChange,
    translation from the Scriptures home eyebrow and a chapter's ⋯ menu).
    Renders nothing while closed; picking an option calls onChange, then
    onClose. `portal` moves it to <body> for callers inside the top bar. */
-/** @param {{ id?: string, open: boolean, onClose: () => void, title: string, value: string,
+/** @param {{ id?: string, open: boolean, onClose: () => void, title: string, value: string, many?: string[], back?: () => void,
      options: any[], onChange: (v: string) => void, portal?: boolean, note?: string, sub?: any, top?: any, children?: any, className?: string }} props
+   `many`: the options are checks, these are on, and a tap leaves the sheet open; `value`'s own is on and stays so (TranslationSheet).
+   `back`: what Back and Escape do instead of closing.
    `note`: one muted line under the options (listen.html au-voicepref: "Your pick is used wherever that reading exists.").
    `className`: added to the sheet (VoicePicker's voice-pick-sheet). */
-export function SelectSheet({ id, open, onClose, title, value, options, onChange, portal = false, note = '', sub = null, top = null, children = null, className = '' }) {
+export function SelectSheet({ id, open, onClose, title, value, options, onChange, many, back, portal = false, note = '', sub = null, top = null, children = null, className = '' }) {
   const ownId = React.useId();
   const sheetId = id || `select-sheet-${ownId}`;
   const titleId = `select-sheet-title-${ownId}`;
-  useModalRegistry({ id: sheetId, dismiss: onClose, active: open });
-  const trapRef = useFocusTrap(open);
+  useModalRegistry({ id: sheetId, dismiss: back || onClose, active: open });
+  const trapRef = useFocusTrap(open), role = many ? 'checkbox' : 'radio';
   // A long list opens at what is picked: two years of months, and he is in the last of them.
   React.useEffect(() => {
     const sheetEl = open ? /** @type {HTMLElement | null} */ (trapRef.current) : null, on = sheetEl && sheetEl.querySelector('[role="radio"][aria-checked="true"]');
@@ -87,7 +89,7 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
   const moveFocus = (e) => {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[/** @type {'ArrowDown'} */ (e.key)];
     if (!step && e.key !== 'Home' && e.key !== 'End') return;
-    const radios = Array.from(/** @type {HTMLElement} */ (e.currentTarget).querySelectorAll('[role="radio"]'));
+    const radios = Array.from(/** @type {HTMLElement} */ (e.currentTarget).querySelectorAll('[role]'));
     if (!radios.length) return;
     const at = radios.indexOf(/** @type {any} */ (document.activeElement));
     const to = e.key === 'Home' ? 0 : e.key === 'End' ? radios.length - 1 : (Math.max(0, at) + step + radios.length) % radios.length;
@@ -103,9 +105,9 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
         {/* WS2 settings (st-quality, st-font): a plain line under the title, and one preview above the options. */}
         {sub ? <div className="ui-sheet-sub ws2-sheet-sub">{whole(sub)}</div> : null}
         {top}
-        <div className="select-sheet-options" role="radiogroup" aria-labelledby={titleId} onKeyDown={moveFocus}>
+        <div key={role} className="select-sheet-options" role={many ? 'group' : 'radiogroup'} aria-labelledby={titleId} onKeyDown={moveFocus}>
           {options.map((opt, i) => {
-            const isSelected = opt.id === value;
+            const isSelected = !many && opt.id === value, on = many ? many.includes(opt.id) : isSelected;
             // A run of options may sit under a heading of its own (`group`, the Reading Font's "Easy to read").
             const heading = opt.group && (i === 0 || options[i - 1].group !== opt.group)
               ? <div className="select-sheet-group">{opt.group}</div> : null;
@@ -115,9 +117,10 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
               <button
                 type="button"
                 className={`select-sheet-option${isSelected ? " selected" : ""}${opt.code ? " has-code" : ""}${opt.lead ? " has-lead" : ""}`}
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => { onChange(opt.id); onClose(); }}
+                role={role}
+                aria-checked={on}
+                aria-disabled={(many && opt.id === value) || undefined}
+                onClick={() => { onChange(opt.id); if (!many) onClose(); }}
               >
                 {/* r-trans (W2h): an option may lead with a short code ("NKJV") in its own column */}
                 {opt.code ? <span className="select-sheet-option-code">{opt.code}</span> : null}
@@ -125,7 +128,8 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
                   {opt.lead ? <span className="ws2-opt-lead" aria-hidden="true">{opt.lead}</span> : null}
                   <span className="select-sheet-option-label" style={opt.labelStyle}>{opt.label}</span>
                   {opt.meta ? <span className="select-sheet-option-meta">{opt.meta}</span> : null}
-                  {isSelected ? <span className="select-sheet-option-check" aria-hidden="true" /> : null}
+                  {many ? <span className={'ui-row-mark is-tick' + (on ? '' : ' is-off')} aria-hidden="true">{on ? <UiIcon name="check" /> : null}</span>
+                    : isSelected ? <span className="select-sheet-option-check" aria-hidden="true" /> : null}
                 </div>
                 {opt.desc ? <div className="select-sheet-option-desc">{opt.desc}</div> : null}
               </button>

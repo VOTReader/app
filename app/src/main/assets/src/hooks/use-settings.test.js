@@ -106,6 +106,24 @@ describe('useSettings — defaults + migration', () => {
    The first boot persists the whole merged settings object, legacy key included, so `...migrated` put
    Chapter Titles and Section Headings back off at each reload: a reader whose old profile had
    showChrome:false could turn them on and see them gone again after the next launch. */
+describe('useSettings — the translations in a reader’s lists (shownTranslations)', () => {
+  const read = (/** @type {any} */ savedSettings) => mount({ savedSettings }).result.current.settings;
+  beforeEach(() => vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', recommended: true }, { id: 'web' }, { id: 'kjv', recommended: true }]));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a new reader begins with the recommended ones, and has chosen nothing', () => {
+    const s = read(null);
+    expect([s.shownTranslations, s.touched]).toEqual([['nkjv', 'kjv'], {}]);
+  });
+
+  it('whoever has a library keeps his: one that says nothing of them stays so, which is all of them', () => {
+    expect('shownTranslations' in read({ translation: 'web' })).toBe(false);
+    expect('shownTranslations' in read({})).toBe(false);
+    expect(read({ shownTranslations: ['nkjv', 'web'] }).shownTranslations).toEqual(['nkjv', 'web']);
+    expect(read({ shownTranslations: 'all' }).shownTranslations).toBe('all');
+  });
+});
+
 describe('useSettings — the legacy chrome keys translate once', () => {
   /** One launch: mount on what the last launch saved, let the reader act, return what this one saves. */
   function launch(saved, act_ = null) {

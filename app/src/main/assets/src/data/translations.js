@@ -383,6 +383,32 @@ export function wordsOf(name, bookId, chNum, from, to, code) {
  * @returns {any[]} */
 export const translationOptions = () => (typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : []);
 
+/* ── The translations in the reader's lists (settings.shownTranslations) ──
+   He chooses them in the sheet "Bible translation" (TranslationSheet.jsx). One he put away is in no list, no comparison and no
+   "Download all"; whatever names it, a link, a note, a search, still opens it, as that asks translationOptions(). */
+/** Their ids; null is all of them. @type {string[] | null} */
+let _chosen = null;
+let _reads = 'nkjv';
+/** @type {(chosen: string[] | 'all') => void} */
+let _save = () => {};
+
+/**
+ * ReadingChromeProvider says it as it is drawn, before anything that lists translations.
+ * @param {any} [chosen] settings.shownTranslations: a list of ids; anything else is all of them, and so is a library from before
+ * @param {string} [reads] the one he reads @param {(chosen: string[] | 'all') => void} [save]
+ */
+export function tellShown(chosen, reads = 'nkjv', save = () => {}) {
+  _chosen = Array.isArray(chosen) ? chosen : null;
+  _reads = reads;
+  _save = save;
+}
+
+/** The ids in his lists, in the order of the one list; the one he reads is always among them. @returns {string[]} */
+export const shownTranslations = () => translationOptions().map((o) => o.id).filter((id) => !_chosen || id === _reads || _chosen.includes(id));
+
+/** His lists are these now. All there are is 'all', which one that comes later belongs to. @param {string[]} ids */
+export const saveShown = (ids) => _save(ids.length < translationOptions().length ? ids : 'all');
+
 /**
  * Short UI tag for a translation code, e.g. "nkjv" -> "NKJV", "kjv" -> "KJV".
  * @param {string} [code] settings.translation id (default "nkjv")

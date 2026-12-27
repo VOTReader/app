@@ -25,6 +25,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ListRow, Segmented, SectionLabel, UiButton, whole } from '../components/UiParts.jsx';
 import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
+import { TranslationSheet } from '../components/TranslationSheet.jsx';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows, Toggle } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow, InstallSteps, installFlowNow } from '../components/InstallCard.jsx';
@@ -1339,10 +1340,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               about={<TranslationInfoDesc />}
               aboutTitle="The Restored Name editions"
               aboutSub="NKJV-R · KJV-R"
-              find={'words version edition restored name yahushua language spanish español king james new ' + TRANSLATION_OPTIONS.map((/** @type {any} */ o) => o.label).join(' ')}
+              find={'words version edition restored name yahushua language spanish español king james new hide remove fewer recommended list ' + TRANSLATION_OPTIONS.map((/** @type {any} */ o) => o.label).join(' ')}
               value={settings.translation || "nkjv"}
               valueLabel={editionShownLabel(settings.translation || "nkjv")}
               options={translationSheetOptions()}
+              sheetAs={TranslationSheet}
               onChange={(v) => onSetting("translation", v)}
             />
             <OfflineEditionsRow translation={settings.translation || "nkjv"} />

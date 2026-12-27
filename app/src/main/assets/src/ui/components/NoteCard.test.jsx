@@ -11,6 +11,8 @@ import { NoteCard } from './NoteCard.jsx';
 import { setReadingHost } from '../../utils/reading-list.js';
 import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
+import { tellShown } from '../../data/translations.js';
+import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
 const VERSES = {
   'John 14:15-17': '15. If you love Me, 16. keep 17. it.',
@@ -38,12 +40,13 @@ const NOTES = {
   13: { type: 'link', text: 'See: "A Bruised Reed"', link: { collection: 'Volume Five', letterTitle: 'A Bruised Reed', excerpt: 'I shall not break it' } },
 };
 const CITES = new Function(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../data/verse-cites.js'), 'utf8') + ';return VERSE_CITES;')();
-const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
+const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, TRANSLATION_OPTIONS: translationLines(), COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
 let before, prevData;
 beforeAll(async () => { prevData = window.VotSearchData; await import('../../../search-data.js'); });   // a classic script: the reference parser's book names
 afterAll(() => { window.VotSearchData = prevData; });
 beforeEach(() => {
   modalRegistry._reset();
+  tellShown();
   before = Object.fromEntries(Object.keys(STUBS).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
   Object.assign(globalThis, STUBS);
   Element.prototype.scrollBy = vi.fn();
@@ -132,7 +135,6 @@ describe('what the card shows', () => {
   it('its Compare has the NKJV too, which the card itself does not show; a card in the NKJV does not repeat it (notes-15)', async () => {
     window.__ALL_BOOKS = { 'matthew-plain': { id: 'matthew-plain', title: 'Matthew', chapters: [
       { num: 6, sections: [{ verses: [{ n: 12, text: 'And forgive us our debts.' }] }] }, { num: 24, sections: [{ verses: [{ n: 30, text: 'The NKJV again.' }] }] }] } };
-    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }]);
     Element.prototype.scrollTo = vi.fn();
     try {
       open(9); press('Compare');
@@ -142,7 +144,19 @@ describe('what the card shows', () => {
       open(7); press('Compare');
       await act(async () => { await new Promise((r) => { setTimeout(r, 20); }); });
       expect(card().textContent).not.toContain('The NKJV again.');
-    } finally { delete window.__ALL_BOOKS; delete Element.prototype.scrollTo; vi.unstubAllGlobals(); }
+    } finally { delete window.__ALL_BOOKS; delete Element.prototype.scrollTo; }
+  });
+  it('a reader whose list is the NKJV alone finds nothing to compare it with, but what is in the study\'s own words', () => {
+    tellShown(['nkjv'], 'nkjv');
+    open(7);
+    expect(acts()).toEqual(['Read chapter']);
+    cleanup();
+    open(9);
+    expect(acts()).toEqual(['Read chapter', 'Compare']);
+    cleanup();
+    tellShown(['nkjv', 'kjv'], 'nkjv');
+    open(7);
+    expect(acts()).toEqual(['Read chapter', 'Compare']);
   });
   it('the other letters that quote the verse, where the file is here as the card opens', async () => {
     const asked = vi.fn();

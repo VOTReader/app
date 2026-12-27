@@ -17,6 +17,7 @@ import { AutoScrollContext } from './AutoScrollControl.jsx';
 import { NavMenuContext } from './MoreMenu.jsx';
 import { clampLpm, clampEndDwell } from '../../hooks/use-autoscroll.js';
 import { usePlanReminders, usePlanKeeper } from '../../utils/plan-runs.js';
+import { tellShown } from '../../data/translations.js';
 
 // The dwell clamp moved next to clampLpm in the transport module (the pill's
 // own stepper needs it, and importing this file from there would be a cycle).
@@ -25,6 +26,8 @@ export { clampEndDwell };
 
 export function ReadingChromeProvider({ screen, dotEnabled, onGo, dotPlace = null, settings, updateSetting, nav, children }) {
   const s = settings || {};
+  // The translations he chose for his lists, for whatever is drawn under here (data/translations.js).
+  tellShown(s.shownTranslations, s.translation, (ids) => { if (updateSetting) updateSetting('shownTranslations', ids); });
   // Deliberately un-memoized (carried over from app.jsx): goToLastRead reads
   // live nav state from its closure, and the sole consumer is one tiny button.
   const dotValue = { screen, enabled: !!dotEnabled, onGo, place: dotPlace };

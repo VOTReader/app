@@ -24,7 +24,7 @@ import { Blob as NodeBlob } from 'node:buffer';
 /** @type {any} */ (globalThis).Blob = NodeBlob;
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { applyImportPayload, buildV3Manifest, applyV3 } from './backup.js';
 import { buildExportPayload } from './backup-v2.fixture.js';
@@ -61,6 +61,10 @@ import {
 import { AUDIO_RELEASE_PREFIX } from './audio-track.js';
 import { newRun, tickItem, untickItem, changePace, changeWeekdays, runStatus, monthCells, streak, dayNum, dateOf } from '../data/plan-engine.js';
 import { DataSafety } from './data-safety.js';
+import { renderHook } from '@testing-library/react';
+import { useSettings } from '../hooks/use-settings.js';
+import { shownTranslations, tellShown } from '../data/translations.js';
+import { translationLines } from '../../../../../../tools/translation-lines.js';
 import { StorageHealth } from './storage-health.js';
 import { snapshotName, snapshotTime } from './snapshot-sink.js';
 import { setStoreWriteFence } from '../stores/cached-store.js';
@@ -276,7 +280,7 @@ function libraryRecords(opts = {}) {
     'vot-home-order': ['settings', 'library', 'history', 'volumes', 'scriptures', 'answers', 'studies', 'listening', 'songs'],
     'vot-library-order': ['bookmarks', 'notes', 'journal'],
     'vot-note-default': { style: 'underline', color: 'green' },
-    'vot-state': { theme: 'light', settings: { fontStyle: 'modern', fontScale: '1.1', translation: 'nkjv' }, tabs: [{ id: 't1', screen: 'home' }],
+    'vot-state': { theme: 'light', settings: { fontStyle: 'modern', fontScale: '1.1', translation: 'nkjv', shownTranslations: ['nkjv', 'kjv'] }, tabs: [{ id: 't1', screen: 'home' }],
       activeTabIdx: 0, readItems: { 'v1:psalms:23': 2, 'volume-two:the-wide-path': 1 }, lastReadChapters: { psalms: 23 }, lastReadLetterMap: {}, activeReadKey: null },
     'vot-audio-library': { v: 1, saved: [], recent: [], rate: 1.25, plays: 3, completions: 1, songSaved: [], songRecent: [], songKept: [], songSets: [],
       places: { one: { key: 'one:the-wide-path', title: 'The Wide Path', sub: 'Volume One', url: POS_URL, readerCode: 'B', partLabel: null, at: T, heard: true } } },
@@ -450,6 +454,37 @@ describe('round-trip matrix: Export, wipe, Import, relaunch, compare (every stor
 /* ═══════════════════════════════════════════════════════════════════════
    Older export versions
    ═══════════════════════════════════════════════════════════════════════ */
+describe('the translations in the reader’s list come with his backup', () => {
+  /** His lists, as the app draws them from what the phone holds. */
+  const lists = () => {
+    const { result, unmount } = renderHook(() => useSettings({ savedSettings: StateStore.get().settings, theme: 'dark' }));
+    tellShown(result.current.settings.shownTranslations, result.current.settings.translation);
+    unmount();
+    return shownTranslations();
+  };
+  const LINES = translationLines(), ALL_OF_THEM = LINES.map((o) => o.id);
+  /** A phone whose reader has these settings, and its backup. */
+  const phone = async (settings) => {
+    await wipeDevice();
+    await IDBAdapter.put('vot-state', 'v', { ...libraryRecords()['vot-state'], settings });
+    await relaunch();
+    return (await exportV3()).file;
+  };
+  beforeEach(() => { vi.stubGlobal('TRANSLATION_OPTIONS', LINES); vi.stubGlobal('GARDEN_DEFAULT_TIER', 2); });
+  afterEach(() => { tellShown(); vi.unstubAllGlobals(); });
+
+  it('onto a phone that had begun with others; a backup from before he could choose has all of them', async () => {
+    const his = await phone({ translation: 'nkjv', shownTranslations: ['nkjv', 'kjv'] });
+    const older = await phone({ translation: 'nkjv' });
+    await phone({ translation: 'nkjv', shownTranslations: ['nkjv', ALL_OF_THEM.at(-1)] });
+    expect(lists()).toEqual(['nkjv', ALL_OF_THEM.at(-1)]);
+    await importV3(his); await relaunch();
+    expect(lists()).toEqual(['nkjv', 'kjv']);
+    await importV3(older); await relaunch();
+    expect(lists()).toEqual(ALL_OF_THEM);
+  }, 30000);
+});
+
 describe('older backups import', () => {
   it('v1 (the localStorage-era JSON: each store a JSON string under data) restores every store it carried', async () => {
     const v1 = {

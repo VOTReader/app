@@ -14,6 +14,7 @@ import { OriginalWords } from '../components/OriginalWords.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
+import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const fileGlobal = (/** @type {string} */ name, /** @type {string} */ id) => new Function(readFileSync(DATA + '/' + name, 'utf8') + '; return ' + id + ';')();
@@ -26,7 +27,7 @@ const BOOKS = {
 const w = /** @type {any} */ (window), g = /** @type {any} */ (globalThis);
 /** What words-<book>.js and strongs-<tongue>.js put on window. */
 const shipped = (/** @type {string[]} */ ...names) => { const on = /** @type {any} */ ({}); for (const n of names) new Function('window', readFileSync(DATA + '/' + n + '.js', 'utf8'))(on); return on; };
-const NAMES = ['ORIGINAL_WORDS', 'STRONGS', 'OriginalText', 'OriginalWords', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM'];
+const NAMES = ['ORIGINAL_WORDS', 'STRONGS', 'OriginalText', 'OriginalWords', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM', 'TRANSLATION_OPTIONS'];
 /** @type {Record<string, PropertyDescriptor | undefined>} */
 let saved = {};
 /** @type {any} */
@@ -36,7 +37,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   saved = Object.fromEntries(NAMES.map((n) => [n, Object.getOwnPropertyDescriptor(w, n)]));
   Object.assign(g, {
-    VERSE_RELATED: RELATED, VERSE_CITES: CITES, __ALL_BOOKS: BOOKS, ReactDOM, HL_COLORS: ['yellow'], HighlightStore: { get: () => [] },
+    VERSE_RELATED: RELATED, VERSE_CITES: CITES, __ALL_BOOKS: BOOKS, TRANSLATION_OPTIONS: translationLines(), ReactDOM, HL_COLORS: ['yellow'], HighlightStore: { get: () => [] },
     AnnotationStore: { get: () => [], getByGroup: () => [], subscribe: () => () => {} }, NoteStore: { get: () => null },
     SheetHandle: (/** @type {any} */ { onClose }) => <button type="button" onClick={onClose}>Close</button>,
     useFocusTrap: () => ({ current: null }), useModalRegistry: () => {}, OriginalText, OriginalWords,

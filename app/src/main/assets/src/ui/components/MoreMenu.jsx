@@ -49,8 +49,8 @@ import { readableHost } from '../../utils/site-link.js';
 import { copyText, shareText, canShareText } from '../../utils/copy-share.js';
 import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
 import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
-import { SelectSheet } from './SelectField.jsx';
-import { translationName, translationSheetOptions } from '../../data/translations.js';
+import { TranslationSheet } from './TranslationSheet.jsx';
+import { translationName } from '../../data/translations.js';
 import { pageMenu } from '../../utils/page-menu.js';
 import { useUnderButton } from './near.js';
 import { AnnotationHintItem } from './AnnotationHint.jsx';
@@ -320,8 +320,7 @@ export function MoreMenuBtn() {
         document.body,
       ) : null}
       {canPickTranslation ? (
-        <SelectSheet open={pickOpen} onClose={closePick} portal title="Bible translation"
-          value={ctx.translation || 'nkjv'} options={translationSheetOptions()} onChange={/** @type {(v: string) => void} */ (ctx.onTranslation)} />
+        <TranslationSheet open={pickOpen} onClose={closePick} portal value={ctx.translation || 'nkjv'} onChange={/** @type {(v: string) => void} */ (ctx.onTranslation)} />
       ) : null}
       {fallback ? (
         <CopyFallbackSheet
