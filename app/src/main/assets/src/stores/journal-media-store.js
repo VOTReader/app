@@ -860,7 +860,8 @@ export var JournalMediaStore = (function() {
      * @param {string[]} referencedIds
      * @param {number} [cutoffMs]  sweep-start timestamp; records `created` >= this survive
      * @param {() => Promise<string[]>} [moreReferenced]
-     * @param {(ids: string[]) => string[]} [mayDelete]  data-1: of the unreferenced ids, the ones that may go now
+     * @param {(ids: string[], kept: string[] | null) => string[]} [mayDelete]  data-1: of the unreferenced ids, the ones that may go now;
+     *   `kept` is every id in the kept place, null where there is none
      * @returns {Promise<number>}
      */
     pruneOrphans: function(referencedIds, cutoffMs, moreReferenced, mayDelete) {
@@ -891,7 +892,8 @@ export var JournalMediaStore = (function() {
         });
       }).then(function(toRemove) {
         // data-1: the caller may hold back ids not yet unreferenced long enough (mark-then-sweep).
-        if (typeof mayDelete === 'function') toRemove = mayDelete(toRemove) || [];
+        return typeof mayDelete === 'function' ? inKept(idsAt).then(function(kept) { return mayDelete(toRemove, kept) || []; }) : toRemove;
+      }).then(function(toRemove) {
         return Promise.all(toRemove.map(function(id) { return self.delete(id); })).then(function() { return toRemove.length; });
       });
     },
