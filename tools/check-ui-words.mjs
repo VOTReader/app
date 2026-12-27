@@ -99,8 +99,8 @@ export function isProse(s) {
 /** Settings' find words and the like: many words and no stop, comma or quote among them. @param {string} s */
 export const isKeywordList = (s) => wordCount(s) >= 8 && !/[.,:;!?’'“”"()…·–—-]/.test(s);
 
-/** A whole string or element text that is code (GLSL, CSS, markup), not words: none of its sentences is read. @param {string} s */
-export const isCode = (s) => /[{};<>]|=>|#version|\bvar\(/.test(s);
+/** A whole string or element text that is code (GLSL, CSS, markup, a packed table), not words: none of its sentences is read. @param {string} s */
+export const isCode = (s) => /[{};<>_]|=>|#version|\bvar\(/.test(s);
 
 /** @param {string} text */
 export function sentencesOf(text) {
