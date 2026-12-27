@@ -35,21 +35,21 @@ const KINDS = ['letter', 'bible', 'both'];
 
 /* The table names a song by the first six figures of its id, written as four letters; two more say how much of its text it
    sings and where that begins, in 63rds. */
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+export const SIGNS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 /** @param {string} id */
-function shortId(id) {
+export function shortId(id) {
   const n = Number.parseInt(id.slice(0, 6), 16);
-  return LETTERS[(n >> 18) & 63] + LETTERS[(n >> 12) & 63] + LETTERS[(n >> 6) & 63] + LETTERS[n & 63];
+  return SIGNS[(n >> 18) & 63] + SIGNS[(n >> 12) & 63] + SIGNS[(n >> 6) & 63] + SIGNS[n & 63];
 }
 /** @param {string} id @param {[number, number]} pt @returns {string} */
-export const shortPart = (id, pt) => shortId(id) + pt.map((x) => LETTERS[Math.round((x * 63) / 100)]).join('');
+export const shortPart = (id, pt) => shortId(id) + pt.map((x) => SIGNS[Math.round((x * 63) / 100)]).join('');
 /** @type {Map<string, [number, number]> | null} */
 let _parts = null;
 /** @param {string} id @returns {[number, number] | null} */
 function knownPart(id) {
   if (!_parts) {
     _parts = new Map();
-    const at = (/** @type {number} */ i) => Math.round((LETTERS.indexOf(SORTED_PARTS[i]) * 100) / 63);
+    const at = (/** @type {number} */ i) => Math.round((SIGNS.indexOf(SORTED_PARTS[i]) * 100) / 63);
     for (let i = 0; i < SORTED_PARTS.length; i += 6) _parts.set(SORTED_PARTS.slice(i, i + 4), [at(i + 4), at(i + 5)]);
   }
   return _parts.get(shortId(id)) || null;

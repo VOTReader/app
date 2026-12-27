@@ -22,6 +22,9 @@ import { SongRows } from './SongRows.jsx';
 import { songLine } from '../../utils/song-places.js';
 import { songById } from '../../utils/song-catalog.js';
 
+/* What the app worked out itself: e0e0e0e0e0e1 sings the first line of its letter's three at second 5 and the third at 12 (shortTimes). */
+vi.mock('../../utils/song-times-table.js', () => ({ SUNG_LINES: '4ODgDU-ACc', SUNG_INSIDE: '' }));
+
 class FakeAudio extends EventTarget {
   constructor() {
     super();
@@ -330,6 +333,25 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     fireEvent.click(line);
     expect(toast()).toBe('Not sung in this version');
     expect(el().currentTime).toBe(3);
+  });
+
+  it('a song that came without words has its letter’s, by the app’s own times: the lines it sings can be tapped, and the others say they are not sung', async () => {
+    const para = (/** @type {string} */ v) => ({ type: 'para', segments: [{ t: 'text', v }] });
+    globalThis.colLetterArr = () => [{ id: 'the-narrow-gate', title: 'The Narrow Gate', blocks: [para('Come, love awaits you.'), para('The door is open wide.'), para('Nobody is sent away.')] }];
+    adoptSongCatalog({ ...SONG_FIXTURE, songs: [{ ...SONG_FIXTURE.songs[0], id: 'e0e0e0e0e0e1', f: 'the-narrow-gate', t: 'The Narrow Gate', w: 'only', k: 'letter', vs: true, lyr: 0, src: { c: 'h', k: 'letter', id: 'wtlb1:the-narrow-gate' } }] });
+    act(() => { AudioPlayer.playSongs({ filter: { family: 'the-narrow-gate' } }); });
+    const desk = openDesk();
+    expect(sung(desk)).toEqual(['Come, love awaits you.', 'Nobody is sent away.']);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    el().duration = 60;
+    emit('durationchange');
+    at(12.5);
+    expect(lit(desk)).toBe('Nobody is sent away.');
+    fireEvent.click(within(desk).getByText('The door is open wide.'));
+    expect(toast()).toBe('Not sung in this version');
+    expect(el().currentTime).toBe(12.5);
+    fireEvent.click(within(desk).getByText('Come, love awaits you.'));
+    expect(el().currentTime).toBe(5);
   });
 
   it('"2 versions" lays all of them out by who made them; one plays, the sheet stays; a song\'s versions can all be played', async () => {
