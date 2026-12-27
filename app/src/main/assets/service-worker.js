@@ -1339,6 +1339,19 @@ self.addEventListener('message', (event) => {
       });
     if (typeof event.waitUntil === 'function') event.waitUntil(work);
   }
+  // OLDER_TABS: whether a tab of an older build is open, for the mover of photos and voice notes (src/utils/media-move.js). Every
+  // build answers BUSY (src/utils/sw-register.js); one that looks where they are moved to says `kept`. 2: one is; 1: a tab says
+  // nothing (asleep, or still loading); 0: none.
+  if (event.data && event.data.type === 'OLDER_TABS') {
+    const ask = (tab) => new Promise((says) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = (e) => says(e.data && e.data.kept ? 0 : 2);
+      setTimeout(says, 2000, 1);
+      tab.postMessage({ type: 'BUSY' }, [port2]);
+    });
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((tabs) => Promise.all(tabs.map(ask))).then((said) => event.ports[0].postMessage(Math.max(0, ...said))));
+  }
   if (event.data && event.data.type === 'GET_VERSION') {
     const reply = {
       type: 'VERSION',

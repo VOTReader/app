@@ -216,6 +216,18 @@ async function coreCache(sw) {
   return sw.caches.open(name);
 }
 
+describe('OLDER_TABS: whether a tab is open that cannot see where photos and voice notes are moved to (2026-12-27)', () => {
+  const tab = (answer) => ({ postMessage: (m, ports) => { if (m.type === 'BUSY' && answer) ports[0].postMessage(answer); } });
+  const ask = (windows) => new Promise((said) => { bootSW({ windows }).handlers.message({ data: { type: 'OLDER_TABS' }, ports: [{ postMessage: said }], waitUntil() {} }); });
+  it('0 when every tab says it can, 2 when one answers as older builds do, 1 when one says nothing', async () => {
+    const now = tab({ busy: false, kept: 1 }), older = tab({ busy: false }), asleep = tab(null);
+    expect(await ask([])).toBe(0);
+    expect(await ask([now, now])).toBe(0);
+    expect(await ask([now, asleep])).toBe(1);
+    expect(await ask([asleep, older, now])).toBe(2);
+  });
+});
+
 describe('nothing makes an update wait (Corbin 2026-11-20)', () => {
   /** A window of the app; it records what the worker asks it. */
   const win = (id, visibilityState, asked = []) => ({ id, type: 'window', visibilityState, postMessage: (m, ports) => { asked.push(m && m.type); if (ports && ports[0]) ports[0].postMessage({ busy: true }); } });
