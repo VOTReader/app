@@ -33,6 +33,9 @@ describe('on paper', () => {
     expect(rule('[data-copy-key="wtlb:answers-main-page"] .ans-hero::before'), 'the page of that name says it once').toContain('display: none');
     expect(hidden, 'an icon and the ring round it').toContain('.ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ui-inline-chev)');
   });
+  it('a study leaves out what is only there to be pressed: "Collapse all cards", "Open chart · pinch to zoom", the arrows of its rows', () => {
+    expect(hidden.split(/[\s,]+/)).toEqual(expect.arrayContaining(['.prophecy-expand-row', '.study-figure-hint', '.prophecy-card-chevron', '.scripture-ref-chevron', '.vot-note-chevron', '.inline-vot-chevron']));
+  });
   it('the dot between two headings is written', () => {
     expect(rule('.heading-dot')).toMatch(/background: none/);
     expect(rule('.one-heading:not(:last-child)::after')).toContain('content: "\\00a0·"');
