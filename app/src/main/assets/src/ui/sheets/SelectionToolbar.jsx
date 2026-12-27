@@ -15,7 +15,7 @@ import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
 import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf, plainText } from '../../utils/passage-copy.js';
-import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
+import { sharedText, canSwapLink, canCite, ownChoice } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
@@ -262,10 +262,11 @@ function PassageSteps({ info, at, words, said, more, onStep }) {
 }
 
 /** What Share offers, above the actions (Corbin 12-27: "they pop up when you tap share"): the link Settings > Sharing names,
-    the other one, and the letter's title and date over the website's link. A choice this passage does not have is null. The
-    keyboard and the voice go to the first. Escape and Android Back close it (the registry).
-    @param {{ onApp: (() => void) | null, onSite: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
-function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
+    the other one, or, without two links to choose between, what the setting sends (onOwn), and the letter's title and date over
+    the website's link. A choice this passage does not have is null. The keyboard and the voice go to the first. Escape and
+    Android Back close it (the registry).
+    @param {{ onApp: (() => void) | null, onSite: (() => void) | null, onOwn: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
+function ShareLinkChoice({ onApp, onSite, onOwn, onCite, citeLabel, onCancel }) {
   const id = React.useId();
   const row = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   useModalRegistry({ id: 'share-link-choice:' + id, dismiss: onCancel });
@@ -277,6 +278,7 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
   return (
     <div ref={row} className="sel-toolbar-row sel-link-choice" role="group" aria-label="What to share with">
       {shareLinkSetting() === 'site' ? links.reverse() : links}
+      {onOwn ? <button type="button" className="sel-link-choice-btn" onClick={onOwn}>{ownChoice()}</button> : null}
       {onCite ? <button type="button" className="sel-link-choice-btn" onClick={onCite}>{citeLabel}</button> : null}
       <button type="button" className="sel-link-choice-cancel" onClick={onCancel} aria-label="Cancel">Cancel</button>
     </div>
@@ -1589,6 +1591,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       <ShareLinkChoice
         onApp={canChooseLink ? () => handleShare('app') : null}
         onSite={canChooseLink ? () => handleShare('site') : null}
+        onOwn={canChooseLink ? null : () => handleShare(shareLinkSetting())}
         onCite={cited ? () => handleShare('site', cited) : null}
         citeLabel={cited && cited.citation !== cited.place ? 'With title and date' : 'With title'}
         onCancel={() => { setChoosingLink(false); focusOff(shareRef.current); }}
