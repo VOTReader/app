@@ -25,12 +25,13 @@ import { studyUnit } from '../../utils/reading-order.js';
 /** @typedef {import('../../data/plan-builder.js').Pick} Pick */
 /**
  * What the start page holds while the reader goes to choose and back.
- * @typedef {{ kind: string, picks: Pick[], anywhere: boolean, pace: import('../../data/plan-engine.js').PlanPace | null, first: boolean, serial: boolean }} PlanDraft
- *   kind a ready-made plan's id, or 'own'; pace null = the one the choice begins with; first: from the first letter, not from where I am
+ * @typedef {{ kind: string, picks: Pick[], anywhere: boolean, pace: import('../../data/plan-engine.js').PlanPace | null, here: boolean, serial: boolean }} PlanDraft
+ *   kind a ready-made plan's id, or 'own'; pace null = the one the choice begins with; here: "From where I am", tapped (a tab may
+ *   still hold a draft with `first: false`, which the version before 12-27 set by itself: it counts for nothing)
  */
 /** A new plan begins at its beginning (Corbin 12-27: his began far in, at the first letter he had not read, and surprised him).
  *  @returns {PlanDraft} */
-export const newDraft = () => ({ kind: 'bible', picks: [], anywhere: false, pace: null, first: true, serial: false });
+export const newDraft = () => ({ kind: 'bible', picks: [], anywhere: false, pace: null, here: false, serial: false });
 
 const EVERY_DAY = { weekdays: [true, true, true, true, true, true, true] };
 
@@ -39,7 +40,7 @@ function contentsOf(d, isRead) {
   const kind = planKind(d.kind);
   const tracks = kind ? kind.tracks() : picksTracks(d.picks);
   const resume = kind && kind.letters ? resumeAt(tracks, isRead) : null;
-  return { kind, tracks: resume && !d.first ? startFrom(tracks, resume.k) : tracks, resume };
+  return { kind, tracks: resume && d.here ? startFrom(tracks, resume.k) : tracks, resume };
 }
 
 /** The draft as a plan that starts today, or null when nothing is chosen. @param {PlanDraft} d @param {Date} now @param {(bid: string, cid: any) => boolean} isRead */
@@ -48,7 +49,7 @@ export function runOfDraft(d, now, isRead) {
   const items = tracks.flatMap((t) => t.items);
   if (!items.length) return null;
   const pace = oneADay(items, d.pace || (kind ? kind.pace : OWN_PACE));   // a link, or ten minutes a day of long readings, can ask for more days than there are readings
-  if (kind) return startPlan(kind.id, now, { pace, from: resume && !d.first ? resume.k : undefined, anywhere: d.anywhere });
+  if (kind) return startPlan(kind.id, now, { pace, from: resume && d.here ? resume.k : undefined, anywhere: d.anywhere });
   const run = newRun({ plan: 'custom', name: picksName(d.picks), tracks, share: d.serial ? 'serial' : 'side', pace }, now);
   return { ...run, whole: picksWhole(d.picks), ...countChoice(d.anywhere, now) };
 }
@@ -59,24 +60,24 @@ const OWN_PACE = { mode: /** @type {'minutes'} */ ('minutes'), n: 10 };
 export function PlanStart({ draft, onDraft, now, isRead, onChoose, onStart }) {
   const { kind, tracks, resume } = contentsOf(draft, isRead);
   const set = (/** @type {Partial<PlanDraft>} */ p) => onDraft({ ...draft, ...p });
-  const items = React.useMemo(() => tracks.flatMap((t) => t.items), [JSON.stringify([draft.kind, draft.first, draft.picks])]);   // eslint-disable-line react-hooks/exhaustive-deps -- what makes the tracks, by content
+  const items = React.useMemo(() => tracks.flatMap((t) => t.items), [JSON.stringify([draft.kind, draft.here, draft.picks])]);   // eslint-disable-line react-hooks/exhaustive-deps -- what makes the tracks, by content
   const begin = kind ? kind.pace : OWN_PACE, start = /** @type {number} */ (dayNum(todayKey(now)));
   const facts = items.length ? paceFacts(items, draft.pace || begin, EVERY_DAY, start) : null;
   // How long each ready-made plan takes as it is offered; the chosen one says it for the pace that is set.
   const usual = React.useMemo(() => new Map(PLAN_KINDS.map((k) => [k.id, k.pace.mode === 'days' ? Number(k.pace.n)
-    : paceFacts(contentsOf({ ...draft, kind: k.id }, isRead).tracks.flatMap((t) => t.items), k.pace, EVERY_DAY, start).days])), [draft.first]);   // eslint-disable-line react-hooks/exhaustive-deps -- all of the draft that changes a ready-made plan
+    : paceFacts(contentsOf({ ...draft, kind: k.id }, isRead).tracks.flatMap((t) => t.items), k.pace, EVERY_DAY, start).days])), [draft.here]);   // eslint-disable-line react-hooks/exhaustive-deps -- all of the draft that changes a ready-made plan
   const from = resume ? readingName({ k: resume.k, w: 0, t: resume.t }) : null;
   return (<>
     <div className="root-screen pl-page">
       <PlanHead name="A reading plan" />
       <div className="ui-group pl-picks" role="radiogroup" aria-label="What to read">
         {PLAN_KINDS.map((k) => (
-          <PickRow key={k.id} on={draft.kind === k.id} name={k.name} line={(draft.kind === k.id && from && !draft.first ? 'From ' + from.from : k.line) + '\u00a0· ' + lengthText(draft.kind === k.id && facts ? facts.days : usual.get(k.id) || 1).replaceAll(' ', '\u00a0')}
+          <PickRow key={k.id} on={draft.kind === k.id} name={k.name} line={(draft.kind === k.id && from && draft.here ? 'From ' + from.from : k.line) + '\u00a0· ' + lengthText(draft.kind === k.id && facts ? facts.days : usual.get(k.id) || 1).replaceAll(' ', '\u00a0')}
             onClick={() => set({ kind: k.id, pace: null })} />
         ))}
         <PickRow on={draft.kind === 'own'} name="Choose for yourself" line={draft.picks.length ? picksName(draft.picks) : 'Any books and letters'} opens onClick={onChoose} />
       </div>
-      {from ? <Segmented className="pl-seg" label="Where to begin" value={draft.first ? 'first' : 'here'} onChange={(v) => set({ first: v === 'first', pace: null })}
+      {from ? <Segmented className="pl-seg" label="Where to begin" value={draft.here ? 'here' : 'first'} onChange={(v) => set({ here: v === 'here', pace: null })}
         options={[{ id: 'first', label: 'From the first letter' }, { id: 'here', label: 'From where I am' }]} /> : null}
       {!kind && tracks.length > 1 ? <Segmented className="pl-seg" label="The mix" value={draft.serial ? 'serial' : 'side'} onChange={(v) => set({ serial: v === 'serial' })}
         options={[{ id: 'side', label: 'Side by side' }, { id: 'serial', label: 'One, then the other' }]} /> : null}
