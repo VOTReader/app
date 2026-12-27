@@ -1084,17 +1084,13 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const mark = () => { userScrollAt.current = Date.now(); owed.current = false; _cancelGlide(glide); };
     // Listen and Continue ask for the voice: that press is no scroll, nor is the way up to the button.
     const press = (/** @type {any} */ e) => { if (e.target.closest('.hero-play-pill')) userScrollAt.current = 0; };
-    const opts = { capture: true, passive: true };
+    const off = new AbortController();
+    const opts = { capture: true, passive: true, signal: off.signal };
     el.addEventListener('click', press, opts);
-    el.addEventListener('wheel', mark, opts);
-    el.addEventListener('touchmove', mark, opts);
-    el.addEventListener('pointerdown', mark, opts);
-    return () => {
-      el.removeEventListener('click', press, true);
-      el.removeEventListener('wheel', mark, true);
-      el.removeEventListener('touchmove', mark, true);
-      el.removeEventListener('pointerdown', mark, true);
-    };
+    for (const hand of ['wheel', 'touchmove', 'pointerdown', 'keydown']) el.addEventListener(hand, mark, opts);
+    // The first key that scrolls comes here as the focus it hands the page (use-desktop-keyboard.js).
+    el.addEventListener('focusin', (e) => { if (e.target === el) mark(); }, opts);
+    return () => off.abort();
   }, [mainRef, key]);
   // BACK TO THE VOICE: a scroll by the reader's hand (one inside the hand's window, or any while held) that leaves the
   // lit line off screen holds the follow and raises the pill; one that brings it back lets go. Only while this pane
