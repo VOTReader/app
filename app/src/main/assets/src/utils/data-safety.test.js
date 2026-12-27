@@ -963,12 +963,26 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       expect(await DataSafety.saveLatest({ sink })).toBe('off');
     });
 
-    it('the browser closing the database mid-session takes one from memory at once', async () => {
+    it('a connection the browser ended with the database whole: opened again, no copy is needed', async () => {
+      const sink = memorySink();
+      await healthyBoot(sink);
+      const before = sink.save.mock.calls.length;
+      const db = await IDBAdapter.open();
+      db.close();
+      db.onclose();                                    // what an iPhone does to an app in the background
+      await IDBAdapter.put('vot-links', 'v', []);
+      expect(sink.save.mock.calls.length).toBe(before);
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual(NOTES);
+    });
+
+    it('the browser closing the database for good mid-session takes one from memory at once', async () => {
       const sink = memorySink();
       await healthyBoot(sink);
       const before = sink.save.mock.calls.length;
       byName('vot-notes')._cache = { ...NOTES, a4: { groupId: 'a4', body: 'n4', created: 4, updated: 4 } };
       const db = await IDBAdapter.open();
+      db.close();
+      await new Promise((res) => { indexedDB.deleteDatabase(IDBAdapter.DB_NAME).onsuccess = res; });
       db.onclose();                                    // what Chromium does when it finds the store corrupt
       await vi.waitFor(() => expect(sink.save.mock.calls.length).toBe(before + 1));
       expect(Object.keys(JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-notes'])).toContain('a4');

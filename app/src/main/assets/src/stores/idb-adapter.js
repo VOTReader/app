@@ -21,7 +21,7 @@
      IDBAdapter.isQuotaError(err)               → boolean
      IDBAdapter.isVersionError(err)             → boolean  (v04-03: a newer app's database)
      IDBAdapter.openInfo()                      → { oldVersion, newVersion, dataLoss, dataLossMessage, at } | null
-     IDBAdapter.onBrowserClose(fn)              → unsubscribe  (2026-10-11, below)
+     IDBAdapter.onBrowserClose(fn)              → unsubscribe  (closed, and not to be opened again: below)
      IDBAdapter.onVersionChange(fn)             → unsubscribe  (another connection deleted or upgraded it)
      IDBAdapter.describeUpgrade(event)          → string ('' for an ordinary schema step)
      IDBAdapter.STORE_NAMES                     → readonly string[]
@@ -35,12 +35,20 @@
    non-standard). Every fresh or reset database is now written to the persisted
    data-health ring with that reason and the engine version, and openInfo()
    tells utils/data-safety.js this boot met a new database. A store Chromium
-   finds corrupt mid-session is force-closed (the IDBDatabase close event): that
-   is logged and handed to onBrowserClose listeners (data-safety snapshots the
-   library from memory at once). The connection is NOT reopened: a reopen would
-   meet an empty database, and a store's 3-way merge would read every record
-   missing there as a delete. Saves fail until the app restarts, the restart
-   finds the empty database, and data-safety restores the snapshot.
+   finds corrupt mid-session is force-closed (the IDBDatabase close event).
+
+   A connection the browser ended (2026-12-26). The same close event comes when
+   an iPhone ends Safari's storage process while the app is in the background,
+   and there the database is whole. So it is opened again, through a new way in
+   (stores/storage-door.js), and only the SAME database is taken back: a
+   new or an empty one would make a store's 3-way merge read every record
+   missing there as a delete. An open that asks for an upgrade is meeting a new
+   database (its upgrade is aborted, so none is made), and one with another
+   'born' mark was made meanwhile by another tab. Then, or when it cannot be
+   opened, onBrowserClose listeners are told (data-safety snapshots the library
+   from memory at once) and saves fail until it opens or the app restarts; the
+   restart finds the empty database, and data-safety restores the snapshot.
+   A read or write caught by the end runs once more on the new connection.
 
    Design notes:
    - SEPARATE from vot-journal-media (binary blobs) and vot-thumbs
@@ -66,6 +74,7 @@
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { writeValue, deleteValue, getValue, foldRows, writeQueue } from './idb-chunks.js';
+import { newDoor, onLive } from './storage-door.js';
 
 /** @typedef {string} StoreName */
 
@@ -163,6 +172,14 @@ export const IDBAdapter = (function () {
 
   /** @type {Promise<IDBDatabase> | null} */
   let _dbPromise = null;
+  /** The open connection, the way it came in, the mark its database was made with ('born' in meta; none before 12-26),
+   *  and whether the browser has ended one (header). @type {IDBDatabase | null} */
+  let _db = null;
+  /** @type {IDBFactory} */
+  let _from;
+  /** @type {number | undefined} */
+  let _born;
+  let _ended = false;
 
   /* v04-02 (2026-09-24, the rs23 refutation): Clear All's write fence, at the one door every
      'votreader' write goes through. CachedStore's fence skips a store's whole save; this one also
@@ -233,7 +250,7 @@ export const IDBAdapter = (function () {
   function openInfo() { return _openInfo; }
 
   /**
-   * Called when the browser force-closes the connection (header). Returns the unsubscribe.
+   * Called when the browser ended the connection and the database did not open again (header). Returns the unsubscribe.
    * @param {() => void} fn
    */
   function onBrowserClose(fn) {
@@ -279,6 +296,7 @@ export const IDBAdapter = (function () {
    */
   function open() {
     if (_dbPromise) return _dbPromise;
+    const again = _ended;
     const p = new Promise(function (resolve, reject) {
       if (typeof indexedDB === 'undefined' || !indexedDB) {
         reject(new Error('IndexedDB is not available'));
@@ -286,7 +304,7 @@ export const IDBAdapter = (function () {
       }
       let req;
       try {
-        req = indexedDB.open(DB_NAME, DB_VERSION);
+        req = (_from = indexedDB).open(DB_NAME, DB_VERSION);
       } catch (e) {
         reject(e);
         return;
@@ -294,29 +312,33 @@ export const IDBAdapter = (function () {
       req.onupgradeneeded = function (e) {
         const db = /** @type {IDBOpenDBRequest} */ (e.target).result;
         const ev = /** @type {any} */ (e);
-        _openInfo = { oldVersion: ev.oldVersion, newVersion: ev.newVersion, dataLoss: ev.dataLoss || null, dataLossMessage: ev.dataLossMessage || '', at: Date.now() };
+        if (!again) _openInfo = { oldVersion: ev.oldVersion, newVersion: ev.newVersion, dataLoss: ev.dataLoss || null, dataLossMessage: ev.dataLossMessage || '', at: Date.now() };
         const said = describeUpgrade(ev);
         const lost = !!ev.dataLoss && ev.dataLoss !== 'none';   // a first start's new database is no problem
         if (said) { try { DiagnosticLog[lost ? 'warn' : 'note']('data-health', said + ' [' + _engine() + ']'); } catch (_e) { /* logging never breaks an open */ } }
+        const tx = /** @type {IDBTransaction} */ (req.transaction);
+        if (again) { tx.abort(); return; }                       // not the database this page had (header)
         for (const name of STORE_NAMES) {
           if (!db.objectStoreNames.contains(name)) {
             db.createObjectStore(name);
           }
         }
+        if (ev.oldVersion === 0) tx.objectStore('meta').put(Date.now(), 'born');
       };
       req.onsuccess = function (e) {
         const db = /** @type {IDBOpenDBRequest} */ (e.target).result;
         db.onversionchange = function (ev) {
           try { db.close(); } catch (_e) { /* best-effort close */ }
-          if (_dbPromise === p) _dbPromise = null;
+          if (_dbPromise === p) _dbPromise = _db = null;
           for (const fn of Array.from(_versionListeners)) { try { fn(ev || {}); } catch (_e) { /* one listener never stops the next */ } }
         };
-        // The browser's forced close (header): logged and reported, never reopened.
-        db.onclose = function () {
-          try { DiagnosticLog.warn('data-health', 'the browser closed the database (it found it corrupt, or its storage was cleared); saves fail until the app restarts [' + _engine() + ']'); } catch (_e) { /* logging never breaks a close */ }
-          for (const fn of Array.from(_closeListeners)) { try { fn(); } catch (_e) { /* one listener never stops the next */ } }
-        };
-        resolve(db);
+        db.onclose = function () { _onEnded(db); };
+        const born = new Promise(function (res) { res(getValue(db.transaction('meta').objectStore('meta'), 'born')); });
+        if (!again) { _db = db; resolve(db); born.then(function (b) { _born = b; }, function () { /* no mark: not taken back later */ }); return; }
+        born.then(function (b) {
+          if (b !== _born) throw new Error('another database');
+          _db = db; resolve(db);
+        }).catch(function (err) { db.close(); reject(err); });
       };
       req.onerror = function (e) {
         const err = /** @type {IDBOpenDBRequest} */ (e.target).error;
@@ -336,21 +358,46 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Acquire a transaction-scoped object store at the requested mode.
-   * Validates the store name to catch caller typos early.
-   *
-   * @param {StoreName} storeName
-   * @param {IDBTransactionMode} mode
-   * @returns {Promise<{ store: IDBObjectStore, tx: IDBTransaction }>}
+   * The browser ended this connection (header): open the database again, and tell the listeners when it is not there.
+   * @param {IDBDatabase} db
    */
-  function txStore(storeName, mode) {
+  function _onEnded(db) {
+    if (_db !== db) return;                                      // an older connection, or already seen
+    _db = _dbPromise = null;
+    _ended = true;
+    newDoor(db, _from);
+    const say = function (level, what) { try { DiagnosticLog[level]('data-health', 'the browser closed the database; ' + what + ' [' + _engine() + ']'); } catch (_e) { /* logging never breaks a close */ } };
+    open().then(function () { say('note', 'it opened again, whole'); }, function (err) {
+      say('warn', 'saves fail until it opens or the app restarts (' + err + ')');
+      for (const fn of Array.from(_closeListeners)) { try { fn(); } catch (_e) { /* one listener never stops the next */ } }
+    });
+  }
+
+  /**
+   * Run on the open database (onLive). What comes in through a frame is of the frame's own kinds (`instanceof Blob` says no,
+   * and so does jsonExact of a plain object): the page gets its own copy.
+   * @template T
+   * @param {(db: IDBDatabase) => T | Promise<T>} run
+   * @returns {Promise<T>}
+   */
+  function _live(run) {
+    return onLive(open, _onEnded, run).then(function (v) { return _ended && v ? structuredClone(v) : v; });
+  }
+
+  /**
+   * A store for reading; an unknown name (a caller's typo) rejects.
+   * @template T
+   * @param {StoreName} storeName
+   * @param {(store: IDBObjectStore, tx: IDBTransaction) => T | Promise<T>} run
+   * @returns {Promise<T>}
+   */
+  function _read(storeName, run) {
     if (!STORE_SET.has(storeName)) {
       return Promise.reject(new Error('Unknown IDB store: ' + storeName));
     }
-    return open().then(function (db) {
-      const tx = db.transaction([storeName], mode);
-      const store = tx.objectStore(storeName);
-      return { store: store, tx: tx };
+    return _live(function (db) {
+      const tx = db.transaction([storeName], 'readonly');
+      return run(tx.objectStore(storeName), tx);
     });
   }
 
@@ -362,8 +409,8 @@ export const IDBAdapter = (function () {
    * @returns {Promise<any>}
    */
   function get(storeName, key) {
-    return txStore(storeName, 'readonly').then(function (ctx) {
-      return getValue(ctx.store, key);              // put back together when stored in pieces
+    return _read(storeName, function (store) {
+      return getValue(store, key);                  // put back together when stored in pieces
     });
   }
 
@@ -430,7 +477,7 @@ export const IDBAdapter = (function () {
     if (!STORE_SET.has(storeName)) {
       return Promise.reject(new Error('Unknown IDB store: ' + storeName));
     }
-    return open().then(function (db) {
+    return _live(function (db) {
       if (_blocked()) throw _fencedError();   // W8: a fence rose while the open was pending
       return writeValue(db, storeName, key, value);
     });
@@ -452,7 +499,7 @@ export const IDBAdapter = (function () {
     }
     return _queue(function () {
       if (_blocked()) return Promise.reject(_fencedError());
-      return open().then(function (db) {
+      return _live(function (db) {
         if (_blocked()) throw _fencedError();
         return deleteValue(db, storeName, key);
       });
@@ -468,11 +515,11 @@ export const IDBAdapter = (function () {
    * @returns {Promise<Record<string, any>>}
    */
   function getAll(storeName) {
-    return txStore(storeName, 'readonly').then(function (ctx) {
+    return _read(storeName, function (store, tx) {
       return new Promise(function (resolve, reject) {
         /** @type {Array<[IDBValidKey, any]>} */
         const rows = [];
-        const req = ctx.store.openCursor();
+        const req = store.openCursor();
         req.onsuccess = function (e) {
           const cursor = /** @type {IDBRequest<IDBCursorWithValue | null>} */ (e.target).result;
           if (cursor) {
@@ -485,8 +532,8 @@ export const IDBAdapter = (function () {
           }
         };
         req.onerror = function () { reject(req.error || new Error('cursor failed')); };
-        ctx.tx.onabort = function () {
-          reject(ctx.tx.error || req.error || _makeAbortError());
+        tx.onabort = function () {
+          reject(tx.error || req.error || _makeAbortError());
         };
       });
     });
@@ -515,7 +562,7 @@ export const IDBAdapter = (function () {
     if (_held()) return Promise.reject(_fencedError());   // W8
     return _queue(function () {
       if (_blocked()) return Promise.reject(_fencedError());
-      return open().then(function (db) {
+      return _live(function (db) {
         if (_blocked()) throw _fencedError();
         // The schema version rides the transaction that makes the data current:
         // with a big value in pieces, the last of its transactions.
@@ -573,7 +620,8 @@ export const IDBAdapter = (function () {
    * call from production code.
    */
   function _resetForTests() {
-    _dbPromise = null;
+    _dbPromise = _db = null;
+    _ended = false;
     _openInfo = null;
   }
 

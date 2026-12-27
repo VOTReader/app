@@ -547,17 +547,89 @@ describe('a database the browser created fresh, or closed', () => {
     expect(IDBAdapter.describeUpgrade({ oldVersion: 11, newVersion: 12 })).toBe('');
   });
 
-  it('a close the browser forces is logged and handed to the listener; the connection is not reopened', async () => {
-    const seen = vi.fn();
-    const off = IDBAdapter.onBrowserClose(seen);
-    const db = await IDBAdapter.open();
-    const warn = vi.spyOn(DiagnosticLog, 'warn');
-    db.onclose(new Event('close'));
-    expect(seen).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith('data-health', expect.stringMatching(/closed the database/));
-    expect(await IDBAdapter.open()).toBe(db);           // a reopen would meet an empty store
-    off();
-    warn.mockRestore();
+  /* An iPhone ends Safari's storage process while the app is in the background: the connection is dead, the database whole.
+     The app went on without saving until it was opened again, and what was made in between was lost. */
+  describe('a connection the browser ended (storage-door.js)', () => {
+    const told = vi.fn();
+    let off, warn, note;
+    beforeEach(() => { told.mockClear(); off = IDBAdapter.onBrowserClose(told); warn = vi.spyOn(DiagnosticLog, 'warn'); note = vi.spyOn(DiagnosticLog, 'note'); });
+    afterEach(() => { off(); vi.restoreAllMocks(); });
+    const names = async () => (await indexedDB.databases()).map((d) => d.name);
+    const end = (db) => { db.close(); db.onclose(new Event('close')); };
+    const drop = () => new Promise((res, rej) => { const r = indexedDB.deleteDatabase(IDBAdapter.DB_NAME); r.onsuccess = () => res(undefined); r.onerror = rej; r.onblocked = rej; });
+
+    it('the database is whole: it is opened again, what was there is there, and saves land', async () => {
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      const db = await IDBAdapter.open();
+      end(db);
+      const save = IDBAdapter.put('vot-bookmarks', 'v', [{ id: 'b' }]);        // made while it opens
+      await save;
+      expect(await IDBAdapter.open()).not.toBe(db);
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ a: 1 });
+      expect((await IDBAdapter.getAll('vot-bookmarks')).v).toEqual([{ id: 'b' }]);
+      expect(told).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+      expect(note).toHaveBeenCalledWith('data-health', expect.stringMatching(/closed the database; it opened again, whole/));
+    });
+
+    it('a dead connection that never said so: the next save, read and delete each find their way', async () => {
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      for (const work of [() => IDBAdapter.get('vot-notes', 'v'), () => IDBAdapter.getAll('vot-notes'), () => IDBAdapter.put('vot-notes', 'v', { a: 1 }),
+        () => IDBAdapter.commitMigration('vot-notes', { a: 1 }, 2), () => IDBAdapter.delete('vot-links', 'v')]) {
+        (await IDBAdapter.open()).close();
+        await work();
+      }
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ a: 1 });
+      expect(told).not.toHaveBeenCalled();
+    });
+
+    it('it ends again and again', async () => {
+      for (let i = 0; i < 4; i++) { end(await IDBAdapter.open()); await IDBAdapter.put('vot-notes', 'v', { i }); }
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ i: 3 });
+    });
+
+    it('the database is gone: no new one is made under the page, saves are refused, and it is said once', async () => {
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      const met = IDBAdapter.openInfo();
+      const db = await IDBAdapter.open();
+      db.close();
+      await drop();
+      db.onclose(new Event('close'));
+      db.onclose(new Event('close'));
+      await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1));
+      await expect(IDBAdapter.put('vot-notes', 'v', { b: 2 })).rejects.toBeTruthy();
+      await expect(IDBAdapter.get('vot-notes', 'v')).rejects.toBeTruthy();
+      expect(await names()).not.toContain(IDBAdapter.DB_NAME);                 // a store's merge would read every record there as deleted
+      expect(warn).toHaveBeenCalledWith('data-health', expect.stringMatching(/saves fail until it opens or the app restarts/));
+      expect(IDBAdapter.openInfo()).toBe(met);                                 // what this boot met stands
+      expect(told).toHaveBeenCalledTimes(1);
+    });
+
+    it('another tab made a new one meanwhile: it is not taken for this page’s, and stays as it is', async () => {
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      const db = await IDBAdapter.open();
+      db.close();
+      await drop();
+      vi.resetModules();
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000);
+      const other = (await import('./idb-adapter.js')).IDBAdapter;              // the other tab, on its empty library
+      await other.put('vot-notes', 'v', {});
+      db.onclose(new Event('close'));
+      await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1));
+      await expect(IDBAdapter.put('vot-notes', 'v', { b: 2 })).rejects.toThrow('another database');
+      expect(await other.get('vot-notes', 'v')).toEqual({});
+      other._resetForTests();
+    });
+
+    it('a database from before the mark is the same database without one', async () => {
+      await IDBAdapter.open();
+      await IDBAdapter.delete('meta', 'born');
+      IDBAdapter._resetForTests();
+      end(await IDBAdapter.open());
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ a: 1 });
+      expect(told).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -789,16 +861,16 @@ describe('IDBAdapter — item 9 branches (votreader-tests-7)', () => {
     const seen = vi.fn();
     const off = IDBAdapter.onBrowserClose(seen);
     off();
-    const db = await IDBAdapter.open();
-    const warn = vi.spyOn(DiagnosticLog, 'warn');
-    db.onclose(new Event('close'));
-    expect(seen).not.toHaveBeenCalled();
-
     const good = vi.fn();
     const offBad = IDBAdapter.onBrowserClose(() => { throw new Error('listener bug'); });
     const offGood = IDBAdapter.onBrowserClose(good);
+    const db = await IDBAdapter.open();
+    const warn = vi.spyOn(DiagnosticLog, 'warn');
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => { throw new Error('no storage'); });   // and it does not open again
     db.onclose(new Event('close'));
-    expect(good).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(good).toHaveBeenCalledTimes(1));
+    expect(seen).not.toHaveBeenCalled();
+    vi.mocked(indexedDB.open).mockRestore();
     offBad(); offGood();
     warn.mockRestore();
   });
