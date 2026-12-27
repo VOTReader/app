@@ -602,6 +602,13 @@ describe('useScrollMemory — restore', () => {
   });
 
   describe('a link lands on the page while its old place is still being put back (Safari draws its first frames late)', () => {
+    /** @type {any} */ let resized, watched;
+    beforeEach(() => {
+      watched = 0;
+      globalThis.ResizeObserver = /** @type {any} */ (class { constructor(cb) { resized = () => { if (watched) cb(); }; } observe() { watched++; } disconnect() { watched = 0; } });
+      el.appendChild(document.createElement('div'));   // what the hold watches
+    });
+    afterEach(() => { delete (/** @type {any} */ (globalThis)).ResizeObserver; });
     /** The landing: announced on the column, then the scroll (utils/landing-mark.js). */
     const landAt = (/** @type {number} */ y, on = el) => { on.dispatchEvent(new Event('vot:landing')); el.scrollTop = y; };
     const reopen = () => {
@@ -619,7 +626,30 @@ describe('useScrollMemory — restore', () => {
       settleRestoreRaf(); settleRestoreRaf();
       expect(el.scrollTop).toBe(300);
       expect(document.body.classList.contains('scroll-restoring')).toBe(false);
-      expect(el.style.overflowAnchor).toBe('');
+      expect([watched, el.style.overflowAnchor], 'nothing holds it there').toEqual([0, '']);
+    });
+
+    it('and once the place is held, the landing ends the hold, also one where the page already stands', () => {
+      reopen();
+      settleRestoreRaf(); settleRestoreRaf();
+      expect([watched, el.style.overflowAnchor]).toEqual([1, 'none']);
+      landAt(1234);
+      expect([watched, el.style.overflowAnchor]).toEqual([0, '']);
+      el.scrollTop = 1230;   // the text above it drawn anew
+      resized();
+      expect(el.scrollTop).toBe(1230);
+    });
+
+    it('it listens for as long as the page is there', () => {
+      const add = vi.spyOn(document, 'addEventListener'), remove = vi.spyOn(document, 'removeEventListener');
+      const of = (/** @type {any} */ spy) => spy.mock.calls.filter((/** @type {any[]} */ c) => c[0] === 'vot:landing').map((/** @type {any[]} */ c) => c[1]);
+      const unmount = reopen();
+      settleRestoreRaf();
+      expect(of(add)).toHaveLength(1);
+      expect(of(remove)).toHaveLength(0);
+      unmount();
+      expect(of(remove)).toEqual(of(add));
+      add.mockRestore(); remove.mockRestore();
     });
 
     it('also while the restore still waits for the page to be tall enough', () => {
