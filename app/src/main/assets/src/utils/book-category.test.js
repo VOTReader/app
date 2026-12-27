@@ -85,8 +85,9 @@ describe('bookCategory shape pins', () => {
     expect(() => bookCategory('genesis')).toThrow(ReferenceError);
   });
 
-  it('an empty Set classifies everything as New Testament', () => {
+  it('knows the Old Testament while the Set is still empty: the Bookmarks list opens before the Bible is in ("Psalm 23 · New Testament")', () => {
     g.OT_BOOK_IDS = new Set();
-    expect(bookCategory('genesis')).toBe('New Testament');
+    for (const book of OT_39) expect(bookCategory(book), book).toBe('Old Testament');
+    for (const book of ['matthew-plain', 'john', 'revelation', 'no-such-book']) expect(bookCategory(book), book).toBe('New Testament');
   });
 });
