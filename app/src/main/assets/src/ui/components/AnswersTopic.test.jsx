@@ -12,6 +12,7 @@ import { PageContext } from '../pager/page-context.js';
 import { setReadingHost, readingHost, registerReadingList } from '../../utils/reading-list.js';
 import * as loaders from '../../utils/sync-loaders.js';
 import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -379,6 +380,26 @@ describe('AnswersTopic — the running head has room for its words', () => {
   }
   const scrollTo = (y) => act(() => { const sc = document.querySelector('.screen-scroll'); sc.scrollTop = y; sc.dispatchEvent(new Event('scroll')); });
 
+  it('is there as soon as the text is: a landing keeps clear of it, and in Safari a link\'s landing came first', async () => {
+    // drawn as a browser draws it, without act: what React leaves for a free moment has not been done when the text shows
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    let head = null;
+    const seenText = new MutationObserver(() => { if (head === null && host.querySelector('.screen-scroll [data-hl-key]')) head = !!host.querySelector('.ans-runhead'); });
+    seenText.observe(host, { childList: true, subtree: true });
+    try {
+      root.render(
+        <div className="screen-layout"><nav className="top-nav" />
+          <div className="screen-scroll">
+            <AnswersTopic entry={FALSE_DOCTRINES} entries={A} meta={M[FALSE_DOCTRINES.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+              mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+          </div>
+        </div>);
+      await vi.waitFor(() => expect(head).not.toBeNull());
+      expect(head).toBe(true);
+    } finally { seenText.disconnect(); root.unmount(); host.remove(); globalThis.IS_REACT_ACT_ENVIRONMENT = true; }
+  });
   it('hangs under a phone\'s bar, steps aside while the page is read down, and comes back on a look back', () => {
     const rh = open(360);
     expect(rh.classList.contains('is-under')).toBe(true);
