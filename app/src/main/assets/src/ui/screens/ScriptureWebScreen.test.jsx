@@ -2211,6 +2211,26 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  /* The pill goes as it opens the sheet: the keyboard was left on nothing as the sheet closed, and the web's own keys
+     with it */
+  it('Filters opened from its pill gives the keyboard to the web as it closes', async () => {
+    const { root } = await mountAt(1600, 900);
+    const pill = () => root.querySelector('.sw-filter-pill-body');
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    await wait(30);
+    fireEvent.click([...root.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((b) => b.textContent === 'Far'));
+    fireEvent.click(screen.getByRole('button', { name: /^Close the filters/ }));
+    await wait(30);
+    pill().focus();
+    fireEvent.click(pill());
+    await wait(30);
+    expect(pill(), 'PRECONDITION: the pill goes').toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('.sw-filter-sheet'));
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    await wait(30);
+    expect(document.activeElement).toBe(root);
+  });
+
   /* a tablet held up has no width to share: docked, its panel left the web 348 px of 768 */
   it('a tablet 768x1024: the panel is a sheet at the foot, half the height, under the whole width of the web', async () => {
     const { root } = await mountAt(768, 1024);

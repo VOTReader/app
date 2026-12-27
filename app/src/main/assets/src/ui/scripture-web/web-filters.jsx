@@ -193,9 +193,9 @@ export function strengthOf(f, density) {
  */
 export function FilterSheet({ web, graph, density, chooseDensity, total }) {
   // the keyboard goes in as it opens (here, as web-panel.jsx does) and back where it was as it closes
-  // (use-focus-trap.js, so before it); not modal: the web behind it is the point, showing what the
-  // filters leave
-  const ref = useFocusTrap(true, { modal: false });
+  // (use-focus-trap.js, so before it), or to the web's own keys: its pill goes as it opens; not modal: the web
+  // behind it is the point, showing what the filters leave
+  const ref = useFocusTrap(true, { modal: false, returnFocus: () => document.querySelector('.sw-root') });
   React.useEffect(() => { if (ref.current) ref.current.focus({ preventScroll: true }); }, [ref]);
   if (!graph) return null;
   const f = web.filters;
