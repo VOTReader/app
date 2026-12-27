@@ -88,9 +88,10 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
-import { anchorAfterBack } from '../utils/scroll-key.js';
+import { anchorAfterBack, getScrollKey } from '../utils/scroll-key.js';
 import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
+import { openingUp } from '../utils/opening.js';
 import { hlDomChanged } from '../utils/hl-dom-changed.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
@@ -188,6 +189,7 @@ export function useFromLetterStack({
   // unwinds its own A → B → C tap-through chain independently.
   const [fromLetterStack, setFromLetterStack] = tabField('fromLetterStack');
   const [, setSurpriseAnchor] = tabField('surpriseAnchor');
+  const [places] = tabField('scrollPositions');
   // Mirror so call-time reads (tapThroughBack, App()'s handleAndroidBack)
   // always see the current stack — tabField setters run their updater fns
   // async, so a stale closure would pop the wrong entry.
@@ -200,7 +202,9 @@ export function useFromLetterStack({
     // A link to a passage of the page he is on opens nothing, and only an opened page scrolls to its mark: asked for here.
     if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
       const el = column();
-      if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+      // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
+      if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
+      else if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
       hlDomChanged();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
