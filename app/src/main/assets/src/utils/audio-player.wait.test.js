@@ -208,6 +208,17 @@ describe('audio-player — waiting for the connection', () => {
     expect([AudioPlayer.getPreciseTime(), st().time]).toEqual([201, 201]);
   });
 
+  it('a clock that goes on is a sound that plays, also where the browser says only that it waits (WebKit, after a jump)', () => {
+    at(200);
+    const a = main();
+    a.readyState = 2;
+    AudioPlayer.seek(300);
+    for (const n of ['seeking', 'waiting', 'timeupdate']) a.dispatchEvent(new Event(n));
+    expect(st().status).toBe('loading');   // there, and silent yet
+    at(300.6);
+    expect(st().status).toBe('playing');
+  });
+
   it('slow is not silent: with a little coming all the time it is left alone', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     AudioPlayer.seek(200);
