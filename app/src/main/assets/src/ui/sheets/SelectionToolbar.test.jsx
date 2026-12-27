@@ -856,6 +856,27 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     expect(col.scrollTop).toBe(1650);
   });
 
+  /** A finger that scrolls the page to y, and lifts. */
+  const scrollTo = (/** @type {HTMLElement} */ block, /** @type {HTMLElement} */ col, /** @type {number} */ y) => {
+    act(() => { fire(block, 'pointerdown', { clientX: 60, clientY: 300 }); });
+    vi.advanceTimersByTime(800);
+    col.scrollTop = y;
+    act(() => { fire(block, 'touchend'); vi.advanceTimersByTime(300); });
+    expect(document.querySelector('.sel-toolbar')).not.toBeNull();
+  };
+
+  it('words held: the page moves once for them, and is not pulled back to them as he scrolls up from there', () => {
+    const { col, block } = column(1000);
+    mount();
+    selectAt(block, 710, 763);
+    expect(col.scrollTop).toBe(1200);
+    for (const y of [900, 600]) { scrollTo(block, col, y); expect(col.scrollTop).toBe(y); }
+    act(() => { stubSelection(null); window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
+    expect(col.scrollTop).toBe(600);
+    selectAt(block, 710, 763);               // held anew: once more
+    expect(col.scrollTop).toBe(800);
+  });
+
   it('keeps the words off the player too: the sheet covers the bar, and the words clear the sheet', () => {
     // main's "keeps the toolbar off the player": the docked sheet sits over the mini player (z-index), so clearing
     // the sheet's top clears the dock as well; the words never end up between the two.
