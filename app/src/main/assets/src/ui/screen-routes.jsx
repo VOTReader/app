@@ -1345,7 +1345,7 @@ export function buildScreenRoutes({
         /* "Show me around first" ends the welcome; the tour begins on Home a moment later, so Home is where it ends too. */
         onTour={() => { AboutSeenFlagStore.set(); goHome(); setTimeout(TourController.start, 0); }}
         onYourData={() => { openYourData(); goSettings(); }}
-        able={{ search: settings.searchEnabled !== false, continue: settings.historyEnabled !== false && !!continueLabel(continueEntry(readHistory || [])) }}
+        able={{ search: settings.searchEnabled !== false, bookmark: settings.showBookmarkNav !== false, continue: settings.historyEnabled !== false && !!continueLabel(continueEntry(readHistory || [])) }}
         /* "I have used VOTReader before": Settings, Your data with the steps of moving open; Back is the Read tab. */
         onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); setNavOrigin({ screen: 'home', returnOrigin: null }); setScreen('settings'); }}
       />
