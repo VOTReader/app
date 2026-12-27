@@ -626,10 +626,10 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     // and the hook snapshots the current screen as the return target — so a
     // jump from here comes back HERE.
     const cam = camRef.current;
-    resumeWeb = cam ? { mode: modeRef.current, cam: Object.assign({}, cam, { view: viewRef.current }), focus: Object.assign({}, focusRef.current), detail,
+    resumeWeb = cam ? { mode: modeRef.current, cam: Object.assign({}, cam, { view: viewRef.current }), focus: Object.assign({}, focusRef.current), detail, pathStop,
       filters: web.filters, trail: journey.snapshot(), way: wayRef.current } : null;
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web' });
-  }, [navigateToLink, camRef, viewRef, focusRef, modeRef, detail, web.filters, journey]);
+  }, [navigateToLink, camRef, viewRef, focusRef, modeRef, detail, pathStop, web.filters, journey]);
 
   // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of
   // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where

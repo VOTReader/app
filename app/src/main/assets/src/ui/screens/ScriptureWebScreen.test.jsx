@@ -787,6 +787,29 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       } finally { localStorage.removeItem('vot-sw-spot'); }
     });
 
+    it('and the verse open in the path’s list, on which the list then stands', async () => {
+      const open = (/** @type {HTMLElement} */ c) => [...c.querySelectorAll('.sw-stops .sw-vr.is-open .sw-vr-ref')].map((e) => e.textContent);
+      const { container, unmount } = await mount({}, threaded);
+      await pickNearby();
+      fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 2:5101' }));
+      await until(() => title(container) === 'Genesis 2:5101');
+      fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
+      await wait(40);
+      const [stop] = container.querySelectorAll('.sw-stops .sw-vr-head');
+      fireEvent.click(stop);
+      expect(open(container), 'PRECONDITION: the first verse is open, the reader is at the second').toEqual(['Genesis 2:552']);
+      fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 2:552' }));
+      unmount();
+      const seen = /** @type {string[]} */ ([]), was = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function () { const r = this.querySelector('.sw-vr-ref'); if (r) seen.push(r.textContent || ''); };
+      try {
+        const back = await mount({}, threaded);
+        await wait(40);
+        expect(open(back.container)).toEqual(['Genesis 2:552']);
+        expect(seen.at(-1)).toBe('Genesis 2:552');
+      } finally { Element.prototype.scrollIntoView = was; }
+    });
+
     /* sw1 (audit-web 10-05): under the baseline each chapter's bar is as TALL as the chapter is long, and was
        drawn 0.8 of the chapter WIDE, so zoomed in a long chapter (Psalm 119) became a large grey block. */
     it('the chapter-length bars stay thin at every zoom below the verse ticks (their height is the length)', async () => {

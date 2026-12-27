@@ -436,8 +436,8 @@ export function WebPanel(props) {
     const a = document.activeElement;
     if (firstRef.current || !a || a === document.body) takeFocus(el);
     firstRef.current = false;
-    // the path opens on where the reader is, with the stops that led there above it
-    const at = key === 'path' && bodyRef.current ? bodyRef.current.querySelector('.sw-vr.is-here') : null;
+    // the path opens on where the reader is, with the stops that led there above it; back from the reader, on the stop he left open
+    const at = key === 'path' && place.row < 0 && bodyRef.current ? bodyRef.current.querySelector('.sw-vr.is-here') : null;
     if (at && typeof at.scrollIntoView === 'function') at.scrollIntoView({ block: 'nearest' });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new card is the trigger, not the band's height
   }, [key, ref]);
