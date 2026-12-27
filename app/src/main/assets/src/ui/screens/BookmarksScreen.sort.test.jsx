@@ -89,17 +89,16 @@ it('a name typed in Rename is kept when the sheet goes beside it or with the pag
 /* review of batch 50: the letters he had begun with stayed as the bookmark's name when he gave the new one up. */
 it('Rename begun, paused, the field cleared and the sheet left: the bookmark has its old name', async () => {
   const written = [];
-  globalThis.BookmarkStore.update = (id, patch) => written.push(patch.label);
+  globalThis.BookmarkStore.update = (id, patch) => { written.push(patch.label); return () => written.push('what it had'); };
   show();
   fireEvent.click(rowsOf()[0].querySelector('.ui-row-menu, [aria-haspopup]'));
   fireEvent.click([...document.querySelectorAll('[role="dialog"] button')].find((b) => /^Rename/.test(b.textContent)));
-  const field = document.querySelector('input[aria-label="Bookmark name"]'), was = field.value;
+  const field = document.querySelector('input[aria-label="Bookmark name"]');
   fireEvent.change(field, { target: { value: 'Pr' } });
   await waitFor(() => expect(written).toEqual(['Pr']), { timeout: 3000 });
   fireEvent.change(field, { target: { value: '' } });
   fireEvent.click(document.querySelector('.select-sheet-backdrop.open'));
-  expect(was).toBeTruthy();
-  expect(written).toEqual(['Pr', was]);
+  expect(written).toEqual(['Pr', 'what it had']);
 });
 
 /* A reload lands here before the letters have (12-22): the rows kept the raw id for a name, the letters loaded or not. */

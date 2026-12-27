@@ -6,6 +6,7 @@
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BookmarkStore, bkmId } from './bookmark-store.js';
+import { IDBAdapter } from './idb-adapter.js';
 import { _bookmarkWords } from '../utils/bookmark-source.js';
 
 beforeEach(() => {
@@ -307,6 +308,26 @@ describe('BookmarkStore — one bookmark for a page', () => {
     expect(BookmarkStore.ofPage('bible:john:3').label).toBe('Born again');
   });
 
+  /* The name is written while it is typed (use-kept-name.js), so Cancel comes after a write: it gave every record the names of all. */
+  it('a name taken back: each record of the page has its own again, whatever the page was called meanwhile', () => {
+    const own = (recs) => recs.map((b) => ({ ...b, updated: 0 }));
+    for (const id of ['line', 'verse', 'chapter']) {
+      for (const name of ['Prayer', 'bookmark', 'the wide path']) {   // the last two are read as the page's own title
+        seed();
+        const back = BookmarkStore.update(id, { label: name });
+        BookmarkStore.update(id, { label: name + ' for Anna' });
+        back();
+        expect(own(stored()), id + ', ' + name).toEqual(own(OLD));
+      }
+    }
+    const kept = [{ id: 'n', hlKey: 'letter:x', label: 'Mine', named: true, created: 1, updated: 1 }, { id: 'o', hlKey: 'letter:x:4', created: 1, updated: 1 }];
+    BookmarkStore.replaceAll(kept);
+    BookmarkStore.update('n', { label: 'Other' })();
+    expect(own(stored())).toEqual(own(kept));
+    expect(BookmarkStore.update('gone', { label: 'Other' })()).toBeUndefined();
+    expect(own(stored())).toEqual(own(kept));
+  });
+
   it('a delete takes the whole page and nothing else', () => {
     seed();
     BookmarkStore.remove('line');
@@ -372,6 +393,22 @@ describe('BookmarkStore — pending-state deferral (tests-9 item 15)', () => {
     // Nothing durable: a forced reload from the real backing store is empty.
     BookmarkStore._resetForTests({ forceLoaded: true });
     expect(BookmarkStore.all()).toEqual([]);
+  });
+
+  it('a name given before the stored bookmarks are read, and taken back after: the page\'s old ones have their own again too', async () => {
+    let read = () => {};
+    const get = vi.spyOn(IDBAdapter, 'get').mockReturnValue(new Promise((r) => { read = r; }));
+    try {
+      BookmarkStore._resetForTests();
+      const loaded = BookmarkStore._hydrate(), labels = () => BookmarkStore.records().map((b) => b.label);
+      BookmarkStore.add({ id: 'new', hlKey: 'bible:genesis:1', label: 'Genesis 1', created: 2, updated: 2 });
+      const back = BookmarkStore.update('new', { label: 'Beginning' });
+      read([{ id: 'old', hlKey: 'bible:genesis:1:3', label: 'Let there be light', created: 1, updated: 1 }]);
+      await loaded;
+      expect(labels()).toEqual(['Beginning', 'Beginning']);
+      back();
+      expect(labels()).toEqual(['Let there be light', 'Genesis 1']);
+    } finally { get.mockRestore(); }
   });
 });
 

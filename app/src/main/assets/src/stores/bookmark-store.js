@@ -167,13 +167,37 @@ export const BookmarkStore = extendStore(
      * save-time merge).
      * @param {string} id  any of its records'
      * @param {Partial<Bookmark>} patch
+     * @param {Map<string, Bookmark>} [was]  filled with the records as they were: in the queue too, whenever that is played
+     * @returns {() => void}  gives each record its own name back
+     */
+    update(id, patch, was = new Map()) {
+      const bkm = this._shouldDefer('update', id, patch, was) ? null : this.get(id);
+      if (bkm) {
+        this._cache = this._load().map((b) => {
+          if (!b || !bkm.ids.includes(b.id)) return b;
+          was.set(b.id, b);
+          return { ...b, ...patch, ...(patch.label && { named: true }), updated: _stamp(b) + 1 };
+        });
+        this._save();
+        this._bump();
+      }
+      return () => this.nameBack(was);
+    },
+
+    /**
+     * The names records had, given back: one typed into an open sheet is written while it is typed (use-kept-name.js).
+     * @param {Map<string, Bookmark>} was  the records as they were, by id
      * @returns {void}
      */
-    update(id, patch) {
-      if (this._shouldDefer('update', id, patch)) return;
-      const bkm = this.get(id);
-      if (!bkm) return;
-      this._cache = this._load().map((b) => (b && bkm.ids.includes(b.id) ? { ...b, ...patch, ...(patch.label && { named: true }), updated: _stamp(b) + 1 } : b));
+    nameBack(was) {
+      if (this._shouldDefer('nameBack', was)) return;
+      this._cache = this._load().map((b) => {
+        const old = /** @type {any} */ (b && was.get(b.id));
+        if (!old) return b;
+        const rec = /** @type {any} */ ({ ...b, updated: _stamp(b) + 1 });
+        for (const k of ['label', 'named']) { if (k in old) rec[k] = old[k]; else delete rec[k]; }
+        return rec;
+      });
       this._save();
       this._bump();
     },

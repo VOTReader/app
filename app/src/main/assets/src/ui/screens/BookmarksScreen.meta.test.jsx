@@ -97,4 +97,25 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
       cleanup();
     }
   });
+
+  /* The name is written while it is typed (hooks/use-kept-name.js), over every record of the page: Cancel put the one the row
+     shows in their place, so "Later" and "My turning point" were both "Later · My turning point", and a line's words were gone. */
+  it('Rename given up, or saved with the name it had, leaves every record its own', () => {
+    const two = [{ id: 'a', hlKey: 'letter:the-wide-path:4', label: 'My turning point', created: 1, updated: 1 }, { id: 'b', hlKey: 'letter:the-wide-path', label: 'Later', created: 2, updated: 2 }];
+    const line = [{ id: 'a', hlKey: 'letter:the-wide-path:4:10-25', label: 'Walk in My ways', text: 'Walk in My ways', created: 1, updated: 1 }];
+    vi.useFakeTimers();
+    try {
+      for (const recs of [two, line]) for (const typed of ['Prayer', 'Bookmark', 'the wide path', '']) for (const answer of ['Cancel', 'Save']) {
+        const root = list(recs), shown = names(root)[0];
+        menu(root);
+        fireEvent.click(screen.getByText('Rename'));
+        const type = (value) => { fireEvent.change(screen.getByRole('textbox', { name: 'Bookmark name' }), { target: { value } }); vi.advanceTimersByTime(1000); };
+        if (typed) { type(typed); type(typed + ' for Anna'); }
+        if (typed && answer === 'Save') type(shown);
+        fireEvent.click(screen.getByRole('button', { name: answer }));
+        cleanup();
+        expect(BookmarkStore.records().map((b) => [b.id, b.label, b.named]), typed + ', ' + answer).toEqual(recs.map((b) => [b.id, b.label, undefined]));
+      }
+    } finally { vi.useRealTimers(); }
+  });
 });
