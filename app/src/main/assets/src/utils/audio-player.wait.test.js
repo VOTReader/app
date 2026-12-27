@@ -194,6 +194,20 @@ describe('audio-player — waiting for the connection', () => {
     expect(a.currentTime).toBe(300);
   });
 
+  it('its length is here and it has not gone to the place asked for: the clock is that place, not the bit of its beginning Safari plays', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    AudioPlayer.seek(200);
+    const a = main();
+    a.duration = 600; a.readyState = 4; a.currentTime = 0.13;
+    expect(AudioPlayer.getPreciseTime()).toBe(200);
+    a.dispatchEvent(new Event('timeupdate'));
+    expect(st().time).toBe(200);
+    a.dispatchEvent(new Event('loadedmetadata'));
+    expect(a.currentTime).toBe(200);
+    at(201);
+    expect([AudioPlayer.getPreciseTime(), st().time]).toEqual([201, 201]);
+  });
+
   it('slow is not silent: with a little coming all the time it is left alone', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     AudioPlayer.seek(200);
