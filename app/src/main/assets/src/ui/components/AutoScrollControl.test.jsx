@@ -209,6 +209,25 @@ describe('measured reading rate', () => {
     await says(40);
   });
 
+  it('and on the next page; once gone it hears no more of the window', async () => {
+    const says = (n) => waitFor(() => expect(screen.getByRole('status').textContent).toBe('About ' + n + ' words a minute'));
+    const cfg = makeCfg({ speedLpm: 20 });
+    const { rerender, unmount, scrollRef } = mount(cfg, { spans: [['a b c d e f g h', 2]] });
+    await says(80);
+    paintSpans(scrollRef.current, [['a b c d e f g h', 1]]);
+    rerender(
+      <AutoScrollContext.Provider value={cfg}>
+        <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-24" />
+      </AutoScrollContext.Provider>
+    );
+    await says(160);
+    unmount();
+    const asked = vi.spyOn(scrollRef.current, 'querySelectorAll');
+    fireEvent(window, new Event('resize'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(asked).not.toHaveBeenCalled();
+  });
+
   it('measures again as the page starts: its text may have come after the pill', async () => {
     const { scrollRef } = mount(makeCfg({ speedLpm: 20 }), { spans: [] });
     await new Promise((r) => setTimeout(r, 50));

@@ -132,6 +132,12 @@ describe('auto-scroll config handed to the pill', () => {
     expect(seen.endDwellMs).toBe(4000);
   });
 
+  it('tells it what the text is set in: with another size or font its lines break anew', () => {
+    const set = [{ fontScale: '1', fontStyle: 'serif' }, { fontScale: '1.8', fontStyle: 'serif' }, { fontScale: '1.8', fontStyle: 'sans' }]
+      .map((s) => { provide(s); return seen.type; });
+    expect(new Set(set).size).toBe(3);
+  });
+
   it('clamps a corrupt persisted speed rather than handing it to the transport', () => {
     provide({ autoScroll: true, autoScrollLpm: '9999', autoScrollEndMs: '-1' });
     expect(seen.speedLpm).toBe(40);

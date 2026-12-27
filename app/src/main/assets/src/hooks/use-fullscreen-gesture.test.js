@@ -295,6 +295,19 @@ describe('useFullscreenGesture', () => {
     expect(PlatformBridge.setImmersiveMode).toHaveBeenCalledTimes(2);
   });
 
+  it('a touch double-tap leaves chosen words alone: it chose none itself', () => {
+    mount();
+    const heading = document.body.appendChild(document.createElement('h2'));
+    heading.textContent = 'NICODEMUS';
+    const prose = verse();
+    act(() => {
+      selectWord(heading.firstChild, 0, 9, { left: 500, right: 640, top: 200, bottom: 230 });
+      for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup']) pointer(type, prose, 'touch', 60, 60);
+    });
+    expect(PlatformBridge.setImmersiveMode).toHaveBeenCalledTimes(1);
+    expect(String(window.getSelection())).toBe('NICODEMUS');
+  });
+
   it('stops showing the hint after the first few fullscreen entries', () => {
     const onHintShown = vi.fn();
     mount({ hintCount: 3, onHintShown });
