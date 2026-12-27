@@ -414,6 +414,18 @@ describe('SelectionToolbar — annotation tap and click routing', () => {
     expect(window.__showAnnChip).toHaveBeenLastCalledWith(90, 60, 'wtlb:regarding-marriage:13', 'g2');
   });
 
+  it('a link among marked words that has led to another page leaves no menu over it', () => {
+    mount();
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'wtlb:regarding-pride:109');
+    p.innerHTML = '<mark class="hl-mark" data-group-id="g1">From </mark><a href="#" class="letter-link-ref"><mark class="hl-mark" data-group-id="g1">Let All in the Earth Be Brought Down</mark></a>';
+    document.body.appendChild(p);
+    const link = p.querySelector('a');
+    link.addEventListener('click', () => p.remove());   // React has drawn the letter by the time the document hears of the click
+    act(() => { fire(link.firstChild, 'click', { clientX: 40, clientY: 60 }); });
+    expect(window.__showAnnChip).not.toHaveBeenCalled();
+  });
+
   it('routes a native tap (__nativeTapAnnotation) on a highlight mark to __showAnnChip', () => {
     const c = readingContainer(
       'bible:test:1:2',
