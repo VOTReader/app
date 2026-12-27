@@ -4983,6 +4983,10 @@
       display: flex; flex-direction: column;
       animation: pickerScreenIn 0.20s ease-out;
     }
+    /* In a window with room its rows keep to the letter page's own column: over the whole width a line ran to 130 letters. */
+    @media (min-width: 768px) and (min-height: 500px) {
+      .picker-screen { --side: calc((100% - min(45rem, var(--col-max))) / 2); --gutter: max(20px, var(--side)); }
+    }
     body.light .picker-screen { background: var(--bg); }
     @keyframes pickerScreenIn {
       from { opacity: 0; transform: translateY(8px); }
@@ -5578,7 +5582,7 @@
     .vot-large-text .rd-link-done-foot { display: flex; flex-wrap: wrap; }
     .vot-large-text .rd-link-done-foot > .ui-btn { flex: 1 1 auto; }
     .rd-link-another { background: var(--surface-2); }
-    .picker-header.rd-vpick-bar { gap: 4px; min-height: var(--bar-h); padding: calc(var(--inset-top, 0px) + 4px) 8px 4px; border-bottom: 0; }
+    .picker-header.rd-vpick-bar { gap: 4px; min-height: var(--bar-h); padding: calc(var(--inset-top, 0px) + 4px) max(8px, calc(var(--side, 0px) - 12px)) 4px; border-bottom: 0; }
     .rd-vpick-bar .picker-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; color: var(--text-1); letter-spacing: 0; }
     .rd-vpick-bar .picker-back { padding: 0; color: var(--text-1); font-size: inherit; }
     .picker-footer-btn svg { color: currentColor; }
@@ -6085,19 +6089,13 @@
     .picker-footer {
       flex-shrink: 0;
       display: flex; flex-flow: row-reverse wrap; gap: 10px;
-      padding: 12px 18px calc(var(--dock-sys) + 14px);
+      padding: 12px max(18px, var(--side, 0px)) calc(var(--dock-sys) + 14px);
       border-top: 1px solid rgba(110,98,76,0.18);
       background: var(--bg);
     }
     body.light .picker-footer { background: var(--bg); }
     .picker-footer > .ui-btn { flex: 1 1 auto; padding: 0 12px; }
     .picker-footer > .picker-footer-whole { padding: 0 10px; font-size: var(--ts-value); }
-    /* On a wide screen the words keep a page's measure, and the bar and the buttons stand over them. */
-    @media (min-width: 768px) {
-      .picker-screen { --gutter: max(20px, calc((100% - 40rem) / 2)); }
-      .picker-header.rd-vpick-bar { padding-inline: calc(var(--gutter) - 12px); }
-      .picker-footer { padding-inline: var(--gutter); }
-    }
 
     /* ── AUTO-SCROLL transport pill (AutoScrollControl) ──
        Portaled to <body>, so the strip of pages never carries it off. width:max-content defeats the left:50% shrink-to-fit
