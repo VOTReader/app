@@ -96,6 +96,7 @@
 
 import { AudioPlayer } from '../utils/audio-player.js';
 import { watchShareSheet } from '../utils/copy-share.js';
+import { listensFrom } from '../utils/listen-from.js';
 import { turnPage } from '../utils/page-turn.js';
 import { pageCovered, pageLifted } from './use-note-place.js';
 
@@ -824,8 +825,12 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       hasSelection: () => {
         try { return !!String(window.getSelection() || ''); } catch (_e) { return false; }
       },
-      // What is being read aloud, or null. The first of what is queued: it stays while one recording follows another.
-      voice: () => { const { status, queue } = AudioPlayer.getState(); return status === 'playing' || status === 'loading' ? queue[0] : null; },
+      // What is being read aloud, or null: the first of what is queued, which stays while one recording follows another, and
+      // the place he last sent it to. A song moves no page.
+      voice: () => {
+        const { status, queue, sourceMode } = AudioPlayer.getState();
+        return (status === 'playing' || status === 'loading') && sourceMode !== 'songs' ? listensFrom + queue[0].url : null;
+      },
       lifted: pageLifted,
       reducedMotion: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
       setKeepScreenOn: (on) => {

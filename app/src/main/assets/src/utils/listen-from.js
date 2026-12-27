@@ -64,6 +64,9 @@ export function listenFromTarget(selection) {
   return { hlKey, offset };
 }
 
+/** How often he has sent the voice to a place of his own: with that he has chosen it anew (auto scroll asks, use-autoscroll.js). */
+export let listensFrom = 0;
+
 /**
  * Act on a target listenFromTarget gave: the pane starts (or seeks) the unit
  * at the chosen clause. The toolbar keeps the target it offered, so the tap
@@ -75,5 +78,6 @@ export function listenFromTarget(selection) {
  */
 export function startListenFrom(target, ...play) {
   const lf = pane();
+  listensFrom += 1;
   return !!(target && lf && lf.start(target.hlKey, target.offset, ...play));
 }
