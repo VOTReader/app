@@ -370,6 +370,25 @@ describe('auto-download - the watcher (dl-d5)', () => {
     expect(off.downloads).toHaveLength(1);   // nothing new: all seven already asked for
   });
 
+  it('a plan switched off, paused or stopped has what still waits for it taken back; what another one wants comes again', () => {
+    const store = () => { /** @type {any} */ (globalThis).ReadingPlanStore = { all: () => [run], subscribe: (cb) => { planSubs.push(cb); return () => {}; } }; };
+    const changed = (to) => { run = { ...run, ...to }; planSubs[0](); flush(); }, urls = (...n) => n.map((x) => track(x).url);
+    run = psalms(new Date()); store();
+    player.state = { queue: [track(1), track(22)], qi: 0 };   // Psalm 2 is played next: the plan wants it, and so does Keep-next
+    startWatcher(true);
+    expect(off.downloads.flat().map((it) => it.url)).toEqual(urls(21, 22, 23, 24, 25, 26, 27));
+    off.status[track(21).url] = 'downloading';
+    changed({ name: 'Renamed' });
+    expect(off.cancels).toEqual([]);
+    changed({ autoAudio: false });
+    expect(off.cancels).toEqual([urls(22, 23, 24, 25, 26, 27)]);   // the one on its way finishes
+    expect(off.downloads.slice(1).flat().map((it) => it.url)).toEqual(urls(22));
+    changed({ autoAudio: true });
+    expect(off.downloads.slice(2).flat().map((it) => it.url)).toEqual(urls(23, 24, 25, 26, 27));
+    changed({ status: 'paused', paused: '2026-10-20' });
+    expect(off.cancels.slice(1)).toEqual([urls(22, 23, 24, 25, 26, 27)]);
+  });
+
   it('a hand-over that throws waits for the next pass', () => {
     startWatcher(true);
     run = psalms(new Date());

@@ -291,7 +291,8 @@ function searchPass(index, words, opts) {
 
 /**
  * A hit's words as segments to render with the matches marked: the paragraph from at most
- * `before` characters ahead of the first matching word (cut at a word start, "…" in front);
+ * `before` characters ahead of the first matching word, or of the whole phrase when it leads the words and stands here
+ * (cut at a word start, "…" in front);
  * the end is left to the 3-line clamp.
  * @param {string} plain
  * @param {string[]} words folded query words
@@ -307,6 +308,7 @@ export function answersSnippet(plain, words, before = 40) {
     if (m) {
       const at = m.index + m[1].length;
       if (first < 0 || at < first) first = at;
+      if (w.includes(' ')) break;
     }
   }
   let start = 0;

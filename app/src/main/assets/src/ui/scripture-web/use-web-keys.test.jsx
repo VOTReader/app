@@ -283,6 +283,20 @@ describe('the arrow at the top left is the phone\'s own Back', () => {
     expect(p.onBack).toHaveBeenCalledTimes(1);
   });
 
+  /* Chrome on a phone spends the first Back on leaving full screen, and the web makes it a Back of its own: with the
+     menu or the tabs open over it the reader was out of the web, the tabs still up, or lost the card under them. */
+  it('closes what is over the web and not the web\'s own (the menu, the tabs), as the phone\'s Back and Escape do', () => {
+    const { p, keys } = mountKeys({ detail: { kind: 'verse' }, camRef: { current: { x: 100, ppv: 8, total: 31102, y: 0 } }, viewRef: { current: { W: 800, H: 600, DPR: 1 } } });
+    const dismiss = vi.fn();
+    modalRegistry.register({ id: 'tab-switcher', dismiss });
+    try {
+      keys().goBack();
+      keys().onKeyDown(rootKey('Escape'));
+      expect(dismiss.mock.calls).toEqual([['back'], ['escape']]);
+      expect([p.closeCards.mock.calls.length, p.trailBack.mock.calls.length, p.onBack.mock.calls.length], 'nothing under it').toEqual([0, 0, 0]);
+    } finally { modalRegistry.unregister('tab-switcher'); }
+  });
+
   it('puts the go-to away first, and a line named under the pointer does not hold it', () => {
     const goTo = goToStub({ isOpen: true });
     const { p, hook, keys } = mountKeys({ goTo });

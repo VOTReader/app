@@ -5,13 +5,14 @@
    Bundled helpers (P5e):
    - _verseRangeLabel
    - noteSourceLabel
+   - markSourceLabel
    - noteSourceInFull
    - noteSourceNav
    - noteSourceSegments
    =================================================================== */
 import { chapterName } from './chapter-name.js';
 import { gatheredFrom } from './reading-order.js';
-import { _bookTitle, _bookmarkSourceEndpoint, _bookmarkSourceLabel } from './bookmark-source.js';
+import { _bookTitle, _bookmarkSourceEndpoint, _bookmarkSourceLabel, studyTag } from './bookmark-source.js';
 
 /**
  * A multi-key note record from NoteStore. Only the fields these helpers
@@ -127,6 +128,19 @@ export function noteSourceLabel(note) {
   }
   // The same letter spans multiple block indices: its title is enough
   return _bookmarkSourceLabel(first);
+}
+
+/**
+ * A highlight's place, by the keys its words stand under in reading order: every verse of it, as a note on it says
+ * ("John 3:14-18"); a letter, a study's note, a journal page by its first key's own name.
+ *
+ * @param {string[]} keys
+ * @param {(key: string) => string} [name] what names one key
+ * @returns {string}
+ */
+export function markSourceLabel(keys, name = _bookmarkSourceLabel) {
+  if (keys.length > 1 && keys.every(k => /^(bible:[^:]+:|study:[^:]+-)\d+:\d+$/.test(k))) return noteSourceLabel({ keys });
+  return (name(keys[0]) || '') + studyTag(keys[0]);
 }
 
 /**

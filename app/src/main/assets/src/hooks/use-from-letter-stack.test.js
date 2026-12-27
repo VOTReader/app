@@ -100,6 +100,57 @@ const entry = (over = {}) => ({
   sourceVolumeLabel: null, destSnapshot: null, ...over,
 });
 
+// ── a link to a passage of the page he is on ─────────────────────────────
+
+describe('useFromLetterStack — a link to a passage of the same page', () => {
+  const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 };
+  const heard = vi.fn();
+  beforeEach(() => { heard.mockClear(); window.addEventListener('vot-hl-dom', heard); });
+  afterEach(() => { window.removeEventListener('vot-hl-dom', heard); });
+  /** @param {any} from @param {any} destSnapshot */
+  const follow = (from, destSnapshot) => {
+    const h = setup(from);
+    act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: from.screen, sourceBookId: from.bookId, sourceChapterNum: from.chapterNum, destSnapshot })); });
+    return h;
+  };
+
+  // No page opens, so nothing the annotation pass watches changes: the jump stayed in its slot, and the next
+  // highlight made on the page threw the reader there.
+  it('asks for the pass that scrolls to its mark; a link to another page has the page it opens', () => {
+    follow(john, { ...john, letterId: null });
+    expect(heard).toHaveBeenCalledTimes(1);
+    follow(john, { ...john, chapterNum: 4 });
+    follow({ screen: 'links' }, john);
+    follow(john, null);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  // The page never changed, so no restore ran: "Back to John 3:16" took its line away and left him at verse 36.
+  describe('Back', () => {
+    const col = document.createElement('div');
+    beforeEach(() => { vi.useFakeTimers(); col.scrollTop = 700; /** @type {any} */ (globalThis).__scrollEl = col; });
+    afterEach(() => { vi.useRealTimers(); delete (/** @type {any} */ (globalThis).__scrollEl); });
+    /** Follow a link, land at 2400, go Back: where the page stands. @param {any} dest @param {any} [over] */
+    const back = (dest, over) => {
+      const h = setup(john);
+      act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, destSnapshot: dest, ...over })); });
+      col.scrollTop = 2400;
+      act(() => { h.result.current.tapThroughBack(); vi.runAllTimers(); });
+      return col.scrollTop;
+    };
+
+    it('puts the page back where the link was followed', () => {
+      expect(back(john)).toBe(700);
+    });
+
+    it('leaves a page that opened to its own restore, and a verse’s sheet to its own way back', () => {
+      expect(back({ ...john, chapterNum: 4 })).toBe(2400);
+      expect(back(john, { sourceSheet: { parts: [{ verse: 16 }] } })).toBe(2400);
+      expect(back(john, { turned: 1 })).toBe(2400);
+    });
+  });
+});
+
 // ── A) the 50-entry cap ─────────────────────────────────────────────────
 
 describe('useFromLetterStack — a link followed from the middle of a page', () => {

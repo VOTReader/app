@@ -577,6 +577,15 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(container.querySelector('.sw-path-pill')).toBeNull();
       });
 
+      // "Whole web" goes once the web is whole: the keyboard was left on nothing, and + and the arrows did nothing more
+      it('a control that goes with its own press leaves the keyboard to the web', async () => {
+        const { container } = await gone();
+        const whole = screen.getByRole('button', { name: 'Whole web' });
+        whole.focus();
+        fireEvent.click(whole);
+        await until(() => !whole.isConnected);
+        expect(document.activeElement).toBe(container.querySelector('.sw-root'));
+      });
       it('"Whole web" moves the camera alone: the card stays open with its threads lit', async () => {
         const { container } = await gone();
         const chosen = () => { const d = lastDraw(); return { arc: d.focusArc, range: d.focusRange, lit: d.lit && [...d.lit] }; };
@@ -755,6 +764,61 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(zoomText()).toBe('Overview');
       expect(DRAWN[DRAWN.length - 1].focusArc).toBe(-1);
       expect(later.container.querySelector('.sw-sheet')).toBeNull();
+    });
+
+    /* The same trip from further in: the card came back at its top with what was open in it shut, and a reader who had
+       not yet taken up "Where you left off" was put on that path, so the next verse they opened joined it. */
+    const trip = async (view, name, props = {}) => {   // "Open in reader", and "Back to The Scripture Web"
+      fireEvent.click(screen.getByRole('button', { name }));
+      view.unmount();
+      DRAWN.length = 0;
+      return mount(props, threaded);
+    };
+    it('it finds the card as it was left: how far down it was read, and the stop open in the path', async () => {
+      const first = await gone();
+      fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
+      await wait(40);
+      const stop = (c) => { const r = c.querySelector('.sw-vr.is-open .sw-vr-ref'); return r && r.textContent; };
+      const head = [...first.container.querySelectorAll('.sw-stops .sw-vr-head')].find((h) => /Genesis 2:552/.test(h.textContent));
+      if (stop(first.container) !== 'Genesis 2:552') fireEvent.click(head);
+      await wait(20);
+      expect(stop(first.container), 'PRECONDITION: a stop is open').toBe('Genesis 2:552');
+      const body = first.container.querySelector('.sw-panel-body');
+      body.scrollTop = 90;
+      fireEvent.scroll(body);
+      const { container } = await trip(first, 'Open in reader: Genesis 2:552');
+      expect(container.querySelector('.sw-panel').getAttribute('data-mode')).toBe('path');
+      expect(stop(container)).toBe('Genesis 2:552');
+      expect(container.querySelector('.sw-panel-body').scrollTop).toBe(90);
+    });
+
+    it('the app\'s tabs keep their own: the web opened in another is a new one, and Back in the first is the first\'s', async () => {
+      const first = await mount({ tab: 'one' }, threaded);
+      for (let i = 0; i < 40; i++) await pressFrame('+');
+      await pickNearby();
+      const other = await trip(first, 'Open in reader: Genesis 2:552', { tab: 'two' });
+      expect(zoomText()).toBe('Overview');
+      expect(title(other.container)).toBeNull();
+      other.unmount();
+      const { container } = await mount({ tab: 'one' }, threaded);
+      expect(title(container)).toBe('Two connected verses');
+    });
+
+    it('a reader on no path yet is on none when they come back, and what they put away stays away', async () => {
+      await gone();
+      cleanup();
+      for (const put of [false, true]) {
+        const first = await mount({}, threaded);
+        if (put) fireEvent.click(screen.getByRole('button', { name: 'Put this away' }));
+        for (let i = 0; i < 40; i++) await pressFrame('+');
+        await pickNearby();
+        const { container } = await trip(first, 'Open in reader: Genesis 2:552');
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        await wait(20);
+        const pill = container.querySelector('.sw-path-pill');
+        expect(pill && pill.textContent).toBe(put ? null : 'Where you left off: Genesis 2:5101');
+        cleanup();
+      }
     });
 
     /* sw1 (audit-web 10-05): under the baseline each chapter's bar is as TALL as the chapter is long, and was
@@ -1048,15 +1112,35 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       chunkSize: 256,
     });
     const LETTERS = ['The First', 'The Second', 'The Third', 'The Fourth', 'The Fifth'];
-    const stubMyWeb = (links = []) => {
+    const stubMyWeb = (links = [], letters = LETTERS) => {
       vi.stubGlobal('LinkStore', { all: () => links, subscribe: () => () => {}, getVersion: () => 1 });
       vi.stubGlobal('COLLECTIONS', [{ volKey: 'rebuke', label: 'Rebuke',
-        letters: LETTERS.map((title, i) => ({ id: 'r' + i, title })) }]);
+        letters: letters.map((title, i) => ({ id: 'r' + i, title })) }]);
       vi.stubGlobal('READING_CHAIN', ['rebuke']);
       vi.stubGlobal('colLetterArr', (col) => col.letters);
     };
     const settle = async (ms = 40) => { await act(async () => { await pause(ms); }); };
     const seen = { swGuideSeen: true, swEmptyDismissed: true };
+
+    // "1 link points to a passage this web can’t place" stood at the top, "No links of yours yet" at the foot
+    it('a reader whose one link the web cannot place is not told they have none', async () => {
+      stubMyWeb([{ id: 'l1', source: { type: 'journal', entryId: 'j1', label: 'My note' },
+        target: { type: 'bible', bookId: 'genesis-plain', chapter: 1, verse: 5, label: 'Genesis 1:5' } }]);
+      const { container } = await mount({ settings: seen }, threaded);
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+      await settle(60);
+      expect(container.querySelector('.sw-title').textContent).toContain('1 link points to a passage this web can’t place');
+      expect(container.querySelector('.sw-legend-sub').textContent).not.toContain('No links of yours yet');
+    });
+
+    it('Filters left open are closed by My Web, as the cards are: they do not spring open on the way back', async () => {
+      stubMyWeb();
+      const { container } = await mount({ settings: seen }, threaded);
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      expect(container.querySelector('.sw-filter-sheet'), 'PRECONDITION').not.toBeNull();
+      for (const web of ['My Web', 'Scripture Web']) { fireEvent.click(screen.getByRole('radio', { name: web })); await settle(60); }
+      expect(container.querySelector('.sw-filter-sheet')).toBeNull();
+    });
 
     /* v5: the mode buttons closed the sheet but kept focusRef, and a link's index from My Web
        went to the canon renderer as focusArc: canon thread 0 spotlit, the rest at focus-dim
@@ -1179,6 +1263,41 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       await settle(60);
       expect(ppv() / zoomed, 'the canon\'s zoom is back').toBeCloseTo(1, 2);
       expect(DRAWN[DRAWN.length - 1].camX, 'and its place').toBeCloseTo(xz, 1);
+    });
+
+    it('each web, and the Volumes rail, is where it was on Back from the reader too', async () => {
+      stubMyWeb([{ id: 'l1',
+        source: { type: 'bible', key: 'bible:genesis-plain:1:5', bookId: 'genesis-plain', chapter: 1, verse: 5, label: 'Genesis 1:5' },
+        target: { type: 'bible', key: 'bible:genesis-plain:1:900', bookId: 'genesis-plain', chapter: 1, verse: 900, label: 'Genesis 1:900' } }],
+      Array.from({ length: 200 }, (_, i) => 'Letter ' + i));   // enough of them to zoom in on
+      const first = await mount({ settings: seen }, threaded);
+      const root = () => document.querySelector('.sw-root'), at = (name) => Number(root().getAttribute(name));
+      const fit = at('data-ppv-css');
+      for (let k = 0; k < 10; k++) fireEvent.keyDown(root(), { key: '+' });
+      await settle(40);
+      const canon = at('data-ppv-css');
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+      await settle(60);
+      const railFit = at('data-ppv-vot');
+      // a touch on the top half: the keys drive the Volumes rail
+      const ev = (type) => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 31, pointerType: 'touch', clientX: 400, clientY: 10 });
+      await act(async () => { root().dispatchEvent(ev('pointerdown')); root().dispatchEvent(ev('pointerup')); await pause(40); });
+      for (let k = 0; k < 3; k++) fireEvent.keyDown(root(), { key: '+' });
+      await settle(40);
+      fireEvent.click(screen.getByRole('button', { name: 'List' }));
+      await settle(20);
+      fireEvent.click(first.container.querySelector('.sw-list .sw-choice-row'));
+      await settle(400);
+      const rail = at('data-ppv-vot');
+      expect([canon / fit > 3, rail / railFit > 1.5], 'PRECONDITION: both zoomed in').toEqual([true, true]);
+      fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 1:900' }));
+      first.unmount();
+      await mount({ settings: seen }, threaded);
+      await settle(60);
+      expect(at('data-ppv-vot') / rail, 'the Volumes rail').toBeCloseTo(1, 2);
+      fireEvent.click(screen.getByRole('radio', { name: 'Scripture Web' }));
+      await settle(400);
+      expect(at('data-ppv-css') / canon, 'the Scripture Web').toBeCloseTo(1, 2);
     });
 
     it('w4: the density hint does not outlive the switch to My Web', async () => {
@@ -1409,7 +1528,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     expect(container.querySelector('.sw-guide-btn'), 'no round ? any more').toBeNull();
     const rows = Array.from(container.querySelectorAll('.sw-menu#sw-menu > .sw-mrow'));
     expect(rows.map((b) => b.textContent)).toEqual([
-      'How to read this web', 'Hide the controlsA Show controls button stays', 'About the dataOpenBible.info, CC-BY',
+      'How to read this web', 'Hide the controls', 'About the dataOpenBible.info, CC-BY',
     ]);
   });
 
@@ -2235,6 +2354,18 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(container.querySelector('.sw-list')).toBeTruthy();
   });
 
+  /* its rows stand before its button in the page (section 9), so Tab went on past every one of them */
+  it('the menu takes the keyboard to its first row as it opens, as the app\'s other menus do', async () => {
+    const { container } = await mountAt(1600, 900);
+    const more = screen.getByRole('button', { name: 'More controls' });
+    more.focus();
+    fireEvent.click(more);
+    await wait(0);
+    expect(document.activeElement).toBe(container.querySelector('#sw-menu .sw-mrow'));
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(document.activeElement).toBe(more);
+  });
+
   it('a press outside the controls closes the menu', async () => {
     const { root } = await mountAt(891, 411);
     fireEvent.click(screen.getByRole('button', { name: 'More controls' }));
@@ -2242,6 +2373,25 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     fireEvent.pointerDown(document.body);
     await wait(0);
     expect(root.classList.contains('sw-menu-open')).toBe(false);
+  });
+
+  it('the press on the web that closes the menu is not taken by the web; one on a control still is', async () => {
+    const { container, root } = await mountAt(891, 411);
+    const pressed = vi.fn();
+    root.addEventListener('pointerdown', pressed);
+    const more = screen.getByRole('button', { name: 'More controls' });
+    fireEvent.click(more);
+    fireEvent.pointerDown(container.querySelector('.sw-canvas-gl'));
+    await wait(0);
+    expect(root.classList.contains('sw-menu-open')).toBe(false);
+    expect(pressed, 'the gestures never saw it: no verse opens').not.toHaveBeenCalled();
+    fireEvent.pointerDown(container.querySelector('.sw-canvas-gl'));
+    expect(pressed, 'the next press is the web\'s own').toHaveBeenCalledTimes(1);
+    fireEvent.click(more);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'List' }));
+    await wait(0);
+    expect(root.classList.contains('sw-menu-open')).toBe(false);
+    expect(pressed).toHaveBeenCalledTimes(2);
   });
 
   it('below 560 px the panel is a bottom sheet of the measured height', async () => {
@@ -2285,7 +2435,8 @@ describe('a door in opens the Scripture Web, whatever web the reader last left f
     delete HTMLCanvasElement.prototype.clientWidth;
     delete HTMLCanvasElement.prototype.clientHeight;
   });
-  const myWebPlace = () => ({ mode: 'personal', cam: { x: 10, ppv: 1, total: 100, y: 0 }, focus: focusStateOf(), detail: null });
+  const myWebPlace = () => ({ mode: 'personal', cam: { x: 10, ppv: 1, total: 100, y: 0 }, camV: null, cams: {}, focus: focusStateOf(),
+    detail: null, row: -1, pathStop: -1, way: [], trail: null, off: true, putAway: -1 });
   const focusStateOf = () => ({ arc: -1, hover: -1, range: null, lit: null, litKey: '' });
 
   it('control: with no start, the resume point holds (back from the reader lands in My Web)', async () => {

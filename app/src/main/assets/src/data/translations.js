@@ -41,7 +41,7 @@ export function loadTranslation(code) {
   // changed verses; the base translation must be loaded alongside so
   // translateVerse can resolve the rest. rnkjv needs no `base` — its fallback
   // is verse.text (the NKJV base corpus) like every other translation.
-  const base = _baseOf(code);
+  const base = baseOf(code);
   if (base) return Promise.all([_loadTranslationScript(code), loadTranslation(base)]).then(() => {});
   return _loadTranslationScript(code);
 }
@@ -51,7 +51,7 @@ export function loadTranslation(code) {
  * @param {string} code
  * @returns {string|null}
  */
-function _baseOf(code) {
+export function baseOf(code) {
   const opt = translationOptions().find((o) => o.id === code);
   return (opt && opt.base) || null;
 }
@@ -170,7 +170,7 @@ export function releaseTranslationsExcept(selected) {
   for (const code of [selected, ...Object.keys(_held)]) {
     if (!code) continue;
     keep.add(code);
-    const base = _baseOf(code);
+    const base = baseOf(code);
     if (base) keep.add(base);
   }
   const freed = [];
@@ -229,7 +229,7 @@ export function isTranslationLoaded(code) {
   if (!w['BIBLE_' + code.toUpperCase()]) return false;
   // A sparse overlay (KJV-R) is its base wherever it is silent: without the base
   // those verses read NKJV (W25 refuter).
-  const base = _baseOf(code);
+  const base = baseOf(code);
   return !base || base === 'nkjv' || !!w['BIBLE_' + base.toUpperCase()];
 }
 
@@ -291,7 +291,7 @@ export function translateVerse(bookId, chNum, verse, translation) {
   // Sparse overlay miss (or overlay not yet loaded) → consult the registry
   // base translation (rkjv → kjv). nkjv-based overlays need no hop: falling
   // through to verse.text IS the NKJV base.
-  const base = _baseOf(translation);
+  const base = baseOf(translation);
   if (base && base !== 'nkjv') {
     const bd = window['BIBLE_' + base.toUpperCase()];
     if (bd) {
@@ -352,7 +352,7 @@ export function editionVerse(bookId, chNum, n, code, dataOf, nkjvText) {
     const a = at(data, to[0], to[1]);
     if (a) return a;
   }
-  const base = _baseOf(code);
+  const base = baseOf(code);
   if (base && base !== 'nkjv') return at(get(base), chNum, n);
   return _NKJV_OVERLAYS.has(code) && !_blank(nkjvText) ? /** @type {string} */ (nkjvText) : null;
 }

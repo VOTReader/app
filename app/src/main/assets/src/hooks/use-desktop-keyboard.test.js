@@ -205,9 +205,13 @@ describe('useDesktopKeyboard — chapter arrows', () => {
       card.className = 'note-card open rail';
       press('ArrowRight');
       expect(turn.mock.calls).toEqual([['next']]);
+      card.innerHTML = '<button class="note-card-back"></button>';   // a reference opened in it: an entry of its own
+      modalRegistry.register({ id: 'note-card-inner', dismiss: vi.fn() });
+      press('ArrowRight');
+      expect(turn).toHaveBeenCalledTimes(2);
       modalRegistry.register({ id: 'more-menu', dismiss: vi.fn() });
       press('ArrowRight');
-      expect(turn).toHaveBeenCalledTimes(1);
+      expect(turn).toHaveBeenCalledTimes(2);
     });
 
     it('a key a control already handled (defaultPrevented) is left alone', () => {

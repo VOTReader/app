@@ -5,8 +5,10 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { ScripturesHome, forgetTestament } from './ScripturesHome.jsx';
+import { StudyIntroduction } from '../components/StudyIntroduction.jsx';
+import { BgDrawContext } from '../components/bg-draw.js';
 import { setReadingHost } from '../../utils/reading-list.js';
-import { _forgetViewsForTests } from '../../utils/tab-view.js';
+import { _forgetViewsForTests, keepView } from '../../utils/tab-view.js';
 import { OfflineEditions } from '../../utils/offline-editions.js';
 
 const GENRES = {
@@ -75,6 +77,20 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
       await new Promise((r) => setTimeout(r, 330));
       cleanup(); forgetTestament(); _forgetViewsForTests(); tab = JSON.parse(JSON.stringify(tab));
       expect(books(renderAt().container)).toEqual(['Matthew', 'John', 'Acts']);
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
+  });
+
+  it('drawn for another tab\'s card, it is as that tab was left, not as the one on screen; so is the study Bible\'s introduction', () => {
+    setReadingHost({ tab: () => ({ id: 'on-screen', screen: 'scriptures-home' }), patch: () => {} });
+    const drawn = (views, page) => render(<BgDrawContext.Provider value={{ restore: null, views }}>{page}</BgDrawContext.Provider>).container;
+    const bible = <ScripturesHome onSelect={() => {}} onBack={() => {}} translation="nkjv" />;
+    const intro = <StudyIntroduction preface={{ title: 'Introduction', blocks: [{ segments: [{ t: 'text', v: 'One' }] }, { segments: [{ t: 'text', v: 'Two' }] }] }} onInAppLink={() => {}} />;
+    try {
+      keepView('scriptures-home', { half: 'ot' });
+      expect(books(drawn({ 'scriptures-home': { half: 'nt' } }, bible))).toEqual(['Matthew', 'John', 'Acts']);
+      expect(drawn({ 'matthew-idx': { intro: true } }, intro).textContent).toContain('Two');
+      keepView('matthew-idx', { intro: true });
+      expect(drawn({}, intro).textContent).not.toContain('Two');
     } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 

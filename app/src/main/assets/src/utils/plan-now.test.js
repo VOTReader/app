@@ -106,6 +106,16 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect(words(slow, at(20))).toBeLessThan(words(run, at(-1)) * 2.1);
   });
 
+  it('a chapter a day by a date that is past keeping: a chapter a day still, and the date it finishes now', () => {
+    let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'by', date: key(15) } }, at(-5));
+    for (let d = -5; d < -2; d++) run = read(run, d);
+    const back = settle(run, at(12)), v = planNow(back, at(12));
+    expect([totalDays(run), totalDays(back)]).toEqual([21, 21]);
+    expect(v.missed.text).toBe('You missed 14 days, so it finishes 14 days later.');
+    const near = settle(run, at(6)), stay = missedNote(near, at(6)).other.change(near, at(6));
+    expect(totalDays(stay)).toBe(21);
+  });
+
   it('a weekday plan says the date, since its days are not the calendar\'s', () => {
     const v = view('weekdaysOnly');
     expect(v.missed.days).toBeGreaterThan(0);

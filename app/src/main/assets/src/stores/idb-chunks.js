@@ -217,7 +217,7 @@ function runTx(db, stores, body) {
     try { tx = db.transaction(stores, 'readwrite'); } catch (e) { reject(e); return; }
     const t = tx;
     t.oncomplete = () => settle(() => resolve(undefined));
-    t.onerror = () => settle(() => reject(t.error || abortError()));
+    t.onerror = (e) => settle(() => reject(t.error || /** @type {any} */ (e && e.target)?.error || abortError()));   // Safari with its quota full: only the refused request names the cause
     t.onabort = () => settle(() => reject(t.error || abortError()));
     try {
       if (!body(t)) commitNow(t);

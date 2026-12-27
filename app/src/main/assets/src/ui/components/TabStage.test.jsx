@@ -1,10 +1,19 @@
 // @ts-nocheck -- node:fs reads app.jsx, which the browser typecheck has no types for
-/* TabStage: which tabs are drawn off screen, and the route deps they are drawn from. */
+/* TabStage: which tabs are drawn off screen, the route deps they are drawn from, and a phone turned while one is drawn. */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import ReactDOM from 'react-dom';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bgRouteDeps, canDrawInBackground, bgReading, BG_READERS } from './TabStage.jsx';
+import { TabStage, bgRouteDeps, canDrawInBackground, bgReading, BG_READERS } from './TabStage.jsx';
+import { setTabsOpen } from '../../utils/tab-switcher-state.js';
+import { pictureOf } from '../../utils/tab-pictures.js';
+
+// A page of its own is a plain element here, and its picture only its size.
+vi.mock('../../utils/page-picture.js', async (real) => ({ .../** @type {any} */ (await real()),
+  openPage: (/** @type {HTMLElement} */ host) => ({ body: host.appendChild(document.createElement('div')) }),
+  readyPictures: async () => {}, stylesName: () => '', takePicture: (/** @type {any} */ { box }) => ({ w: box.w, h: box.h, html: '' }) }));
 
 beforeAll(() => {
   /** @type {any} */ (globalThis).READING_SCREENS = new Set(['bible-ch', 'vot-one-letter', 'answers-entry', 'garden-view']);
@@ -17,6 +26,28 @@ describe('canDrawInBackground', () => {
       { screen: 'home' }, { screen: 'history' }, { screen: 'library' }]) expect(canDrawInBackground(t), t.screen).toBe(true);
     for (const s of ['settings', 'search', 'journal-editor', 'about', 'scripture-web', 'garden-view', 'audio-library']) expect(canDrawInBackground({ screen: s })).toBe(false);
     expect(bgReading('garden-view')).toBe(false);
+  });
+});
+
+describe('the phone turned while a page is being drawn', () => {
+  it('the page is drawn again as the phone lies now: no card keeps the other way\'s picture', async () => {
+    vi.useFakeTimers(); vi.stubGlobal('ReactDOM', ReactDOM); vi.stubGlobal('ErrorBoundary', (/** @type {any} */ { children }) => children);
+    let w = 844;
+    const lies = (/** @type {number} */ now) => { w = now; vi.stubGlobal('innerWidth', now); vi.stubGlobal('innerHeight', now === 844 ? 390 : 844); };
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => w);
+    const tabs = [{ id: 'on', screen: 'home' }, { id: 'other', screen: 'library' }];
+    const page = () => <div className="screen-scroll"><p>Yours</p></div>;
+    const until = async (/** @type {() => any} */ f) => { for (let i = 0; i < 300 && !f(); i++) await act(async () => { await vi.advanceTimersByTimeAsync(10); }); };
+    const drawing = () => !!document.querySelector('.tab-stage .screen-scroll');
+    try {
+      lies(844); setTabsOpen(true);
+      render(<TabStage tabs={tabs} activeTabIdx={0} look="" deps={{}} buildRoutes={() => ({ library: page })} />);
+      await until(drawing);
+      expect(drawing()).toBe(true); expect(pictureOf(tabs[1])).toBeNull();
+      lies(390);   // turned back before it was done
+      await until(() => (pictureOf(tabs[1]) || {}).w === 390);
+      expect(pictureOf(tabs[1]).w).toBe(390);
+    } finally { act(() => setTabsOpen(false)); cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); }
   });
 });
 
@@ -87,7 +118,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
     'setHeadingsFocusHidden', 'setLastReadChapters', 'setLastReadForVol', 'setLetterId', 'setMode', 'setNavOrigin',
     'setNoteSheetTarget', 'setNotebookPickerTarget', 'setScreen', 'setSearchQuery', 'setSearchScope', 'setShowStudy',
     'setStudyChapterId', 'setStudyId', 'setSurpriseAnchor', 'setTheme', 'setTitleFocusHidden', 'settings', 'showStudy',
-    'studiesError', 'studiesLoading', 'studyChapterId', 'studyId', 'surpriseAnchor', 'tapThroughBack', 'theme',
+    'studiesError', 'studiesLoading', 'studyChapterId', 'studyId', 'surpriseAnchor', 'tabId', 'tapThroughBack', 'theme',
     'titleFocusHidden', 'toggleSetting', 'unmarkRead', 'updateSetting',
   ]);
   it('every dep of App is classified as a reader or not; a new one fails here until someone decides', () => {

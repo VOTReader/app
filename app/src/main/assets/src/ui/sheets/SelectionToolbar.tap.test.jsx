@@ -4,11 +4,13 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
+import { flushSync } from 'react-dom';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { setTabsOpen } from '../../utils/tab-switcher-state.js';
+import { ROOM } from '../components/near.js';
 
 const V = ['There was a man of the Pharisees named Nicodemus.', 'This man came to Jesus by night.', 'Jesus answered and said to him.', 'Nicodemus said to Him.'];
 const KEY = (/** @type {number} */ n) => 'bible:john:3:' + n;
@@ -320,6 +322,43 @@ describe('a tap on a verse', () => {
     expect(name(), 'and a tap still moves the sheet').toBe('John 3:4');
   });
 
+  // 12-27: by the words, the sheet moved with each press. The next one fell on a verse (the choice was gone) or on a color.
+  it('in a window with room the + and the - stay under the pointer: the sheet holds still, and the page shows the last verse', () => {
+    const had = [window.matchMedia, window.innerHeight, Range.prototype.getBoundingClientRect];
+    const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
+    const box = (/** @type {number} */ top, /** @type {number} */ height) => /** @type {any} */ ({ left: 400, right: 900, width: 500, top, height, bottom: top + height });
+    const held = () => parseFloat(/** @type {HTMLElement} */ (sheet()).style.getPropertyValue('--near-top'));
+    window.matchMedia = /** @type {any} */ ((/** @type {string} */ q) => ({ matches: q === ROOM }));
+    window.innerHeight = 800;
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? 380 : 0; } });
+    try {
+      for (const [first, seat, after] of /** @type {[number, number, number[]][]} */ ([[100, 172, [580, 640, 640]], [520, 128, [500, 500, 500]]])) {   // under the first verse; over it
+        const { unmount } = render(<Reader />);
+        const col = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
+        col.scrollTop = 500;
+        const top = (/** @type {number} */ n) => first + 60 * (n - 1) + 500 - col.scrollTop;   // each verse 60 high
+        const row = (/** @type {Node} */ node) => V.findIndex((_, i) => verse(i + 1).contains(node)) + 1;
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () { return this.classList.contains('sel-toolbar') ? box(held(), 380) : row(this) ? box(top(row(this)), 60) : box(0, 0); });
+        Range.prototype.getBoundingClientRect = function () { const a = row(this.startContainer), b = row(this.endContainer); return box(top(a), 60 * (b - a + 1)); };
+        const press = (/** @type {string} */ n) => { act(() => { fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: n })); }); act(() => { vi.advanceTimersByTime(800); document.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(400); }); return [held(), col.scrollTop]; };
+        tap(verse(1), { wait: 1000, kind: 'mouse' });
+        expect([held(), col.scrollTop]).toEqual([seat, 500]);
+        expect([press('Add the next verse'), press('Add the next verse'), press('Leave out the last verse')]).toEqual(after.map((y) => [seat, y]));
+        expect(name()).toBe('John 3:1-2');
+        col.scrollTop -= 30;
+        act(() => { document.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(400); });
+        expect(held(), 'scrolled by the reader: it goes with the words').toBe(first === 100 ? 122 : 158);
+        press('Add the next verse');
+        tap(verse(4), { wait: 1000, kind: 'mouse' });
+        expect(held(), 'another verse: it stands by that one').toBe(top(4) + 72 > 408 ? top(4) - 392 : top(4) + 72);
+        unmount();
+      }
+    } finally {
+      window.matchMedia = /** @type {any} */ (had[0]); window.innerHeight = /** @type {any} */ (had[1]); Range.prototype.getBoundingClientRect = /** @type {any} */ (had[2]);
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh);
+    }
+  });
+
   it('the + goes past a study note between two verses, and has nothing to add where only notes follow', () => {
     render(<><div className="screen-scroll">
       <p data-hl-key="study:matthew-5:22">But I say to you.</p><p data-hl-key="study:matthew-5:22-s1">A note.</p>
@@ -530,6 +569,22 @@ describe('what a tap already does stays as it was', () => {
     expect(/** @type {HTMLElement} */ (sheet()).style.pointerEvents).toBe('');
   });
 
+  // 12-27: the sheet did not know of a first tap that was not its own, and rose over the full screen with the second.
+  it.each([
+    ['the voice has the first (it jumps there)', (/** @type {Element} */ page) => page.addEventListener('click', (e) => e.preventDefault(), { once: true })],
+    ['the first stops a rolling page', (/** @type {Element} */ page) => page.dispatchEvent(new Event('scroll'))],
+  ])('two taps are full screen, and choose nothing, when %s', (_, first) => {
+    render(<Reader />);
+    first(/** @type {Element} */ (document.querySelector('.screen-scroll')));
+    tap(verse(2), { wait: 380 });
+    act(() => { pointer(verse(2), 'pointerdown', 'touch'); document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: { x: 50, y: 50 } })); });
+    tap(verse(2));
+    expect(sheet()).toBeNull();
+    act(() => { vi.advanceTimersByTime(1000); });
+    tap(verse(2));
+    expect(name()).toBe('John 3:2');
+  });
+
   it('a mark on some words opens the mark; one on whole verses chooses those verses', () => {
     const group = (/** @type {any[]} */ list) => { g.AnnotationStore.getByGroup = () => list; };
     render(<Reader />);
@@ -576,6 +631,27 @@ describe('what a tap already does stays as it was', () => {
     tap(verse(3));
     expect(name()).toBe('John 3:3');
     expect(asked()).toBe(1);
+  });
+
+  // 12-27: with a mouse the click was taken for one beside the words, its button being gone. Remove asked nothing, and its mark could not go.
+  it('a button that goes with its own press leaves the sheet up: Remove asks, and the - keeps the one verse left', () => {
+    g.HighlightStore.get = (/** @type {string} */ k) => (k === KEY(2) ? [{ start: 0, end: V[1].length - 1, groupId: 'g', kind: 'highlight', color: 'green' }] : []);
+    /** As a browser sends it: React has drawn what the press did before the page hears of the click. */
+    const click = (/** @type {string} */ n) => {
+      document.body.addEventListener('click', () => flushSync(() => {}), { once: true });
+      act(() => { within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: n }).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 500, clientY: 500 })); });
+      act(() => { vi.advanceTimersByTime(400); });
+    };
+    render(<Reader />);
+    tap(verse(2), { kind: 'mouse', wait: 1000 });
+    click('Remove highlight');
+    expect(has('Yes, remove')).toBe(true);
+    click('Cancel');
+    expect(name()).toBe('John 3:2');
+    click('Add the next verse');
+    click('Leave out the last verse');
+    expect(name()).toBe('John 3:2');
+    expect(words()).toBe(V[1]);
   });
 
   it('a verse all in one color: its sheet has Remove, and the color it has is lit', () => {

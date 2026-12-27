@@ -20,6 +20,7 @@ import { NO_FILTERS, filterMasks, newTestamentStart } from '../../utils/scriptur
 import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 import { WebPanel, cardOnWay, modeOfDetail, subjectKey, CITED_SHOWN } from './web-panel.jsx';
 import { PathPill, pathBarOver, pathText } from './path-view.jsx';
+import { translateVerse } from '../../data/translations.js';
 import { ORDER_FROM, ROWS_SHOWN } from './verse-rows.jsx';
 import { arrive, moveTo, stopOf, chainTo, pathTree, EMPTY_TRAIL } from './use-journey.js';
 
@@ -758,6 +759,13 @@ describe('the path: its bar, its list, the way back to it', () => {
     try {
       expect(said('orig')).toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
       expect(said('kjv')).toEqual(['Isaiah 7:14 (KJV)', 'John 3:16 (KJV)']);
+      // a verse the BSB does not have is the NKJV's; its name says so, and once is enough
+      globalThis.BIBLE_BSB = { john: { 3: [{ n: 16, text: 'For God so loved' }] } };
+      globalThis.translateVerse = translateVerse;
+      globalThis.TRANSLATION_OPTIONS.push({ id: 'bsb', label: 'BSB' });
+      expect(pathText(g, pathTree(walked([ISA_7_14, 'Isaiah 7:14'], [JOHN_3_16, 'John 3:16', ARC])), (said('bsb'), 'bsb'), 'copy'))
+        .toBe('Isaiah 7:14 (NKJV)\nTEXT isaiah 7:14\n\nJohn 3:16 (BSB)\nFor God so loved');
+      delete globalThis.BIBLE_BSB;
     } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; }
   });
 

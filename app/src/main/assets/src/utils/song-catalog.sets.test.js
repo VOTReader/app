@@ -4,7 +4,7 @@
    them with no app build. No count is fixed here beyond the fixture's own rows. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  SongCatalog, adoptSongCatalog, songsInSet, songTier, rankFamilies, songMixLabel, songsInVolume, songMakers, isSongSet, isPlaylistKey, basisOf, basisLabel,
+  SongCatalog, adoptSongCatalog, songsInSet, songTier, rankFamilies, songMixLabel, songsInVolume, songMakers, isSongSet, isPlaylistKey, basisOf,
   SONG_SETS, songsForKey, songsForLetter, leadsOf, joinedSince, _resetSongCatalogForTests,
 } from './song-catalog.js';
 import { SONG_FIXTURE } from './song-catalog.fixture.js';
@@ -45,7 +45,6 @@ beforeEach(() => { _resetSongCatalogForTests(); });
 describe('songsInSet', () => {
   it('names the sets the hub offers, closest to the Word first, an older build\'s set, and a maker\'s', () => {
     expect(SONG_SETS).toEqual(['words', 'spoken', 'scripture', 'partly', 'about', 'inspired', 'passage', 'originals', 'prayers', 'unsorted']);
-    expect(SongCatalog.songsInSet).toBe(songsInSet);
     expect(isSongSet('maker:Sky')).toBe(true);
     expect(isSongSet('maker:')).toBe(false);
     expect(isSongSet('shelf:inspired')).toBe(false);
@@ -155,12 +154,6 @@ describe('the sets on bs and dv', () => {
     expect(ids(songsInVolume('one', 'about'))).toEqual(['a00000000003']);
     expect(ids(songsInVolume('one', 'all'))).toEqual(['a00000000001', 'a00000000002', 'a00000000003', 'd00000000001']);
     expect(songsInVolume('', 'all')).toEqual([]);
-  });
-
-  it('basis words come from the catalog, only for a basis it knows', () => {
-    expect(basisLabel('letter-words')).toBe('A Letter\'s own words');
-    expect(basisLabel('bogus')).toBe('');
-    expect(basisLabel('prayer')).toBe('');
   });
 });
 

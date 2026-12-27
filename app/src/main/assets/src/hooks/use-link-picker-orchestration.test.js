@@ -23,7 +23,7 @@ beforeEach(() => {
     JournalStore: window.JournalStore,
     JournalHelpers: window.JournalHelpers,
   };
-  window._allBooks = () => ({ genesis: { title: 'Genesis' } });
+  window._allBooks = () => ({ genesis: { title: 'Genesis' }, psalms: { title: 'Psalms' } });
   window.findEntryContext = () => ({ title: 'The Wide Path' });
   window.JournalStore = { get: (id) => (id ? { id } : null) };
   window.JournalHelpers = { entryDisplayTitle: () => 'My Memo' };
@@ -46,6 +46,8 @@ describe('openLinkPicker — label resolution', () => {
     const { result } = setup();
     act(() => result.current.openLinkPicker('bible:genesis:1:1'));
     expect(result.current.linkPickerSource).toMatchObject({ key: 'bible:genesis:1:1', label: 'Genesis 1:1' });
+    act(() => result.current.openLinkPicker('bible:psalms:119:25'));
+    expect(result.current.linkPickerSource.label).toBe('Psalm 119:25');   // "Psalms 119:25" stood in the sheet
   });
 
   it('study key → "Book chap:verse" (verse omitted when 0)', () => {

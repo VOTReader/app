@@ -40,7 +40,7 @@ beforeEach(() => {
     cam: () => camB,
     camFor: (y) => (y < 300 ? camV : camB),
     view: () => ({ W, H, DPR }),
-    handlers: () => ({ hover() {}, tap() {}, doubleTap() {} }),
+    handlers: () => ({ hover() {}, tap() {}, doubleTap() { log.push('double'); } }),
     schedule: () => log.push('draw'),
     live: () => log.push('live'),
     maxZoom: () => 1000, clampCamera, zoomAbout, xToVerse,
@@ -71,6 +71,19 @@ describe('rail-aware gestures', () => {
     expect(camV.x).not.toBe(vx);
     expect(camV.x - vx).toBeCloseTo(80 / camV.ppv, 6);
     expect(camB.x).toBe(bx);
+  });
+  // it zoomed the Bible rail, about a place the reader had not touched, wherever on the page they tapped twice
+  it('a double tap zooms the rail under it: the Volumes rail itself, the Bible rail by the web\'s own', () => {
+    const b0 = camB.ppv, v0 = camV.ppv, x = xToVerse(camV, W, 300);
+    const twice = (y) => { for (let i = 0; i < 2; i++) { ptr('pointerdown', 300, y); ptr('pointerup', 300, y); } };
+    twice(120);
+    expect(camV.ppv / v0).toBeCloseTo(2.5, 6);
+    expect(xToVerse(camV, W, 300), 'about the finger').toBeCloseTo(x, 6);
+    expect(camB.ppv).toBe(b0);
+    expect(log).not.toContain('double');
+    twice(480);
+    expect(log).toContain('double');
+    expect(camV.ppv / v0).toBeCloseTo(2.5, 6);
   });
   it('a pinch is routed by its midpoint, and both rails can hold different zooms at once', () => {
     const b0 = camB.ppv;

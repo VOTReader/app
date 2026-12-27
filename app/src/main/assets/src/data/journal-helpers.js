@@ -322,10 +322,10 @@ export var JournalHelpers = (function() {
     return { title: chapterName(_bookTitle(bookId), chapter), eyebrow: 'Bible Chapter' };
   }
 
-  /* Resolve a bookmark-card. */
+  /* Resolve a bookmark-card: the record it names (refKeyToEndpoint opens that one), not the page's others too. */
   function resolveBookmarkCard(bookmarkId) {
     if (typeof BookmarkStore === 'undefined') return null;
-    var b = BookmarkStore.get(bookmarkId);
+    var b = BookmarkStore.own(bookmarkId);
     if (!b) return null;
     var label = psalmName(b.label) || 'Bookmark';
     return {
@@ -609,10 +609,12 @@ export var JournalHelpers = (function() {
      (jrnRenderInline): **bold**, _italic_, {{ref:John 3:16}}. Spaces the
      selection caught stay outside the marks (a "**word **" reads as a typo in
      the raw text). Pressing the same button on marked words takes the marks
-     off. Italic and Scripture never cross a line (the viewer's patterns stop
-     at one), so a multi-line italic marks each line; a multi-line Scripture
-     selection is refused. Returns { text, start, end } with start/end over
-     the words (inside the marks), or null when there is nothing to mark. */
+     off, the other button's marks between them or not (**_two_**). Italic and
+     Scripture never cross a line (the viewer's patterns stop at one), so a
+     multi-line italic marks each line, and pressed again lets each go; a
+     multi-line Scripture selection is refused. Returns { text, start, end }
+     with start/end over the words (inside the marks), or null when there is
+     nothing to mark. */
   var FORMAT_MARKS = { bold: ['**', '**'], italic: ['_', '_'], ref: ['{{ref:', '}}'] };
   function formatSelection(text, start, end, kind) {
     var marks = FORMAT_MARKS[kind];
@@ -623,6 +625,22 @@ export var JournalHelpers = (function() {
     while (e > s && /\s/.test(text[e - 1])) e--;
     if (e <= s) return null;
     var inner = text.slice(s, e);
+    if (kind === 'italic' && /\n/.test(inner)) {
+      var ITALIC = /^(\s*)_([^_]+)_(\s*)$/, lines = inner.split('\n');
+      var all = lines.every(function(l) { return !l.trim() || ITALIC.test(l); });
+      var set = lines.map(function(l) {
+        return all ? l.replace(ITALIC, '$1$2$3') : ITALIC.test(l) ? l : l.replace(/\S(?:.*\S)?/, function(words) { return open + words + close; });
+      }).join('\n');
+      return { text: text.slice(0, s) + set + text.slice(e), start: s, end: s + set.length };
+    }
+    // Marked already, the other marks between: **_two_** with B pressed, _**two**_ with I.
+    var other = kind === 'bold' ? '_' : kind === 'italic' ? '**' : '';
+    if (other && text.slice(s - other.length - open.length, s) === open + other && text.slice(e, e + other.length + close.length) === other + close) {
+      return {
+        text: text.slice(0, s - other.length - open.length) + other + inner + other + text.slice(e + other.length + close.length),
+        start: s - open.length, end: e - open.length
+      };
+    }
     // Marked already: the selection sits just inside the marks, or takes them in.
     if (text.slice(s - open.length, s) === open && text.slice(e, e + close.length) === close) {
       return {
@@ -634,21 +652,8 @@ export var JournalHelpers = (function() {
       var bare = inner.slice(open.length, inner.length - close.length);
       return { text: text.slice(0, s) + bare + text.slice(e), start: s, end: s + bare.length };
     }
-    var marked;
-    if (/\n/.test(inner)) {
-      if (kind === 'ref') return null;
-      if (kind === 'italic') {
-        marked = inner.split('\n').map(function(line) {
-          var body = line.trim();
-          if (!body) return line;
-          var at = line.indexOf(body);
-          return line.slice(0, at) + open + body + close + line.slice(at + body.length);
-        }).join('\n');
-        return { text: text.slice(0, s) + marked + text.slice(e), start: s, end: s + marked.length };
-      }
-    }
-    marked = open + inner + close;
-    return { text: text.slice(0, s) + marked + text.slice(e), start: s + open.length, end: e + open.length };
+    if (kind === 'ref' && /\n/.test(inner)) return null;
+    return { text: text.slice(0, s) + open + inner + close + text.slice(e), start: s + open.length, end: e + open.length };
   }
 
   return {

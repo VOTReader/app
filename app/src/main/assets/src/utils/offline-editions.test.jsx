@@ -238,6 +238,18 @@ describe('the picked edition as the reader sees it', () => {
     expect(editionShownLabel('web')).toBe('WEB');
   });
 
+  it('KJV-R is laid over the KJV: with its own small file here and the KJV’s not, the Bible shows NKJV and it says so', async () => {
+    stubWorld({ held: ['rkjv'] });
+    /** @type {any} */ (window).BIBLE_RKJV = {};
+    try {
+      await OfflineEditions.check();
+      expect(editionShownLabel('rkjv')).toBe('KJV-R · NKJV until it downloads');
+      stubWorld({ held: ['rkjv', 'kjv'] });
+      await OfflineEditions.check();
+      expect(editionShownLabel('rkjv')).toBe('KJV-R');
+    } finally { delete /** @type {any} */ (window).BIBLE_RKJV; }
+  });
+
   it('says nothing more where the store cannot tell (the APK, a page no worker controls)', async () => {
     stubWorld({ controller: false });
     await OfflineEditions.check();

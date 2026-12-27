@@ -18,6 +18,7 @@ import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { studyBibleOf } from '../components/HistoryEntryCard.jsx';
 import { BookGroups, testamentOf } from '../components/ChapterPicker.jsx';
 import { BarAction } from '../components/RootNav.jsx';
+import { BgDrawContext } from '../components/bg-draw.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
 
 /** @type {'ot' | 'nt' | null} the reader's own pick */
@@ -25,8 +26,8 @@ let picked = null;
 /** For tests. */
 export function forgetTestament() { picked = null; }
 
-/** The pick this tab was left on. @returns {'ot' | 'nt' | null} */
-const keptHalf = () => { const v = viewOf('scriptures-home'); return v && (v.half === 'ot' || v.half === 'nt') ? v.half : null; };
+/** The pick this tab was left on. @param {any} drawn BgDrawContext's value @returns {'ot' | 'nt' | null} */
+const keptHalf = (drawn) => { const v = viewOf('scriptures-home', drawn); return v && (v.half === 'ot' || v.half === 'nt') ? v.half : null; };
 
 /**
  * @param {{ onSelect: (id: string, clearGenre?: boolean) => void, onBack: () => void, onSearch?: () => void, translation?: string,
@@ -46,11 +47,12 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
     // Studies; this screen no longer offers it, so it no longer downloads it on every visit.)
   }, []);
 
+  const drawn = React.useContext(BgDrawContext);
   // The Bible's own last chapter, the one Continue names; the Matthew Study Bible's (Studies', PlaceContinue) only where there is none.
   const read = Array.isArray(history) ? history.filter((e) => e && e.type === 'chapter' && e.bookId) : [];
   const last = read.find((e) => !studyBibleOf(e)) || read[0];
   const [half, setHalf] = React.useState(() => (group ? (SCRIPTURE_GENRES.nt.some((g) => g.id === group) ? 'nt' : 'ot')
-    : keptHalf() || picked || (last ? testamentOf(last.bookId) : 'ot')));
+    : keptHalf(drawn) || picked || (last ? testamentOf(last.bookId) : 'ot')));
   /** @param {any} id */
   const pick = (id) => { picked = id; keepView('scriptures-home', { half: id }); setHalf(id); };
   const canPick = typeof onTranslation === 'function'

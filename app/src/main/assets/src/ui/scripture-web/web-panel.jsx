@@ -52,6 +52,7 @@ import {
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
+import { useCutText } from '../../hooks/use-cut-text.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
@@ -254,26 +255,12 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
 }
 
 /**
- * A citing passage's quote: two lines (r2-02), then "more" when the clamp cuts it. w4: "more" asked
- * the text's length (QUOTE_LONG) and not the clamp, so on a phone, where two lines hold about 100
- * characters, a 150-character quote was cut with no way to read the rest. Where there is layout
- * the clamp is measured (and again when the panel's width or the Text Size moves it); the length
- * stands in only where nothing is laid out.
+ * A citing passage's quote: two lines (r2-02), then "more" when the clamp cuts it (use-cut-text.js; w4: by its length alone a
+ * 150-character quote was cut on a phone with no way to read the rest).
  */
 function Quote({ text, title, children }) {
   const [open, setOpen] = useKept('quote ' + title, false);
-  const ref = React.useRef(/** @type {HTMLParagraphElement | null} */ (null));
-  const [cut, setCut] = React.useState(text.length > QUOTE_LONG);
-  React.useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || open) return undefined;
-    const measure = () => { if (el.clientHeight > 0) setCut(el.scrollHeight > el.clientHeight + 1); };
-    measure();
-    if (typeof ResizeObserver !== 'function') return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [text, open]);
+  const [ref, cut] = useCutText(text, open, QUOTE_LONG);
   const long = cut || open;
   return (
     <React.Fragment>

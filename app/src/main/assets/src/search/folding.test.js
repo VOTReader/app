@@ -8,9 +8,9 @@
    whose number is not the one typed is no title named. Fixture texts only (no benchmark
    query). */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { VotSearchMini as E, expandContractions } from './engine.js';
+import { VotSearchMini as E } from './engine.js';
 import { titleMatch, titleLevel, TITLE_EXACT_BOOST, TITLE_LEVEL_TYPED } from './ranking.js';
-import { kjvEncode, expandArchaicTerms } from './tokenize.js';
+import { expandContractions, kjvEncode, expandArchaicTerms } from './tokenize.js';
 import { highlightSpans } from './snippet.js';
 
 const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'is', 'my', 'to', 'in', 'he', 'that', 'his', 'for', 'i', 'you', 'it', 'not', 'are', 'be', 'with', 'all', 'on', 'who', 'do']);

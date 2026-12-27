@@ -28,6 +28,13 @@ describe('a cite and the mark held to it at large text', () => {
   });
 });
 
+describe('a topic in a wide window', () => {
+  it('keeps its text in the text column when no contents stand beside it', () => {
+    expect(body('.ans-topic')).toContain('grid-template-columns:min(17rem,306px)minmax(0,70ch)');
+    expect(body('.ans-topic-main')).toBe('grid-column:2');
+  });
+});
+
 describe('an "Also see:" row of several names', () => {
   it('puts the names under its lead before one of them pushes the page sideways', () => {
     expect(body('.ans-reading .ans-alsosee.is-multi')).toBe('flex-wrap:wrap');

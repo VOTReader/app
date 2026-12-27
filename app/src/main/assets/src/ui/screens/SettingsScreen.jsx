@@ -46,6 +46,7 @@ import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { useSlider } from '../../hooks/use-slider.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
+import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -1016,7 +1017,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     if (StorageHealth.getPlatform() === 'safari-pwa') {
       return { line: deviceCopy('If you delete VOTReader from this phone, your data goes too, so keep a backup.'), pill: deviceCopy('On this phone') };
     }
-    if (storageInfo.status === 'unavailable') return { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
+    const may = { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
+    if (storageInfo.status === 'unavailable') return may;
+    // On Android it clears a nearly full phone, whatever persisted() says there. With that yes the copies stand apart from it (snapshot-sink.js dir), else they go too.
+    if (/Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform()) && (storageInfo.persisted || !(storageInfo.persistDenied || storageInfo.persistable))) {
+      return !storageInfo.persisted || !('storageBuckets' in navigator) ? may : { pill: deviceCopy('On this phone'),
+        line: deviceCopy('If this phone is nearly full, the browser may clear what you saved here. The automatic copies bring it back, all but photos and voice notes.') + priv };
+    }
     if (storageInfo.persisted) return { line: 'The browser won’t clear your data by itself.' + priv, pill: 'Protected' };
     if (storageInfo.persistDenied) return { line: 'The browser said no. Back up regularly to keep your data safe.', pill: 'Not protected' };
     if (storageInfo.persistable) return { line: 'Ask the browser never to clear your data by itself.', pill: null };
@@ -1406,13 +1413,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.tapVerse !== false}
               onToggle={() => onToggle("tapVerse")}
             />
-            <SettingsRow
+            {canFullScreen() && <SettingsRow
               label="Double-tap for full screen"
               desc="On an empty part of the page"
               find="fullscreen click menu"
               checked={settings.doubleTapFullscreen !== false}
               onToggle={() => onToggle("doubleTapFullscreen")}
-            />
+            />}
             <SettingsRow
               label="Marks on the scrollbar"
               desc="Where the footnotes begin"
@@ -1610,7 +1617,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onChange={(v) => onSetting("autoScrollEndMs", v)}
             />
           </SettingsSection>
-          <p className="ws1-note">It stops by itself when nobody has touched the screen for a long while.</p>
         </SettingsGroup>
 
         {/* WS2 settings (st-tools): the old Top bar group and Search, Tabs & History in one screen, a section each. */}
@@ -1677,7 +1683,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {/* Sharing (cp3, Corbin 2026-09-27). A copy of a letter ends with its link on thevolumesoftruth.com
             (utils/site-link.js); so does Share, unless the reader picks the app's. WS2 settings (st-share): the choice
             as two rows on the screen, and Open at the words you shared (intuit-fix #43: "highlight" is kept for the
-            reader's own marks). To send the other link once: hold Share. */}
+            reader's own marks). The other one for once: a tap on Share offers both. */}
         <SettingsGroup sub={glance.share} {...groupProps('share')}>
           {/* SHARE1 (Corbin 2026-11-12, "For links, make it controllable ... Share should be a different thing"): what
               Copy and Share add after the words, each set on its own, with what it sends under each. */}
@@ -1961,8 +1967,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <div className="settings-card">
             <SettingsRow
               label="Mark as read"
-              desc="Chapters and letters get a check mark once you have read them"
-              find="scroll end progress read unread marks checked tick"
+              find="scroll end progress read unread marks checked tick check mark chapters letters"
               checked={settings.markAsRead}
               onToggle={() => onToggle("markAsRead")}
             />

@@ -13,6 +13,7 @@
    - isTextKind
    - _bookmarkSourceLabel
    - _bookmarkSourceEndpoint
+   - bookmarkEndpoint (where a page's bookmark opens)
    - _bookmarkWords (the name and the words of a page's bookmark, for BookmarkStore)
    - _bookmarkSourcePlace (W2, the UI pass: where it is, for a row's meta line)
    =================================================================== */
@@ -104,18 +105,19 @@ const _line = (s) => String(s || '').replace(/\s+/g, ' ').trim();
  * What a record's label says beyond its page: a name, or words that may be the text's own. The app wrote a label itself:
  * the page's title, or the words of the line the bookmark was made on (117 of them and '...' at most), and the reader
  * could change it. Its words are no name and are left out. Where it cannot be told (the line was not kept before
- * 2026-10-13, and one or two words brought their sentence along) they are shown, beneath the title.
+ * 2026-10-13, and one or two words brought their sentence along) they are shown, beneath the title. One marked `named` is
+ * the reader's own, whatever it looks like.
  * @param {any} b @param {string} title
  * @returns {{ name?: string, words?: string }}
  */
 function _said(b, title) {
   const label = _line(b.label), text = _line(b.text), range = /:(\d+)-(\d+)$/.exec(b.hlKey), size = label.length;
-  if (!label || (size === 120 && label.endsWith('...')) || (range && label === text)) return {};
+  if (!label || (!b.named && ((size === 120 && label.endsWith('...')) || (range && label === text)))) return {};
   const own = title.toLowerCase();
   if ([own, own.replace('psalm ', 'psalms '), own + ' (study)', 'bookmark', 'chapter bookmark', 'letter bookmark', 'bookmark in ' + own].includes(label.toLowerCase())) return {};
   const spare = range ? Number(range[2]) - Number(range[1]) - size : 0;
-  const quoted = text ? range && text.split(' ').length < 3 && label.includes(text)
-    : range ? size > 20 && spare >= 0 && spare < 8 : size > 60 && b.hlKey !== pageKeyOf(b.hlKey);
+  const quoted = !b.named && size < 121 && (text ? range && text.split(' ').length < 3 && label.includes(text)
+    : range ? size > 20 && spare >= 0 && spare < 8 : size > 60 && b.hlKey !== pageKeyOf(b.hlKey));
   return quoted ? { words: label } : { name: label };
 }
 
@@ -201,4 +203,15 @@ export function _bookmarkSourceEndpoint(hlKey) {
     return { type: 'journal', key: hlKey, entryId: parts[1], screen: 'journal-viewer' };
   }
   return null;
+}
+
+/**
+ * Where a page's bookmark opens, from the list as from Search: at the line or paragraph it was made on (one from before 2026-12-26), with
+ * the words there; else as the page opens from anywhere.
+ * @param {any} bkm  from BookmarkStore @param {any} [place]  one of its places
+ * @returns {any} null when nothing is there any more
+ */
+export function bookmarkEndpoint(bkm, place) {
+  const at = place || (bkm.places || [])[0], to = _bookmarkSourceEndpoint(at ? at.key : bkm.hlKey);
+  return to && at ? { ...to, text: at.text } : to;
 }

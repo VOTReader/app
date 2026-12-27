@@ -16,7 +16,7 @@ import { citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { SrchYours } from '../components/SrchYours.jsx';
 import { SrchPicks, SrchStart } from '../components/SrchStart.jsx';
 import { SrchSuggest, slashListing } from '../components/SrchSuggest.jsx';
-import { Chip, ListGroup, ListRow, SectionLabel, ValueTool } from '../components/UiParts.jsx';
+import { Chip, EmptyState, ListGroup, ListRow, SectionLabel, ValueTool } from '../components/UiParts.jsx';
 import { findYours } from './search-yours.js';
 import { SEARCH_PLACES, placeNamed } from './search-places.js';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
@@ -117,7 +117,7 @@ function knownTexts(settings) {
   const of = (/** @type {string} */ store, /** @type {string} */ fn) => (g[store] && g[store][fn] ? g[store][fn]() : null) || [];
   return seenTexts({
     history: settings.historyEnabled === false ? [] : of('HistoryStore', 'list'),
-    marks: Object.keys(of('AnnotationStore', 'all')).concat(of('BookmarkStore', 'all').map((/** @type {any} */ b) => b.hlKey), of('NoteStore', 'list').flatMap((/** @type {any} */ n) => n.keys || [])),
+    marks: Object.keys(of('AnnotationStore', 'all')).concat(of('BookmarkStore', 'records').map((/** @type {any} */ b) => b && b.hlKey), of('NoteStore', 'list').flatMap((/** @type {any} */ n) => n.keys || [])),
   });
 }
 /** A result's collection by its short name, beside a suggestion. @param {any} d */
@@ -845,6 +845,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const elsewhere = isDone && !pending && !state.error && !!named && !letterRefMissing && !directEntries.length && !list.length;
   const cited = useLettersCiting(elsewhere && tab === 'volumes' ? citedPlace(named) : null);
   const citing = cited.letters || [];
+  const uncited = !!cited.key && !cited.letters && cited.failed;   // the file did not come: the tab was left empty, for good
   const sideLine = (cited.key && (!cited.letters || citing.length)) || looking || tab === 'all' || (elsewhere ? false : !words || !state.results.length || (list.length && !lacked.length)) ? ''
     : lacked.length ? (tab === 'scriptures' ? 'No verse has ' : 'Nothing in the Volumes has ') + quoted(lacked) + '.' + about
     : 'Nothing for “' + answered + '” in ' + (tab === 'here' && here ? here.label : SIDE[tab]) + '.' + about;
@@ -865,7 +866,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   else if (isDone && state.error) liveText = 'Search didn’t work: ' + state.error;
   else if (isDone) {
     const found = (/** @type {string} */ k) => (tabs[/** @type {'here'} */ (k)].length ? count(k) + ' in ' + SIDE[k] : '');
-    liveText = directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : '', lineText(line), sideLine, lineText(noneLine),
+    liveText = directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : uncited ? 'Couldn’t load the letters.' : '', lineText(line), sideLine, lineText(noneLine),
       tab !== 'all' ? (list.length ? listCount + '.' : '') : [found('scriptures'), found('volumes')].filter(Boolean).join(', ') + (state.results.length ? '.' : '')).filter(Boolean).join(' ');
   }
 
@@ -972,7 +973,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         {state.error && <div className="srch-error">Search didn’t work: {state.error}</div>}
 
         {(!query || (chars(qTrim) === 1 && !suggestOpen && !place)) && buildInfo.ready ? (
-          <SrchStart title={PLACEHOLDER[tab]} recents={settings.historyEnabled === false ? [] : recents} setRecents={setRecents} onPick={searchFor}
+          <SrchStart title={PLACEHOLDER[tab]} side={tab} recents={settings.historyEnabled === false ? [] : recents} setRecents={setRecents} onPick={searchFor}
             doors={[['shuffle', 'Surprise me', () => { if (onCommand) onCommand('random'); }], ['cal', 'Reading plans', onOpenPlans ? () => onOpenPlans() : null],
               ['music', 'Songs of the Letters', onOpenSongs ? () => onOpenSongs('') : null]]} />
         ) : null}
@@ -1002,7 +1003,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             <SectionLabel>{lettersFor(named, placeLabel(named), citedBy(citing).kinds)}</SectionLabel>
             <div className="srch-cards"><CitingLetters letters={citing} onOpenCite={onOpenCite} /></div>
           </>
-        ) : null}
+        ) : uncited ? <EmptyState title="Couldn’t load the letters" text="Check your connection, then try again." action={{ label: 'Try again', onClick: cited.retry }} /> : null}
 
         {yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}
 
@@ -1091,7 +1092,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {nothing ? (
           <>
-            <SrchPicks onPick={searchFor} />
+            <SrchPicks side={tab} onPick={searchFor} />
             {/* WA3 (s-none, X-hidden 96): nothing found offers Answers as well as the picks. */}
             {typeof onOpenAnswers === 'function' ? (
               <ListGroup label="Or ask">
