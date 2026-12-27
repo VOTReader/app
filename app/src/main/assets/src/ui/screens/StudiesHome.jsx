@@ -19,6 +19,7 @@ import { studyTime } from '../../utils/study-length.js';
 import { readingChipWpm } from '../components/ReadingMinChip.jsx';
 import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
 import { _matthew } from '../../data/scripture-resolution.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
 /**
  * The studies as the page lists them: in reading order (what Next opens after one is the row under it; the order they had
@@ -34,14 +35,8 @@ export function studiesInOrder(getStudyById) {
 }
 
 export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, backLabel = 'Back to Read', onSearch, history = null, onContinue }) {
-  // Q8.2: pre-fire the Matthew Study Bible corpus load. By the time the
-  // user picks a study from the list, the 618 KB corpus is already
-  // downloading in parallel.
-  React.useEffect(() => {
-    if (typeof window.__loadMatthewCorpus === 'function') {
-      window.__loadMatthewCorpus().catch((e) => console.warn('Matthew corpus pre-load failed', e));
-    }
-  }, []);
+  // The Matthew Study Bible is on this list, and its text is a lazy file: on its way before it is picked.
+  useLazyCorpus('matthew');
   // `studies` is studiesInOrder's list, the Matthew Study Bible in it.
   // studiesLoading is true while bible-studies.js is fetched the first time.
   const list = studies || [];

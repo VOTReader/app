@@ -32,7 +32,8 @@ import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { queueTime } from '../components/PlayerSheets.jsx';
 import { WAITING_LINE } from '../components/player-open.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
-import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { itemNoun, itemNumber } from '../../utils/item-noun.js';
 import { studyUnit } from '../../utils/reading-order.js';
 import { useSyncedSections } from '../components/AudioPlayButton.jsx';
@@ -139,19 +140,9 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const srcKey = study ? 'study' : volKey;
   // Letter audio needs the lazy VOT corpus (registry + manifest); the Bible
   // editions ride bundle-a and must never wait on it.
-  React.useEffect(() => {
-    if (!bible && typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, [bible]);
+  useLazyCorpus('vot', !bible);
   // A study also needs its own lazy file, the studies registry.
-  const [, setStudiesLanded] = React.useState(0);
-  React.useEffect(() => {
-    if (!study) return undefined;
-    let live = true;
-    const load = /** @type {any} */ (window).loadBibleStudies;
-    if (typeof load === 'function') Promise.resolve(load()).then(() => { if (live) setStudiesLanded((n) => n + 1); }, () => {});
-    return () => { live = false; };
-  }, [study]);
-  useStoreVersionByName('__votCorpus');
+  useStudies(!!study);
 
   // The row whose menu sheet is open (listen.html au-rowmenu), by item id.
   const [menuFor, setMenuFor] = React.useState(/** @type {string | null} */ (null));
