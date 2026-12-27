@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
-import { FindInUnit, readUnitText, rangeFor, locate, placeIn } from './FindInUnit.jsx';
+import { FindInUnit, readUnitText, rangeFor, locate, placeIn, runsOf } from './FindInUnit.jsx';
 import { findPlaces } from '../../search/snippet.js';
 
 // ReactDOM is a runtime global in the app (bundle-a UMD); the pill portals through it.
@@ -135,6 +135,20 @@ describe('FindInUnit', () => {
     expect(pill().getAttribute('aria-label')).toBe('Search words in this letter');
     expect(marked('vot-find-current')).toEqual(['flooding']);
     expect(marked('vot-find')).toEqual(['flood', 'flood', 'flood']);
+  });
+
+  it('words the text says as they were typed are one run, the small ones between them too; others stand alone', () => {
+    const flat = 'The Holidays of Men; men, and holidays "of men" again. ';
+    const at = (/** @type {RegExp} */ re) => [...flat.matchAll(re)].map((m) => ({ idx: m.index, len: m[0].length }));
+    const hits = at(/holidays|men/gi);
+    expect(runsOf(flat, hits, 'the holidays of men').map((r) => flat.slice(r.from, r.to))).toEqual(['The Holidays of Men', 'men', 'holidays "of men']);
+    expect(runsOf(flat, hits, 'men holidays').map((r) => flat.slice(r.from, r.to))).toEqual(['Holidays', 'Men', 'men', 'holidays', 'men']);
+    expect(runsOf(flat, hits.map((h) => ({ ...h, rel: true })), 'the holidays of men').length).toBe(5);   // related words: each apart
+    const god = 'For I am The Lord, I do not change. Be still, and know that I am God! Change.';
+    const line = (/** @type {string} */ typed, /** @type {RegExp} */ re) => runsOf(god, [...god.matchAll(re)].map((m) => ({ idx: m.index, len: m[0].length })), typed).map((r) => god.slice(r.from, r.to));
+    expect(line('i do not change', /change/gi)).toEqual(['I do not change', 'Change']);
+    expect(line('be still and know that i am god', /still|know|god/gi)).toEqual(['Be still, and know that I am God']);
+    expect(line('know that he is god', /know|god/gi)).toEqual(['know', 'God']);   // not the line: no small word is lit
   });
 
   it('Done holds when the page comes back: a link followed from it, then Back', () => {
