@@ -192,7 +192,7 @@ export function LinksScreen(props) {
   var made = useMadeList({
     rows: allLinks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, ends: 2, keysOf: linkKeys,
     timeOf: function(lnk) { return lnk.created || 0; }, textOf: function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); },
-    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks, checkKey, isTranslationLoaded(readersBible())],
+    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks, corpora, isTranslationLoaded(readersBible())],
   });
   var displayLinks = made.shown;
 
