@@ -578,15 +578,16 @@ const _takeNo = (s) => Number((/\btake (\d+)/i.exec(s.v) || [])[1]) || 0;
 
 /**
  * Versions in the one order they lead a list, their covers stand in, and they play in: closest to the Word first; of these
- * the whole text before a part of it; the recordings without a name last; of the parts half and more before the shorter ones,
- * and these as the text goes on; words that can be followed before words that cannot; then the catalog's own pick, and the
- * takes as they are numbered. Each person's stand together.
+ * the whole text before a part of it, and last those that came without words, for nobody knows how much they sing; the recordings
+ * without a name last; of the parts half and more before the shorter ones, and these as the text goes on; words that can be
+ * followed before words that cannot; the letter's own title, the catalog's own pick, and the takes as they are numbered.
+ * Each person's stand together.
  * @param {Song[]} list @param {Map<string, SongFamily>} fams @returns {Song[]}
  */
 function _inOrder(list, fams) {
   const key = (/** @type {Song} */ s, /** @type {number} */ i) => {
     const f = fams.get(s.f), [n, at] = s.pt || [100, 0], tier = SONG_SETS.indexOf(songTier(s));
-    return [tier < 0 ? SONG_SETS.length : tier, s.pt ? 1 : 0, s.cr ? 0 : 1, n < 50 ? 1 : 0, n < 50 ? at : -n, -n, s.lyr === 2 ? 0 : 1, s.src.id.endsWith(':' + s.f) ? 0 : 1, f && s.id === (f.vfeat || f.feat) ? 0 : 1, _takeNo(s), i];
+    return [tier < 0 ? SONG_SETS.length : tier, s.pt ? 1 : s.lyr ? 0 : 2, s.cr ? 0 : 1, n < 50 ? 1 : 0, n < 50 ? at : -n, -n, s.lyr === 2 ? 0 : 1, s.src.id.endsWith(':' + s.f) ? 0 : 1, f && s.id === (f.vfeat || f.feat) ? 0 : 1, _takeNo(s), i];
   };
   /** @type {Map<string, Song[]>} */
   const by = new Map();

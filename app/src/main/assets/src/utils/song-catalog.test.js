@@ -607,6 +607,11 @@ describe('song-catalog -- the versions of a song', () => {
     expect(ids(versionsOf(familyById('i-am')))).toBe('aaa2 aaa1 abd1');
   });
 
+  it('a recording that came without words does not lead as if it sang the whole letter: nobody knows how much it sings', () => {
+    adoptSongCatalog({ ...TAKES_FIXTURE, version: 'mute', songs: TAKES_FIXTURE.songs.map((s) => ({ ...s, ...(s.id === 'ddd000000001' ? { lyr: 0 } : s.id === 'ccc000000001' ? { pt: [20, 0] } : { pt: 0 }) })) });
+    expect(of('aaa000000001')).toBe('aaa1 aaa2 bbb1 ccc1 ddd1');
+  });
+
   it('a hidden one that somebody kept or was sent has the others beside it; nothing has none', () => {
     adoptSongCatalog({ ...TAKES_FIXTURE, version: 'hid', songs: TAKES_FIXTURE.songs.map((s) => (s.id === 'aaa000000002' ? { ...s, hid: true, dup: 'aaa000000001' } : s)) });
     expect(of('aaa000000002')).toBe('aaa2 ddd1 ccc1 bbb1 aaa1');
