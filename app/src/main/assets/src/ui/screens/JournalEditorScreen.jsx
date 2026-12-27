@@ -636,7 +636,7 @@ export function JournalEditorScreen(props) {
   // `loaded`) is deliberately KEPT so a kill before the recovered edits are re-saved can
   // recover again; only stale/already-saved drafts for THIS entry are cleared here.
   useEffect(function() {
-    if (loaded.draftAction === 'clear') clearJournalDraft(entryId);
+    if (loaded.draftAction === 'clear' && _journalStoreSettled()) clearJournalDraft(entryId);   // in a held tab the store has the words, the disk does not
     // lw-data-13 refuter r2: media a recovered draft holds may still carry its unlinked marker
     // (a kill before the entry save that would clear it); clear it once this entry is on disk.
     if (loaded.draftAction === 'keep' && loaded.initial && loaded.initial.blocks) {

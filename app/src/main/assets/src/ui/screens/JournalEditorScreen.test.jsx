@@ -278,6 +278,22 @@ describe('JournalEditorScreen — in a tab held from its start', () => {
     expect(JournalStore.get('j_1').updated).toBe(2);
   });
 
+  it('an entry closed there and opened again keeps its draft, the only copy of those words: the browser may die now', async () => {
+    await load([entry(part('b_1', 'a body'))]);
+    setRemoteWriteFence(true);
+    const first = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'a body, and more' } });
+    await act(async () => { first.unmount(); });
+    const again = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    await act(async () => { await JournalStore.whenSaved(); });
+    const onDisk = localStorage.getItem('vot-journal-draft');
+    again.unmount();
+    localStorage.setItem('vot-journal-draft', onDisk || '');   // it died with the page open: nothing was written after that
+    await load([entry(part('b_1', 'a body'))]);
+    restoreJournalDrafts();
+    expect(words()).toEqual(['a body, and more']);
+  });
+
   // The second refuter, 2026-12-27: the other tab's start puts the draft of the held one into the library. What was
   // corrected in either after that stood there twice, and what was deleted in the other one came back.
   describe('once the other tab\'s start has put its words into the library', () => {
