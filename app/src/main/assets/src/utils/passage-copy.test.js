@@ -289,6 +289,14 @@ describe('passageCopy — letters and poems', () => {
     expect(plainText(p)).toBe('28:6-7\nVolume One\nWisdom');
   });
 
+  it('a false doctrine, its truth and "Also See" are a line each, as the page shows them; so are a video and where it is', () => {
+    const p = document.createElement('p');
+    p.innerHTML = '<span class="ans-fd-line"><span class="ans-lead">False Doctrine:</span> "Water baptism is required"</span><a class="ans-fd-truth"><strong class="ans-lead">The Truth:</strong> <strong>Regarding Baptism</strong></a><span class="ans-fd-line">Also See: Regarding Salvation</span>';
+    expect(plainText(p)).toBe('False Doctrine: "Water baptism is required"\nThe Truth: Regarding Baptism\nAlso See: Regarding Salvation');
+    p.innerHTML = '<a class="ans-media"><span class="ans-row-body"><span class="ans-row-title">The Sabbath</span><span class="ans-media-sub">Video</span></span></a>';
+    expect(plainText(p)).toBe('The Sabbath\nVideo');
+  });
+
   /* The study's chapter, its panel of letters' notes, two notes in it (StudyPanels.jsx). */
   it('words of a letter in the study\'s notes name the letter, not the chapter of Matthew over them', () => {
     const page = document.createElement('div');
