@@ -401,7 +401,7 @@ export function drawPicture(host, picture, { bars = [], count = 0 } = {}) {
   const root = picture ? rootOf(picture) : null;
   if (!root) return false;
   for (const b of bars) root.appendChild(whole(b));
-  if (count) root.querySelectorAll('.tabs-nav-btn-count').forEach((e) => { e.textContent = String(count); });
+  if (count) countIn(root, count);
   const { pic, body } = openPage(host, picture);
   body.appendChild(root);
   // How large it stands on the glass this moment: a card may be drawn while the list around it is still moving.
@@ -415,6 +415,9 @@ export function drawPicture(host, picture, { bars = [], count = 0 } = {}) {
   }
   return true;
 }
+
+/** The number in the tab button of a picture, drawn or about to be. @param {ParentNode} root @param {number} count */
+export const countIn = (root, count) => root.querySelectorAll('.tabs-nav-btn-count').forEach((e) => { if (e.textContent !== String(count)) e.textContent = String(count); });
 
 /** The app's own bars as they stand now (the player, a notice), for drawPicture. */
 export const appBars = () => (typeof document === 'undefined' ? [] : [...document.querySelectorAll('#root ' + APP_BARS.split(',').join(',#root '))].filter((e) => e.getClientRects().length > 0));
