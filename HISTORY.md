@@ -10,6 +10,7 @@ Reverse-chronological; each landed CI-green + deployed. Each landing adds its on
 detailed entry to the "Detailed session log" below. Until 2026-09-22 this index lived in CLAUDE.md; it moved here
 verbatim so the briefing that auto-loads into every session stays short.
 
+- **A phone that is nearly full** (12-27, overhaul and search) — Chrome on Android clears whole sites there, the open one too, whatever it had promised; the library comes back by itself, with what was made in the last minutes.
 - **The correctness wave** (12-25, overhaul) — every page held against its source; mends go live as they come. `32f45cde3`, `0b8260d88`.
 - **Songs, built anew** (12-25, overhaul) — one page of covers, every list with its neighbors on top, a song's page is its player and changes version on the same line. `2e5bbb2c9`, `73da37467`, `c9642e057`.
 - **The lines stand where the website has them** (12-25, c87) — Words To Live By and The Blessed without an empty line between the lines of a verse, the Letters with their 1,111 lost line breaks, Volume Two's capitals in plain letters. `48f091bf5`, `48d46a5da`.
