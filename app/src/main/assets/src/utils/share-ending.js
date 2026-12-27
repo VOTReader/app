@@ -189,6 +189,12 @@ export function canCite(src, action) {
     && endingChoice(liveSettings(), action, 'letter') !== 'citation';
 }
 
+/** What the reader's own setting sends with a letter's words, in the setting's words: "Only the words", "Link", "Title and link". */
+export function ownChoice() {
+  const o = /** @type {any} */ (LETTER_CHOICES.find((c) => c.id === endingChoice(liveSettings(), 'share', 'letter')));
+  return o.desc || o.label;
+}
+
 /** Does this source's added text carry a link that could be swapped for the other one (the choice a tap
     on Share offers for chosen words, and "Use the other link" after a note's share)? Only when it has both links and the choice adds one.
     @param {PassageSource | null | undefined} src @param {ShareAction} action */
