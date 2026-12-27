@@ -25,6 +25,7 @@ import { queueMenuItems } from './queue-menu.js';
 import { ActionSheet } from './SelectField.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { collectionOf, lettersOfKey } from '../../utils/collection-pages.js';
 
 /**
  * A length in seconds as the pictures print it: 4:12 (1:02:05 past an hour).
@@ -80,11 +81,7 @@ export function songLetterOf(item, take) {
   if (at < 1) return null;
   const volKey = src.id.slice(0, at);
   const id = src.id.slice(at + 1);
-  const reg = /** @type {any} */ (globalThis).COL_BY_KEY;
-  const col = reg && typeof reg.get === 'function' ? reg.get(volKey) : null;
-  const arrFn = /** @type {any} */ (globalThis).colLetterArr;
-  const letters = col && typeof arrFn === 'function' ? arrFn(col) : [];
-  const letter = Array.isArray(letters) ? letters.find((l) => l && l.id === id) : null;
+  const col = collectionOf(volKey), letter = (lettersOfKey(volKey) || []).find((l) => l && l.id === id);
   if (take) take(letter);
   return { key: src.id, title: (letter && letter.title) || '', colLabel: (col && col.label) || '' };
 }

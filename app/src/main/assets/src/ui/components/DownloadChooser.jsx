@@ -31,6 +31,7 @@ import {
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { collectionOf, openingOf, pagesIn } from '../../utils/collection-pages.js';
 
 /** A press this long on a chapter starts a range from it (brief 3c). */
 const LONG_PRESS_MS = 500;
@@ -52,11 +53,7 @@ export function useDownloadTrees({ voice = '' }) {
     ? Object.entries(BIBLE_AUDIO_EDITIONS).filter(([, e]) => typeof bibleAudioOffered !== 'function' || bibleAudioOffered(e)) : []), []);
   const tvot = React.useMemo(() => buildTvot({
     collections: typeof COLLECTIONS !== 'undefined' ? COLLECTIONS.filter((/** @type {any} */ c) => c.cardId) : [],
-    itemsOf: (col) => {
-      const pre = typeof colPreface === 'function' ? colPreface(col) : null;
-      const letters = typeof colLetterArr === 'function' ? colLetterArr(col) || [] : [];
-      return pre ? [pre, ...letters] : letters;
-    },
+    itemsOf: pagesIn,
     player,
     voice,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- corpus: the letters arrive with the lazy corpus, read from globals
@@ -670,7 +667,6 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
 
 /** A collection's preface as a unit id ('' when it has none): the preface carries no number (au-dlpick). @param {string} volKey */
 function _prefaceId(volKey) {
-  const c = typeof COLLECTIONS !== 'undefined' ? COLLECTIONS.find((/** @type {any} */ x) => x && x.volKey === volKey) : null;
-  const pre = c && typeof colPreface === 'function' ? colPreface(c) : null;
+  const pre = openingOf(collectionOf(volKey));
   return pre && pre.id ? volKey + ':' + pre.id : '';
 }

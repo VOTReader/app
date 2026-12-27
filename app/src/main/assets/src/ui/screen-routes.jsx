@@ -83,6 +83,7 @@ import { continueEntry, continueLabel } from './screens/HomeScreen.jsx';
 import { readKind, countedReads } from '../utils/read-kind.js';
 import { deviceCopy } from '../utils/device-word.js';
 import { chapterName } from '../utils/chapter-name.js';
+import { pageIn, pagesIn } from '../utils/collection-pages.js';
 
 /** Where the reader is in this book or study, whatever they have read since (as a volume's contents, 586528dcf). */
 export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
@@ -439,8 +440,7 @@ export function buildScreenRoutes({
     for (const ref of list) {
       const col = _planCol(ref.bid);
       if (col) {
-        const pref = colPreface(col);
-        const item = [...(pref ? [pref] : []), ...colLetterArr(col)].find((e) => e && e.id === ref.cid);
+        const item = pageIn(col, ref.cid);
         if (item) items.push({ volKey: col.volKey, item, collectionLabel: col.label });
       } else {
         const audio = bibleAudioFor(ref.bid);
@@ -524,9 +524,7 @@ export function buildScreenRoutes({
     // AUDIO_MANIFEST) lands — the index re-renders with them once it does.
     if (AudioPlayer.collectionHasAudio(volKey)) {
       props.onPlayAll = () => {
-        const pref = colPreface(col);
-        const arr = colLetterArr(col);
-        AudioPlayer.playCollection({ volKey, items: pref ? [pref, ...arr] : arr, collectionLabel: col.label });
+        AudioPlayer.playCollection({ volKey, items: pagesIn(col), collectionLabel: col.label });
       };
     }
     return props;

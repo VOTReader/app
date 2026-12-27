@@ -38,6 +38,7 @@ import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
 import { loadAudioSync, loadBibleSync } from '../../utils/sync-loaders.js';
+import { collectionOf, pagesIn } from '../../utils/collection-pages.js';
 
 /** @returns {any | null} */
 function libraryStore() {
@@ -56,23 +57,6 @@ function splitTrackKey(track) {
   const divider = key.indexOf(':');
   if (divider < 1 || divider >= key.length - 1) return null;
   return { volKey: key.slice(0, divider), id: key.slice(divider + 1) };
-}
-
-/**
- * A collection's caller-ordered items (preface first where one exists), read
- * from the lazy VOT registry globals. Null when that registry hasn't landed —
- * the caller then falls back to playLetter, which handles the lone letter.
- *
- * @param {string} volKey
- * @returns {Array<any> | null}
- */
-function collectionItems(volKey) {
-  const g = /** @type {any} */ (globalThis);
-  const col = typeof g.COL_BY_KEY !== 'undefined' && g.COL_BY_KEY ? g.COL_BY_KEY.get(volKey) : null;
-  if (!col || typeof g.colLetterArr !== 'function') return null;
-  const preface = typeof g.colPreface === 'function' ? g.colPreface(col) : null;
-  const letters = g.colLetterArr(col) || [];
-  return preface ? [preface, ...letters] : letters;
 }
 
 /**
@@ -166,9 +150,9 @@ function voiceChoices(current) {
       active: rendition.reader === current.readerCode,
       select: () => {
         // When the switch cannot be made in place (swap): the s4 album machinery, the chosen letter from its top in
-        // the chosen voice with the rest of the collection behind it.
-        const items = collectionItems(split.volKey);
-        if (items && items.some((item) => item && item.id === split.id)) {
+        // the chosen voice with the rest of the collection behind it; the lone letter where the letters are not loaded.
+        const items = pagesIn(collectionOf(split.volKey));
+        if (items.some((item) => item && item.id === split.id)) {
           AudioPlayer.playCollection({
             volKey: split.volKey, items, collectionLabel: current.sub,
             startId: split.id, startReader: rendition.reader, noResume: true,

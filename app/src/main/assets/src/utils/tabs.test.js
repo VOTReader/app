@@ -438,8 +438,9 @@ describe('tabContentKey / scrollKeyForTab fallbacks (tests-7 item 8)', () => {
     expect(navOriginLabel({ screen: '' })).toBe('Read');
     g.COL_BY_INDEX_SC = new Map([['x-index', { kind: 'letter', label: '' }]]);
     expect(navOriginLabel({ screen: 'x-index' })).toBe('Read');
-    // colLetterArr is not stubbed here: describing a letter tab throws, and
-    // Back must still speak a name.
+    // A registry that fails: describing a letter tab throws, and Back must
+    // still speak a name.
+    g.colLetterArr = () => { throw new Error('no letters'); };
     expect(navOriginLabel({ screen: 'vot-letter', letterId: 'x' })).toBe('Read');
   });
 });
