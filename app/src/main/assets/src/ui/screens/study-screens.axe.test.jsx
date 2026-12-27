@@ -442,7 +442,7 @@ function journalGlobals(entries = ENTRIES) {
     all: () => entries.slice(),
     togglePin: vi.fn(), remove: vi.fn(),
     associatedDataSummary: () => null,
-    collectAllMediaIds: () => [],
+    collectAllMediaIds: () => [], mediaIdsOnDisk: () => Promise.resolve([]),
     isReady: () => true,
   }));
   put('JournalHelpers', {
