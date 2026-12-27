@@ -10,6 +10,7 @@ import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { setTabsOpen } from '../../utils/tab-switcher-state.js';
+import { ROOM } from '../components/near.js';
 
 const V = ['There was a man of the Pharisees named Nicodemus.', 'This man came to Jesus by night.', 'Jesus answered and said to him.', 'Nicodemus said to Him.'];
 const KEY = (/** @type {number} */ n) => 'bible:john:3:' + n;
@@ -319,6 +320,43 @@ describe('a tap on a verse', () => {
     expect(has('Leave out the last verse')).toBe(false);
     tap(verse(4));
     expect(name(), 'and a tap still moves the sheet').toBe('John 3:4');
+  });
+
+  // 12-27: by the words, the sheet moved with each press. The next one fell on a verse (the choice was gone) or on a color.
+  it('in a window with room the + and the - stay under the pointer: the sheet holds still, and the page shows the last verse', () => {
+    const had = [window.matchMedia, window.innerHeight, Range.prototype.getBoundingClientRect];
+    const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
+    const box = (/** @type {number} */ top, /** @type {number} */ height) => /** @type {any} */ ({ left: 400, right: 900, width: 500, top, height, bottom: top + height });
+    const held = () => parseFloat(/** @type {HTMLElement} */ (sheet()).style.getPropertyValue('--near-top'));
+    window.matchMedia = /** @type {any} */ ((/** @type {string} */ q) => ({ matches: q === ROOM }));
+    window.innerHeight = 800;
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? 380 : 0; } });
+    try {
+      for (const [first, seat, after] of /** @type {[number, number, number[]][]} */ ([[100, 172, [580, 640, 640]], [520, 128, [500, 500, 500]]])) {   // under the first verse; over it
+        const { unmount } = render(<Reader />);
+        const col = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
+        col.scrollTop = 500;
+        const top = (/** @type {number} */ n) => first + 60 * (n - 1) + 500 - col.scrollTop;   // each verse 60 high
+        const row = (/** @type {Node} */ node) => V.findIndex((_, i) => verse(i + 1).contains(node)) + 1;
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () { return this.classList.contains('sel-toolbar') ? box(held(), 380) : row(this) ? box(top(row(this)), 60) : box(0, 0); });
+        Range.prototype.getBoundingClientRect = function () { const a = row(this.startContainer), b = row(this.endContainer); return box(top(a), 60 * (b - a + 1)); };
+        const press = (/** @type {string} */ n) => { act(() => { fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: n })); }); act(() => { vi.advanceTimersByTime(800); document.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(400); }); return [held(), col.scrollTop]; };
+        tap(verse(1), { wait: 1000, kind: 'mouse' });
+        expect([held(), col.scrollTop]).toEqual([seat, 500]);
+        expect([press('Add the next verse'), press('Add the next verse'), press('Leave out the last verse')]).toEqual(after.map((y) => [seat, y]));
+        expect(name()).toBe('John 3:1-2');
+        col.scrollTop -= 30;
+        act(() => { document.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(400); });
+        expect(held(), 'scrolled by the reader: it goes with the words').toBe(first === 100 ? 122 : 158);
+        press('Add the next verse');
+        tap(verse(4), { wait: 1000, kind: 'mouse' });
+        expect(held(), 'another verse: it stands by that one').toBe(top(4) + 72 > 408 ? top(4) - 392 : top(4) + 72);
+        unmount();
+      }
+    } finally {
+      window.matchMedia = /** @type {any} */ (had[0]); window.innerHeight = /** @type {any} */ (had[1]); Range.prototype.getBoundingClientRect = /** @type {any} */ (had[2]);
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', oh);
+    }
   });
 
   it('the + goes past a study note between two verses, and has nothing to add where only notes follow', () => {

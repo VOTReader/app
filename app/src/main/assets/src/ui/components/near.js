@@ -55,16 +55,17 @@ export const standsClear = (words, height) => Math.max(words.top - barFoot(), wi
 /**
  * Under the words; over them when the foot of the window is too near; at the foot when they fill the window. Words
  * scrolled out of sight leave the sheet at the edge they went over. The top bar is no room: the sheet stays under it.
+ * `seat`: where the sheet is, when it is to stay there; only the window's edges move it.
  * @param {{ top: number, bottom: number, left: number, right: number }} words
  * @param {{ width: number, height: number }} sheet
  * @param {{ width: number, height: number, bar?: number }} win  bar: how far down the top bar reaches
+ * @param {{ top: number, left: number } | null} [seat]
  */
-export function nearSpot(words, sheet, win) {
+export function nearSpot(words, sheet, win, seat) {
   const last = win.height - EDGE - sheet.height, first = Math.max(EDGE, Math.min(EDGE + (win.bar || 0), last));
   const under = words.bottom + GAP;
   const over = words.top - GAP - sheet.height;
-  const top = under <= last ? under : over >= first ? over : last;
-  const left = (words.left + words.right - sheet.width) / 2;
+  const { top, left } = seat || { top: under <= last ? under : over >= first ? over : last, left: (words.left + words.right - sheet.width) / 2 };
   const hold = (/** @type {number} */ v, /** @type {number} */ min, /** @type {number} */ max) => Math.round(Math.max(min, Math.min(v, max)));
   return { top: hold(top, first, last), left: hold(left, EDGE, win.width - EDGE - sheet.width) };
 }
@@ -75,17 +76,20 @@ export function nearSpot(words, sheet, win) {
  * @param {{ current: HTMLElement | null }} ref
  * @param {boolean} on
  * @param {() => ({ top: number, bottom: number, left: number, right: number } | null)} wordsOf
+ * @param {() => boolean} [stays] the sheet keeps its seat until the window is another size: one of its buttons is being pressed again and again
  */
-export function useNearWords(ref, on, wordsOf) {
+export function useNearWords(ref, on, wordsOf, stays) {
   const words = React.useRef(wordsOf);
   words.current = wordsOf;
   React.useLayoutEffect(() => {
     if (!on) return undefined;
-    const place = () => {
+    const place = (/** @type {Event | void} */ e) => {
       const el = ref.current;
       const box = el && hasRoom() ? words.current() : null;
       if (!el || !box) return;
-      const at = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: window.innerHeight, bar: barFoot() });
+      const top = parseFloat(el.style.getPropertyValue('--near-top')), left = parseFloat(el.style.getPropertyValue('--near-left'));
+      const at = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: window.innerHeight, bar: barFoot() },
+        stays && stays() && top >= 0 && !(e && e.type === 'resize') ? { top, left } : null);
       el.style.setProperty('--near-top', at.top + 'px');
       el.style.setProperty('--near-left', at.left + 'px');
     };
