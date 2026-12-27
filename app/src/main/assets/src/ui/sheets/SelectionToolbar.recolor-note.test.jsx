@@ -314,6 +314,42 @@ describe('SelectionToolbar: in a letter, words that end at a footnote’s number
   });
 });
 
+// A study note stands after the chapter and at its verse, under a key at each place (renderer/mark-keys.js).
+describe('SelectionToolbar: a study note marked at its other place', () => {
+  const HERE = 'study:matthew-16:panel-s0', THERE = 'study:matthew-16:18-s0', T = 'The word "church" is a translation';
+  const old = /** @type {any} */ ({ id: 'old', groupId: 'old', kind: 'highlight', color: 'pink', start: 0, end: T.length, text: T, created: 1000 });
+  beforeEach(() => {
+    /** @type {Element} */ (document.querySelector('.verses-block')).innerHTML = '<div data-hl-key="' + HERE + '" data-hl-also="' + THERE + '" data-hl-dom="true">' + T + '</div>';
+    AnnotationStore.add(THERE, { ...old });
+    applyDOMHighlights();
+    selectBlocks(HERE, HERE);
+  });
+  const colors = () => [HERE, THERE].map((k) => AnnotationStore.get(k).map((h) => h.color));
+
+  it('its color is lit, and Remove takes it off', async () => {
+    await tapColour(null);
+    expect([...document.querySelectorAll('.sel-color-btn[aria-checked="true"]')].map((b) => b.getAttribute('data-color'))).toEqual(['pink']);
+    g.ConfirmStrip = (/** @type {any} */ { onConfirm }) => <button className="yes" onClick={onConfirm} />;
+    for (const b of ['.sel-color-clear', '.yes']) act(() => { /** @type {HTMLElement} */ (document.querySelector(b)).click(); });
+    delete g.ConfirmStrip;
+    expect(colors()).toEqual([[], []]);
+  });
+
+  it('another color takes its place, and Undo gives it back where it was', async () => {
+    await tapColour('green');
+    expect(colors()).toEqual([['green'], []]);
+    act(() => { /** @type {HTMLElement} */ (document.querySelector('#vot-toast-mark-added .vot-undo-btn')).click(); });
+    expect(colors()).toEqual([[], ['pink']]);
+  });
+
+  it('with a note on it, it takes the color where it is', async () => {
+    NoteStore.set('old', { color: 'pink', body: 'mine', fullText: T, keys: [THERE] });
+    await tapColour('green');
+    expect(colors()).toEqual([[], ['green']]);
+    expect(NoteStore.get('old')).toMatchObject({ body: 'mine', color: 'green' });
+  });
+});
+
 describe('SelectionToolbar: marks kept before a sentence kept its period', () => {
   const bare = (/** @type {string} */ v) => v.length - 1;
   /** @param {string} gid @param {[string, string][]} verses @param {string} color */

@@ -93,7 +93,7 @@ import { anchorAfterBack, getScrollKey } from '../utils/scroll-key.js';
 import { announceLanding, announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { openingUp } from '../utils/opening.js';
-import { hlDomChanged } from '../utils/hl-dom-changed.js';
+import { markedWordsDrawn } from '../renderer/mark-keys.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
 const LOOK_MS = 180000;
@@ -209,7 +209,7 @@ export function useFromLetterStack({
       // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
       if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
       else if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
-      hlDomChanged();
+      markedWordsDrawn();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
   };

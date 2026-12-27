@@ -19,7 +19,9 @@ import { quotesKept } from '../components/VerseLines.jsx';
 
 /** The box around a mark on the page (all its lines), or the spot that was tapped. @param {any} chip */
 function markBox(chip) {
-  const marks = [...document.querySelectorAll('mark[data-group-id="' + CSS.escape(chip.groupId) + '"]')].map((m) => m.getBoundingClientRect()).filter((r) => r.width);
+  // of a study note that stands twice on the page, the copy tapped (renderer/mark-keys.js)
+  const here = (/** @type {Element} */ m) => { const copy = m.closest('[data-hl-also]'); return !copy || copy.getAttribute('data-hl-key') === chip.hlKey; };
+  const marks = [...document.querySelectorAll('mark[data-group-id="' + CSS.escape(chip.groupId) + '"]')].filter(here).map((m) => m.getBoundingClientRect()).filter((r) => r.width);
   if (!marks.length) return { top: chip.y, bottom: chip.y, left: chip.x, right: chip.x };
   return { top: Math.min(...marks.map((r) => r.top)), bottom: Math.max(...marks.map((r) => r.bottom)),
     left: Math.min(...marks.map((r) => r.left)), right: Math.max(...marks.map((r) => r.right)) };
@@ -44,13 +46,14 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   useNearWords(trapRef, !!chip, () => markBox(chip));
   if (!chip) return null;
   const { hlKey, groupId } = chip;
-  const ann = (AnnotationStore.get(hlKey) || []).find(h => h.groupId === groupId);
+  const segs = AnnotationStore.getByGroup ? AnnotationStore.getByGroup(groupId) : [];
+  // Tapped on another copy of a study note, it is kept under that note's other key (renderer/mark-keys.js).
+  const ann = (AnnotationStore.get(hlKey) || []).find(h => h.groupId === groupId) || (segs[0] && segs[0].ann);
   if (!ann) return null;
   const kind = ann.kind || 'highlight';
   const kindLabel = kind === 'underline' ? 'underline' : kind === 'squiggle' ? 'wavy underline' : 'highlight';
   // Note-ness is a NoteStore entry, not the kind.
   const isNote = !!NoteStore.get(groupId);
-  const segs = AnnotationStore.getByGroup ? AnnotationStore.getByGroup(groupId) : [];
   // Write-time normalize (see SelectionToolbar): old collapsed ann.text must not seed a fresh note's fullText.
   const words = mendedWords(groupId, normalizeExcerptDisplay((segs.length ? segs.map(s => s.ann.text || '') : [ann.text || '']).join(' … ')));
 

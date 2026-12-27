@@ -144,10 +144,11 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 ## 4. Reading-state bridges
 
 ### `__hlDomV`
-- **Setter:** `src/utils/hl-dom-changed.js` (`hlDomChanged`) bumps the counter, then dispatches a `vot-hl-dom` event on
-  window: an Answers topic, when its body's keyed paragraphs mount (the sidecar landed, or 300 ms passed) and
-  again when they are replaced decorated; `src/hooks/use-from-letter-stack.js`, for a link to a passage of the page
-  the reader is on.
+- **Setter:** `markedWordsDrawn()` in `src/renderer/mark-keys.js`, for keyed words drawn after their page: an Answers
+  topic, when its body's keyed paragraphs mount (the sidecar landed, or 300 ms passed) and again when they are replaced
+  decorated or folded (`AnswersTopic.jsx`, `WtlbEntryView.jsx`); Matthew's study notes, when their view changes or a
+  verse's notes open (`ChapterView.jsx`); and `src/hooks/use-from-letter-stack.js`, for a link to a passage of the page the
+  reader is on. It bumps the counter, then dispatches a `vot-hl-dom` event on window.
 - **Cleanup:** none (a monotonic counter)
 - **Consumers:** `src/hooks/use-dom-annotation-sync.js` (useSyncExternalStore on the event; the counter
   joins the pass's load signals, so the reader's marks are painted on the new paragraphs, and a jump waiting
