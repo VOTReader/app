@@ -337,7 +337,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const { named, headline, locLine } = cardHeads(doc);
   const story = doc.kind === 'passage';   // a Bible story found whole (search/passages.js): it quotes its opening, where it opens
   const isVerse = doc.kind === 'verse' || story;
-  const edition = kjv ? translationLabel(kjv.edition) : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.verseNum, doc.translation) : '';
+  const edition = kjv ? translationLabel(kjv.edition) : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.quotedTo || doc.verseNum, doc.translation) : '';
   const metaLine = [edition, isVerse && doc.heading ? cutAtWord(chapterHeading(doc.bookId, doc.chapterNum, doc.heading), 40) : '', locLine, entry.dated || '', entry.known || ''].filter(Boolean).join(' · ');
   const own = cardBody(doc);
   const titled = own.titled;

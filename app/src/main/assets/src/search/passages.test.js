@@ -47,6 +47,14 @@ describe('bestPassage: a story found whole', () => {
     expect(p.doc.heading).toBe('The Binding of Isaac');
     expect(p.doc).toMatchObject({ kind: 'passage', bookId: 'genesis', chapterNum: 22, verseNum: 2, chapterEnd: 22, verseEnd: 9 });
     expect(p.doc.text.startsWith('Take now your son')).toBe(true);   // the card quotes where it opens
+    expect(p.doc.quotedTo).toBe(9);
+  });
+  it('says the last verse it quotes, whose words the card names', () => {
+    const long = { luke: { id: 'luke', title: 'Luke', chapters: [{ num: 15, sections: [sec('The Lost Son', [11, 'A certain man had two sons.'], [12, 'The younger went away. '.repeat(8)], [13, 'He came home to his father.'])] }] } };
+    const own = new MiniSearch(buildMiniSearchOptions());
+    own.addAll(long.luke.chapters[0].sections[0].verses.map((v) => ({ id: 'l' + v.n, kind: 'verse', corpus: 'scriptures', bookId: 'luke', chapterNum: 15, verseNum: v.n, text: v.text, title: '', translation: 'nkjv' })));
+    const { doc } = bestPassage(own, passageTable(own, long), units('lost son'), { isStop, story: true });
+    expect([doc.verseNum, doc.quotedTo, doc.verseEnd]).toEqual([11, 12, 13]);
   });
   it('sections that follow one another are one story', () => {
     const p = best('noah ark');
