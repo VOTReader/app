@@ -49,17 +49,18 @@ export function clickEndedSelection(el) {
  * @param {number} [ms]
  * @param {Document | null} [doc] the page it stands on; its timer takes off there what it put there, and never asks for
  *   `document` again (12-24: a test's page was gone by then, and a slow CI run went red)
- * @param {{ clientX: number, clientY: number, detail: number } | null} [at] the first press's click
+ * @param {{ clientX: number, clientY: number, detail: number } | null} [at] the first press's click; a key's press (detail 0)
+ *   has no second tap to wait for, and nothing is put on the page
  */
 export function swallowFollowUpClicks(ms = FOLLOW_UP_MS, doc = typeof document === 'undefined' ? null : document, at = null) {
-  if (!doc) return;
+  if (!doc || (at && !at.detail)) return;
   let until = Infinity;
   const types = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick'];   // a finger's tap on a mark is read as it lifts
   /** @param {Event} ev */
   const eat = (ev) => {
     if (Date.now() > until) { off(); return; }
     const m = /** @type {MouseEvent} */ (ev);
-    if (m.detail > 1 || (at && at.detail && Math.hypot(m.clientX - at.clientX, m.clientY - at.clientY) <= MAX_TAP_DISTANCE_PX)) { ev.preventDefault(); ev.stopPropagation(); }
+    if (m.detail > 1 || (at && Math.hypot(m.clientX - at.clientX, m.clientY - at.clientY) <= MAX_TAP_DISTANCE_PX)) { ev.preventDefault(); ev.stopPropagation(); }
   };
   const off = () => types.forEach((t) => doc.removeEventListener(t, eat, true));
   types.forEach((t) => doc.addEventListener(t, eat, true));

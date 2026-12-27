@@ -62,6 +62,13 @@ describe('swallowFollowUpClicks', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.runAllTimers(); });
 
+  it('a control pressed by a key puts nothing on the page: no second tap follows it', () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    swallowFollowUpClicks(undefined, undefined, { detail: 0, clientX: 0, clientY: 0 });
+    expect(add).not.toHaveBeenCalled();
+    add.mockRestore();
+  });
+
   it('eats the rest of a double-click wherever it lands, and lets single presses through', () => {
     const verse = document.createElement('span');
     verse.textContent = 'He who believes';
