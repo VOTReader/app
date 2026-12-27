@@ -197,6 +197,12 @@ describe('EditionCompare', () => {
     expect([...webRow().querySelectorAll('sup')].map((s) => s.textContent)).toEqual(['13', '14']);
     expect(webRow().textContent).toBe('13WEB 7:13 14WEB 7:14');
   });
+
+  it('says at its number which verse of a range a translation leaves out', async () => {
+    FILES.web = FILES.web.replace(',{"n":14,"text":"WEB 7:14"}', '');
+    render(<EditionCompare cite="Daniel 7:13-14" />);
+    await waitFor(() => expect(document.querySelector('[data-ed="web"] .sc-compare-text')?.textContent).toBe('13WEB 7:13 14Not in this translation'));
+  });
 });
 
 describe('bibleReady', () => {
