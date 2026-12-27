@@ -39,6 +39,11 @@ describe('Saved answers with bookmarked topics and marks', () => {
   it('the count of the marks stands clear of the topics above it: it speaks of the list below', () => {
     expect(body('section+.ans-saved-note')).toBe('margin-top:24px');
   });
+  it("a mark's card has all four of its lines, the last one of a topic too: the box draws them, the row takes none away", () => {
+    expect(body('.ans-box>:where(:not(.ui-link))')).toContain('border:1pxsolidvar(--line)');
+    expect(body('.ans-saved-row')).not.toContain('border');
+    expect(body('.ans-saved-row:last-child')).toBe('');
+  });
 });
 
 describe('an "Also see:" row of several names', () => {
