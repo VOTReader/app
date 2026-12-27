@@ -34,7 +34,8 @@ import { chapterName } from './chapter-name.js';
  *   searchQuery?: string | null,
  *   searchScope?: unknown,
  *   audioColKey?: string | null,
- *   journalEntryId?: string | null
+ *   journalEntryId?: string | null,
+ *   plansAt?: { stack?: any[] } | null
  * }} TabState
  */
 
@@ -176,7 +177,7 @@ export function describeTab(tab) {
 /**
  * What a few screens show that the fixed key fields do not hold: the search
  * words and scope, the collection or Songs page in audioColKey, the journal
- * entry. Read only on the screen that shows it, so a value left over from
+ * entry, the page of Reading plans. Read only on the screen that shows it, so a value left over from
  * another screen never splits a real duplicate; '' when there is nothing, so
  * those tabs keep the key (and the stored thumbnail) they always had.
  *
@@ -202,6 +203,10 @@ function screenContentPart(tab, screen) {
     return top.k === 'hub' && !top.q && !top.st ? '' : JSON.stringify(top);
   }
   if (screen === 'journal-viewer' || screen === 'journal-editor') return tab.journalEntryId || '';
+  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the bottom page adds nothing
+    const at = tab.plansAt && tab.plansAt.stack; const top = Array.isArray(at) ? at[at.length - 1] : null;
+    return top && top.v !== 'home' ? JSON.stringify(top) : '';
+  }
   return '';
 }
 
