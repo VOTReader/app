@@ -37,6 +37,14 @@ describe('madePlace', () => {
 });
 
 describe('keyOrder', () => {
+  // lane marks 12-27: a highlight over a page he had added a paragraph to read in the order the paragraphs were written
+  it('his journal page in the order it stands, a paragraph written later between two others', () => {
+    /** @type {any} */ (globalThis).JournalStore = { get: (/** @type {string} */ id) => (id === 'j_1' ? { blocks: [{ id: 'b_100_a' }, { id: 'b_300_c' }, { id: 'b_200_b' }] } : null) };
+    try {
+      expect(['journal:j_1:b_100_a', 'journal:j_1:b_200_b', 'journal:j_1:b_300_c'].sort(keyOrder)).toEqual(['journal:j_1:b_100_a', 'journal:j_1:b_300_c', 'journal:j_1:b_200_b']);
+      expect(['journal:gone:b_2', 'journal:gone:b_1'].sort(keyOrder)).toEqual(['journal:gone:b_1', 'journal:gone:b_2']);
+    } finally { delete /** @type {any} */ (globalThis).JournalStore; }
+  });
   it('numbers as numbers, a verse before its notes, a prophecy card in its own order', () => {
     expect(['bible:john:3:10', 'bible:john:3:9'].sort(keyOrder)).toEqual(['bible:john:3:9', 'bible:john:3:10']);
     expect(['study:matthew-5:13', 'study:matthew-5:12-s0', 'study:matthew-5:12'].sort(keyOrder)).toEqual(['study:matthew-5:12', 'study:matthew-5:12-s0', 'study:matthew-5:13']);

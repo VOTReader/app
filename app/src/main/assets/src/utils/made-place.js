@@ -65,8 +65,8 @@ export function madePlace(key) {
    its block's id, which an inserted block leaves out of reading order: two keys of one entry compare by where their
    blocks sit today (keyReadingPlace), and by the key only when the entry or the block is not at hand (sweep v067). */
 const CARD_ORDER = ['intro', 'ot', 'nt', 'vot'];
-/** The entry a key names, from the text files (data/scripture-resolution.js, a global). @param {string} id @param {string} kind */
-const entryOf = (id, kind) => { const c = typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null; return c ? c.entry : null; };
+/** The entry a key names, from the text files (data/scripture-resolution.js, a global), or his journal page. @param {string} id @param {string} kind */
+const entryOf = (id, kind) => { if (kind === 'journal') return JournalStore.get(id); const c = typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null; return c ? c.entry : null; };
 /** @param {string} a @param {string} b @returns {number} */
 export function keyOrder(a, b) {
   const pa = a.split(':'), pb = b.split(':');

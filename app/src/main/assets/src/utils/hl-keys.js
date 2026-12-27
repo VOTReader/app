@@ -59,7 +59,8 @@ const CARD_PARTS = ['intro', 'ot', 'nt', 'vot'];
  * compare in reading order: [place] for a block, [group place, card, place in card] for a
  * prophecy card's paragraph (letter:<id>:<group>:<part>:<n>). The key's tail names an id
  * (blockId), which an edit can leave out of reading order; this finds the block. Null when the
- * entry is not at hand or no block carries the id (the caller falls back to the key itself).
+ * entry is not at hand or no block carries the id (the caller falls back to the key itself). A journal
+ * page's paragraph (journal:<page>:<block id>) the same: its id says when it was written, not where.
  *
  * @param {string} key
  * @param {(id: string, kind: string) => any} entryOf  the entry a key names (blocks or paragraphs)
@@ -67,12 +68,12 @@ const CARD_PARTS = ['intro', 'ot', 'nt', 'vot'];
  */
 export function keyReadingPlace(key, entryOf) {
   const parts = String(key || '').split(':');
-  if ((parts[0] !== 'letter' && parts[0] !== 'wtlb') || (parts.length !== 3 && parts.length !== 5)) return null;
+  if (!/^(letter|wtlb|journal)$/.test(parts[0]) || (parts.length !== 3 && parts.length !== 5)) return null;
   /** @type {any} */ let entry = null;
   try { entry = entryOf(parts[1], parts[0]); } catch (_e) { entry = null; }
   const list = entry ? (Array.isArray(entry.blocks) ? entry.blocks : entry.paragraphs) : null;
   const num = (/** @type {string} */ s) => (/^\d+$/.test(s) ? Number(s) : -1);
-  const g = blockIndexOf(list, num(parts[2]));
+  const g = parts[0] === 'journal' ? (list || []).findIndex((/** @type {any} */ b) => b.id === parts[2]) : blockIndexOf(list, num(parts[2]));
   if (g < 0) return null;
   if (parts.length === 3) return [g];
   const c = CARD_PARTS.indexOf(parts[3]);

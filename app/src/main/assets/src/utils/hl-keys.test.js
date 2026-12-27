@@ -149,6 +149,12 @@ describe('keyReadingPlace (address stage)', () => {
     expect(keyReadingPlace('letter:g:7:nt:1', () => e)).toEqual([1, 2, 1]);
     expect(keyReadingPlace('letter:g:7:intro:0', () => e)).toEqual([1, 0, 0]);
   });
+  it('a journal page: where the paragraph stands now, not when it was written', () => {
+    const page = { blocks: [{ id: 'b_100_a', type: 'heading' }, { id: 'b_300_c', type: 'text' }, { id: 'b_200_b', type: 'text' }] };
+    expect(['b_100_a', 'b_200_b', 'b_300_c'].map((b) => keyReadingPlace('journal:j_1:' + b, () => page))).toEqual([[0], [2], [1]]);
+    expect(keyReadingPlace('journal:j_1:b_gone', () => page)).toBeNull();
+    expect(keyReadingPlace('journal:j_2:b_100_a', () => null)).toBeNull();
+  });
   it('null when the entry is not at hand, the id is unknown, or the key is not a block key', () => {
     expect(keyReadingPlace('letter:nope:0', of)).toBeNull();
     expect(keyReadingPlace('letter:l:42', of)).toBeNull();

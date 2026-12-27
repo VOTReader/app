@@ -171,7 +171,7 @@ export const AnnotationStore = extendStore(
       // entry's block by where it stands today, its id is not always its place. With no text at hand a prophecy card's
       // parts stand intro, ot, nt, vot, and an entry's pieces as they were marked.
       const at = (/** @type {string} */ k) => {
-        const place = keyReadingPlace(k, (id, kind) => findEntryContext(id, kind)?.entry);
+        const place = keyReadingPlace(k, (id, kind) => (kind === 'journal' ? JournalStore.get(id) : findEntryContext(id, kind)?.entry));
         return place ? [k.split(':', 2), ...place].join(':') : /^(wtlb|journal):/.test(k) ? '' : k.replace(':ot:', ':m:');
       };
       return out.sort((a, b) => at(a.key).localeCompare(at(b.key), 'en', { numeric: true }));
