@@ -417,6 +417,23 @@ export function attachWebGestures(el, deps) {
     if (deps.live) deps.live();
     schedule();
   };
+  // Safari on a Mac tells a trackpad's pinch by gesture events of its own, never by a ctrl wheel: untaken, they magnified
+  // the whole page. On an iPhone they come beside the fingers' pointers, which zoom already. `pinched`: the pinch's scale so
+  // far, 0 where it is not the web's.
+  let pinched = 0;
+  const gesture = (e) => {
+    if (e.type === 'gesturestart') pinched = pointers.size || isChromeTarget(e.target) ? 0 : 1;
+    if (!pinched) return;
+    e.preventDefault();
+    endFling();
+    const pt = loc(e), c = camAt(pt.y);
+    zoomAbout(c, view().W, pt.x * dpr(), e.scale / pinched, maxZoom(c), yFrameOf(c) || undefined, pt.y * dpr());
+    pinched = e.scale;
+    if (deps.live) deps.live();
+    schedule();
+  };
+  el.addEventListener('gesturestart', gesture);
+  el.addEventListener('gesturechange', gesture);
   el.addEventListener('pointerdown', down);
   el.addEventListener('click', click, true);
   el.addEventListener('pointermove', move);
@@ -438,6 +455,8 @@ export function attachWebGestures(el, deps) {
   return () => {
     endFling();
     clearHold();
+    el.removeEventListener('gesturestart', gesture);
+    el.removeEventListener('gesturechange', gesture);
     el.removeEventListener('contextmenu', menu);
     el.removeEventListener('pointerdown', down);
     el.removeEventListener('click', click, true);
