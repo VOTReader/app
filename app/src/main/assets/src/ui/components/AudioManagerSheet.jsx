@@ -224,15 +224,15 @@ function sleepNoun(track, isSong) {
 
 /**
  * The bottom row's one button: an icon (or the speed) in a box, its word under it.
- * @param {{ label: string, word: string, value?: string, onClick: () => void, children: any, on?: boolean, disabled?: boolean, haspopup?: boolean, className?: string }} props
+ * @param {{ label: string, word: string, value?: string, onClick: () => void, children: any, on?: boolean, disabled?: boolean, className?: string }} props
  */
-function Tool({ label, word, value = '', onClick, children, on = false, disabled = false, haspopup = true, className = '' }) {
+function Tool({ label, word, value = '', onClick, children, on = false, disabled = false, className = '' }) {
   return (
     <button
       type="button"
       className={'np-tool' + (on ? ' is-on' : '') + (className ? ' ' + className : '')}
       aria-label={label}
-      aria-haspopup={haspopup ? 'dialog' : undefined}
+      aria-haspopup="dialog"
       disabled={disabled}
       onClick={onClick}
     >

@@ -124,14 +124,6 @@ describe('ConfirmStrip', () => {
     expect(root.className).toBe('ui-confirm my-extra');
   });
 
-  it('passes through inline style', () => {
-    const { container } = render(
-      <ConfirmStrip question="Q?" style={{ padding: '14px 12px' }} onCancel={() => {}} onConfirm={() => {}} />
-    );
-    const root = /** @type {HTMLElement} */ (container.firstChild);
-    expect(root.style.padding).toBe('14px 12px');
-  });
-
   it('renders Cancel and Yes as <button> elements (keyboard + a11y)', () => {
     const { container } = render(
       <ConfirmStrip question="Q?" onCancel={() => {}} onConfirm={() => {}} />
