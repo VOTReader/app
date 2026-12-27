@@ -550,6 +550,8 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
   if (_readerSelecting()) return false;
   const scroller = _scrollerOf(mainRef);
   if (!scroller) return false;
+  const box = scroller.getBoundingClientRect();
+  if (!box.height) return false;   // not laid out (hidden tab, jsdom) — nothing to aim at
   // BACK TO THE VOICE (player brief 3d, picture 17): a reader who scrolled the lit line off screen is reading
   // elsewhere on purpose. The page stays where they put it, with the pill, until they tap it or the voice
   // comes onto the screen they are looking at; then the follow goes on as before. Checked BEFORE the hand's window:
@@ -561,8 +563,6 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
     _holdRelease(hold);
   }
   if (Date.now() - userScrollAt.current < USER_SCROLL_MS) return false;
-  const box = scroller.getBoundingClientRect();
-  if (!box.height) return false;   // not laid out (hidden tab, jsdom) — nothing to aim at
   // The band is a share of the room the reader can SEE. Whatever sits over the bottom of the
   // scroller declares itself with scroll-padding-bottom (the tour's docked card, 2026-09-04: at
   // 1.8x on a 699 px phone the band's 60 % line sat under a card whose top was at 48 %, and the
@@ -618,6 +618,11 @@ function _holdRelease(h) {
   h.held = false;
   if (h.dir) { h.dir = 0; if (h.set) h.set(0); }
 }
+
+/** The page he left while he read ahead of the voice, and its recording. @type {{ at: string, track: any } | null} */
+let _leftAhead = null;
+/** The player's "Open the chapter" asks for the voice, not for the place he had. */
+export const toTheVoice = () => { _leftAhead = null; };
 
 /** @param {{ up: boolean }} props */
 function ArrowGlyph({ up }) {
@@ -1089,6 +1094,14 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       el.removeEventListener('pointerdown', mark, true);
     };
   }, [mainRef, key]);
+  // Ahead of the voice he looks something up (a related verse, a footnote's passage) and comes back: the page is his still,
+  // as long as that recording is on. Before the effect that lets go, so that this one's cleanup runs first.
+  React.useEffect(() => {
+    const h = hold.current, at = key + ':' + chapter;
+    if (_leftAhead && _leftAhead.track !== track) _leftAhead = null;
+    if (_leftAhead && _leftAhead.at === at) { h.held = true; _leftAhead = null; }
+    return () => { if (h.held) _leftAhead = { at, track }; };
+  }, [key, chapter, track]);
   // BACK TO THE VOICE: a scroll by the reader's hand (one inside the hand's window, or any while held) that leaves the
   // lit line off screen holds the follow and raises the pill; one that brings it back lets go. Only while this pane
   // plays and follows, and never under auto-scroll, whose pill owns the spot and whose scrolling is the reader's choice.
