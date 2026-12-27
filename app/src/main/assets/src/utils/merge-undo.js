@@ -517,7 +517,7 @@ export async function applyMergeUndo(copy, env) {
   // Never a photo or voice note that an entry it puts back holds, nor one made here since the first try: it may stand in
   // a draft, or wait to be put in.
   const before = new Set(copy.mediaBefore);
-  for (const m of env.mediaStore.list ? await env.mediaStore.list().catch(() => []) : []) if (m.created >= copy.at) before.add(m.id);
+  for (const m of env.mediaStore.list ? await env.mediaStore.list().catch(() => []) : []) if (m.created > copy.at) before.add(m.id);
   for (const e of ((copy.pre['vot-journal'] || {}).list || [])) for (const b of (e && e.blocks) || []) if (b && b.mediaId) before.add(b.mediaId);
   const wrote = () => { if (env.onWrite) env.onWrite(); };   // after it: a refused write (a full disk) changed nothing
   const library = async () => {

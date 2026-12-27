@@ -265,7 +265,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
       list: async () => [...media].map(([id, created]) => ({ id, created })) });
     G.applyImportPayload.mockImplementationOnce(writeHalf);
     await replace(fileA);
-    media.set('m-A', 2).set('m-between', Date.now());   // after the try that stopped
+    media.set('m-A', 2).set('m-between', Date.now() + 1);   // after the try that stopped
     await new Promise((r) => { setTimeout(r, 5); });
     await replace(fileA);
     media.set('m-since', Date.now());
