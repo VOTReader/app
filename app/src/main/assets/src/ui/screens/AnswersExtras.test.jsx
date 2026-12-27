@@ -324,6 +324,23 @@ describe('Saved answers lists bookmarked topics (intuit-fix #27)', () => {
     expect(onOpenTopic).toHaveBeenCalledWith('there-is-no-other', null, 'Saved answers');
   });
 
+  it('one an older version made on a paragraph opens at that paragraph, as from Yours, not at the top of the topic', () => {
+    stores({});
+    const topic = ANSWERS.find((e) => e.id === 'there-is-no-other'), made = (key, text) => ({ ...bkm('wtlb:there-is-no-other', 'x', 2), places: [{ key, text, name: 'place 1' }] });
+    const b = bookmarks([made('wtlb:there-is-no-other:5:4-21', 'there is no other')]);
+    const onOpenTopic = vi.fn();
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
+    const tap = () => fireEvent.click(screen.getByRole('region', { name: 'Bookmarked answers' }).querySelector('.ans-row'));
+    tap();
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'there is no other', 'Saved answers', null, null, 5, undefined);
+    act(() => b.set([made('wtlb:there-is-no-other:5', '')]));   // its words were not kept before 2026-10-13
+    tap();
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', topic.paragraphs[5].text, 'Saved answers', null, null, 5, undefined);
+    act(() => b.set([made('wtlb:there-is-no-other:9999', 'gone')]));   // the paragraph is no longer there: the topic opens
+    tap();
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', null, 'Saved answers');
+  });
+
   it('a bookmark made elsewhere appears at once; nothing saved says both ways to keep one', () => {
     stores({});
     const b = bookmarks([]);
