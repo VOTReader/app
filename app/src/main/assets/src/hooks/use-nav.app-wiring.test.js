@@ -18,4 +18,16 @@ describe('App() useNav wiring (v093)', () => {
       expect(passed, setter).toContain(setter);
     }
   });
+
+  // Search -> a chapter -> its book's contents -> Yours -> Genesis 3 -> its contents: the arrow there still said
+  // "Back to results" and led into the old search (2026-12-27). A tab at the bottom ends the trail as Home does.
+  it('the bottom tabs start afresh by goHome, then open their own page', () => {
+    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../app.jsx'), 'utf8');
+    const bar = src.match(/<TabBar screen=\{screen\} onOpen=\{\((\w+), (\w+)\) => \{([\s\S]*?)\}\} \/>/);
+    expect(bar).not.toBeNull();
+    const calls = [];
+    // App() has no harness, so its own handler is run with its calls recorded.
+    new Function(bar[1], bar[2], 'goHome', 'setScreen', 'setNavOrigin', bar[3])('library', 'library', () => calls.push('home'), (s) => calls.push(s), () => {});
+    expect(calls).toEqual(['home', 'library']);
+  });
 });
