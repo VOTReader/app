@@ -50,6 +50,12 @@ describe('a reference, on the graph', () => {
     expect(bookIndexOf(g, 'matthew-plain')).toBe(bookIndexOf(g, 'matthew'));
     expect(place('Matt 5:3')).toMatchObject({ kind: 'verse', label: 'Matthew 5:3' });
   });
+  it('a run past the end of a chapter is named by the verses there are', () => {
+    expect(place('John 3:34-99')).toMatchObject({ kind: 'range', label: 'John 3:34-36' });
+    expect(place('Psalm 150:6-7'), 'one verse, by its own name').toMatchObject({ kind: 'verse', label: 'Psalm 150:6' });
+    expect(place('John 3:16-4:99')).toMatchObject({ kind: 'range', label: 'John 3:16-4:54' });
+    expect(place('John 3:16-4:2')).toMatchObject({ kind: 'range', label: 'John 3:16-4:2' });
+  });
   it('what the web does not hold is nothing: words, a chapter past the end, a verse past the end', () => {
     expect(place('love one another')).toBeNull();
     expect(place('John 99')).toBeNull();
