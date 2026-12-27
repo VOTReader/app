@@ -48,13 +48,14 @@ const NAV_RE = /^\{\{nav:([^:]+):(\d+)\}\}$/;
 export const NOTE_RE = /^\{\{nav:note:([^}:]+)\}\}$/;
 
 /**
- * The book name a nav link shows, mirroring WtlbEntryView exactly: the lazy
- * Bible corpus when it has landed, otherwise the id title-cased. Both spellings
+ * The book name a nav link shows, in WtlbEntryView too: the lazy Bible corpus
+ * when it has landed (BOOKS is undeclared until then, so a bare read throws),
+ * otherwise the id title-cased, "esther" as "Esther". Both spellings
  * really occur — a cold WTLB read shows "Songofsolomon" and the same paragraph
  * reads "Song of Solomon" once the corpus arrives — which is why the DOM domain
  * cannot be enumerated as a fixed set of modes and has to be projected.
  */
-function defaultBookTitle(id) {
+export function defaultBookTitle(id) {
   const g = /** @type {any} */ (globalThis);
   const fromCorpus = typeof g.BOOKS !== 'undefined' && g.BOOKS[id] && g.BOOKS[id].title;
   return fromCorpus || String(id).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
