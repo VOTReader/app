@@ -479,6 +479,8 @@ export function InstallSteps({ flow, onDone, onClose }) {
   const video = sheet !== 'desktop' || /Windows/.test(_ua()) ? WATCH[/** @type {keyof typeof WATCH} */ (sheet)] : null;
   const trapRef = useFocusTrap(!!s);
   const id = React.useId();
+  /** The pictures that did not come: their steps stand without one. */
+  const [lost, setLost] = React.useState(/** @type {(string | null)[]} */ ([]));
   useModalRegistry({ id: 'install-steps:' + id, dismiss: onClose, active: !!s });
   if (!s) return null;
   return ReactDOM.createPortal(
@@ -489,16 +491,19 @@ export function InstallSteps({ flow, onDone, onClose }) {
         <h2 className="install-steps-title" id={'install-steps-title-' + id}>{s.title}</h2>
         <p className="install-steps-intro">{s.intro}</p>
         <ol className="install-steps-list">
-          {s.steps.map(([src, title, note], i) => (
-            <li className={'install-step' + (src ? '' : ' install-step-plain')} key={i}>
-              <span className="install-step-num" aria-hidden="true">{i + 1}</span>
-              <div className="install-step-text">
-                <div className="install-step-title">{title}</div>
-                {note ? <div className="install-step-note">{note}</div> : null}
-              </div>
-              {src ? <img className="install-step-pic" src={src} alt="" loading="lazy" /> : null}
-            </li>
-          ))}
+          {s.steps.map(([pic, title, note], i) => {
+            const src = lost.includes(pic) ? null : pic;
+            return (
+              <li className={'install-step' + (src ? '' : ' install-step-plain')} key={i}>
+                <span className="install-step-num" aria-hidden="true">{i + 1}</span>
+                <div className="install-step-text">
+                  <div className="install-step-title">{title}</div>
+                  {note ? <div className="install-step-note">{note}</div> : null}
+                </div>
+                {src ? <img className="install-step-pic" src={src} alt="" loading="lazy" onError={() => setLost((l) => [...l, src])} /> : null}
+              </li>
+            );
+          })}
         </ol>
         {video ? <a className="install-steps-watch" href={'https://www.youtube.com/watch?v=' + video} target="_blank" rel="noopener noreferrer">Watch how on YouTube</a> : null}
         <button type="button" className="install-steps-done" onClick={onDone}>Done</button>
