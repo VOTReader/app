@@ -408,16 +408,15 @@ describe('end of page', () => {
   });
 
   // as1 (Corbin 2026-09-24): auto-scroll carries on into the next book or volume. The reader stays up, so one controller does.
-  it('at the end of a page it asks for one turn, with the count of pages it has carried on over', () => {
-    const got = [];
-    const { io, state } = makeIo({ advance: (n) => { got.push(n); } });
+  it('at the end of a page it asks for one turn', () => {
+    const { io, state } = makeIo();
     state.autoNext = true;
     state.el = makeEl({ scrollHeight: 5000, clientHeight: 800, endTop: 900 });
     const ctrl = createAutoScroll(io);
     ctrl.start();
     runFrames(state, 900, 50);
     runTimers(state, 6000);
-    expect(got).toEqual([1]);
+    expect(state.advanced).toBe(1);
     ctrl.destroy();
   });
 
@@ -1134,31 +1133,31 @@ describe('tests-6 item 13a: controller branches', () => {
     expect(state.snaps.length).toBe(snaps2 + 1);
   });
 
-  it('stop() when idle pauses, and toggle() flips both ways', () => {
+  it('stop() when idle pauses, and start() runs from there', () => {
     const { io, state } = makeIo();
     const ctrl = createAutoScroll(io);
     ctrl.stop();
     expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'user' });
-    ctrl.toggle();                                       // idle-ish -> start
+    ctrl.start();
     expect(ctrl.getState().state).toBe('running');
-    ctrl.toggle();                                       // running -> stop (ramp)
+    ctrl.stop();                                         // decelerates
     runFrames(state, 30, 50);
     expect(ctrl.getState().state).toBe('paused');
     ctrl.destroy();
   });
 
-  it('toggle() during the end dwell stops instead of restarting', () => {
+  it('stop() during the end dwell stops', () => {
     const s = toEndDwell();
-    s.ctrl.toggle();
+    s.ctrl.stop();
     expect(s.ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'user' });
     s.ctrl.destroy();
   });
 
-  it('toggle() during an advance stops too', () => {
+  it('stop() during an advance stops too', () => {
     const s = toEndDwell();
     runTimers(s.state, 6000);                            // dwell fires -> advancing
     expect(s.ctrl.getState().state).toBe('advancing');
-    s.ctrl.toggle();
+    s.ctrl.stop();
     expect(s.ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'user' });
     s.ctrl.destroy();
   });
@@ -1271,23 +1270,22 @@ describe('tests-6 item 13a: controller branches', () => {
     ctrl.setSpeed();                                     // live edit: re-measures + emits
     expect(state.snaps.length).toBe(snaps + 1);
     const p = ctrl.getProgress();
-    expect(p.atEnd).toBe(false);
     expect(p.remainingMs).toBeGreaterThan(0);
     ctrl.destroy();
     ctrl.setSpeed();                                     // destroyed: no-op
     expect(state.snaps.length).toBe(snaps + 1);
   });
 
-  it('getProgress without a container reports zero and at-end', () => {
+  it('getProgress without a container reports zero', () => {
     let gone = false;
     const { io, state } = makeIo({ getScrollEl: () => (gone ? null : state.el) });
     const ctrl = createAutoScroll(io);
     ctrl.start();
     runFrames(state, 2);
-    expect(ctrl.getProgress().atEnd).toBe(false);
+    expect(ctrl.getProgress().remainingMs).toBeGreaterThan(0);
     gone = true;
     ctrl.setSpeed();                                     // no container: skips the refresh
-    expect(ctrl.getProgress()).toEqual({ remainingMs: 0, atEnd: true });
+    expect(ctrl.getProgress()).toEqual({ remainingMs: 0 });
     ctrl.destroy();
   });
 
@@ -1571,20 +1569,18 @@ describe('useAutoScroll hook', () => {
     expect(hook.result.current.running).toBe(false);
     expect(hook.result.current.advanceAt).toBe(0);
     expect(hook.result.current.pauseReason).toBeNull();
-    expect(typeof hook.result.current.toggle).toBe('function');
     expect(typeof hook.result.current.start).toBe('function');
     expect(typeof hook.result.current.stop).toBe('function');
-    expect(hook.result.current.getProgress()).toEqual({ remainingMs: 0, atEnd: true });
+    expect(hook.result.current.getProgress()).toEqual({ remainingMs: 0 });
     hook.unmount();
   });
 
   it('does nothing without an element, and nothing while disabled', () => {
     const { hook } = mountHook(null, baseOpts());
     act(() => { hook.result.current.start(); });
-    act(() => { hook.result.current.toggle(); });
     act(() => { hook.result.current.stop(); });
     expect(hook.result.current.state).toBe('idle');
-    expect(hook.result.current.getProgress()).toEqual({ remainingMs: 0, atEnd: true });
+    expect(hook.result.current.getProgress()).toEqual({ remainingMs: 0 });
     hook.unmount();
 
     const el = makeScrollEl();
@@ -1624,15 +1620,15 @@ describe('useAutoScroll hook', () => {
     expect(document.body.classList.contains('autoscroll-running')).toBe(false);
   });
 
-  it('toggle stops a run and starts a paused one', () => {
+  it('pressed again after a pause it runs again', () => {
     const el = makeScrollEl();
     const { hook } = mountHook(el, baseOpts());
-    act(() => { hook.result.current.toggle(); });
+    act(() => { hook.result.current.start(); });
     expect(hook.result.current.state).toBe('running');
-    act(() => { hook.result.current.toggle(); });
+    act(() => { hook.result.current.stop(); });
     timers(1000);
     expect(hook.result.current.state).toBe('paused');
-    act(() => { hook.result.current.toggle(); });
+    act(() => { hook.result.current.start(); });
     expect(hook.result.current.state).toBe('running');
     hook.unmount();
   });
