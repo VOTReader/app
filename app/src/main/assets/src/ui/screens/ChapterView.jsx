@@ -12,13 +12,14 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
 import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse.js';
 import { studyHlKey } from '../../utils/hl-keys.js';
+import { markedBlock, markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { studyLinkEndpoint } from '../../utils/study-links.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
 import { STUDY_TEXT } from '../../utils/note-view.js';
 import { useNoteReopen } from '../../hooks/use-note-place.js';
-import { VerseNotesMark, notesOnVerse, useOpenVerseNotes } from '../components/VerseNotes.jsx';
+import { VerseNotesMark, noteKeys, notesOnVerse, useOpenVerseNotes } from '../components/VerseNotes.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { HeroPlace } from '../components/HeroPlace.jsx';
@@ -45,6 +46,13 @@ export function ChapterView(props) {
   const unmark = React.useRef(() => {});   // takes the landing's line down (markPlace)
   /* "At the end": the verses whose notes are open under them (VerseNotes.jsx). */
   const [openNotes, toggleNotes] = useOpenVerseNotes(book.id + '-' + chapter.num);
+  /* The other view of the notes, or a verse's notes just opened, are words drawn after the page was. */
+  const notesDrawn = [mode, showStudy, openNotes].join();
+  const notesWere = React.useRef(notesDrawn);
+  React.useEffect(() => {
+    if (!inert && notesWere.current !== notesDrawn) markedWordsDrawn();
+    notesWere.current = notesDrawn;
+  }, [inert, notesDrawn]);
   /* C2-C [C2]: this screen said "Matthew" in five places — three of them
      unconditionally (the hero eyebrow and both bottom-nav cards) and two as a
      `book.title || 'Matthew'` fallback. It renders whatever `book` it is
@@ -76,8 +84,11 @@ export function ChapterView(props) {
     setHighlightedVerses(vs);
     const verseEls = () => vs.map((n) => bodyRef.current && bodyRef.current.querySelector('#v-' + n)).filter(Boolean);   // this page's own: its neighbours have a verse 1 too
     unmark.current = markPlace(verseEls());
+    // A mark on a verse's note, opened from Yours: the note is the place, where it stands on this page (use-dom-annotation-sync goes there).
+    const mark = window.navHandoff && window.navHandoff.peek('pendingScrollHlKey');
+    const toNote = !!mark && /-[sv]\d+$/.test(mark) && !!bodyRef.current && !!markedBlock(bodyRef.current, mark);
     const timer = setTimeout(() => {
-      const el = verseEls()[0];
+      const el = !toNote && verseEls()[0];
       if (el) scrollLandingIntoView(el, null, scrollBehavior());
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
@@ -96,6 +107,7 @@ export function ChapterView(props) {
   // Only the page being read counts as read.
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);
   const hasLinks = chapter.links && chapter.links.length > 0;
+  const keysOf = (/** @type {any} */ note) => noteKeys(chapter, studyHlKey(book.id + '-' + chapter.num, ''), note);
   // The verse key builder read-along paints through (sweep v025). Memoized for
   // the reason BibleChapterView gives: hlKeyFn sits in the dependency arrays of
   // ReadAlongHighlight's rAF loop, safety-net repaint, tap-to-seek and seek
@@ -179,7 +191,7 @@ export function ChapterView(props) {
                     <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
                     {' '}
                   </span>
-                  {notesOpen && <InlineNotes scriptures={here.scriptures} votNotes={here.votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} onStudyOpen={onNavigateToLink ? openStudy : null} hlKeyBase={vHlKey} />}
+                  {notesOpen && <InlineNotes scriptures={here.scriptures} votNotes={here.votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} onStudyOpen={onNavigateToLink ? openStudy : null} hlKeyBase={vHlKey} keysOf={keysOf} />}
                   {echoes && <InlineEcho {...echoes} />}
                 </React.Fragment>
               );
@@ -193,6 +205,7 @@ export function ChapterView(props) {
               onVotLetterClick={onVotLetterClick}
               onStudyOpen={onNavigateToLink ? openStudy : null}
               hlKeyBase={studyHlKey(book.id + '-' + chapter.num, 'panel')}
+              keysOf={keysOf}
             />
           )}
 

@@ -59,7 +59,7 @@ beforeEach(() => {
   g.HighlightStore = { get: () => [] };
   g.snapSelectionRange = snapSelectionRange;
   g.ConfirmStrip = ConfirmStrip;
-  g.AnnotationStore = { get: () => [], getByGroup: () => [], subscribe: () => () => {} };
+  g.AnnotationStore = { get: (/** @type {string} */ k) => g.HighlightStore.get(k), getByGroup: () => [], subscribe: () => () => {} };
   g.NoteStore = { get: () => null };
   window.__showAnnChip = vi.fn();
   vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});   // jsdom drops the selection as focus moves; Chrome does not

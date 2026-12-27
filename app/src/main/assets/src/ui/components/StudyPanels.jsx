@@ -18,6 +18,7 @@ import { renderCommentaryCite } from './ModeToggle.jsx';
 import { FoldList, FoldRow } from './FootnoteListSection.jsx';
 import { NoteAct, openWord } from './NoteParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
+import { noteMarkProps } from './VerseNotes.jsx';
 import { keyIdOf } from '../../utils/hl-keys.js';
 
 /** One note from the letters: where it belongs, the book's own word for the place ("wedding garment:"), the volume, the
@@ -46,12 +47,12 @@ function pageOf(n) {
   return at ? (/-entry$/.test(at.screen) ? 'wtlb:' : 'letter:') + keyIdOf(at.id, at.volKey) : undefined;
 }
 
-export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase }) {
+export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase, keysOf = undefined }) {
   const hasScriptures = scriptures && scriptures.length > 0;
   const hasVot = votNotes && votNotes.length > 0;
   if (!hasScriptures && !hasVot) return null;
   const opens = (/** @type {any} */ n) => !!onVotLetterClick && !!resolveVotLetter(n.vol, n.letter);
-  const ann = (suffix) => hlKeyBase ? { 'data-hl-key': hlKeyBase + '-' + suffix, 'data-hl-dom': true } : {};
+  const ann = (/** @type {string} */ suffix, /** @type {any} */ n) => hlKeyBase ? noteMarkProps(hlKeyBase + '-' + suffix, keysOf && keysOf(n)) : {};
   return (
     <div className="study-panels">
       {hasScriptures && (
@@ -67,7 +68,7 @@ export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLette
                   <UiIcon name="chev" size="sm" className="scripture-ref-chevron" />
                 </button>
               ) : (
-                <div key={hlKeyBase ? hlKeyBase + '-s' + i : i} className="scripture-ref scripture-ref-note" {...ann('s' + i)}>
+                <div key={hlKeyBase ? hlKeyBase + '-s' + i : i} className="scripture-ref scripture-ref-note" {...ann('s' + i, s)}>
                   <StaticSubtree>
                     <span className="scripture-ref-tag">{s.ref}</span>
                     <span className="scripture-ref-text">{renderCommentaryCite(s.cite, onScriptureClick ? (cite) => onScriptureClick({ ref: s.ref, cite }) : null, onStudyOpen)}</span>
@@ -89,7 +90,7 @@ export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLette
             if (fold) return <FoldRow key={key} num={num} mark="" className=" is-letter" name={parts[0]} label={[n.ref, n.word, votNoteVolLabel(n), n.letter].filter(Boolean).join(', ')} from={pageOf(n)} words={parts[1]} open={open} onToggle={onToggle}
               more={<div className="note-acts"><NoteAct icon="note" label={openWord({ collection: n.vol, letterTitle: n.letter })} onClick={go} /></div>} />;
             return <div key={key} className="ui-group">{canTap ? <button className="vot-note vot-note-tappable" onClick={go}>{parts}</button>
-              : <div className="vot-note" {...ann(num)}><StaticSubtree>{parts}</StaticSubtree></div>}</div>;
+              : <div className="vot-note" {...ann(num, n)}><StaticSubtree>{parts}</StaticSubtree></div>}</div>;
           }} />
         </div>
       )}
