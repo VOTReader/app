@@ -83,12 +83,13 @@ export function scrollKeyOf(scr, bid, cnum, lid, sid, scid, jid, listenPlace, ge
  *  keeps the rest (the find's words, the edition it was found in). Where a page was left on its way there (`onWay`) is no
  *  such place. The same tab when nothing changes.
  *  @template {any} T @param {T} tab @param {any} byLetter COL_BY_LETTER_SC
+ *  @param {string} [list]  what the page is read in (reading-list.js placesUnder); left out where the lists cannot say yet
  *  @returns {T} */
-export function landingMade(tab, byLetter) {
+export function landingMade(tab, byLetter, list) {
   const t = /** @type {any} */ (tab), a = t && t.surpriseAnchor;
   if (!a || a.landed || !t.scrollPositions) return tab;
   // Read from a plan, the page's place is the plan's, or that of a page opened from it (reading-list.js placesUnder).
-  const key = scrollKeyForTabWith(t, byLetter), under = t.listId ? [t.listId + '/', t.listId + '/side/'] : [''];
+  const key = scrollKeyForTabWith(t, byLetter), under = list != null ? [list && list + '/'] : t.listId ? [t.listId + '/', t.listId + '/side/'] : [''];
   const read = (/** @type {string} */ u) => { const rec = t.scrollPositions[u + key]; return rec != null && !rec.onWay; };
   return under.some(read) ? { ...t, surpriseAnchor: { ...a, landed: true } } : tab;
 }
