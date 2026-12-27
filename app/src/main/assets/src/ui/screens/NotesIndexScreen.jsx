@@ -227,7 +227,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
     const trimmed = nbName.trim();
     if (!trimmed) return false;
     // As in Rename: add() gives back the one that has the name, and the color picked for the new one went on it.
-    const old = NotebookStore.list().find((n) => (n.name || '').trim().toLowerCase() === trimmed.toLowerCase());
+    const old = NotebookStore.named(trimmed);
     if (old) { setNameTaken(old.name); return false; }
     const nb = NotebookStore.add(trimmed);
     if (nb && nbColour) NotebookStore.setColor(nb.id, nbColour);
