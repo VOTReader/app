@@ -74,7 +74,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
   }, [pendingEditId, pendingHlKey]);
 
   // Left without an answer, the name typed stays; Cancel leaves the one it had.
-  var answered = useKeptName(pendingEditId, label, function(id, name) { BookmarkStore.update(id, { label: name }); });
+  var answered = useKeptName(pendingEditId, label, function(id, name) { return BookmarkStore.update(id, { label: name }); });
   function cancel() { answered(true); onCancel(); }
 
   // canSave drives both the visual disabled state and the keyboard-shortcut guard: the label differs from what we

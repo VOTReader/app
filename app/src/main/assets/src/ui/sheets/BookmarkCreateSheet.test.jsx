@@ -149,11 +149,12 @@ describe('BookmarkPopover accessibility', () => {
 
 /* break2 12-24: a friend's link opened over the sheet, a tap beside it, Back or the app put away took the name he had typed. */
 describe('BookmarkCreateSheet: a name typed is kept', () => {
+  /* What a write gives back is what was there before it: `gone` counts, write by write, how often it was asked for. */
   const open = () => {
-    const update = vi.fn();
+    const backs = [], update = vi.fn(() => { const back = vi.fn(); backs.push(back); return back; });
     window.BookmarkStore = { update };
     const page = render(<BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'bible:john:3:14', currentLabel: 'John 3' }} onConfirm={vi.fn()} onCancel={vi.fn()} />);
-    return { update, page, type: (v) => fireEvent.change(screen.getByLabelText('Bookmark name'), { target: { value: v } }) };
+    return { update, gone: () => backs.map((b) => b.mock.calls.length), page, type: (v) => fireEvent.change(screen.getByLabelText('Bookmark name'), { target: { value: v } }) };
   };
   const hide = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
   afterEach(() => { delete /** @type {any} */ (document).visibilityState; });
@@ -169,23 +170,23 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
   it('a beat after the last letter: a link tears the page down before a save could finish', () => {
     vi.useFakeTimers();
     try {
-      const { update, type } = open();
+      const { update, gone, type } = open();
       type('Of the wi'); vi.advanceTimersByTime(300);
       type('Of the wind'); vi.advanceTimersByTime(1000);
       expect(update.mock.calls).toEqual([['b1', { label: 'Of the wind' }]]);
       type('John 3'); vi.advanceTimersByTime(1000);
-      expect(update, 'typed back to the old one').toHaveBeenLastCalledWith('b1', { label: 'John 3' });
+      expect(gone(), 'typed back to the old one').toEqual([1]);
     } finally { vi.useRealTimers(); }
   });
 
   it('when the app is put away; Cancel afterwards still leaves the old name', () => {
-    const { update, page, type } = open();
+    const { update, gone, page, type } = open();
     type('Of the wind');
     hide('hidden'); hide('visible');
     expect(update).toHaveBeenLastCalledWith('b1', { label: 'Of the wind' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     page.unmount();
-    expect(update).toHaveBeenLastCalledWith('b1', { label: 'John 3' });
+    expect(gone()).toEqual([1]);
   });
 
   /* review of batch 50: "Pr" typed, a pause, the field cleared, the sheet left: the bookmark was called "Pr" from then on. */
@@ -193,7 +194,8 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
     vi.useFakeTimers();
     try {
       for (const how of ['left', 'a beat later', 'deleted']) {
-        const { update, page, type } = open();
+        const { update, gone, page, type } = open();
+        type('P'); vi.advanceTimersByTime(1000);
         type('Pr'); vi.advanceTimersByTime(1000);
         expect(update).toHaveBeenLastCalledWith('b1', { label: 'Pr' });
         if (how !== 'deleted') type('');
@@ -203,9 +205,8 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
           fireEvent.click(screen.getByRole('button', { name: 'Delete bookmark' }));
           fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
         }
-        expect(update, how).toHaveBeenLastCalledWith('b1', { label: 'John 3' });
         page.unmount();
-        expect(update, how).toHaveBeenCalledTimes(2);
+        expect(gone(), how + ': what was there before the first').toEqual([1, 0]);
       }
     } finally { vi.useRealTimers(); }
   });

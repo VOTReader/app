@@ -137,12 +137,11 @@ export function BookmarksScreen(props) {
     }
   };
 
-  var renamed = useKeptName(renaming && renaming.id, renameValue, function(id, name) { BookmarkStore.update(id, { label: name }); });
+  var renamed = useKeptName(renaming && renaming.id, renameValue, function(id, name) { return BookmarkStore.update(id, { label: name }); });
   var saveRename = function() {
     var v = renameValue.trim();
     if (!v || !renaming) return false;
-    renamed();
-    BookmarkStore.update(renaming.id, { label: v });
+    if (!renamed()) BookmarkStore.update(renaming.id, { label: v });
     return true;
   };
 
