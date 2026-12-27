@@ -2201,6 +2201,24 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     await act(async () => { await pause(60); });
     return { ...view, root: view.container.querySelector('.sw-root') };
   };
+
+  it('the web is drawn again when its key takes another size: a filter’s "1" on the pill leaves it a line more', async () => {
+    const watching = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb) { this.cb = cb; this.els = []; watching.push(this); }
+      observe(el) { this.els.push(el); }
+      unobserve() {}
+      disconnect() { this.els = []; }
+    });
+    const { root } = await mountAt(664, 390);
+    let drawn = -1;
+    while (drawn !== DRAWN.length) { drawn = DRAWN.length; await act(async () => { await pause(300); }); }   // until it is at rest
+    const key = root.querySelector('.sw-legend');
+    const its = watching.filter((o) => o.els.includes(key));
+    expect(its, 'the key is watched').toHaveLength(1);
+    await act(async () => { its[0].cb([{ target: key }]); await pause(60); });
+    expect(DRAWN.length, 'the names are placed again').toBeGreaterThan(drawn);
+  });
   afterEach(() => {
     for (const prop of ['clientWidth', 'clientHeight']) {
       delete HTMLCanvasElement.prototype[prop];

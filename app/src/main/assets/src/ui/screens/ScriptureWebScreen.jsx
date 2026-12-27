@@ -57,6 +57,7 @@ import { useWebSelection } from '../scripture-web/use-web-selection.js';
 import { usePanelLayout, usePanelCover, coverOf, paintCover } from '../scripture-web/use-panel-layout.js';
 import { areaOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { measureLegend } from '../scripture-web/legend-fit.js';
+import { chromeMoved } from '../scripture-web/overlay-renderer.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
@@ -650,12 +651,14 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     const read = () => setLegendAt(measureLegend(wbotRef.current, compactNow));
     read();
     if (typeof ResizeObserver !== 'function') return undefined;
-    const ro = new ResizeObserver(read);
+    // and the web is drawn again: the last frame was made before the key took its new size, so its names stood on it
+    const ro = new ResizeObserver(() => { read(); chromeMoved(bar); schedule(); });
     ro.observe(bar);
-    const line = bar.querySelector('.sw-legend-line');
+    const key = bar.querySelector('.sw-legend'), line = bar.querySelector('.sw-legend-line');
+    if (key) ro.observe(key);
     if (line) for (const k of line.children) ro.observe(k);
     return () => ro.disconnect();
-  }, [compactNow, layoutW, mode, graph, railZoom.whole, sideOpen, web.on, chromeHidden]);
+  }, [compactNow, layoutW, mode, graph, railZoom.whole, sideOpen, web.on, chromeHidden, schedule]);
 
   // ── render ──────────────────────────────────────────────────────────────
   if (loadError) return loadErrorPanel(loadError, retryLoad, onBack, !!(layout && layout.compact));
