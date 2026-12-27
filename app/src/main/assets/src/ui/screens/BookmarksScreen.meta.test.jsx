@@ -39,7 +39,7 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
   const G = globalThis;
   let list, opened;
   beforeEach(() => {
-    G.ReactDOM = ReactDOM;
+    G.ReactDOM = ReactDOM; G.relativeDate = () => '2 days ago';
     G._bookmarkWords = _bookmarkWords; G._bookmarkSourceLabel = _bookmarkSourceLabel; G._bookmarkSourceEndpoint = _bookmarkSourceEndpoint;
     G.ScreenLayout = ({ children }) => children; G.relativeDate = relativeDate;
     opened = vi.fn();
