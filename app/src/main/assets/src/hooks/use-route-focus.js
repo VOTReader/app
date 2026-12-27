@@ -36,7 +36,7 @@
 export const ROUTE_FOCUSABLE = 'a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], '
   + '[role="menuitem"], [role="option"], [role="radio"], [tabindex]:not([tabindex="-1"])';
 import { sharedState } from '../utils/shared-state.js';
-import { spotOf, pageHeading, focusHeading, focusPlace, isBackFromUpdate } from '../utils/focus-return.js';
+import { spotOf, pageHeading, focusHeading, focusPlace, isBackFromUpdate, isShown } from '../utils/focus-return.js';
 import { useTabsOpen } from '../utils/tab-switcher-state.js';
 
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
@@ -173,7 +173,7 @@ export function placeOnGlass(root) {
   const top = Math.max(col.getBoundingClientRect().top, bar ? bar.getBoundingClientRect().bottom : 0);
   const seen = /** @type {HTMLElement[]} */ ([...col.querySelectorAll('[data-hl-key]')]).filter((el) => {
     const b = el.getBoundingClientRect();
-    return b.height > 0 && b.bottom > top + 1 && b.top < window.innerHeight;
+    return b.height > 0 && b.bottom > top + 1 && b.top < window.innerHeight && isShown(el, col);
   });
   return seen.find((el) => el.getBoundingClientRect().top >= top - 1) || seen[0] || null;
 }
