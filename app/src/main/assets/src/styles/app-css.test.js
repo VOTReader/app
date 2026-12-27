@@ -774,6 +774,10 @@ describe('app.css — the mini player title wraps before it cuts', () => {
     expect(line).toMatch(/max-height:\s*calc\(1em \* var\(--lh-meta\)\)/);
     expect(line).not.toMatch(/ellipsis/);
   });
+  it('a finished player says its one line whole, on two lines where it must (360 px: "All 4 recordings pl…")', () => {
+    expect(ruleBlock(CSS, '\n      .audio-bar.is-finished .audio-bar-line2 {')).toMatch(/max-height:\s*none/);
+    expect(ruleBlock(CSS, '\n      .audio-bar.is-finished .audio-bar-seg {')).toMatch(/white-space:\s*normal/);
+  });
 });
 
 /* THE HANDLE ROW LETS TAPS THROUGH (vot-ui walk, 2026-11-18). The grabber's row is position: relative, so it paints

@@ -1317,6 +1317,8 @@
       .audio-bar-act { padding: 0 6px; font-size: var(--fs-15); }
       /* Finished (brief 3g, picture 02): nothing plays, so the summary opens nothing; Replay is an outlined pill. */
       .audio-bar.is-finished .audio-bar-summary { cursor: default; }
+      .audio-bar.is-finished .audio-bar-line2 { max-height: none; }
+      .audio-bar.is-finished .audio-bar-seg { white-space: normal; text-wrap: balance; }   /* 360 px: "All 4 recordings pl…" */
       .audio-bar.is-finished .audio-bar-summary:hover .audio-bar-title { color: var(--cream); }
       .audio-bar-fin-name { font-style: italic; color: var(--cream); }
       .audio-bar-replay { height: 40px; margin: 4px 0; padding: 0 16px; border: 1px solid var(--gold); }
