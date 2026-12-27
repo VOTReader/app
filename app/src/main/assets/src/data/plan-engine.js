@@ -60,12 +60,13 @@ export const WORDS_PER_MIN = 200;
  *   paused?: string, pauses?: string[][], pace?: PlanPace, finished?: string, from?: string, stopped?: string,
  *   rested?: { until: string, ranges?: string[][], dates?: string[], off?: string[][] },
  *   known?: string, notes?: Record<string, string>, remind?: string, autoAudio?: boolean, credited?: number,
- *   seen?: boolean, countAnywhere?: boolean, countFrom?: string, own?: Record<string, string>, whole?: string[] }} PlanRun
+ *   seen?: boolean, countAnywhere?: boolean, countFrom?: string, own?: Record<string, string>, held?: Record<string, 1>, whole?: string[] }} PlanRun
  *   autoAudio: false turns off the plan week's automatic download (dl-d5); absent is on
  *   countAnywhere: false counts only reading opened from the plan or ticked in it (plan-own, Corbin 11-26); absent
  *   (every run before it) or true counts a finished read wherever it was opened. A new plan starts with false.
  *   countFrom: the date the reader chose to count everything (12-22), which the plan's page says
  *   own: readings of a plan that counts only its own, finished outside it, by date: the page says so and offers to count
+ *   held: readings whose check he took off: their page's end does not check them again by itself (utils/plan-mode.js)
  *   whole: the collections a plan of the reader's own choosing reads whole, so a new letter in one joins it (12-22)
  *   credited: how many reads from before the start were counted (plans2; their ticks carry no date)
  *   seen: a finished run's finish page was opened or its Home row dismissed (plans2); false is written at the finish

@@ -98,6 +98,12 @@ describe('a chapter read in a second window leaves the plan as the reader set it
       }
     });
   }
+  it('a check taken off elsewhere takes nothing of it back either', () => {
+    const base = tickItem(mk(KEYS, OFF), 'genesis:1', DAY, 1), stale = { ...base, ticks: {}, held: { 'genesis:1': 1 }, updated: LATER.getTime() + 5000 };
+    for (const act of Object.values(did)) for (const [m] of [mergePlanStore([base], [act(base)], [stale]), mergePlanStore([base], [stale], [act(base)])]) {
+      expect(m).toEqual({ ...act(base), ticks: {}, updated: stale.updated });
+    }
+  });
   it('two windows that both read outside the plan: it knows of both chapters', () => {
     const base = mk(KEYS, OFF), a = { ...base, own: { 'genesis:1': DAY }, updated: Number(base.updated) + 500 }, b = { ...base, own: { 'genesis:2': DAY }, updated: Number(base.updated) + 900 };
     for (const [m] of [mergePlanStore([base], [a], [b]), mergePlanStore([base], [b], [a])]) expect(m.own).toEqual({ 'genesis:1': DAY, 'genesis:2': DAY });

@@ -23,9 +23,9 @@
      (takeBack), and never a check made in a plan.
 
    An uncheck is an answer ("I did not read that"), so the end of that page
-   does not check it again by itself until the reader opens it from the plan
-   or checks it by hand. The app's read detector heeds it too, as it does
-   "Undo" beside "Read" (saidNotRead).
+   does not check it again by itself, on another day neither (run.held), until
+   the reader opens it from the plan or checks it by hand. The app's read
+   detector heeds it too, as it does "Undo" beside "Read" (saidNotRead).
 
    The run store is bundle-b's ReadingPlanStore, read at call time.
    Bundle-d only (one copy of the state).
@@ -60,6 +60,9 @@ export const planStore = () => { const s = /** @type {any} */ (globalThis).Readi
 /** @param {string} id @returns {PlanRun | null} */
 const runOf = (id) => { const s = planStore(); return s ? s.get(id) : null; };
 
+/** A plan without what it notes of one reading. @param {PlanRun} run @param {'own' | 'held'} field @param {string} k @returns {PlanRun} */
+function less(run, field, k) { const { [k]: _gone, ...rest } = /** @type {any} */ (run[field] || {}); return { ...run, [field]: rest }; }
+
 /** '<bid>:<cid>' as the read record's { bid, cid } (a chapter as a number). @param {string} k */
 export function itemRef(k) {
   const i = k.lastIndexOf(':'), cid = k.slice(i + 1);
@@ -68,8 +71,8 @@ export function itemRef(k) {
 
 // ── checking a reading off ───────────────────────────────────────────────
 
-/** Readings whose check the reader took off (held back from onEnd), and read marks this file made, as '<run>|<key>'. */
-const _held = new Set(), _wrote = new Set();
+/** The read marks this file made, as '<run>|<key>'. */
+const _wrote = new Set();
 /** The checks a read outside a plan gave it since the app was opened, by the same names: their day, and the page read. @type {Map<string, { on: string, by: string }>} */
 const _given = new Map();
 /** The page on screen, once he has said on this visit that it is not read, as '<bid>:<cid>', and what ends that. */
@@ -109,12 +112,12 @@ export const notReadHeld = (key) => _notRead === key && window.__readClaimed ===
  */
 export function checkOff(runId, k, byEnd = false) {
   const store = planStore(), run = runOf(runId), id = runId + '|' + k;
-  if (!store || !run || k in (run.ticks || {}) || (byEnd && _held.has(id))) return;
-  _held.delete(id);
+  if (!store || !run || k in (run.ticks || {}) || (byEnd && k in (run.held || {}))) return;
   const now = new Date(), was = (run.own || {})[k], on = was && dayNum(was) != null && was < todayKey(now) && !byEnd ? was : todayKey(now);
   let next = tickItem(run, k, on, now.getTime());
   if (next === run) return;
-  if (was) { const own = { ...run.own }; delete own[k]; next = { ...next, own }; }
+  if (was) next = less(next, 'own', k);
+  if (run.held) next = less(next, 'held', k);
   store.put(next);
   if (!_host) return;
   const ref = itemRef(k);
@@ -126,8 +129,7 @@ export function checkOff(runId, k, byEnd = false) {
 export function uncheck(runId, k) {
   const store = planStore(), run = runOf(runId), id = runId + '|' + k;
   if (!store || !run || !(k in (run.ticks || {}))) return;
-  store.put(untickItem(run, k, new Date()));
-  _held.add(id);
+  store.put({ ...untickItem(run, k, new Date()), held: { ...run.held, [k]: 1 } });
   _given.delete(id);
   if (_host && _wrote.delete(id)) { const ref = itemRef(k); _host.unmarkRead(ref.bid, ref.cid); }
   saidNotRead(k);
@@ -174,7 +176,7 @@ export function takeBack(key) {
       if (given && k !== key && given.by !== key) continue;
       if (given && given.on === (run.ticks || {})[k]) next = untickItem(next, k, now);
       _given.delete(id);
-      if (k in (next.own || {})) { const own = { ...next.own }; delete own[k]; next = { ...next, own, updated: now.getTime() }; }
+      if (k in (next.own || {})) next = { ...less(next, 'own', k), updated: now.getTime() };
     }
     if (next !== run) store.put(next);
   }
@@ -293,7 +295,7 @@ export function planOnScreen() {
  */
 export function openReading(runId, day, k) {
   const place = placeOfKey(k), host = readingHost(), run = runOf(runId);
-  _held.delete(runId + '|' + k);
+  if (run && k in (run.held || {})) planStore().put(less(run, 'held', k));
   saidRead(k);
   if (!place || !host || !run) return;
   const id = planListId(runId, day);
@@ -333,4 +335,4 @@ export function listenInPlan() {
 }
 
 /** Tests. */
-export function _resetPlanModeForTests() { _host = null; _held.clear(); _wrote.clear(); _given.clear(); _endNotRead(); }
+export function _resetPlanModeForTests() { _host = null; _wrote.clear(); _given.clear(); _endNotRead(); }

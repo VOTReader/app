@@ -115,6 +115,10 @@ describe('checking a reading off', () => {
     expect(host.unmarkRead).toHaveBeenCalledWith('genesis', 1);   // the mark this plan made
     list.onEnd(at('genesis:1'));
     expect(store().ticks).toEqual({});
+    // Nor the next morning, when the app opens again at that very end.
+    _resetPlanModeForTests(); setPlanHost(host);
+    list.onEnd(at('genesis:1'));
+    expect(store().ticks).toEqual({});
     openReading('r1', 0, 'genesis:1');
     list.onEnd(at('genesis:1'));
     expect(Object.keys(store().ticks)).toEqual(['genesis:1']);
