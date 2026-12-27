@@ -117,6 +117,7 @@ export const PLACE_ICONS = {
  */
 export function IconFrame({ w, round, cap, solid, size, ...rest }) {
   const ends = round || cap ? 'round' : undefined;
+  /** @type {import('react').SVGProps<SVGSVGElement> | null} */
   const look = solid ? { fill: 'currentColor' }
     : w || ends ? { fill: 'none', stroke: 'currentColor', strokeWidth: w, strokeLinecap: ends, strokeLinejoin: round ? 'round' : undefined } : null;
   return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...look} {...rest} />;
