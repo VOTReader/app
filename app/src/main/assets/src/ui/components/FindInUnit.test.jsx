@@ -393,7 +393,7 @@ describe('FindInUnit', () => {
     expect(pill()).toBeNull();
   });
 
-  it('one place: the pill says 1 of 1 and its arrows are off', () => {
+  it('one place: the pill says 1 of 1, and either arrow brings the page back to it', () => {
     function One() {
       const mainRef = React.useRef(null);
       return (
@@ -405,7 +405,12 @@ describe('FindInUnit', () => {
     }
     render(<One />);
     expect(pill().textContent).toContain('1 of 1');
-    expect(/** @type {HTMLButtonElement} */ (pill().querySelector('[aria-label="Next place"]')).disabled).toBe(true);
+    for (const [i, name] of ['Next place', 'Previous place'].entries()) {
+      fireEvent.click(pill().querySelector('[aria-label="' + name + '"]'));
+      expect(Element.prototype.scrollTo, name).toHaveBeenCalledTimes(i + 1);
+      expect(pill().textContent).toContain('1 of 1');
+      expect(marked('vot-find-current')).toEqual(['flood']);
+    }
   });
 
   it('without the Highlight API it still counts and steps, unmarked', () => {

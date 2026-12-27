@@ -741,8 +741,8 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         />
         <span className={'find-pill-count' + (typed && !count ? ' find-pill-none' : '')} role="status" aria-live="polite">{status}</span>
         </div>
-        <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={!typed || count < 2} onClick={() => go(-1)}><UiIcon name="up" /></button>
-        <button type="button" className="find-pill-btn" aria-label="Next place" disabled={!typed || count < 2} onClick={() => go(1)}><UiIcon name="down" /></button>
+        <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={!typed || !count} onClick={() => go(-1)}><UiIcon name="up" /></button>
+        <button type="button" className="find-pill-btn" aria-label="Next place" disabled={!typed || !count} onClick={() => go(1)}><UiIcon name="down" /></button>
         <button type="button" className="find-pill-done" onClick={closeAsk}>Done</button>
       </div>,
       document.body
@@ -760,8 +760,8 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         <span className="find-pill-word">{find.label || find.terms[0]}</span>
         <span className="find-pill-count" role="status" aria-live="polite">{counted}{aside ? <span className="find-pill-related"><span> · </span>{aside}</span> : null}</span>
       </div>
-      <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={count < 2 && cur >= 0} onClick={() => go(-1)}><UiIcon name="up" /></button>
-      <button type="button" className="find-pill-btn" aria-label="Next place" disabled={count < 2 && cur >= 0} onClick={() => go(1)}><UiIcon name="down" /></button>
+      <button type="button" className="find-pill-btn" aria-label="Previous place" onClick={() => go(-1)}><UiIcon name="up" /></button>
+      <button type="button" className="find-pill-btn" aria-label="Next place" onClick={() => go(1)}><UiIcon name="down" /></button>
       <button type="button" className="find-pill-done" onClick={done}>Done</button>
     </div>,
     document.body
