@@ -15,7 +15,7 @@ describe('the Bibles as shipped', () => {
     expect(asv.get('deuteronomy 13:4')).toMatch(/^Ye shall walk after Jehovah your God, and fear him/);
     expect(nkjv.get('psalms 129:1')).toMatch(/^A Song of Ascents\. “Many a time/);
     expect(nkjv.get('psalms 96:13')).toMatch(/^before the LORD\. For He is coming/);
-    expect(web.get('psalms 119:9')).toMatch(/^BET How can a young man/);
+    expect(web.get('psalms 119:9')).toMatch(/^BETH How can a young man/);
     expect(web.get('psalms 119:8')).toMatch(/utterly forsake me\.$/);
     expect(hnv.get('songofsolomon 5:1')).not.toContain('Friends Eat');
     const ylt = versesOf('ylt'), gnv = versesOf('gnv'), net = versesOf('net');
@@ -109,7 +109,7 @@ describe('the lists', () => {
 
   it('each names its source, and an edition taken whole from its publisher has none', () => {
     for (const code of TAKEN) expect(listOf(code), code).toEqual({});
-    for (const code of ['nkjv', 'kjv', 'web', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv', 'orig']) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
+    for (const code of ['nkjv', 'kjv', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv', 'orig']) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
   });
 
   it('a verse that drifts, moves or goes changes its book\'s sum', () => {
