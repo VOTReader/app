@@ -38,4 +38,17 @@ describe('EntryDate', () => {
     expect(pick).not.toHaveBeenCalled();
     expect(field.value).toBe('2026-12-20');
   });
+  it('a "0" and no more, which the browser makes "01" as the field is left, moves nothing', () => {
+    const { pick, field } = draw();
+    fireEvent.keyDown(field, { key: '0' }); fireEvent.change(field, { target: { value: '' } }); fireEvent.keyUp(field, { key: '0' });
+    fireEvent.change(field, { target: { value: '2026-01-20' } }); fireEvent.blur(field);
+    expect([pick.mock.calls, field.value]).toEqual([[], '2026-12-20']);
+  });
+  it('a day to come, typed by way of one that is past, leaves the day it was', () => {
+    const { pick, field } = draw();
+    fireEvent.focus(field);
+    for (const value of ['2026-12-03', '2026-12-30']) fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+    expect([pick.mock.calls.pop(), field.value]).toEqual([[at(11, 20)], '2026-12-20']);
+  });
 });

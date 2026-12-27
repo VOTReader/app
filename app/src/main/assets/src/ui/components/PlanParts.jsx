@@ -12,6 +12,7 @@ import { paceStops, nearestStop, paceFacts, finishOf } from '../../utils/plan-pa
 import { longDate, perDay, count, dayWord } from '../../utils/plan-now.js';
 import { dayNum } from '../../data/plan-engine.js';
 import { useSlider } from '../../hooks/use-slider.js';
+import { useDateField } from '../../hooks/use-date-field.js';
 
 /** @typedef {import('../../utils/plan-now.js').Reading} Reading */
 /** @typedef {import('../../data/plan-engine.js').PlanPace} PlanPace */
@@ -123,12 +124,15 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
   const each = perDay(items, days);
   const amount = count(minutes, 'minute');
   const slider = useSlider(at, (n) => onChange(stops[n].pace));
-  // A date typed on a keyboard passes through the year 2 on its way to 2027 (EntryDate.jsx), and through none at all: "0", then "01".
-  const [typed, setTyped] = React.useState(/** @type {string | null} */ (null));
-  // The latest date is one reading a day; a keyboard can type a later one, and it becomes that when the field is left.
-  const last = finishOf(run, start, Math.max(1, items.length)), over = (/** @type {number | null} */ n) => n != null && n > /** @type {number} */ (dayNum(last));
-  const pick = (/** @type {string} */ day) => { const n = dayNum(day); if (n == null || n < start || over(n)) setTyped(day); else { setTyped(null); onChange({ mode: 'by', date: day }); } };
-  const leave = () => { setTyped(null); if (typed && over(dayNum(typed))) onChange({ mode: 'by', date: last }); };
+  // The latest date is one reading a day; a keyboard can type a later one, and it counts as that.
+  const last = finishOf(run, start, Math.max(1, items.length));
+  const field = useDateField(finish, (day) => {
+    const n = dayNum(day);
+    if (n == null || n < start) return false;
+    const over = n > /** @type {number} */ (dayNum(last));
+    onChange({ mode: 'by', date: over ? last : day });
+    return !over;
+  });
   return (
     <div className="ui-card pl-pace">
       <p className="pl-pace-head"><span className="pl-pace-amount"><b>{amount}</b> a day</span>{each ? <span className="pl-pace-each">{each}</span> : null}</p>
@@ -142,9 +146,7 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
         <UiIcon name="cal" size="sm" />
         <span className="pl-finish-text">{(byDate ? 'Finish by ' : 'Finishes ') + longDate(finish, now)}</span>
         <UiIcon name="chev" size="sm" className="pl-chev" />
-        <input type="date" value={typed ?? finish} min={finishOf(run, start, 1)} max={last} aria-label={'Finish date, ' + longDate(finish, now)}
-          onClick={(e) => { const el = /** @type {any} */ (e.currentTarget); if (typeof el.showPicker === 'function') { try { el.showPicker(); } catch (_e) { /* the browser opened it itself */ } } }}
-          onChange={(e) => pick(e.target.value)} onBlur={leave} />
+        <input type="date" min={finishOf(run, start, 1)} max={last} aria-label={'Finish date, ' + longDate(finish, now)} {...field} />
       </label>
       <p className="pl-pace-note">{byDate ? 'Miss a day and the days left get a little longer.' : 'Miss a day and it finishes a day later.'}</p>
     </div>
