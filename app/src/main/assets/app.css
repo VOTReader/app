@@ -1533,8 +1533,8 @@
       .vot-large-text .sp:has(> .sp-chips) .sp-small small { display: none; }
       @media (max-width: 390px) { .sp:not(.is-reading) .sp-top { padding-left: 0; } .sp-kind { letter-spacing: 0.09em; } }
       /* the covers give their room to the words, and come back */
-      .sp-hero { flex: none; display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s; }
-      .sp-hero-in { min-height: 0; overflow: hidden; }
+      .sp-hero { flex: 0 1 auto; min-height: 0; display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s; }
+      .sp-hero-in { min-height: 0; overflow: hidden auto; scrollbar-width: none; }   /* a long name on a short phone: this part scrolls, the head and the controls stay */
       .is-reading .sp-hero { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 0.3s; }
       .sp-title { margin: 0; padding: 2px var(--side) 0; font-size: min(var(--fs-26), 34px); font-weight: 500; line-height: 1.18; text-align: center; text-wrap: balance; overflow-wrap: break-word; touch-action: none; user-select: none; -webkit-user-select: none; }
       .sp-from { display: flex; align-items: center; justify-content: center; gap: 5px; width: fit-content; max-width: 100%; min-height: 44px; margin: 0 auto; padding: 4px var(--side); border: 0; background: none; color: var(--text-2); font-size: min(var(--fs-15), 20px); line-height: 1.3; text-align: center; }
