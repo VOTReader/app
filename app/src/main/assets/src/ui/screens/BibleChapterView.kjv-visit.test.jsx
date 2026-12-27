@@ -120,12 +120,17 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     expect(calls.length).toBe(landed + 1);
   });
 
-  // Read on from the verse, then Back from Settings: the chapter is drawn anew at the place read to, and the visit's words threw it back to the verse.
-  it('a chapter that comes back where it was read to is shown in the KJV, and stays there', () => {
-    const calls = [];
+  // Read on from the verse, then Back from Settings, another tab and back, or the app opened again: the visit's words threw the page back to the verse.
+  it.each([['at once', false], ['late', true]])('a chapter that comes back where it was read to is shown in the KJV, and stays there: its words come %s', (_when, late) => {
+    const calls = [], kjv = globalThis.BIBLE_KJV;
     Element.prototype.scrollIntoView = function () { calls.push(this.id); };
-    render(at(20, { type: 'verse', verses: [13], edition: 'kjv', landed: true }));
-    vi.advanceTimersByTime(4500);
+    const anchor = { type: 'verse', verses: [13], edition: 'kjv', landed: true };
+    if (late) delete globalThis.BIBLE_KJV;
+    const { rerender } = render(at(20, anchor));
+    act(() => { vi.advanceTimersByTime(200); });
+    globalThis.BIBLE_KJV = kjv;
+    rerender(at(20, anchor));
+    act(() => { vi.advanceTimersByTime(4500); });
     expect(verse(13)).toContain('Thou shalt not kill.');
     expect(row().textContent).toContain('Shown in KJV, as you searched');
     expect(calls).toEqual([]);
