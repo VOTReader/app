@@ -5,10 +5,10 @@
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
-import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ListSearch } from '../components/LibraryList.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
+import { bookmarkWords } from '../screens/BookmarksScreen.jsx';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -187,7 +187,8 @@ export function JournalInsertSheet(props) {
     return found(filterByText(bms, function(b) {
       return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey)].concat((b.places || []).map(saidAt)).filter(Boolean).join('\n');
     }).map(function(b) {
-      return pick(b.id, psalmName(b.label) || 'Bookmark', _bookmarkSourceLabel(b.hlKey), function() { chooseBookmark(b); });
+      var words = bookmarkWords(b, _bookmarkSourceLabel(b.hlKey));
+      return pick(b.id, words.name, words.where, function() { chooseBookmark(b); });
     }), bms.length, 'No bookmarks yet.');
   }
 

@@ -224,6 +224,19 @@ describe('note drill', () => {
   });
 });
 
+/* 12-27: a bookmark is called by its page unless he names it, and the row said that name twice, the page's book never. */
+it('a bookmark called by its page says the name once, then where it is, as the list of bookmarks does', () => {
+  const had = g.findEntryContext;
+  g.findEntryContext = () => ({ kind: 'letter', title: 'The Wide Path', collection: 'Volume One', entry: { num: 1 } });
+  window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: 'letter:the-wide-path:3', label: 'The Wide Path', updated: 5 }, { id: 'b2', hlKey: 'letter:the-wide-path:4', label: 'My place', updated: 4 }] };
+  try {
+    mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    expect([...document.querySelectorAll('.jrn-picker-text')].map((row) => [...row.children].map((e) => e.textContent.replace(/\u00a0/g, ' ')))).toEqual([
+      ['The Wide Path', 'Volume One · Letter 1'], ['My place', 'The Wide Path · Volume One · Letter 1']]);
+  } finally { g.findEntryContext = had; }
+});
+
 /* 12-27: in an entry with nothing of a study in it, the studies were never asked for, and a note or a bookmark made in one
    was offered as "Lamb Of God Ch1" for as long as the sheet was open. */
 it.each(['Note', 'Bookmark'])("%s: one made in a study's part has the part's name", async (tile) => {
