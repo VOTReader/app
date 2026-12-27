@@ -67,9 +67,9 @@ describe('a card in a journal, copied', () => {
   it('a chapter of the Matthew study is the study’s, a note on several verses names them all', () => {
     settings = { copyScripture: 'translation' };
     expect(cardText({ type: 'chapter-card', bookId: 'matthew', chapter: 5, isStudy: true }, 'copy').split('\n')[0]).toBe('Matthew 5 (Study Bible)');
-    const note = vi.spyOn(NoteStore, 'get').mockReturnValue({ keys: ['bible:john:3:16', 'bible:john:3:17', 'bible:john:3:18'], fullText: 'For God so loved the world' });
-    expect(cardText({ type: 'note-card', noteGroupId: 'n' }, 'copy')).toMatch(/^John 3:16-18 \(NKJV\)\n/);
-    note.mockRestore();
+    const note = vi.spyOn(NoteStore, 'get').mockReturnValue({ keys: ['bible:john:3:16', 'bible:john:3:17', 'bible:john:3:18'], fullText: 'For God so loved the world' }), was = g.__ALL_BOOKS;
+    g.__ALL_BOOKS = { john: { id: 'john', title: 'John', chapters: [{ num: 3, sections: [{ verses: [{ n: 16, text: 'For God so loved the world that He gave' }, { n: 17, text: 'For God did not send' }, { n: 18, text: 'He who believes' }] }] }] } };
+    try { expect(cardText({ type: 'note-card', noteGroupId: 'n' }, 'copy')).toMatch(/^John 3:16-18 \(NKJV\)\n/); } finally { note.mockRestore(); g.__ALL_BOOKS = was; }
   });
   it('a note made in another Bible than the reader’s own names neither', () => {
     settings = { copyScripture: 'translation', translation: 'kjv' };
