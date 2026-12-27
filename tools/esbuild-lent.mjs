@@ -184,6 +184,10 @@ export const settled = () => ({
 
 /** What holds the Scripture Web's graphics programs, in template strings: no minifier looks into those. */
 const PROGRAMS = /[\\/]scripture-web[\\/](?:web-renderer|geometry|palette)\.js$/;
+/** A program's line breaks, indents and spaces go as well, 1.2 KB that says nothing to the driver; the one line break it needs ends its
+ *  first line. A space beside a + or a - stays: "a - -b" is not "a--b". Only a template of several lines is a program.
+ *  @param {string} t @returns {string} */
+const tight = (t) => (t.includes('\n') ? t.replace(/\s+/g, ' ').replace(/ ?([(){},;=<>*/?:&|]) ?/g, '$1').replace('` ', '`').replace('#version 300 es ', '#version 300 es\n') : t);
 /** esbuild's plugin: the programs' comments stay in the source (7 KB of bundle-d; the phone's graphics driver only skips them). esbuild
  *  takes the JavaScript's own comments out first, so a "//" that is still there stands in a program. @returns {import('esbuild').Plugin} */
 export const programs = () => ({
@@ -191,7 +195,7 @@ export const programs = () => ({
   setup(build) {
     build.onLoad({ filter: PROGRAMS }, async (a) => {
       const { code } = await build.esbuild.transform(settle(readFileSync(a.path, 'utf8')), { legalComments: 'none', charset: 'utf8' });
-      return { loader: 'js', contents: code.replace(/\n[ \t]*\/\/[^\n`]*(?=\n)/g, '').replace(/[ \t]+\/\/[^\n`]*/g, '') };
+      return { loader: 'js', contents: code.replace(/\n[ \t]*\/\/[^\n`]*(?=\n)/g, '').replace(/[ \t]+\/\/[^\n`]*/g, '').replace(/`[^`]*`/g, tight) };
     });
   },
 });
