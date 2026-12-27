@@ -1058,15 +1058,17 @@ export function finishIfDone(run, dateKey) {
 
 /**
  * The letter a plan could start at instead of its first: the first letter, in the plan's own order (its tracks in
- * order, each in its own order), the reader has not marked read. Null when no letter of it is read yet, when that
- * letter is the plan's first anyway, or when every letter is read. Bible chapters (items with no title) never count.
+ * order, each in its own order), the reader has not marked read, with the preface right before it. A preface he passed over
+ * for the letters after it is not where he is. Null when no letter of it is read yet, when that letter is the plan's first
+ * anyway, or when every letter is read. Bible chapters (items with no title) never count.
  * @param {PlanTrack[]} tracks @param {(bid: string, cid: string) => boolean} isRead
  * @returns {{ k: string, t: string, skipped: number } | null}  skipped: the earlier readings it leaves out (plans2 says so)
  */
 export function resumeAt(tracks, isRead) {
   const letters = tracks.flatMap((tr) => (tr && Array.isArray(tr.items) ? tr.items : [])).filter((it) => it.t);
   const read = (/** @type {PlanItem} */ it) => { const i = it.k.lastIndexOf(':'); return !!isRead(it.k.slice(0, i), it.k.slice(i + 1)); };
-  const at = letters.findIndex((it) => !read(it));
+  let at = letters.findIndex((it) => !it.p && !read(it));
+  while (at > 0 && letters[at - 1].p && !read(letters[at - 1])) at--;
   if (at <= 0) return null;
   return { k: letters[at].k, t: String(letters[at].t), skipped: at };
 }
