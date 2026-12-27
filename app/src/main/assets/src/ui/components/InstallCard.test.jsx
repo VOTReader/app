@@ -747,6 +747,27 @@ describe('InstallRow: Settings > Help > Install VOTReader', () => {
     expect(document.querySelectorAll('.install-step').length).toBe(4);
   });
 
+  // The browser's question takes a moment to come up. The second tap of a double tap laid the steps under it, and they stood there after his no.
+  it.each(['no', 'nothing'])('tapped twice, the browser asks once and nothing else opens; after its %s, the next tap has the steps', async (said) => {
+    ua = UA.android;
+    attachInstallCapture(window);
+    let answer;
+    const e = new Event('beforeinstallprompt');
+    e.prompt = vi.fn(() => Promise.resolve()); e.userChoice = new Promise((r) => { answer = r; });
+    act(() => { window.dispatchEvent(e); });
+    const { getByRole } = render(<InstallRow />);
+    const tap = () => act(async () => { fireEvent.click(getByRole('button', { name: /Install VOTReader/ })); await Promise.resolve(); await Promise.resolve(); });
+    await tap(); await tap();
+    expect(e.prompt).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.install-steps')).toBeNull();
+    if (said === 'no') await act(async () => { answer({ outcome: 'dismissed' }); await new Promise((r) => setTimeout(r)); });
+    else vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1500);
+    expect(document.querySelector('.install-steps')).toBeNull();
+    await tap();
+    vi.restoreAllMocks();
+    expect(document.querySelector('.install-steps')).not.toBeNull();
+  });
+
   it('a computer, after Install: nothing more to say (Chrome opens the app in its own window)', async () => {
     ua = UA.chromeDesktop;
     attachInstallCapture(window);
