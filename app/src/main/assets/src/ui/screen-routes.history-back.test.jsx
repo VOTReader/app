@@ -695,6 +695,7 @@ describe('screen-routes — a plan portion queues its Bible chapters by book', (
       expect(items[0].item).toEqual({ id: 'genesis', title: 'Genesis' });
       expect(items[0].chapterNum).toBe(1);
       // 2026-12-27: a study's recorded chapters were passed over, and Listen on their page went on past the day.
+      delete G.COL_BY_KEY;   // the studies' names are the real ones
       expect(planHost().listen([{ bid: 'genesis', cid: 1 }, { bid: 'bible-study-purity', cid: 'purity-ch1' }], 'Day 2', 'r1')).toBe(true);
       expect(spy.mock.calls[1][0].items[1]).toEqual({ volKey: 'study', item: { id: 'purity-ch1', title: 'Purity Part One: Purity is Important to God' }, collectionLabel: 'Purity - Bible/Letter Study' });
     } finally {

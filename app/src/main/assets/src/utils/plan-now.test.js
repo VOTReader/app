@@ -4,13 +4,15 @@
    same checks. Then the one rule of a missed day, both ways. */
 import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
-import { settle, planNow, planDaysView, missedNote, answered, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead, lengthText } from './plan-now.js';
+import { settle, planNow as viewOf, told, planDaysView, missedNote, answered, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead, lengthText } from './plan-now.js';
 import { newRun, runStatus, tickItem, dayItems, todayKey, totalDays, markDay, planDays, changeWeekdays, changePace, pauseRun, resumeRun, missedDates } from '../data/plan-engine.js';
 import { bibleItems, startPlan, collectionItems } from '../data/plan-catalog.js';
 
 const NOW = new Date(FIX.now);
 const R = Object.fromEntries(FIX.runs.map((r) => [r.id.slice(3), r]));
 const clone = (x) => JSON.parse(JSON.stringify(x));
+/** The plan as its page has it, and the day it finishes. */
+const planNow = (run, now) => { const st = runStatus(told(run, now), now); return { ...viewOf(run, now), finish: st.finished ? run.finished || '' : st.projected }; };
 const at = (n) => { const d = new Date(NOW.getTime()); d.setDate(d.getDate() + n); return d; };
 const key = (n) => todayKey(at(n));
 /** Read the whole of what the plan offers on date offset n. */
@@ -131,12 +133,12 @@ describe('a missed day: what you set stays, the other gives way', () => {
     const near = settle(run, at(6)), stay = missedNote(near, at(6)).other.change(near, at(6));
     expect(totalDays(stay)).toBe(21);
   });
-  it('fewer chapters than days until its date: days missed ask for no more a day, and it offers no less for an earlier end', () => {
+  it('fewer chapters than days until its date: one a day ends it sooner, days missed ask for no more a day, and it offers no earlier end', () => {
     let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'by', date: key(40) } }, at(-5));
     run = read(run, -5);
     const back = settle(run, at(9));
-    expect(totalDays(back)).toBeGreaterThan(21);
-    expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 12 days. It still finishes ' + nearDate(key(40), at(9)) + '.', other: null });
+    expect([planNow(run, at(-5)).finish, planNow(back, at(9)).finish]).toEqual([key(15), key(28)]);
+    expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 13 days, so it finishes 13 days later.', other: null });
   });
 
   it('a day off is not a missed day once its weekday is read on again; a day missed after that is', () => {

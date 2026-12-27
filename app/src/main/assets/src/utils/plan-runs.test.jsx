@@ -8,7 +8,7 @@ import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped, deleteRun, changeRun } from './plan-runs.js';
 import { pushPlanView, popPlanView, _resetPlanNavForTests } from './plan-nav.js';
-import { planNow } from './plan-now.js';
+import { planNow, told } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
 import { changePace, changeWeekdays, dayItems, missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays, untickItem } from '../data/plan-engine.js';
@@ -87,7 +87,7 @@ describe('a plan read to its end is finished, however it got there', () => {
     keep();
     expect(over()).toEqual(END);
     const back = untickItem(done, k, NOW);   // a circle tapped by mistake: stopped, as it was, not running again
-    expect([back.status, back.finished, planNow(back, NOW).line]).toEqual(['stopped', undefined, 'Stopped on December 22, at day 30 of 30']);
+    expect([back.status, back.finished, planNow(back, NOW).line]).toEqual(['stopped', undefined, 'Stopped December 22 · day 30 of 30']);
   });
   it('its last readings read in two windows', () => {
     const was = read(psalms(), 0, 148), here = read(was, 148, 149), there = read(was, 149, 150);
@@ -204,6 +204,7 @@ describe('a change of a plan, while he is at it', () => {
   /** As the page's slider saves a stop: so many days left. */
   const slide = (n) => changeRun(now(), (as, at) => changePace(as, { mode: 'days', n: runStatus(as, at).day + n }, at, n));
   const said = (r) => { const v = planNow(r, new Date()); return [v.line, v.label, v.title, v.right]; };
+  const ends = (r) => runStatus(told(r, new Date()), new Date()).projected;
 
   it('a slider drawn down and back leaves the plan he had, and one drawn past ten stops is one change', () => {
     const run = begun(), was = said(run), left = totalDays(run) - runStatus(run, new Date()).day;
@@ -219,7 +220,7 @@ describe('a change of a plan, while he is at it', () => {
   it('a weekday taken off and put back leaves the plan he had', () => {
     const run = begun(), week = (days) => changeRun(now(), (as, at) => changeWeekdays(as, days, at));
     week([false, true, true, true, true, true, true]); week([false, true, true, true, true, true, false]);
-    expect(planNow(now(), new Date()).finish > planNow(run, new Date()).finish).toBe(true);
+    expect(ends(now()) > ends(run)).toBe(true);
     week([false, true, true, true, true, true, true]); week([true, true, true, true, true, true, true]);
     expect([said(now()), now().segs]).toEqual([said(run), run.segs]);
   });
