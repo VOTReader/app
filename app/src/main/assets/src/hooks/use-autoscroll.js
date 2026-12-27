@@ -265,12 +265,6 @@ function firstScreen(el) {
   return words / 14;
 }
 
-/** Smoothstep — eases the ramp without touching the steady-state velocity. */
-function smoothstep(t) {
-  const x = Math.min(1, Math.max(0, t));
-  return x * x * (3 - 2 * x);
-}
-
 /**
  * Pure autoscroll controller. See the module header for the model.
  *
@@ -382,6 +376,11 @@ export function createAutoScroll(io) {
     frameToken = cancel(frameToken, true);
     lastTs = null;
   }
+  /** Stand still at once, without a ramp. */
+  function halt() {
+    stopFrames();
+    gain = 0; gainTarget = 0; pendingState = null;
+  }
 
   function refreshMetrics(el, force) {
     const t = io.now();
@@ -441,8 +440,7 @@ export function createAutoScroll(io) {
    * ramped stop reads as lag. Only a DELIBERATE stop — the control's own
    * pause button, or gliding into the end of the text — decelerates.
    */
-  function pause(reason, opts) {
-    const instant = !(opts && opts.ramp) || io.reducedMotion();
+  function pause(reason, ramp = false) {
     if (state !== 'running') {
       // Not moving, but a dwell countdown or a queued resume may still be
       // armed and would restart motion behind the pause. Kill both, and
@@ -453,9 +451,8 @@ export function createAutoScroll(io) {
       return;
     }
     resumeToken = cancel(resumeToken);
-    if (instant) {
-      gain = 0; gainTarget = 0;
-      stopFrames();
+    if (!ramp || io.reducedMotion()) {
+      halt();
       commitStop('paused', reason);
       return;
     }
@@ -471,9 +468,8 @@ export function createAutoScroll(io) {
       rampToken = null;
       if (destroyed || !pendingState) return;
       trace('ramp-out did not complete in time — forcing the stop');
-      gain = 0; gainTarget = 0;
-      stopFrames();
       const p = pendingState;
+      halt();
       commitStop(p.target, p.reason);
     }, RAMP_OUT_MS * 4);
   }
@@ -584,7 +580,7 @@ export function createAutoScroll(io) {
     // link, a bridge callback). Map.size — cheap enough per frame.
     if (io.isCovered()) { owe(); return; }
 
-    const t = (typeof ts === 'number' && Number.isFinite(ts)) ? ts : io.now();
+    const t = Number.isFinite(ts) ? ts : io.now();
     const dt = lastTs == null ? 0 : Math.min(Math.max(t - lastTs, 0), MAX_DT);
     lastTs = t;
 
@@ -608,9 +604,7 @@ export function createAutoScroll(io) {
     if (io.reducedMotion()) {
       gain = gainTarget;
     } else if (gain !== gainTarget) {
-      const rampMs = gainTarget > gain ? RAMP_IN_MS : RAMP_OUT_MS;
-      const step = rampMs > 0 ? (dt / rampMs) : 1;
-      gain = gainTarget > gain ? Math.min(gainTarget, gain + step) : Math.max(gainTarget, gain - step);
+      gain = gainTarget > gain ? Math.min(gainTarget, gain + dt / RAMP_IN_MS) : Math.max(gainTarget, gain - dt / RAMP_OUT_MS);
     }
 
     const speed = pxPerSec();
@@ -625,7 +619,7 @@ export function createAutoScroll(io) {
       pendingState = { target: 'endreached' };
     }
 
-    if (dt > 0 && gain > 0) pos += speed * smoothstep(gain) * (dt / 1000);
+    pos += speed * gain * gain * (3 - 2 * gain) * (dt / 1000);   // smoothstep: eases the ramp, not the steady speed
     if (pos >= endTarget) pos = endTarget;
     if (pos < 0) pos = 0;
 
@@ -660,8 +654,7 @@ export function createAutoScroll(io) {
     stop() {
       if (destroyed) return;
       clearTimers();
-      if (state === 'running') pause('user', { ramp: true });
-      else { stopFrames(); setState('paused', 'user'); }
+      pause('user', true);
     },
     /**
      * A finger landed on the reader. Yield instantly — latency here is felt
@@ -709,8 +702,7 @@ export function createAutoScroll(io) {
     externalNav(reason = 'nav') {
       if (destroyed) return;
       clearTimers();
-      stopFrames();
-      gain = 0; gainTarget = 0; pendingState = null;
+      halt();
       unread = null;
       if (state !== 'idle') setState('paused', reason);
     },
@@ -719,8 +711,7 @@ export function createAutoScroll(io) {
       if (destroyed) return;
       clearTimers();
       if (state === 'idle' || (state === 'paused' && pauseReason !== 'touch')) return;
-      gain = 0; gainTarget = 0; pendingState = null;
-      stopFrames();
+      halt();
       setState('paused', 'hidden');
     },
     /**
@@ -836,12 +827,8 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       setRunningClass: (on) => { document.body.classList.toggle('autoscroll-running', on); },
       onState: (s) => setSnap(s),
       trace: (msg) => {
-        try { console.warn('[autoscroll] ' + msg); } catch (_e) { /* never wedge */ }
-        try {
-          if (typeof DiagnosticLog !== 'undefined' && DiagnosticLog && DiagnosticLog.error) {
-            DiagnosticLog.error('autoscroll', msg);
-          }
-        } catch (_e) { /* ignore */ }
+        console.warn('[autoscroll] ' + msg);
+        if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.error?.('autoscroll', msg);
       },
     });
     ctrlRef.current = ctrl;
