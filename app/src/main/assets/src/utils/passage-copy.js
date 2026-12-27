@@ -83,7 +83,7 @@
 
 import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
-import { keyedBlock } from '../renderer/mark-keys.js';
+import { alsoKeys, keyedBlock } from '../renderer/mark-keys.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
 import { blockId, blockIndexOf } from './hl-keys.js';
@@ -577,14 +577,18 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
 /** The pieces a mark is painted in, down the page or a block of it. @param {string | undefined} groupId @param {ParentNode} [root] */
 export const markPieces = (groupId, root = document) => [...root.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId);
 
-/** The Range over all of them; null where the mark is not painted. @param {string | undefined} groupId @param {ParentNode} [root] @returns {Range | null} */
-export function markRange(groupId, root) {
-  const on = markPieces(groupId, root);
-  if (!on.length) return null;
+/** The Range from the first of some pieces to the last. @param {Element[]} on @returns {Range} */
+function rangeOver(on) {
   const r = document.createRange();
   r.setStartBefore(on[0]);
   r.setEndAfter(on[on.length - 1]);
   return r;
+}
+
+/** The Range over all of them; null where the mark is not painted. @param {string | undefined} groupId @param {ParentNode} [root] @returns {Range | null} */
+export function markRange(groupId, root) {
+  const on = markPieces(groupId, root);
+  return on.length ? rangeOver(on) : null;
 }
 
 /**
@@ -606,6 +610,22 @@ export function mendedWords(groupId, words) {
   return words;
 }
 
+/** A mark's pieces in runs that hold no words twice: a study note in Matthew can stand on its page more than once, and each
+ *  copy has the mark (renderer/mark-keys.js). @param {Element[]} marks @returns {Element[][]} */
+function runsOf(marks) {
+  /** @type {Element[][]} */
+  const runs = [[]];
+  /** @type {string[]} */
+  let others = [];   // the other copies of the notes in this run
+  for (const m of marks) {
+    const copy = m.closest('[data-hl-also]');
+    if (copy && others.includes(copy.getAttribute('data-hl-key') || '')) { runs.push([]); others = []; }
+    runs[runs.length - 1].push(m);
+    others.push(...alsoKeys(copy));
+  }
+  return runs;
+}
+
 /**
  * A mark's words as its Copy and Share send them, the way a selection of them goes out: a psalm and a poem in their
  * lines, each verse on its own. That is read off the page, so only while the mark is on it and still stands on the
@@ -614,10 +634,13 @@ export function mendedWords(groupId, words) {
  * @returns {string}
  */
 export function markedWords(groupId, words) {
-  const range = markRange(groupId);
-  if (!range) return words;
+  const marks = markPieces(groupId);
+  if (!marks.length) return words;
   const bare = (/** @type {string} */ s) => s.replace(/[^\p{L}\p{N}]+/gu, '');
-  const plain = passageCopy(range, { numbers: false, quote: false });
-  if (!plain || bare(plain.body) !== bare(words)) return words;
-  return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+  for (const run of runsOf(marks)) {
+    const range = rangeOver(run);
+    const plain = passageCopy(range, { numbers: false, quote: false });
+    if (plain && bare(plain.body) === bare(words)) return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+  }
+  return words;
 }
