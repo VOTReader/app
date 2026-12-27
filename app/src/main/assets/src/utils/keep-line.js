@@ -22,6 +22,9 @@ import { BLOCKS, firstLine, boxAt } from './page-line.js';
 
 /** @typedef {import('./page-line.js').Line} Line */
 
+/** Words in a section he has folded (hidden="until-found", an Answers topic) have a box all the same, over what follows them. @param {Element} el */
+const drawn = (el) => el.getBoundingClientRect().height > 0 && !el.closest('[hidden]');
+
 /**
  * Where a column stands: its first line, and the blocks from its top down to that line (for a text drawn anew).
  * @param {any} column
@@ -35,8 +38,8 @@ function placeOf(column) {
   const keys = [];
   let off = 0;
   for (const el of column.querySelectorAll(BLOCKS)) {
+    if (!drawn(el)) continue;
     const r = el.getBoundingClientRect();
-    if (!(r.height > 0)) continue;
     keys.push(el.getAttribute('data-hl-key'));
     if (r.bottom > top) { off = r.top - top; break; }
   }
@@ -53,7 +56,7 @@ function putBack({ column, line, keys, off }) {
   else {
     /** @type {Map<string | null, Element>} */
     const now = new Map();
-    for (const el of column.querySelectorAll(BLOCKS)) if (el.getBoundingClientRect().height > 0) now.set(el.getAttribute('data-hl-key'), el);
+    for (const el of column.querySelectorAll(BLOCKS)) if (drawn(el)) now.set(el.getAttribute('data-hl-key'), el);
     let i = keys.length - 1;
     while (i >= 0 && !now.has(keys[i])) i -= 1;
     if (i < 0) return;

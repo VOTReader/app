@@ -188,6 +188,45 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
     expect(seen).toBe(2);
   });
 
+  // Read six sections down, the switch kept the page's scroll and not its words: off, the line went 10,000 px away; on, another section stood there.
+  it('Fold on puts the section he is reading under his eyes, Fold off keeps his line', () => {
+    const real = Element.prototype.getBoundingClientRect;
+    const sc = () => document.querySelector('.screen-scroll');
+    // every block 100 px tall, one under the other; the words of a folded section lie over what follows it, as a browser says
+    Element.prototype.getBoundingClientRect = function () {
+      if (this === sc()) return { top: 0, bottom: 800, height: 800 };
+      if (this.matches('.ans-reading')) return { top: 0, bottom: 1e5, height: 1e5 };
+      let y = -sc().scrollTop, inFold = 0;
+      for (const x of sc().querySelectorAll('[data-hl-key], h2[data-ans-sec]')) {
+        const shut = !!x.closest('.ans-fold[hidden]');
+        inFold = shut ? inFold + 100 : 0;
+        if (x === this) { const top = shut ? y + inFold - 100 : y; return { top, bottom: top + 100, height: 100 }; }
+        if (!shut) y += 100;
+      }
+      return { top: 0, bottom: 0, height: 0 };
+    };
+    const into = Element.prototype.scrollIntoView;   // jsdom has none
+    Element.prototype.scrollIntoView = function () { sc().scrollTop += this.getBoundingClientRect().top - parseFloat(this.style.scrollMarginTop || '0'); };
+    const back = () => { Element.prototype.getBoundingClientRect = real; Element.prototype.scrollIntoView = into; };
+    try {
+      const mainRef = { current: null }, turn = () => fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+      render(<div className="screen-scroll"><AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+        mainRef={mainRef} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} /></div>);
+      const y = (x) => x.getBoundingClientRect().top, name = () => document.querySelector('.ans-reading [data-ans-sec="1"]');
+      act(() => { sc().scrollTop = y(el()) - 30; sc().dispatchEvent(new Event('scroll')); });
+      return new Promise((r) => requestAnimationFrame(() => r(null))).then(() => {
+        expect(y(el())).toBe(30);
+        turn();
+        expect(el().closest('.ans-fold').hasAttribute('hidden')).toBe(true);
+        expect(y(name())).toBe(8);
+        fireEvent.click([...document.querySelectorAll('.ans-reading button[aria-expanded]')][1]);   // opened again, and read
+        act(() => { sc().scrollTop += y(el()) - 30; });
+        turn();
+        expect(y(el())).toBe(30);
+      }).finally(back);
+    } catch (e) { back(); throw e; }
+  });
+
   const shut = () => { const f = el().closest('.ans-fold'); return !!f && f.hasAttribute('hidden'); };
 
   it('a landing in a folded section opens it: a saved mark, a shared passage', () => {

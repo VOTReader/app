@@ -45,6 +45,7 @@ import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
+import { keepReadersLine } from '../../utils/keep-line.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, ANSWERS_CARD_MAX_WORDS } from '../../utils/answers-extras.js';
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
@@ -527,7 +528,20 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mainRef is a stable ref; the body's shape (meta, fold) re-observes
   }, [entry.id, ready, inert, meta, folded, openSecs]);
 
-  const setFold = (/** @type {boolean} */ on) => { const now = on ? new Set() : null; writeFold(entry.id, now); putFold(now); };
+  // The line he reads stays where it is; where its section folds away, the section's name stands there, under the head.
+  const setFold = (/** @type {boolean} */ on) => {
+    const now = on ? new Set() : null, root = mainRef.current, sc = root && root.closest('.screen-scroll');
+    const top = sc ? sc.getBoundingClientRect().top : 0;
+    const name = () => root.querySelector('[data-ans-sec="' + cur + '"]');
+    // in a section: its name has reached the head (as `section` above counts it), the end of the text has not
+    const goes = on && !!sc && !!rows[cur] && !rows[cur].trumpet && !!name() && name().getBoundingClientRect().top < top + 88
+      && root.querySelector('.ans-reading').getBoundingClientRect().bottom > top;
+    writeFold(entry.id, now);
+    keepReadersLine(() => ReactDOM.flushSync(() => putFold(now)));
+    if (!goes) return;
+    name().style.scrollMarginTop = (answersHeadCover() + 8) + 'px';
+    name().scrollIntoView({ behavior: 'instant', block: 'start' });
+  };
   const toggleSec = (/** @type {number} */ k, /** @type {boolean} */ on) => putFold((was) => {
     const now = new Set(was);
     if (on) now.add(k); else now.delete(k);

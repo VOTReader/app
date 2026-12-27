@@ -126,6 +126,17 @@ describe('keepReadersLine', () => {
     expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(100);
   });
 
+  it('the words of a section folded away count for nothing, though they have a box', () => {
+    const { scroller } = page();
+    redraw(scroller, 0, ['a', 'b', 'c']);
+    /** @type {Element} */ (scroller.firstElementChild).insertAdjacentHTML('afterend', '<div hidden="until-found"><p data-hl-key="folded"></p></div>');
+    const away = /** @type {Element} */ (scroller.querySelector('[data-hl-key="folded"]'));
+    away.getBoundingClientRect = () => /** @type {any} */ ({ top: 500 - scroller.scrollTop, bottom: 5000, height: 4500 });
+    scroller.scrollTop = 450;                       // in b, 50 px past its top
+    keepReadersLine(() => redraw(scroller, 0, ['a', 'folded', 'b', 'c']));
+    expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(50);
+  });
+
   it('on the strip it is the page being read that keeps its line, not the one before it', () => {
     const { scroller, grow } = page();
     scroller.insertAdjacentHTML('beforebegin', '<div class="screen-scroll"><p data-hl-key="z"></p></div>');
