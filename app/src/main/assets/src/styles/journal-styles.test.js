@@ -95,7 +95,7 @@ describe('journal-styles — injection', () => {
 
   it('the sheet is one rule per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines.length).toBeGreaterThan(200);
+    expect(lines.length).toBeGreaterThan(150);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 

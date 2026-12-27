@@ -118,6 +118,7 @@ describe('BookmarkCreateSheet — thought field removed', () => {
 describe('BookmarkRowActionSheet — thought actions removed', () => {
   it('offers Open / Rename / Delete bookmark only — no Add/Edit Thought', () => {
     window.BookmarkStore = { remove: vi.fn(), update: vi.fn() };
+    vi.stubGlobal('_bookmarkSourceLabel', () => 'John 3:16');
     window.ReactDOM = ReactDOM;   // the sheet portals to <body>
     render(
       <BookmarkRowActionSheet

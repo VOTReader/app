@@ -201,8 +201,21 @@ export function linesFrom(code, n, text, poem = true) {
 
 /** Quotation marks that close or open one inside the other ("’ ”"), and the stop before them: a row never begins or ends between them. */
 const PAIR = /([.,;:!?…)]*[’”](?: [’”])+|[“‘](?: [“‘])+)/;
-/** Words with such marks kept together: the same characters, so they copy and are found as they stand. @param {string} text */
-export const quotesKept = (text) => nowrap(text, PAIR);
+/** Hebrew or Greek in a run of words, its spaces and stops with it. */
+const ORIGINAL = /([\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+(?:[^\w\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]{1,3}[\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+)*)/;
+/**
+ * Words with such marks kept together, and Hebrew or Greek in its own tongue: the same characters, so they copy and are found as they
+ * stand. `place`: the keys of the verses they are from ("bible:john:3:16"), a space between; a letter's keys do nothing. With it a tap on
+ * a word of the Hebrew or Greek opens its card, on every surface alike (SelectionToolbar.jsx onWord). A row that is one button gives none:
+ * its tap opens the row. No `dir`: a paragraph with dir="auto" would not count it, and stand its Hebrew on the left.
+ * @param {string} text @param {string} [place]
+ */
+export const quotesKept = (text, place) => (!ORIGINAL.test(text) ? nowrap(text, PAIR) : text.split(ORIGINAL).map((t, i) => (i % 2
+  ? <span key={i} {...(/^bible:/.test(place || '') && { 'data-ow': place, role: 'button', tabIndex: 0 })} {...(t < '\u0590' || t > '\u0600' ? { lang: 'el' } : { lang: 'he' })}>{t}</span>
+  : <React.Fragment key={i}>{nowrap(t, PAIR)}</React.Fragment>)));
+
+/** The verse of the one Hebrew word the letters and studies quote (the name in Zechariah 6:11): the note it stands in says it. @param {string} note */
+export const verseNamed = (note) => (/Zechariah 6:11, the original Hebrew word/.test(note) ? 'bible:zechariah:6:11' : '');
 
 /**
  * The same in a verse that takes marks: a verse's lines (or none) with a cut on each side of such a pair, whose pieces go into one span.
