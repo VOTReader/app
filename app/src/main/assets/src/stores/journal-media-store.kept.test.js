@@ -114,6 +114,20 @@ describe('the kept place', () => {
     expect((await store.allIds()).sort()).toEqual(['a', 'b', 'd']);
   });
 
+  it('a take that finds no room at its next writing down keeps what it has, and says so; never the longer one behind the shorter', async () => {
+    const { store } = await b.page();
+    await store.put(rec('t', 9, { type: 'audio', unlinked: true }));
+    b.full = { kept: 'DataError' };                              // no byte left on the phone: not a word about a quota
+    await expect(store.put(rec('t', 20, { type: 'audio', unlinked: true }))).rejects.toMatchObject({ name: 'DataError' });
+    expect(ids(await b.disk('old'))).toEqual([]);
+    b.full = { kept: 'UnknownError' };                           // the kept place alone refuses
+    await store.put(rec('t', 20, { type: 'audio', unlinked: true }));
+    expect((await store.get('t')).size).toBe(20);
+    expect(ids(await b.disk('kept'))).toEqual([]);
+    b.full = {};
+    b.clear();                                                   // what stands there is as safe as it was before
+  });
+
   it('no yes from the browser: everything as before, in the site’s own database; a yes that comes later is taken', async () => {
     b.granted = false;
     const { store, move } = await b.page();
