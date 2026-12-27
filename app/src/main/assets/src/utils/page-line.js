@@ -11,6 +11,10 @@
  *  topic (hidden="until-found") has a box as if it were open, on top of what comes after it. */
 export const BLOCKS = '[data-hl-key]:not([role="button"], [hidden] *)';
 
+/** Words in a section he has folded (hidden="until-found", an Answers topic) have a box all the same, over what follows them:
+ *  no place of his. @param {Element} el */
+export const unfolded = (el) => !el.closest('[hidden]');
+
 /** @typedef {{ node: Text | Element, at: number, off: number }} Line  the character a line starts with (or a thing with no text), and how far below the scroller's top it sits */
 
 /** The line that character `at` of a text stands on, or a thing's own box. @param {Text | Element} node @param {number} at @returns {DOMRect | undefined} */
