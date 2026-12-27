@@ -25,7 +25,7 @@ import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { bibleFor, isTranslationLoaded } from '../../data/translations.js';
 import { namedPassage } from '../../utils/share-ending.js';
-import { canShareText, copyText, shareText } from '../../utils/copy-share.js';
+import { canShareText, copyNow, shareText } from '../../utils/copy-share.js';
 import { isVerseStop, stopOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseRow, VerseActs, RowChevron } from './verse-rows.jsx';
@@ -158,7 +158,7 @@ function SharePath({ g, tree, translation }) {
     return () => clearTimeout(t);
   }, [said]);
   const share = canShareText();
-  const send = () => (share ? shareText(pathText(g, tree, translation, 'share')) : copyText(pathText(g, tree, translation, 'copy')))
+  const send = () => (share ? shareText(pathText(g, tree, translation, 'share')) : copyNow(pathText(g, tree, translation, 'copy')))
     .then((r) => setSaid(r === 'copied' || r === 'copied-instead' ? 'Copied' : r === 'failed' ? (share ? 'Couldn’t share it' : 'Couldn’t copy it') : ''));
   return <button type="button" className="sw-act" aria-live="polite" onClick={send}>{said || (share ? 'Share this path' : 'Copy this path')}</button>;
 }

@@ -797,6 +797,19 @@ describe('the path: its bar, its list, the way back to it', () => {
     expect(plain.byText(/^Copy this path$/), 'no share sheet here').toHaveLength(1);
   });
 
+  // an in-app browser can hold the clipboard's promise for good: the button said nothing at all (copy-share.js copyNow)
+  it('Copy this path says so when the browser never answers', async () => {
+    const was = navigator.clipboard;
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => new Promise(() => {}) }, configurable: true });
+    vi.useFakeTimers();
+    try {
+      const { byText } = mount({ detail: { kind: 'path' }, journey: journeyOf(forked()) });
+      const copy = byText(/^Copy this path$/)[0];
+      await act(async () => { fireEvent.click(copy); await vi.advanceTimersByTimeAsync(2100); });
+      expect(copy.textContent).toBe('Couldn\u2019t copy it');
+    } finally { vi.useRealTimers(); Object.defineProperty(navigator, 'clipboard', { value: was, configurable: true }); }
+  });
+
   it('a stop that is a passage is read whole in the path, and sent whole', () => {
     let t = arrive(EMPTY_TRAIL, { verse: ISA_7_14, label: 'Isaiah 7:14-15', open: { mode: 'verse', verse: ISA_7_14, verseEnd: ISA_7_14 + 1 } });
     t = arrive(t, { verse: MATT, label: 'Matthew 1:23', open: { mode: 'verse', verse: MATT }, via: { arc: ARC } });
