@@ -27,7 +27,9 @@
  *   G3  every control the case expects is visible (a stopped auto-scroll pill and the tour prompt step aside
  *       while find is open). The Study Notes toggle and the prophecy Expand FAB left the dock (POL1/POL2, 2026-11-11):
  *       both are in the page now;
- *   G5  on the narrowest phones the auto-scroll pill holds its own buttons and words.
+ *   G5  on the narrowest phones the auto-scroll pill holds its own buttons and words;
+ *   G6  the page arrows beside the words (Settings, "Previous and next arrows") lie over neither the way back ("Back to
+ *       Matthew 5": a tap on its first word turned the page) nor the name of the study at the head of its page.
  * It cannot see a control whose size grows past its stand-in: the sizes are the measured ones, and a
  * redesign that changes them must change them here.
  *
@@ -47,6 +49,7 @@ const DOCK_FIXES = {
   G3: (f) => `a docked part is shown or hidden against the rule (${f}): check its display rule for that combination in app.css; if a part was renamed, update PARTS in tools/e2e-dock-geometry.mjs`,
   G4: (f) => `a docked part covers the reading's last line (${f}): the scroller's bottom padding must add that part's height`,
   G5: (f) => `the auto-scroll pill is too narrow for its row (${f}): its words must break into two lines (.ascroll-readout in app.css)`,
+  G6: (f) => `a page arrow lies over the words at the page's top (${f}): --by-l and --by-r in app.css must clear the arrows' width, the head's padding their height`,
 };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -183,11 +186,28 @@ try {
     checked++;
     for (const x of out) fails.push(`G5 ${w}x640: ${x} stands out of the pill`);
   }
+  for (const rem of [16, 28.8]) for (const at of ['', 'arrows-left', 'arrows-right']) {
+    await blank(360, 740);
+    const out = await page.evaluate((rem, at) => {
+      document.documentElement.style.fontSize = rem + 'px';
+      if (at) document.body.classList.add(at);
+      const under = (/** @type {string} */ top, /** @type {string} */ words) => {
+        document.body.innerHTML = `<div class="screen-layout reader"><div class="screen-scroll" style="position:fixed;inset:var(--dock-nav-bottom) 0 0">${top}<div class="page-wrapper"><div class="letter-body">Words</div></div></div>`
+          + '<div class="chapter-nav-sticky"><button class="chapter-nav-sticky-arrow"></button><button class="chapter-nav-sticky-arrow"></button></div></div>';
+        const el = document.querySelector(words), r = document.createRange(); r.selectNodeContents(el);
+        return [...(el.matches('button') ? el : r).getClientRects()].some((q) => [...document.querySelectorAll('.chapter-nav-sticky-arrow')].some((el) => { const a = el.getBoundingClientRect(); return a.width && q.left < a.right && q.right > a.left && q.top < a.bottom && q.bottom > a.top; }));
+      };
+      return [under('<div class="back-hint-row"><button class="back-hint-pill"><span class="back-hint-lead">‹ Back to</span> <span class="back-hint-title">Matthew 5</span></button></div>', '.back-hint-pill') && 'the way back',
+        under('<div class="hero"><div class="hero-eyebrow">Grace and The Law, and the study\'s whole name over two lines</div></div>', '.hero-eyebrow') && 'the study\'s name'].filter(Boolean);
+    }, rem, at);
+    checked++;
+    for (const x of out) fails.push(`G6 360x740 1rem=${rem} ${at || 'one on each side'}: ${x}`);
+  }
 } finally {
   await browser.close();
 }
 if (!checked) { console.error('e2e-dock-geometry: NOTHING CHECKED'); process.exit(1); }
 for (const f of fails) console.error(f);
 for (const k of Object.keys(DOCK_FIXES)) { const f = fails.find((x) => x.startsWith(k + ' ')); if (f) console.error(fixLine(DOCK_FIXES[k](f.slice(0, 120)))); }
-console.log(`e2e-dock-geometry: ${checked} layouts (${CASES.length} combinations x ${VIEWPORTS.length} viewports x with/without insets, and the auto-scroll pill at 320 and 344), ${fails.length} failures`);
+console.log(`e2e-dock-geometry: ${checked} layouts (${CASES.length} combinations x ${VIEWPORTS.length} viewports x with/without insets, the auto-scroll pill at 320 and 344, the page arrows in three places), ${fails.length} failures`);
 process.exit(fails.length ? 1 : 0);

@@ -1167,6 +1167,13 @@
       /* Alternate layouts — both arrows grouped under one thumb */
       body.arrows-right .chapter-nav-sticky { justify-content: flex-end; gap: 0.55rem; }
       body.arrows-left  .chapter-nav-sticky { justify-content: flex-start; gap: 0.55rem; }
+      /* What is at the page's top keeps clear of them: the way back ("Back to Matthew 5": a tap on its first word turned the page)
+         and the title band beside them; a letter's or a study's head below them, where nothing else is above it. */
+      body:not(.arrows-nav, .arrows-off) .reader { --by-l: calc(var(--tap) + 1.5rem); --by-r: calc(var(--tap) + 1.5rem); }
+      body.arrows-right .reader { --by-l: 1rem; --by-r: calc(var(--tap) * 2 + 2rem); }
+      body.arrows-left .reader { --by-l: calc(var(--tap) * 2 + 2rem); --by-r: 1rem; }
+      body:not(.arrows-nav, .arrows-off) .reader :is(.back-hint-row, .mini-title-anchor > .mini-title) { padding-left: var(--by-l); padding-right: var(--by-r); }
+      body:not(.arrows-nav, .arrows-off) .reader .hero:not(.back-hint-row ~ *):has(+ .page-wrapper .letter-body) { padding-top: calc(var(--tap) + 1rem); }
       /* Hide sticky in nav-bubble mode or off mode */
       body.arrows-nav .chapter-nav-sticky,
       body.arrows-off .chapter-nav-sticky { display: none; }
