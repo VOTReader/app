@@ -30,20 +30,12 @@ import { letterHlKey, blockId } from '../../utils/hl-keys.js';
 export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, statesRef, onSaveStates, expandSignal }) {
   // Read initial state from persistent ref, default to expanded (true)
   const stored = statesRef && statesRef.current[stateKey];
-  const [expanded, setExpandedRaw] = React.useState(stored !== undefined ? stored : true);
-  // setExpanded must handle BOTH a raw boolean value AND an updater function
-  // like real React setState — the toggle path at the header uses
-  // `setExpanded((e) => !e)`, which would otherwise store the function itself
-  // into statesRef and JSON.stringify it to `{}` → empty saved blob → all
-  // cards reset to expanded on next reload. Resolve the updater first, then
-  // persist the resolved boolean.
-  const setExpanded = (val) => {
-    setExpandedRaw((prev) => {
-      const next = typeof val === 'function' ? val(prev) : val;
-      if (statesRef) { statesRef.current[stateKey] = next; onSaveStates && onSaveStates(); }
-      return next;
-    });
-  };
+  const [expanded, setExpanded] = React.useState(stored !== undefined ? stored : true);
+  // A tap on its name: what is kept is the answer, true or false.
+  const turn = () => setExpanded((was) => {
+    if (statesRef) { statesRef.current[stateKey] = !was; onSaveStates && onSaveStates(); }
+    return !was;
+  });
   // React to external expand/collapse all signal
   // W44: only to a signal that changes while this card is mounted. LetterView
   // outlives a letter, so a card of the next one used to mount under the old
@@ -54,16 +46,14 @@ export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, stat
     seenSignalRef.current = expandSignal;
     if (expandSignal !== undefined && expandSignal !== null && expandSignal !== 0) {
       const newVal = expandSignal > 0;
-      setExpandedRaw(newVal);
+      setExpanded(newVal);
       if (statesRef) statesRef.current[stateKey] = newVal;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally fires only on expandSignal change. statesRef is a parent-owned useRef (stable object identity, .current freshness is exempt); stateKey is identity-stable per card (parent keys the list by it, so a different stateKey = different mounted instance). Adding either would either spuriously re-fire or no-op.
   }, [expandSignal]);
-  const cls = `prophecy-card pc-${type}`;
-  const cardFnProps = fnProps;
   return (
-    <div className={cls}>
-      <button type="button" className="prophecy-card-header" aria-label={tag} aria-expanded={expanded} onClick={() => setExpanded(e => !e)}>
+    <div className={`prophecy-card pc-${type}`}>
+      <button type="button" className="prophecy-card-header" aria-label={tag} aria-expanded={expanded} onClick={turn}>
         <span className="prophecy-card-tag">{tag}</span>
         {/* The chevron the "Collapse all cards" control draws (studies pass, 2026-11-12). */}
         <span className={`prophecy-card-chevron${expanded ? "" : " collapsed"}`} aria-hidden="true">
@@ -74,16 +64,17 @@ export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, stat
         {/* 295 of the 356 parts are named just what the card's own head says: said once */}
         {label && label !== tag && <div className="prophecy-card-sublabel">{label}</div>}
         {blocks.map((block, bi) => {
+          const key = letterHlKey(stateKey, blockId(block, bi)), marks = { 'data-hl-key': key, 'data-hl-dom': true };
           if (block.type === "para") return (
-            <p key={letterHlKey(stateKey, blockId(block, bi))} className="letter-para" data-hl-key={letterHlKey(stateKey, blockId(block, bi))} data-hl-dom={true}>
+            <p key={key} className="letter-para" {...marks}>
               <StaticSubtree>
-                <Segments {..._extends({ segments: block.segments }, cardFnProps)} />
+                <Segments {..._extends({ segments: block.segments }, fnProps)} />
               </StaticSubtree>
             </p>
           );
 
           if (block.type === "poetry") return (
-            <div key={letterHlKey(stateKey, blockId(block, bi))} className="letter-poetry" data-hl-key={letterHlKey(stateKey, blockId(block, bi))} data-hl-dom={true}>
+            <div key={key} className="letter-poetry" {...marks}>
               <StaticSubtree>
                 {block.lines.map((line, li) => (
                   <div key={li} className="poetry-line">
