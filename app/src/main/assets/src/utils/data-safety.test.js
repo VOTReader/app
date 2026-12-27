@@ -78,6 +78,17 @@ describe('summarize / score / looksDamaged', () => {
     expect(summarize({ 'vot-annotations': { ...over, 'letter:x:1': ANN['letter:x:1'] }, 'vot-bookmarks': old })).toMatchObject({ highlights: 2, bookmarks: 2 });
   });
 
+  it('a small library lost whole is damage where its marks were many records; one or two things taken away are not', () => {
+    const over = (/** @type {number} */ n) => ({ 'vot-annotations': Object.fromEntries(Array.from({ length: n * 3 }, (_, i) => ['bible:john:3:' + i, [{ id: 's' + i, groupId: 'g' + (i % n), kind: 'highlight' }]])) });
+    const old = (/** @type {number} */ n) => ({ 'vot-bookmarks': Array.from({ length: n * 3 }, (_, i) => ({ id: 'b' + i, hlKey: 'bible:john:' + (i % n + 1) + ':' + (i + 1), label: 'x' })) });
+    const gone = (/** @type {any} */ was, /** @type {any} */ is) => looksDamaged(summarize(was), summarize(is));
+    for (const of of [over, old]) {
+      expect(gone(of(4), {})).toBe(true);
+      expect([gone(of(1), {}), gone(of(2), {}), gone(of(4), of(3))]).toEqual([false, false, false]);
+    }
+    expect(gone(over(4), old(4))).toBe(true);   // the one gone, the other come: each is judged by itself
+  });
+
   it('10-02 on the owner phone (55 highlights, 6 notes ... -> 0) is damage; a small library is never judged', () => {
     const then = { highlights: 55, notes: 6, links: 3, bookmarks: 0, journal: 0, notebooks: 1, readMarks: 627, history: 1755 };
     const now = { highlights: 0, notes: 0, links: 0, bookmarks: 0, journal: 0, notebooks: 0, readMarks: 96, history: 172 };
