@@ -148,7 +148,7 @@ function fakeCaches() {
       delete: async (r) => m.delete(k(r)),
     };
   };
-  return { open: async (name) => bucket(name), _buckets: buckets };
+  return { open: async (name) => bucket(name), has: async (name) => buckets.has(name), _buckets: buckets };
 }
 const define = (obj, name, value) => Object.defineProperty(obj, name, { value, configurable: true, writable: true });
 let caches;

@@ -20,7 +20,7 @@ function fakeCaches() {
       delete: async (r) => m.delete(k(r)),
     };
   };
-  return { open: async (name) => bucket(name), _buckets: buckets };
+  return { open: async (name) => bucket(name), has: async (name) => buckets.has(name), _buckets: buckets };
 }
 
 /** The relay: a body of `n` bytes, a Content-Length of `len` (a cut-off download when they differ). */
@@ -66,6 +66,14 @@ describe('offline-audio-web (cf1)', () => {
     await ready();
     expect(heard).toHaveBeenCalled();             // the screens still hear that the store has read its cache
     expect(OfflineAudio.news().seq).toBe(0);
+  });
+  // 12-27: a cache made in the first moments after Chrome's clearing could leave its count of the space without an answer, and every write
+  // to the library waits on that count: the app stood there empty, its copy safe and not put back.
+  it('the start makes no cache of its own: with nothing saved there is none', async () => {
+    OfflineAudio.items();
+    await ready();
+    expect([...caches._buckets.keys()]).toEqual([]);
+    expect(OfflineAudio.items()).toEqual([]);
   });
   it('maps only votreader-assets audio releases to the relay', () => {
     expect(relayUrl(URL_OF('abc'))).toBe(RELAY + 'audio-v1/abc.mp3');
