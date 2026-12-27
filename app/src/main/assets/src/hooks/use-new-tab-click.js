@@ -21,6 +21,7 @@
    WINDOW: click, auxclick and mousedown listeners, in the capture phase.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { navHandoff } from '../utils/nav-handoff.js';
 import { showUndoToast } from '../utils/toast.js';
 import { tabContentKey, tabLabel } from '../utils/tabs.js';
 import { useRefMirror } from './use-ref-mirror.js';
@@ -63,9 +64,11 @@ export function useNewTabClick({ tabState, switchToTab, cancelDwell, withLivePla
       /** @type {any} */ let opened = null;
       // The same click without the key: a handler sees nothing but a click, and this listener lets it pass.
       const before = waiting();
-      aside = tabs.length < now.current.max ? id : '';
+      const room = tabs.length < now.current.max;
+      aside = room ? id : '';
       try { /** @type {Element} */ (e.target).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: e.type === 'click' ? e.detail : 1, clientX: e.clientX, clientY: e.clientY })); }
       finally { aside = ''; }
+      const top = room && navHandoff.take('openAtTop');   // Home at its top is no line: it opens behind like Listen and Yours
       const front = [...waiting()].some(([k, v]) => v != null && before.get(k) !== v);
       if (front) now.current.cancelDwell();
       setTabs((/** @type {any[]} */ prev) => {
@@ -73,6 +76,7 @@ export function useNewTabClick({ tabState, switchToTab, cancelDwell, withLivePla
         if (i < 0 || prev.length !== tabs.length || prev.length >= now.current.max || tabContentKey({ ...prev[i], plansAt: was.plansAt }) === tabContentKey(was)) return prev;   // a page inside Reading plans is the screen's own (plan-nav.js)
         opened = { ...prev[i], id, pinned: false, customTitle: null, title: null, subtitle: null };   // what this page was called is not the other's name
         if (prev[i].scrollPositions === was.scrollPositions) opened.scrollPositions = scrollPositions;   // else a turned page's own
+        if (top) opened.scrollPositions = { ...opened.scrollPositions, [top]: undefined };
         if (front) setActiveTabIdx(prev.length);
         return [...prev.map((t) => (t === prev[i] ? was : t)), opened];
       });
