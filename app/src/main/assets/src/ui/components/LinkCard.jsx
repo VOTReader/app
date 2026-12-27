@@ -31,7 +31,19 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const otherText = other.text || preview || '';
   const usingFromFallback = !otherText && !!thisSide.text;
   const rawText = otherText || thisSide.text || '';
-  const isLong = rawText.length > 150;
+  // "Show more" by what the three lines cut, as web-panel's Quote; the length stands in where nothing is laid out.
+  const quoteRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [cut, setCut] = React.useState(rawText.length > 150);
+  React.useLayoutEffect(() => {
+    const el = quoteRef.current;
+    if (!el || expanded) return undefined;
+    const measure = () => { if (el.clientHeight > 0) setCut(el.scrollHeight > el.clientHeight + 1); };
+    measure();
+    if (typeof ResizeObserver !== 'function') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [rawText, expanded]);
   const where = other.type === 'bible' ? bookCategory(other.bookId) :
     other.type === 'study' ? 'Matthew Study Bible' :
     other.type === 'study-letter' ? (other.collection || 'Bible Study') :
@@ -49,12 +61,12 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
         <div className="link-card-ref">{name}</div>
         {meta && <div className="link-card-cat">{meta}</div>}
         {rawText && (
-          <div className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
+          <div ref={quoteRef} className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
             {usingFromFallback && <span className="link-card-from-label">From: </span>}
             {quotesKept(rawText)}
           </div>
         )}
-        {isLong && (
+        {(cut || expanded) && (
           <button type="button" className="ui-btn is-text is-small link-card-show-more" aria-expanded={expanded}
             onClick={() => setExpanded(x => !x)}>{expanded ? 'Show less' : 'Show more'}</button>
         )}
