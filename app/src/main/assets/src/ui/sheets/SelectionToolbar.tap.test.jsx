@@ -486,6 +486,23 @@ describe('what a tap already does stays as it was', () => {
     });
   });
 
+  // 2026-12-27: the sheet stands by the whole mark, at the window's foot when that fills it, but was asked whether it stands
+  // clear of the clicked verse alone: "yes, over it", and it lay on that verse (6 of 28 clicks at 1280x800 and near it).
+  it('the same in a window with room, where the clicked verse alone would leave the sheet a place', () => {
+    const had = window.matchMedia;
+    window.matchMedia = /** @type {any} */ ((/** @type {string} */ q) => ({ matches: q === ROOM }));
+    try {
+      room({ top: 60, bottom: 700 }, (col) => {
+        for (const n of [2, 3, 4]) verse(n).innerHTML = '<mark class="hl-mark" data-group-id="g">' + V[n - 1] + '</mark>';
+        g.AnnotationStore.getByGroup = () => [2, 3, 4].map((n) => ({ key: KEY(n), ann: { start: 0, end: V[n - 1].length } }));
+        verse(4).getBoundingClientRect = () => /** @type {any} */ ({ left: 40, top: 640, right: 300, bottom: 700, width: 260, height: 60 });
+        tap(/** @type {Element} */ (verse(4).querySelector('mark')), { wait: 1000, kind: 'mouse' });
+        expect(name()).toBe('John 3:2-4');
+        expect(col.scrollTop).toBeGreaterThan(1400);   // the verse is over the sheet
+      });
+    } finally { window.matchMedia = had; }
+  });
+
   it('two taps for full screen on another verse, the page moved for the first: it is at his line at once (review of batch 51)', () => {
     room({ top: 500, bottom: 560 }, (col) => {
       tap(verse(2), { wait: 440 });

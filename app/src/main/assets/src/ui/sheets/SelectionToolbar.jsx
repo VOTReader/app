@@ -726,9 +726,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (!col) return;
       const words = String(sel), home = homeRef.current, stays = !!home && home.col === col && unmoved(home);
       if (words === widenedRef.current || (home && home.words === words && !(turned && pressedAtRef.current <= home.t))) return;   // the page moves once for them: held words sprang back at each lift of a finger that scrolled up the page
-      const rect = (pick && pick.on || range).getBoundingClientRect();   // a mark can be screens long: the verse he tapped stays in sight, not its first
+      const all = range.getBoundingClientRect();   // the sheet stands by these; a mark can be screens long: the verse he tapped stays in sight, not its first
+      const rect = pick && pick.on ? pick.on.getBoundingClientRect() : all;
       const room = hasRoom(), held = room && pick?.held;
-      if (!rect || (!rect.width && !rect.height) || (room && !held && standsClear(rect, h))) return;
+      if (!rect || (!rect.width && !rect.height) || (room && !held && standsClear(all, h))) return;
       const vh = window.innerHeight - (room ? barRoom() : 0);
       const block = findHlContainer(range.endContainer);
       const lh = block ? parseFloat(getComputedStyle(block).lineHeight) : NaN;
