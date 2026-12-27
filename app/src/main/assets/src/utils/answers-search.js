@@ -291,15 +291,15 @@ function searchPass(index, words, opts) {
 
 /**
  * A hit's words as segments to render with the matches marked: the paragraph from at most
- * `before` characters ahead of the first matching word, or of the whole phrase when it leads the words and stands here
+ * 40 characters ahead of the first matching word, or of the whole phrase when it leads the words and stands here
  * (cut at a word start, "…" in front);
  * the end is left to the 3-line clamp.
  * @param {string} plain
  * @param {string[]} words folded query words
- * @param {number} [before]
  * @returns {{ text: string, hit: boolean }[]}
  */
-export function answersSnippet(plain, words, before = 40) {
+export function answersSnippet(plain, words) {
+  const before = 40;
   const text = String(plain || '');
   const fold = answersFold(text);
   let first = -1;
