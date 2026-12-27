@@ -63,11 +63,14 @@ describe('openSharedPassage', () => {
     expect(web).toHaveBeenLastCalledWith({ book: 'john', chapter: 3 });
     await go('&web=verses:3', { __openScriptureWeb: web });
     expect(web, 'a passage: from that verse on').toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
+    web.mockClear();
+    await go('&web=verses%3A3&utm_source=x', { __openScriptureWeb: web });
+    expect(web, 'an address written anew on its way has its colons as %3A').toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
     expect(nav).not.toHaveBeenCalled();
     await go('&web=verse', {});
     await go('', { __openScriptureWeb: web });
     expect(nav).toHaveBeenCalledTimes(2);
-    expect(web).toHaveBeenCalledTimes(3);
+    expect(web).toHaveBeenCalledTimes(1);
   });
 
   it('ignores a verse in a book or chapter the Bible does not have', async () => {
