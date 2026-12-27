@@ -2511,6 +2511,24 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(root.getAttribute('data-panel')).toBeNull();
   });
 
+  // on an iPhone in Safari the first + moved the credit up onto the book names, which make room for it as they are drawn
+  it('the web is drawn again when the key has moved', async () => {
+    const watched = new Map();
+    vi.stubGlobal('ResizeObserver', class { constructor(cb) { this.cb = cb; } observe(el) { watched.set(el, this.cb); } unobserve() {} disconnect() {} });
+    try {
+      const { root } = await mountAt(664, 390);
+      await wait(300);
+      const bar = root.querySelector('.sw-wbot');
+      const wide = (el, prop, px) => Object.defineProperty(el, prop, { configurable: true, value: px });
+      wide(bar, 'clientWidth', 354); wide(bar.querySelector('.sw-wpills'), 'offsetWidth', 136); wide(bar.querySelector('.sw-wbot-end'), 'offsetWidth', 192);
+      DRAWN.length = 0;
+      act(() => watched.get(bar)());
+      expect(root.classList.contains('sw-legend-up'), 'PRECONDITION: the credit stands above the bar').toBe(true);
+      await wait(60);
+      expect(DRAWN.length).toBeGreaterThan(0);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('below 560 px the panel is a bottom sheet of the measured height', async () => {
     const { root } = await mountAt(500, 800);
     expect(root.classList.contains('sw-narrow')).toBe(true);

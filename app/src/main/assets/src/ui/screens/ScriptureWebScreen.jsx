@@ -673,6 +673,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     if (line) for (const k of line.children) ro.observe(k);
     return () => ro.disconnect();
   }, [compactNow, layoutW, mode, graph, railZoom.whole, sideOpen, web.on, chromeHidden]);
+  React.useEffect(() => { schedule(); }, [legendAt, schedule]);   // the book names stand clear of where it now is
 
   // ── render ──────────────────────────────────────────────────────────────
   if (loadError) return loadErrorPanel(loadError, retryLoad, onBack, !!(layout && layout.compact));
