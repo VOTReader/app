@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { reader, note, done } from './kit.mjs';
+const [engine = 'chromium', build = 'd', id = 'more-than-a-man-ch3', q = 'Both Mary'] = process.argv.slice(2);
+const A = '/home/user/app/app/src/main/assets/src/';
+const src = readFileSync(A + 'ui/components/FindInUnit.jsx', 'utf8');
+const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); return src.slice(a, b); };
+const code = cut('const SKIP =', 'const PLACE_LEN') + cut('export function readUnitText', '/**\n * A Range over flat').replace('export ', '') + ';return { readUnitText };';
+const r = await reader({ engine, build, w: 390, h: 780 }); const p = r.page;
+await r.go('?p=letter:' + id + ':0', 900);
+const flat = await p.evaluate(({ code, id }) => { const { readUnitText } = new Function(code)(); const pg = document.querySelector('.pager-page.is-active'); const main = pg.querySelector('main') || pg; return readUnitText(main, 'letter:' + id + ':', null).flat; }, { code, id });
+note(flat.length, JSON.stringify(flat.slice(0, 1500)));
+const at = flat.indexOf(q); note(q, 'at', at, at >= 0 ? JSON.stringify(flat.slice(Math.max(0, at - 200), at + 300)) : '');
+note('where on the page', await p.evaluate((q) => { const tw = document.createTreeWalker(document.querySelector('.pager-page.is-active'), NodeFilter.SHOW_TEXT); for (let n; (n = tw.nextNode());) if (n.data.includes(q)) { const out = []; for (let e = n.parentElement; e && out.length < 8; e = e.parentElement) out.push(e.tagName + '.' + e.className + (e.dataset.hlKey ? '[' + e.dataset.hlKey + ']' : '')); return out; } return null; }, q));
+await done();

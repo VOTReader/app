@@ -1,0 +1,10 @@
+import { reader, check, note, done, sleep, card, line, choose, toolbar, keysOn } from './kit.mjs';
+const [, , engine = 'chromium', build = 'd', q = '?p=bible:john:3:16', k1 = 'bible:john:3:16', k2 = ''] = process.argv;
+const r = await reader({ engine, build });
+await r.go(q, 1500);
+note('keys', (await keysOn(r)).slice(0, 12));
+note('chosen', await choose(r, k1, 5, 0, k2 || undefined));
+note('toolbar', await toolbar(r)); await r.shot('webb-d1-sel');
+note('all', (await r.names()).slice(-24));
+note('errors', r.errors);
+await done();

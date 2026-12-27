@@ -1,0 +1,18 @@
+import { reader, check, note, done, sleep } from './kit.mjs';
+const [build = 'd'] = process.argv.slice(2);
+const r = await reader({ engine: 'webkit', build, w: 390, h: 780 });
+const p = r.page;
+await r.go('?p=study:matthew-5:1', 1500);
+note(await r.choose('study:matthew-5:panel-s15', 'Gei-Hinnom'));
+note('toolbar', await r.toolbar());
+await r.shot('studies-t01-a');
+note('sel', await p.evaluate(() => String(getSelection())));
+note(await r.press(/^Yellow/i, { within: '[aria-label$="Text selection actions"]', after: 50 }));
+note('toolbar', await r.toolbar(), 'toast', await r.toast());
+await sleep(600);
+note('toolbar', await r.toolbar(), 'toast', await r.toast(), await r.kept());
+await r.shot('studies-t01-b');
+await r.tapEl('.pager-page.is-active #v-22 .verse-notes-mark', { into: 'center' });
+await r.shot('studies-t01-c');
+note('errors', r.errors);
+await done();

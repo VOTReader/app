@@ -1,0 +1,3 @@
+import { reader, note, done, sleep, toAnswers } from './kit.mjs';
+const r = await reader({ engine: 'chromium', build: 'd' }); const t0 = Date.now(); const seen = []; r.page.on('request', (q) => seen.push([Date.now() - t0, q.url().replace(/^https?:\/\/[^/]+\//, '').slice(0, 70)]));
+await r.go('', 1500); await toAnswers(r); await sleep(500); const t = Date.now(); while (Date.now() - t < 15000) { if (await r.page.evaluate(() => { try { return VotSearchMini.isCurrent(); } catch (_e) { return false; } })) break; await sleep(100); } note('ready at', Date.now() - t0); for (const x of seen) note(x[0], x[1]); await done();

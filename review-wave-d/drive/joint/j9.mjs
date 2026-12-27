@@ -1,0 +1,27 @@
+// Two tabs of the app, each with a Scripture Web of its own: each keeps its verse, and "Where you left off" is the newest walk
+import { reader, check, note, done, sleep } from '../lib.mjs';
+const [engine, build] = process.argv.slice(2);
+const r = await reader({ engine, build, w: 1280, h: 800, settings: { tabsEnabled: true } });
+const settle = () => r.page.waitForFunction(() => !document.getElementById('opening'), null, { timeout: 30000 }).catch(() => {});
+const head = () => r.page.evaluate(() => { const p = [...document.querySelectorAll('.sw-panel, .sw-sheet')].find((e) => e.getClientRects().length && !e.closest('[inert]')); const h = p && p.querySelector('h2,h3,.sw-panel-ref,.sw-sheet-title'); return (h || p || { textContent: '' }).textContent.trim().replace(/\s+/g, ' ').slice(0, 40); });
+const spot = () => r.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('vot-sw-spot') || 'null'); return s && s.trail && s.trail.stops.map((x) => x.label).join(' > '); });
+const until = async (f, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > end) return v; await sleep(200); } };
+const tabs = async () => { await r.press(/^Open tabs/, { after: 900 }); };
+const cards = () => r.page.evaluate(() => [...document.querySelectorAll('button,[role=button],[role=option],li')].filter((e) => /tab/i.test(e.className + (e.getAttribute('aria-label') || '')) && e.getClientRects().length).map((e) => (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 60)).slice(0, 14));
+await r.go('?p=bible:john:3:16&web=verse', 1500); await settle(); await until(head);
+check((await head()) === 'John 3:16', `${r.name}: tab 1 has John 3:16`);
+await tabs(); await r.press(/^(New tab|Open a new tab|Add a tab|\+)/i, { after: 1200 });
+await r.press(/^Scripture Web/, { after: 2500 });
+note('tab 2 offers', (await r.names()).filter((n) => /left off/.test(n)));
+await r.press(/^Go to/, { after: 900 }); await r.page.keyboard.type('Genesis 1:1'); await sleep(500); await r.page.keyboard.press('Enter'); await until(async () => (await head()) === 'Genesis 1:1');
+check((await head()) === 'Genesis 1:1', `${r.name}: tab 2 has Genesis 1:1`); note('kept', await spot());
+await tabs(); note('cards', await cards()); await r.shot('j9-tabs');
+const card = await r.press(/Tab 1 of 2/, { soft: true, wait: 1500, after: 2500 }); note('pressed', card);
+const one = await until(head); check(one === 'John 3:16', `${r.name}: tab 1 still stands at John 3:16`, one); note('kept', await spot());
+await tabs(); note('cards', await cards()); await r.press(/Tab 2 of 2/, { soft: true, wait: 1500, after: 2500 });
+const two = await until(head); check(two === 'Genesis 1:1', `${r.name}: tab 2 still stands at Genesis 1:1`, two); note('kept', await spot());
+await r.press(/^Back$/, { after: 1200 }); note('left tab 2’s web', (await r.where()).title, 'kept', await spot());
+await r.press(/^Back$/, { after: 1200, soft: true, wait: 900 }); note('then', (await r.where()).title, 'kept', await spot());
+await r.go('', 1200); await settle(); await r.press(/^Scripture Web/, { after: 2500, soft: true }); const left = (await r.names()).filter((n) => /left off/.test(n)); note('opened again', (await r.where()).title, await head(), left);
+await r.shot('j9-end'); const e = [...new Set(r.errors)].filter((x) => !/404/.test(x)); if (e.length) note('errors', e);
+await done();

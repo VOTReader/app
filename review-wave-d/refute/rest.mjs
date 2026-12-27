@@ -1,0 +1,10 @@
+// does the web keep drawing (or its box keep being measured) while nothing moves? frames drawn and box readings over 6 s at rest, with a card and a filter on, zoomed in
+import { reader, check, note, done, sleep, fromHome, goTo, cardUp } from './webb/kit.mjs';
+const [, , engine = 'chromium', build = 'd', w = '360', h = '640', scale = '1'] = process.argv;
+const r = await reader({ engine, build, w: +w, h: +h, scale: +scale, init: () => { const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype; window.__d = 0; window.__ro = 0; if (P) for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) { const f = P[k]; P[k] = function (...a) { window.__d++; return f.apply(this, a); }; } const R = window.ResizeObserver; window.ResizeObserver = class extends R { constructor(cb) { super((...a) => { window.__ro++; return cb(...a); }); } }; window.__loop = 0; addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loop++; }); } });
+await fromHome(r);
+const rest = async (what) => { await sleep(2500); await r.page.evaluate(() => { window.__d = 0; window.__ro = 0; }); await sleep(6000); const x = await r.page.evaluate(() => [window.__d, window.__ro, window.__loop]); check(x[0] < 30 && x[1] < 6, build + ' ' + engine + ' ' + w + 'x' + h + ' ' + what, 'drawn ' + x[0] + ', box readings ' + x[1] + ', loop errors ' + x[2]); };
+await rest('the web alone');
+await r.press(/^Filters/, { after: 900, soft: true, wait: 3000 }); await r.press(/^Old to New$/, { within: '.sw-filter-sheet', after: 400, quiet: true, soft: true, wait: 2000 }); await r.press(/^Close the filters/, { after: 700, quiet: true, soft: true, wait: 2000 }); await rest('Old to New on');
+await goTo(r, 'John 3:16'); await cardUp(r, 500); await rest('with a card'); await r.press(/^Zoom in/, { soft: true, wait: 1500, after: 500, quiet: true }); await r.press(/^Zoom in/, { soft: true, wait: 1500, after: 500, quiet: true }); await rest('zoomed in'); await r.shot('rest-' + scale);
+note('errors', r.errors.slice(0, 3)); await done();

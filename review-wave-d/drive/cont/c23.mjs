@@ -1,0 +1,22 @@
+// Marked as read, Home, back to the letter, Undo, Home: Continue is the letter again, at the line he left; the bar's button says the same
+import { reader, check, note, done, sleep } from '../lib.mjs';
+const [engine, build] = process.argv.slice(2);
+const r = await reader({ engine, build, w: 390, h: 780, settings: { showReadingDot: true } });
+const settle = () => r.page.waitForFunction(() => !document.getElementById('opening'), null, { timeout: 30000 }).catch(() => {});
+const title = async () => (await r.where()).title.replace(/ — VOTReader$/, '');
+const cont = () => r.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Continue reading/.test(x.textContent.trim()) && x.getClientRects().length && !x.closest('.top-nav')); return b && b.textContent.trim().replace(/^Continue reading/, ''); });
+const bottom = () => r.page.evaluate(() => { const c = document.querySelector('.pager-page.is-active .screen-scroll') || document.querySelector('.screen-scroll'); c.scrollTop = c.scrollHeight; });
+const home = async () => { for (let i = 0; i < 4 && !(await cont()); i++) await r.press(/^(Home|Read|Back to Read|Back)$/, { soft: true, wait: 900, after: 800 }); return cont(); };
+await r.go('?p=letter:the-wide-path:1', 1500); await settle(); await bottom(); await sleep(900);
+note('mark', await r.press(/^Mark as read/, { after: 900 }));
+check(/^The Seventh Day/.test(await home()), `${r.name}: after it is marked read, Continue is the next letter`, await cont());
+await r.press(/^Prophetic Letters/, { after: 700 }); await r.press(/^Volume Two/, { after: 700 }); await r.press(/The Wide Path/, { after: 1300 });
+note('opened again', await title(), await r.top()); await bottom(); await sleep(1200);
+const at = await r.top(); const u = await r.press(/^Undo/, { soft: true, wait: 2500, after: 900 }); note('Undo', u);
+const c = await home(); check(/^The Wide Path/.test(c || ''), `${r.name}: after Undo, Continue is the letter again`, c);
+await r.press(/^Topics & Doctrines/, { after: 700 });
+const b = await r.page.evaluate(() => { const x = [...document.querySelectorAll('.top-nav button')].find((e) => /^Continue reading/.test(e.getAttribute('aria-label') || '') && e.getClientRects().length); return x && x.getAttribute('aria-label'); });
+check(/The Wide Path/.test(b || ''), `${r.name}: the button says it too`, b);
+await r.press(/^Continue reading/, { within: '.top-nav', after: 1500 }); check(Math.abs((await r.top()) - at) < 60, `${r.name}: and opens it at the line he left`, [await title(), at, await r.top()]);
+const e = [...new Set(r.errors)].filter((x) => !/404/.test(x)); if (e.length) note('errors', e);
+await done();

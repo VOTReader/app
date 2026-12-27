@@ -1,0 +1,14 @@
+import { reader, check, note, done, sleep, mark, st, goHome, contents } from './kit.mjs';
+const one = async (engine, o, tag) => { const r = await reader({ engine, build: 'd', ...o });
+  await r.go('?p=letter:remember-the-sabbath-and-your-god-and-he-shall-remember-you:0', 1800);
+  const at = await r.page.evaluate(() => { const c = document.querySelector('.pager-page.is-active .screen-scroll'); const e = [...c.querySelectorAll('.fn-ref')][5]; c.scrollTop += e.getBoundingClientRect().top - (innerHeight - 160); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); await sleep(700);
+  if (r.w < 1000) await r.page.touchscreen.tap(at.x, at.y); else await r.page.mouse.click(at.x, at.y); await sleep(1800); await r.shot('letters-p-card-' + tag); await r.page.keyboard.press('Escape'); await sleep(500);
+  if (r.w < 1000) await mark(r); else { await r.page.evaluate(() => { const b = document.querySelector('.pager-page.is-active .mark-read-btn'); b.scrollIntoView({ block: 'center', behavior: 'instant' }); }); const q = await r.page.evaluate(() => { const b = document.querySelector('.pager-page.is-active .mark-read-btn').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); await r.page.mouse.click(q.x, q.y); await sleep(900); }
+  await r.shot('letters-p-row-' + tag); note(tag, r.name, r.errors.filter((e) => !/404|ResizeObserver/.test(e))); await r.close(); };
+await one('chromium', { theme: 'light' }, 'light'); await one('webkit', { w: 1280, h: 800 }, 'wide'); await one('webkit', { w: 360, h: 740, scale: 1.8 }, 'big');
+// parts, and the cite in another version
+{ const r = await reader({ engine: 'chromium', build: 'd' }); await r.go('', 1500); const id = await r.page.evaluate(async () => { await window.__loadVotCorpus(); return colLetterArr(COL_BY_KEY.get('seven')).filter((l) => /\(Part \d\)/.test(l.title)).map((l) => l.id + ' = ' + l.title); }); note(id);
+  await r.go('?p=letter:' + id[0].split(' = ')[0] + ':0', 1800); await mark(r); note('Part 1 marked; home:', await goHome(r));
+  await r.go('?p=wtlb:the-goal:0', 1800); const n = await r.page.evaluate(() => { const e = [...document.querySelectorAll('.pager-page.is-active .screen-scroll *')].filter((x) => /Romans 10:4/.test(x.textContent) && !x.children.length); if (e[0]) (e[0].closest('button,[role=button],.scripture-ref,.inline-scrip-ref') || e[0]).id = 'my-cite'; return e.map((x) => x.className + ' <' + x.tagName + '> in ' + x.parentElement.className + ': ' + x.textContent.slice(0, 80)); }); note(n);
+  await r.tapEl('#my-cite', { into: 'center', after: 1500 }); note(await r.page.evaluate(() => { const c = document.querySelector('.note-card.open'); return c ? c.textContent.trim().replace(/\s+/g, ' ').slice(0, 300) : 'no card'; })); await r.shot('letters-p-version'); await r.close(); }
+await done();

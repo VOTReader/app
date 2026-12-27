@@ -1,0 +1,21 @@
+// Is the switch on after a tap; and where does the button stand?
+import { reader, note, done, sleep } from '../lib.mjs';
+const [engine, build] = process.argv.slice(2);
+const r = await reader({ engine, build });
+const PAGES = `Home=;Volumes=home:The Volumes of Truth`;
+const btn = () => r.page.evaluate(() => [...document.querySelectorAll('.reading-dot-nav')].map((x) => ({ n: x.getAttribute('aria-label'), seen: x.getClientRects().length > 0, css: getComputedStyle(x).display, nav: x.closest('nav,.top-nav') && x.closest('nav,.top-nav').className })));
+await r.go('?p=letter:the-wide-path:1', 1500);
+await r.scroll(1400); await sleep(800);
+await r.press('Home'); await sleep(600);
+await r.press('Quick settings'); await r.press(/^Settings$/); await sleep(400);
+await r.press(/^ReadingNKJV/); await sleep(400);
+const sw = () => r.page.evaluate(() => { const i = [...document.querySelectorAll('input[type=checkbox],[role=switch]')].find((e) => /Continue button/.test((e.closest('label,.ui-row,div') || e).textContent || e.getAttribute('aria-label') || '')); return i ? { checked: i.checked ?? i.getAttribute('aria-checked') } : null; });
+note('before', await sw());
+await r.press(/^Continue button/, { within: 'label, .settings-row, body' }); await sleep(500);
+note('after a tap', await sw());
+await r.shot('cont-setting');
+await r.press(/^Read$/); await sleep(900);
+note('Home', await btn()); await r.shot('cont-home');
+await r.press(/^Prophetic Letters/); await sleep(700); note('Volumes', await btn()); await r.shot('cont-volumes');
+await r.press(/Volume One/); await sleep(700); note('Volume One', (await r.where()).title, await btn()); await r.shot('cont-vol1');
+await done();

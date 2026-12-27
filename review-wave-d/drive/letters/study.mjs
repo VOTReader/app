@@ -1,0 +1,11 @@
+import { reader, check, note, done, sleep, st, goHome, readDown, mark, undo, pressContinue, readCount } from './kit.mjs';
+const [engine = 'chromium', build = 'd'] = process.argv.slice(2);
+const r = await reader({ engine, build }); 
+await r.go('?p=letter:purity-ch1:0', 1500);
+note(await r.page.evaluate(() => { const c = document.querySelector('.pager-page.is-active .screen-scroll'); return { h: c.scrollHeight, btns: [...c.querySelectorAll('button')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 40)).slice(-14), meta: window.__readTrackerMeta }; }));
+await r.scroll(1e6); await sleep(500); await r.shot('letters-study-foot');
+const K = (await r.page.evaluate(() => window.__readTrackerMeta && window.__readTrackerMeta.key));
+await r.scroll(0); await readDown(r, { ms: 2200, stopAt: 0.25 }); await sleep(5000); note('read a part', await st(r, K)); note('home', await goHome(r)); 
+await pressContinue(r); note('Continue', await st(r, K));
+await r.scroll(1e6); await sleep(600); note(await r.names());
+await done();

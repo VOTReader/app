@@ -1,0 +1,31 @@
+// a Link made on a Matthew study note in one layout: is its chain sign on the words in the other? and what is the source called?
+import { reader, check, note, done, sleep } from './kit.mjs';
+const [engine = 'chromium', build = 'd', from = 'end'] = process.argv.slice(2);
+const r = await reader({ engine, build, w: 390, h: 780 });
+const p = r.page;
+await r.go('?p=study:matthew-16:1', 1500);
+const key = from === 'end' ? 'study:matthew-16:panel-s0' : 'study:matthew-16:18-s0';
+await r.layout(from === 'end' ? 'At the end' : 'In the text');
+await r.choose(key, 'ekklesia');
+await r.press(/^Link$/, { within: '[aria-label$="Text selection actions"]', after: 1200 });
+note('picker says', await r.text('.navpick-context-source'));
+await p.locator('[role=dialog] input').first().fill('John 3:16'); await sleep(900);
+const hits = await p.evaluate(() => [...document.querySelectorAll('[role=dialog] button')].filter((e) => e.getClientRects().length).map((e) => e.innerText.replace(/\s+/g, ' ').slice(0, 80)));
+note(hits.slice(0, 14));
+await r.press(/John 3:16/, { within: '[role=dialog]', after: 1200 });
+note(await p.evaluate(() => [...document.querySelectorAll('[role=dialog]')].filter((e) => e.getClientRects().length).map((e) => e.innerText.replace(/\s+/g, ' ').slice(0, 500))));
+note((await r.kept()).links);
+const signs = () => p.evaluate(() => [...document.querySelectorAll('.pager-page.is-active .inline-link-icon')].map((e) => ({ key: e.closest('[data-hl-key]').getAttribute('data-hl-key'), name: e.getAttribute('aria-label'), shown: e.getClientRects().length > 0 })));
+note('signs', from, await signs());
+await r.shot('studies-07-a-' + from);
+for (let i = 0; i < 4 && await p.evaluate(() => [...document.querySelectorAll('[role=dialog]')].some((e) => e.getClientRects().length)); i++) { await r.press(/^(Close|Done|Keep|OK)/, { within: '[role=dialog]', soft: true }) || await p.keyboard.press('Escape'); await sleep(500); }
+note('signs, sheet closed', await signs());
+await r.layout(from === 'end' ? 'In the text' : 'At the end');
+note('signs, other layout', await signs());
+await p.evaluate(() => document.querySelector('.pager-page.is-active [data-hl-key$="-s0"][data-hl-dom]').scrollIntoView({ block: 'center' })); await sleep(300);
+await r.shot('studies-07-b-' + from);
+await r.press(/^Home/); await r.press(/^Yours/); await r.press(/^Links/, { after: 900 });
+note('Links list', (await r.names()).slice(0, 12));
+await r.shot('studies-07-links-' + from);
+note('errors', r.errors);
+await done();

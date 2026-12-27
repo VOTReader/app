@@ -1,0 +1,8 @@
+// the way back's name at 180 % at 360: how wide, how wide it may be, and why it is cut
+import { reader, note, done, sleep, cardUp, fromHome, goTo } from './kit.mjs';
+const [, , engine = 'chromium', build = 'd', w = '360', h = '740', scale = '1.8'] = process.argv;
+const r = await reader({ engine, build, w: +w, h: +h, scale: +scale });
+await fromHome(r); await goTo(r, 'John 3:16-18'); await cardUp(r, 500);
+await r.press(/^Open in reader/, { within: '.sw-panel', after: 2000 });
+note(build, engine, w, scale, await r.page.evaluate(() => { const b = [...document.querySelectorAll('button')].filter((e) => e.getClientRects().length && !e.closest('[inert]') && /Back to The Scripture Web/.test(e.getAttribute('aria-label') || e.textContent)).pop(); const out = []; for (let e = b; e && out.length < 4; e = e.parentElement) { const q = e.getBoundingClientRect(), s = getComputedStyle(e); out.push([e.tagName + '.' + String(e.className).slice(0, 40), [q.left, q.top, q.right, q.bottom].map(Math.round).join(), 'max ' + s.maxWidth, 'fs ' + s.fontSize, s.whiteSpace, s.textOverflow, s.webkitLineClamp].join(' | ')); } for (const k of b.querySelectorAll('*')) { const s = getComputedStyle(k), q = k.getBoundingClientRect(); out.push('  in it: ' + k.tagName + '.' + String(k.className.baseVal ?? k.className).slice(0, 40) + ' ' + k.textContent.slice(0, 30) + ' | ' + [q.left, q.right].map(Math.round).join() + ' max ' + s.maxWidth + ' ' + s.whiteSpace + ' ' + s.textOverflow + ' clamp ' + s.webkitLineClamp + ' sw ' + k.scrollWidth + '/' + k.clientWidth + ' sh ' + k.scrollHeight + '/' + k.clientHeight); } return out; }));
+await done();

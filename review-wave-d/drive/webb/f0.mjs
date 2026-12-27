@@ -1,0 +1,12 @@
+import { reader, check, note, done, sleep, fromHome, goTo, card, line, rows, row, cardUp, openRow, rowAct } from './kit.mjs';
+const [, , engine = 'chromium', build = 'd'] = process.argv;
+const r = await reader({ engine, build });
+await fromHome(r); await goTo(r, 'John 3:16-18'); await cardUp(r);
+const all = await rows(r); const i = all.findIndex((x) => x.startsWith('Luke 19:10 ') && x.includes('from 3:17'));
+await openRow(r, i); await rowAct(r);
+note(line(await card(r)));
+await r.press(/^Filters/, { after: 700 });
+note(await r.names());
+await r.shot('webb-f0');
+note(await r.page.evaluate(() => { const e = document.querySelector('.sw-filter-sheet'); return e ? e.innerText.replace(/\n+/g, ' | ').slice(0, 1500) : null; }));
+await done();

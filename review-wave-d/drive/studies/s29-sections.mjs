@@ -1,0 +1,10 @@
+import { reader, check, note, done, sleep } from './kit.mjs';
+const [engine = 'chromium', build = 'd', sc = '1.8', w = '360'] = process.argv.slice(2);
+const r = await reader({ engine, build, w: Number(w), h: 780, scale: Number(sc) });
+const p = r.page;
+await r.go('', 1200);
+await r.press(/Studies/, { after: 900 }); await r.press(/More Than a Man/, { after: 900 }); await r.press(/God in the Flesh/, { after: 1000 });
+note(await r.where(), (await r.names()).slice(0, 12));
+await p.evaluate(() => { const t = [...document.querySelectorAll('.ui-row-text.has-num')].filter((e) => e.getClientRects().length && !e.closest('[inert]'))[5]; if (t) { t.scrollIntoView({ block: 'start', behavior: 'instant' }); document.querySelector('.screen-scroll').scrollTop -= 90; } }); await sleep(400);
+await r.shot('studies-29-part2');
+await done();

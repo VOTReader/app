@@ -1,0 +1,21 @@
+     {"title":"The Garden · Page 1 — VOTReader","h":["A Return to The Garden"],"mini":null} 7 ["https://github.com/VOTReader/votreader-assets/releases/download/garden-standard/garden_001.jpg","http://127.0.0.1:8101/garden-small-1.webp"]
+     base {"area":[0,0,390,780],"img":[0,137.73,390,504.52],"tr":""}
+     double tap [0.659,0.3771] -> [0.659,0.3774] 
+     drag 30,20 
+     to the left gap L -185.5 R -399.5 T -128 B -353.3
+     to the left gap L -15.5 R -569.5 T -128 B -353.3
+     to the right gap L -185.5 R -399.5 T -128 B -353.3
+     to the right gap L -355.5 R -229.5 T -128 B -353.3
+     to the right gap L -525.5 R -59.5 T -128 B -353.3
+     to the right gap L -585 R 0 T -128 B -353.3
+     to the top gap L -585 R 0 T 0.2 B -481.5
+     to the top gap L -585 R 0 T 0.2 B -481.5
+     to the top gap L -585 R 0 T 0.2 B -481.5
+     to the bottom gap L -585 R 0 T -299.8 B -181.5
+     to the bottom gap L -585 R 0 T -482.3 B 1
+     to the bottom gap L -585 R 0 T -482.3 B 1
+     to the bottom gap L -585 R 0 T -482.3 B 1
+     double tap again: back to whole none [0,137.73,390,504.52]
+     pinch out [0.659,0.3771] -> [0.659,0.3774] 
+     pinch in part way [0.659,0.3774] -> [0.659,0.4183] 
+     pinch in whole none [0,137.73,390,504.52]

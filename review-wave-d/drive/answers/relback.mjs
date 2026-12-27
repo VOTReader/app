@@ -1,0 +1,11 @@
+// fold on, a section opened by hand, a source tapped, the page made anew in the letter (a phone does this), then Back. args engine build fold how(btn|browser)
+import { reader, check, note, done, sleep, open, folds, setFold, settle, lineAt, lineNow } from './kit.mjs';
+const [engine, build, fold = '1', how = 'btn', w = '390', scale = '1'] = process.argv.slice(2); const T = 'regarding-what-is-an-abomination-to-the-lord';
+const r = await reader({ engine, build, w: +w, scale: +scale }); if (+fold) await setFold(r, T, []); await open(r, T, 1, 1500); await settle(r);
+if (+fold) { const b = r.page.locator('.ans-topic button[aria-expanded=false]').filter({ hasText: /^Show/ }).nth(6); await b.evaluate((e) => e.scrollIntoView({ block: 'center' })); await sleep(300); await b.click(); await sleep(700); }
+const src = r.page.locator('.ans-topic [data-ans-sec="6"] ~ * [data-ans=src], .ans-topic .ans-fold:not([hidden]) [data-ans=src]').nth(1); await src.evaluate((e) => e.scrollIntoView({ block: 'center' })); await sleep(700); const L = await lineAt(r, 300), y0 = await r.top(), f0 = await folds(r, T);
+await src.click(); await r.page.waitForFunction(() => !document.querySelector('.pager-page.is-active .ans-topic') && document.querySelector('.letter-body p'), null, { timeout: 8000 }); await sleep(1800); const letter = (await r.where()).title, t1 = await r.top();
+await r.page.reload({ waitUntil: 'load' }); await r.page.waitForFunction(() => document.querySelector('.letter-body p'), null, { timeout: 20000 }); await sleep(2500); note(letter, 'at', t1, '; after the reload', (await r.where()).title, await r.top());
+if (how === 'btn') await r.press(/^Back to/, { after: 2500 }); else { await r.page.goBack(); await sleep(2500); }
+await r.page.waitForSelector('.ans-topic', { timeout: 8000 }).catch(() => note('no topic after Back')); await sleep(800); const n = await lineNow(r, L).catch(() => null), f1 = await folds(r, T);
+check(n && Math.abs(n.y - L.y) < 4 && JSON.stringify(f0.open) === JSON.stringify(f1.open), `${build} ${engine} fold ${fold} ${how}: Back after a reload in the letter`, JSON.stringify([L.y, n && n.y, y0, await r.top(), f0.open, f1.open]), (await r.where()).title); await r.shot('answers-relback'); note([...new Set(r.errors)].filter((e) => !/404/.test(e))); await done();

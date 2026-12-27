@@ -1,0 +1,15 @@
+import { reader, note, done, sleep } from './kit.mjs';
+const [engine = 'chromium', build = 'fix', q = 'Both Mary and Joseph were descendants of David', leftAt = '900'] = process.argv.slice(2);
+const r = await reader({ engine, build, w: 390, h: 780 }); const p = r.page;
+await r.go('?p=letter:more-than-a-man-ch3:0', 1500);
+await r.scroll(+leftAt); await sleep(900);
+await r.press(/^Search/, { after: 1000 });
+await p.locator('input[type=search], input').first().fill(q); await p.keyboard.press('Enter');
+await p.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => /^Volumes ?[\d,+]+/.test(b.textContent.trim())), null, { timeout: 15000 }).catch(() => {}); await sleep(700);
+await r.press(/^Volumes ?[\d,+]+/, { soft: true, after: 900 }); await r.press(/^Studies ?\d+/, { soft: true, after: 900 });
+await r.shot('studies-64-row');
+note('row', await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => /^The Lineage/.test(b.innerText)).map((b) => b.innerText.replace(/\s+/g, ' '))));
+await r.press(/^The Lineage of YahuShua/, { after: 2500 });
+const find = await p.evaluate(() => { const el = document.querySelector('.find-pill, .pager-page.is-active main'); const k = Object.keys(el).find((x) => x.startsWith('__reactFiber')); for (let f = el[k]; f; f = f.return) { const a = f.memoizedProps && (f.memoizedProps.anchor || f.memoizedProps.surpriseAnchor); if (a) return a; } return 'none'; });
+note('anchor', find);
+await done();

@@ -1,0 +1,30 @@
+// Half way in a letter → a footnote → the web → Open in reader → Home: what do Home's Continue, the place's card and the bar's button go on with? Then: stay there and read on.
+import { reader, check, note, done, sleep } from '../lib.mjs';
+const [engine, build] = process.argv.slice(2);
+const r = await reader({ engine, build, w: 390, h: 780, settings: { showReadingDot: true } });
+const title = async () => (await r.where()).title.replace(/ — VOTReader$/, '');
+const offers = async () => {
+  const home = await r.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Continue reading/.test(x.textContent.trim()) && x.getClientRects().length); return b && b.textContent.trim().slice(0, 60); });
+  await r.press(/^Topics & Doctrines/, { after: 700 });
+  const bar = (await r.names()).find((n) => /^Continue reading:/.test(n));
+  await r.press(/^(Home|Read|Back to Read)$/, { after: 500 });
+  return { home, bar };
+};
+await r.go('', 500); await r.press(/^Prophetic Letters/, { after: 700 }); await r.press(/^Volume Two/, { after: 700 }); await r.press(/Woe to the Church/, { after: 1300 });
+note('letter', await title());
+await r.scroll(900); await sleep(900);
+const at = await r.top();
+await r.tapEl('.pager-page.is-active .fn-ref', { into: 'center', after: 900 });
+const web = await r.press(/^Scripture Web|^See it on the Scripture Web|Web$/, { soft: true, after: 3500 });
+note('web by', web, await title());
+const open = await r.press(/^Open in reader/, { soft: true, wait: 6000, after: 1500 });
+note('reader by', open, await title(), await r.top());
+await r.page.evaluate(() => { const l = HistoryStore.list().slice(0, 4).map((v) => [v.letterTitle || (v.bookTitle + ' ' + v.chapterNum), v.aside ?? null, v.done ?? null]); window.__l = l; });
+note('History', JSON.stringify(await r.page.evaluate(() => window.__l)));
+await r.press(/^(Home|Read)$/, { after: 700, soft: true }); note('at', await title(), (await r.names()).slice(0, 5));
+const o = build === 'main' || build === 'b' ? { home: await r.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Continue reading/.test(x.textContent.trim()) && x.getClientRects().length); return b && b.textContent.trim().slice(0, 60); }) } : await offers(); note('offers', o);
+check(/Woe to the Church/.test(o.home || '') && /Woe to the Church/.test(o.bar || ''), `${r.name}: both go on with the letter he was reading`, o);
+await r.press(/^Continue reading/, { after: 1500 }); note('opens', await title(), await r.top(), 'was', at);
+await r.shot('j3');
+note([...new Set(r.errors)].filter((x) => !/404|access control/.test(x)));
+await done();

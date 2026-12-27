@@ -1,0 +1,10 @@
+import { reader, note, done, sleep } from './lib.mjs';
+const [engine, build, p = '?p=bible:psalms:23:1&web=verse', w = '390'] = process.argv.slice(2);
+const r = await reader({ engine, build, w: +w, h: 780 });
+const said = []; r.page.on('console', (m) => { if (m.type() !== 'log') said.push(m.type() + ': ' + m.text().slice(0, 240)); });
+await r.go(p, 500);
+await r.page.waitForFunction(() => document.querySelector('canvas'), null, { timeout: 40000 });
+await sleep(6000);
+const px = await r.page.evaluate(() => [...document.querySelectorAll('canvas')].map((c) => { const g = c.getContext('webgl2') || c.getContext('webgl'); return { cls: c.className, w: c.width, h: c.height, gl: !!g, lost: g ? g.isContextLost() : null, err: g ? g.getError() : null, ren: g ? g.getParameter(g.RENDERER) : null }; }));
+note(r.name, px); note('said', [...new Set(said)].slice(0, 8)); note('errors', [...new Set(r.errors)].slice(0, 6));
+await r.shot('webk'); await done();

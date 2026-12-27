@@ -1,0 +1,4 @@
+import { reader, note, done, sleep } from './kit.mjs';
+const r = await reader({ engine: 'chromium', build: 'd' }); await r.go('', 1200); await r.press(/^Study Editions/, { after: 1000 }); await r.press(/New Testament Study Bible/, { after: 1800 }); await r.press(/^Chapter 16(?!\d)/, { after: 3000 });
+note(JSON.stringify(await r.page.evaluate(() => { const c = document.querySelector('.pager-page.is-active .screen-scroll') || [...document.querySelectorAll('.screen-scroll')].find((x) => !x.closest('[inert]') && x.getClientRects().length); const out = {}; for (const e of c.querySelectorAll('[class]')) { const k = String(e.className.baseVal ?? e.className); if (/vot|note|study|panel|inline/i.test(k)) out[k] = (out[k] || 0) + 1; } return out; })));
+note((await r.names()).filter((x) => /Volume|note|Note|Truth/i.test(x)).slice(0, 20)); await r.shot('answers-mtlook'); await done();

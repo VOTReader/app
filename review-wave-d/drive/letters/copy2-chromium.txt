@@ -1,0 +1,23 @@
+     # a poem of several lines with numbers, into the next {"nums":[["1"],["2"]],"said":"ve made your face strong against their faces,\nAnd your forehead strong against t"}
+     browser copy: "have made your face strong against their faces,
+And your forehead strong against their foreheads;
+Like adamant stone, harder than flint,
+I have made your forehead...
+
+For I have set you over nations and over kingdoms,
+To root out and to pull down, to destroy
+And to throw down, to build and to plant"
+
+https://www.thevolumesoftruth.com/A_Rock_of_Offense
+ok   app's Copy gives the same words
+     # a poem, blessed entry no block
+     browser copy: 
+     no selection bar
+     # 1 John by the KJV with headings {"nums":[[],[]],"said":"ve written to you, fathers, Because you have known Him who is from the beginning"}
+     browser copy: "have written to you, fathers, Because you have known Him who is from the beginning. I have written to you, young men, Because you are strong, and the word of God abides in you, And you have overcome the wicked one.
+15 Do not love the world or the things in the world. If anyone loves the world, the love of the Father is not in him"
+
+1 John 2:14-15
+ok   app's Copy gives the same words
+     errors []
+== all ok

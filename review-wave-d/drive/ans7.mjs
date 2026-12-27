@@ -1,0 +1,25 @@
+// Fold on, two sections opened by hand; the topic opened from a search; Done; left; opened anew: folded as he left it?
+import { reader, check, note, done, sleep } from './lib.mjs';
+const [engine, build] = process.argv.slice(2);
+const T = 'regarding-what-is-an-abomination-to-the-lord';
+const r = await reader({ engine, build, w: 390, h: 780 });
+const st = () => r.page.evaluate((T) => { const f = JSON.parse(localStorage.getItem('vot-answers-fold') || '{}'); const F = [...document.querySelectorAll('.ans-topic .ans-fold')]; return JSON.stringify({ kept: f[T], sections: F.length, open: F.flatMap((e, i) => (e.hasAttribute('hidden') ? [] : [i])) }); }, T);
+await r.go('?p=wtlb:' + T + ':1', 2500); await r.scroll(0);
+await r.press(/Contents/, { within: '.ans-hero' }); await r.press(/[Ff]old/, { within: '[role=dialog]' }); await r.page.keyboard.press('Escape'); await sleep(500);
+await r.press(/^Show \d+ passage|^Show section/, { nth: 2 }); await r.press(/^Show \d+ passage|^Show section/, { nth: 5 });
+const own = await st(); note('his folds', own);
+await r.press('Search'); await sleep(600);
+await r.page.locator('input[type=search], .search-input, input').first().fill('homosexuality abomination'); await r.page.keyboard.press('Enter'); await sleep(2500);
+const hit = await r.press(/^Regarding What is an Abomination/, { soft: true, after: 2500 });
+note('hit', hit, (await r.where()).title, await st());
+await r.shot('ans7-hit');
+const d = await r.press(/^(Done|Close|End find|×)/, { soft: true, wait: 1200, after: 700 }); note('Done', d, await st());
+const b = await r.press(/^Back/, { soft: true, after: 900 }); note('Back', b, (await r.where()).title);
+await r.press(/^(Home|Read|Back to Read)$/, { soft: true, wait: 900, after: 600 });
+await r.press(/^Read$/, { soft: true, wait: 600, after: 600 });
+await r.press(/^Topics & Doctrines/, { after: 900, soft: true }); note('at', (await r.where()).title, (await r.names()).slice(0, 16));
+const again = await r.press(/^A–Z/, { soft: true, wait: 900, after: 900 }); const door = await r.press(/What is an Abomination/, { within: '.screen-scroll', soft: true, wait: 2500, after: 2200 }); note('by the list', again, door, (await r.where()).title, await st());
+if (!door) await r.go('?p=wtlb:' + T + ':1', 2200);
+note('opened anew', await st());
+check((await st()) === own, `${r.name}: opened anew it is folded as he left it`);
+await done();

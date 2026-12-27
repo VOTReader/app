@@ -1,0 +1,16 @@
+weba/f1fix chromium:web
+weba/f2fix chromium:web
+weba/v4 chromium:web
+weba/h3 chromium:web
+weba/pills chromium:web
+weba/k1 chromium web
+weba/g6 web
+weba/g7 chromium:web
+webb/e6 chromium web
+weba/e7 chromium:web
+weba/e9b chromium:web:390:780
+webb/p2b chromium web
+webb/y2 chromium web
+webb/y4 chromium web
+webb/x2 chromium web
+webb/w7 chromium web

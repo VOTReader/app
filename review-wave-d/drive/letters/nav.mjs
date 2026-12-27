@@ -1,0 +1,12 @@
+import { reader, note, done, sleep } from '../lib.mjs';
+const r = await reader({ engine: 'chromium', w: 390, h: 780 });
+await r.go('?p=letter:it-is-time:3', 1800);
+await r.press('Home'); note('home', (await r.names()).join(' | '));
+note(await r.page.evaluate(() => { const h = document.querySelector('.home-half.home-now'); return h ? h.outerHTML.slice(0, 900) : null; }));
+await r.shot('letters-nav-home');
+await r.press(/^Yours/); note('yours', (await r.names()).slice(0, 30).join(' | '));
+await r.press(/History/, { soft: true }); note('history', await r.page.title(), (await r.names()).slice(0, 30).join(' | '));
+note(await r.page.evaluate(() => [...document.querySelectorAll('.history-entry-card')].slice(0, 3).map((e) => e.outerHTML.slice(0, 700))));
+await r.shot('letters-nav-history');
+note(await r.page.evaluate(() => ({ h: typeof HistoryStore !== 'undefined' ? Object.keys(HistoryStore) : null, rs: typeof ReadingStatsStore !== 'undefined' ? Object.keys(ReadingStatsStore).slice(0, 40) : null, st: typeof StateStore !== 'undefined' })));
+await done();

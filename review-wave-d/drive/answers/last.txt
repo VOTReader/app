@@ -1,0 +1,89 @@
+d = joined mends, main = what readers have now. "390" is 390 wide at 100 %; "180 %" is 360 wide. Nothing in /home/user/app was changed.
+
+## 1. Faults, worst first
+
+**1. A search hit stops far short of its passage when the topic's details arrive during the glide. Mend 14; worse than main.**
+- Steps: fresh reader, Home, Search "pride goes before a fall", tap Regarding Pride on a slow line (1.6 Mbit/s, details about 1 s after the tap).
+- Happened: d stops 14,302 to 21,734 px above the passage, 6 of 6. Main ends 1,472 px past it. The passage should be on show.
+- Chromium: details 0.6 to 1.3 s after the tap. WebKit: only around 0.6 s.
+- Cause: /home/user/app/app/src/main/assets/src/ui/components/AnswersParts.jsx:128. `keepReadersLine` writes scrollTop, which cancels the landing's smooth scroll.
+- Mend: do not keep the line while a landing is under way; land again once the details are in.
+- Script: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q14h.mjs. Picture: /tmp/claude-0/s/119878012434/scratchpad/shots/answers-q14c-900--d-chromium-390.png
+
+**2. Saved answers opens a long mark in its middle. Mend 30; worse than main.**
+- Steps: highlight all of paragraph 2 of The Messiah, open it from Saved answers.
+- Happened: its first line is 2,658 px above the screen, both engines; main shows it at 415. At 180 % a mark of 400 letters is enough (224 px above; main 346).
+- Cause: /home/user/app/app/src/main/assets/src/utils/landing-mark.js:143 centres the whole mark.
+- Mend: a mark taller than the room begins under the head.
+- Script: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q17.mjs. Picture: /tmp/claude-0/s/119878012434/scratchpad/shots/answers-q17-2--d-chromium-390.png
+
+**3. A link pasted in a note runs off the screen in Saved answers. Mend 22; main shows no note there.**
+- Happened: 278 px past the edge (Chromium 390), 799 px (WebKit 180 %), and it cannot be slid to. Line breaks run together, and a 12-line note stands whole. Yours > Notes wraps, keeps the lines and offers "Show more".
+- Cause: /home/user/app/app/src/main/assets/app.css:8405.
+- Mend: `overflow-wrap: anywhere`, `white-space: pre-line` and a line clamp on `.ans-hit-note`.
+- Scripts: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q22u.mjs, /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q22l.mjs. Picture: /tmp/claude-0/s/119878012434/scratchpad/shots/answers-q22u-saved--d-chromium-390.png
+
+**4. With Fold on, shared links and rows of Yours still open on hidden words. Mend 15's message says a shared passage is cured; main the same (Chromium).**
+- Steps: fold What is an Abomination, then open `?p=wtlb:regarding-what-is-an-abomination-to-the-lord:100`: the page stands at its top, all folded. From Yours > Highlights or Notes it stands at its end. Both engines.
+- Cause: /home/user/app/app/src/main/assets/src/hooks/use-dom-annotation-sync.js:141-158 scrolls to a hidden block.
+- Mend: fire `beforematch` on the block's folded section before measuring.
+- Scripts: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q15a.mjs, /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q15b.mjs. Picture: /tmp/claude-0/s/119878012434/scratchpad/shots/answers-q15b-library--d-chromium-390.png
+
+**5. In Safari's engine a tall passage still begins behind the running head. Mend 16 loses a race.**
+- Steps: open paragraph 98 of Regarding Pride by its link, several times.
+- Happened: first line at 83, head down to 109 (121 with a two-line name, since mend 26): 8 of 12 openings. Chromium 0. Main always.
+- Cause: /home/user/app/app/src/main/assets/src/ui/components/AnswersTopic.jsx:452 makes the head after the landing has measured, so /home/user/app/app/src/main/assets/src/utils/landing-mark.js:132 finds none.
+- Mend: make the head in a layout effect, or count its least height when it is missing.
+- Script: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q16.mjs. Picture: /tmp/claude-0/s/119878012434/scratchpad/shots/answers-s-q16.png
+
+**6. A topic opened from a search result cannot be folded. Main the same.**
+- Steps: Answers search "strong delusions", What is an Abomination, Done, Contents, Fold sections. The switch goes On and nothing folds, also after a reload. Both engines.
+- If the topic was folded before: read on, Home, Continue reading. The page stands at its end, his passage folded away.
+- Cause: `!findOn` at /home/user/app/app/src/main/assets/src/ui/components/AnswersTopic.jsx:405. A test (/home/user/app/app/src/main/assets/src/ui/components/AnswersTopic.test.jsx) wants the fold lifted during Find, but it outlives Done.
+- Mend: end it at Done. Since mend 23 Find opens sections itself, so it could go altogether.
+- Scripts: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q23d.mjs, /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q23f.mjs. Picture: /tmp/claude-0/s/119878012434/scratchpad/shots/answers-q23d-page--d-chromium-390.png
+
+**7. The Fold switch loses the line being read. Main the same.**
+- Steps: read in section 6, switch Fold on: section 17 is on the screen. Switch it off while reading section 6: his line is 14,303 px down at 390, 9,743 at 1280, where the switch stands beside the text. Both engines.
+- Cause: /home/user/app/app/src/main/assets/src/ui/components/AnswersTopic.jsx:526, no `keepReadersLine`.
+- Mend: keep the line when switching off; when switching on, put his section's heading there.
+- Scripts: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/fold3.mjs, /tmp/claude-0/s/119878012434/scratchpad/drive/answers/fold4.mjs. Picture: /tmp/claude-0/s/119878012434/scratchpad/shots/answers-s-fold3.png
+
+**8. A chart does not zoom at the finger. Main the same.**
+- A double tap moves the place under the finger 150 to 169 px at 390 (both engines), 144 px at 1280 with a mouse. An empty band of up to 141 px can stand above or below the chart.
+- Cause: `ChartViewer` in /home/user/app/app/src/main/assets/src/ui/sheets/AnswersSheets.jsx measures its offset from the sheet, not the stage.
+- Mend: `position: relative` on `.ans-zoom`, and correct the lower limit by the same offset.
+- Script: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q19f.mjs. Picture: /tmp/claude-0/s/119878012434/scratchpad/shots/answers-q19-198-zoomed--d-chromium-390.png
+
+**9. One source of 1,653 opens worse than on main. Mends 21 and 31.**
+- Come Out and Fight Against Me, paragraph 10, to "I Will Defend My People, Israel": the words are 1,187 px down on a 780 px screen; main shows them at 570. Both engines.
+- Cause: /home/user/app/app/src/main/assets/src/utils/highlight.jsx:118-124 settles for four common words at the first place.
+- Mend: look for 24 words at every place, then 8, then 6, then 4. In a copy of the function this cured it and made nothing worse in some 2,300 landings.
+- Script: /tmp/claude-0/s/119878012434/scratchpad/drive/answers/door.mjs
+
+**Small**
+- Mends 24 and 32: words typed before the engine is ready keep the box's order, but after a result and Back the engine's order stands there and his row is elsewhere, both engines (script /tmp/claude-0/s/119878012434/scratchpad/drive/answers/q32.mjs; /home/user/app/app/src/main/assets/src/ui/screens/AnswersHome.jsx:440 asks again at Back). Keep the answer until the words change.
+- Main the same: the last card of a topic in Saved answers has no bottom line; "Show fewer" touches the date line under it.
+
+## 2. Not faults
+
+- A source's sheet lifts the cited line above itself: design, same on main.
+- Back from Next topic goes up to the group: same on main.
+- Three doors to "Blessed Are Those Who Believe in Me" miss: the words stand in another entry; main the same.
+- One Saved landing in WebKit went far off once; 14 later tries were right.
+- Escape at 1280 with nothing open leaves the page: same on main.
+
+## 3. Found right on d
+
+- Sources: 1,646 of 1,651 on their words at 390 (main 1,080); 1,277 of 1,278 at 180 % (main 382); 979 of 980 in WebKit.
+- Every other kind of door in 11 topics, folded and open, finger, mouse and Enter, both engines, 390, 180 %, 1280: Back to the same pixel and the same sections, also after a reload in the letter.
+- Fold, search, fold again, reload, Continue reading, and Find while folding by hand: both engines, except as in 6.
+- Section links into folded topics, five-line names included. Names in the running head: whole, or ending on a whole word, in both engines (main in WebKit cut 13 of 17).
+- Search box: first tap, x, Clear, recent searches, Enter with the engine held back: both engines.
+- Saved answers: short marks, repeated words, marks over several paragraphs, Remove and Undo.
+- Charts: sideways, pinch then one finger, 320x640, 180 %, mouse, keyboard.
+- Width: all 124 topics at 320 and 360, up to 240 %, and the home, sheets, group and Saved pages at 320 and 180 %: nothing sideways except 3. Parchment at 1280 looked at.
+
+## 4. Not reached
+
+Pinch and finger drags in Safari's engine (the driver cannot), a real phone's keyboard, and the remaining sources in WebKit and at 180 %.

@@ -1,0 +1,3 @@
+import fs from 'node:fs'; import vm from 'node:vm'; const A = '/home/user/app/app/src/main/assets/src/data/';
+const [file, id, n = '1200'] = process.argv.slice(2); const src = fs.readFileSync(A + file, 'utf8'); const c = { window: {} }; vm.createContext(c); vm.runInContext(src, c);
+for (const k of Object.keys(c)) if (Array.isArray(c[k])) for (const l of c[k]) if (l && l.id === id) { console.log(l.title); for (const b of l.blocks || l.paragraphs) console.log(b.type || '', JSON.stringify(b.segments ? b.segments.map((s) => (s.t === 'fn' || s.t === 'ref' ? '[' + s.v + ']' : s.v)).join('|') : b.lines ? b.lines.map((L) => L.map((s) => s.v).join('')).join(' / ') : b.text || b).slice(0, +n)); }

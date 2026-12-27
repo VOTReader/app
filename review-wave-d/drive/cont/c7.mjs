@@ -1,0 +1,10 @@
+import { reader, check, note, done, sleep } from '../lib.mjs';
+const [engine, W, H, scale, on] = process.argv.slice(2);
+const r = await reader({ engine, w: +W, h: +H, scale: +scale, settings: { showReadingDot: on === '1' } });
+await r.go('?p=letter:the-wide-path:1', 1300); await r.scroll(700); await sleep(500);
+await r.press('Home'); await sleep(300);
+await r.press(/^Prophetic Letters/); await r.press(/Holy Days/); await sleep(300);
+await r.page.mouse.move(100, 300); await r.scroll(500); await sleep(600);
+await r.shot('cont-scrolled-' + on);
+note(await r.page.evaluate(() => { const n = [...document.querySelectorAll('.top-nav')].find((x) => x.getClientRects().length); return [...n.querySelectorAll('*')].filter((e) => !e.children.length && e.textContent.trim()).map((e) => [e.textContent.trim(), Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().width), e.scrollWidth, getComputedStyle(e).opacity]); }));
+await done();

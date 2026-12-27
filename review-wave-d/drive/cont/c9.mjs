@@ -1,0 +1,22 @@
+// A letter just read to its end (Mark as read), then Volumes: does the bar's Continue agree with the card under the hero, and with Home's?
+import { reader, check, note, done, sleep } from '../lib.mjs';
+const [engine, theme = 'dark', build = 'd'] = process.argv.slice(2);
+const r = await reader({ engine, build, w: 390, h: 780, theme, settings: { showReadingDot: true } });
+await r.go('?p=letter:the-wide-path:1', 1500);
+const next = await r.page.evaluate(() => { const c = document.querySelector('.pager-page.is-active .screen-scroll') || document.querySelector('.screen-scroll'); c.scrollTop = c.scrollHeight; return 1; });
+await sleep(700);
+note('marked', await r.press(/^Mark as read/, { soft: true, after: 700 }));
+await r.shot('cont-end');
+await r.press('Home', { after: 600 });
+const home = await r.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Continue reading/.test(x.textContent.trim()) && x.getClientRects().length); return b && b.textContent.trim(); });
+await r.press(/^Prophetic Letters/, { after: 700 });
+const card = await r.page.evaluate(() => { const b = [...document.querySelectorAll('.screen-scroll button')].find((x) => /^Continue/.test(x.textContent.trim()) && x.getClientRects().length); return b && b.textContent.trim(); });
+const bar = await r.page.evaluate(() => { const b = [...document.querySelectorAll('.top-nav .reading-dot-nav')].find((x) => x.getClientRects().length); return b && b.getAttribute('aria-label'); });
+note(r.name, { home, card, bar });
+await r.shot('cont-read');
+const words = (s) => String(s || '').replace(/^Continue( reading)?:? ?/, '').slice(0, 12);
+check(words(bar) === words(card), 'the bar’s button and the card on the same page go on with the same page', [bar, card]);
+await r.press(/^Continue reading/, { within: '.top-nav', after: 1500 });
+note('the button opens', (await r.where()).title, await r.top());
+await r.shot('cont-read-opens');
+await done();

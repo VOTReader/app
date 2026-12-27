@@ -1,0 +1,19 @@
+// words typed before the engine is ready: the first tap on a result, Back, Enter, the order
+// args: engine build w mode(tap|enter|back) words
+import { reader, check, note, done, sleep, toAnswers } from './kit.mjs';
+const [engine, build, w = '390', mode = 'tap', words = 'pride', scale = '1'] = process.argv.slice(2);
+const r = await reader({ engine, build, w: +w, scale: +scale }); let free = false; const held = [];
+await r.page.route(/bundle-w\.js|search-lexicon|bundle-a-matthew/, async (route) => { if (!free) await new Promise((f) => held.push(f)); await route.continue(); });
+const T = await r.go('', 1500); await toAnswers(r); await sleep(300);
+const ready = () => r.page.evaluate(() => { try { return !!(window.VotSearchMini && VotSearchMini.isCurrent()); } catch (_e) { return false; } });
+const rows = () => r.page.evaluate(() => { const v = [...document.querySelectorAll('.ans-res')].map((e) => [Math.round(e.getBoundingClientRect().top), e.querySelector('.ans-row-title').textContent.slice(0, 30)]); return { n: v.length, count: (document.querySelector('.ans-results .ans-count') || {}).textContent, v: v.slice(0, 7).map((x) => x[1]), on: v.filter((x) => x[0] > 60 && x[0] < 700) }; });
+const box = r.page.locator('#ans-q'); const b = await box.boundingBox(); await r.page.touchscreen.tap(b.x + 60, b.y + b.height / 2); await sleep(200); for (const ch of words) { await r.page.keyboard.type(ch); await sleep(70); } await sleep(700);
+const s0 = await rows(); note('typed; engine ready:', await ready(), 'held', held.length, JSON.stringify([s0.count, s0.v]));
+free = true; held.splice(0).forEach((f) => f()); const t0 = Date.now(); while (!(await ready()) && Date.now() - t0 < 40000) await sleep(150); await sleep(900); const s1 = await rows(); note('engine ready after', Date.now() - t0, 'ms:', await ready(), JSON.stringify([s1.count, s1.v])); check(JSON.stringify(s1.v) === JSON.stringify(s0.v), 'the list holds still when the engine comes', '');
+if (mode === 'enter') { await r.page.keyboard.press('Enter'); const seen = []; const t1 = Date.now(); let last = ''; while (Date.now() - t1 < 3500) { const s = await rows(); const k = JSON.stringify([s.count, s.n, s.v.slice(0, 5)]); if (k !== last) { seen.push([Date.now() - t1, k]); last = k; } await sleep(40); } for (const x of seen) note('  ', JSON.stringify(x)); note('focus', await r.page.evaluate(() => document.activeElement.id), 'recent', await r.page.evaluate(() => localStorage.getItem('vot-answers-recent')), 'top', await r.top()); await r.page.keyboard.press('Enter'); await sleep(900); note('a second Enter', JSON.stringify((await rows()).v.slice(0, 5))); }
+if (mode === 'back') { await r.scroll(900); await sleep(500); }
+const s2 = await rows(); const pick = mode === 'back' ? s2.on[1] : s2.on[0]; const el = r.page.locator('.ans-res').nth((await r.page.evaluate((t) => [...document.querySelectorAll('.ans-res')].findIndex((e) => e.querySelector('.ans-row-title').textContent.startsWith(t)), pick[1]))); const q = await el.boundingBox(); await r.page.touchscreen.tap(q.x + 90, q.y + 24);
+await r.page.waitForSelector('.pager-page.is-active .ans-topic', { timeout: 7000 }).catch(() => {}); await sleep(1500); const at = await r.page.evaluate(() => { const e = document.querySelector('.pager-page.is-active .ans-topic h1'); return e && e.innerText.replace(/\s+/g, ' '); }); check(at && at.startsWith(pick[1].slice(0, 20)), `${build} ${engine} the first tap opens it`, JSON.stringify([pick[1], at]));
+if (!at) { await r.shot('answers-q32-lost'); await done(); }
+await r.page.goBack(); await sleep(2500); const s3 = await rows(); check(JSON.stringify(s3.on.map((x) => x[1])) === JSON.stringify(s2.on.map((x) => x[1])), `${build} ${engine} Back: the same rows stand there`, JSON.stringify([s2.on, s3.on, s3.count]));
+note([...new Set(r.errors)].filter((e) => !/404/.test(e))); await done();

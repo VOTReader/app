@@ -1,0 +1,12 @@
+import { reader, note, done, sleep, choose, colour } from './kit.mjs';
+const T = 'regarding-what-is-an-abomination-to-the-lord';
+const r = await reader({ engine: 'chromium' });
+await r.go('?p=wtlb:' + T + ':66', 2500);
+note(await choose(r, 'wtlb:' + T + ':66', 5, 60)); await colour(r);
+note((await r.names()).slice(0, 14));
+await r.press('Home'); await sleep(500); note((await r.names()).slice(0, 40)); await r.shot('answers-look-home');
+await r.press(/Answers Only God Can Give/); await sleep(1200); note((await r.names()).slice(0, 26)); await r.shot('answers-look-anshome');
+await r.scroll(100000); await sleep(400); await r.shot('answers-look-anshome-end');
+note((await r.names()).slice(-20));
+await r.press(/Saved answers|Saved/, {}); await sleep(900); note('saved', (await r.names()).slice(0, 30)); await r.shot('answers-look-saved');
+await done();

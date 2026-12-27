@@ -1,0 +1,10 @@
+import { reader, note, done, sleep, fromHome } from './kit.mjs';
+const [, , engine = 'chromium', build = 'd', w = '390', h = '664'] = process.argv;
+const r = await reader({ engine, build, w: +w, h: +h });
+await fromHome(r);
+const st = () => r.page.evaluate(() => [...document.querySelectorAll('.sw-legend, .sw-legend-line, .sw-legend-line > *')].map((e) => { const c = getComputedStyle(e); return (e.className + ' "' + e.textContent.trim().slice(0, 20) + '" vis ' + c.visibility + ' pos ' + c.position + ' op ' + c.opacity + ' anim ' + c.animationName + ' trans ' + c.transitionProperty + ' ' + c.transitionDuration); }));
+note('before', await st(), await r.page.evaluate(() => document.querySelector('.sw-root').className));
+await r.press(/^Filters/, { within: '.sw-root', after: 600 }); await r.press(/^Old to New$/, { within: '.sw-filter-sheet', after: 500 }); note('sheet open', await st()); await r.press('Close the filters', { after: 900 });
+note('after', await st(), await r.page.evaluate(() => document.querySelector('.sw-root').className));
+await sleep(2500); note('later', await st());
+await done();
