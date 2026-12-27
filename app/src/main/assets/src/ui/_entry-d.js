@@ -36,6 +36,10 @@ import { formatBDomText, formatBOffsetMap } from '../utils/format-b-dom-text.js'
 import { srchGroupKey, srchSortCanonical, SRCH_CANONICAL_BOOK_INDEX } from '../utils/search.js';
 import { applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock } from '../utils/backup.js';
 import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from '../utils/import-validators.js';
+// What the page of the reader's data measures; Settings reads it as globals.
+import { useStorageInfo } from '../hooks/use-storage-info.js';
+import { measureUserData, recordUserDataSample } from '../utils/user-data-size.js';
+import { formatBytes } from '../utils/format-bytes.js';
 import { countTextWords, countItemWords, readingMinutes } from '../utils/word-count.js';
 import { writeContainer, readContainer, isContainerMagic } from '../utils/backup-container.js';
 import { runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries } from '../utils/backup-android.js';
@@ -238,6 +242,7 @@ Object.assign(window, {
   SRCH_CANONICAL_BOOK_INDEX,
   applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock,
   validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup,
+  useStorageInfo, measureUserData, recordUserDataSample, formatBytes,
   countTextWords, countItemWords, readingMinutes,
   writeContainer, readContainer, isContainerMagic,
   runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries,
