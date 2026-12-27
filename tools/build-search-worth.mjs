@@ -114,7 +114,7 @@ const { E } = await engine();
 /** @type {string[]} */ const verseTexts = [];
 for (const d of await docs('nkjv')) if (d.kind === 'verse') verseTexts.push(d.text); else if (d.corpus === 'volumes') textOf.set(d.kind === 'bible-study' ? 'bible-studies/' + d.studyChapterId : d.volumeId + '/' + d.letterId, d.text);
 const { parseReference } = await import(pathToFileURL(path.join(ASSETS, 'src/search/ref-parser.js')).href);
-const { expandContractions } = await import(pathToFileURL(path.join(ASSETS, 'src/search/engine.js')).href);
+const { expandContractions } = await import(pathToFileURL(path.join(ASSETS, 'src/search/tokenize.js')).href);
 const verseOf = (/** @type {string} */ ref) => {
   const r = parseReference(ref, {}), book = r && (r.bookId === 'matthew-plain' ? 'matthew' : r.bookId);
   if (!r || !r.verseStart || !worth[book] || !(r.verseStart <= (worth[book][r.chapter - 1] || '').length)) throw new Error('letter-topics: no verse ' + ref);
