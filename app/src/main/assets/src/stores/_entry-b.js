@@ -22,7 +22,7 @@ import { showToast, hideToast } from '../utils/toast.js';
 // Build identity (2026-08-11) — Settings' "App version" row asks the service
 // worker which build is actually serving the page, and the server what the
 // newest build is. Lives in bundle-b beside sw-register.js (same subsystem).
-import { getBuildVersion, fetchServerBuildVersion } from '../utils/build-version.js';
+import { getBuildVersion, fetchServerBuildVersion, takeUpdate } from '../utils/build-version.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { READING_FONTS, readingFontById } from '../utils/reading-fonts.js';
 import { IDBAdapter } from './idb-adapter.js';
@@ -154,7 +154,7 @@ Object.assign(window, {
   // whose library another tab changed is refused (utils/other-tabs.js).
   announceLibraryChange, heldByOtherTab,
   showToast, hideToast,
-  getBuildVersion, fetchServerBuildVersion,
+  getBuildVersion, fetchServerBuildVersion, takeUpdate,
   navHandoff,
   READING_FONTS, readingFontById,
   IDBAdapter,

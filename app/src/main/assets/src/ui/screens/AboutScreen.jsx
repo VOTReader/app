@@ -127,7 +127,7 @@ function AboutHome({ onBack, onYourData, able }) {
   const setPage = (/** @type {string} */ to) => setView({ page: to });
   useInnerPlace('about', page === 'about' ? '' : page);
   React.useEffect(() => { keepView('about', { page, straight }); }, [page, straight]);
-  const [buildInfo, refresh] = useBuildInfo();
+  const [buildInfo, refresh, update] = useBuildInfo();
   const v = versionWords(buildInfo);
   const title = page === 'credits' ? 'Credits and privacy' : page === 'features' ? 'What you can do' : 'About VOTReader';
   const first = page === 'about' || straight, back = first ? onBack : () => setPage('about');
@@ -154,7 +154,9 @@ function AboutHome({ onBack, onYourData, able }) {
                   <span className="ui-row-title">{v.title}</span>
                   <span className="ui-row-meta" role="status">{v.line}</span>
                 </span>
-                <UiButton small className="ws2-pill-btn" disabled={buildInfo.state === 'loading'} onClick={() => { void refresh(true); }}>Check for updates</UiButton>
+                {v.update || buildInfo.updating
+                  ? <UiButton small kind="primary" className="ws2-pill-btn" disabled={!!buildInfo.updating} onClick={() => { void update(); }}>Update</UiButton>
+                  : <UiButton small className="ws2-pill-btn" disabled={buildInfo.state === 'loading'} onClick={() => { void refresh(true); }}>Check for updates</UiButton>}
               </div>
               <ListRow noLead title="What’s new" onClick={() => { void openWhatsNew(); }} />
               <ListRow noLead title="What you can do" onClick={() => setPage('features')} />

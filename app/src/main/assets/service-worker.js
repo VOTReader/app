@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-6a941cf9f3';
+const CACHE_VERSION = 'v1.0.2-3e0ba24f96';
 const CORPUS_VERSION = 'c92'; // c91->c92 (2026-12-27): the Septuagint joins; the BSB, the World English Bible Classic and the NET are whole from their publishers' present text. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '6e8114742e7e';
+const WORKER_FINGERPRINT = 'ff7f671844d6';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -376,9 +376,9 @@ const ASSET_INTEGRITY = {
   './': 'daef97f61ebd5e639460bda0174b545b58279c8342be70009733499f9ecc10cf',
   './dist/app.min.css': 'c2a07dcbc066c51b429f7a1229956a4bf13bbe336f7e4ec0e8a53d90adcf0579',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '054931c78c7cbcdb1e8c7ace09a045a1a9e5ee0a3a299fbc07c842bec798e95e',
+  './dist/bundle-b.js': '352bc6b607750fe2869d7f6b6cff7fe15af1c27d38d6be8e7a97636bc4504dcd',
   './dist/bundle-c.js': 'a5692187dc391ede344b61651450e3038d40cd31595f598b9000c48b637e0d0e',
-  './dist/bundle-d.js': '09f617a0105308d8c7e63bfe076404e1c0dcaee78b7272879505239445147313',
+  './dist/bundle-d.js': 'b8f132473cb37421b3e2e972d15ac5964364a5b1a1224951ec20b2cb272b8db6',
   './dist/bundle-w.js': '4ded94c3e020dafd57ac90bc4585d4ef219e374f2707049e07e1b717f90b3130',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

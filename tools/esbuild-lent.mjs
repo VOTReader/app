@@ -164,7 +164,7 @@ function namesSet(file) {
 }
 /** Those of them that are functions, where the source asks for that. */
 export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', 'colPreface', 'colLetterArr', 'splitCompoundRef', 'lookupVersesFromBooks', 'resolveVerseText',
-  'findBook', 'parseRefStr', '_matthew', '_allBooks', '_studies', 'getBuildVersion', 'fetchServerBuildVersion', 'setStoreWriteFence', 'isStoreWriteFenced', 'heldByOtherTab',
+  'findBook', 'parseRefStr', '_matthew', '_allBooks', '_studies', 'getBuildVersion', 'fetchServerBuildVersion', 'takeUpdate', 'setStoreWriteFence', 'isStoreWriteFenced', 'heldByOtherTab',
   'announceLibraryChange', 'suppressNextHistoryPush', 'useModalRegistry', 'bkmId',
   // bundle-d's own
   'loadBibleStudies', '_bookmarkSourceEndpoint', '_bookmarkSourceLabel', 'countItemWords', 'relativeDate', 'readingMinutes', '_bookTitle', 'noteSourceNav',
