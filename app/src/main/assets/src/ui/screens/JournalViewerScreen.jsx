@@ -6,6 +6,7 @@ import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-ve
 import { useGoToRef } from '../../hooks/use-go-to-ref.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { versePieces } from '../../utils/passage-verses.js';
+import { inReadersBible } from '../../data/translations.js';
 import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
 import { VerseWithNumbers } from '../components/VerseWithNumbers.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
@@ -217,7 +218,12 @@ function VersePassage({ block, onOpen }) {
   var at = 'bible:' + b.bookId + ':' + b.chapter + ':', place = b.bookId && at + b.verse + ' ' + at + (b.verseEnd || b.verse);
   var draw = function(/** @type {string} */ t) {
     if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} place={place} />;
-    return versePieces(t, verses.filter(function(v) { return v.n >= (b.verse || 1); })).map(function(p, i) {
+    var from = verses.filter(function(v) { return v.n >= (b.verse || 1); }), pieces = versePieces(t, from);
+    if (pieces.length < 2 && !b.isStudy) {   // not the NKJV's words: his own Bible's, then
+      var own = inReadersBible(b.bookId, b.chapter);
+      pieces = versePieces(t, from.map(function(v) { return { n: v.n, text: own(v) }; }));
+    }
+    return pieces.map(function(p, i) {
       return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{quotesKept(p.text, place)}</React.Fragment>;
     });
   };

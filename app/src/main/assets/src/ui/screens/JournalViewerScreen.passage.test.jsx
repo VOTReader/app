@@ -43,6 +43,16 @@ describe('a passage of Scripture in an entry', () => {
     fireEvent.click(c.querySelector('button.jrn-source'));
     expect(onChapterCard).toHaveBeenCalledWith('john', 15, undefined, 4, 5);
   });
+  it('in the reader\u2019s own Bible they stand with their numbers too, and an entry from before he changed it keeps them', () => {
+    const E4 = 'Permaneced en m\u00ed, y yo en vosotros.', E5 = 'Yo soy la vid, vosotros los p\u00e1mpanos.';
+    g.BIBLE_RVR = { john: { 15: [{ n: 4, text: E4 }, { n: 5, text: E5 }] } };
+    g.StateStore = { get: () => ({ settings: { translation: 'rvr' } }) };
+    try {
+      const c = show({ type: 'verse-block', ref: 'John 15:4-5', text: E4 + ' ' + E5, ...at });
+      expect(c.querySelector('.jrn-passage-text').textContent).toBe('4' + E4 + ' 5' + E5);
+      expect(numbers(show({ type: 'verse-block', ref: 'John 15:4-5', text: V4 + ' ' + V5, ...at }))).toEqual(['4', '5']);
+    } finally { delete g.BIBLE_RVR; delete g.StateStore; }
+  });
   it('an old block that kept only its place gets its words from the Bible', () => {
     const onScriptureRef = vi.fn();
     const c = show({ type: 'verse-block', ref: 'John 15:4-5' }, { onChapterCard() {}, onScriptureRef });

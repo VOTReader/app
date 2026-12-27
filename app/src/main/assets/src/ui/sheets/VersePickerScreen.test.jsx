@@ -113,6 +113,36 @@ describe('VersePickerScreen find + selectionchange', () => {
     expect(container.querySelectorAll('.picker-verse-selectable').length).toBe(2);
   });
 
+  // A reader of the Reina-Valera chose in the NKJV, could not find a verse by the words he knows, and his journal got the English.
+  it('shows the chapter in the reader\u2019s own Bible, finds a verse by its words, and hands them on', () => {
+    stubGlobals();
+    window.BIBLE_RVR = { genesis: { 1: [{ n: 1, text: 'En el principio cre\u00f3 Dios los cielos y la tierra.' }, { n: 2, text: 'Y la tierra estaba desordenada y vac\u00eda.' }] } };
+    /** @type {any} */ (window).StateStore = { get: () => ({ settings: { translation: 'rvr' } }) };
+    try {
+      const onClose = vi.fn();
+      const { container } = render(<VersePickerScreen {...baseProps} returnTargetInsteadOfLink onClose={onClose} />);
+      fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: 'vacia' } });
+      expect([...container.querySelectorAll('.picker-verse-text')].map((v) => v.textContent)).toEqual(['Y la tierra estaba desordenada y vac\u00eda.']);
+      fireEvent.click(container.querySelector('.picker-verse-num'));
+      fireEvent.click(container.querySelector('.picker-footer-btn'));
+      expect(onClose.mock.calls[0][0]).toMatchObject({ key: 'bible:genesis:1:2', text: 'Y la tierra estaba desordenada y vac\u00eda.' });
+      expect(onClose.mock.calls[0][0].partial).toBeUndefined();   // the whole verse, by its own length
+    } finally { delete window.BIBLE_RVR; delete /** @type {any} */ (window).StateStore; }
+  });
+  it('a verse chosen before his Bible had come is handed on in its words, and whole', () => {
+    stubGlobals();
+    /** @type {any} */ (window).StateStore = { get: () => ({ settings: { translation: 'rvr' } }) };
+    try {
+      const onClose = vi.fn(), at = { ...baseProps.refineRequest, target: { ...baseProps.refineRequest.target, verse: 1 } };
+      const { container, rerender } = render(<VersePickerScreen {...baseProps} refineRequest={at} returnTargetInsteadOfLink onClose={onClose} />);
+      const said = 'En el principio cre\u00f3 Dios los cielos y la tierra, y vio Dios que todo ello era bueno.';
+      window.BIBLE_RVR = { genesis: { 1: [{ n: 1, text: said }] } };
+      rerender(<VersePickerScreen {...baseProps} refineRequest={at} returnTargetInsteadOfLink onClose={onClose} />);
+      fireEvent.click(container.querySelector('.picker-footer-btn'));
+      expect(onClose.mock.calls[0][0]).toMatchObject({ key: 'bible:genesis:1:1', text: said });
+    } finally { delete window.BIBLE_RVR; delete /** @type {any} */ (window).StateStore; }
+  });
+
   it('finds a verse by the plain apostrophe a phone types', () => {
     stubGlobals();
     window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'And he took his father\u2019s flock.' }, { n: 2, text: 'And he went out.' }] }] } });

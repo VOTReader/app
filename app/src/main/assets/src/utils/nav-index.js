@@ -39,6 +39,7 @@
  */
 import { bibleHlKey, entryHlBase, blockId } from './hl-keys.js';
 import { chapterName } from './chapter-name.js';
+import { inReadersBible } from '../data/translations.js';
 
 export function buildNavIndex() {
   const sig = Object.keys(_allBooks()).length
@@ -325,15 +326,17 @@ export function buildNavTree() {
 
 /**
  * Resolve the preview text for a nav item — used by LinkPicker rows, and kept with the link.
- * Bible/study chapter items return the verse text (if `it.verse` set)
- * OR the chapter title/first heading. Other kinds return ''.
+ * Bible/study chapter items return the verse text (if `it.verse` set; the Bible's
+ * in the reader's own Bible) OR the chapter title/first heading. Other kinds return ''.
  *
  * @param {NavItem} it
  * @returns {string}
  */
 export function navItemPreview(it) {
-  // all the words of a range
-  if (it.verse) return versesOf(it).filter((/** @type {any} */ v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map((/** @type {any} */ v) => v.text).join(' ');
+  if (it.verse) {   // all the words of a range
+    const say = it.kind === 'study-chapter' ? (/** @type {any} */ v) => v.text : inReadersBible(it.bookId, it.chapter);
+    return versesOf(it).filter((/** @type {any} */ v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map(say).join(' ');
+  }
   const ch = chapterOf(it);
   return (ch && (it.kind === 'study-chapter' ? ch.title : ch.sections && ch.sections[0] && ch.sections[0].heading)) || '';
 }

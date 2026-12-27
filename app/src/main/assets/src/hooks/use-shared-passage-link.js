@@ -19,10 +19,12 @@
    =================================================================== */
 
 import { sharedPassageKey, publicPassageKey } from '../utils/passage-link.js';
-import { buildSourceEndpoint } from '../utils/nav-index.js';
 import { showToast } from '../utils/toast.js';
 import { openingUp, settleAddress, landOpening, failOpening, closeOpening } from '../utils/opening.js';
 import { appWillBeReplaced } from '../components/HydrationGate.jsx';
+
+/* buildSourceEndpoint by its global (bundle-d's, as App is): imported here, nav-index.js would bring a second copy of
+   translations.js and its state into bundle-b (tools/check-bundle-state.js). */
 
 /** @returns {any} */
 function books() { return (typeof BOOKS !== 'undefined') ? BOOKS : null; }

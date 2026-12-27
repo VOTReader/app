@@ -142,6 +142,10 @@ describe('navItemToEndpoint — the object LinkStore keeps forever', () => {
     expect(verse.key).toBe('bible:genesis:1:2');
     expect(verse.verse).toBe(2);
     expect(verse.preview).toBe('And the earth was without form');
+    g.BIBLE_KJV = { genesis: { 1: [{ n: 2, text: 'And the earth was without form, and void' }] } };
+    g.StateStore = { get: () => ({ settings: { translation: 'kjv' } }) };
+    try { expect(navItemPreview({ kind: 'bible-chapter', bookId: 'genesis', chapter: 1, verse: 2 })).toBe('And the earth was without form, and void'); }
+    finally { delete g.BIBLE_KJV; delete g.StateStore; }
 
     const chapter = navItemToEndpoint({ kind: 'bible-chapter', bookId: 'genesis', chapter: 1, label: 'Genesis 1' });
     expect(chapter.key).toBe('bible:genesis:1');
