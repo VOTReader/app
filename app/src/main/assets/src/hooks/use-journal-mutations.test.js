@@ -26,7 +26,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useJournalMutations } from './use-journal-mutations.js';
 import { StorageHealth } from '../utils/storage-health.js';
-import { JournalHelpers } from '../data/journal-helpers.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../stores/journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return /** @type {any} */ (globalThis).JournalStore; } }; });
@@ -65,9 +64,6 @@ const setup = () => {
 // ov3-write: "Write in your journal" on a letter or a chapter.
 describe('useJournalMutations — beginJournalWith', () => {
   const card = { type: 'chapter-card', bookId: 'john', chapter: 15 };
-  let _prevHelpers;
-  beforeEach(() => { _prevHelpers = window.JournalHelpers; window.JournalHelpers = JournalHelpers; });
-  afterEach(() => { window.JournalHelpers = _prevHelpers; });
 
   it('the entry opens with the page\'s card and an empty paragraph under it, and the caller takes him there', () => {
     const { result, setters } = setup(), open = vi.fn();
