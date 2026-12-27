@@ -80,6 +80,26 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
     expect(['zebra', 'garden zebra', 'river', 'john 3', ''].map(opens)).toEqual([3, 3, 30, 30, 30]);
   });
 
+  it('...at the page\'s beginning where the whole page was named so, and one called what was typed goes before one that only says it', () => {
+    const at = (recs, typed) => {
+      const root = list(recs);
+      fireEvent.change(root.querySelector('input[type="search"]'), { target: { value: typed } });
+      fireEvent.click(root.querySelector('.bkm-row .ui-row-title'));
+      cleanup();
+      return opened.mock.lastCall[0].key;
+    };
+    const john = [
+      { id: 'a', hlKey: 'bible:john:3', label: 'Falcon chapter', created: 1, updated: 1 },
+      { id: 'b', hlKey: 'bible:john:3:30', label: 'Otter by the river', created: 2, updated: 2 },
+    ];
+    expect(['falcon', 'otter', ''].map((typed) => at(john, typed))).toEqual(['bible:john:3', 'bible:john:3:30', 'bible:john:3:30']);
+    const luke = [
+      { id: 'a', hlKey: 'bible:luke:15:3', label: 'Anna', created: 1, updated: 1 },
+      { id: 'b', hlKey: 'bible:luke:15:24', label: 'Anna and her wedding', created: 2, updated: 2 },
+    ];
+    expect(['Anna ', 'ann', 'wedding'].map((typed) => at(luke, typed))).toEqual(['bible:luke:15:3', 'bible:luke:15:24', 'bible:luke:15:24']);
+  });
+
   it('one on a paragraph opens there, with its words; its menu says Open', () => {
     const root = list([{ id: 'a', hlKey: 'letter:the-wide-path:4', label: 'The Wide Path', text: 'Walk in My ways', created: 1, updated: 1 }]);
     expect(menu(root)).toEqual(['Open', 'Rename', 'Delete bookmark']);

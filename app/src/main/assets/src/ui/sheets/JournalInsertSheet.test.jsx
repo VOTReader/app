@@ -139,6 +139,23 @@ describe('bookmark drill', () => {
     expect(['zebra', 'anna', 'otter', 'zebra love', ''].map(put)).toEqual(['z', 'l', 'o', 'o', 'o']);
   });
 
+  it('...by what the reader called it: not by words the app took from the line, and the one called so before one that says it too', () => {
+    const line = 'all things work together for good to those who love God';
+    const card = (/** @type {any[]} */ recs, /** @type {string} */ row, /** @type {string} */ typed) => {
+      const own = (/** @type {string} */ id) => recs.find((r) => r.id === id);
+      window.BookmarkStore = { all: () => [{ id: recs[1].id, ids: recs.map((r) => r.id), hlKey: recs[0].hlKey.replace(/:\d+(:[\d-]+)?$/, ''), label: row, places: [{ key: recs[1].hlKey }, { key: recs[0].hlKey }] }], own };
+      const { onInsertBlock } = mountSheet();
+      fireEvent.click(screen.getByText('Bookmark'));
+      fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: typed } });
+      fireEvent.click(screen.getByText(row));
+      cleanup();
+      return onInsertBlock.mock.calls[0][0].bookmarkId;
+    };
+    expect(card([{ id: 'his', hlKey: 'bible:romans:8:3', label: 'Love letter', updated: 1 }, { id: 'app', hlKey: 'bible:romans:8:28:0-' + line.length, label: line, text: line, updated: 2 }], 'Love letter', 'love')).toBe('his');
+    const annas = [{ id: 'anna', hlKey: 'bible:luke:15:3', label: 'Anna', updated: 1 }, { id: 'read', hlKey: 'bible:luke:15:24', label: 'Read to Anna', updated: 2 }];
+    expect(['anna', 'read'].map((typed) => card(annas, 'Read to Anna · Anna', typed))).toEqual(['anna', 'read']);
+  });
+
   it('search filters rows', () => {
     window.BookmarkStore = { all: () => [
       { id: 'a', label: 'Psalm 23' }, { id: 'b', label: 'Isaiah 40' },
