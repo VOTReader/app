@@ -1122,6 +1122,17 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     const settle = async (ms = 40) => { await act(async () => { await pause(ms); }); };
     const seen = { swGuideSeen: true, swEmptyDismissed: true };
 
+    // "1 link points to a passage this web can’t place" stood at the top, "No links of yours yet" at the foot
+    it('a reader whose one link the web cannot place is not told they have none', async () => {
+      stubMyWeb([{ id: 'l1', source: { type: 'journal', entryId: 'j1', label: 'My note' },
+        target: { type: 'bible', bookId: 'genesis-plain', chapter: 1, verse: 5, label: 'Genesis 1:5' } }]);
+      const { container } = await mount({ settings: seen }, threaded);
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+      await settle(60);
+      expect(container.querySelector('.sw-title').textContent).toContain('1 link points to a passage this web can’t place');
+      expect(container.querySelector('.sw-legend-sub').textContent).not.toContain('No links of yours yet');
+    });
+
     it('Filters left open are closed by My Web, as the cards are: they do not spring open on the way back', async () => {
       stubMyWeb();
       const { container } = await mount({ settings: seen }, threaded);
