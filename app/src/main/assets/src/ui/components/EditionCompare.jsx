@@ -15,7 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { translationLabel, translationName, translationLang } from '../../data/translations.js';
-import { OfflineEditions, editionsSize } from '../../utils/offline-editions.js';
+import { OfflineEditions, editionCodes, editionsSize } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { citedLabel } from '../../utils/passage-copy.js';
@@ -80,10 +80,16 @@ function CompareAll({ missing }) {
   );
 }
 
-/** @param {{ cite: string | null | undefined, nkjv?: boolean }} props */
-export function EditionCompare({ cite, nkjv = false }) {
-  const [seen, setSeen] = React.useState(NOTHING);
+/** The translations are those in the reader's list; one that changed meanwhile is a comparison begun anew.
+ *  @param {{ cite: string | null | undefined, nkjv?: boolean }} props */
+export function EditionCompare(props) {
   useStoreVersion(OfflineEditions);
+  return <Compared key={editionCodes().join()} {...props} />;
+}
+
+/** @param {Parameters<typeof EditionCompare>[0]} props */
+function Compared({ cite, nkjv = false }) {
+  const [seen, setSeen] = React.useState(NOTHING);
   const held = OfflineEditions.getState().have.length;   // one more on the device: read again, keeping what is shown
   const now = React.useRef(cite);
   now.current = cite;

@@ -6,8 +6,9 @@
    its corpus cache the first time it is fetched (corpusFirst, cache on use).
    The edition a reader picks downloads at once (useTranslationLoader loads
    it on the pick, and again when a pick made offline comes back online);
-   this store adds the rest: which editions are on the device now, and one
-   "Download all" that fetches only the missing ones, one file at a time.
+   this store adds the rest: which editions of the reader's list are on the
+   device now, and one "Download all" that fetches only the missing ones, one
+   file at a time.
 
    The status is read from the caches every time, never from a record of
    what a download believed it did: caches.match searches every bucket, the
@@ -19,27 +20,29 @@
    phase: unknown | unsupported | partial | complete | downloading | stopped
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { baseOf, isTranslationLoaded, translationLabel, translationOptions } from '../data/translations.js';
+import { baseOf, isTranslationLoaded, shownTranslations, translationLabel, translationOptions } from '../data/translations.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 
 /** @param {string} code */
 export function editionUrl(code) { return './src/data/bible-' + code + '.js'; }
 
-/** All an edition opens offline with: its text, and for the Hebrew and Greek what each word means (original-words.js). @param {string} code */
+/** The translation it is written over, where that one has a file of its own (the KJV, under the KJV-R). @param {string} code */
+const _under = (code) => { const base = baseOf(code); return base && base !== 'nkjv' ? [base] : []; };
+
+/** All an edition opens offline with: its text, the one it is written over, and for the Hebrew and Greek what each word means (original-words.js). @param {string} code */
 export function editionFiles(code) {
   const words = code === 'orig' ? ['strongs-hebrew', 'strongs-greek', ...BIBLE_BOOKS.map((b) => 'words-' + b[0])] : [];
-  return [editionUrl(code), ...words.map((name) => './src/data/' + name + '.js')];
+  return [..._under(code), code].map(editionUrl).concat(words.map((name) => './src/data/' + name + '.js'));
 }
 
-/** The editions that live in a file of their own: every shipped option but NKJV, in the picker's order. */
-export function editionCodes() {
-  return translationOptions().map((o) => o && o.id).filter((id) => typeof id === 'string' && id !== 'nkjv' && /^[a-z]{2,8}$/.test(id));
-}
+/** Those in the reader's list that live in a file of their own: all but the NKJV, in the picker's order. */
+export const editionCodes = () => shownTranslations().filter((id) => id !== 'nkjv');
 
-/** What these take together, by the size their lines name (`mb`), never "0 MB". @param {string[]} codes */
+/** What these take together, by the size their lines name (`mb`), never "0 MB"; with one they are written over that is not in the list itself. @param {string[]} codes */
 export function editionsSize(codes) {
-  return Math.max(1, Math.round(translationOptions().reduce((sum, o) => sum + (codes.includes(o.id) && o.mb || 0), 0))) + ' MB';
+  const shown = shownTranslations(), all = codes.concat(codes.flatMap(_under).filter((c) => !shown.includes(c)));
+  return Math.max(1, Math.round(translationOptions().reduce((sum, o) => sum + (all.includes(o.id) && o.mb || 0), 0))) + ' MB';
 }
 
 /**
@@ -82,13 +85,13 @@ async function _read() {
 }
 
 /**
- * Fetch an edition's files through the worker, which has each in its cache before it answers (corpusFirst awaits the put);
- * one that is there already comes from there.
+ * Fetch the files of an edition that are not here through the worker, which has each in its cache before it answers (corpusFirst awaits the put).
  * @param {string} code @returns {Promise<boolean>} whether all of them are on the device now
  */
 async function _bring(code) {
   try {
     for (const url of editionFiles(code)) {
+      if (await caches.match(url)) continue;
       const res = await fetch(url);
       if (res.body && typeof res.body.cancel === 'function') { try { await res.body.cancel(); } catch (_e) { /* done with it */ } }
       if (!res.ok) return false;
@@ -130,6 +133,7 @@ export const OfflineEditions = {
       const todo = missing.slice();
       _set({ phase: todo.length ? 'downloading' : 'complete', have, missing, done: 0, total: todo.length });
       for (const code of todo) {
+        if (!editionCodes().includes(code)) continue;   // put away meanwhile
         if (!(await _bring(code))) {
           const now = await _read();
           _set({ phase: 'stopped', have: now.have, missing: now.missing });
@@ -180,13 +184,14 @@ export function editionShownLabel(code, label = translationLabel(code || 'nkjv')
 const EDITION_FILE = /\/src\/data\/bible-[a-z]+\.js(?:$|\?)/;
 
 /**
- * Keep a view that names the picked edition current: re-render on the store, read the caches when the pick changes,
+ * Keep a view that names the picked edition current: re-render on the store, read the caches when the pick or the list changes,
  * and again when an edition's file lands (useTranslationLoader loads the picked one through a <script>).
  * @param {string} [translation]
  */
 export function useOfflineEditions(translation) {
   useStoreVersion(OfflineEditions);
-  React.useEffect(() => { void OfflineEditions.check(); }, [translation]);
+  const list = editionCodes().join();
+  React.useEffect(() => { void OfflineEditions.check(); }, [translation, list]);
   React.useEffect(() => {
     /** @param {Event} e */
     const onLoad = (e) => {

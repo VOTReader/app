@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    OfflineEditionsRow — Settings › Reading, under Bible Translation (mw-oe1)
    ═══════════════════════════════════════════════════════════════════════
-   Which Bible editions open offline on this device, and one "Download all"
+   Which of the reader's Bible translations open offline on this device, and one "Download all"
    for the rest with its size. Web only: the APK carries every edition, and a
    page no service worker controls cannot keep what it downloads (the store
    says 'unsupported' and the row is not drawn). State: utils/offline-editions.js.
@@ -21,6 +21,7 @@ export function OfflineEditionsRow({ translation }) {
   const f = useSettingsFind(deviceCopy('translations editions on this phone offline download all only nkjv'));
   if (phase === 'unknown' || phase === 'unsupported') return null;
   const count = editionCodes().length;
+  if (!count) return null;   // the NKJV alone in his list: it is in the app
   const size = editionsSize(missing);
 
   // WS2 settings (st-read): "Editions on this phone", the mock's short line, and the download as a small pill.

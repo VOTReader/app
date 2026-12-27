@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, _translationLoaded, _translationPromises } from './translations.js';
+import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, tellShown, shownTranslations, saveShown, _translationLoaded, _translationPromises } from './translations.js';
 
 beforeEach(() => {
   globalThis.BIBLE_KJV = {
@@ -384,6 +384,35 @@ describe('App() calls the translation loader (boot-performance-4 / w-evict-hook,
    is not English. Its registry row says so (lang: 'es') and the reader puts that
    on each verse, so a screen reader speaks it in Spanish; English editions name
    no language and their verses inherit the page's lang="en". */
+describe('the translations in a reader’s lists', () => {
+  const save = vi.fn();
+  beforeEach(() => { save.mockClear(); vi.stubGlobal('TRANSLATION_OPTIONS', ['nkjv', 'web', 'kjv', 'ylt'].map((id) => ({ id }))); });
+  afterEach(() => { tellShown(); vi.unstubAllGlobals(); });
+
+  it('are all of them until he chose: every library from before says nothing', () => {
+    for (const said of [undefined, null, 'all', 7, { web: true }]) {
+      tellShown(said, 'kjv', save);
+      expect(shownTranslations(), String(said)).toEqual(['nkjv', 'web', 'kjv', 'ylt']);
+    }
+  });
+
+  it('are those he chose, in the list’s order, and always the one he reads; one that is in no line is passed over', () => {
+    tellShown(['ylt', 'gone', 'nkjv'], 'nkjv', save);
+    expect(shownTranslations()).toEqual(['nkjv', 'ylt']);
+    tellShown(['ylt', 'nkjv'], 'kjv', save);
+    expect(shownTranslations()).toEqual(['nkjv', 'kjv', 'ylt']);
+    tellShown([], undefined, save);
+    expect(shownTranslations()).toEqual(['nkjv']);
+  });
+
+  it('are saved by their ids, and all of them as “all”: one that comes later is in his list then too', () => {
+    tellShown(undefined, 'nkjv', save);
+    saveShown(['nkjv', 'ylt']);
+    saveShown(['nkjv', 'web', 'kjv', 'ylt']);
+    expect(save.mock.calls).toEqual([[['nkjv', 'ylt']], ['all']]);
+  });
+});
+
 describe('translationLang (es1)', () => {
   afterEach(() => { delete globalThis.TRANSLATION_OPTIONS; });
   it("names a non-English edition's language from the registry, and nothing for an English one", () => {

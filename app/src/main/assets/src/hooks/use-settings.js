@@ -60,6 +60,7 @@ import { keepReadersLine } from '../utils/keep-line.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { DEFAULT_READING_FONT, readingFontCss, askReadingFaces } from '../utils/reading-fonts.js';
 import { phoneTextScale, seedTextScale } from '../utils/phone-text-scale.js';
+import { recommendedTranslations } from '../utils/recommended-translations.js';
 
 /**
  * Settings object shape. Fields with stable defaults documented inline at
@@ -236,6 +237,9 @@ export function useSettings({ savedSettings, theme }) {
       //  drops the stale keys from old vot-state blobs, since 2026-11-04.)
       gardenTier: GARDEN_DEFAULT_TIER,
       translation: "nkjv", restoredNames: true, fontStyle: DEFAULT_READING_FONT,
+      // The translations in his lists: a new reader's begin with the recommended ones. Never a default for a library that
+      // says nothing of them (one from before, an older backup): there it is all of them (data/translations.js tellShown).
+      ...(savedSettings ? {} : { shownTranslations: recommendedTranslations() }),
       // Recorded Bible edition for the whole-book Listen pill ('off' hides it).
       // Values are BIBLE_AUDIO_EDITIONS keys (utils/audio-track.js); an unknown
       // persisted value acts as 'off' (bibleAudioEdition() returns null).
