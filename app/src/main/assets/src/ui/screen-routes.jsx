@@ -767,6 +767,8 @@ export function buildScreenRoutes({
     setNavOrigin({ ...origin, returnOrigin: navOrigin || null });
     setScreen(SONGS_SCREEN);
   };
+  /** The Garden's pictures over the page `origin`, where their Back returns (app.jsx goGardenBack). */
+  const _toGarden = (/** @type {any} */ origin) => { setNavOrigin({ ...origin, garden: true, returnOrigin: navOrigin || null }); handleVolumeSelect('garden'); };
   /** A page of the app named in Search (screens/search-places.js) opens, and its Back returns to the results: a list of
    *  letters by the way-back stack, any other by the origin. The Bible's, the Volumes' and Listen's own pages go Back to
    *  Read, as ever. */
@@ -774,7 +776,7 @@ export function buildScreenRoutes({
     const origin = { screen: 'search', label: 'Search', returnOrigin: navOrigin || null };
     if (to === SONGS_SCREEN) { _openSongs([{ k: 'hub', q: '' }], { screen: 'search' }); return; }
     if (to === 'matthew-idx') { handleSearchSelect({ __direct: true, ref: { kind: 'ref-book', bookId: 'matthew', study: true } }); return; }
-    if (to === 'garden') { setNavOrigin({ ...origin, garden: true }); handleVolumeSelect('garden'); return; }
+    if (to === 'garden') { _toGarden(origin); return; }
     if (to === 'answers-home') openAnswersLandingFromSearch('');
     else if (to === 'studies-home' || COLLECTIONS.some((c) => c.indexScreen === to)) pushFromLetter({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: to } });
     else if (to !== 'scriptures-home' && to !== 'volumes-home' && to !== 'audio-library') setNavOrigin(origin);
@@ -816,10 +818,11 @@ export function buildScreenRoutes({
   // what the link takes the place of comes back with it: his own page of the Garden, the plan he was putting together.
   if (!bgDraw) window.__openGarden = (/** @type {string} */ page) => {
     if (!(+page >= 1 && +page <= GARDEN_TOTAL)) return false;
-    setNavOrigin(_hereOrigin({ garden: true, gardenPage: (screen !== 'garden-view' && GardenPosStore.get()) || gardenPage }));
+    // (0: he has none yet, and keeps where the link leads him.)
+    setNavOrigin(_hereOrigin({ garden: true, gardenPage: screen === 'garden-view' ? gardenPage : GardenPosStore.get() }));
     if (+page === 1) GardenPosStore.set(1);   // or it goes on to the page he left
-    setGardenPage(+page);
     handleVolumeSelect('garden');
+    setGardenPage(+page);
     return true;
   };
   if (!bgDraw) window.__openPlan = (/** @type {string} */ value) => {
@@ -1282,7 +1285,7 @@ export function buildScreenRoutes({
         onTasks={() => { keepView('about', { page: 'features', straight: true }); goAbout(); }}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
         onOpenPlans={() => { _goFrom({ screen: 'settings' }, 'reading-plans'); }}
-        onOpenGarden={() => { _goFrom({ screen: 'settings', garden: true }, 'garden-view'); }}
+        onOpenGarden={() => _toGarden({ screen: 'settings' })}
         onOpenProgress={() => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
         history={readHistory}
         onMarkItem={(bid, cid) => markRead(bid, cid)}
@@ -1914,7 +1917,7 @@ export function buildScreenRoutes({
     // The Garden's one page in the reading order; the pictures open over it, and Back returns here (goGardenBack).
     'garden-door': () => (
       <GardenDoor
-        onOpen={() => { setNavOrigin({ screen: 'garden-door', garden: true, returnOrigin: navOrigin || null }); handleVolumeSelect('garden'); }}
+        onOpen={() => _toGarden({ screen: 'garden-door' })}
         onBack={goHome}
         onSearch={searchDoor} onSettings={goSettings} onHistory={goHistory}
         theme={theme} onThemeChange={setTheme}
