@@ -10,7 +10,7 @@ import { _forgetViewsForTests } from '../../utils/tab-view.js';
 
 const GENRES = {
   ot: [{ id: 'law', label: 'The Law', books: [{ id: 'genesis', title: 'Genesis' }, { id: 'exodus', title: 'Exodus' }] }],
-  nt: [{ id: 'gospels', label: 'Gospels', books: [{ id: 'matthew', title: 'Matthew' }, { id: 'john', title: 'John' }] }, { id: 'acts', label: 'Acts', books: [{ id: 'acts', title: 'Acts' }] }],
+  nt: [{ id: 'gospels', label: 'Gospels', books: [{ id: 'matthew-plain', title: 'Matthew' }, { id: 'john', title: 'John' }] }, { id: 'acts', label: 'Acts', books: [{ id: 'acts', title: 'Acts' }] }],
 };
 
 beforeEach(() => {
@@ -54,6 +54,11 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     expect(books(first.container)).toEqual(['Genesis', 'Exodus']);
     cleanup();
     expect(books(renderAt({ history: [JOHN] }).container)).toEqual(['Genesis', 'Exodus']);
+  });
+
+  it('a chapter of the Matthew Study Bible is of the New Testament too', () => {
+    const { container } = renderAt({ history: [{ type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5, ts: 1 }, { ...JOHN, bookId: 'genesis' }] });
+    expect(books(container)).toEqual(['Matthew', 'John', 'Acts']);
   });
 
   it('a reload keeps the testament he picked, in this tab', async () => {
