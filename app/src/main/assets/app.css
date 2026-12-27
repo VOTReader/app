@@ -6976,16 +6976,6 @@
       max-width: 100%; font-size: calc(var(--fsc-15) * var(--sw-ts)); color: var(--sw-text-muted);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .sw-row-actions { flex: none; display: flex; gap: 8px; padding-right: 4px; }
-    /* 32 px to see, 44 px to hit (the ::after reaches the rest) */
-    .sw-row-btn {
-      position: relative; height: 32px; min-width: 64px; padding: 0 12px; border-radius: 6px;
-      background: transparent; font-family: var(--sw-font); font-size: calc(var(--fsc-15) * var(--sw-ts)); cursor: pointer;
-    }
-    .sw-row-btn::after { content: ''; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; }
-    .sw-row-open { border: 1px solid var(--sw-gold); color: var(--sw-gold); }
-    .sw-row-btn:hover { background: var(--sw-panel); }
-    .sw-row-btn:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     /* the rows that open a card keep their hook (.sw-choice-row) */
     /* a row that opens a card: a chevron says so (10-22 sweep, Discovery views 5);
        drawn here so the row's words and name stay as they are */
@@ -7119,8 +7109,6 @@
     .sw-root.sw-compact .sw-sec { margin-top: 10px; padding-top: 2px; }
     .sw-root.sw-compact :is(.sw-sec.sw-verses, .sw-links.sw-sec) { padding-top: 0; }
     .sw-root.sw-compact :is(.sw-row, .sw-row-main) { min-height: 60px; }
-    .sw-root.sw-compact .sw-row-btn { height: 40px; }
-    .sw-root.sw-compact .sw-row-btn::after { top: -2px; bottom: -2px; }
     .sw-root.sw-compact .sw-sheet-close { top: 4px; }
     .sw-root.sw-compact .sw-back-link { margin-top: -8px; }
     .sw-root.sw-compact .sw-panel[data-scrolled]::before { height: 54px; }

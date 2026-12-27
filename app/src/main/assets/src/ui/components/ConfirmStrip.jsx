@@ -26,7 +26,6 @@
    Back / Escape answers Cancel. Focus moves to Cancel when it opens, with the question said, and comes back when it
    is answered.
      className   Optional extra classes appended after "ui-confirm".
-     style       Optional inline style on the wrapping div.
 
    Usage:
      const [confirming, setConfirming] = React.useState(false);
@@ -44,10 +43,10 @@ import { spotOf, pageHeading, focusHeading } from '../../utils/focus-return.js';
 /**
  * @param {{ question: any, yesLabel?: any, cancelLabel?: any,
  *   lines?: Array<any>, card?: boolean, label?: string,
- *   onCancel: any, onConfirm: any, className?: any, style?: any }} props
+ *   onCancel: any, onConfirm: any, className?: any }} props
  */
 export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', lines = [],
-  card = false, label, onCancel, onConfirm, className, style }) {
+  card = false, label, onCancel, onConfirm, className }) {
   const cls = 'ui-confirm' + (card ? ' is-card' : '') + (className ? ' ' + className : '');
   // W1.5(a.2) — per-instance UNIQUE registry ID via React.useId(): two strips on screen at once (a list's row and its
   // sheet) must not share one Map entry, or unmounting the first drops the second's Back.
@@ -76,7 +75,7 @@ export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', lines
     };
   }, []);
   return (
-    <div ref={rootRef} className={cls} style={style} role={label ? 'group' : undefined} aria-label={label}>
+    <div ref={rootRef} className={cls} role={label ? 'group' : undefined} aria-label={label}>
       <div className="ui-confirm-text" id={_id + 'q'}>
         <p className="ui-confirm-q">{question}</p>
         {(lines || []).filter(Boolean).map((l, i) => (

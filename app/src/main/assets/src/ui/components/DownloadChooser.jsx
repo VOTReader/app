@@ -25,7 +25,7 @@ import { downloadVoiceOptions } from './CollectionDownload.jsx';
 import { formatClock } from './AudioSeekSlider.jsx';
 import {
   buildTvot, buildBible, buildStudies, checkState, toggleNode, selectRange, initialWanted, planOf, roomShort, groupPicked,
-  countOf, formatLength, unitOnPhone, unitHeld, readerName, readingsOf, readingId, readingOnPhone, readingHeld,
+  countOf, unitOnPhone, unitHeld, readerName, readingsOf, readingId, readingOnPhone, readingHeld,
   toggleReading, voiceSplit, byReaderWords, partsOnPhone,
 } from '../../utils/download-tree.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -119,10 +119,9 @@ function statsOf(off, units) {
   return { count: units.length, here, bytes: known ? bytes : null, seconds: timed && units.length ? seconds : null };
 }
 
-/** "30 recordings · 232 MB" (listen.html au-dl: count and size, the length only where asked)
- * @param {ReturnType<typeof statsOf>} s @param {string} noun @param {boolean} [length] */
-function statsLine(s, noun, length = false) {
-  return [countOf(s.count, noun), s.bytes ? formatBytes(s.bytes) : '', length ? formatLength(s.seconds) : ''].filter(Boolean).join(' · ');
+/** "30 recordings · 232 MB" (listen.html au-dl). @param {ReturnType<typeof statsOf>} s @param {string} noun */
+function statsLine(s, noun) {
+  return [countOf(s.count, noun), s.bytes ? formatBytes(s.bytes) : ''].filter(Boolean).join(' · ');
 }
 
 /** The download list item for one track, named as the rows' own Download names it ("Christmas · Part 2"). */
