@@ -1,5 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   TourOverlay — "Show me around", drawn over the real page (bundle-d)
+   TourOverlay — "Show me around", and the card of a task from "What you can
+   do", drawn over the real page (bundle-d)
    ═══════════════════════════════════════════════════════════════════════
    One shade over the whole screen, a hole in it with a gold line around each
    thing the stop speaks of, and a card of few words beside them.
@@ -9,6 +10,10 @@
    the card, and the ring stayed behind on nothing; and a stop that ringed
    nothing left the whole page live. Now nothing behind it ever hears a tap:
    a tap in the ring is Next, a tap beside it is nothing.
+
+   A TASK'S RING IS OPEN, on purpose: he came to do the thing. The finger that
+   comes down in it ends the card there and then, ring and shade with it, and
+   the thing has the whole gesture, a tap or a hold.
 
    THE CARD NEVER COVERS WHAT IT SPEAKS OF, never scrolls and never cuts its
    words: it goes where there is room for it whole (placeTourCard), and the
@@ -48,6 +53,9 @@ function hull(bs) {
   return { left, top, width: Math.max(...bs.map((b) => b.left + b.width)) - left, height: Math.max(...bs.map((b) => b.top + b.height)) - top };
 }
 
+/** @param {Box[]} rings @param {{ clientX: number, clientY: number }} e */
+const inRings = (rings, e) => rings.some((b) => e.clientX >= b.left && e.clientX <= b.left + b.width && e.clientY >= b.top && e.clientY <= b.top + b.height);
+
 /** @param {Box} b its hole in the shade, corners as round as the ring's */
 const hole = (b) => `M${b.left + R} ${b.top}h${b.width - 2 * R}a${R} ${R} 0 0 1 ${R} ${R}v${b.height - 2 * R}a${R} ${R} 0 0 1 ${-R} ${R}h${2 * R - b.width}a${R} ${R} 0 0 1 ${-R} ${-R}v${2 * R - b.height}a${R} ${R} 0 0 1 ${R} ${-R}z`;
 
@@ -73,7 +81,7 @@ function unmark() { for (const el of document.querySelectorAll('.tour-mark')) el
 export function TourOverlay() {
   const ctl = TourController;
   useStoreVersion(ctl);
-  const { active, index, step } = ctl.getState();
+  const { active, index, step, task } = ctl.getState();
   const trapRef = useFocusTrap(active);
   useModalRegistry({ id: 'tour', dismiss: () => ctl.skip(), active });
   const cardRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -124,6 +132,23 @@ export function TourOverlay() {
     return () => { cancelAnimationFrame(raf); unmark(); if (moved) moved.style.scrollMarginTop = ''; };
   }, [active, index, step]);
 
+  // A task's ring is open: a finger down in it ends the card, and the thing under it has the whole of the gesture.
+  const [live, setLive] = React.useState(false), took = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!active || !task) { setLive(false); return undefined; }
+    took.current = false;
+    const t = setTimeout(() => setLive(true), TWICE_MS);
+    return () => clearTimeout(t);
+  }, [active, task]);
+  React.useEffect(() => {
+    if (!live) return undefined;
+    const down = (/** @type {any} */ e) => {
+      if (view && inRings(view.rings, e)) { took.current = true; ctl.take(); }
+    };
+    document.addEventListener('pointerdown', down, true);
+    return () => document.removeEventListener('pointerdown', down, true);
+  }, [live, ctl, view]);
+
   const tapped = React.useRef(0);
   const [over, setOver] = React.useState(true);
   React.useLayoutEffect(() => {
@@ -133,19 +158,19 @@ export function TourOverlay() {
   }, [active]);
   /** @param {() => void} go */
   const once = (go) => { const now = Date.now(); if (now - tapped.current < TWICE_MS) return; tapped.current = now; go(); };
-  if (!active) return over ? null : <div className="tour-shade" />;
+  if (!active) return over || took.current ? null : <div className="tour-shade" />;
 
   const rings = view && view.index === index ? view.rings : [];
   const onShade = (/** @type {any} */ e) => {
     e.preventDefault();
-    if (rings.some((b) => e.clientX >= b.left && e.clientX <= b.left + b.width && e.clientY >= b.top && e.clientY <= b.top + b.height)) once(ctl.next);
+    if (!task && inRings(rings, e)) once(ctl.next);
   };
   /** A tap on words or shade takes the focus off a button. @param {any} e */
   const stay = (e) => e.preventDefault();
   const n = ctl.count();
   return (
     <>
-      <div className="tour-shade" onMouseDown={stay} onClick={onShade} onContextMenu={onShade}>
+      <div className={'tour-shade' + (live ? ' is-live' : '')} onMouseDown={stay} onClick={onShade} onContextMenu={onShade}>
         <svg aria-hidden="true">
           <path className="tour-dim" d={'M0 0H9999V9999H0z' + rings.map(hole).join('')} />
           {rings.map((b, i) => <rect key={i} className="tour-ring" x={b.left} y={b.top} width={b.width} height={b.height} rx={R} />)}
@@ -153,15 +178,15 @@ export function TourOverlay() {
       </div>
       <div className={'tour-card' + (view && view.top < window.innerHeight / 3 ? ' is-high' : '')} ref={setCard} role="dialog" aria-modal="true" aria-labelledby="tour-title" onMouseDown={stay}
         style={view ? { left: view.left, top: view.top } : { opacity: 0 }}>
-        <span className="tour-count">{index + 1} of {n}</span>
-        <button type="button" className="tour-btn quiet tour-skip" onClick={() => once(ctl.skip)}>Skip</button>
+        {task ? null : <span className="tour-count">{index + 1} of {n}</span>}
+        {task ? null : <button type="button" className="tour-btn quiet tour-skip" onClick={() => once(ctl.skip)}>Skip</button>}
         <div className="tour-say" aria-live="polite">
           <h2 className="tour-title" id="tour-title">{step.title}</h2>
           <p className="tour-text">{deviceCopy(step.text || (view && view.words) || '')}</p>
         </div>
         <div className="tour-row">
           {index ? <button type="button" className="tour-btn" onClick={() => once(ctl.back)}>Back</button> : null}
-          <button type="button" className="tour-btn primary" data-autofocus onClick={() => once(ctl.next)}>{index === n - 1 ? 'Done' : 'Next'}</button>
+          <button type="button" className="tour-btn primary" data-autofocus onClick={() => once(ctl.next)}>{task || index === n - 1 ? 'Done' : 'Next'}</button>
         </div>
       </div>
     </>

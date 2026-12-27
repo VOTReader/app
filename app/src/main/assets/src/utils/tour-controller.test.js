@@ -11,7 +11,7 @@ beforeEach(() => {
   T._resetForTests();
   TourDoneFlagStore._resetForTests({ forceLoaded: true });
   log = [];
-  nav = { home: () => log.push('home'), letter: () => log.push('letter'), hold: () => { log.push('hold'); return () => log.push('back where he was'); } };
+  nav = { home: () => log.push('home'), letter: () => log.push('letter'), listen: () => log.push('listen'), hold: () => { log.push('hold'); return (/** @type {boolean} */ stay) => log.push(stay ? 'stays' : 'back where he was'); } };
   T.attachNav(nav);
 });
 const id = () => T.getState().step.id;
@@ -69,6 +69,34 @@ describe('TourController', () => {
     T.start(); T.next(); T.start();
     expect(id()).toBe('words');
     expect(log).toEqual(['hold', 'home', 'letter']);
+  });
+
+  it('a task is one card at its own page, and Done puts him back; it is not the tour, so the tour is not seen', () => {
+    T.show('songs');
+    expect(T.getState()).toMatchObject({ active: true, task: { id: 'songs' }, step: { title: 'Hear the songs' } });
+    T.back();
+    expect(id()).toBe('songs');
+    T.next();
+    expect(T.getState().active).toBe(false);
+    expect(log).toEqual(['hold', 'listen', 'back where he was']);
+    expect(TourDoneFlagStore.is()).toBe(false);
+  });
+
+  it('take() leaves him on the task\'s page; the tour has no such way out', () => {
+    T.show('songs'); T.take(); T.take();
+    expect(log).toEqual(['hold', 'listen', 'stays']);
+    T.start(); T.take();
+    expect(T.getState().active).toBe(true);
+  });
+
+  it('a task no version has any more, or a second one over the first, is nothing', () => {
+    T.show('the-garden');
+    expect(T.getState().active).toBe(false);
+    T.show('songs'); T.show('hear');
+    expect(id()).toBe('songs');
+    expect(log).toEqual(['hold', 'listen']);
+    T.skip(); T.start();
+    expect(id()).toBe('read');
   });
 
   it('closes the sheets over the page first', () => {
