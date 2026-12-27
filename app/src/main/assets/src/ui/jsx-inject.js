@@ -1,5 +1,5 @@
 /* jsx-inject — the JSX factory for every file in bundle-d.js (package.json build:d).
-   esbuild's --inject makes these two bindings visible to every module it bundles, and
+   The build (tools/esbuild-lent.mjs) imports these two bindings into every file that uses them, and
    --jsx-factory / --jsx-fragment point JSX at them, so each element compiles to one short
    minified name instead of "React.createElement" (19 characters, some 4,300 elements:
    about 79 KB of bundle-d). An element does exactly what it did before: it IS
