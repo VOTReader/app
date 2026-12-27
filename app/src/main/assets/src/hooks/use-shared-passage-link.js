@@ -132,12 +132,13 @@ function openKey(win, key, navigateToLink, final) {
     return studies ? Promise.resolve().then(studies).then((/** @type {any} */ ok) => { if (ok === false) throw ok; }) : null;
   };
   const ask = (/** @type {boolean} */ again) => {
-    Promise.resolve(typeof load === 'function' ? load(again) : null).then(studiesToo).then(go, () => {
+    Promise.resolve(typeof load === 'function' ? load(again) : null).then(studiesToo).then(go, (/** @type {any} */ e) => {
+      const inside = again && e === false;   // the letters are in, only the studies will not come: not a page without a way on
       const told = failOpening({
         text: 'Couldn’t load these words. Check your connection.',
         under: 'VOTReader did not finish loading. Check the connection and try again.',   // index.html's mount script says the same
-        button: 'Try again',
-        onTap: () => ask(true),
+        button: inside ? 'Open VOTReader' : 'Try again',
+        onTap: () => { if (inside) { settled(); closeOpening(win); } else ask(true); },
       }, win);
       if (told) return;
       settled();
