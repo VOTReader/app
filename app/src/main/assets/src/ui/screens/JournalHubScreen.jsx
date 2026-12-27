@@ -347,9 +347,9 @@ export function JournalHubScreen(props) {
   // W36: search reads the whole entry (JournalHelpers.searchText), built once
   // per entry per store version: each keystroke re-renders on the same version
   // and reuses it; any entry mutation bumps the version and rebuilds lazily, and
-  // so does a book that has just come (a card is found by its letter's name), and
+  // so do letters and studies that have just come (a card is found by its name), and
   // a note, bookmark or notebook that changed (Undo on "Bookmark deleted", pressed here).
-  var names = useCorporaVersion() + '.' + useStoreVersionByName('NoteStore') + '.' + useStoreVersionByName('BookmarkStore') + '.' + useStoreVersionByName('NotebookStore');
+  var names = useCorporaVersion() + typeof BIBLE_STUDIES + '.' + useStoreVersionByName('NoteStore') + '.' + useStoreVersionByName('BookmarkStore') + '.' + useStoreVersionByName('NotebookStore');
   var searchCacheRef = React.useRef(/** @type {{ v: string, map: Map<string, string> }} */ ({ v: '', map: new Map() }));
   function entrySearchText(e) {
     var c = searchCacheRef.current, v = storeVersion + ' ' + names;
