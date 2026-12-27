@@ -83,7 +83,7 @@
 
 import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
-import { alsoKeys, keyedBlock } from '../renderer/mark-keys.js';
+import { NOTE_NUMBER, alsoKeys, keyedBlock } from '../renderer/mark-keys.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
 import { blockId, blockIndexOf } from './hl-keys.js';
@@ -451,10 +451,9 @@ const CITE = '.wtlb-cite, .inline-scrip-ref';
 /** The question a letter answers, the passage over a text (LetterView) and the KJV's title over a psalm: no mark is made on
     them, so they have no key, but what is chosen from them into the text goes out over it. */
 const UNKEYED = '.is-question, .section-intro-quote p, .psalm-title';
-/** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several, on a line of their own over
-    the words (StudyPanels, InlineNotes, NoteParts); a false doctrine, its truth and "Also See", a line each, and a
-    video's name (AnswersTopic). */
-const NOTE_REF = '.scripture-ref-tag, .inline-note-tag, .vot-note-ref, .inline-vot-ref, .note-card-passage, .ans-fd-line, .ans-fd-truth, .ans-media .ans-row-title';
+/** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several (NoteParts), on a line of
+    their own over the words; a false doctrine, its truth and "Also See", a line each, and a video's name (AnswersTopic). */
+const NOTE_REF = NOTE_NUMBER + ', .note-card-passage, .ans-fd-line, .ans-fd-truth, .ans-media .ans-row-title';
 
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
     a line per line break of the text, per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number

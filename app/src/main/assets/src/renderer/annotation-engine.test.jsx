@@ -166,6 +166,18 @@ describe('blockBoundaryOffsets + snapSelectionRange (poetry / <br> line-break se
     expect(snapRangeToWords(text, 0, 31).end).toBe(35); // the unguarded snap still leaks
   });
 
+  it('the verses a study note is on are no part of a mark on its words', () => {
+    for (const [tag, words] of [['scripture-ref-tag', 'scripture-ref-text'], ['inline-note-tag', 'inline-note-cite'], ['vot-note-ref', 'vot-note-vol'], ['inline-vot-ref', 'inline-vot-vol']]) {
+      document.body.innerHTML = '<div data-hl-key="k" data-hl-dom><span class="' + tag + '">16:18</span><span class="' + words + '">The word is a translation</span></div>';
+      const c = document.querySelector('[data-hl-key="k"]'), text = c.textContent;   // "16:18The word"
+      const marked = (start, end) => { const r = snapSelectionRange(c, text, start, end); return text.slice(r.start, r.end); };
+      expect(marked(5, 13), tag + ', its first words').toBe('The word');
+      expect(marked(7, 13), tag + ', from the middle of its first word').toBe('The word');
+      expect(marked(0, text.length), tag + ', the whole note').toBe('The word is a translation');
+      expect(marked(0, 5), tag + ' alone').toBe('16:18');
+    }
+  });
+
   it('snapSelectionRange degrades to the plain snap when the container is null', () => {
     expect(snapSelectionRange(null, 'hello world', 0, 8).end).toBe(11);
   });
