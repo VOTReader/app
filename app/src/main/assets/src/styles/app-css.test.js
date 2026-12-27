@@ -638,6 +638,8 @@ describe('bottom dock stack (cz1)', () => {
     expect(bare).not.toMatch(/\.ascroll-pill\.is-dim\s*\{\s*opacity/);
     expect(decl('body:is(.audio-bar-open, .autoscroll-on, :has(.jrn-fab, .find-pill)) .screen-scroll {', 'padding-bottom'))
       .toBe('calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + var(--dock-context) + 8px)');
+    // "Back to the voice" stood behind Find's row, where nobody saw it
+    expect(decl('\n    .voice-pill {', 'bottom')).toBe('calc(var(--dock-floor) + var(--dock-player) + var(--dock-find) + 12px)');
   });
   /* lw-check-12: a storage-full toast rose in the bottom lane over an open sheet's Discard / Save (voice-note review).
      While a bottom sheet is open the toast takes the top lane, over the dimmed page; full-screen layers keep the bottom
