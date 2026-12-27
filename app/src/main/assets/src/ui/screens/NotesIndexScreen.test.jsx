@@ -51,6 +51,7 @@ function setupGlobals() {
     getVersion: () => 1,
     list: () => NBS,
     get: (id) => NBS.find(nb => nb.id === id) || null,
+    named: (name) => NBS.find(nb => nb.name.toLowerCase() === name.toLowerCase()) || null,
   };
   // The utility bar's title and menu, as the real bar draws them (title text, the menu button).
   window.ScreenLayout = ({ children, utility }) => (

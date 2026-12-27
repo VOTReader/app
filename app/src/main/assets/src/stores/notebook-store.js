@@ -60,6 +60,16 @@ export const NotebookStore = extendStore(
     get(id) { return (this._load().list || []).find(n => n.id === id) || null; },
 
     /**
+     * The notebook that has a name already, in capitals or not. `but` is the one being renamed.
+     * @param {string} name @param {string} [but] its id
+     * @returns {Notebook | null}
+     */
+    named(name, but) {
+      const as = (/** @type {string} */ s) => (s || '').trim().toLowerCase();
+      return (this._load().list || []).find(n => n.id !== but && as(n.name) === as(name)) || null;
+    },
+
+    /**
      * Create (or return existing dup) a notebook by name. Case-insensitive
      * dedup means tapping "Create" twice on "Devotional" returns the same
      * notebook both times. Returns null when name is blank.
@@ -75,7 +85,7 @@ export const NotebookStore = extendStore(
       // Dedup by case-insensitive name — return the existing notebook so
       // tapping "Create" twice (or re-creating "Devotional") never spawns
       // indistinguishable duplicate cards/tags.
-      const existing = data.list.find(n => (n.name || '').trim().toLowerCase() === trimmed.toLowerCase());
+      const existing = this.named(trimmed);
       if (existing) return existing;
       const id = 'nb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const ts = Date.now();
@@ -100,14 +110,10 @@ export const NotebookStore = extendStore(
       if (!trimmed) return false;
       // Judged on what the reader sees (the pending overlay while loading) BEFORE a
       // deferral, so a queued duplicate is refused here, not dropped later (refuter r1).
-      const seen = (this._load().list || []);
-      if (seen.some(n => n.id !== id && (n.name || '').trim().toLowerCase() === trimmed.toLowerCase())) return false;
+      if (this.named(trimmed, id)) return false;
       if (this._shouldDefer('rename', id, name)) return true;
-      const data = this._load();
-      const list = data.list || [];
-      const nb = list.find(n => n.id === id);
+      const nb = this.get(id);
       if (!nb) return false;
-      if (list.some(n => n.id !== id && (n.name || '').trim().toLowerCase() === trimmed.toLowerCase())) return false;
       nb.name = trimmed; nb.updated = Date.now(); this._save(); this._bump();
       return true;
     },
