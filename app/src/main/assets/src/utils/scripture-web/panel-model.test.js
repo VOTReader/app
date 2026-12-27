@@ -19,6 +19,8 @@ import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
 import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
+import { rowOf } from './ref-parse.js';
+import { translateVerse } from '../../data/translations.js';
 import * as pm from './panel-model.js';
 import { translateVerse } from '../../data/translations.js';
 import * as ds from './describe.js';
@@ -343,18 +345,16 @@ describe('shared pieces', () => {
     expect(pm.verseText(ref, 'orig'), 'beside the Hebrew and Greek the web stays in English').toBe('TEXT john 3:16');
   });
 
-  // The BSB has no Acts 8:37: the reading page draws "NKJV" before the words lent to it, and the web gave them out as the BSB's
-  it('a verse the chosen Bible does not have says whose words stand there', () => {
+  it('a verse his Bible leaves out says whose words it has, on the card and in Go to; what is sent has the words alone', () => {
     globalThis.translateVerse = translateVerse;
-    globalThis.BIBLE_BSB = { acts: { 8: [{ n: 36, text: 'As they traveled along the road' }, { n: 38, text: 'And he gave orders' }] } };
+    globalThis.BIBLE_BSB = { mark: { 9: [43, 45].map((n) => ({ n, text: 'BSB ' + n })) } };
+    const at = vid('mark', 9, 43);
     try {
-      const at = (/** @type {number} */ n) => pm.verseText({ bookId: 'acts', chapter: 8, verse: n }, 'bsb');
-      expect(at(36)).toBe('As they traveled along the road');
-      expect(at(37)).toBe('NKJV · TEXT acts 8:37');
-      const v = vid('acts', 8, 36);
-      expect(pm.passageText(g, v, v + 1, 'bsb')).toBe('36 As they traveled along the road 37 NKJV · TEXT acts 8:37');
-      expect(pm.verseText({ bookId: 'acts', chapter: 8, verse: 37 }, 'nkjv'), 'the NKJV has it').toBe('TEXT acts 8:37');
-      expect(pm.verseText({ bookId: 'acts', chapter: 8, verse: 37 }, 'net'), 'an edition not in memory yet makes no claim').toBe('TEXT acts 8:37');
+      expect(pm.passageText(g, at + 1, undefined, 'bsb')).toBe('(NKJV) TEXT mark 9:44');
+      expect(pm.passageText(g, at, at + 2, 'bsb')).toBe('43 BSB 43 44 (NKJV) TEXT mark 9:44 45 BSB 45');
+      expect(rowOf(g, { kind: 'verse', lo: at + 1, hi: at + 1, label: 'Mark 9:44' }, 'bsb').text).toBe('(NKJV) TEXT mark 9:44');
+      expect(pm.passageText(g, at, at + 2, 'bsb', true)).toBe('43 BSB 43 44 TEXT mark 9:44 45 BSB 45');
+      expect(pm.passageText(g, at + 1), 'no Bible chosen').toBe('TEXT mark 9:44');
     } finally { delete globalThis.BIBLE_BSB; }
   });
 });
