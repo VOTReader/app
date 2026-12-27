@@ -88,6 +88,22 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     cleanup();
     expect(renderAt({ history: null, onContinue }).container.querySelector('.sty-next')).toBeNull();
   });
+
+  /* Judged by the Bible's own rows alone, a letter read in between is not seen, and a chapter he opened himself passes for one a
+     link had once opened: Home would offer John 4, and this card Genesis 5. */
+  it('Continue judges a visit by all of the History, as Home does', () => {
+    const at = (bookId, bookTitle, chapterNum, more) => ({ type: 'chapter', bookId, bookTitle, chapterNum, ...more });
+    const letter = { type: 'letter', letterId: 'watch', volumeScreen: 'vot-one-index', letterTitle: 'Watch', volumeLabel: 'Volume One' };
+    const genesis = at('genesis', 'Genesis', 5), look = at('john', 'John', 3, { aside: true }), stayed = at('john', 'John', 3, { aside: false });
+    const goesOnWith = (...history) => {
+      const { container } = renderAt({ history, onContinue: () => {} });
+      const title = container.querySelector('.sty-next .ui-row-title').textContent;
+      cleanup();
+      return title;
+    };
+    expect(goesOnWith({ ...stayed, done: true }, look, letter, genesis), 'a link opened it, and he read it').toBe('Genesis 5');
+    expect(goesOnWith({ ...JOHN, done: true }, letter, stayed, look, letter, genesis), 'and later he opened it himself').toBe('John 4');
+  });
 });
 
 describe('ScripturesHome — the translation pill (mw17 A02.1, r-bindex)', () => {

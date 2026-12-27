@@ -13,7 +13,9 @@
        ...type-specific fields...,
        key: dedup key (used by pruneDay),
        ts: Date.now() at record time,
-       done: true once that page was read (or heard) to its end }
+       done: true once that page was read (or heard) to its end,
+       aside: a link in the middle of another page opened it: true for a
+              look at it, false once he has stayed on it }
 
    Cap: 2000 entries, newest-first. The cap is enforced on every
    add(); pruneDay() additionally dedupes within one calendar day.
