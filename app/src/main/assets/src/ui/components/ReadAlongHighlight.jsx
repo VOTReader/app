@@ -593,8 +593,8 @@ function _sideOf(range, scroller) {
 
 /**
  * One reading pane's hold on its follow: `held` while the reader's hand has the lit line off screen, `dir` the side
- * the pill points to, `range` the line last lit, `set` the pill's own setter (only the pill re-renders, never the
- * reading screen: header rule 2).
+ * the pill points to, `range` the line last lit (none before the first), `set` the pill's own setter (only the pill
+ * re-renders, never the reading screen: header rule 2).
  * @typedef {{ held: boolean, dir: number, range: any, set: ((d: number) => void) | null }} VoiceHold
  */
 /** @param {VoiceHold} h @param {number} dir */
@@ -623,7 +623,7 @@ function ArrowGlyph({ up }) {
 
 /**
  * The "Back to the voice" pill (player brief 3d, picture 17): above the player, centred, while the reader has the
- * lit line scrolled off screen. Steps aside for the auto-scroll pill, which owns that spot (audit-listen Z3).
+ * lit line scrolled off screen. It stands on the auto-scroll pill where there is one (audit-listen Z3).
  * @param {{ hold: { current: VoiceHold }, onBack: () => void }} props
  */
 function VoicePill({ hold, onBack }) {
@@ -698,7 +698,7 @@ function _bottomPad(scroller) {
 function _paintAt(frags, i, mainRef, letterId, hlKeyFn, readAlongFollow, userScrollAt, glideRef, lastFrag, offsetMapFn, hold) {
   lastFrag.current = i;
   const clear = () => { /** @type {any} */ (CSS).highlights.delete(HL_NAME); };
-  if (i < 0) { clear(); return false; }
+  if (i < 0) { clear(); if (hold) hold.range = null; return false; }
   const [, bi, cs0, ce0] = frags[i];
   // Format B stores CORPUS offsets, because its rendered text is not its
   // corpus text and the rendered one moves (footnote route, soft line breaks,
@@ -1074,7 +1074,9 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   }, [mainRef, key]);
   // BACK TO THE VOICE: a scroll by the reader's hand (one inside the hand's window, or any while held) that leaves the
   // lit line off screen holds the follow and raises the pill; one that brings it back lets go. Only while this pane
-  // plays and follows, and never while auto-scroll runs, whose scrolling is the reader's choice.
+  // plays and follows. Auto-scroll is his own scrolling, however long it runs: where he stops it is his place. So is
+  // where he goes while the title is read (some 18 s of a letter), before any line is lit. Both hold without a pill, and
+  // _follow settles it when the run stands still or the first line is lit.
   const holding = active && readAlongOn && readAlongFollow;
   // Paused on this pane's recording: the pill hides and the hold stands, so reading ahead, pausing to think and
   // playing on does not pull the page back (the next frame's _follow shows the pill again, or lets go if the voice
@@ -1090,9 +1092,10 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     let raf = /** @type {number | null} */ (null);
     const check = () => {
       raf = null;
+      const auto = document.body.classList.contains('autoscroll-running');
       // Not the reader's scroll. Find in the page moves it for him: with its row open, whatever is no glide of ours is his.
-      if (!h.held && Date.now() - userScrollAt.current >= USER_SCROLL_MS && (glide.current != null || !document.querySelector('.find-pill'))) return;
-      if (typeof document !== 'undefined' && document.body && document.body.classList.contains('autoscroll-running')) { _holdRelease(h); return; }
+      if (!auto && !h.held && Date.now() - userScrollAt.current >= USER_SCROLL_MS && (glide.current != null || !document.querySelector('.find-pill'))) return;
+      if (auto || !h.range) { _holdHide(h); h.held = true; owed.current = auto; return; }
       const side = _sideOf(h.range, el);
       if (side) _holdShow(h, side); else if (h.range) _holdRelease(h);
     };

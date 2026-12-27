@@ -770,17 +770,125 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeNull();
   });
 
-  it('never while auto-scroll runs, and never for the follow’s own scrolling', () => {
+  it('with the auto-scroll button standing there too: the page stays, and the pill stands over the button', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
     rectIs(ON);
     mount();
     play();
     clockTo(2);
-    document.body.classList.add('autoscroll-on', 'autoscroll-running');
+    document.body.classList.add('autoscroll-on');
     handScroll(BELOW);
+    expect(pill()).toBeTruthy();
+    nowSpy.mockReturnValue(t0 + 9000);
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
+    expect(pill()).toBeTruthy();
+    document.body.classList.remove('autoscroll-on');
+  });
+
+  it('auto-scroll is the reader’s own scrolling: no pill while it runs, and where he stops it the page stays', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    nowSpy.mockReturnValue(t0 + 60000);    // no hand on the page for a minute
+    document.body.classList.add('autoscroll-running');
+    rectIs(ABOVE);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
     expect(pill()).toBeNull();
-    document.body.classList.remove('autoscroll-on', 'autoscroll-running');
+    document.body.classList.remove('autoscroll-running');   // the pause button
+    frame(0);
+    expect(pill().getAttribute('aria-label'), 'at once, not with the next sentence').toMatch(/above$/);
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stands where he stopped it').toBe(0);
+  });
+
+  it('stopped with the voice in view, the follow goes on', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    nowSpy.mockReturnValue(t0 + 60000);
+    document.body.classList.add('autoscroll-running');
+    rectIs(BELOW);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    const LOW = { ...RANGE_RECT, top: 600, bottom: 624, y: 600 };   // on the screen, under the reading band
+    rectIs(LOW);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    clockTo(6);
+    document.body.classList.remove('autoscroll-running');
+    frame(0);
+    runGlide();
+    expect(scroller.scrollTop).toBeCloseTo(600 - 280, 5);
+    expect(pill()).toBeNull();
+  });
+
+  it('scrolled ahead while the title is read, before the first line is lit: the page stays, and the pill comes with that line', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(1);                            // the first line is read at 2 s
+    handScroll(ABOVE);
+    expect(pill()).toBeNull();
+    nowSpy.mockReturnValue(t0 + 18000);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
+    expect(pill().getAttribute('aria-label')).toMatch(/above$/);
+  });
+
+  it('a small scroll while the title is read, the first line still on the screen: the follow goes on', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    const LOW = { ...RANGE_RECT, top: 600, bottom: 624, y: 600 };
+    rectIs(LOW);
+    mount();
+    play();
+    clockTo(1);
+    handScroll(LOW);
+    nowSpy.mockReturnValue(t0 + 18000);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop).toBeCloseTo(600 - 280, 5);
+    expect(pill()).toBeNull();
+  });
+
+  it('started again from the title, the line lit last time counts for nothing', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(11);
+    clockTo(1);
+    handScroll(ON);                        // where the old line stood is on the screen
+    rectIs(ABOVE);                         // the first line is not
+    nowSpy.mockReturnValue(t0 + 18000);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop).toBe(0);
+    expect(pill().getAttribute('aria-label')).toMatch(/above$/);
+  });
+
+  it('never for the follow’s own scrolling', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
     nowSpy.mockReturnValue(t0 + 9000);   // long after the hand: a scroll now is not the reader's
     rectIs(BELOW);
     fireEvent(scroller, new Event('scroll'));
