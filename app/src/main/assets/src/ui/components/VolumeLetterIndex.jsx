@@ -16,9 +16,10 @@
 
 import { readingChipWpm, readingMinChip, usualMinutes } from './ReadingMinChip.jsx';
 import { ContentsHero, ListGroup, ListRow, NextCard, UiButton } from './UiParts.jsx';
+import { BgDrawContext } from './bg-draw.js';
 import { countOf } from '../../utils/download-tree.js';
 import { letterDate } from '../../utils/dates.js';
-import { showReadersRow } from '../../utils/reader-row.js';
+import { useReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -33,7 +34,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, onPlayAll, after = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // The letter the reader is in is on the screen on the way in.
-  React.useEffect(() => { showReadersRow(pageRef.current, 'instant'); }, []);
+  useReadersRow(pageRef, volumeTitle, currentLetter, { drawn: !!React.useContext(BgDrawContext) });
 
   // "N min" in a row's facts, or "N% read · M min left" for one the reader is part way through
   // (the one shared chip, components/ReadingMinChip.jsx, keyed as the tracker records).
