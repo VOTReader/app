@@ -301,8 +301,10 @@ export function planNow(run, now) {
 /** @param {PlanRun} run @param {Date} now @returns {PlanNow} */
 function build(run, now) {
   const st = standing(run, now), today = todayKey(now);
+  // On a day off only what he read of it today makes it today's.
+  const begun = st.todayItems.some((it) => run.ticks[it.k] >= today);
   const state = run.status === 'stopped' ? 'stopped' : st.finished ? 'finished' : st.paused ? 'paused' : st.notStarted ? 'soon' : st.doneToday ? 'done'
-    : (st.spreadOn && st.spreadOn > today) || (!st.todayTicked && !isReadingDay(run, /** @type {number} */ (dayNum(today)))) ? 'rest' : 'today';
+    : (st.spreadOn && st.spreadOn > today) || (!begun && !isReadingDay(run, /** @type {number} */ (dayNum(today)))) ? 'rest' : 'today';
   const items = st.todayItems, readings = items.map((it) => readingOf(run, it));
   const left = readings.filter((r) => !r.done), min = (/** @type {Reading[]} */ rs) => (rs.length ? minutesFor(itemsWords(items.filter((it) => rs.some((r) => r.k === it.k)))) : 0);
   const minutes = min(readings), minutesLeft = min(left);
@@ -317,8 +319,9 @@ function build(run, now) {
   const label = state === 'today' ? 'Today' : state === 'done' ? 'Day ' + (st.lastDay + 1).toLocaleString('en-US') + ' is done' : state === 'rest' ? 'No reading today'
     : state === 'soon' ? 'Day 1' : state === 'finished' ? 'You finished it' : 'Day ' + (cardDay + 1).toLocaleString('en-US');
   const due = state === 'done' || state === 'rest' || state === 'soon' ? dueOf(run, now, st) : today;
-  return { id: run.id, name: runName(run), state, day: cardDay, of: cardDay + 1, total: st.total, place, rest: readingsLabel(items.filter((it) => left.some((r) => r.k === it.k))), line, label, right: time, readings,
-    next: left[0] || null, title: readingsLabel(items), when: due ? dayWord(due, now) : '',
+  const rest = readingsLabel(items.filter((it) => !(it.k in run.ticks)));
+  return { id: run.id, name: runName(run), state, day: cardDay, of: cardDay + 1, total: st.total, place, rest, line, label, right: time, readings,
+    next: left[0] || null, title: state === 'rest' ? rest : readingsLabel(items), when: due ? dayWord(due, now) : '',
     missed: state === 'today' ? missedNote(run, now) : null, counts: countsText(run, now), pace: paceText(run, st) };
 }
 
