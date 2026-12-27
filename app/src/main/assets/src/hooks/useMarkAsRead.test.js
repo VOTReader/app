@@ -185,7 +185,7 @@ describe('useReadProgress — a first read claimed, then measured, is one read (
 });
 
 describe('useReadProgress — a mark made by hand, or a full listen, tells the read tracker (2026-12-27)', () => {
-  afterEach(() => { delete window.__readClaimed; delete window.ReadingStatsStore; });
+  afterEach(() => { delete window.__readClaimed; delete window.__readTrackerMeta; delete window.ReadingStatsStore; });
 
   it('Mark as read and a full listen claim the key for this visit; Undo gives it back', () => {
     window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
@@ -194,8 +194,19 @@ describe('useReadProgress — a mark made by hand, or a full listen, tells the r
     expect(window.__readClaimed).toBe('v1:volume-two:the-seventh-day');
     act(() => result.current.unmarkRead('volume-two', 'the-seventh-day'));
     expect(window.__readClaimed).toBeNull();
+    window.__readTrackerMeta = { key: 'v1:vol-one:the-wide-path' };
     act(() => window.__votAudioListened('one', 'the-wide-path'));
     expect(window.__readClaimed).toBe('v1:vol-one:the-wide-path');
+  });
+
+  it('a recording of something else that ends leaves the claim of the page on the screen', () => {
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    window.__readTrackerMeta = { key: 'v1:volume-two:the-seventh-day' };
+    act(() => result.current.markRead('volume-two', 'the-seventh-day'));
+    act(() => window.__votAudioListened('one', 'the-wide-path'));
+    expect(window.__readClaimed).toBe('v1:volume-two:the-seventh-day');
+    expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(1);
   });
 
   it('a read the detector measured claims nothing: its own completion already ends the visit\u2019s frontier', () => {
