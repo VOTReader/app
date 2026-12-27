@@ -17,6 +17,9 @@
  *       side, are wider than its box (r2-06's one line on the 891 px phone)
  *   L3  never more than two lines on a phone (the canvas stacks the ruler
  *       above the legend's live top; a third line would eat the band)
+ *   L4  on a phone, a finger 4 px above a control at the foot is the web's, not the
+ *       control's: Chrome gave it to the control (its touch adjustment) while the canvas
+ *       listened for no click, and a tap on GEN or REV opened Go to or zoomed
  *
  * EXIT: 0 pass, 1 fail, 2 nothing-to-check (the screen never drew), 3 harness.
  * Run from the repo root on a clean tree:  node tools/e2e-sw-legend.mjs [--out DIR] [--frames a,b]
@@ -115,6 +118,36 @@ async function check(page, tag, f) {
   if (f.mobile && r.lines > 2) fails.push(`${tag} L3 the legend is ${r.lines} lines`);
 }
 
+/** 4 px above the hit of each control at the foot, where the book names stand: whom does the tap reach? */
+async function tapsBesideControls(page, tag) {
+  const pts = await page.evaluate(() => {
+    const rotated = document.querySelector('.sw-root').classList.contains('sw-rotated');
+    const web = (/** @type {number} */ x, /** @type {number} */ y) => { const e = document.elementFromPoint(x, y); return !!e && e.classList.contains('sw-canvas'); };
+    // the taps are counted and go no further
+    window.__taps = [];
+    for (const type of ['pointerdown', 'click']) window.addEventListener(type, (e) => {
+      if (!window.__taps) return;
+      if (type === 'pointerdown') window.__taps.push(e.target.className);
+      e.stopImmediatePropagation(); e.preventDefault();
+    }, true);
+    return [...document.querySelectorAll('.sw-wbot button')].filter((b) => b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })).map((b) => {
+      const r = b.getBoundingClientRect(); let x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+      for (let k = 0; k < 60 && !web(x, y); k++) { if (rotated) x++; else y--; }
+      return { name: (b.getAttribute('aria-label') || b.textContent || '').slice(0, 24), x: rotated ? x + 3 : x, y: rotated ? y : y - 3 };
+    });
+  });
+  const lost = [];
+  for (const p of pts) {
+    await page.evaluate(() => { window.__taps.length = 0; });
+    await page.touchscreen.tap(p.x, p.y);
+    const to = await page.evaluate(() => window.__taps[0] || 'nothing');
+    if (!/sw-canvas/.test(to)) lost.push(p.name + ' took it');
+  }
+  await page.evaluate(() => { window.__taps = null; });
+  note(`${tag} ${pts.length} taps 4 px above the controls at the foot, ${pts.length - lost.length} the web's`);
+  if (!pts.length || lost.length) fails.push(`${tag} L4 a tap on the web went to a control: ${lost.join(', ') || 'no control found'}`);
+}
+
 async function walk(page, url, fname) {
   const f = FRAMES[fname];
   const tag = `[${fname} ${f.w}x${f.h}]`;
@@ -122,7 +155,11 @@ async function walk(page, url, fname) {
   if (!(await boot(page, url))) { nothingToCheck = `${tag} the web could not be drawn (.sw-fallback)`; return; }
   if (OUT) await page.screenshot({ path: resolve(OUT, `${fname}.png`) });
   await check(page, tag + ' shown', f);
-  await page.evaluate(() => { const b = document.querySelector('.sw-hide-all'); if (b) b.click(); });
+  if (f.mobile) await tapsBesideControls(page, tag);
+  await clickIfPresent(page, 'More controls');
+  await sleep(400);
+  await clickLabel(page, 'Hide the controls');
+  await page.waitForSelector('.sw-root.sw-chrome-hidden', { timeout: NAV_MS });
   await sleep(600);
   if (OUT) await page.screenshot({ path: resolve(OUT, `${fname}-hidden.png`) });
   await check(page, tag + ' hidden', f);
