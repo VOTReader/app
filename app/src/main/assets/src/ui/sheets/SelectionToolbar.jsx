@@ -139,6 +139,14 @@ function webDoorOf(selInfo) {
   return null;
 }
 
+/** What the verses' sheet opens on for the word at a point in Hebrew or Greek: `run`, its element, says which verses it is from.
+    @param {any} run @param {number} x @param {number} y */
+function wordAbout(run, x, y) {
+  const keys = (run.dataset.ow || run.dataset.hlKey).split(' '), on = caretAt(document, x, y), web = webDoorOf({ hlKey: keys[0] });
+  return { tab: 'words', label: passageLabel(keys[0], keys[keys.length - 1]), parts: partsOf(keys), edition: 'orig', run: run.textContent,
+    offset: on ? offsetIn(run, on.node, on.offset) : 0, web: web && web.start };
+}
+
 /* The reference a shared passage carries (passageLabel: "John
    3:16-18", "John 3:36-4:2") and the reader's translation after it
    (translationTag, n6-10) live in utils/passage-copy.js with Copy's: one
@@ -372,12 +380,37 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // AOGCG O6: the share card a passage of an Answers topic became, its sheet open once the toolbar has closed.
   const [card, setCard] = React.useState(/** @type {import('../../utils/answers-extras.js').AnswersCard | null} */ (null));
   // What stands around the verses that were chosen (VerseSheet), open once the toolbar has closed.
-  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, offset?: number, web: any } | null} */ (null));
+  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, run?: string, offset?: number, web: any } | null} */ (null));
   // Back from a verse or a letter opened in that sheet opens it again where it was left (reopenFrom, use-from-letter-stack.js).
   React.useEffect(() => {
     const again = (/** @type {any} */ e) => setAbout(e.detail);
     window.addEventListener('vot:verse-sheet', again);
     return () => window.removeEventListener('vot:verse-sheet', again);
+  }, []);
+  // Hebrew or Greek wherever else it stands (VerseLines.jsx quotesKept), and with Enter in its chapter: the same card, over what is there.
+  // First of all listeners: a row or a card under the word keeps its own tap for the rest of it.
+  React.useEffect(() => {
+    let held = false;   // words were chosen as the finger came down: the tap lets them go
+    const chosen = () => { const s = window.getSelection(); return !!s && !s.isCollapsed; };
+    const onDown = () => { held = chosen(); };
+    const onWord = (/** @type {any} */ e) => {
+      const el = e.target instanceof Element ? e.target : null, tap = e.type === 'click';
+      if (!el || (tap ? held || chosen() : e.key !== 'Enter' && e.key !== ' ')) return;
+      const run = el.closest('[data-ow]') || (e.key === 'Enter' && el.matches('.verse[tabindex="0"]') ? el.querySelector('[data-hl-key]') : null);
+      if (!run) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const word = wordAbout(run, e.clientX, e.clientY);
+      setAbout((a) => (a ? { ...a, tab: 'words', run: word.run, offset: word.offset } : word));
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('click', onWord, true);
+    document.addEventListener('keydown', onWord, true);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('click', onWord, true);
+      document.removeEventListener('keydown', onWord, true);
+    };
   }, []);
   const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
   const steps = React.useMemo(() => { try { return visible && selInfo ? passageSteps(selInfo) : null; } catch (_e) { return null; } }, [visible, selInfo]);
@@ -981,7 +1014,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // Note-ness is a NoteStore entry now, not the kind. A mark whose group
       // has a note opens the note sheet; a highlight/underline/squiggle WITHOUT
       // a note falls through to the action chip below.
-      const isNote = typeof NoteStore !== 'undefined' && !!NoteStore.get(groupId);
+      const isNote = !!NoteStore.get(groupId);
       if (isNote) {
         // Look for OTHER overlapping note marks at this exact point.
         const overlapGids = new Set([groupId]);
@@ -1038,11 +1071,12 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       setVisible(false);
       try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (_e) { /* nothing chosen */ }
     };
-    const otherSheetOpen = () => typeof modalRegistry !== 'undefined' && !!modalRegistry && modalRegistry.openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
+    const openIds = () => (typeof modalRegistry !== 'undefined' ? modalRegistry.openIds() : []);
+    const otherSheetOpen = () => openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
     /** A sheet that came up over this one (the Home Screen steps, asked for by a first mark): a press in it is its own.
         This one, lowered by it and raised again by the lift, would lie over it, and Back would close it first, unseen. */
     const sheetOverThis = () => {
-      const ids = typeof modalRegistry !== 'undefined' && modalRegistry ? modalRegistry.openIds() : [], mine = ids.indexOf('selection-toolbar');
+      const ids = openIds(), mine = ids.indexOf('selection-toolbar');
       return mine >= 0 && ids.slice(mine + 1).some((/** @type {string} */ id) => id !== BESIDE_ID && !id.startsWith('share-link-choice'));
     };
     const onVerseTap = (/** @type {EventTarget | null} */ target, /** @type {number} */ x, /** @type {number} */ y) => {
@@ -1053,8 +1087,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // clears the timer. A hold chooses words, as anywhere.
       const key = verse && !up ? verse.getAttribute('data-hl-key') || '' : '';
       if (key && isOriginal(key)) {
-        const on = caretAt(document, x, y), web = webDoorOf({ hlKey: key });
-        const word = { tab: 'words', label: passageLabel(key), parts: partsOf([key]), edition: 'orig', offset: on ? offsetIn(verse, on.node, on.offset) : 0, web: web && web.start };
+        const word = wordAbout(verse, x, y);
         wordTapAt = performance.now();
         if (stillTimer) clearTimeout(stillTimer);
         stillTimer = setTimeout(() => setAbout(word), 250);
@@ -1356,7 +1389,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // squiggle (or blank) that ALSO has a NoteStore record.
     const def = (typeof NoteDefaultStore !== 'undefined')
       ? NoteDefaultStore.get() : { style: 'highlight', color: 'blank' };
-    const _hasNote = (gid) => typeof NoteStore !== 'undefined' && !!NoteStore.get(gid);
+    const _hasNote = (gid) => !!NoteStore.get(gid);
     let groupId;
     // True when THIS flow creates the annotation group (vs attaching note-ness
     // to an existing mark). The NoteSheet needs it so discarding a never-saved
@@ -1732,7 +1765,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
               className="rd-pair-btn is-danger sel-color-clear"
               onClick={() => {
                 let n = 0;
-                selectionGroups().forEach((gid) => { if (typeof NoteStore !== 'undefined' && NoteStore.get(gid)) n += 1; });
+                selectionGroups().forEach((gid) => { if (NoteStore.get(gid)) n += 1; });
                 setRemoveNoteCount(n);
                 setConfirmingRemove(true);
               }}

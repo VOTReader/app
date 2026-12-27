@@ -14,7 +14,8 @@
        does its own work, and the card goes;
      - reading on puts it away: once the reader has scrolled the lit words
        off the screen. The page moving by itself (read-along) does not;
-     - selecting words in the page puts it away too.
+     - selecting words in the page puts it away too;
+     - a sheet opened from the card (a word in Hebrew or Greek) lies over it, and leaves it.
 
    In the companion rail (use-rail-mode.js) the card stands beside the page,
    level with the lit words as far as it fits, and stays there while the page
@@ -34,6 +35,8 @@ const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline
 /** What a tap in the page can mean besides "put it away". */
 const LIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], .letter-link-ref, .tap-ref,'
   + ' .verse-link-icon, .inline-link-icon, .hl-note-icon, mark.hl-mark';
+/** A sheet over the card. */
+const OVER = '.select-sheet, .select-sheet-backdrop';
 /** A tap this fresh is the one that opened the card; an older one (Back, reopening a note) is not. */
 const TAP_MS = 1200;
 /** Air between the lit words and the card, and under the top bar. */
@@ -177,7 +180,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (!open || !card) return undefined;
     const onTap = (/** @type {MouseEvent} */ e) => {
       const t = e.target;
-      if (!(t instanceof Element) || card.contains(t) || /** @type {any} */ (window).__scrollLiftPending) return;
+      if (!(t instanceof Element) || card.contains(t) || t.closest(OVER) || /** @type {any} */ (window).__scrollLiftPending) return;
       const opener = t.closest(OPENERS);
       if (opener && opener !== anchorRef.current) return;   // it opens its own
       if (rail && !opener) return;
@@ -193,7 +196,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
 
     const onSelect = () => {
       const s = document.getSelection();
-      if (s && !s.isCollapsed && s.anchorNode && !card.contains(s.anchorNode)) closeRef.current();
+      if (s && !s.isCollapsed && s.anchorNode && !card.contains(s.anchorNode) && !(s.anchorNode.parentElement || card).closest(OVER)) closeRef.current();
     };
     const byHand = (/** @type {Event} */ e) => { if (!(e.target instanceof Node && card.contains(e.target))) byHandRef.current = true; };
     const onScroll = (/** @type {Event} */ e) => {

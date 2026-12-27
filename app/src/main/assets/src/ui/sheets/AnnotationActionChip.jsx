@@ -49,7 +49,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const kind = ann.kind || 'highlight';
   const kindLabel = kind === 'underline' ? 'underline' : kind === 'squiggle' ? 'wavy underline' : 'highlight';
   // Note-ness is a NoteStore entry, not the kind.
-  const isNote = typeof NoteStore !== 'undefined' && !!NoteStore.get(groupId);
+  const isNote = !!NoteStore.get(groupId);
   const segs = AnnotationStore.getByGroup ? AnnotationStore.getByGroup(groupId) : [];
   // Write-time normalize (see SelectionToolbar): old collapsed ann.text must not seed a fresh note's fullText.
   const words = mendedWords(groupId, normalizeExcerptDisplay((segs.length ? segs.map(s => s.ann.text || '') : [ann.text || '']).join(' … ')));
@@ -75,17 +75,13 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
     // Change the VISUAL style of an existing annotation. Note-ness is unchanged.
     changeMarks(markKeys, 'Style changed', () => AnnotationStore.convertGroup(groupId, newKind));
     // Mirror the NoteSheet: restyling a note updates the last-used note default.
-    if (isNote && typeof NoteDefaultStore !== 'undefined') NoteDefaultStore.set(newKind, ann.color);
+    if (isNote) NoteDefaultStore.set(newKind, ann.color);
     onClose();
   };
 
   // FIXC: Copy and Share report through the selection's copy toast. The app's showToast takes an options object and
   // drops a bare string (with a console warning), so "Copied", "Could not copy" and "Could not share" never showed.
-  const showToast = (/** @type {string} */ m) => {
-    const show = /** @type {any} */ (globalThis).showToast;
-    if (typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: m });
-  };
-  const toast = (m) => { if (typeof showToast === 'function') showToast(m); };
+  const toast = (/** @type {string} */ m) => { /** @type {any} */ (globalThis).showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: m }); };
   // SHARE1 (Corbin 2026-11-12): a mark's Copy and Share add what Settings > Sharing says, as the selection's do.
   /** @param {'copy' | 'share'} action */
   const textFor = (action) => sharedText(markedWords(groupId, words), passageSourceFor(markKeys.length > 1 ? [markKeys[0], markKeys[markKeys.length - 1]] : markKeys,
@@ -97,9 +93,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
     // Attach a note to this mark, keeping its style + colour; record it as the next note's default.
     const keys = [...new Set(segs.map(s => s.key))];
     NoteStore.set(groupId, { color: ann.color, fullText: words, keys, body: '' });
-    if (typeof NoteDefaultStore !== 'undefined') {
-      NoteDefaultStore.set(kind === 'note' ? 'highlight' : kind, ann.color);
-    }
+    NoteDefaultStore.set(kind === 'note' ? 'highlight' : kind, ann.color);
     onClose();
     // freshGroup=false — the mark existed BEFORE the note; discarding the
     // never-saved note must remove only the NoteStore record, not the mark.
@@ -133,7 +127,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
           />
         ) : (
           <>
-            {words && <div className="rd-quote">{quotesKept(words)}</div>}
+            {words && <div className="rd-quote">{quotesKept(words, markKeys.join(' '))}</div>}
             <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
               {STYLES.map(([id, label, word]) => (
                 <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (kind === id || (id === 'highlight' && kind === 'note') ? ' active' : '')}

@@ -80,8 +80,8 @@ export var KIND_NAME = { highlight: 'Highlighter', underline: 'Underline', squig
    underline or a squiggle under them), then "place · when". The whole row opens the place. */
 export function HighlightRow(props) {
   var m = props.mark;
-  var sourceLabel = props.source || ((typeof _bookmarkSourceLabel === 'function') ? _bookmarkSourceLabel(m.hlKey) + studyTag(m.hlKey) : m.hlKey);
-  var date = (typeof relativeDate === 'function') ? relativeDate(m.created || m.updated) : '';
+  var sourceLabel = props.source || _bookmarkSourceLabel(m.hlKey) + studyTag(m.hlKey);
+  var date = relativeDate(m.created || m.updated);
   var hex = _hlColorHex(m.color);
   // A line and a swatch read the theme's palette token (light: the hue at 3:1 on parchment), the hex its fallback.
   var line = _HL_COLOR_HEX[m.color] ? 'var(--hl-' + (m.color === 'cyan' ? 'teal' : m.color) + ', ' + hex + ')' : hex;
@@ -138,7 +138,7 @@ export function HighlightsScreen(props) {
   var sourceOf = useMemo(function() {
     var m = new Map();
     marks.forEach(function(mk) {
-      var t = (typeof _bookmarkSourceLabel === 'function') ? (_bookmarkSourceLabel(mk.hlKey) || '') + studyTag(mk.hlKey) : '';
+      var t = (_bookmarkSourceLabel(mk.hlKey) || '') + studyTag(mk.hlKey);
       m.set(mk, { text: t, lower: foldLower(t + ' ' + (mk.text || '')) });
     });
     return m;
@@ -167,7 +167,7 @@ export function HighlightsScreen(props) {
   var sorted = made.shown;
 
   function navigate(m) {
-    var ep = (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(m.hlKey) : null;
+    var ep = _bookmarkSourceEndpoint(m.hlKey);
     if (ep && onNavigateToSource) onNavigateToSource(Object.assign({}, ep, { text: m.segs[0].text }), { sourceLetterTitle: 'Highlights' });
   }
 
