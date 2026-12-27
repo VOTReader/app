@@ -1043,7 +1043,8 @@ async function _restoreLocked(sink, missing, snap, opts) {
  * Your Data's "Automatic copies" line: where they live, how many, the newest's time, and each one to choose from. The
  * library from before a restore is one of them (`before`): once that restore's own Undo is closed, it is the only way back.
  * @param {{ sink?: any }} [opts]
- * @returns {Promise<{ where: 'phone' | 'browser' | null, count: number, newestAt: number, tooBig: number, copies?: { name: string, at: number, size?: number, before?: boolean }[] }>}  tooBig: the size of a snapshot refused for the cap this session (ds5 s34.1), else 0
+ * @returns {Promise<{ where: 'phone' | 'browser' | null, count: number, newestAt: number, tooBig: number, kept?: boolean | null, copies?: { name: string, at: number, size?: number, before?: boolean }[] }>}  tooBig: the size of a snapshot refused for the cap this session (ds5 s34.1), else 0;
+ *   kept: whether every photo and voice note stands where Chrome's clearing does not reach (journal-media-store.js allKept)
  */
 export async function status(opts) {
   const sink = (opts && opts.sink) || snapshotSink();
@@ -1051,7 +1052,9 @@ export async function status(opts) {
   const before = typeof sink.listPreImport === 'function' ? await sink.listPreImport() : [];
   const copies = (await sink.list()).map((s) => ({ ...s, at: s.at || snapshotTime(s.name) }))
     .concat(before.map((/** @type {any} */ s) => ({ ...s, before: true })));
-  return { where: sink.kind === 'android' ? 'phone' : 'browser', count: copies.length, newestAt: copies.length ? copies[0].at : 0, tooBig: _tooBigBytes, copies };
+  const media = /** @type {any} */ (window).JournalMediaStore;
+  const kept = media ? await media.allKept().catch(() => null) : null;
+  return { where: sink.kind === 'android' ? 'phone' : 'browser', count: copies.length, newestAt: copies.length ? copies[0].at : 0, tooBig: _tooBigBytes, kept, copies };
 }
 
 /**

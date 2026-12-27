@@ -527,6 +527,12 @@ describe('Listening group', () => {
       const said = await look();
       expect(said).toContain('The automatic copies bring it back, all but photos and voice notes.');
       expect(said).not.toContain('Protected');
+      const w = /** @type {any} */ (window), ds = w.DataSafety;
+      w.DataSafety = { ...ds, status: async () => ({ where: null, count: 0, newestAt: 0, kept: true }) };
+      const all = await look();                                                                // every photo stands in the kept place
+      expect(all).toContain('The automatic copies bring it back. Nobody');
+      expect(all).not.toContain('photos');
+      w.DataSafety = ds;
       expect(await look(false)).toContain('This browser may clear your data by itself.');       // not granted: the copies' place is not kept either
       ua.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36');
       expect(await look()).toContain('Protected');
