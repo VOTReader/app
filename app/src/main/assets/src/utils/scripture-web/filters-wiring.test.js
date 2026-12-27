@@ -19,7 +19,7 @@ const g = {
   prophecy: [{ a: 60, b: 70, studyId: 's', chapterId: 'c' }, { a: 20, b: 180, studyId: 's', chapterId: 'c' }],
 };
 const cam = { x: 100, y: 0, ppv: 4, total: 200 };
-const masks = (threads, pairs) => ({ threads: new Uint8Array(threads), pairs: new Uint8Array(pairs), kept: 0, keptPairs: 0, serial: 1 });
+const masks = (threads, pairs) => ({ threads: new Uint8Array(threads), pairs: new Uint8Array(pairs), kept: 0, serial: 1 });
 
 /** A point on the apex of arc i's drawn curve. */
 function apexOf(i) {
