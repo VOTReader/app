@@ -77,7 +77,7 @@
    with the sentinel at END_STOP_FRACTION down the viewport — people read
    around the MIDDLE of the screen, so the last lines must travel through
    the reading zone rather than halting at the bottom edge. Pressing play
-   again scrolls on through the footnotes to true bottom.
+   again scrolls on through the footnotes to true bottom (startMetrics).
 
    AUTO-ADVANCE turns the page as a swipe does (turnPage, utils/page-turn.js):
    the same slide, onto the same page, in the same order, a book or a volume
@@ -393,12 +393,16 @@ export function createAutoScroll(io) {
   }
 
   /** Metrics for a run starting at `pos` (W45: below the text's end = run to the bottom). `lift`: how much of that is not
-   *  the reader's doing. */
-  function startMetrics(el, lift = 0) {
+   *  the reader's doing. `again`: he pressed play where the text ends. The footnotes are left to read, if it has any; where
+   *  the page does not turn by itself it goes to the bottom in any case, or the button would do nothing. */
+  function startMetrics(el, lift = 0, again = false) {
     pastEnd = false;
     refreshMetrics(el, true);
     if (unread == null) unread = Math.max(lpm() * MIN_PAGE_S / 60, pos > 1 ? 0 : firstScreen(el));
-    if (pos - lift > endTarget + 1) { pastEnd = true; refreshMetrics(el, true); }
+    if (pos - lift > endTarget + 1 || (again && pos > endTarget - 1 && (!io.autoNext() || el.querySelector('.footnote-list')))) {
+      pastEnd = true;
+      refreshMetrics(el, true);
+    }
   }
 
   const lpm = () => clampLpm(io.getSpeedLpm());
@@ -414,7 +418,7 @@ export function createAutoScroll(io) {
     startMetrics(el);
   }
 
-  function beginRunning() {
+  function beginRunning(pressed = false) {
     const el = io.getScrollEl();
     if (!el) { setState('ended', 'no-container'); return; }
     clearTimers();
@@ -422,7 +426,7 @@ export function createAutoScroll(io) {
     pos = el.scrollTop || 0;
     lastWritten = pos;
     lastTs = null;
-    startMetrics(el, owed() ? io.lifted() - liftedAt : 0);
+    startMetrics(el, owed() ? io.lifted() - liftedAt : 0, pressed && (pos > 1 || state === 'ended'));
     // A note's card lifted the page over the end of the text: that is the end, not a wish to read the footnotes.
     if (pos > endTarget + 1) { reachedEnd(); return; }
     liftedAt = io.lifted();
@@ -649,7 +653,7 @@ export function createAutoScroll(io) {
         return;
       }
       chain = 0;
-      beginRunning();
+      beginRunning(true);
     },
     /** Deliberate stop — this one decelerates. */
     stop() {
