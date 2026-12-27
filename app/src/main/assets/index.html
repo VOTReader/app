@@ -132,9 +132,10 @@
        w-toast-reload-flag 2026-09-11). Identity, not URL: A and B share one. */
     try { window.__votController0 = (navigator.serviceWorker && navigator.serviceWorker.controller) || null; } catch (e) { window.__votController0 = null; }
 (function () {
-  /* a reload of a link that has opened (its history entry carries a state): back to where he was reading, not to the link's words again */
+  /* a reload of a link that has opened (its history entry carries a state): back to where he was reading, not to the link's words again. Not where the same link was tapped again: that comes as a "replace", with the state still there */
   try {
-    if (history.state && /[?&](p|songs|garden|plan)=/.test(location.search)) { var u = new URL(location.href); ['p', 'web', 'songs', 'song', 'garden', 'plan'].forEach(function (k) { u.searchParams['delete'](k); }); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+    var nav = window.navigation, how = nav && nav.activation;
+    if (history.state && !(how && how.navigationType === 'replace') && /[?&](p|songs|garden|plan)=/.test(location.search)) { var u = new URL(location.href); ['p', 'web', 'songs', 'song', 'garden', 'plan'].forEach(function (k) { u.searchParams['delete'](k); }); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
   } catch (e) { /* no URL, or a page that may not rewrite its address */ }
   var m = /[?&]p=([^&#]+)/.exec(location.search), k = [];
   try { k = decodeURIComponent(m[1]).split(':'); } catch (e) { return; }
