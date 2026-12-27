@@ -458,3 +458,15 @@ describe('Text size (access, 12-23): Go to and Filters grow with it, as the pane
     expect(rule('.vot-large-text .sw-filter-head')).toMatch(/flex:\s*none;\s*flex-wrap:\s*wrap/);
   });
 });
+
+/* In high contrast (Windows) the browser puts its own colors in place of the page's: Filters said "1 on" and none of
+   its choices looked chosen, the key had no colors, and the cream + and - stood on white */
+describe('high contrast', () => {
+  const block = /@media \(forced-colors: active\) \{([^@]*?\.sw-root[^@]*?)\n {4}\}/.exec(BARE);
+  it('the colors that say something stay, what is chosen takes the system\'s chosen pair, and a line icon its button\'s', () => {
+    expect(block, 'the web\'s own block').toBeTruthy();
+    expect(block[1]).toMatch(/:is\(\.sw-key-gradient, \.sw-key-tick, \.sw-key-arc, \.sw-key-line, \.sw-filter-dot\) \{ forced-color-adjust: none; \}/);
+    expect(block[1]).toMatch(/\.is-on:is\(\.sw-btn, \.sw-seg-btn, \.sw-toggle, \.sw-chip\) \{ forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; \}/);
+    expect(block[1]).toMatch(/\.sw-btn svg \{ color: inherit !important; \}/);
+  });
+});
