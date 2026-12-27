@@ -24,6 +24,7 @@ function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }], withL
   return <div>
     <button id="letter" onClick={() => { unlessAside(arm)('vol:x'); go({ screen: 'letter' }); go({ letterId: 'x' }); }}><svg><path /></svg></button>
     <button id="verse" onClick={() => { navHandoff.set('pendingScrollHlKey', 'letter:x:3'); go({ screen: 'letter', letterId: 'x' }); }}>A verse</button>
+    <button id="home" onClick={() => { navHandoff.set('openAtTop', 'home'); go({ screen: 'home' }); }}>Read</button>
     <button id="change" onClick={() => go({ plansAt: 'change' })}>Change plan</button>
     <button id="play" onClick={() => setPlays((n) => n + 1)}>Play</button>
     <button id="next" onClick={() => go({ letterId: 'y', scrollPositions: { y: 0 } })}>Next</button>
@@ -87,6 +88,18 @@ describe('a place opened in a new tab', () => {
     expect(new Set(drawn)).toEqual(new Set(['list', 'letterx']));
     expect(cancelDwell).toHaveBeenCalledTimes(1);
     expect(notice()).toBe('');
+  });
+  it('Home opens behind like Listen and Yours, at its top; with no room it opens here, at its top', () => {
+    render(<App start={[{ id: 'a', screen: 'list', scrollPositions: { home: 900, list: 300 } }]} max={2} />);
+    mouse('#home', 'click', { ctrlKey: true });
+    expect(now.activeTabIdx).toBe(0);
+    expect(now.tabs.map((/** @type {any} */ t) => t.screen)).toEqual(['list', 'home']);
+    expect(now.tabs[1].scrollPositions).toEqual({ list: 300 });
+    expect(now.tabs[0].scrollPositions).toEqual({ home: 900, list: 300 });
+    expect(navHandoff.peek('openAtTop')).toBeNull();   // or this tab's way Back to Home had been to its top
+    mouse('#home', 'click', { ctrlKey: true });
+    expect(now.tabs.map((/** @type {any} */ t) => t.screen)).toEqual(['home', 'home']);
+    expect(navHandoff.peek('openAtTop')).toBe('home');
   });
   it('Back in it finds this page where it stands: scrolling reaches the tab only when the page is left', () => {
     const start = [{ id: 'a', screen: 'letter', letterId: 'w', scrollPositions: { w: 40 } }];

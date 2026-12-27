@@ -66,7 +66,8 @@
         reader: useNoteReopen, on the three pages with notes (peek on mount; opens that card again, then clears)
      openAtTop          string (the screen's scroll key: 'home') | null
         writer: TabBar (the Read tab) / HomeBtn, just before they go Home
-        reader: use-scroll-memory (take on every change of screen: that screen opens at its top, not at its place)
+        reader: use-scroll-memory (take on every change of screen: that screen opens at its top, not at its place);
+                use-new-tab-click (take: Home opened in a tab behind)
      journalNewEntry    string (the entry's id) | null
         writer: use-journal-mutations (New entry, U03.6) / screen-routes (an entry gone on with from its page)
         reader: screen-routes' journal-editor route (take on Back: the list it was made from, not its read-only view)
