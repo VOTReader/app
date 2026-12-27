@@ -483,7 +483,7 @@ async function _run(opts) {
       // A progress reset took read marks on purpose: everything else is still judged (W9).
       // In a new database whatever the copy has more of is a loss (5): a small library goes as whole as a big one, and a start or a
       // restore killed half way leaves a part of it.
-      if (then && newest && (anew ? Object.keys(then).some((k) => then[k] > /** @type {any} */ (summary)[k])
+      if (then && newest && (anew ? Object.values(then).flat().some((v, i) => v > Object.values(summary).flat()[i])
         : looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary))) {
         DiagnosticLog.warn('data-health', 'library looks smaller than snapshot ' + newest.name + ': ' + JSON.stringify(then) + ' -> ' + JSON.stringify(summary) + _openNote());
         StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then, now: summary });

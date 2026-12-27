@@ -1283,6 +1283,22 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       } finally { delete navigator.storageBuckets; }
     });
 
+    /* 12-27: the records were compared as one text, "9,…" > "12,…". Who had put back his 9 beside the 3 he had made since was told again,
+       at every start, that something was missing. */
+    it('where the database is new, a library that has more than its copy is whole: 9 highlights put back beside 3 newer ones', async () => {
+      const marks = (/** @type {number} */ n) => ({ 'vot-annotations': Object.fromEntries(Array.from({ length: n }, (_, i) => ['k' + i, [{ id: 'a' + i, start: 0, end: 2, text: 'x' }]])) });
+      const sink = memorySink();
+      await snapshotYesterday(sink, marks(9));
+      for (const [n, verdict] of [[8, 'damaged'], [12, 'snapshotted']]) {
+        await seed(marks(/** @type {number} */ (n)));
+        await IDBAdapter.put('meta', 'new', 1);
+        expect(await DataSafety.run({ sink, reload: vi.fn() }), n + ' of 9').toBe(verdict);
+        expect(!!StorageHealth.getReport().dataMissing).toBe(n < 9);
+        DataSafety._resetForTests(); StorageHealth.setDataMissing(null);
+      }
+      expect(await IDBAdapter.get('meta', 'new')).toBeUndefined();
+    });
+
     it('a newest snapshot cut short (a power cut) is walked past: the library is judged against the newest that reads', async () => {
       const sink = memorySink();
       await snapshotYesterday(sink, { ...LIBRARY, 'vot-annotations': SIX });
