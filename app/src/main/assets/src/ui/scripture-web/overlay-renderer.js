@@ -1913,7 +1913,8 @@ function drawChosen(ctx, g, cam, L, fs, grid, labelled, ch) {
     if (pt) {
       const text = shortRef(g, a) + ' · ' + shortRef(g, b);
       const w = measure.width(ctx, font, text);
-      const box = { x0: pt.x - w / 2, x1: pt.x + w / 2, y0: pt.y - fpx * 0.55, y1: pt.y + fpx * 0.55 };
+      const x = Math.max(8 * s, Math.min(pt.x - w / 2, L.W - 8 * s - w));
+      const box = { x0: x, x1: x + w, y0: pt.y - fpx * 0.55, y1: pt.y + fpx * 0.55 };
       if (outOfZones(box)) { grid.add(box); haloText(ctx, text, box.x0, pt.y, gold, L); any = true; }
     }
   }

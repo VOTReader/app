@@ -803,6 +803,28 @@ describe('the deep band (r3-03): chapter numerals, verse ticks and numerals, the
     }
   });
 
+  // chosen from the List and zoomed in on: "Isa 55:8 · Jer 29:", its end past the window
+  it('a chosen line with both feet off the frame is named whole, also where its body leaves by the side', () => {
+    let seen = 0;
+    for (const name of ['pc', 'phone']) {
+      for (let i = 0; i < g.count; i += 1571) {
+        const len = g.to[i] - g.from[i];
+        for (const zoom of [2, 4, 8, 16]) {
+          const half = g.total / zoom / 2;
+          for (const at of len > 2 * half + 4 ? [g.from[i] + half + 2, (g.from[i] + g.to[i]) / 2, g.to[i] - half - 2] : []) {
+            const { rec, fs } = paint(name, zoom, at, { focus: { arc: i } });
+            const c = rec.texts().find((q) => / \d+:\d+ · .* \d+:\d+$/.test(q.t));
+            if (!c) continue;
+            seen++;
+            expect(textBox(c).x0, name + ' ' + zoom + 'x ' + c.t).toBeGreaterThanOrEqual(0);
+            expect(textBox(c).x1, name + ' ' + zoom + 'x ' + c.t).toBeLessThanOrEqual(fs.v.W);
+          }
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
   it('phone 300x on Isaiah 53: verse numerals every 5th, later every verse; no text under 12 CSS px anywhere', () => {
     for (const [zoom, every] of [[300, 5], [zMax('phone'), 1]]) {
       const { rec, fs } = paint('phone', zoom, ISA53_6);
