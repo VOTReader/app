@@ -66,14 +66,21 @@ describe('a reference typed whole', () => {
     expect(to(ref({ verseStart: 1, verseEnd: 2 }))).toMatchObject({ verse: 1, verseEnd: 2, label: 'Genesis 1:1-2', key: 'bible:genesis:1:1' });
   });
 
-  it('a chapter named whole is its verses, first to last, when it is linked at once; else the chapter, to choose a verse in', () => {
-    expect(to(ref(), true)).toMatchObject({ verse: 1, verseEnd: 2, label: 'Genesis 1', key: 'bible:genesis:1:1' });
+  it('a chapter named whole is linked at its first verse, which bears its one icon; else it is the chapter, to choose a verse in', () => {
+    for (const [r, label] of /** @type {[any, string][]} */ ([[ref(), 'Genesis 1'], [ref({ chapterEnd: 2 }), 'Genesis 1-2'], [ref({ verseStart: 1, chapterEnd: 2, verseEnd: 1 }), 'Genesis 1:1-2:1']])) {
+      expect(to(r, true)).toMatchObject({ verse: 1, label, key: 'bible:genesis:1:1', preview: 'In the beginning' });
+      expect(to(r, true), label).not.toHaveProperty('verseEnd');
+    }
     expect(to(ref()).verse).toBeFalsy();
   });
 
-  it('a chapter whose verses are not on the page yet is nothing yet, and so is a book', () => {
-    g._allBooks = () => ({});
-    expect(refToNavItem(ref(), true)).toBeNull();
+  it('a range that begins further down and goes on into the next chapter runs to the end of its own', () => {
+    GENESIS.chapters[0].sections[0].verses.push({ n: 3, text: 'Let there be light' });
+    expect(to(ref({ verseStart: 2, chapterEnd: 2, verseEnd: 1 }))).toMatchObject({ verse: 2, verseEnd: 3, label: 'Genesis 1:2-2:1' });
+    GENESIS.chapters[0].sections[0].verses.pop();
+  });
+
+  it('a book is no one place', () => {
     expect(refToNavItem({ kind: 'ref-book', bookId: 'genesis', bookTitle: 'Genesis' })).toBeNull();
   });
 
