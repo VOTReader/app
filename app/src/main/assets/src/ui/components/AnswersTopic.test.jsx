@@ -155,8 +155,8 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
   });
   afterEach(() => { window.removeEventListener('vot-hl-dom', onDom); try { localStorage.removeItem('vot-answers-fold'); } catch (_e) { /* none */ } });
 
-  const page = (findOn) => (
-    <AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+  const page = (findOn, landedPara = -1) => (
+    <AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={landedPara}
       mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={findOn} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
   );
   const el = () => document.querySelector('[data-hl-key="' + key + '"]');
@@ -182,6 +182,35 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
 
     fireEvent.click(document.querySelector('.ans-rail input[role="switch"]')); // Fold off under find: nothing moves
     expect(seen).toBe(2);
+  });
+
+  const shut = () => { const f = el().closest('.ans-fold'); return !!f && f.hasAttribute('hidden'); };
+
+  it('a landing in a folded section opens it: a saved mark, a shared passage', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: 1 }));   // as it was kept before the open sections were
+    const r = render(page(false));
+    expect(shut()).toBe(true);
+    r.rerender(page(false, at));
+    expect(shut()).toBe(false);
+    r.rerender(page(false));                       // the pulse has faded
+    expect(shut()).toBe(false);
+  });
+
+  it('a section he opened is open when he comes back, one he closed is not; Fold off keeps nothing', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: 1, other: 1 }));
+    const button = (words) => [...document.querySelectorAll('.ans-reading button[aria-expanded]')].filter((x) => x.textContent.startsWith(words));
+    render(page(false));
+    fireEvent.click(button('Show')[1]);
+    expect(shut()).toBe(false);
+    cleanup();                                     // a source tapped, its letter read
+    render(page(false));
+    expect(shut()).toBe(false);
+    fireEvent.click(button('Show fewer')[0]);
+    cleanup();
+    render(page(false));
+    expect(shut()).toBe(true);
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+    expect(JSON.parse(localStorage.getItem('vot-answers-fold'))).toEqual({ other: 1 });
   });
 });
 
