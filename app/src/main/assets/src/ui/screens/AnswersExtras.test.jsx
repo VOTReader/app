@@ -23,7 +23,7 @@ const NB = (s) => s.replace(/\u00a0/g, ' ');
 /* AnnotationStore / NoteStore as the screens read them: all(), get(), subscribe(), getVersion(). */
 function stores(marks, notes = {}) {
   let v = 1; const subs = new Set();
-  const ann = { all: () => marks, subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); }, getVersion: () => v };
+  const ann = { all: () => marks, getByGroup: (g) => Object.keys(marks).flatMap((key) => marks[key].filter((a) => a.groupId === g).map((a) => ({ key, ann: a }))), subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); }, getVersion: () => v };
   const ns = { get: (g) => (notes[g] ? { body: notes[g] } : null), subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); }, getVersion: () => v };
   window.AnnotationStore = ann; window.NoteStore = ns;
   return { set(next) { marks = next; v++; subs.forEach((cb) => cb()); } };
@@ -106,6 +106,25 @@ describe('Saved answers (O5)', () => {
     fireEvent.click(screen.getByText('Remove'));
     fireEvent.click(within(screen.getByText('Remove this highlight?').closest('[role="dialog"]') || document.body).getAllByRole('button', { name: 'Remove' }).pop());
     expect(removeGroup).toHaveBeenCalledWith('gone2');
+  });
+
+  it('knows a note by its words, not by its mark\'s kind: shows it, says it goes too, and Undo brings both back', () => {
+    // a note rides on a plain highlight now (SelectionToolbar): it was listed without its words, and Remove left it without its place
+    const marks = { 'wtlb:there-is-no-other:5': [mark('g2', 0, 'there is no other')] };
+    const s = stores(marks, { g2: 'My own thought.' });
+    window.NoteStore.remove = vi.fn(); window.NoteStore.restore = vi.fn(); window.AnnotationStore.add = vi.fn();
+    window.AnnotationStore.removeGroup = vi.fn(() => s.set({}));
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
+    expect(NB(document.querySelector('.ans-saved-note').textContent)).toMatch(/^1 note in 1 topic/);
+    expect(document.querySelector('.ans-hit-note').textContent).toBe('My own thought.');
+    fireEvent.click(screen.getByRole('button', { name: /^Highlight options/ }));
+    fireEvent.click(screen.getByText('Remove'));
+    expect(document.body.textContent).toContain('Its note is deleted too.');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' }).pop());
+    expect(window.NoteStore.remove).toHaveBeenCalledWith('g2');
+    fireEvent.click(document.querySelector('#vot-toast-mark-removed button'));
+    expect(window.AnnotationStore.add).toHaveBeenCalledWith('wtlb:there-is-no-other:5', marks['wtlb:there-is-no-other:5'][0]);
+    expect(window.NoteStore.restore).toHaveBeenCalledWith('g2', { body: 'My own thought.' });
   });
 
   /* Fix list 7: Copy the words dropped the copy's answer (no 'Copied') and wrapped words that already open on a
