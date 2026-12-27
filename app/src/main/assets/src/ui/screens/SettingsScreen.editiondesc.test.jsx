@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import {
   setupSettingsGlobals, teardownSettingsGlobals, renderSettings,
 } from './settings-harness.jsx';
+import { inTheApp, translationLines } from '../../../../../../../tools/translation-lines.js';
 
 /** The four shipped editions, verbatim from utils/audio-track.js. */
 const REAL_EDITIONS = {
@@ -67,10 +68,9 @@ describe('the Bible voice picker never shows a reader an internal id', () => {
 /* bibles-20 (12-25): the list said of the HNV "names restored (Yeshua, Mattityahu)". The edition has "Matthew", and "the LORD". */
 describe('the Bible translation list says what is true of each edition', () => {
   const read = (f) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../..', f), 'utf8');
-  const html = read('index.html');
-  const real = new Function(html.match(/const TRANSLATION_OPTIONS = \[[\s\S]*?\n?\{ id: 'orig'[^\n]*\}\];/)[0] + 'return TRANSLATION_OPTIONS;')();
+  const real = translationLines(read('index.html'));
 
-  it('every name the HNV\u2019s line gives as an example stands in the HNV, and it promises no restored Name', () => {
+  it.skipIf(!inTheApp('hnv'))('every name the HNV\u2019s line gives as an example stands in the HNV, and it promises no restored Name', () => {
     const { desc } = real.find((o) => o.id === 'hnv');
     const names = desc.match(/\(([^)]+)\)/)[1].split(', ');
     const hnv = read('src/data/bible-hnv.js');

@@ -84,21 +84,23 @@ const CORE_ASSETS = [
   './search-words.json',
   // Which verses matter most (engine.js setWorthSource), alike: without it a topic's verses come in the words' order.
   './search-worth.json',
-  // Where a poem's lines begin, edition by edition (VerseLines.jsx, tools/gen-verse-lines.mjs; the last four and the KJV's under 3 KB, the others 13-32 KB gzipped each):
+  // Where a poem's lines begin, edition by edition (VerseLines.jsx, tools/gen-verse-lines.mjs; 1-32 KB gzipped each):
   // all of them, so an edition kept on the device has its lines there too. Not CRITICAL: without one its verses are
-  // paragraphs, word for word the same.
+  // paragraphs, word for word the same. The build writes them, as index.html's list of translations has them.
+  // ── BEGIN GENERATED: lines-<translation>.json (tools/sync-sw-version.js) ──
   './lines-nkjv.json',
   './lines-web.json',
-  './lines-hnv.json',
-  './lines-kjv.json',
-  './lines-asv.json',
   './lines-bsb.json',
   './lines-net.json',
-  './lines-rvr.json',
+  './lines-hnv.json',
+  './lines-kjv.json',
   './lines-gnv.json',
+  './lines-asv.json',
+  './lines-lsv.json',
   './lines-ylt.json',
   './lines-ebr.json',
-  './lines-lsv.json',
+  './lines-rvr.json',
+  // ── END GENERATED: lines-<translation>.json ──
   // The screens bundles e-h and their four screens-*.min.css sheets were
   // lazy and precached best-effort here until lz1 (2026-10-13); their code is
   // in bundle-d and their rules in app.min.css again, both CRITICAL below, so

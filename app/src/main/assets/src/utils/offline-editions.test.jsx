@@ -3,16 +3,12 @@
    "Download all" that fetches only the missing ones. The status comes from the caches,
    never from what a download believed it did. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { readFileSync, statSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { OfflineEditions, EDITION_BYTES, editionCodes, editionBytes, editionFiles, formatEditionBytes, editionUrl, editionShownLabel } from './offline-editions.js';
+import { OfflineEditions, editionCodes, editionsSize, editionUrl, editionShownLabel } from './offline-editions.js';
 import { OfflineEditionsRow } from '../ui/components/OfflineEditionsRow.jsx';
 
-const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OPTIONS = [
-  { id: 'nkjv', label: 'NKJV' }, { id: 'web', label: 'WEB' }, { id: 'kjv', label: 'KJV' }, { id: 'rkjv', label: 'KJV-R', base: 'kjv' },
+  { id: 'nkjv', label: 'NKJV' }, { id: 'web', label: 'WEB', mb: 4.59 }, { id: 'kjv', label: 'KJV', mb: 4.7 }, { id: 'rkjv', label: 'KJV-R', mb: 0.18, base: 'kjv' },
 ];
 
 /** A cache that holds `held` urls; a fetch through the "worker" adds the url unless `fail` names its code. */
@@ -45,21 +41,10 @@ afterEach(() => {
 });
 
 describe('the edition sizes', () => {
-  it('EDITION_BYTES names every shipped edition but NKJV, at its files\' real size (within 2 %)', () => {
-    const html = readFileSync(resolve(ASSETS, 'index.html'), 'utf8');
-    const block = /const TRANSLATION_OPTIONS = \[([\s\S]*?)\];/.exec(html)[1];
-    const ids = [...block.matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]).filter((id) => id !== 'nkjv');
-    expect(Object.keys(EDITION_BYTES).sort()).toEqual([...ids].sort());
-    for (const id of ids) {
-      const size = editionFiles(id).reduce((sum, url) => sum + statSync(resolve(ASSETS, url)).size, 0);
-      expect(Math.abs(EDITION_BYTES[id] - size) / size, id).toBeLessThan(0.02);
-    }
-  });
-
-  it('sums and rounds to whole MB, never 0 MB', () => {
-    expect(editionBytes(['web', 'kjv'])).toBe(EDITION_BYTES.web + EDITION_BYTES.kjv);
-    expect(formatEditionBytes(editionBytes(['web', 'kjv']))).toBe('9 MB');
-    expect(formatEditionBytes(1000)).toBe('1 MB');
+  it('are what the lines themselves say (translation-lines.test.js holds them to the files), in whole MB, never 0 MB', () => {
+    vi.stubGlobal('TRANSLATION_OPTIONS', OPTIONS);
+    expect(editionsSize(['web', 'kjv'])).toBe('9 MB');
+    expect(editionsSize(['rkjv'])).toBe('1 MB');
   });
 
   it('editionCodes follows the picker and leaves NKJV (built in) out', () => {
@@ -185,7 +170,7 @@ describe('OfflineEditionsRow', () => {
     render(<OfflineEditionsRow translation="nkjv" />);
     await act(async () => {});
     expect(screen.getByRole('status').textContent).toBe('1 of 3. The others download when you pick them.');
-    const btn = screen.getByRole('button', { name: 'Download all translations, ' + formatEditionBytes(EDITION_BYTES.web + EDITION_BYTES.rkjv) });
+    const btn = screen.getByRole('button', { name: 'Download all translations, 5 MB' });
     await act(async () => { fireEvent.click(btn); });
     await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('All 3 open offline.'));
     expect(w.fetched.length).toBe(2);

@@ -3,8 +3,8 @@
  *
  * The script runs at import, exports nothing, and rewrites the real
  * service-worker.js in place, so it cannot be imported into vitest.
- * Each case mirrors the real script (plus its list-runtime-src-assets.js
- * import and a stub tools/build.py) into a throwaway repo tree with a
+ * Each case mirrors the real script (plus its list-runtime-src-assets.js and
+ * translation-lines.js imports and a stub tools/build.py) into a throwaway repo tree with a
  * small synthetic service-worker.js and fixture assets, then runs the
  * script as a child process, exactly as `npm run build` does. Fully
  * offline, deterministic. Precedent: tools/check-app-size.test.js.
@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = resolve(HERE, 'sync-sw-version.js');
 const RUNTIME_LIST = resolve(HERE, 'list-runtime-src-assets.js');
+const TRANSLATIONS = resolve(HERE, 'translation-lines.js');
 
 const INT_BEGIN = '// ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──';
 const INT_END = '// ── END GENERATED: ASSET_INTEGRITY ──';
@@ -121,6 +122,7 @@ function mirror(o = {}) {
   mkdirSync(toolsDir, { recursive: true });
   copyFileSync(SCRIPT, join(toolsDir, 'sync-sw-version.js'));
   copyFileSync(RUNTIME_LIST, join(toolsDir, 'list-runtime-src-assets.js'));
+  copyFileSync(TRANSLATIONS, join(toolsDir, 'translation-lines.js'));
   writeFileSync(join(toolsDir, 'build.py'), '# stub: no src/data files are concatenated into a bundle\n');
   const assetsDir = join(root, 'app', 'src', 'main', 'assets');
   mkdirSync(join(assetsDir, 'src'), { recursive: true });
@@ -342,6 +344,39 @@ describe('hash shifts', () => {
     expect(versionOf(crlfSw)).toBe(versionOf(lfSw));
     expect(mapOf(crlfSw, INT_BEGIN, INT_END)['./index.html'])
       .toBe(mapOf(lfSw, INT_BEGIN, INT_END)['./index.html']);
+  });
+});
+
+describe('the poem lines of the translations (docs/DATA-FORMATS.md)', () => {
+  const page = (...ids) => `<script>\nconst TRANSLATION_OPTIONS = [\n${ids.map((id) => `  { id: '${id}', label: 'X', desc: 'X — x' },\n`).join('')}];\n</script>\n`;
+  const core = [...defaultCore(),
+    '  // ── BEGIN GENERATED: lines-<translation>.json (tools/sync-sw-version.js) ──',
+    "  './lines-old.json',",
+    '  // ── END GENERATED: lines-<translation>.json ──'];
+  const listed = (sw) => [...sw.slice(sw.indexOf('BEGIN GENERATED: lines-'), sw.indexOf('END GENERATED: lines-')).matchAll(/'(\.\/lines-[^']+)'/g)].map((m) => m[1]);
+  const files = { 'lines-nkjv.json': '{"a":1}\n', 'lines-web.json': '{"b":1}\n', 'lines-old.json': '{"c":1}\n' };
+
+  it('stand in the worker as the one list has them, each with its hash; one without a file is left out', () => {
+    const { root, swPath } = mirror({ files: { ...files, 'index.html': page('nkjv', 'rnkjv', 'web') }, sw: { core } });
+    const r = runScript(root);
+    expect(r.status, r.stderr).toBe(0);
+    const sw = readFileSync(swPath, 'utf8');
+    expect(listed(sw)).toEqual(['./lines-nkjv.json', './lines-web.json']);
+    expect(mapOf(sw, INT_BEGIN, INT_END)['./lines-web.json']).toBe(sha(files['lines-web.json']));
+    expect(sw).not.toContain('lines-old');
+  });
+
+  it('a line less in the list is a file less, and another version; a second run changes nothing', () => {
+    const { root, swPath } = mirror({ files: { ...files, 'index.html': page('nkjv', 'web') }, sw: { core } });
+    runScript(root);
+    const before = readFileSync(swPath, 'utf8');
+    runScript(root);
+    expect(readFileSync(swPath, 'utf8')).toBe(before);
+    writeFileSync(join(dirname(swPath), 'index.html'), page('nkjv'));
+    runScript(root);
+    const after = readFileSync(swPath, 'utf8');
+    expect(listed(after)).toEqual(['./lines-nkjv.json']);
+    expect(versionOf(after)).not.toBe(versionOf(before));
   });
 });
 

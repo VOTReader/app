@@ -7,6 +7,7 @@ import { AboutScreen } from './AboutScreen.jsx';
 import { TOUR_TASKS } from '../../utils/tour-steps.js';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import { NavButtons } from '../components/NavButtons.jsx';
+import { inTheApp, translationLines } from '../../../../../../../tools/translation-lines.js';
 
 const GLOBALS = ['ScreenLayout', 'HomeBtn', 'ThemeBtn', 'LibraryNav', 'NavButtons'];
 
@@ -201,15 +202,33 @@ describe('AboutScreen — the Songs of the Letters credit (L8)', () => {
   });
 });
 
-describe('AboutScreen — the NET Bible credit', () => {
-  it('carries the line and the link the NET Bible asks of an app that shows it', () => {
+describe('AboutScreen — what the translations owe their makers', () => {
+  const cards = (lines) => {
     setupGlobals();
-    const { container } = renderAbout();
+    vi.stubGlobal('TRANSLATION_OPTIONS', lines);
+    renderAbout();
     fireEvent.click(screen.getByRole('button', { name: 'Credits and privacy' }));
-    const credit = container.querySelector('.about-net-credit');
-    expect(credit.textContent).toMatch(/Quotations designated \(NET\) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L\.L\.C\./);
-    const links = [...credit.querySelectorAll('a')];
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['NET Bible®', 'https://netbible.org'], ['netbible.com', 'https://netbible.com']]);
+    const out = [];
+    for (let el = screen.getByText('Bible translations').nextElementSibling; el; el = el.nextElementSibling) out.push(el);
+    return out;
+  };
+  const said = (el) => [...el.querySelectorAll('p')].map((p) => p.textContent);
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it.skipIf(!inTheApp('net', 'rnkjv', 'rkjv'))('the NET Bible has the line and the links it asks of an app that shows it, the restored-name ones how they were made', () => {
+    const made = translationLines(), all = cards(made);
+    const net = all.find((el) => /Quotations designated/.test(el.textContent));
+    expect(said(net)[0]).toBe('NET');
+    expect(said(net)[1]).toMatch(/Quotations designated \(NET\) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L\.L\.C\. netbible\.com All rights reserved\.$/);
+    expect([...net.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['NET Bible®', 'https://netbible.org'], ['netbible.com', 'https://netbible.com']]);
+    expect(said(all.find((el) => said(el)[0] === 'NKJV-R and KJV-R'))[1]).toBe('Prepared with AI assistance and machine-checked against the Greek.');
+  });
+
+  it('a credit comes and goes with its translation', () => {
+    const lines = [{ id: 'nkjv', label: 'NKJV' }, { id: 'xyz', label: 'XYZ', credit: 'By [its makers](https://example.org).' }];
+    expect(cards(lines).map((el) => said(el))[0]).toEqual(['XYZ', 'By its makers.']);
+    cleanup();
+    expect(cards(lines.slice(0, 1)).map((el) => said(el)[0])).toEqual(['Hebrew and Greek']);
   });
 });
 

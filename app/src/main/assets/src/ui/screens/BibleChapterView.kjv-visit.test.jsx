@@ -34,7 +34,7 @@ beforeEach(() => {
   globalThis.LinkIcon = () => null;
   globalThis.TRANSLATION_OPTIONS = [
     { id: 'nkjv', label: 'NKJV', desc: 'x' },
-    { id: 'rnkjv', label: 'NKJV-R', desc: 'x' },
+    { id: 'rnkjv', label: 'NKJV-R', desc: 'x', base: 'nkjv' },
     { id: 'kjv', label: 'KJV', desc: 'x' },
   ];
   globalThis.BIBLE_KJV = { exodus: { 20: [{ n: 13, text: 'Thou shalt not kill.' }, { n: 14, text: 'Thou shalt not commit adultery.' }] } };

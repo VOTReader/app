@@ -23,24 +23,6 @@ import { baseOf, isTranslationLoaded, translationLabel, translationOptions } fro
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 
-/** Bytes of each edition's files (editionFiles); offline-editions.test.jsx checks them against the files. */
-export const EDITION_BYTES = {
-  rnkjv: 181184,
-  web: 4593893,
-  bsb: 4441427,
-  hnv: 4599086,
-  kjv: 4704646,
-  rkjv: 182532,
-  asv: 4705334,
-  lsv: 4717716,
-  ylt: 4725155,
-  rvr: 4482323,
-  net: 4616670,
-  gnv: 4743673,
-  ebr: 4976176,
-  orig: 20309268,
-};
-
 /** @param {string} code */
 export function editionUrl(code) { return './src/data/bible-' + code + '.js'; }
 
@@ -55,14 +37,9 @@ export function editionCodes() {
   return translationOptions().map((o) => o && o.id).filter((id) => typeof id === 'string' && id !== 'nkjv' && /^[a-z]{2,8}$/.test(id));
 }
 
-/** @param {string[]} codes */
-export function editionBytes(codes) {
-  return codes.reduce((sum, c) => sum + (EDITION_BYTES[/** @type {keyof typeof EDITION_BYTES} */ (c)] || 0), 0);
-}
-
-/** @param {number} b */
-export function formatEditionBytes(b) {
-  return Math.max(1, Math.round(b / 1e6)) + ' MB';
+/** What these take together, by the size their lines name (`mb`), never "0 MB". @param {string[]} codes */
+export function editionsSize(codes) {
+  return Math.max(1, Math.round(translationOptions().reduce((sum, o) => sum + (codes.includes(o.id) && o.mb || 0), 0))) + ' MB';
 }
 
 /**
