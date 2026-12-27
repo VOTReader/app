@@ -24,6 +24,10 @@ import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, letterKeyOf, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
 import { psalmName } from '../chapter-name.js';
+import { isLentVerse } from '../../data/translations.js';
+
+/** Before words the NKJV lends a Bible that has no such verse (Acts 8:37 in the BSB): the reading page draws the same. */
+export const LENT = 'NKJV · ';
 
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
@@ -41,7 +45,8 @@ export function verseText(ref, translation) {
   } catch (_e) { return ''; }
   if (!base || !translation || translation === 'nkjv' || translation === 'orig' || typeof translateVerse !== 'function') return base;
   try {
-    return translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base;
+    const text = translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base;
+    return (text === base && isLentVerse(ref.bookId, ref.chapter, ref.verse, translation) ? LENT : '') + text;
   } catch (_e) { return base; }
 }
 
