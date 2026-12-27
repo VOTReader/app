@@ -33,7 +33,9 @@ describe('App() goNavOrigin: a landing is made once', () => {
     const set = (/** @type {string} */ k) => (/** @type {any} */ v) => { tab = { ...tab, [k]: v }; };
     const own = {
       navOriginRef: { current: page }, landingMade, placesUnder, COL_BY_LETTER_SC: new Map(),
-      updateActiveTab: (/** @type {any} */ f) => { tab = { ...tab, ...f(tab) }; },
+      // The phone's Back keeps the first render's goNavOrigin for good (use-android-back.js): that render's own updateActiveTab
+      // writes to the tab that stood open then, the host to the one on screen (use-page-turns.js).
+      updateActiveTab: () => {}, readingHost: () => ({ patch: (/** @type {any} */ f) => { tab = { ...tab, ...f(tab) }; } }),
       setNavOrigin: set('navOrigin'), setScreen: set('screen'), setBookId: set('bookId'), setChapterNum: set('chapterNum'),
       setLetterId: set('letterId'), setStudyId: set('studyId'), setStudyChapterId: set('studyChapterId'),
     };
