@@ -51,7 +51,11 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   const [asked] = React.useState({ draft, picks });
   React.useEffect(() => { if (draft !== asked.draft || picks !== asked.picks) keepDraft({ draft, picks }); }, [draft, picks, asked]);
   const store = planStore();
-  const shown = (/** @type {any} */ x) => planPageOf(x, running);
+  // The bottom page is the one plan followed, and still is when its last reading was checked off on it: it says that it is finished.
+  const [only, setOnly] = React.useState(''), one = running.length === 1 ? running[0].id : running.length ? '' : only;
+  if (one !== only) setOnly(one);
+  const read = !running.length && only && store ? store.get(only) : null;
+  const shown = (/** @type {any} */ x) => planPageOf(x, read && read.status === 'finished' ? [read] : running);
   let view = /** @type {any} */ (shown(stack[stack.length - 1]));
   const run = /** @type {PlanRun | null} */ (view.id && store ? store.get(view.id) : null);
   if (view.id && !run) view = { v: 'list' };   // a plan removed meanwhile (another tab, a restore)

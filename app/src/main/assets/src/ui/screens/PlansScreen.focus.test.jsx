@@ -8,6 +8,7 @@ import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx
 import { RouteFocusScope } from '../../hooks/use-route-focus.js';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
+import { newRun } from '../../data/plan-engine.js';
 import { PlansScreen } from './PlansScreen.jsx';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
@@ -59,6 +60,22 @@ describe('a plan finished meanwhile (its last reading heard to the end, or read 
     await settle();
     expect(document.body.textContent).not.toMatch(/Infinity|How much a day|Stop this plan/);
     expect(title()).toBe('The Bible');
+  });
+});
+
+describe('the last reading of the only plan, checked off by its circle', () => {
+  it('the page stays the plan\'s and says that it is finished, and Back leaves Reading plans; found again, a new one can begin', async () => {
+    ReadingPlanStore.put(newRun({ id: 'jude', plan: 'custom', name: 'Jude', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'jude:1', w: 600 }] }], pace: { mode: 'days', n: 1 } }, new Date()));
+    render(<App />);
+    await settle();
+    await press(button('Reading plans'));
+    await press(screen.getByRole('checkbox'));
+    expect(ReadingPlanStore.get('jude').status).toBe('finished');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jude');
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'You finished it' }));
+    await press(button(/^Back to Yours|^Yours/));
+    await press(button('Reading plans'));
+    expect(heading()).toBe('A reading plan');
   });
 });
 
