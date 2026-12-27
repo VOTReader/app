@@ -46,6 +46,13 @@ describe('Saved answers with bookmarked topics and marks', () => {
   });
 });
 
+describe('"Fold sections" over the contents of a topic', () => {
+  it('has no line of its own: it lay on the upper edge of the first section\'s card', () => {
+    expect(body('.ans-row')).toContain('border-bottom:1pxsolidvar(--border)');
+    expect(body('label.ans-row')).toBe('border-bottom:0');
+  });
+});
+
 describe('"Show all" under the Related Topics of a topic', () => {
   it('stands off the card above it as far as the cards stand off each other', () => {
     expect(body('.ans-box+.ans-textbtn')).toBe('margin-top:var(--apart)');
