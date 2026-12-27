@@ -68,6 +68,9 @@ const dropThenMark = (change) => {
  *  edition is still on its way, are in English under the same setting. @param {string} key */
 const isOriginal = (key) => !!document.querySelector(['he', 'el'].map((l) => '[lang=' + l + '] [data-hl-key="' + key + '"]').join());
 
+/** The sign of the reader's own link, in the text and after a verse. */
+const LINK_SIGN = '.inline-link-icon, .verse-link-icon';
+
 /** The Undo toast's word for a new mark (U06.2). @param {string} kind */
 const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Wavy underline added' : 'Highlighted');
 
@@ -1023,6 +1026,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         if (gids.length > 1 && window.__showMultiNote) { window.__showMultiNote(gids, x, y); return true; }
         if (gids.length === 1 && window.__openNote) { window.__openNote(gids[0]); return true; }
       }
+      if (el.closest(LINK_SIGN)) return false;   // it opens the link by its own click, inside a highlight too
       const markEl = el.closest('mark.hl-mark');
       const dotted = !!markEl && markEl.matches('.hl-approx');
       if (!markEl || (dotted && voice)) return false;
@@ -1258,7 +1262,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         if (window.__scrollLiftPending) return;  // finger just lifted from a scroll — not a tap
         const el = document.elementFromPoint(x, y);
         if (!el || !el.closest) return;
-        if (el.closest('.hl-note-icon')) return;  // icon → its own click handler routes it
+        if (el.closest('.hl-note-icon, ' + LINK_SIGN)) return;  // icon → its own click handler routes it
         const markEl = el.closest('mark.hl-mark');
         if (!choosing() && markEl && routeAnnotationTap(markEl, x, y)) return;
         // A verse: its own click chooses it; where the WebView sends none, this does.
