@@ -15,7 +15,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { holdTranslation, isTranslationLoaded, loadTranslation, translateVerse } from '../../data/translations.js';
+import { translateVerse } from '../../data/translations.js';
+import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { STUDY_BIBLE_VOL, resolveBibleAudio } from '../../utils/audio-track.js';
 import { editionBookId } from '../../data/scripture-resolution.js';
 import { segmentsDomPieces } from '../../utils/segment-dom-text.js';
@@ -242,13 +243,7 @@ export function PlayerWords({ track, time, title, onOpen }) {
     if (key && typeof want === 'function') Promise.resolve(want()).then(() => setLanded((n) => n + 1), () => {});
   }, [key, bible]);
   React.useEffect(() => { if (bibleVolKey) void loadBibleSync(bibleVolKey); }, [bibleVolKey]);
-  // Held while the box shows it, so a translation switch does not free the edition underneath.
-  React.useEffect(() => {
-    if (!edition) return undefined;
-    const letGoOf = holdTranslation(edition);
-    if (!isTranslationLoaded(edition)) Promise.resolve(loadTranslation(edition)).then(() => setLanded((n) => n + 1), () => {});
-    return letGoOf;
-  }, [edition]);
+  const editionHere = useHeldEdition(edition);
   const { rows, paras, find } = React.useMemo(() => {
     const got = !track ? null : bible ? liveBibleFragments(track) : liveFragments(track, sectionKey);
     const unit = bible ? null : unitOfKey(key);
@@ -258,7 +253,7 @@ export function PlayerWords({ track, time, title, onOpen }) {
       find: got ? (/** @type {number} */ t) => fragmentAt(got, t) : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the stores' versions stand for the files read here
-  }, [track && track.url, key, chapter, timings, corpora, landed]);
+  }, [track && track.url, key, chapter, timings, corpora, landed, editionHere]);
   const now = useLiveIndex(find, at);
   // How far the voice is through the lit row, 0..1: from its onset to the next row's.
   const through = () => {
