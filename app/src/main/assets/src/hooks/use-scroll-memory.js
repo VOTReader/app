@@ -226,6 +226,8 @@ function recordOf({ key: _key, ...rec }) { return rec; }
 // across animation frames until the anchor element appears (or, for the pixel
 // fallback, the container is tall enough), or a bounded deadline passes.
 var HOLD_MS = 6000;
+/** Told when a link lands on the page (the hook's own `vot:landing` listener), for the restore that still runs. */
+var __landRestore = function () {};
 var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
 /** @param {any} saved @param {(() => void) | null} [onRead]  given for a page opened anew: one he had read to its end then opens at
  *  its top, and this is told so. */
@@ -254,7 +256,7 @@ function startRestore(saved, onRead) {
   }
   // A link into the very page the app opens on leaves this restore running (no key changed), and Safari's first frames come
   // late: the one below put him back on his old verse after the link had landed, and held him there (12-27).
-  function onLanding(/** @type {Event} */ e) { if (e.target === __scrollEl) { landed = true; release(); } }
+  __landRestore = function () { landed = true; release(); };
   function settle() {
     raf = requestAnimationFrame(function () {
       if (__scrollEl && !landed) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
@@ -323,10 +325,8 @@ function startRestore(saved, onRead) {
     }
     raf = requestAnimationFrame(land);
   };
-  document.addEventListener('vot:landing', onLanding, true);
   land();
   return function () {
-    document.removeEventListener('vot:landing', onLanding, true);
     release();
     cancelAnimationFrame(raf);
     if (raf2) cancelAnimationFrame(raf2);
@@ -535,7 +535,7 @@ export function useScrollMemory({
       lastInputAt = Date.now();
       if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutRef.current = 0;
     };
-    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) setOutRef.current = Date.now(); };
+    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) { setOutRef.current = Date.now(); __landRestore(); } };
     const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
