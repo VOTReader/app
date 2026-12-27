@@ -66,7 +66,7 @@ export function useDownloadTrees({ voice = '' }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- corpus: the Bible manifest is read from globals too
   })).filter((b) => b.tree.units.length), [editions, corpus]);
   // The studies registry is its own lazy file: asked for here, the branch fills in when it lands.
-  const studiesIn = useStudies();
+  const { here: studiesIn } = useStudies();
   const studies = React.useMemo(() => buildStudies({
     studies: typeof BIBLE_STUDIES !== 'undefined' && Array.isArray(BIBLE_STUDIES) ? BIBLE_STUDIES : [], player,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- studiesIn, corpus: the registry and manifest are read from globals

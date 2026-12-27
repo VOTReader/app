@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
@@ -186,10 +187,6 @@ export function LinksScreen(props) {
   // W49: an end whose corpus has not landed is unknown, never broken; the
   // check re-runs when a corpus lands (the signature) or the studies load.
   var corpusSig = React.useSyncExternalStore(_subscribeCorpora, _corpusSignature);
-  var _st = useState(0);
-  var studiesTick = _st[0];
-  var setStudiesTick = _st[1];
-  var checkKey = corpusSig + '|' + studiesTick;
   var brokenCheck = useMemo(function() {
     var broken = [], needsStudies = false;
     allLinks.forEach(function(lnk) {
@@ -197,10 +194,12 @@ export function LinksScreen(props) {
       if (s === 'broken' || t === 'broken') broken.push(lnk);
       else if (s === STUDIES_PENDING || t === STUDIES_PENDING) needsStudies = true;
     });
-    return { broken: broken, needsStudies: needsStudies, checkedAt: checkKey };
-  }, [allLinks, checkKey]);
+    return { broken: broken, needsStudies: needsStudies, checkedAt: corpusSig };
+  }, [allLinks, corpusSig]);
   var brokenLinks = brokenCheck.broken;
-  var needsStudies = brokenCheck.needsStudies;
+  // Only the Bible Studies can say whether these study links still lead somewhere: load them, and check again.
+  // s21.5: a failed load (offline, a bad fetch) leaves the links as "unknown, assume OK".
+  useStudies(brokenCheck.needsStudies);
   // The notice's own: only the links it speaks of, which stand anywhere in a long list.
   var goneOnly = _v[0].gone && !searchQuery && brokenLinks.length > 0;
   var made = useMadeList({
@@ -209,23 +208,6 @@ export function LinksScreen(props) {
     only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks, checkKey, isTranslationLoaded(readersBible())],
   });
   var displayLinks = made.shown;
-
-  // Only the Bible Studies can say whether these study links still lead
-  // somewhere: load them (once per need) and check again.
-  React.useEffect(function() {
-    if (!needsStudies) return undefined;
-    var w = /** @type {any} */ (window);
-    var load = typeof w.loadBibleStudies === 'function' ? w.loadBibleStudies : null;
-    if (!load) return undefined;
-    var live = true;
-    // s21.5: a failed load (offline, a bad fetch) leaves the links as
-    // "unknown, assume OK" instead of an unhandled rejection.
-    var loading;
-    try { loading = Promise.resolve(load()); } catch (err) { loading = Promise.reject(err); }
-    loading.then(function() { if (live) setStudiesTick(function(n) { return n + 1; }); })
-      .catch(function() { /* studies unavailable: nothing is called broken */ });
-    return function() { live = false; };
-  }, [needsStudies, setStudiesTick]);
 
   // (Pre-Q3.3f-dead: var sortLabels = {...} — defined but never referenced.)
 

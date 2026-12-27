@@ -6,9 +6,9 @@
    the page, SelectionToolbar), never at boot, and never the Scripture Web's
    graph. */
 
-import { loadBibleStudies } from '../data/translations.js';
 import { ensureVerseCites, lettersOf } from '../utils/scripture-web/verse-cites.js';
 import { windowCorpus } from '../utils/scripture-web/vot-citations.js';
+import { useStudies } from './use-lazy-corpus.js';
 import { useStoreVersionByName } from './use-store-version.js';
 
 /** @typedef {{ bookId: string, chapter: number, verse?: number | null, verseEnd?: number | null }} CitedRef */
@@ -35,18 +35,11 @@ export function useLettersCiting(refs, but) {
      start straight into Search) read "Paragraph N" on every card until the query changed. It is worked out again
      when the Volumes land (the loader's version) and when the studies do. */
   const votV = useStoreVersionByName('__votCorpus');
-  const [studiesV, setStudiesV] = React.useState(0);
+  const studies = typeof w.BIBLE_STUDIES !== 'undefined';
   const letters = React.useMemo(() => {
     return key && refs && data ? lettersOf(data, refs, but, windowCorpus()) : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key is refs by value.
-  }, [key, but, data, votV, studiesV]);
-  const needStudies = !!letters && typeof w.BIBLE_STUDIES === 'undefined' &&
-    letters.some((l) => String(l.letterKey).indexOf('study:') === 0 && !l.first.excerpt);
-  React.useEffect(() => {
-    if (!needStudies) return undefined;
-    let live = true;
-    loadBibleStudies().then((ok) => { if (live && ok) setStudiesV((n) => n + 1); });
-    return () => { live = false; };
-  }, [needStudies]);
+  }, [key, but, data, votV, studies]);
+  useStudies(!!letters && letters.some((l) => String(l.letterKey).indexOf('study:') === 0 && !l.first.excerpt));
   return { key, letters, failed, retry: () => setTries((n) => n + 1) };
 }

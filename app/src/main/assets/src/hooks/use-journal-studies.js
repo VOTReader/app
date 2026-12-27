@@ -1,6 +1,6 @@
 /* A Bible study's part has its name, on a journal card and in the lists of what the reader has marked, from the
    studies, which load only when something wants them. */
-import { loadBibleStudies } from '../data/translations.js';
+import { useStudies } from './use-lazy-corpus.js';
 import { useCorporaVersion } from './use-store-version.js';
 
 /** useCorporaVersion for what names marked places, and the studies where they are wanted: `sure`, or a key that the
@@ -10,14 +10,9 @@ import { useCorporaVersion } from './use-store-version.js';
 function useNames(keys, now, sure) {
   const corpora = useCorporaVersion();
   const here = typeof BIBLE_STUDIES !== 'undefined';
-  const [, draw] = React.useState(0);
-  React.useEffect(() => {
-    if (here || !(sure || ((/** @type {any} */ (window).__votCorpus || {}).loaded
-      && keys().some((k) => k.startsWith('letter:') && !findEntryContext(k.split(':')[1], 'letter'))))) return undefined;
-    let live = true;
-    loadBibleStudies().then((ok) => { if (live && ok) draw((n) => n + 1); });
-    return () => { live = false; };
-  }, [here, corpora, now, sure]);   // eslint-disable-line react-hooks/exhaustive-deps -- keys is a new function each time; `now` stands for them
+  useStudies(React.useMemo(() => !here && (sure || ((/** @type {any} */ (window).__votCorpus || {}).loaded
+    && keys().some((k) => k.startsWith('letter:') && !findEntryContext(k.split(':')[1], 'letter')) && corpora)),
+  [here, corpora, now, sure]));   // eslint-disable-line react-hooks/exhaustive-deps -- keys is a new function each time; `now` stands for them
   return corpora + here;
 }
 
