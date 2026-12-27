@@ -158,7 +158,7 @@
 
   // Library / Note / Journal pickers (sheet shell + LinkPicker-style search)
   R('.jrn-picker-results { padding: 10px 0 24px; display: flex; flex-direction: column; gap: var(--sp-2); max-height: 50vh; overflow-y: auto; }');
-  R('.jrn-picker-item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 12px; border-radius: var(--r-card); cursor: pointer; background: var(--surface-1); border: 1px solid var(--line); width: 100%; text-align: left; transition: background 0.12s; }');
+  R('.jrn-picker-item { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 12px; border-radius: var(--r-card); cursor: pointer; background: var(--surface-1); border: 1px solid var(--line); text-align: left; transition: background 0.12s; }');
   R('.jrn-picker-item:hover { background: var(--pressed); }');
   R('.jrn-picker-text { flex: 1; min-width: 0; }');
   R('.jrn-picker-label { font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; line-height: 1.3; color: var(--text-1); display: block; overflow-wrap: break-word; }');
