@@ -21,6 +21,7 @@ const LENDER = SRC + '/stores/_entry-b.js', BORROWER = SRC + '/ui/_entry-d.js';
 export const LENT = [
   'data/canon-books.js',
   'data/scripture-resolution.js',
+  'hooks/use-date-field.js',
   'hooks/use-from-letter-stack.js',
   'hooks/use-modal-registry.js',
   'hooks/use-ref-mirror.js',
@@ -46,6 +47,7 @@ export const LENT = [
   'utils/excerpt-display.js',
   'utils/focus-return.js',
   'utils/fold-accents.js',
+  'utils/hl-dom-changed.js',
   'utils/hl-keys.js',
   'utils/ipad.js',
   'utils/keep-line.js',
