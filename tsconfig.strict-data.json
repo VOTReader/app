@@ -11,6 +11,7 @@
   ],
   "exclude": [
     "app/src/main/assets/src/stores/_entry-b.js",
-    "**/*.test.js"
+    "**/*.test.js",
+    "**/*.fixture.js"
   ]
 }
