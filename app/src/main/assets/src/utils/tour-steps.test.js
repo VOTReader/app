@@ -8,7 +8,7 @@ describe('tour-steps', () => {
   it('six stops: the books, larger words, listening, marking, the three tabs, search and Settings', () => {
     expect(TOUR_STEPS.map((s) => s.id)).toEqual(['read', 'words', 'listen', 'mark', 'tabs', 'find']);
     expect(TOUR_STEPS.map((s) => s.go)).toEqual(['home', 'letter', 'letter', 'letter', 'home', 'home']);
-    expect(TOUR_LENGTH).toBe('A short tour, about a minute');
+    expect(TOUR_LENGTH).toBe('A short tour · 1 min');
   });
 
   it('a card is a title and at most three short sentences', () => {

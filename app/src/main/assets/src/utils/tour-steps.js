@@ -111,7 +111,7 @@ export const TOUR_TASKS = Object.freeze([
 ]);
 
 /** How long it takes, for the rows that offer it. */
-export const TOUR_LENGTH = 'A short tour, about a minute';
+export const TOUR_LENGTH = 'A short tour · 1 min';
 
 /**
  * A part of the page: the first match that is really on the screen's width. The pager keeps a copy of the neighboring
