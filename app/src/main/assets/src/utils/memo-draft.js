@@ -21,6 +21,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { MEMOS_RECOVERED_EVENT } from './native-memo-recovery.js';
+import { olderTabs } from './sw-register.js';
 
 /* Takes still in the app's hands: being recorded, heard before Save, just discarded, or waiting for room. What the store
    holds under such an id is only the beginning of one, or about to go, so its entry and the Journal do not offer it back:
@@ -45,12 +46,22 @@ export function holdTake(id) {
     }).catch(() => got(true));
   });
 }
-/** Which of these are in nobody's hands, in any tab. @template {{ id: string }} T @param {T[]} takes @returns {Promise<T[]>} */
+/** Which of these are in nobody's hands, in any tab. A tab of an older build cannot say what it has in its own: while one is open, none.
+ *  @template {{ id: string }} T @param {T[]} takes @returns {Promise<T[]>} */
 export async function notInHand(takes) {
   /** @type {any} */ let q = null;
   try { q = await navigator.locks.query(); } catch (_e) { /* this tab's own, then */ }
   const held = new Set(((q && q.held) || []).map((/** @type {any} */ l) => l.name));
-  return takes.filter((r) => !inHand.has(r.id) && !held.has(TAKE + r.id));
+  const free = takes.filter((r) => !inHand.has(r.id) && !held.has(TAKE + r.id));
+  return free.length && (await olderTabs()) > 1 ? [] : free;
+}
+const ENTRY = 'vot-entry:';
+/** An entry open in an editor, for the app's other tabs to see. @param {string} id @returns {() => void} it closed */
+export function holdEntry(id) {
+  let close = () => {};
+  const open = new Promise((end) => { close = () => end(0); });
+  if (navigator.locks) navigator.locks.request(ENTRY + id, { mode: 'shared' }, () => open).catch(() => {});
+  return close;
 }
 const _app = () => /** @type {any} */ (globalThis);
 /** A take that was offered back, asked for again at the tap: this page's from now on (letTakeGo), or false where another tab

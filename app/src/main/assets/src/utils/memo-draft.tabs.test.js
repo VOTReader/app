@@ -5,6 +5,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 let locks, onDisk, media;
+const older = vi.hoisted(() => ({ is: 0 }));
+vi.mock('./sw-register.js', () => ({ olderTabs: async () => older.is }));
 /** The browser's lock manager, as far as it is asked here. */
 function lockManager() {
   const held = new Set();
@@ -77,6 +79,31 @@ describe('a recording is in one tab’s hands at a time', () => {
     const a = await tab();
     globalThis.JournalStore.withSavesHeld = (fn) => fn();
     a.holdTake('t');
+  it('a photo cut from an entry that another tab shows still stays: what is written under it there brings it back', async () => {
+    const a = await tab(), b = await tab();
+    const closeA = a.holdEntry('e'), closeB = b.holdEntry('e');
+    closeB();
+    await b.dropMedia('t', true, 'e');
+    expect([...media]).toEqual(['t']);
+    await b.dropMedia('t', true, 'another');
+    expect([...media], 'no tab shows that one').toEqual([]);
+    media.add('t');
+    closeA();
+    await soon();
+    await b.dropMedia('t', true, 'e');
+    expect([...media]).toEqual([]);
+    expect([...locks.held, ...Object.values(locks.shared)]).toEqual([0]);
+  });
+
+  it('nothing is offered while a tab of an older build is open: it cannot say what it has in its hands', async () => {
+    const a = await tab();
+    older.is = 2;
+    expect(await a.notInHand([{ id: 't' }])).toEqual([]);
+    older.is = 1;                                                  // one that does not answer: asleep, or still loading
+    expect(await a.notInHand([{ id: 't' }])).toEqual([{ id: 't' }]);
+    older.is = 0;
+  });
+
     expect(await a.notInHand([{ id: 't' }, { id: 'u' }])).toEqual([{ id: 'u' }]);
     a.letTakeGo('t');
     expect(await a.takeUp('t')).toBe(true);
