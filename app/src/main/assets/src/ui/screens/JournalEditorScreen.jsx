@@ -135,6 +135,8 @@ export function restoreJournalDrafts() {
     if (!_journalStoreSettled()) return;
     var d = drafts[id], entry = JournalStore.get(id);
     if (d.durable || !d.n || !Array.isArray(d.blocks)) return;
+    // Nothing new over what was on the disk: whatever became of the entry since is the later word.
+    if (d.was && _journalSig(d) === _journalSig({ title: d.was.title, blocks: d.was.blocks, mood: d.mood })) { clearJournalDraft(id); return; }
     var words = _draftWords(id, d);
     if (_journalDraftRecoverable(d, entry)) JournalStore.update(id, words);
     else if (!entry && JournalStore.deletedAt(id) >= d.ts) { clearJournalDraft(id); return; }
@@ -473,6 +475,7 @@ export function JournalEditorScreen(props) {
   // onFileChosen / onRecordingSaved.
   var immediateSaveRef = useRef(false);
   var beatRef = useRef(0);             // the next draft of the words not saved yet (writeDown)
+  var draftRef = useRef('');           // the last one it wrote (its token)
   var behindRef = useRef(0);           // the save that comes though he writes on (saveNow)
   // New photos and recordings keep their `unlinked` marker until the entry that holds them is on disk (review 11-26).
   var pendingLinkRef = useRef(/** @type {Set<string>} */ (new Set()));
@@ -609,8 +612,9 @@ export function JournalEditorScreen(props) {
       noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
       // Words the disk holds need no draft. And where he has deleted or replaced everything in another tab, this one saves nothing any more
       // (utils/other-tabs.js): the draft of an entry that was only open here was never known to be on the disk, and the next start put it back.
-      var kept = keptRef.current;
-      if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })) return;
+      var kept = keptRef.current, last = _readJournalDraft(eid);
+      if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })
+        && (_journalStoreSettled() || !last || last.n !== draftRef.current)) return;   // a held tab's draft of words taken back since is written over
       var n = writeDown();
       if (n) _markJournalDraftDurableWhenSaved(eid, n);
     }
@@ -666,7 +670,9 @@ export function JournalEditorScreen(props) {
   var keptRef = useRef(/** @type {any} */ (null));
   function keepSeen() {
     var store = /** @type {any} */ (JournalStore), seen = seenRef.current, write = store._lastWrite;   // that store, though the wait lands late
-    if (seen && store.whenSaved) store.whenSaved().then(function(ok) { if (ok && store._lastWrite === write && _journalStoreSettled(store)) keptRef.current = seen; });
+    // While another tab restores nothing is saved here; what the store last read from the disk, or wrote there, still tells.
+    function onDisk() { var is = ((store._base || {}).list || []).find(function(e) { return e.id === seen.id; }); return !!is && _journalSig(is) === _journalSig(seen); }
+    if (seen && store.whenSaved) store.whenSaved().then(function(ok) { if (store._lastWrite === write && (_journalStoreSettled(store) ? ok : onDisk())) keptRef.current = seen; });
   }
   useEffect(keepSeen, []);
   function takeIn(eid) {
@@ -688,7 +694,9 @@ export function JournalEditorScreen(props) {
   /** The words on the page into this entry's draft, now. @returns {string} its token */
   function writeDown() {
     clearTimeout(beatRef.current); beatRef.current = 0;
-    return _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, keptRef.current === seenRef.current ? seenRef.current : null);
+    // A held tab's own saves reach no disk, and nothing comes in: its words go on from the last that was there.
+    var was = keptRef.current === seenRef.current || !_journalStoreSettled() ? keptRef.current : null;
+    return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, was));
   }
 
   function commitSave() {
