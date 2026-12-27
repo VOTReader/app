@@ -118,7 +118,7 @@ function _places(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
   const raw = /** @type {Record<string, any>} */ (value);
   const rows = Object.keys(raw)
-    .map((volKey) => ({ volKey, track: normalizeAudioTrack(raw[volKey]), at: _timestamp(raw[volKey] && raw[volKey].at), heard: !!raw[volKey] && raw[volKey].heard === true }))
+    .map((volKey) => ({ volKey, track: normalizeAudioTrack(raw[volKey]), at: timestamp(raw[volKey] && raw[volKey].at), heard: !!raw[volKey] && raw[volKey].heard === true }))
     .sort((a, b) => b.at - a.at);
   for (const { volKey, track, at, heard } of rows) {
     if (!track || !volKey || _volKeyOf(track.key) !== volKey || songIdOfKey(track.key)) continue;
@@ -158,7 +158,7 @@ function _lifetimeCount(value) {
 }
 
 /** @param {unknown} value @returns {number} */
-function _timestamp(value) {
+export function timestamp(value) {
   const stamp = Math.floor(Number(value) || 0);
   // Keep malformed imported dates from sorting above a real present-day entry.
   return stamp > 0 && stamp < 8640000000000000 ? stamp : 0;
@@ -169,9 +169,9 @@ function _libraryTrack(value, stampKey) {
   const track = normalizeAudioTrack(value);
   if (!track) return null;
   const raw = /** @type {Record<string, unknown>} */ (value);
-  const stamp = _timestamp(raw[stampKey]);
+  const stamp = timestamp(raw[stampKey]);
   return stampKey === 'playedAt'
-    ? { ...track, savedAt: _timestamp(raw.savedAt), playedAt: stamp }
+    ? { ...track, savedAt: timestamp(raw.savedAt), playedAt: stamp }
     : { ...track, savedAt: stamp };
 }
 
