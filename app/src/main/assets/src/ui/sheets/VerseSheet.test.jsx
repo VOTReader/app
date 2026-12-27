@@ -236,7 +236,7 @@ describe('the lists around a verse', () => {
     expect(sheet().textContent).toContain('STEPBible.org (CC BY)');
   });
 
-  it.each([['bsb', 'ἀγάπης'], ['kjv', 'ἐριθείας']])('the Greek of the words on the page: Philippians 1:16 of the %s, whose 16 and 17 may change places', async (translation, word) => {
+  it.each([['bsb', 'ἀγάπης', /^Philippians 2:3/], ['kjv', 'ἐριθείας', /^2 Corinthians 2:17/]])('the Greek and the related verses of the words on the page: Philippians 1:16 of the %s, whose 16 and 17 may change places', async (translation, word, related) => {
     Object.assign(g, shipped('words-philippians', 'strongs-greek'));
     w.__ALL_BOOKS = { ...BOOKS, philippians: book('philippians', 'Philippians', 1, [{ n: 16, text: 'The former' }, { n: 17, text: 'but the latter' }]) };
     g.StateStore = { get: () => ({ settings: { translation } }) };
@@ -245,6 +245,8 @@ describe('the lists around a verse', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
     const list = within(screen.getByRole('dialog', { name: /^Philippians 1:16$/ }));
     expect(list.getAllByRole('radio', { name: /^(ἀγάπης|ἐριθείας) / }).map((e) => e.querySelector('span').textContent)).toEqual([word]);
+    fireEvent.click(list.getByRole('radio', { name: 'Related verses' }));
+    expect(document.querySelector('.verse-sheet-row').textContent).toMatch(related);
   });
 
   it('Hebrew: from the right, and a word Strong gives no number has only its grammar', async () => {
