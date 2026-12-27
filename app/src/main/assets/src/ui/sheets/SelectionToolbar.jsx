@@ -1098,7 +1098,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       closeSheet();
     };
     const openIds = () => (typeof modalRegistry !== 'undefined' ? modalRegistry.openIds() : []);
-    const otherSheetOpen = () => openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
+    // Find's bar is no sheet: the page is read beside it. Only the keyboard its field has up is a finger's tap to put away.
+    const otherSheetOpen = () => openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID
+      && !(id === 'find-in-unit' && (handRef.current !== 'touch' || document.activeElement?.tagName !== 'INPUT')));
     /** A sheet that came up over this one (the Home Screen steps, asked for by a first mark): a press in it is its own.
         This one, lowered by it and raised again by the lift, would lie over it, and Back would close it first, unseen. */
     const sheetOverThis = () => {
