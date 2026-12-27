@@ -106,14 +106,14 @@ describe('modules bundle-d takes from bundle-b', () => {
     for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, /typeof (?:window|document|navigator)[<>]"u"/.test(read(f))]).toEqual([f, false]);
   });
 
-  it('what the app takes from React most often has one short name in bundle-d, handed out by the file that goes into it', () => {
+  it('what the app takes from React most often has one short name in bundle-b and in bundle-d, handed out by the file that goes into them', () => {
     const file = 'src/ui/jsx-inject.js', names = ['Fragment', ...SHORT], inject = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
     expect(optionsOf(['in.js', '--inject:app/' + file]).define).toEqual(Object.fromEntries(names.map((n) => ['React.' + n, n === 'Fragment' ? '__jsxFrag' : '__' + n])));
     expect(optionsOf(['in.js']).define).toBeUndefined();
     for (const [, theirs, ours] of [...inject.matchAll(/(\w+): (__\w+)/g)]) expect(ours).toBe(theirs === 'Fragment' ? '__jsxFrag' : '__' + theirs);
     expect([...inject.matchAll(/(\w+): __\w+/g)].map((m) => m[1]).sort()).toEqual([...names].sort());
     expect(inject, 'the build would read it as the name itself').not.toMatch(new RegExp('React\\.(?:' + names.join('|') + ')\\b'));
-    expect(read('dist/bundle-d.js')).not.toMatch(new RegExp('\\bReact\\.(?:' + names.join('|') + ')\\b'));
+    for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, new RegExp('\\bReact\\.(?:' + names.join('|') + ')\\b').test(read(f))]).toEqual([f, false]);
   });
 
   it('a file gets the short names it uses and no others, and none stands in the bundle without its import', () => {
@@ -124,7 +124,7 @@ describe('modules bundle-d takes from bundle-b', () => {
     expect(shortNamesIn('React.useReducer(f, 0)', false)).toEqual([]);
     const file = 'app/src/ui/jsx-inject.js';
     expect(optionsOf(['in.js', '--inject:' + file, '--inject:a.js']).inject, "esbuild's own inject would count each name in every file").toEqual(['a.js']);
-    expect(read('dist/bundle-d.js')).not.toMatch(/\b__(?:jsx|use[A-Z])/);
+    for (const f of ['dist/bundle-b.js', 'dist/bundle-d.js']) expect([f, /\b__(?:jsx|use[A-Z])/.test(read(f))]).toEqual([f, false]);
   });
 
   it('asks an object for a name of its own the short way', () => {
