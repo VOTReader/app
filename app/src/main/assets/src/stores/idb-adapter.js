@@ -71,7 +71,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
-import { writeValue, deleteValue, getValue, foldRows, writeQueue } from './idb-chunks.js';
+import { writeValue, deleteValue, getValue, foldRows, writeQueue, runTx } from './idb-chunks.js';
 import { isEnded, newDoor, onLive } from './storage-door.js';
 
 /** @typedef {string} StoreName */
@@ -508,6 +508,21 @@ export const IDBAdapter = (function () {
   }
 
   /**
+   * Resolves once all that was saved before stands on the disk itself. An ordinary save is told as done while the phone still has it
+   * in memory for some seconds, and the power can go in them. What is written to the disk at once elsewhere (a photo's own database)
+   * must not get ahead of the save that names it.
+   * @returns {Promise<void>}
+   */
+  function settle() {
+    return _queue(function () {
+      if (_blocked()) return Promise.reject(_fencedError());
+      return _live(function (db) {
+        return runTx(db, ['meta'], function (tx) { tx.objectStore('meta').put(1, 'settled'); }, { durability: 'strict' });
+      });
+    });
+  }
+
+  /**
    * Every key/value pair in a store, as a Record<string, any>. Uses
    * openCursor() so both keys and values are walked — IDB's native
    * getAll() returns values only; getAllKeys() isn't on every WebView.
@@ -585,6 +600,7 @@ export const IDBAdapter = (function () {
     put: put,
     delete: del,
     getAll: getAll,
+    settle: settle,
     setWriteFence: setWriteFence,
     setHoldCheck: setHoldCheck,
     isVersionError: isVersionError,

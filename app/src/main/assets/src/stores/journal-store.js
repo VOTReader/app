@@ -717,7 +717,8 @@ export var JournalStore = extendStore(
      * Drop the `unlinked` marker of each of `ids` (a new photo or recording) once the journal that holds it is on
      * disk: after this tab's last journal write has landed, and only for ids the stored journal really references.
      * Clearing it sooner hands the media to another tab's orphan sweep before any entry on disk protects it (review
-     * 11-26). Resolves with the ids it linked; an id not yet on disk keeps its marker for a later call. Never rejects.
+     * 11-26). On the disk itself, that is: the marker goes there at once, and with the power cut a second after Save the
+     * recording was in no entry and not offered either (2026-12-27). Resolves with the ids it linked; an id not yet on disk keeps its marker for a later call. Never rejects.
      * @param {string[]} ids @returns {Promise<string[]>}
      */
     linkMediaWhenSaved(ids) {
@@ -725,7 +726,7 @@ export var JournalStore = extendStore(
       if (!want.length) return Promise.resolve([]);
       var self = this;
       return self.whenSaved()
-        .then(function(ok) { return ok ? self.mediaIdsOnDisk() : []; })
+        .then(function(ok) { return ok ? IDBAdapter.settle().then(function() { return self.mediaIdsOnDisk(); }) : []; })
         .then(function(onDisk) {
           /** @type {Record<string, boolean>} */ var set = {};
           onDisk.forEach(function(id) { set[id] = true; });
