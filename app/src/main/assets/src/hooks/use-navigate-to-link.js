@@ -148,6 +148,7 @@ export function tabActionCount() { return _navLinkTabActions; }
  *   setStudyChapterId: (val: any) => void,
  *   setSurpriseAnchor: (val: any) => void,
  *   setJournalEntryId: (val: any) => void,
+ *   setShowStudy: (val: any) => void,
  *   activeTabIdx?: number,
  *   tabCount?: number
  * }} args
@@ -157,7 +158,7 @@ export function useNavigateToLink({
   closeLinkSidebar, pushFromLetter,
   screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
   setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId,
-  setSurpriseAnchor, setJournalEntryId, activeTabIdx, tabCount,
+  setSurpriseAnchor, setJournalEntryId, setShowStudy, activeTabIdx, tabCount,
 }) {
   // W39: "has the reader moved since the tap?" counts moves, not end states:
   // every render where the active tab index, the tab count or any of the 7
@@ -349,6 +350,7 @@ export function useNavigateToLink({
       setChapterNum(endpoint.chapter);
       setScreen('matthew-ch');
       setSurpriseAnchor(verseAnchorFor(endpoint));
+      if (/-[sv]\d+$/.test(scrollKey || '')) setShowStudy(true);   // a mark on a study note: its words may be off the page
     } else if (toStudy) {
       setBookId(null); setChapterNum(null); setLetterId(null);
       setStudyId(endpoint.studyId);

@@ -21,7 +21,7 @@ function makeParams(over) {
     studyId: null, studyChapterId: null,
     setScreen: vi.fn(), setBookId: vi.fn(), setChapterNum: vi.fn(),
     setLetterId: vi.fn(), setStudyId: vi.fn(), setStudyChapterId: vi.fn(),
-    setSurpriseAnchor: vi.fn(), setJournalEntryId: vi.fn(),
+    setSurpriseAnchor: vi.fn(), setJournalEntryId: vi.fn(), setShowStudy: vi.fn(),
     ...over,
   };
 }
@@ -339,6 +339,17 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     expect(p.setSurpriseAnchor).toHaveBeenCalledWith({ type: 'verse', verses: [12] });
     expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toEqual(
       { screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5, letterId: null, studyId: null, studyChapterId: null });
+  });
+
+  // 2026-12-27: with "Study notes" Off, a highlight in them opened Matthew 11 at its title and showed nothing.
+  it('a mark on a study note shows the notes, off or not; a mark on a verse leaves them as they are', () => {
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'study', key: 'study:matthew-11:23', bookId: 'matthew', chapter: 11, verse: 23 }); });
+    expect(p.setShowStudy).not.toHaveBeenCalled();
+    act(() => { result.current.navigateToLink({ type: 'study', key: 'study:matthew-11:panel-s5', bookId: 'matthew', chapter: 11, verse: null }); });
+    act(() => { result.current.navigateToLink({ type: 'study', key: 'study:matthew-11:23-v0', bookId: 'matthew', chapter: 11, verse: 23 }); });
+    expect(p.setShowStudy.mock.calls).toEqual([[true], [true]]);
   });
 
   it('a study chapter endpoint with no verse sets no verse anchor', () => {
