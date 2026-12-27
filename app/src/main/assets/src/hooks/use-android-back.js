@@ -226,7 +226,7 @@ const BACK_BY_SCREEN = {
 };
 
 /** What an entry's Back puts back, by what its destination calls it. */
-const SOURCES = Object.entries({ bookId: 'sourceBookId', chapterNum: 'sourceChapterNum', letterId: 'sourceLetterId', studyId: 'sourceStudyId', studyChapterId: 'sourceStudyChapterId' });
+const SOURCES = ['BookId', 'ChapterNum', 'LetterId', 'StudyId', 'StudyChapterId'].map((n) => [n[0].toLowerCase() + n.slice(1), 'source' + n]);
 /** Does a live entry lead back to the page he is on (a link to a passage of that page)? Its Back moves no nav key, so nothing
     takes the armed flag: the next Back found no entry and left the app. @param {any} e */
 const staysHere = (e) => !!e && !!e.destSnapshot && e.destSnapshot.screen === e.sourceScreen

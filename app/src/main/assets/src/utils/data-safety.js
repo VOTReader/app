@@ -668,7 +668,7 @@ async function _saveLatest(opts) {
     if (!chosen && judged[0] && looksDamaged(judged[0], judged[1])) {
       _healthy = false;
       const newest = (await _newestReadable(sink, await sink.list())).entry;   // one Restore can read (W9)
-      DiagnosticLog.warn('data-health', 'library in memory looks smaller than the last snapshot: ' + JSON.stringify(_lastSummary) + ' -> ' + JSON.stringify(summary));
+      DiagnosticLog.warn('data-health', 'memory smaller than the last snapshot: ' + JSON.stringify(_lastSummary) + ' -> ' + JSON.stringify(summary));
       if (newest) StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then: _lastSummary, now: summary });
       return 'damaged';
     }

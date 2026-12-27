@@ -168,8 +168,8 @@ const androidImpl = {
   // chunked bridge below instead (native owns the framing — see backup-container.js /
   // StorageManager.kt). SettingsScreen branches on isAndroid and never calls
   // these two on Android; they reject loudly if something ever does.
-  openExportSink: () => Promise.reject(new Error('openExportSink: web-only — Android uses the v3 chunked bridge (v3Export*)')),
-  pickImportFile: () => Promise.reject(new Error('pickImportFile: web-only — Android uses the v3 chunked bridge (v3Import*)')),
+  openExportSink: () => Promise.reject(new Error('openExportSink: web only')),
+  pickImportFile: () => Promise.reject(new Error('pickImportFile: web only')),
   // v3 streaming backup — native chunked bridge (P3). The framing is in Kotlin
   // (StorageManager); these are 1:1 passthroughs. base64 is the transient bridge
   // encoding only (the string bridge can't carry raw bytes). v3ExportOpen/
