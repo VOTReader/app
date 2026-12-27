@@ -19,6 +19,7 @@ import { runInNewContext } from 'node:vm';
 import { AnswersPara, AnswersTopic } from './AnswersTopic.jsx';
 import { answersParaPlan, answersPlainOf, answersHeroMeta, answersFoldable, answersTocRows, answersEyebrow, answersRunTitle } from '../../utils/answers-topic.js';
 import { applyDOMHighlights } from '../../renderer/annotation-engine.jsx';
+import { scrollLandingIntoView } from '../../utils/landing-mark.js';
 import { answersShelfByKey, answersPlaceOf, answersSizeWords } from '../../utils/answers-browse.js';
 import { answersSiteNav } from '../../utils/answers-site.js';
 
@@ -158,8 +159,8 @@ describe('AnswersTopic — a mark survives Fold', () => {
   });
   afterEach(() => { window.removeEventListener('vot-hl-dom', onDom); try { localStorage.removeItem('vot-answers-fold'); } catch (_e) { /* none */ } });
 
-  const page = (landedPara = -1) => (
-    <AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={landedPara}
+  const page = (landedPara = -1, meta = M[FE.id]) => (
+    <AnswersTopic entry={FE} entries={A} meta={meta} metaAll={M} site={null} ready={true} ts2={false} landedPara={landedPara}
       mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
   );
   const el = () => document.querySelector('[data-hl-key="' + key + '"]');
@@ -194,6 +195,32 @@ describe('AnswersTopic — a mark survives Fold', () => {
     expect(shut()).toBe(false);
     r.rerender(page());                       // the pulse has faded
     expect(shut()).toBe(false);
+  });
+
+  it('so does one that knows it only by its key: a mark from Yours, the other end of a link, a journal excerpt, a shared address', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [] }));
+    render(<div className="screen-scroll">{page()}</div>);
+    let was;
+    el().scrollIntoView = vi.fn(() => { was = shut(); });
+    scrollLandingIntoView(el(), null, 'instant');
+    expect(was, 'open before the page is moved to it').toBe(false);
+    expect(document.querySelectorAll('.ans-fold:not([hidden])').length).toBe(1);
+  });
+
+  it('and one that came before the details did: they fold the page round the words he was led to, not over them', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [] }));
+    const at0 = (meta) => <div className="screen-scroll">{page(-1, meta)}</div>;
+    const r = render(at0(null));
+    expect(document.querySelectorAll('.ans-fold').length).toBe(0);
+    el().scrollIntoView = vi.fn();
+    scrollLandingIntoView(el(), null, 'instant');
+    r.rerender(at0(M[FE.id]));
+    expect(shut()).toBe(false);
+    expect(document.querySelectorAll('.ans-fold:not([hidden])').length).toBe(1);
+    // folded by his own hand, every section is shut, as ever
+    const switchOf = () => document.querySelector('.ans-rail input[role="switch"]');
+    fireEvent.click(switchOf()); fireEvent.click(switchOf());
+    expect(document.querySelectorAll('.ans-fold:not([hidden])').length).toBe(0);
   });
 
   it('Fold off leaves him at the paragraph he reads: the sections before it open above it', () => {
