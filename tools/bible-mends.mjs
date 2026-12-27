@@ -8,7 +8,7 @@
  * list an edition, tools/bible-mends/<code>.tsv: verse, the words that stood here, the publisher's; its '#' lines name the
  * source. A form of the edition or a publisher's later revision is no slip and stands in no list. A row whose verse is '*'
  * is a sign the whole text has wrong (Young's "--"): every one is mended, before the other rows are looked for.
- * The BSB has no list: it is its publisher's present file, verse for verse (tools/regen-bsb-web-net.mjs).
+ * The WEB and the BSB have no list: they are their publishers' present files, verse for verse (tools/regen-bsb-web-net.mjs).
  * The Hebrew and Greek (orig) come from their generator as they should be (tools/gen-original-words.py, which calls this at
  * its end); their list is only the way back to the words that stood there before.
  *
@@ -41,7 +41,7 @@ const filesOf = (/** @type {string} */ code) => (code === 'nkjv' ? ['books.js', 
 const nameOf = (/** @type {string} */ code) => 'BIBLE_' + code.toUpperCase();
 
 /** The editions taken whole from their publishers' present files. */
-export const TAKEN = ['bsb'];
+export const TAKEN = ['web', 'bsb'];
 
 /** @typedef {Map<string, string>} Verses 'genesis 1:1' -> its words, in the file's order */
 

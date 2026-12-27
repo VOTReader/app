@@ -17,7 +17,7 @@ describe('the Bibles as shipped', () => {
   const READ = {
     asv: { 'job 21:5': 'Mark me, and be astonished, And lay your hand upon your mouth.', 'deuteronomy 13:4': /^Ye shall walk after Jehovah your God, and fear him/ },
     nkjv: { 'psalms 129:1': /^A Song of Ascents\. “Many a time/, 'psalms 96:13': /^before the LORD\. For He is coming/ },
-    web: { 'psalms 119:9': /^BET How can a young man/, 'psalms 119:8': /utterly forsake me\.$/, 'hosea 4:3': /will waste away, with all living things in her,/ },
+    web: { 'psalms 119:9': /^BETH How can a young man/, 'psalms 119:8': /utterly forsake me\.$/, 'hosea 4:3': /will waste away, with all living things in her,/ },
     hnv: { 'songofsolomon 5:1': /^(?!.*Friends Eat)/ },
     // the last three: the 1898 print, where every electronic copy of Young slipped
     ylt: { 'genesis 1:1': "In the beginning of God's preparing the heavens and the earth —", '1samuel 16:12': /saith, 'Rise, anoint him/,
@@ -104,7 +104,7 @@ describe('the lists', () => {
 
   it('each names its source, and an edition taken whole from its publisher has none', () => {
     for (const code of TAKEN) expect(listOf(code), code).toEqual({});
-    for (const code of of('nkjv', 'kjv', 'web', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv', 'orig')) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
+    for (const code of of('nkjv', 'kjv', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv', 'orig')) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
   });
 
   it('a verse that drifts, moves or goes changes its book\'s sum', () => {
