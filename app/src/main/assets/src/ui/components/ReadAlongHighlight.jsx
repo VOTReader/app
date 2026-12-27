@@ -1091,7 +1091,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   }, [mainRef, key]);
   // BACK TO THE VOICE: a scroll by the reader's hand (one inside the hand's window, or any while held) that leaves the
   // lit line off screen holds the follow and raises the pill; one that brings it back lets go. Only while this pane
-  // plays and follows, and never under auto-scroll, whose pill owns the spot and whose scrolling is the reader's choice.
+  // plays and follows, and never while auto-scroll runs, whose scrolling is the reader's choice.
   const holding = active && readAlongOn && readAlongFollow;
   // Paused on this pane's recording: the pill hides and the hold stands, so reading ahead, pausing to think and
   // playing on does not pull the page back (the next frame's _follow shows the pill again, or lets go if the voice
@@ -1109,7 +1109,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       raf = null;
       // Not the reader's scroll. Find in the page moves it for him: with its row open, whatever is no glide of ours is his.
       if (!h.held && Date.now() - userScrollAt.current >= USER_SCROLL_MS && (glide.current != null || !document.querySelector('.find-pill'))) return;
-      if (typeof document !== 'undefined' && document.body && document.body.classList.contains('autoscroll-on')) { _holdRelease(h); return; }
+      if (typeof document !== 'undefined' && document.body && document.body.classList.contains('autoscroll-running')) { _holdRelease(h); return; }
       const side = _sideOf(h.range, el);
       if (side) _holdShow(h, side); else _holdRelease(h);
     };
