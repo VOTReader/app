@@ -236,6 +236,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
 
   // The Library jump's scroll key waits for its mark (scrollToPendingMark).
   const placeRef = React.useRef(placeKey);
+  const loadRef = React.useRef('');
   const scrollMissRef = React.useRef(/** @type {ScrollWait | null} */ (null));
   // The load signals as the last pass that ran saw them: a pass whose signals
   // differ is one a load triggered (the only kind a waiting jump may scroll on).
@@ -262,6 +263,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
 
   React.useEffect(() => {
     placeRef.current = placeKey;
+    loadRef.current = loadSig;
     const t = setTimeout(() => {
       const loaded = passLoadSigRef.current !== loadSig;
       passLoadSigRef.current = loadSig;
@@ -295,7 +297,9 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
       // (see scrollToPendingMark), so a pass over a "Loading…" placeholder
       // leaves it for the re-run the corpus load triggers (sweep v010).
       const sk = left().peek(TO);
-      if (sk) followUp(() => scrollToPendingMark(sk, placeRef, scrollMissRef, loaded), 70);
+      // What has loaded since this pass counts for its look: on a busy page a look planned before the words had mounted was
+      // taken after them, held them for old ones and dropped the jump (a shared answer opened at its title, 1 in 4 on WebKit).
+      if (sk) followUp(() => scrollToPendingMark(sk, placeRef, scrollMissRef, loaded || loadRef.current !== loadSig), 70);
       else { // slot empty (scrolled, goHome, or a jump with no mark): forget any wait
         const w = scrollMissRef.current;
         scrollMissRef.current = null;
