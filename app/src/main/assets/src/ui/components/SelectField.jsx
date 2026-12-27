@@ -6,6 +6,7 @@ import { ListRow, UiButton, whole } from './UiParts.jsx';
 import { useSettingsFind } from './settings-find.jsx';
 import { SetRowText } from './SettingsRow.jsx';
 import { UiIcon } from './UiIcon.jsx';
+import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 
 /* Options are { id, label, desc? } plus optional presentation fields
    added for the Reading Font picker (2026-07-31), ignored elsewhere:
@@ -213,7 +214,12 @@ export function ActionSheet({ id, open, onClose, title, sub, lead = null, action
             {actions.map((a) => (
               <ListRow key={a.id} icon={a.icon} lead={a.lead} noLead={!a.icon && !a.lead} one={!a.sub} title={a.label} meta={a.sub} value={a.value} chevron={a.value != null ? true : false}
                 className={'ui-sheet-action' + (a.danger ? ' is-danger' : '')}
-                onClick={() => { a.onSelect(); if (!a.keepOpen) onClose(); }} />
+                onClick={(e) => {
+                  a.onSelect();
+                  if (a.keepOpen) return;
+                  swallowFollowUpClicks(undefined, undefined, e);   // a second tap would answer the question it puts, or press what lay under the sheet
+                  onClose();
+                }} />
             ))}
           </div>
         ) : null}

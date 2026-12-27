@@ -183,6 +183,17 @@ describe('SelectionToolbar — multi-verse actions use the selection the toolbar
     delete g.__showAnnChip;
   });
 
+  it('Remove tapped twice: the second tap does not answer "Yes, remove", which stands where Remove stood', () => {
+    AnnotationStore.add(K16, { id: 'g_in', groupId: 'g_in', kind: 'highlight', color: 'yellow', start: 0, end: 7, text: 'For God', created: 1000 });
+    selectAndRaise(K15, 20, K17, 7);
+    const press = (/** @type {any} */ el, clientX = 300) => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX, clientY: 720 })); });
+    press(document.querySelector('.sel-color-clear'));
+    press(button('Yes, remove'));
+    expect(spansOf('g_in')).toEqual([[K16, 0, 7]]);
+    press(button('Yes, remove'), 340);
+    expect(spansOf('g_in')).toEqual([]);
+  });
+
   it('Remove: a noted highlight in 3:15 OUTSIDE the selection survives ✕ → Yes, and the confirm does not count its note', () => {
     AnnotationStore.add(K15, { id: 'g_far', groupId: 'g_far', kind: 'highlight', color: 'pink', start: 0, end: 4, text: 'That', created: 900 });
     NoteStore.set('g_far', { color: 'pink', body: 'keep me', fullText: 'That', keys: [K15] });

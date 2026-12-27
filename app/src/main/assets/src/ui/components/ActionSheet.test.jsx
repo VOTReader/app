@@ -33,6 +33,27 @@ describe('ActionSheet', () => {
     expect(container.querySelector('.ui-row-menu')).toBeNull();
   });
 
+  // History options > "Clear history": the question's own "Clear history" stands where the row stood, and all of it was gone
+  it('a row tapped twice: the second tap does not answer the question the first one put', () => {
+    const cleared = vi.fn(), at = { detail: 1, clientX: 180, clientY: 742 };
+    const History = () => {
+      const [on, setOn] = React.useState('menu');
+      return (
+        <>
+          <ActionSheet open={on === 'menu'} onClose={() => {}} title="History" actions={[{ id: 'clear', label: 'Clear history', onSelect: () => setOn('ask') }]} />
+          <ActionSheet open={on === 'ask'} onClose={() => {}} title="Clear history?" confirm={{ label: 'Clear history', danger: true, onConfirm: cleared }} />
+        </>
+      );
+    };
+    const { getByRole } = render(<History />), press = (/** @type {any} */ where) => fireEvent.click(getByRole('button', { name: 'Clear history' }), where);
+    press(at);
+    getByRole('heading', { name: 'Clear history?' });
+    press({ ...at, clientX: 182 });
+    expect(cleared).not.toHaveBeenCalled();
+    press({ ...at, clientX: 280 });
+    expect(cleared).toHaveBeenCalledTimes(1);
+  });
+
   it('a confirm: the body, then Cancel and the action as words', () => {
     const close = vi.fn(); const ok = vi.fn();
     const { container } = render(

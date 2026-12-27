@@ -1737,7 +1737,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
             <button
               type="button"
               className="rd-pair-btn is-danger sel-color-clear"
-              onClick={() => {
+              onClick={(e) => {
+                swallowFollowUpClicks(undefined, undefined, e);   // "Yes, remove" stands where this stood
                 let n = 0;
                 selectionGroups().forEach((gid) => { if (NoteStore.get(gid)) n += 1; });
                 setRemoveNoteCount(n);
