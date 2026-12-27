@@ -214,6 +214,7 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @property {{ current: any; }} prophecyCardStatesRef
  * @property {() => void} saveProphecyCardStates
  * @property {{ current: { chapterNum: number; }; }} fromMatthewChRef
+ * @property {import('../hooks/use-tabs.js').TabSetter<'fromMatthewCh'>} setFromMatthewCh
  * @property {import('../hooks/use-tabs.js').TabSetter<'fromWtlb'>} setFromWtlb
  * @property {import('../hooks/use-tabs.js').Tab['fromWtlb']} fromWtlb
  * @property {import('../hooks/use-tabs.js').Tab['fromSurprise']} fromSurprise
@@ -322,7 +323,7 @@ export function buildScreenRoutes({
   // ── Reading position ──
   prophecyCardStatesRef, saveProphecyCardStates,
   // ── The Matthew chapter whose card opened this letter ──
-  fromMatthewChRef,
+  fromMatthewChRef, setFromMatthewCh,
   // ── App-state needed by built-in helpers (sharedViewProps / _navToChapter) ──
   setFromWtlb,
   // ── Back to results from a search hit (search200 UX B1) ──
@@ -489,7 +490,9 @@ export function buildScreenRoutes({
   // instead of the index. (Search lands on none of these screens, so no search chain is cut.)
   // It is not a search hit either, so it drops the tab's find anchor too: an older search's
   // anchor naming the same letter raised its stale find pill there (search200 audit, U08.2).
-  const _startNewTrail = () => { setFromSearch(false); setFromSurprise?.(false); setSurpriseAnchor(null); };
+  // The way back to a study or to the Matthew chapter whose card opened a letter ends here too: hardware Back reads
+  // both before the index (use-android-back.js), so it left the volume for Matthew, or for a study never opened.
+  const _startNewTrail = () => { setFromSearch(false); setFromSurprise?.(false); setFromStudies?.(false); setFromMatthewCh?.(null); setSurpriseAnchor(null); };
   // A chapter picked from a Bible or Matthew index has left any Surprise (a Surprise never
   // lands on an index), but keeps fromSearch: a book-level search result lands on those
   // indexes, and Back from its chapter still returns to the search.
