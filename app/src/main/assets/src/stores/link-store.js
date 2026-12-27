@@ -318,8 +318,20 @@ function rekeyHolyDaysEndpoint(ep) {
   return { ...ep, key: 'letter:' + ep.key.slice('wtlb:'.length) };
 }
 
-/** The two places a link joins, in one order: a place is its key, less the range a target's carries in it, and the range. @param {Link} l */
-const pairOf = (l) => [l.source, l.target].map((ep) => [ep.key.replace(`:${ep.start}-${ep.end}`, ''), ep.start, ep.end, ep.verseEnd] + '').sort() + '';
+/** An end's passage, less the range or the last verse its key may carry, and how much of it was chosen. @param {any} ep */
+const placeOf = (ep) => [ep.key.replace(`:${ep.start}-${ep.end}`, '').replace(new RegExp('-' + ep.verseEnd + '$'), '') + '-' + ep.verseEnd, (ep.text || ep.preview || '').length];
+
+/**
+ * Are two ends one place? The same words of one passage; or one of them a whole verse, which keeps its
+ * range when it is chosen in the text and none when it is chosen as the other end (its preview is as long,
+ * or nearly: another translation's).
+ * @param {any} a @param {any} b
+ */
+function samePlace(a, b) {
+  const [x, m] = placeOf(a), [y, n] = placeOf(b);
+  return x === y && (a.start === b.start && a.end === b.end
+    || !(a.end && b.end) && !a.start && !b.start && Math.min(m, n) > 0.8 * Math.max(m, n));
+}
 
 /**
  * Persist a link, once per pair of places, whichever side was "source" the
@@ -338,8 +350,8 @@ export function persistLink(source, target) {
   if (!source || !source.key) return null;
   /** @type {Link} */
   const link = { id: '', source, target, created: Date.now() };
-  const pair = pairOf(link);
-  if (LinkStore.all().some((l) => pairOf(l) === pair)) return link;
+  const joins = (/** @type {any} */ a, /** @type {any} */ b) => samePlace(a, source) && samePlace(b, target);
+  if (LinkStore.all().some((l) => joins(l.source, l.target) || joins(l.target, l.source))) return link;
   link.id = lnkId();
   LinkStore.add(link);
   StorageHealth.checkFirstDataCreation();   // a tab in Safari: after a week away it is gone

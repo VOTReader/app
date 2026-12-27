@@ -461,6 +461,30 @@ describe('LinkStore — persistLink dedup contract', () => {
     expect(LinkStore.all()).toEqual([first]);
   });
 
+  it('two verses linked from the one and then from the other are one link; some words of a verse are not the verse', () => {
+    const text = 'For God so loved the world that He gave His only begotten Son';
+    // chosen in the text (its number tapped, or words of it), and chosen as the other end
+    const inText = (/** @type {string} */ key, /** @type {string} */ words) => ep({ type: 'bible', key, start: text.indexOf(words), end: text.indexOf(words) + words.length, text: words, label: key });
+    const chosen = (/** @type {string} */ key, /** @type {any} */ more = {}) => ep({ type: 'bible', key, preview: text, label: key, ...more });
+    persistLink(inText('bible:john:3:16', text), chosen('bible:romans:8:28'));
+    persistLink(inText('bible:romans:8:28', text), chosen('bible:john:3:16'));
+    expect(LinkStore.all().length).toBe(1);
+    persistLink(inText('bible:romans:8:28', 'For God so loved'), chosen('bible:john:3:16'));
+    persistLink(inText('bible:romans:8:28', 'only begotten Son'), chosen('bible:john:3:16'));
+    expect(LinkStore.all().length).toBe(3);
+    // three verses: the same span whichever way its key was written
+    persistLink({ ...inText('bible:john:3:16-18', text), verseEnd: 18 }, chosen('bible:romans:8:28'));
+    persistLink(inText('bible:romans:8:28', text), chosen('bible:john:3:16', { verseEnd: 18 }));
+    expect(LinkStore.all().length).toBe(4);
+  });
+
+  it('a letter chosen by its title is not the first words of it', () => {
+    const verse = ep({ type: 'bible', key: 'bible:gen:1:1', label: 'Gen 1:1' });
+    persistLink(ep({ type: 'letter', key: 'letter:foo:0', start: 0, end: 5, text: 'Thus ', label: 'Foo' }), verse);
+    persistLink(verse, ep({ type: 'letter', key: 'letter:foo:0', preview: '', label: 'Foo' }));
+    expect(LinkStore.all().length).toBe(2);
+  });
+
   it('a verse and a range that begins with it are two places', () => {
     const letter = ep({ type: 'letter', key: 'letter:foo:0', label: 'Foo' });
     persistLink(letter, ep({ type: 'bible', key: 'bible:romans:8:1', verse: 1, label: 'Romans 8:1' }));
