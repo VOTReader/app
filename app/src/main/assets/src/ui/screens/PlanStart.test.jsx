@@ -28,7 +28,9 @@ describe('runOfDraft', () => {
     const isRead = (bid, cid) => read.has(bid + ':' + cid);
     const first = (draft) => runOfDraft({ ...newDraft(), kind: 'volumes', ...draft }, new Date(2026, 11, 27), isRead).tracks[0].items[0].k;
     expect(first({})).toBe(letters[0]);
-    expect(first({ first: false })).toBe(letters[9]);
+    expect(first({ here: true })).toBe(letters[9]);
+    // The draft a tab kept from the version before, where "From where I am" was preset and nobody had tapped it.
+    expect(first({ kind: 'volumes', picks: [], anywhere: false, pace: null, first: false, serial: false })).toBe(letters[0]);
   });
 
   it('a page left standing until its finish date had gone by offers the plan as it begins, not in one day', () => {
