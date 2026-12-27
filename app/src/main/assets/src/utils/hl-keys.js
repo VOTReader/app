@@ -218,7 +218,7 @@ export function verseKeyParts(key) {
 /**
  * Whether an endpoint key belongs to a verse: the verse itself, part of it
  * ("...:16:12-40") or a span covering it ("...:15-17", "...:15-17:0-9").
- * Shared by LinkStore.getTouching and LinkCard's which-side test (mw17 s29.4).
+ * endTouchesVerse asks it for a link's end.
  * @param {string} key  an endpoint key
  * @param {string} hlKey  the verse ("bible:john:3:16")
  */
@@ -229,4 +229,16 @@ export function keyTouchesVerse(key, hlKey) {
   if (!vp || !key.startsWith(vp[0] + ':')) return false;
   const m = /^(\d+)-(\d+)(?::|$)/.exec(key.slice(vp[0].length + 1));
   return !!m && Number(m[1]) <= vp[1] && vp[1] <= Number(m[2]);
+}
+
+/**
+ * Whether a link's end stands at a verse, by its key or as a typed range: "Romans 8:1-4" is keyed at
+ * verse 1 and says its last verse beside it. Shared by LinkStore.getTouching and LinkCard's
+ * which-side test (mw17 s29.4), so every verse of a range bears the icon, however it was chosen.
+ * @param {{ key: string, verseEnd?: number }} end
+ * @param {string} hlKey  the verse
+ */
+export function endTouchesVerse(end, hlKey) {
+  const at = verseKeyParts(end.key), v = verseKeyParts(hlKey);
+  return keyTouchesVerse(end.key, hlKey) || !!(at && v && at[0] === v[0] && at[1] < v[1] && v[1] <= Number(end.verseEnd));
 }

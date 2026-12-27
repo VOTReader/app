@@ -6,7 +6,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { relativeDate } from '../../utils/dates.js';
-import { keyTouchesVerse } from '../../utils/hl-keys.js';
+import { endTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { UiIcon } from './UiIcon.jsx';
 import { quotesKept } from './VerseLines.jsx';
@@ -16,10 +16,10 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const [expanded, setExpanded] = React.useState(false);
   // confirmRemove: false | true — governs the tap-confirm strip (§11.1: no instant delete).
   const [confirmRemove, setConfirmRemove] = React.useState(false);
-  const matchesSide = (k) => isBlockScope ? (k === hlKey || k.startsWith(hlKey + ':')) : keyTouchesVerse(k, hlKey);
+  const matchesSide = (end) => isBlockScope ? (end.key === hlKey || end.key.startsWith(hlKey + ':')) : endTouchesVerse(end, hlKey);
   // Determine which side is "us" (this container) and which is "other" (the linked passage).
   // source = where the user originated the link; target = the destination they picked.
-  const isSource = matchesSide(lnk.source.key);
+  const isSource = matchesSide(lnk.source);
   const other = isSource ? lnk.target : lnk.source;
   const thisSide = isSource ? lnk.source : lnk.target;
   const name = psalmName(other.label);

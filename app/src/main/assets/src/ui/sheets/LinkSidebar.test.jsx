@@ -62,4 +62,16 @@ describe('LinkSidebar on a Bible verse (mw17 s29.4)', () => {
     expect(document.querySelector('.stub-card').textContent).toBe('p1');
     delete window.LinkCard;
   });
+
+  it('at a later verse of a typed range the card shows the other passage, not the range itself', async () => {
+    window.LinkCard = (await import('../components/LinkCard.jsx')).LinkCard;
+    window.resolveVerseText = () => '';
+    stubStore([{ id: 'r1', created: 1,
+      source: { type: 'letter', key: 'letter:wide-path:2', label: 'The Wide Path' },
+      target: { type: 'bible', key: 'bible:romans:8:1', label: 'Romans 8:1-4', bookId: 'romans', chapter: 8, verse: 1, verseEnd: 4 },
+    }]);
+    render(<LinkSidebar hlKey="bible:romans:8:3" onClose={() => {}} onNavigate={() => {}} />);
+    expect(document.querySelector('.link-card-ref').textContent).toBe('The Wide Path');
+    delete window.LinkCard; delete window.resolveVerseText;
+  });
 });

@@ -340,6 +340,15 @@ describe('LinkStore — query + mutation API', () => {
     expect(LinkStore.getTouching('letter:b:0').map(l => l.id)).toEqual(['partial']);
   });
 
+  it('getTouching: a typed range ("Romans 8:1-4") is found at each of its verses, though its key is the first one\'s', () => {
+    const typed = mk('typed', 'letter:a:0', 'bible:romans:8:1');
+    typed.target.verseEnd = 4;
+    localStorage.setItem('vot-links', JSON.stringify([typed]));
+    const at = (v) => LinkStore.getTouching('bible:romans:' + v).map((l) => l.id);
+    expect([at('8:1'), at('8:2'), at('8:4')]).toEqual([['typed'], ['typed'], ['typed']]);
+    expect([at('8:5'), at('9:2')]).toEqual([[], []]);
+  });
+
   it('getForKeyPrefix skips a record missing an endpoint key (internal guard)', () => {
     localStorage.setItem('vot-links', JSON.stringify([mk('good', 'bible:genesis:1:1', 'letter:a:0')]));
     LinkStore.all();  // load (clean record)
