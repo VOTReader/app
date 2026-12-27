@@ -303,6 +303,23 @@ describe('FindInUnit', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  // Read on past the second place, then Settings and Back: › threw him up to the first one.
+  it.each([['Next place', '3 of 3'], ['Previous place', '2 of 3']])('"%s" on a page come back to goes on from what he is reading', (step, says) => {
+    vi.useFakeTimers();
+    const blocks = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const k = /^k(\d)$/.exec(this.closest('[data-hl-key]')?.getAttribute('data-hl-key') || '');
+      const top = k ? (Number(k[1]) - 3) * 100 : 0;   // k3, between the second place and the third, is at the top of the screen
+      return /** @type {any} */ ({ top, bottom: top + 100, left: 0, right: 300, width: 300, height: 100 });
+    });
+    try {
+      render(<Host anchor={anchor('flood of water which covers, But a flood of judgment', { landed: true })} />);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(pill().textContent).toBe('flood3 placesDone');
+      fireEvent.click(pill().querySelector('[aria-label="' + step + '"]'));
+      expect(pill().textContent).toContain(says);
+    } finally { blocks.mockRestore(); vi.useRealTimers(); }
+  });
+
   it('...and from the top, ‹ goes to the last place', () => {
     render(<Host anchor={anchor('I shall bring upon them a flooding rain, a great', { top: true })} />);
     fireEvent.click(pill().querySelector('[aria-label="Previous place"]'));

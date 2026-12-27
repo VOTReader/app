@@ -668,8 +668,12 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
   const go = (/** @type {number} */ delta) => {
     const places = placesRef.current;
     if (!places.length || !mainRef.current) return;
-    // from the top (no place current), › goes to the first place and ‹ to the last
-    const from = curRef.current < 0 ? (delta > 0 ? -1 : 0) : curRef.current;
+    let from = curRef.current;
+    if (from < 0) {   // no place current: the one after what he is reading, or before it (at a page's top the first, or the last)
+      const here = readingAt(mainRef.current, readUnitText(mainRef.current, keyPrefix, beforeRef && beforeRef.current).segs);
+      const next = places.findIndex((p) => p.start + p.span >= here);
+      from = (next < 0 ? places.length : next) - (delta > 0 ? 1 : 0);
+    }
     curRef.current = (from + delta + places.length) % places.length;
     steppedRef.current = true;
     passageRef.current = null;
