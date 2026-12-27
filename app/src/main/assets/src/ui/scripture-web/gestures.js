@@ -23,7 +23,8 @@
    `.sw-legend`/`.sw-credit` are deliberately NOT listed: both
    are `pointer-events: none` in app.css, so they can never be
    `e.target` in the first place — adding them here would be dead code
-   (the legend's filter chips are buttons, listed as every button is).
+   (the legend's filter chips are buttons, listed as every button is);
+   `down` tells a press on them by where it is.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
@@ -224,7 +225,9 @@ export function attachWebGestures(el, deps) {
     // a third finger while two pinch is registered (its up must not tap) but steers nothing
     if (pinch) return;
     if (pointers.size >= 2) { seedPinch(); return; }
-    moved = e.button === 1;   // the wheel's button drags, and its click is no tap
+    // the wheel's button drags, and its click is no tap; nor is a press on the key, whose words lie over the strip that opens chapters
+    const key = el.querySelector('.sw-legend'), r = key && key.getBoundingClientRect();
+    moved = e.button === 1 || !!r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
     caught = gliding;
     const dc = camAt(pt.y);
     // The elevator (landing 14): deps.lift(xCss, yCss) answers a function of
