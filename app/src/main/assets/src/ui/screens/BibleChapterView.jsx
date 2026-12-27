@@ -123,6 +123,7 @@ export function BibleChapterView(props) {
   const textShownBefore = React.useRef(recordingTextShown);
   React.useEffect(() => {
     if (textShownBefore.current === recordingTextShown) return undefined;
+    if (!recordingTextShown && shownTranslation !== translation) return undefined;   // the words he picked are still coming: it is said once they are here
     textShownBefore.current = recordingTextShown;
     if (inert) return undefined;
     const say = () => showToast({
