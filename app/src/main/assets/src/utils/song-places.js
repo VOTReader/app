@@ -165,7 +165,7 @@ export function songsOf(v, sp = '', library = null) {
 }
 
 /** 0 the Lord's Word only, 1 partly, 2 in the flock's own words. @param {Song} s */
-const rankOf = (s) => (SongCatalog.isWordOnly(s) ? 0 : SongCatalog.songTier(s) === 'partly' ? 1 : 2);
+export const rankOf = (s) => (SongCatalog.isWordOnly(s) ? 0 : SongCatalog.songTier(s) === 'partly' ? 1 : 2);
 
 /** The volume a song's words are from, 'bible' for Scripture, '' for neither. @param {Song} s */
 function volumeOf(s) {

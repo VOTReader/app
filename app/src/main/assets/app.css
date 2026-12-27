@@ -1549,7 +1549,11 @@
       .sp-from { display: flex; align-items: center; justify-content: center; gap: 5px; width: fit-content; max-width: 100%; min-height: 44px; margin: 0 auto; padding: 4px var(--side); border: 0; background: none; color: var(--text-2); font-size: min(var(--fs-15), 20px); line-height: 1.3; text-align: center; }
       button.sp-from { cursor: pointer; }
       .sp-from svg, .sp-name svg, .sp-count svg, .sp-who svg { flex: none; width: 14px; height: 14px; color: var(--accent); }
-      .sp-who svg { display: inline-block; margin-left: 5px; vertical-align: -1px; }
+      .sp-who svg, .sp-name svg { display: inline-block; margin-left: 5px; vertical-align: -1px; }
+      /* what one version says and what the others say, one over another: the page keeps still when the next is longer */
+      .sp-steady { display: inline-grid; align-items: end; justify-items: center; text-wrap: balance; }
+      .sp-steady > span { grid-area: 1 / 1; }
+      .sp-steady > [aria-hidden] { visibility: hidden; }
       .sp-title + .sp-covers { margin-top: 14px; }
       .sp-covers { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
       .sp-card { position: absolute; top: 0; left: 0; overflow: hidden; border-radius: var(--r-card); will-change: transform; }
@@ -1566,15 +1570,17 @@
       .sp-card.is-off img, .sp-tile.is-off img, .sp-chip.is-off img { filter: grayscale(1) brightness(0.55); }
       .sp-tile.is-off .sp-tile-name, .sp-chip.is-off { color: var(--text-3); }
       .sp-cap { display: flex; flex-direction: column; align-items: center; padding: 4px var(--side) 0; text-align: center; }
-      .sp-name { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 12px 0; border: 0; background: none; color: var(--accent); font-size: min(var(--fs-20), 30px); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+      .sp-name { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 4px 0; border: 0; background: none; color: var(--accent); font-size: min(var(--fs-18), 28px); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
       button.sp-name, .sp-count, button.sp-who { cursor: pointer; }
       .sp-what { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; margin: 0; color: var(--text-2); font-size: min(var(--fs-15), 22px); font-variant-numeric: tabular-nums; line-height: 1.3; }
       .sp-count { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -6px -10px; padding: 0 10px; border: 0; background: none; color: var(--accent); font-size: inherit; }
+      .has-parts { flex-direction: column; }   /* the longest words of the two do not fit beside the count: none of its versions has them there */
+      .has-parts .sp-count { margin: -9px 0; }
       .sp-status { margin: 4px 0 0; padding: 0 var(--side); color: var(--text-2); font-size: min(var(--ts-meta), 20px); text-align: center; }
       .sp-people { display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; padding: 10px 12px 2px; scrollbar-width: none; }
       .sp-people::-webkit-scrollbar, .sp-chips::-webkit-scrollbar { display: none; }
       .sp-tile { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text-1); text-align: center; cursor: pointer; }
-      .sp-people .sp-tile { flex: 0 0 auto; width: max-content; min-width: 66px; max-width: 84px; }
+      .sp-people .sp-tile { flex: 0 0 auto; width: max-content; min-width: 66px; max-width: 120px; text-wrap: balance; }
       .sp-tile-pic { width: 56px; }
       .sp-tile.is-on .sp-tile-pic > .song-cover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
       .sp-tile-name { margin-top: 8px; color: var(--text-2); font-size: min(var(--fs-13), 19px); line-height: 1.24; overflow-wrap: anywhere; }
@@ -1620,6 +1626,8 @@
       .sp-who { flex: 1; display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 8px 0 4px; padding: 0; border: 0; background: none; color: var(--text-1); font-family: inherit; font-size: var(--fs-17); font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
       .sp-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px 12px; }
       .sp-walls > :not(.is-full) .sp-wall { grid-template-columns: repeat(auto-fill, 84px); }
+      .sp-walls.is-named .sp-wall { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+      .sp-walls.is-named > :not(.is-full) .sp-wall { grid-template-columns: minmax(0, 108px); }
       .vot-large-text .sp-walls .sp-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .sp-wall .sp-tile { align-items: stretch; text-align: left; }
       .sp-wall .sp-tile-pic { width: 100%; }

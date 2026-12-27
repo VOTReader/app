@@ -4,6 +4,7 @@
    (Corbin 2026-12-24: "understanding that there may be many people who have all done their own take on a specific letter") */
 
 import { bookTitle } from '../data/plan-catalog.js';
+import { itemNoun } from './item-noun.js';
 import { basisOf, isSpokenSong, isVerbatimSong, songMixLabel, songSound } from './song-catalog.js';
 import { collectionOf, lettersOfKey, pageIn } from './collection-pages.js';
 
@@ -17,16 +18,15 @@ export const NAME_UNKNOWN = 'Name not known';
 export const personName = (person) => person.name || NAME_UNKNOWN;
 
 /**
- * The people who made these versions of a song, each with their own, in the order their first one stands; the ones
- * without a name together, last.
+ * The people who made these versions of a song, each with their own, in the order their first one stands (the catalog has
+ * those with a name first; the ones without go together).
  * @param {Song[]} versions @returns {SongPerson[]}
  */
 export function songPeople(versions) {
   /** @type {Map<string, Song[]>} */
   const by = new Map();
   for (const s of versions) { const n = s.cr || ''; const own = by.get(n); if (own) own.push(s); else by.set(n, [s]); }
-  const people = [...by].map(([name, songs]) => ({ name, songs }));
-  return people.filter((p) => p.name).concat(people.filter((p) => !p.name));
+  return [...by].map(([name, songs]) => ({ name, songs }));
 }
 
 /** The language of a song that is not in English, '' for one that is. @param {Song} s */
@@ -36,6 +36,15 @@ export const songTongue = (s) => (s.lang === 'es' ? 'Spanish' : s.lang === 'fr' 
 export function versionWord(s) {
   return songTongue(s) || (isSpokenSong(s) ? 'Spoken' : songSound(s));
 }
+
+/** What the pages call the text a song is from: a letter, an entry, a chapter. @param {Song} s @returns {string} */
+export function songUnit(s) {
+  const cols = /** @type {any} */ (globalThis).COL_BY_KEY;
+  return s.src.k === 'bible' ? 'chapter' : itemNoun(cols && cols.get(s.src.id.split(':')[0]), 1);
+}
+
+/** "Part of the letter", where it is measured that a version leaves some of it out; '' for the whole of it. @param {Song} s */
+export const songPart = (s) => (s.pt ? 'Part of the ' + songUnit(s) : '');
 
 /** The line under a person's name: how many they made, or what the one is. @param {SongPerson} person @returns {string} */
 export function personWord(person) {
