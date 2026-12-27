@@ -12,7 +12,7 @@
 
 import { todayKey, pauseRun, resumeRun, newRun, againPace } from '../data/plan-engine.js';
 import { runName, migrateRp1, isMovedRp1 } from '../data/plan-catalog.js';
-import { planNow, settle, told, lastRead } from './plan-now.js';
+import { planNow, settle, told, answered, lastRead } from './plan-now.js';
 import { oneADay } from './plan-pace.js';
 import { withNewLetters } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
@@ -69,7 +69,7 @@ export function saveRun(run) { const s = planStore(), { ticks, own = run.own } =
 
 /** Change what a plan has left. Read on into tomorrow's, today is done all the same, as the plan's page has it: what is left
  *  begins tomorrow. @param {PlanRun} run @param {(as: PlanRun, at: Date) => PlanRun} to */
-export function changeRun(run, to) { const at = new Date(); saveRun(to(told(held(run), at), at)); }
+export function changeRun(run, to) { const at = new Date(); saveRun(answered(to(told(held(run), at), at), at)); }
 
 /** What one press did to a plan, said, with a way back: paused, continued, stopped, deleted. A plan still there keeps what was
  *  checked off meanwhile, and is newer than what another window kept of the press. @param {PlanRun} run as it was @param {string} did
