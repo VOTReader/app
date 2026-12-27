@@ -126,6 +126,11 @@ describe('the rows, live as you type', () => {
       expect(goToRows(g, 'John 3:16')[0].text, 'none chosen: the base').toBe('NKJV 3:16');
     } finally { delete globalThis.translateVerse; }
   });
+  it("by the number his own Bible prints: the WEB's Romans 14:24", () => {
+    expect(goToRows(g, 'romans 14:24', { translation: 'web' })[0].label).toBe('Romans 16:25');
+    expect(goToRows(g, 'romans 14:24-26', { translation: 'hnv' })[0].label).toBe('Romans 16:25-27');
+    expect(goToRows(g, 'romans 14:24', { translation: 'bsb' })).toEqual([]);
+  });
 });
 
 describe('where the camera frames a place', () => {
