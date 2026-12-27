@@ -348,6 +348,16 @@ describe('LetterExcerptPickerScreen: back to the whole letter (W50)', () => {
     expect(footer(container).textContent).toBe('Link these words');
   });
 
+  it('one that goes with the focus where it was (closed from the phone\'s own bar over it) does not', () => {
+    const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);
+    const sel = liveSelection(container.querySelector('[data-block-key]').firstChild);
+    settle();
+    expect(document.activeElement.getAttribute('aria-label')).toBe('Back');   // where the screen opened
+    Object.assign(sel, { collapsed: true, none: true });
+    settle();
+    expect(footer(container).textContent).toBe('Link the whole letter');
+  });
+
   it('typing in Find (the selection moves out of the letter) keeps the excerpt', () => {
     const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);
     const textNode = container.querySelector('[data-block-key]').firstChild;

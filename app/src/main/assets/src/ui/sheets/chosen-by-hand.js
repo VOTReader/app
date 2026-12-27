@@ -24,17 +24,21 @@ const held = () => { const sel = window.getSelection(); return !!sel && !sel.isC
 export function useChosenByHand(pageRef, read, setChosen) {
   const readRef = React.useRef(read);
   readRef.current = read;
-  const hand = React.useRef({ look: /** @type {any} */ (0), lift: /** @type {any} */ (0), foot: false, held: false }).current;
+  /** `focus`: what had the focus as the words were read. */
+  const hand = React.useRef(/** @type {{ look?: any, lift?: any, foot?: boolean, held?: boolean, focus?: Element | null }} */ ({})).current;
 
   const [on] = React.useState(() => {
     const letGo = () => {
-      const sel = window.getSelection(), page = pageRef.current;
+      const sel = window.getSelection(), page = pageRef.current, at = document.activeElement;
       if (hand.foot || !sel || !page) return;
-      if (sel.rangeCount ? sel.isCollapsed && page.contains(sel.anchorNode) : document.activeElement === document.body) setChosen((/** @type {any} */ c) => (c && c.byHand ? null : c));
+      if (sel.rangeCount ? sel.isCollapsed && page.contains(sel.anchorNode) : at === document.body || at === hand.focus) setChosen((/** @type {any} */ c) => (c && c.byHand ? null : c));
     };
     const look = () => {
       clearTimeout(hand.look);
-      hand.look = setTimeout(() => { const own = readRef.current(); if (own) setChosen(own); else letGo(); }, 150);
+      hand.look = setTimeout(() => {
+        const own = readRef.current();
+        if (own) { hand.focus = document.activeElement; setChosen(own); } else letGo();
+      }, 150);
     };
     const press = () => { clearTimeout(hand.lift); hand.foot = true; };
     // Released without a click (a drag off it): looked at once more, when the selection has had its turn.
