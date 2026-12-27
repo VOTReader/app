@@ -711,7 +711,7 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     fireEvent.click(document.querySelector('.ans-thumb'));
     const stage = screen.getByRole('dialog').querySelector('.ans-zoom');
     const img = stage.querySelector('img');
-    for (const [k, v] of [['offsetWidth', 400], ['offsetHeight', 400]]) Object.defineProperty(img, k, { value: v });
+    for (const [k, v] of [['offsetWidth', 400], ['offsetHeight', 400]]) Object.defineProperty(img, k, { value: v, configurable: true });
     const put = (type, id, x) => fireEvent[type](stage, { pointerId: id, clientX: x, clientY: 0 });
     put('pointerDown', 1, 100); put('pointerDown', 2, 200);
     put('pointerMove', 2, 300);
@@ -725,6 +725,9 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     for (let k = 0; k < 2; k++) { put('pointerDown', 1, 100); put('pointerMove', 1, 60); put('pointerUp', 1, 60); }
     expect(img.style.transform).toContain('scale(2)');
     expect(x()).toBe(from - 120);
+    Object.defineProperty(img, 'offsetWidth', { value: 100 });   // the phone turned: the chart is smaller now
+    fireEvent(window, new Event('resize'));
+    expect(x()).toBe(-200);
   });
 });
 
