@@ -1209,7 +1209,8 @@ describe('useScrollMemory — journal viewer/editor keys are PER-ENTRY', () => {
 });
 
 describe('useScrollMemory — one journal entry, read and written', () => {
-  const at = (screen, id) => baseProps({ screen, letterId: null, journalEntryId: id });
+  // The tab as it is when the page is drawn: the place he leaves is not in it yet (the test read it there, and the app went to the top).
+  const at = (screen, id) => baseProps({ screen, letterId: null, journalEntryId: id, activeTab: { ...tab } });
   it('Edit and Done keep the page where it stands, whatever place the other view held', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-editor', 'e1') });
     settleRestoreRaf();
@@ -1221,6 +1222,18 @@ describe('useScrollMemory — one journal entry, read and written', () => {
     rerender(at('journal-editor', 'e1'));   // it was left at 120 when it was last written
     settleRestoreRaf();
     expect(el.scrollTop).toBe(700);
+  });
+  it('...at its beginning too: Done does not go to where it was once written', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-editor', 'e1') });
+    settleRestoreRaf();
+    act(() => { scrollTo(1200); vi.advanceTimersByTime(150); });
+    const turn = (/** @type {string} */ screen) => { rerender(at(screen, 'e1')); settleRestoreRaf(); return el.scrollTop; };
+    turn('journal-viewer');
+    act(() => { scrollTo(0); vi.advanceTimersByTime(150); });
+    expect([turn('journal-editor'), turn('journal-viewer'), turn('journal-editor')]).toEqual([0, 0, 0]);
+    // and an entry that was never scrolled where it is read
+    tab.scrollPositions = { 'journal-editor-e3': { y: 900 } };
+    expect(['journal-viewer', 'journal-editor', 'journal-viewer'].map((s) => { rerender(at(s, 'e3')); settleRestoreRaf(); return el.scrollTop; })).toEqual([0, 0, 0]);
   });
   it('another entry still opens at its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
