@@ -264,7 +264,7 @@ const standing = (run, now) => runStatus(told(run, now), now);
  * ahead: for done, rest: the next day's readings in one line and when they are due
  * @typedef {{ id: string, name: string, state: 'today' | 'done' | 'rest' | 'soon' | 'paused' | 'stopped' | 'finished', day: number, of: number,
  *   total: number, line: string, label: string, right: string, readings: Reading[], next: Reading | null, title: string, when: string,
- *   minutes: number, left: number, missed: ReturnType<typeof missedNote>, counts: string, finish: string }} PlanNow
+ *   missed: ReturnType<typeof missedNote>, counts: string }} PlanNow
  */
 /** @type {WeakMap<PlanRun, { key: string, view: PlanNow }>} */
 const _views = new WeakMap();
@@ -298,8 +298,8 @@ function build(run, now) {
     : state === 'soon' ? 'Day 1' : state === 'finished' ? 'You finished it' : 'Waiting for you';
   const due = state === 'done' || state === 'rest' || state === 'soon' ? dueOf(run, now, st) : today;
   return { id: run.id, name: runName(run), state, day: cardDay, of: cardDay + 1, total: st.total, line, label, right: time, readings,
-    next: left[0] || null, title: readingsLabel(items), when: due ? dayWord(due, now) : '', minutes, left: minutesLeft,
-    missed: state === 'today' ? missedNote(run, now) : null, counts: countsText(run, now), finish: st.finished ? run.finished || '' : st.projected };
+    next: left[0] || null, title: readingsLabel(items), when: due ? dayWord(due, now) : '',
+    missed: state === 'today' ? missedNote(run, now) : null, counts: countsText(run, now) };
 }
 
 /** The date the next day's readings are planned for. @param {PlanRun} run @param {Date} now @param {ReturnType<typeof runStatus>} st */
@@ -347,10 +347,10 @@ export function planDaysView(run, now) {
   return { past: { days: past[past.length - 1].day + 1, label, rows }, ahead, nextDay };
 }
 
-/** A day of the plan, opened: its readings, and whether all are read. @param {PlanRun} run @param {number} day */
+/** A day of the plan, opened: its readings, and whether all are read. @param {PlanRun} run @param {number} day @returns {{ readings: Reading[], done: boolean }} */
 export function dayOf(run, day) {
-  const items = dayItems(run, day), readings = items.map((it) => readingOf(run, it));
-  return { day, readings, done: items.length > 0 && isDayDone(run, day), title: readingsLabel(items) };
+  const items = dayItems(run, day);
+  return { readings: items.map((it) => readingOf(run, it)), done: items.length > 0 && isDayDone(run, day) };
 }
 
 /** How a finished plan went: "1,189 chapters in 365 days" and "December 17, 2026 to December 16, 2027". @param {PlanRun} run @param {Date} now */

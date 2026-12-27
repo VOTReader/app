@@ -179,7 +179,7 @@ function dayBeside(run, day, by) { for (let d = day + by; d >= 0 && d < totalDay
 export function planDayList(id) {
   const at = planOfList(id);
   if (!at) return null;
-  if (!runOf(at.runId)) { const s = planStore(); return s && typeof s.getState === 'function' && s.getState() !== 'loaded' ? undefined : null; }
+  if (!runOf(at.runId)) { const s = planStore(); return s && s.getState() !== 'loaded' ? undefined : null; }
   const { runId } = at;
   const here = (/** @type {Place | null} */ place) => { const run = runOf(runId), w = run && whereIs(run, at.day, place); return run && w ? { run, ...w } : null; };
   const end = (/** @type {number} */ day) => /** @type {Place} */ ({ kind: 'plan-end', runId, day });
@@ -223,7 +223,7 @@ export function planDayList(id) {
     /** Listen from this page to the end of the day, and no further. False: nothing of it has a recording. @param {Place} place @returns {boolean} */
     listen(place) { const h = here(place); return !!h && !!_host && h.i < h.keys.length && _host.listen(h.keys.slice(h.i).map(itemRef), 'Day ' + (h.day + 1), runId) !== false; },
     /** @param {() => void} cb */
-    subscribe(cb) { const s = planStore(); return s && typeof s.subscribe === 'function' ? s.subscribe(cb) : () => {}; },
+    subscribe(cb) { const s = planStore(); return s ? s.subscribe(cb) : () => {}; },
   };
 }
 
@@ -234,7 +234,7 @@ export function planDayList(id) {
  */
 export function notePlanPage(listId) {
   const store = planStore(), at = listId ? planOfList(listId) : null, run = at ? runOf(at.runId) : null;
-  if (store && typeof store.setSitting === 'function') store.setSitting(at && run ? { runId: at.runId, keys: dayItems(run, at.day).map((it) => it.k) } : null);
+  if (store) store.setSitting(at && run ? { runId: at.runId, keys: dayItems(run, at.day).map((it) => it.k) } : null);
 }
 
 /** The plan day the page on screen is read in (a side trip from one too), or null. */

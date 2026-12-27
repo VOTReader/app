@@ -146,9 +146,7 @@ export const ReadingPlanStore = extendStore(
      * run counts the readings it holds.
      * @param {PlanSitting | null} s
      */
-    setSitting(s) {
-      _sitting = s && typeof s.runId === 'string' && Array.isArray(s.keys) ? { runId: s.runId, keys: s.keys.slice() } : null;
-    },
+    setSitting(s) { _sitting = s; },
 
     /**
      * Whether a running or paused run that has started holds this chapter or letter (plans2: the reader keeps its read detector on for

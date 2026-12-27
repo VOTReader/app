@@ -46,7 +46,7 @@ export function useNow() {
 export const usePlanVersion = () => useStoreVersion(planStore());
 
 /** Every stored plan. @returns {PlanRun[]} */
-const all = () => { const s = planStore(); return s && typeof s.all === 'function' ? s.all() : []; };
+const all = () => { const s = planStore(); return s ? s.all() : []; };
 
 /** The plans being followed, the one read last first; and the ones finished or stopped, newest first. */
 export function usePlans() {
@@ -142,14 +142,14 @@ export function usePlanLine(except = '') {
 export function usePlanKeeper({ legacy, onLegacyMoved }) {
   const store = planStore(), version = usePlanVersion(), now = useNow(), day = todayKey(now);
   React.useEffect(() => {
-    if (!store || (typeof store.getState === 'function' && store.getState() !== 'loaded')) return;
+    if (!store || store.getState() !== 'loaded') return;
     const at = new Date(), host = planHost();
     const old = (Array.isArray(legacy) ? legacy : []).filter((p) => p && (p.id === 'bible-year' || p.id === 'volumes'));
     if (old.length && host) {
       for (const r of migrateRp1(old, host.isRead, store.all(), at)) store.put(r);
       const left = old.filter((p) => !store.all().some((/** @type {PlanRun} */ r) => isMovedRp1(r, p)));
       // Settings let go of the old plans only once the runs are on disk: a failed save keeps them to move next time.
-      if (left.length < old.length) void (typeof store.whenSaved === 'function' ? store.whenSaved() : Promise.resolve(true)).then((/** @type {boolean} */ ok) => { if (ok) onLegacyMoved(left); }, () => {});
+      if (left.length < old.length) void store.whenSaved().then((/** @type {boolean} */ ok) => { if (ok) onLegacyMoved(left); }, () => {});
     }
     for (const run of store.all()) {
       let next = run;
@@ -172,7 +172,7 @@ export function usePlanReminders(openPlans) {
   React.useEffect(() => {
     if (!store || !reminderSupported()) return;
     // Before the store has loaded its runs are not known yet: an empty list now would cancel every reminder.
-    if (typeof store.getState === 'function' && store.getState() !== 'loaded') return;
+    if (store.getState() !== 'loaded') return;
     syncPlanReminders(store.all(), { nameOf: runName });
   }, [store, version]);
   const openRef = React.useRef(openPlans);

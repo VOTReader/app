@@ -153,7 +153,7 @@ describe('the plan today', () => {
     const v = planNow(run, NOW);
     expect([v.state, v.label, v.when, v.next.k]).toEqual(['done', 'Day 7 is done', 'Tomorrow', st.todayItems[1].k]);
     expect(v.right).toMatch(/min left$/);
-    expect(v.finish).toBe(planNow(R.donetoday, NOW).finish);
+    expect(v.line).toBe(planNow(R.donetoday, NOW).line);   // "Day 7 of 30 · finishes January 14"
     // The card says tomorrow; the list under it goes on from the day after, to the same end.
     const ahead = planDaysView(run, NOW).ahead;
     expect(ahead).toEqual(planDaysView(R.donetoday, NOW).ahead);
@@ -212,7 +212,7 @@ describe('words', () => {
   it('a finished plan says how it went', () => {
     expect(finishedFacts(R.finished, NOW)).toEqual({ amount: '4 chapters in 4 days', dates: 'December 19 to December 22' });
     expect(lastRead(R.finished)).toBe('2026-12-22');
-    expect(dayOf(R.finished, 0)).toMatchObject({ done: true, title: 'Ruth 1' });
+    expect(dayOf(R.finished, 0)).toMatchObject({ done: true, readings: [{ name: 'Ruth 1' }] });
     expect(planDays(markDay(R.finished, 0, false, NOW)).length).toBe(4);
     expect(dayItems(R.finished, 9)).toEqual([]);
   });

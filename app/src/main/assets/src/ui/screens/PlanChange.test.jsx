@@ -7,7 +7,7 @@ import { startPlan } from '../../data/plan-catalog.js';
 import { dayItems, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
 import { startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
-import { planNow } from '../../utils/plan-now.js';
+import { planNow, longDate } from '../../utils/plan-now.js';
 import { unmeteredNow } from '../../utils/auto-download.js';
 
 const NOW = new Date(2026, 11, 22, 9, 30);
@@ -36,14 +36,14 @@ describe('the slider of a plan partly read', () => {
     run = startPlan('psalms', NOW);
     for (const it of [...dayItems(run, 0), dayItems(run, 1)[0]]) run = tickItem(run, it.k, todayKey(NOW), NOW.getTime());
     const page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />, ticks = run.ticks;
-    const { rerender } = render(page()), field = () => screen.getByLabelText(/^Finish date/);
-    expect(field().value).toBe(planNow(run, NOW).finish);
+    const { rerender } = render(page()), field = () => screen.getByLabelText(/^Finish date/), said = () => planNow(run, NOW).line.split(' · finishes ')[1];
+    expect(longDate(field().value, NOW)).toBe(said());
     fireEvent.change(screen.getByRole('slider'), { target: { value: String(Number(screen.getByRole('slider').value) + 1) } }); rerender(page());
-    expect(field().value).toBe(planNow(run, NOW).finish);
+    expect(longDate(field().value, NOW)).toBe(said());
     fireEvent.change(field(), { target: { value: '2027-01-10' } }); rerender(page());
-    expect([field().value, planNow(run, NOW).finish, run.ticks]).toEqual(['2027-01-10', '2027-01-10', ticks]);
+    expect([field().value, said(), run.ticks]).toEqual(['2027-01-10', 'January 10, 2027', ticks]);
     fireEvent.click(screen.getByRole('switch', { name: 'Saturday' })); rerender(page());
-    expect([field().value, planNow(run, NOW).finish, run.ticks]).toEqual(['2027-01-10', '2027-01-10', ticks]);
+    expect([field().value, said(), run.ticks]).toEqual(['2027-01-10', 'January 10, 2027', ticks]);
   });
 });
 
