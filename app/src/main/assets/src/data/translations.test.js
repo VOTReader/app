@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, tellShown, shownTranslations, saveShown, _translationLoaded, _translationPromises } from './translations.js';
+import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, tellShown, shownTranslations, saveShown, _translationLoaded, _translationPromises, pageRef } from './translations.js';
 
 beforeEach(() => {
   globalThis.BIBLE_KJV = {
@@ -112,6 +112,19 @@ describe('translateVerse — sparse overlay base chain', () => {
       // a verse outside the alias still falls back cleanly
       expect(translateVerse('romans', 16, { n: 28, text: 'nkjv28' }, 'web')).toBe('nkjv28');
     } finally { globalThis.BIBLE_WEB = saved; }
+  });
+
+  it('a reference typed by the number the WEB and the HNV print is where the page has the verse', () => {
+    const at = (/** @type {any} */ p, /** @type {string} */ code) => { const r = pageRef({ kind: 'ref-bible', bookId: 'romans', ...p }, code); return r.chapter + ':' + r.verseStart + '-' + r.verseEnd; };
+    expect(at({ chapter: 14, verseStart: 24 }, 'web')).toBe('16:25-undefined');
+    expect(at({ chapter: 14, verseStart: 24, verseEnd: 26 }, 'hnv')).toBe('16:25-27');
+    expect(at({ chapter: 14, verseStart: 25, verseEnd: 26 }, 'web')).toBe('16:26-27');
+    for (const [p, code] of [[{ chapter: 14, verseStart: 24 }, 'bsb'], [{ chapter: 14, verseStart: 24 }, 'nkjv'], [{ chapter: 14, verseStart: 23 }, 'web'], [{ chapter: 14 }, 'web'],
+      [{ chapter: 16, verseStart: 25 }, 'web'], [{ chapter: 14, verseStart: 24, chapterEnd: 15, verseEnd: 2 }, 'web'], [{ bookId: 'mark', chapter: 14, verseStart: 24 }, 'web']]) {
+      const r = { kind: 'ref-bible', bookId: 'romans', ...p };
+      expect(pageRef(r, code), JSON.stringify(p) + ' ' + code).toBe(r);
+    }
+    expect(pageRef(null, 'web')).toBeNull();
   });
 
   it('hnv: an EMPTY shipped verse is a miss, so 16:25 takes the alias, not the blank', () => {

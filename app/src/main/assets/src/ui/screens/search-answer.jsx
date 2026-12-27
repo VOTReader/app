@@ -14,7 +14,7 @@ import { EmptyState, SectionLabel } from '../components/UiParts.jsx';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { recall, remember, docKey } from '../components/srch-memory.js';
-import { translationLabel } from '../../data/translations.js';
+import { translationLabel, pageRef } from '../../data/translations.js';
 import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { pageSides } from '../../search/page-order.js';
@@ -79,11 +79,12 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const count = (/** @type {string} */ k) => matchCountLabel(tabs[/** @type {'here'} */ (k)].length, cut(k));
 
   // Build "direct" fake entries from parsed ref/passage/book (shown at top before results).
-  const named = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
+  const typedRef = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
   /* A REFERENCE TYPED WITH ITS TRANSLATION (2026-12-23): "rev 22:12 kjv" quotes the KJV and opens in it for the visit, as a verse its KJV
      wording found does (utils/kjv-visit.js). */
-  const typedIn = React.useMemo(() => (named && named.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [named, answered]);
+  const typedIn = React.useMemo(() => (typedRef && typedRef.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [typedRef, answered]);
   const visit = (typedIn && typedIn.id !== translation && typedIn.id) || '';
+  const named = React.useMemo(() => pageRef(typedRef, visit || translation), [typedRef, visit, translation]);
   const shown = useHeldEdition(visit) ? visit : translation || 'nkjv';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the Bible loads with the index.
   const lacking = React.useMemo(() => (side === 'volumes' || refQuote(named, shown) ? null : placeMissing(named)), [named, side, shown, buildInfo.ready]);

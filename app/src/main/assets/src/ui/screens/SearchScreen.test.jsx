@@ -7,6 +7,7 @@ import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import { SearchScreen, SEARCH_LIMIT, useImeHideBlur } from './SearchScreen.jsx';
 import { openRouteFresh } from '../../hooks/use-route-focus.js';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { translateVerse } from '../../data/translations.js';
 import {
   answers, box, cards, click, engine, finds, letters, lines, order, pickOrder, props, sections, setUp, settle, status, tabs, tearDown, texts, typeIn, verses,
 } from './search-screen.fixture.jsx';
@@ -836,6 +837,34 @@ describe('a place typed', () => {
         r.unmount();
       }
     } finally { delete window.resolveVerseText; delete window.translateVerse; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_KJV; }
+  });
+
+  it('a verse typed by the number his own Bible prints is found where the page has it: the WEB’s Romans 14:24', async () => {
+    const g = /** @type {any} */ (globalThis), had = g.BOOKS;
+    const verses = (...ns) => [{ verses: ns.map((n) => ({ n })) }];
+    g.BOOKS = { romans: { id: 'romans', title: 'Romans', chapters: [{ num: 14, sections: verses(22, 23) }, { num: 16, sections: verses(24, 25, 26, 27) }] } };
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'web', label: 'WEB' }];
+    g.BIBLE_WEB = { romans: { 14: [23, 24, 25, 26].map((n) => ({ n, text: 'web ' + n })), 16: [{ n: 24, text: 'web 16:24' }] } };
+    window.resolveVerseText = (x) => (x.chapter === 14 && x.verse > 23 ? '' : 'nkjv ' + x.verse);
+    window.translateVerse = translateVerse;
+    try {
+      for (const [q, translation, card, said, verse] of [
+        ['romans 14:24', 'web', 'Romans 16:25 | web 24', [], { chapter: 16, verseStart: 25 }],
+        ['romans 14:24-26', 'web', 'Romans 16:25-27 | web 24 web 25 web 26', [], { chapter: 16, verseStart: 25, verseEnd: 27 }],
+        ['romans 14:24 web', 'nkjv', 'Romans 16:25 | web 24', [], { chapter: 16, verseStart: 25, edition: 'web' }],
+        ['romans 14:24', 'nkjv', 'Romans 14 | ', ['There is no Romans 14:24. Romans 14 has 23 verses.'], { chapter: 14 }],
+      ]) {
+        finds({ parsed: { kind: 'ref-bible', bookId: 'romans', bookTitle: 'Romans', chapter: 14, verseStart: 24, ...(/-26/.test(q) ? { verseEnd: 26 } : {}) } });
+        const p = props({ settings: { translation }, onSelect: vi.fn() }), r = await typeIn(p, q);
+        expect([direct(), lines()], q + ' in the ' + translation).toEqual([[card], said]);
+        click('.stub-direct');
+        expect(p.onSelect.mock.calls[0][0].ref).toMatchObject(verse);
+        r.unmount();
+      }
+    } finally {
+      delete window.resolveVerseText; delete window.translateVerse; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_WEB;
+      if (had) g.BOOKS = had; else delete g.BOOKS;
+    }
   });
 
   /* Corbin 2026-12-24: "No cross contamination, except for searching in 'all'". */
