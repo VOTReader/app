@@ -51,7 +51,7 @@ function selectionPlace(info) {
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { alsoKeys, marksAt } from '../../renderer/mark-keys.js';
-import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
+import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 
 /** The words chosen on the page are let go. */
 const dropSelection = () => { window.getSelection().removeAllRanges(); };
@@ -1355,14 +1355,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const removeHighlight = React.useCallback(() => {
     if (!selInfo) return;
     suppressRef.current = true;
-    const gone = snapshotGroups(selectionGroups());   // A06.6: a 5 s Undo puts it back, note and all
-    dropThenMark(() => {
-      gone.forEach(function(s) {
-        AnnotationStore.removeGroup(s.gid);
-        NoteStore.remove(s.gid);   // ANN2: the confirm now discloses this note deletion
-      });
-      offerUndoRemoved(gone, gone.some((s) => s.note) ? 'Highlight and note removed' : 'Highlight removed');
-    });
+    const gone = [...selectionGroups()];   // A06.6: a 5 s Undo puts it back, note and all (ANN2: the confirm says how many notes go)
+    dropThenMark(() => removeGroupsWithUndo(gone, gone.some((gid) => NoteStore.get(gid)) ? 'Highlight and note removed' : 'Highlight removed'));
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
   }, [selInfo, selectionGroups]);

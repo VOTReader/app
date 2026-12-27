@@ -1,6 +1,6 @@
 // A06.6 / U06.2 (ideas audit n85, n343): a removed mark or link comes back with Undo; a new mark comes off with it.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { snapshotGroups, restoreGroups, offerUndoRemoved, changeMarks, hideMarkToasts, removeBookmarkWithUndo, removeLinkWithUndo } from './annotation-undo.js';
+import { snapshotGroups, restoreGroups, offerUndoRemoved, removeGroupsWithUndo, changeMarks, hideMarkToasts, removeBookmarkWithUndo, removeLinkWithUndo } from './annotation-undo.js';
 import { _resetToasts } from './toast.js';
 
 const G = /** @type {any} */ (globalThis);
@@ -28,6 +28,17 @@ describe('annotation undo', () => {
     undo('vot-toast-mark-removed').click();
     expect(data.k1.map((h) => h.id)).toEqual(['a']);
     expect(data.k2.map((h) => h.id)).toEqual(['b']);
+    expect(G.NoteStore.restore).toHaveBeenCalledWith('g', { groupId: 'g', body: 'my words' });
+  });
+
+  it('taken off in one step, the notes with them, and Undo gives all of it back', () => {
+    G.NoteStore.remove = vi.fn();
+    removeGroupsWithUndo(['g'], 'Highlight and note removed');
+    expect(data).toEqual({});
+    expect(G.NoteStore.remove).toHaveBeenCalledWith('g');
+    expect(document.getElementById('vot-toast-mark-removed').textContent).toBe('Highlight and note removedUndo');
+    undo('vot-toast-mark-removed').click();
+    expect([data.k1, data.k2].flat().map((h) => h.id)).toEqual(['a', 'b']);
     expect(G.NoteStore.restore).toHaveBeenCalledWith('g', { groupId: 'g', body: 'my words' });
   });
 

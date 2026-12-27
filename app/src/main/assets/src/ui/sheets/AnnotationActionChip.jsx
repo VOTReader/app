@@ -7,7 +7,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
-import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
+import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
 import { markPieces, markedWords, mendedWords, passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
@@ -58,11 +58,8 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const words = mendedWords(groupId, normalizeExcerptDisplay((segs.length ? segs.map(s => s.ann.text || '') : [ann.text || '']).join(' … ')));
 
   const remove = () => {
-    const gone = snapshotGroups([groupId]);   // A06.6
-    AnnotationStore.removeGroup(groupId);
-    NoteStore.remove(groupId);
     onClose();
-    offerUndoRemoved(gone, isNote ? 'Note removed' : kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1) + ' removed');
+    removeGroupsWithUndo([groupId], isNote ? 'Note removed' : kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1) + ' removed');
   };
 
   const markKeys = [...new Set(segs.length ? segs.map((s) => s.key) : [hlKey])];
