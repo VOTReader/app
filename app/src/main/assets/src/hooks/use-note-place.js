@@ -10,8 +10,9 @@
      - it is never under the card: the page glides just enough to lift it
        clear, again when the card grows;
      - a tap on the page's words puts the card away and does nothing else; a
-       tap on another number or reference shows that one; a link or a button
-       does its own work, and the card goes;
+       tap on another number or reference shows that one; a tap on the lit
+       one puts it away, unless it is the second of a double tap; a link or
+       a button does its own work, and the card goes;
      - reading on puts it away: once the reader has scrolled the lit words
        off the screen. The page moving by itself (read-along) does not;
      - selecting words in the page puts it away too;
@@ -40,6 +41,8 @@ const LIVE = 'a, button, input, select, textarea, label, summary, [role="button"
 const OVER = '.select-sheet, .select-sheet-backdrop';
 /** A tap this fresh is the one that opened the card; an older one (Back, reopening a note) is not. */
 const TAP_MS = 1200;
+/** A tap on the lit number this soon after its card opened is the second of a double tap: the card stays. */
+const DOUBLE_TAP_MS = 500;
 /** Air between the lit words and the card, and under the top bar. */
 const CLEAR = 18;
 const UNDER_BAR = 72;
@@ -129,6 +132,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
   const tapRef = React.useRef(/** @type {{ el: HTMLElement, at: number } | null} */ (null));
   const anchorRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const byHandRef = React.useRef(false);
+  const shownAtRef = React.useRef(0);
   const closeRef = React.useRef(onClose);
   closeRef.current = onClose;
 
@@ -178,6 +182,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
 
   React.useLayoutEffect(() => {
     if (!item) return undefined;
+    shownAtRef.current = performance.now();
     const tap = tapRef.current;
     const fresh = tap && tap.el.isConnected && performance.now() - tap.at < TAP_MS ? tap.el : null;
     light(fresh || (item.num != null ? numberInText(item.num) : refInText(item.ref)));
@@ -198,6 +203,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
       if (opener && opener !== anchorRef.current) return;   // it opens its own
       if (rail && !opener) return;
       if (opener || !t.closest(LIVE)) { e.preventDefault(); e.stopPropagation(); }
+      if (opener && performance.now() - shownAtRef.current < DOUBLE_TAP_MS) return;   // a double tap opened it and shut it again
       closeRef.current();
     };
     document.addEventListener('click', onTap, true);
