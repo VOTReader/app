@@ -54,7 +54,8 @@
    Reading. A manifest whose pieces do not add up (missing, extra, the wrong
    length) is never returned as a value: it throws a DataError, so a store
    meeting one goes 'degraded' and writes nothing, rather than loading an
-   empty library and saving that over the real one. A final transaction that
+   empty library and saving that over the real one, until data-safety.js
+   (bringBack) puts its last copy back. A final transaction that
    finds its own generation incomplete (another tab's write of the same key
    swept it) aborts instead of pointing the key at it; the caller retries.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -336,10 +337,11 @@ export function deleteValue(db, storeName, key) {
   });
 }
 
-/** @param {string} msg */
-function chunkError(msg) {
-  const e = new Error(msg);
+/** @param {string} msg @param {number} left how many of its pieces are there: with none, nothing of the value is */
+function chunkError(msg, left) {
+  const e = /** @type {Error & { left: number }} */ (new Error(msg));
   e.name = 'DataError';
+  e.left = left;
   return e;
 }
 
@@ -350,10 +352,10 @@ function chunkError(msg) {
  */
 export function assemble(key, manifest, parts) {
   if (parts.length !== manifest.n || !parts.every((p) => typeof p === 'string')) {
-    throw chunkError('chunked value ' + key + ': ' + parts.length + ' of ' + manifest.n + ' pieces');
+    throw chunkError('chunked value ' + key + ': ' + parts.length + ' of ' + manifest.n + ' pieces', parts.length);
   }
   const text = parts.join('');
-  if (text.length !== manifest.len) throw chunkError('chunked value ' + key + ': ' + text.length + ' of ' + manifest.len + ' characters');
+  if (text.length !== manifest.len) throw chunkError('chunked value ' + key + ': ' + text.length + ' of ' + manifest.len + ' characters', parts.length);
   return JSON.parse(text);
 }
 

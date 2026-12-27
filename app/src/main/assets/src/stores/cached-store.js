@@ -743,7 +743,12 @@ export function CachedStore(storageKey, defaultVal, opts) {
         // v04-02: a merge queued behind this lock may run after the fence went
         // up; its get would reopen the deleted database and its put refill it.
         if (_fenced()) { _fencedDirty.add(self); return _NOT_WRITTEN; }
-        return IDBAdapter.get(name, 'v').then(function (theirsRaw) {
+        // Its pieces are gone (a save cut short in Safari, idb-chunks.js sweep): what this tab last knew to be there stands for
+        // it, so all this tab holds is written, instead of every save failing on a record that cannot be read.
+        return IDBAdapter.get(name, 'v').catch(function (err) {
+          if (!_isBrokenRecord(err)) throw err;
+          return _cloneSnapshot(self._base);
+        }).then(function (theirsRaw) {
           if (_fenced()) { _fencedDirty.add(self); return _NOT_WRITTEN; }
           const theirs = (theirsRaw === undefined) ? null : theirsRaw;
           // ── synchronous merge + adopt: no `await` between reading `_cache`

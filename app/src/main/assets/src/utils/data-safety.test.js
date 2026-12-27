@@ -1412,7 +1412,7 @@ describe('data-3: one unreadable store does not stop the snapshots', () => {
   const HIST = [{ key: 'bible:john:3', at: 1 }, { key: 'bible:john:4', at: 2 }];
   const BROKEN = { __votChunks: 1, gen: 'auditgone', n: 2, len: 20000 };
 
-  it('REPRO: vot-history unreadable: the pass snapshots, carrying its last good copy, and Restore leaves it alone', async () => {
+  it('REPRO: vot-history unreadable: the pass snapshots, carrying its last good copy, and Restore puts that back too', async () => {
     await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE, 'vot-history': HIST });
     const sink = memorySink();
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() - 86400000);
@@ -1426,12 +1426,85 @@ describe('data-3: one unreadable store does not stop the snapshots', () => {
     const newest = JSON.parse(sink.files.get([...sink.files.keys()].sort().reverse()[0]));
     expect(newest.stores['vot-history']).toEqual(HIST);
     expect(newest.stores['vot-annotations']).toEqual(ANN);
-    // A restore of the rest never writes over the broken record.
+    // A restore puts the copy over the broken record: nothing of it can be read.
     StorageHealth.setDataMissing({ name: [...sink.files.keys()][0], at: Date.now(), then: {}, now: {} });
     await IDBAdapter.put('vot-notes', 'v', {});
     expect(await DataSafety.restoreMissing({ sink, reload: vi.fn() })).toBe(true);
     expect(await IDBAdapter.get('vot-notes', 'v')).toEqual(NOTES);
-    await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError' });
+    expect(await IDBAdapter.get('vot-history', 'v')).toEqual(HIST);
+  });
+
+  describe('bringBack: before the app opens, a part whose pieces are gone comes back by itself (12-26)', () => {
+    /** The history's record as Safari leaves it: the key points at pieces that are gone. */
+    const breakIt = async (left) => {
+      await IDBAdapter.put('vot-history', 'v', BROKEN);
+      if (left) await IDBAdapter.put('vot-history', 'v#chunk:auditgone:00000', 'x'.repeat(100));
+      stores[4]._resetForTests();
+      await stores[4]._hydrate();
+      expect(stores[4].isUnreadable()).toBe(true);
+    };
+    const said = () => (document.getElementById('vot-toast-restored') || { textContent: '' }).textContent;
+    beforeEach(() => { stores[4]._backgroundRetryDelays = []; document.getElementById('vot-toast-restored')?.remove(); });
+    const copy = (name, stored) => [name, JSON.stringify({ app: 'VOTReader', exportVersion: 3, snapshot: true, data: {}, media: [], stores: stored })];
+
+    it('from the newest copy that holds it, past one that does not and one that is broken', async () => {
+      const sink = memorySink();
+      for (const [n, json] of [copy('snap-20261226-211400.json', { 'vot-notes': NOTES }), ['snap-20261226-201400.json', '{"app":'],
+        copy('snap-20261226-191400.json', { 'vot-history': HIST }), copy('snap-20261225-191400.json', { 'vot-history': HIST.slice(1) })]) sink.files.set(n, json);
+      await breakIt();
+      await DataSafety.bringBack({ sink });
+      expect(await IDBAdapter.get('vot-history', 'v')).toEqual(HIST);
+      expect(stores[4].getState()).toBe('loaded');
+      expect(stores[4]._load()).toEqual(HIST);
+      expect(StorageHealth.getStoresUnreadable()).toEqual([]);
+      expect(said()).toMatch(/^Your reading history came back from the copy saved December 26\b.*7:14/);
+    });
+
+    it('no copy anywhere and not one piece left: it begins empty, takes changes again, and the reader is told', async () => {
+      await breakIt();
+      await DataSafety.bringBack({ sink: memorySink() });
+      expect(stores[4].getState()).toBe('loaded');
+      expect(stores[4]._load()).toEqual([]);
+      expect(said()).toMatch(/lost your reading history, and there is no copy here\. A backup file/);
+      stores[4]._cache = HIST; stores[4]._save();
+      expect(await stores[4].whenSaved()).toBe(true);
+      expect(await IDBAdapter.get('vot-history', 'v')).toEqual(HIST);
+    });
+
+    it('left as it is: some of its pieces are there and no copy is, or a copy cannot be read just now', async () => {
+      await breakIt(true);
+      await DataSafety.bringBack({ sink: memorySink() });
+      await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError' });
+      await IDBAdapter.delete('vot-history', 'v');
+      await breakIt();
+      const sink = memorySink();
+      sink.files.set(...copy('snap-20261226-191400.json', { 'vot-history': HIST }));
+      sink.read = async () => '';
+      await DataSafety.bringBack({ sink });
+      await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError' });
+      expect(stores[4].isUnreadable()).toBe(true);
+      expect(said()).toBe('');
+    });
+
+    it('a record that reads by now is only loaded; with nothing broken nothing is read', async () => {
+      await breakIt();
+      await IDBAdapter.put('vot-history', 'v', HIST.slice(0, 1));                    // another tab wrote it whole
+      const sink = memorySink();
+      sink.files.set(...copy('snap-20261226-191400.json', { 'vot-history': HIST }));
+      await DataSafety.bringBack({ sink });
+      expect(stores[4]._load()).toEqual(HIST.slice(0, 1));
+      expect(said()).toBe('');
+      sink.read = vi.fn(async () => '');
+      await DataSafety.bringBack({ sink });
+      expect(sink.read).not.toHaveBeenCalled();
+    });
+
+    it('another tab is changing the library: nothing is touched', async () => {
+      await breakIt();
+      heldByOtherTab.mockReturnValueOnce(true);
+      await DataSafety.bringBack({ sink: memorySink() });
+      await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError' });
+    });
   });
 
   it('a store still loading (not broken) still waits', async () => {
