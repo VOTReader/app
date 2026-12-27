@@ -24,6 +24,7 @@ import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { SONG_KEY_PREFIX, isSongId, isSongKey, isSongUrl, songIdOfKey } from './audio-track.js';
 import { NetStatus, isNetworkError } from './net-status.js';
 import { GENRES, basesOf, isGenre, songSort, versionName } from './song-sort.js';
+import { hasSungLines } from './song-times.js';
 
 export { isSongKey };
 
@@ -587,7 +588,7 @@ const _takeNo = (s) => Number((/\btake (\d+)/i.exec(s.v) || [])[1]) || 0;
 function _inOrder(list, fams) {
   const key = (/** @type {Song} */ s, /** @type {number} */ i) => {
     const f = fams.get(s.f), [n, at] = s.pt || [100, 0], tier = SONG_SETS.indexOf(songTier(s));
-    return [tier < 0 ? SONG_SETS.length : tier, s.pt ? 1 : s.lyr ? 0 : 2, s.cr ? 0 : 1, n < 50 ? 1 : 0, n < 50 ? at : -n, -n, s.lyr === 2 ? 0 : 1, s.src.id.endsWith(':' + s.f) ? 0 : 1, f && s.id === (f.vfeat || f.feat) ? 0 : 1, _takeNo(s), i];
+    return [tier < 0 ? SONG_SETS.length : tier, s.pt ? 1 : s.lyr ? 0 : 2, s.cr ? 0 : 1, n < 50 ? 1 : 0, n < 50 ? at : -n, -n, s.lyr === 2 || hasSungLines(s.id) ? 0 : 1, s.src.id.endsWith(':' + s.f) ? 0 : 1, f && s.id === (f.vfeat || f.feat) ? 0 : 1, _takeNo(s), i];
   };
   /** @type {Map<string, Song[]>} */
   const by = new Map();
