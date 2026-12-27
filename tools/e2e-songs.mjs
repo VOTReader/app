@@ -10,7 +10,8 @@
      4. every version in the sheet can be chosen, and each goes on at the line that was being sung: the first line lit
      5. a tap on a line it sings goes there; on one it leaves out it stays and says so; a song whose words have no times
         says that
-     6. The Lord's Word only: the letter's songs in that order, a part says so
+     6. on its side the page has room for all it says of the version, the count with it
+     7. The Lord's Word only: the letter's songs in that order, a part says so
 
    Exit 0 = every assertion held; 1 = a FAIL line says which; 2 = the walk could not be driven. --shots <dir> keeps
    pictures. SONGS_WEBKIT=1 walks in Safari's own engine, where playwright is installed. */
@@ -96,16 +97,17 @@ async function open() {
     const { webkit } = createRequire(import.meta.url)('playwright'), browser = await webkit.launch();
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' })).newPage();
     await page.route('**/*', (/** @type {any} */ r) => { const a = answer(r.request().url(), r.request().headers().range || ''); return a ? r.fulfill(a) : r.request().url().startsWith('http://127.0.0.1') ? r.continue() : r.abort(); });
-    return { browser, page, tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y) };
+    return { browser, page, tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y), resize: (/** @type {number} */ width, /** @type {number} */ height) => page.setViewportSize({ width, height }) };
   }
   const { default: puppeteer } = await import('puppeteer');
   const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
   const page = await (await browser.createBrowserContext()).newPage();
-  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  const resize = (/** @type {number} */ width, /** @type {number} */ height) => page.setViewport({ width, height, isMobile: true, hasTouch: true });
+  await resize(390, 844);
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
   page.on('request', (r) => { const a = answer(r.url(), r.headers().range || ''); if (a) r.respond(a); else if (r.url().startsWith('http://127.0.0.1') || r.url().startsWith('data:') || r.url().startsWith('blob:')) r.continue(); else r.abort(); });
-  return { browser, page, tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y) };
+  return { browser, page, resize, tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y) };
 }
 
 /** @type {string[]} */
@@ -116,10 +118,14 @@ const same = (/** @type {string} */ what, /** @type {any} */ is, /** @type {any}
   if (!ok) failures.push(what);
 };
 let exitCode = 0;
-const { browser, page, tap } = await open();
+const { browser, page, tap, resize } = await open();
 /** @type {string[]} */
 const errors = [];
-page.on('pageerror', (/** @type {any} */ e) => errors.push(String((e && e.message) || e)));
+page.on('pageerror', (/** @type {any} */ e) => {
+  const said = String((e && e.message) || e);
+  // What Safari's engine says of a file of ours still loading when the walk leaves the page.
+  if (!/^\/127\.0\.0\.1:\S+ due to access control checks/.test(said)) errors.push(said);
+});
 try {
   const shot = async (/** @type {string} */ name) => { if (shotsDir) await page.screenshot({ path: resolve(shotsDir, name + '.png') }); };
   const until = async (/** @type {string} */ what, /** @type {(arg?: any) => any} */ test, /** @type {any} */ arg = null, ms = 15000) => {
@@ -201,11 +207,12 @@ try {
   const LINE = 6;
   await firstLit(FOUR[2].id, () => seek(2 + LINE * SINGS[FOUR[2].id][1] + 1));
   for (const i of [0, 1, 2]) {
+    let was = '';   // the line lit as it is chosen: a busy machine may have reached the next one
     const line = await firstLit(FOUR[i].id, async () => {
-      await page.evaluate((k) => { /** @type {any} */ (document.querySelectorAll('.sp-versions [role=radio]')[k]).click(); }, i);
+      was = await page.evaluate((k) => { const n = document.querySelector('.sp-text .is-now'); /** @type {any} */ (document.querySelectorAll('.sp-versions [role=radio]')[k]).click(); return n ? n.textContent || '' : ''; }, i);
       await playing(FOUR[i].id);
     });
-    same(FOUR[i].t + ' goes on at the same line', line, lines[LINE]);
+    same(FOUR[i].t + ' goes on at the same line', [line, lines.indexOf(line) >= LINE], [was, true]);
   }
   await page.keyboard.press('Escape'); await until('the versions closed', () => !document.querySelector('.sp-versions'));
 
@@ -228,12 +235,27 @@ try {
   await tapLine(lines[4]); await until('a word about its times', () => /yet$/.test((document.getElementById('vot-toast-audio') || { textContent: '' }).textContent || ''));
   same('words without times say that', await toast(), 'This song can’t jump to a line yet');
 
-  console.log('6. The Lord’s Word only');
+  console.log('6. on its side');
+  for (const [w, h] of [[844, 390], [667, 375], [740, 360]]) {
+    await resize(w, h);
+    const whole = await until('the count whole', (/** @type {number} */ wide) => {
+      const n = document.querySelector('.sp.is-side .sp-count'), box = document.querySelector('.sp-hero');
+      if (!n || !box || innerWidth !== wide) return false;
+      const words = document.createRange(); words.selectNodeContents(n);
+      return box.getBoundingClientRect().bottom >= words.getBoundingClientRect().bottom - 1;
+    }, w, 4000).catch(() => false);
+    await shot('6-side-' + w);
+    same('the count stands whole at ' + w + ' x ' + h, whole, true);
+  }
+
+  await resize(390, 844);
+
+  console.log('7. The Lord’s Word only');
   await page.goto(BASE + '?songs=only', { waitUntil: 'load' });
   await until('the list, its letters named', () => document.querySelectorAll('.sg-row').length > 2 && /Volume One/.test((/** @type {any} */ (document.querySelector('.sg-row'))).textContent));
   const rows = await page.evaluate(() => [...document.querySelectorAll('.sg-row')].map((r) => [/** @type {any} */ (r.querySelector('.sg-row-title')).textContent, ([...r.querySelectorAll('.sg-row-line')].pop() || { textContent: '' }).textContent.replace(/\u00a0/g, ' ')]));
   same('the letter’s songs in the same order, a part says so', rows.slice(0, 3), [[TITLE, 'Volume One · 10'], ['I Am The Amen', 'Volume One · 10, in part'], ['I AM', 'Volume One · 10, in part']]);
-  await shot('6-list');
+  await shot('7-list');
   same('no page error', errors, []);
 } catch (e) {
   exitCode = exitAfterThrow(exitCode, failures.length);
