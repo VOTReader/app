@@ -191,7 +191,7 @@ export function PathView({ g, journey, translation, openId, onStop, onOpen, onPa
       <VerseRow key={s.id} title={stopName(s)} note={note} text={ref ? passageText(g, verse, endOf(s), translation) : ''} open={s.id === openId}
         onToggle={() => onStop(s.id === openId ? -1 : s.id)} mark={mark} after={after} className={className}>
         <VerseActs label={stopName(s)} words={s.id === hereId ? 'Go on from here' : 'Go back here'} onGo={() => { if (s.id === hereId) journey.back(); else journey.go(s.id); }}
-          onOpen={ref ? () => onOpen(verseEndpoint(ref)) : null} />
+          onOpen={ref ? () => onOpen(verseEndpoint(ref, endOf(s) - verse)) : null} />
       </VerseRow>
     );
   };

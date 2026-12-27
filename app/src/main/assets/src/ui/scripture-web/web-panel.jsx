@@ -659,7 +659,7 @@ export function WebPanel(props) {
           <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')}>{model.text || 'The verse is still loading.'}</p>
           <div className="sw-vr-acts">
             <button type="button" className="sw-act" onClick={() => onOpen(model.endpoint)}
-              aria-label={openInReaderLabel(model.ref.label)}>Open in reader</button>
+              aria-label={openInReaderLabel(detail.label || model.ref.label)}>Open in reader</button>
           </div>
         </div>
         <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== model.ref.label} startOpen={false}
