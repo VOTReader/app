@@ -23,6 +23,10 @@ describe('cutAtWord', () => {
     expect(cutAtWord('He said — then left the room', 9)).toBe('He said');
   });
 
+  it('drops a dangling "…": the quote over a note on three verses ended in two of them', () => {
+    expect(cutAtWord('among many brethren … Moreover whom He predestined', 22)).toBe('among many brethren');
+  });
+
   it('keeps the hard cut when no space is near (one long run)', () => {
     const url = 'https://thevolumesoftruth.com/a-very-long-path-without-spaces';
     expect(cutAtWord('See ' + url, 30)).toBe(('See ' + url).slice(0, 30));

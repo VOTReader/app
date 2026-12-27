@@ -2,6 +2,7 @@
    JournalInsertSheet — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { cutAtWord } from '../../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
@@ -194,7 +195,8 @@ export function JournalInsertSheet(props) {
     var source = function(n) { return said(function() { return noteSourceLabel(n); }); };
     var filtered = filterByText(notes, function(n) { return (n.body || '') + ' ' + normalizeExcerptDisplay(n.fullText) + ' ' + source(n); });
     return found(filtered.slice(0, NOTE_PICKER_CAP).map(function(n) {
-      return pick(n.groupId, (n.body || '').substring(0, 60) || normalizeExcerptDisplay(n.fullText).substring(0, 80) || 'Note', source(n),
+      var words = n.body || normalizeExcerptDisplay(n.fullText), head = cutAtWord(words, n.body ? 60 : 80);
+      return pick(n.groupId, head === words ? head || 'Note' : head + '…', source(n),
         function() { chooseNote(n); }, '', { fontStyle: 'italic', textTransform: 'none', fontFamily: 'var(--font-body)' });
     }), notes.length, 'No notes yet.',
     // id-datasafe 129: the list stops at NOTE_PICKER_CAP; say so, and how to reach the rest.
