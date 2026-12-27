@@ -196,7 +196,7 @@ describe('The Garden opened from Settings goes Back to Settings, and from there 
     const { routes, props } = makeRoutes({ screen: 'settings', navOrigin: letter, handleVolumeSelect: vi.fn() });
     routes.settings().props.onOpenGarden();
     expect(props.setNavOrigin).toHaveBeenCalledWith({ screen: 'settings', garden: true, returnOrigin: letter });
-    expect(props.setScreen).toHaveBeenCalledWith('garden-view');
+    expect(props.handleVolumeSelect).toHaveBeenCalledWith('garden');   // which opens it where the reader was last (app.jsx)
   });
 });
 

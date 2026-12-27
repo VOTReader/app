@@ -474,7 +474,8 @@ function App() {
   const handleVolumeSelect = (id) => {
     const col = COL_BY_CARD.get(id);
     if (col && col.indexScreen) { setScreen(col.indexScreen); return; }
-    if (id === "garden") setScreen("garden-view");
+    // Where the reader was last in it, on whatever tab: the page its doors name, not the one this tab left.
+    if (id === "garden") {setGardenPage((p) => GardenPosStore.get() || p);setScreen("garden-view");}
   };
   /* walk #76: the Garden's Back (the screen's and the phone's) goes where the reader came in (navOrigin.garden), else
      Home, the one place it is found since 12-22 (Corbin). */
