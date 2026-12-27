@@ -40,9 +40,10 @@ export function useReadersRow(page, list, row, { glide = false, drawn = false } 
     const last = viewOf('contents');
     if (drawn || (last && last.list === list && last.row === row)) return undefined;
     const show = (/** @type {ScrollBehavior} */ behavior) => { showReadersRow(page.current, behavior); keepView('contents', { list, row }); };
+    /** @type {any} */ let timer = 0;
     // Not while the place he left the list at is being put back: one of the two undid the other, by the browser.
-    if (!glide && !document.body.classList.contains('scroll-restoring')) { show('instant'); return undefined; }
-    const timer = setTimeout(show, 120);
+    const open = () => { if (document.body.classList.contains('scroll-restoring')) timer = setTimeout(open, 40); else show('instant'); };
+    if (glide) timer = setTimeout(show, 120); else open();
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on the way in only
   }, []);
