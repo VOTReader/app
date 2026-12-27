@@ -648,6 +648,52 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     act(() => { to = result.current.back(); });
     expect(to).toMatchObject({ verse: 5 });
   });
+
+  /** A trail of three verses, a camera that lands when the test says, and a panel that shows `card`. */
+  const threeOnTheWay = () => {
+    const lands = [], seen = { card: 900 };
+    const { result } = renderHook(() => useJourney({ flyTo: () => new Promise((r) => { lands.push(r); }) }));
+    const open = vi.fn((spec) => { seen.card = spec.verse; return true; });
+    result.current.connect({ openPanel: open, isAt: (stop) => stop.verse === seen.card, shown: () => seen.card });
+    const stop = (verse) => ({ verse, label: 'v' + verse, open: { mode: 'verse', verse } });
+    act(() => { result.current.push(stop(300), stop(5)); });
+    act(() => { result.current.push(stop(900)); });
+    const land = async (i, there) => { await act(async () => { lands[i](there); await Promise.resolve(); await Promise.resolve(); }); };
+    return { result, open, seen, land };
+  };
+
+  /* Zoomed in, the way back is a flight of half a second or more, and the card of the verse left stays up on the way:
+     the second Back took that for "moved on from the stop" and only went to the first one's verse again. */
+  it('Back pressed twice goes back two verses, the first way back not yet over', async () => {
+    const { result, open, seen, land } = threeOnTheWay();
+    let to = null;
+    act(() => { to = result.current.back(); });
+    expect(to).toMatchObject({ verse: 300 });
+    act(() => { to = result.current.back(); });
+    expect(to).toMatchObject({ verse: 5 });
+    await land(0, false);
+    await land(1, true);
+    expect(open.mock.calls.map((c) => c[0].verse), 'one card opens, where the reader is').toEqual([5]);
+    expect(verses(result.current.stack)).toEqual([5]);
+    // and there: a card opened since is moved on from again
+    seen.card = 77;
+    act(() => { to = result.current.back(); });
+    expect(to).toMatchObject({ verse: 5 });
+  });
+
+  it('a card the reader closed on the way back stays closed: Back again opens the verse they are at', async () => {
+    const { result, open, seen, land } = threeOnTheWay();
+    act(() => { result.current.back(); });
+    seen.card = null;
+    await land(0, true);
+    expect(open).not.toHaveBeenCalled();
+    expect(verses(result.current.stack)).toEqual([5, 300]);
+    let to = null;
+    act(() => { to = result.current.back(); });
+    expect(to).toMatchObject({ verse: 300 });
+    await land(1, true);
+    expect(seen.card).toBe(300);
+  });
 });
 
 /* Corbin, 2026-10-22: "tapping a line then having it fully zoom all the way out sucks, takes me away
