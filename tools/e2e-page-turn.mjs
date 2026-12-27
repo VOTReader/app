@@ -345,11 +345,16 @@ await guard('keys', async () => {
 });
 
 await guard('autoscroll', async () => {
-  // Psalm 117 is two verses: the autoscroll reaches its end at once and turns the page itself
+  // Psalm 117 is two verses: the autoscroll has nowhere to go, waits until they can have been read, and turns the page itself
   await openAt('psalms:117', { settings: { autoScroll: true, autoScrollNext: true, autoScrollEndMs: 1500 } });
   const at = await find('auto-?scroll|play', '.autoscroll-fab, .as-fab, button');
   if (!at) throw new Error('no autoscroll button');
-  const x = await turn('autoscroll', 'autoscroll', async () => { await tapAt(at.x, at.y); return watch(4200); }, /Psalms? 118$/, { goesOn: true });
+  const x = await turn('autoscroll', 'autoscroll', async () => {
+    await tapAt(at.x, at.y);
+    const over = [];
+    for (let i = 0; i < 40 && !/118$/.test(await page.evaluate(() => (window.__pt.live() || {}).name || '')); i++) over.push(...(await watch(500)).over);
+    return { over };
+  }, /Psalms? 118$/, { goesOn: true });
   report('autoscroll', 'autoscroll', x);
 });
 
