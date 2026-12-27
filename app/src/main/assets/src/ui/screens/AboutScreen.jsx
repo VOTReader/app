@@ -142,6 +142,7 @@ function AboutHome({ onBack, onYourData, able }) {
             <p className="ws3-about-line">This reader was made by a disciple for personal study. It is not the canonical source.</p>
             <div className="ui-group">
               <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The source" />
+              <LinkRow href="https://drive.google.com/drive/folders/1AHCUx6sl5yPGGXHFE0k73JRCk7Ph3D9s" title="Pictures and films to share" meta="Google Drive" />
               {typeof onYourData === 'function' ? (
                 <ListRow noLead title={deviceCopy('Your notes stay on this phone')} meta="Back them up in Your data" onClick={onYourData} />
               ) : null}

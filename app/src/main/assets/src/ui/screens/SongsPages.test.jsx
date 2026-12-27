@@ -473,6 +473,12 @@ describe('taking songs along', () => {
     expect(keep).toHaveBeenCalledWith([3, 8].map(id), 'keep-list-Rock · Ben');
   });
 
+  it('Download ends with the flock\'s own folder of MP3 files', () => {
+    draw({ k: 'hub' }, { k: 'down' });
+    const out = [...document.querySelectorAll('.sg-down a[target="_blank"]')];
+    expect(out.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['All the songs as MP3 filesGoogle Drive', 'https://drive.google.com/drive/folders/1o9TkotyHDYsOqXg7z5Q56ql5oxxgTiIg']]);
+  });
+
   it('Download: everything first, or any lists, each with its size; the foot says what is picked', () => {
     draw({ k: 'hub' }, { k: 'down' });
     const foot = () => said(screen.getByRole('status'));

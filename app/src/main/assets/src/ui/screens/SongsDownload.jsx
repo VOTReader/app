@@ -22,6 +22,7 @@ import { CoverStack } from '../components/SongRows.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListGroup, ListRow, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { LinkRow } from '../components/about-parts.jsx';
 import { SongTiles, SongsPart } from './SongsFront.jsx';
 
 /** @typedef {import('../../utils/song-catalog.js').Song} Song */
@@ -200,6 +201,8 @@ export function SongsDownload({ library }) {
       {tiles(group('person'), 'sg-tiles sg-people')}
       <SongsPart title="In the flock’s own words" />
       {tiles(group('own'))}
+      {/* The flock's own folder (Corbin 12-26: "Flock resources ... linked somewhere appropriate in the app"): a job keeps it up with the songs here. */}
+      <div className="ui-group"><LinkRow href="https://drive.google.com/drive/folders/1o9TkotyHDYsOqXg7z5Q56ql5oxxgTiIg" title="All the songs as MP3 files" meta="Google Drive" /></div>
       {mp3 ? null : <TakeLine songs={songs} noteKey="keep-down" />}
       <div className="dl-footer">
         <div className="dl-footer-text" role="status">

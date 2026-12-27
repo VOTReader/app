@@ -53,6 +53,14 @@ describe('AboutScreen — the one-page welcome', () => {
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
+  it('About leads to the source, then to the pictures and films Timothy approved for sharing', () => {
+    setupGlobals();
+    const { container } = render(<AboutScreen onContinue={() => {}} onBack={() => {}} firstRun={false} />);
+    expect([...container.querySelectorAll('.ws3-link-row a')].slice(0, 2).map((a) => a.getAttribute('href'))).toEqual([
+      'https://www.thevolumesoftruth.com', 'https://drive.google.com/drive/folders/1AHCUx6sl5yPGGXHFE0k73JRCk7Ph3D9s',
+    ]);
+  });
+
   it('says what the app is and what it holds, in a line each', () => {
     setupGlobals();
     const { container } = renderAbout();
