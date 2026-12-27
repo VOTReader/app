@@ -15,6 +15,9 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { AnswersPara, AnswersTopic } from './AnswersTopic.jsx';
+import { FindInUnit } from './FindInUnit.jsx';
+import { findPlaces } from '../../search/snippet.js';
+import { pageMenu } from '../../utils/page-menu.js';
 import { answersParaPlan, answersPlainOf, answersHeroMeta, answersFoldable, answersTocRows, answersEyebrow, answersRunTitle } from '../../utils/answers-topic.js';
 import { applyDOMHighlights } from '../../renderer/annotation-engine.jsx';
 import { answersShelfByKey, answersPlaceOf, answersSizeWords } from '../../utils/answers-browse.js';
@@ -211,6 +214,53 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
     expect(shut()).toBe(true);
     fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
     expect(JSON.parse(localStorage.getItem('vot-answers-fold'))).toEqual({ other: 1 });
+  });
+
+  // 2026-12-27: "Find in this topic" opened the section of every place it stepped to, and the folded topic was left standing
+  // wide open, kept so for good. As in a study: folded again when the find goes on, but for the one he ends at.
+  it('Find in this topic leaves his folds as they were, but for the section he ends at', () => {
+    vi.useFakeTimers();
+    /** @type {any} */ (window).VotSearchMini = { findPlaces };
+    Element.prototype.scrollTo = vi.fn();
+    try {
+      localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [1] }));   // he has the second one open himself
+      const Page = () => {
+        const mainRef = React.useRef(null);
+        return (
+          <div className="screen-scroll">
+            <AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+              mainRef={mainRef} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+            <FindInUnit anchor={null} unitId={FE.id} mainRef={mainRef} noun="topic" keyPrefix={'wtlb:' + FE.id + ':'} />
+          </div>
+        );
+      };
+      render(<Page />);
+      const beat = () => act(() => { vi.advanceTimersByTime(400); });
+      const open = () => [...document.querySelectorAll('.ans-fold')].flatMap((f, k) => (f.hasAttribute('hidden') ? [] : [k]));
+      expect(open()).toEqual([1]);
+      act(() => { pageMenu().find((i) => i.key === 'find-in-unit').onSelect(); });
+      act(() => { fireEvent.change(document.querySelector('.find-pill-input'), { target: { value: 'the' } }); });
+      beat();
+      const been = new Set();
+      for (let i = 0; i < 400 && been.size < 4; i++) {
+        act(() => { fireEvent.click(document.querySelector('[aria-label="Next place"]')); });
+        beat();
+        const now = open().filter((k) => k !== 1);
+        expect(now.length, 'open beside his own: ' + now).toBeLessThan(2);
+        expect(open()).toContain(1);
+        now.forEach((k) => been.add(k));
+      }
+      expect(been.size).toBe(4);
+      const last = open();
+      act(() => { fireEvent.click(document.querySelector('.find-pill-done')); });
+      beat();
+      expect(open()).toEqual(last);
+      expect(JSON.parse(localStorage.getItem('vot-answers-fold'))[FE.id].sort()).toEqual([...last].sort());
+    } finally {
+      vi.useRealTimers();
+      delete Element.prototype.scrollTo;
+      delete /** @type {any} */ (window).VotSearchMini;
+    }
   });
 });
 

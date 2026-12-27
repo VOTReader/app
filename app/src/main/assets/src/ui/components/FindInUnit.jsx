@@ -393,9 +393,15 @@ function viewOf(root, sc) {
   return { sr, top, bottom: Math.max(top, bottom) };
 }
 
-/** The folded card opened for the place before: folded again when the find goes on from it ("beth" on the way to "bethlehem"),
- *  so the reader's folds stay as he left them but for the card he ends at. */
+/** The folded card, or a topic's folded section, opened for the place before: folded again when the find goes on from it ("beth"
+ *  on the way to "bethlehem"), so the reader's folds stay as he left them but for the one he ends at. */
 let lent = /** @type {Element | false} */ (false);
+/** Fold it again, by its own button; now, as turnCard does: who asks measures the page next. @param {Element} el */
+function foldAgain(el) {
+  if (!el.matches('.ans-fold')) { turnCard(el); return; }
+  el.setAttribute('hidden', 'until-found');
+  /** @type {HTMLElement} */ (el.previousElementSibling).click();
+}
 
 /**
  * Scroll a place 40% down the reading view (one reader-initiated write).
@@ -406,11 +412,11 @@ let lent = /** @type {Element | false} */ (false);
  */
 function reveal(root, place, far, tries = 30) {
   const sc = root.closest('.screen-scroll'), el = place && place.ranges.length ? place.ranges[0].startContainer.parentElement : null;
-  if (lent && !lent.contains(el)) { if (!lent.classList.contains('collapsed')) turnCard(lent); lent = false; }
+  if (lent && !lent.contains(el)) { if (!lent.matches(FOLDED)) foldAgain(lent); lent = false; }
   lent = openCardOf(el) || lent;
   const fold = el && el.closest(FOLD);
   if (fold && tries) {   // it opens as it does for the browser's own find, and the page goes there once it stands open
-    if (tries === 30) fold.dispatchEvent(new Event('beforematch'));
+    if (tries === 30) { fold.dispatchEvent(new Event('beforematch')); lent = fold; }
     requestAnimationFrame(() => reveal(root, place, far, tries - 1));
     return;
   }
