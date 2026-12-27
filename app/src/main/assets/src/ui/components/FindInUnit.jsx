@@ -124,7 +124,8 @@ export function readUnitText(root, keyPrefix, before) {
   /** @param {Element} el */
   const hidden = (el) => {
     for (let n = /** @type {Element | null} */ (el); n && n !== root; n = n.parentElement) {
-      if (view && view.getComputedStyle(n).display === 'none') return true;
+      // (a folded section of an Answers topic is read: it opens for the words found in it, reveal)
+      if (view && view.getComputedStyle(n).display === 'none' && n.getAttribute('hidden') !== 'until-found') return true;
     }
     return false;
   };
@@ -388,14 +389,24 @@ function viewOf(root, sc) {
   return { sr, top, bottom: Math.max(top, bottom) };
 }
 
+/** The folded section of an Answers topic that a place is in, or null. @param {{ ranges: Range[] }} place @returns {Element | null} */
+const foldOf = (place) => { const el = place.ranges[0].startContainer.parentElement; return el && el.closest('[hidden="until-found"]'); };
+
 /**
  * Scroll a place 40% down the reading view (one reader-initiated write).
  * @param {Element} root
  * @param {{ ranges: Range[] }} place
+ * @param {number} [tries] the frames a folded section has to open in
  */
-function reveal(root, place) {
+function reveal(root, place, tries = 30) {
   const sc = root.closest('.screen-scroll');
   if (!sc || !place || !place.ranges.length) return;
+  const fold = foldOf(place);
+  if (fold) {   // it opens as it does for the browser's own find, and the page goes there once it stands open
+    if (tries === 30) fold.dispatchEvent(new Event('beforematch'));
+    if (tries) requestAnimationFrame(() => reveal(root, place, tries - 1));
+    return;
+  }
   const r = rectOf(place.ranges[0]);
   if (!r || (r.top === 0 && r.bottom === 0)) return;
   const v = viewOf(root, sc);
@@ -415,6 +426,7 @@ function reveal(root, place) {
 function inView(root, place) {
   const sc = root.closest('.screen-scroll');
   if (!sc || !place || !place.ranges.length) return true;
+  if (foldOf(place)) return false;
   const r = rectOf(place.ranges[0]);
   if (!r) return true;
   const v = viewOf(root, sc);
