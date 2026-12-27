@@ -176,6 +176,11 @@ describe('the docked panel (spec section 3)', () => {
     expect(users.sort()).toEqual(['.sw-filter-sheet', '.sw-panel, .sw-sheet, .sw-list', '.sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet)']);
   });
 
+  // beside Whole web on an iPhone on its side (844 and 852 px) it read "OpenBible.info (CC-" / "BY)"
+  it('the credit short of room breaks at its space, not at the hyphen in CC-BY', () => {
+    expect(rule('.sw-root .sw-wbot .sw-legend-sub .sw-credit')).toMatch(/white-space:\s*normal;\s*text-wrap:\s*balance/);
+  });
+
   /* the CC-BY credit stays on screen, a licence obligation (ink F8): with a panel open the bar's key
      keeps its credit line, and only its cue line and count give way */
   it('with a panel open the bottom bar keeps the credit', () => {
