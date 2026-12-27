@@ -15,6 +15,7 @@ import { ListGroup, ListRow } from './UiParts.jsx';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
+import { webStartOf } from '../../utils/scripture-web/ref-parse.js';
 import { CitedByKind } from './CitedByKind.jsx';
 import { countOf } from '../../utils/download-tree.js';
 
@@ -291,10 +292,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
     const chap = r && r.kind === 'ref-bible' && r.bookId && r.chapter ? { bid: editionBookId(r.bookId), cid: r.chapter } : null;
     const canListen = !!(chap && listenRef && listenRef.can(chap));
     const openWeb = typeof window !== 'undefined' ? /** @type {any} */ (window).__openScriptureWeb : null;
-    const webStart = typeof openWeb !== 'function' || !r || !r.bookId ? null
-      : r.kind === 'ref-book' ? { book: r.bookId }
-      : r.kind !== 'ref-bible' || !r.chapter ? null
-      : r.verseStart ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart } } : { book: r.bookId, chapter: r.chapter };
+    const webStart = typeof openWeb === 'function' ? webStartOf(r) : null;
     const hasWeb = !!(webStart && openWeb(webStart, { check: true }));
     const cites = citedBy(citing.letters || []), nCites = cites.n;
     // "corinthians 13": the other of the two books (ref-edge.js numberless)
