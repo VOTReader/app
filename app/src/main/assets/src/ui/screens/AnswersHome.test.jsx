@@ -458,6 +458,37 @@ describe('AnswersHome — search (f06)', () => {
     } finally { delete window.VotSearchMini; }
   });
 
+  it('"Nothing in Answers" is not said while the main engine is still on its way: it is waited for, and asked', async () => {
+    const e = ANSWERS.find((x) => x.id === 'regarding-the-holy-days-of-god');
+    let current = false, end;
+    const init = vi.fn(() => new Promise((res, rej) => { end = { res, rej }; }));
+    window.VotSearchMini = { isCurrent: () => current, init, matchExcerpt: () => '',
+      search: () => Promise.resolve({ results: [{ doc: { kind: 'answers', volumeId: 'answers', letterId: e.id, title: e.title, text: e.paragraphs.map((p) => p.text).join(' ') }, terms: [] }] }) };
+    const count = () => (document.querySelector('.ans-results .ans-sechead .ans-count') || {}).textContent;
+    try {
+      const q = 'new moon and sabbath';   // no passage holds all of it
+      const first = render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: q } });
+      expect(count()).toBe('Searching…');
+      expect(screen.queryByText(/^Nothing in Answers/)).toBeNull();
+      expect(init).toHaveBeenCalledTimes(1);
+      current = true;
+      await act(async () => { end.res(true); });
+      expect(texts('.ans-results .ans-row-title')[0]).toBe('Regarding The Holy Days of God');
+      first.unmount(); resetAnswersLanding();
+      // it cannot be made: then the box's own answer stands
+      current = false;
+      render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: q } });
+      expect(count()).toBe('Searching…');
+      await act(async () => { end.rej(new Error('no index')); });
+      expect(screen.getByText('Nothing in Answers for “new moon and sabbath”.')).toBeTruthy();
+      // words it finds by itself wait for nothing
+      fireEvent.change(field(), { target: { value: 'sabbath' } });
+      expect(count()).not.toBe('Searching…');
+    } finally { delete window.VotSearchMini; }
+  });
+
   it('marks the subject as he typed it, else its words without the small ones, and the topic a tap opens is searched for the same', () => {
     window.VotSearchData = { STOP_WORDS: new Set(['of', 'the', 'what', 'does', 'say', 'about']) };
     try {

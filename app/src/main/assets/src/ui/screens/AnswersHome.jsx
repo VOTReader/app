@@ -39,6 +39,7 @@ import {
 } from '../../utils/answers-browse.js';
 import { answersFold, answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
+import { readersBible } from '../../data/translations.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { ContentsHero } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
@@ -444,6 +445,18 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const [entered, setEntered] = React.useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `entered` is the asking again, not a value read
   const engineOn = React.useMemo(() => loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
+  /* The box's own "nothing" is no answer while that index is on its way (some seconds after the app opens): he waits, and
+     the engine is asked as soon as it can say. If it cannot be made, the box's word stands. */
+  const E = /** @type {any} */ (window).VotSearchMini;
+  const [alone, setAlone] = React.useState(false);
+  const waits = !engineOn && !alone && !!boxResults && !boxResults.groups.length && !!E && !!E.init;
+  React.useEffect(() => {
+    if (!waits) return undefined;
+    let live = true;
+    const end = () => { if (live) { if (answersEngineReady(E)) setEntered((n) => n + 1); else setAlone(true); } };
+    E.init({ translation: readersBible() }).then(end, end);
+    return () => { live = false; };
+  }, [waits, E]);
   const [ranked, setRanked] = React.useState(/** @type {{ q: string, r: any } | null} */ (null));
   React.useEffect(() => {
     if (!engineOn) return undefined;
@@ -455,7 +468,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   }, [engineOn, index, dq, opts]);
   const rankedNow = engineOn && ranked && ranked.q === dq ? ranked : null;
   const results = rankedNow && rankedNow.r ? rankedNow.r : boxResults;
-  const pending = isQuery && (dq !== q || (engineOn && !rankedNow));
+  const pending = isQuery && (dq !== q || waits || (engineOn && !rankedNow));
   const titleOnly = React.useMemo(() => (pending && loaded ? answersTitleMatches(index, query, opts) : null), [pending, loaded, index, query, opts]);
   const recentMode = focused && !q && recent.length > 0;
   const media = React.useMemo(() => (loaded && meta ? answersMediaIndex(list, meta) : null), [loaded, list, meta]);
