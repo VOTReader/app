@@ -1180,6 +1180,8 @@
       /* Nav-bar bubbles: only visible when arrowLayout === 'nav' */
       .nav-arrows { display: none; }
       body.arrows-nav .nav-arrows { display: flex; }
+      /* a narrower bar has no room for them (More, and the whole menu with it, went off the screen): there they stand on the page */
+      @media (max-width: 359px) { body.arrows-nav .nav-arrows { display: none; } body.arrows-nav .chapter-nav-sticky { display: flex; } }
       /* vot-ui 1b: the kit's floating control. Solid surface-1 (opaque, so the glyph reads over any verse
          without a blur), the float shadow, the kit icons; pressed = one surface step, for --press. 44 px in px:
          2.75rem grew with the reader's text size (88 px at 2.0). */
