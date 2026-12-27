@@ -150,6 +150,16 @@ describe('JournalEditorScreen: marks are drawn until the part is written in', ()
     expect(jrnRawCaret(TEXT, 999)).toBe(TEXT.length);
   });
 
+  it('and inside marks that stand in other marks', () => {
+    const text = 'Read **grace _alone_ and {{ref:John 3:16}} here** now', words = 'Read grace alone and John 3:16 here now';
+    openEntry(text);
+    expect(drawn().textContent).toBe(words);
+    for (const w of words.split(' ')) {
+      const at = jrnRawCaret(text, words.indexOf(w) + 1);
+      expect(text.slice(at - 1).startsWith(w), w).toBe(true);
+    }
+  });
+
   it('a web address keeps its _, as text and for the caret; an italic word beside it is one', () => {
     const LINK = 'https://www.thevolumesoftruth.com/Honor_Not_the_Day_of_the_Dead..._Honor_God', text = LINK + ' and _this_ too';
     openEntry(text);
