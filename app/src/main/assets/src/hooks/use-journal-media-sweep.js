@@ -132,7 +132,7 @@ function _sweep(restoreAtBoot, restoreNow, queryable, isLive) {
   try {
     // W7: media a restore brought in is unreferenced in a journal loaded before it landed.
     if (restoreAtBoot || restoreNow || inflight) {
-      console.info('Journal media orphan sweep skipped — a restore was in progress');
+      console.info('Media sweep skipped: a restore was in progress');
       return stopWaiting;
     }
     // MED 4 (lw-engine-21): Android voice memos the app let go without a Discard (closed mid-take, swiped from
@@ -142,7 +142,7 @@ function _sweep(restoreAtBoot, restoreNow, queryable, isLive) {
     // ifAvailable request was refused on every boot (found on the emulator). A restore begun meanwhile sets its marker
     // first, so it is asked again once the lock is ours.
     withBackupLockWithin(() => (_markerSet() ? 0 : recoverNativeMemos()), 60000)
-      .catch((e) => console.warn('Recovering voice memos the app let go failed', e));
+      .catch((e) => console.warn('voice memo recovery failed', e));
     // U1: only sweep when the journal store is fully hydrated. If it is
     // still pending/degraded (slow IDB, or a fresh import that hasn't
     // rebased yet), collectAllMediaIds() under-reports referenced blobs and
@@ -150,7 +150,7 @@ function _sweep(restoreAtBoot, restoreNow, queryable, isLive) {
     // Skipping is safe: an orphan blob is harmless leftover space, swept on
     // a later boot once the store loads in time.
     if (!JournalStore.isReady()) {
-      console.info('Journal media orphan sweep skipped — store not ready (' + JournalStore.getState() + ')');
+      console.info('Media sweep skipped: store not ready (' + JournalStore.getState() + ')');
       return stopWaiting;
     }
     // data-1: a journal record that loaded short still counts as ready, so "unreferenced" is
@@ -160,10 +160,10 @@ function _sweep(restoreAtBoot, restoreNow, queryable, isLive) {
     whenJudged().then((verdict) => {
       if (!isLive()) return;
       if (!judgedHealthy(verdict)) {
-        console.info('Journal media orphan sweep skipped — library not judged healthy (' + verdict + ')');
+        console.info('Media sweep skipped: library not judged healthy (' + verdict + ')');
         return;
       }
-      if (_markerSet()) { console.info('Journal media orphan sweep skipped — a restore was in progress'); return; }
+      if (_markerSet()) { console.info('Media sweep skipped: a restore was in progress'); return; }
       takeCutParts((eid, id) => JournalStore.purgeBlockMarks(eid, id));   // deleted, then the app was killed before the page was left
       _prune();
     }).catch((e) => console.warn('Journal media orphan sweep threw', e));
@@ -189,6 +189,6 @@ function _prune() {
     ? () => JournalStore.withSavesHeld(() => JournalMediaStore.pruneOrphans(referenced, sweepStart, () => JournalStore.mediaIdsOnDisk(), ripe))
     : () => JournalMediaStore.pruneOrphans(referenced, sweepStart, undefined, ripe);
   prune().then((/** @type {number} */ n) => {
-    if (n) console.info('Journal media orphan sweep removed', n, 'blob(s)');
+    if (n) console.info('Media sweep removed', n, 'blob(s)');
   }).catch((/** @type {any} */ e) => console.warn('Journal media orphan sweep failed', e));
 }
