@@ -204,6 +204,43 @@ describe('openSharedPassage', () => {
     expect([o.el, nav.mock.calls.length]).toEqual([null, 0]);
   });
 
+  /* 2026-12-27, on a 1.5 Mbit/s line: his first words came at 1.7 s, "Loading…" took their place at 14 s, and the answer then opened at
+     the link's line, not at the one he had read on to. */
+  it('under the opening page: a link to an answer waits for the answers too; the app already open says on the page that it is loading', async () => {
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (id === 'regarding-pride' ? { kind: 'wtlb', screen: 'answers-entry', title: 'Regarding Pride', id } : { kind: 'wtlb', screen: 'wtlb-one-entry', title: 'Humble', id });
+    const nav = vi.fn();
+    let come = () => {};
+    const answers = vi.fn(() => new Promise((r) => { come = () => r(undefined); }));
+    const open = (id, o) => openSharedPassage(winOf('?p=wtlb%3A' + id + '%3A4', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), __loadAnswersCorpus: answers }).win, nav);
+    open('regarding-pride', cover());
+    await flush();
+    expect(nav, 'waits for the answers').not.toHaveBeenCalled();
+    come();
+    await flush();
+    expect(nav.mock.calls[0][0]).toMatchObject({ screen: 'answers-entry', key: 'wtlb:regarding-pride:4' });
+    open('humble', cover());
+    await flush();
+    expect([nav.mock.calls.length, answers.mock.calls.length], 'a Words to Live By letter does not').toEqual([2, 1]);
+    vi.stubGlobal('showToast', vi.fn());
+    open('regarding-pride', null);
+    await flush();
+    expect([nav.mock.calls.length, answers.mock.calls.length]).toEqual([3, 1]);
+    vi.unstubAllGlobals();
+  });
+
+  it('and where the answers do not come: Try again asks for them anew, and then there is a way into the app', async () => {
+    /** @type {any} */ (globalThis).findEntryContext = (id) => ({ kind: 'wtlb', screen: 'answers-entry', title: 'Regarding Pride', id });
+    const nav = vi.fn(), o = cover(), answers = vi.fn(() => Promise.reject(new Error('offline')));
+    openSharedPassage(winOf('?p=wtlb%3Aregarding-pride%3A4', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), __loadAnswersCorpus: answers }).win, nav);
+    await flush();
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Try again');
+    o.el.querySelector('button').click();
+    await flush();
+    expect(answers).toHaveBeenLastCalledWith(true);
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Open VOTReader');
+    expect(nav).not.toHaveBeenCalled();
+  });
+
   /* The page index.html lays over the app for a link (utils/opening.js). */
   const cover = () => { const o = { kind: 'p', after: [], el: document.createElement('div'), words: null, moved: 0, say: (t, b, fn) => { const d = document.createElement('div'); d.append(t); const btn = document.createElement('button'); btn.textContent = b; btn.onclick = fn; d.append(btn); o.el.replaceChildren(d); }, close: () => { o.el = null; o.after.splice(0).forEach((f) => f()); } }; return o; };
   const winOf = (search, load, extra) => ({ ...fakeWin(search, { __loadBibleCorpus: load, document, setTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), ...extra }) });
