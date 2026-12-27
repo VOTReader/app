@@ -244,6 +244,27 @@ describe('SelectionToolbar — words chosen behind an open sheet', () => {
   it('raise it beside the computer\'s player', async () => { expect(await chosen({ el: sheet('audio-manager-sheet') })).toBe(true); });
 });
 
+/* 2026-12-27: the words of a note chosen with a drag that ended beside its sheet asked "Discard this note?". */
+describe('SelectionToolbar — a drag that began in an open sheet', () => {
+  it('is no tap beside it; a tap beside it still is, and so is one after it', () => {
+    mount();
+    const overlay = document.body.appendChild(document.createElement('div')), beside = vi.fn();
+    overlay.innerHTML = '<div aria-modal="true"><textarea></textarea></div>';
+    overlay.addEventListener('click', beside);
+    const box = overlay.querySelector('textarea');
+    fire(box, 'pointerdown', { clientX: 5, clientY: 5 });
+    fire(overlay, 'click', { clientX: 500, clientY: 5 });   // the browser's: on what holds both
+    expect(beside).not.toHaveBeenCalled();
+    fire(box, 'pointerdown', { clientX: 5, clientY: 5 });
+    fire(box, 'click', { clientX: 5, clientY: 5 });
+    expect(beside).toHaveBeenCalledTimes(1);
+    fire(overlay, 'pointerdown', { clientX: 500, clientY: 5 });
+    fire(overlay, 'click', { clientX: 500, clientY: 5 });
+    expect(beside).toHaveBeenCalledTimes(2);
+    overlay.remove();
+  });
+});
+
 describe('SelectionToolbar — zero-width annotation guard (annotation-selection-4)', () => {
   it('does not persist a highlight for a punctuation-only selection (single container)', async () => {
     const c = readingContainer('bible:test:1:1', 'He said — and the crowd, "Amen," — went away.');

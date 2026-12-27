@@ -447,9 +447,13 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   React.useEffect(() => {
     let held = false;   // words were chosen as the finger came down: the tap lets them go
     const chosen = () => { const s = window.getSelection(); return !!s && !s.isCollapsed; };
-    const onDown = () => { held = chosen(); };
+    let sheet = /** @type {Element | null} */ (null);   // the open sheet the press began in
+    const onDown = (/** @type {any} */ e) => { held = chosen(); sheet = e.target.closest?.('[aria-modal]'); };
     const onWord = (/** @type {any} */ e) => {
       const el = e.target instanceof Element ? e.target : null, tap = e.type === 'click';
+      // Words of a note chosen with a drag that ends beside its sheet: the browser's click is on what holds both, and was
+      // taken for a tap beside the sheet, which puts it away.
+      if (tap && sheet && el?.contains(sheet.parentElement)) { e.stopPropagation(); return; }
       if (!el || (tap ? held || chosen() : e.key !== 'Enter' && e.key !== ' ')) return;
       const run = el.closest('[data-ow]') || (e.key === 'Enter' && el.matches('.verse[tabindex="0"]') ? el.querySelector('[data-hl-key]') : null);
       const word = run && wordAbout(run, e.clientX, e.clientY);
@@ -1326,31 +1330,19 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       e.preventDefault();
     };
 
-    document.addEventListener('selectionchange', onSelectionChange);
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('pointerup', onPointerUp);
-    document.addEventListener('touchend', onPointerUp);
-    document.addEventListener('touchcancel', onTouchCancel);
-    document.addEventListener('click', onClick);
+    const heard = Object.entries(/** @type {Record<string, any>} */ ({
+      selectionchange: onSelectionChange, pointerdown: onPointerDown, pointerup: onPointerUp, touchend: onPointerUp, touchcancel: onTouchCancel,
+      click: onClick, contextmenu: onContextMenu, copy: onCopy, [FULLSCREEN_GESTURE_EVENT]: onFullscreenGesture,
+    }));
+    heard.forEach(([type, on]) => document.addEventListener(type, on));
     window.addEventListener('click', onSpentClick, true);   // first of all: before any sheet's own listener
-    document.addEventListener('contextmenu', onContextMenu);
-    document.addEventListener('copy', onCopy);
-    document.addEventListener(FULLSCREEN_GESTURE_EVENT, onFullscreenGesture);
     // Tabs takes a picture of the page as it opens: the page is whole by then, and at the reader's own line.
     const offTabs = subscribeTabsOpen(() => { if (tabsOpen()) { putAway(); visibleRef.current = false; goHome(true); } });
     document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
 
     return () => {
-      document.removeEventListener('selectionchange', onSelectionChange);
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('pointerup', onPointerUp);
-      document.removeEventListener('touchend', onPointerUp);
-      document.removeEventListener('touchcancel', onTouchCancel);
-      document.removeEventListener('click', onClick);
+      heard.forEach(([type, on]) => document.removeEventListener(type, on));
       window.removeEventListener('click', onSpentClick, true);
-      document.removeEventListener('contextmenu', onContextMenu);
-      document.removeEventListener('copy', onCopy);
-      document.removeEventListener(FULLSCREEN_GESTURE_EVENT, onFullscreenGesture);
       offTabs();
       if (nativeTimer) clearTimeout(nativeTimer);
       document.removeEventListener('scroll', onAnyScroll, true);
