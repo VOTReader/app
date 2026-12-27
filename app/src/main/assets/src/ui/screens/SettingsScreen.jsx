@@ -33,6 +33,7 @@ import { phoneIsEmpty } from '../../utils/phone-empty.js';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { phoneTextScale, seedTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { byHand, deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { openWrite } from '../../utils/write-door.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
@@ -874,14 +875,9 @@ const ELSEWHERE = [
 ];
 
 export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
-  const bibleVer = useStoreVersionByName('__bibleCorpus');
-  const votVer = useStoreVersionByName('__votCorpus');
-  // The Studies rows count Matthew and the Bible studies (mw17 A09.3).
-  const matthewVer = useStoreVersionByName('__matthewCorpus');
   // U09.2: the Bible Translation value says "· NKJV until it downloads" while that is what the Bible shows. The
   // Editions row beside it reads the caches; this only re-renders when it does.
   useStoreVersion(OfflineEditions);
-  const [studiesTick, setStudiesTick] = React.useState(0);
   useStoreVersionByName('ReadingStatsStore');
   const [openSections, setOpenSections] = React.useState(new Set());
   // Accordion state for the top-level setting GROUPS (redesign 2026-07-31).
@@ -949,19 +945,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // a backup must not parse the whole library as a side effect.
   // The Studies rows need Matthew and the Bible studies too: without them the
   // table read Studies 0 / 0 on a first open (mw17 A09.3, as My Progress loads them).
-  React.useEffect(() => {
-    if (!progressOpen) return undefined;
-    for (const load of [window.__loadBibleCorpus, window.__loadVotCorpus, window.__loadMatthewCorpus]) {
-      if (typeof load === 'function') load().catch((e) => console.warn('Progress corpus load failed', e));
-    }
-    let alive = true;
-    if (typeof loadBibleStudies === 'function') {
-      Promise.resolve(loadBibleStudies())
-        .then(() => { if (alive) setStudiesTick((t) => t + 1); })
-        .catch((e) => console.warn('Progress studies load failed', e));
-    }
-    return () => { alive = false; };
-  }, [progressOpen]);
+  const bibleVer = useLazyCorpus('bible', progressOpen);
+  const votVer = useLazyCorpus('vot', progressOpen);
+  const matthewVer = useLazyCorpus('matthew', progressOpen);
+  useStudies(progressOpen);
   const startTour = () => TourController.start();
   // "Move to a new phone": its steps, from its row or from the welcome page.
   const [moving, setMoving] = React.useState(false);
@@ -1224,7 +1211,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const _studiesNow = typeof BIBLE_STUDIES !== 'undefined' ? BIBLE_STUDIES : null;
   const PROGRESS_GROUPS = React.useMemo(() => buildProgressGroups(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildProgressGroups reads the lazy corpora as globals; these keys say when they changed
-    [bibleVer, votVer, matthewVer, studiesTick, _matthewNow, _studiesNow]);
+    [bibleVer, votVer, matthewVer, _matthewNow, _studiesNow]);
   const countFor = (bid) => countReadFor(readItems, bid);
   const wordStats = useGroupWordStats(PROGRESS_GROUPS, readItems);
   const frontierData = (typeof ReadingStatsStore !== 'undefined' && typeof ReadingStatsStore.get === 'function')
