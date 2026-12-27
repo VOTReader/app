@@ -31,9 +31,11 @@ function useSongCatalog() {
 }
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
-import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
+import { ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { useBuildInfo, versionWords, LinkRow, tourLength } from '../components/about-parts.jsx';
+import { useBuildInfo, versionWords, LinkRow } from '../components/about-parts.jsx';
+import { InstallRow } from '../components/InstallCard.jsx';
+import { TOUR_LENGTH, TOUR_TASKS } from '../../utils/tour-steps.js';
 import { openWhatsNew } from '../../utils/whats-new.js';
 import { markFirstRunSession } from '../../utils/unasked.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
@@ -41,19 +43,27 @@ import { keepView, useTabView } from '../../utils/tab-view.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { openWrite } from '../../utils/write-door.js';
 
-const LIBRARY_POINTS = [
-  'Every letter of The Volumes of Truth',
-  'The whole Bible in fourteen translations, and in Hebrew and Greek, word by word',
-  'Every study and PDF',
-  'The Letters and the Bible, read aloud',
-];
-const TOOL_POINTS = [
-  'Highlights, underlines, bookmarks and notes',
-  'A private journal, with photos and voice notes',
-  'Search in every word',
-  'Reading plans: the Bible in a year, the letters or your own mix',
-  'Reading works offline, and so does listening to what you download',
-];
+/** The install, named by what it does as the tasks are; a tap opens the steps for this browser. @param {any} props */
+const InstallTask = ({ icon: _icon, title, meta, ...row }) => (/^Put /.test(meta) ? <ListRow {...row} noLead title={meta} /> : <ListRow {...row} noLead title={title} meta={meta} />);
+
+/** What you can do (Corbin 12-25: "concise but informative and optional"): each row a thing to do, and a tap shows
+    where it is done, on the page itself (utils/tour-steps.js). @param {{ able: { search?: boolean, continue?: boolean, bookmark?: boolean } }} props */
+function Tasks({ able }) {
+  const tasks = TOUR_TASKS.filter((t) => !t.needs || able[t.needs] !== false);
+  return (
+    <>
+      <ListGroup ariaLabel="The app">
+        <ListRow noLead title="Show me around" meta={TOUR_LENGTH} onClick={() => TourController.start()} />
+        <InstallRow Row={InstallTask} />
+      </ListGroup>
+      {[...new Set(tasks.map((t) => t.group))].map((g) => (
+        <ListGroup key={g} label={g}>
+          {tasks.filter((t) => t.group === g).map((t) => <ListRow key={t.id} noLead title={t.title} meta={t.meta && deviceCopy(t.meta)} onClick={() => TourController.show(t.id)} />)}
+        </ListGroup>
+      ))}
+    </>
+  );
+}
 
 /** A link out of the app, in a credit's words. @param {{ href: string, children: any }} props */
 const Out = ({ href, children }) => <a className="ws3-credit-link" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -115,24 +125,20 @@ function useInnerBack(up) {
 
 /* WS3 settings (ab-about, ab-credits): About reached from Settings is a page of rows, with Credits and privacy and
    What you can do as pages of their own. The first run is the one-page welcome below. */
-function AboutHome({ onBack, onYourData }) {
-  const [{ page }, setView] = useTabView('about', { page: 'about' });
+function AboutHome({ onBack, onYourData, able }) {
+  // straight: What you can do opened from Settings, so Back is Settings
+  const [{ page, straight }, setView] = useTabView('about', { page: 'about', straight: false });
   const setPage = (/** @type {string} */ to) => setView({ page: to });
   useInnerPlace('about', page === 'about' ? '' : page);
-  React.useEffect(() => { keepView('about', { page }); }, [page]);
+  React.useEffect(() => { keepView('about', { page, straight }); }, [page, straight]);
   const [buildInfo, refresh] = useBuildInfo();
   const v = versionWords(buildInfo);
-  const tour = typeof TourController !== 'undefined' ? TourController : null;
-  const tourMins = tour && typeof tour.minutesWord === 'function' ? minutesOf(tour.minutesWord()) : -1;
   const title = page === 'credits' ? 'Credits and privacy' : page === 'features' ? 'What you can do' : 'About VOTReader';
-  const back = page === 'about' ? onBack : () => setPage('about');
-  useInnerBack(page === 'about' ? null : back);
-  const points = (list) => (
-    <div className="ui-group is-whole">{list.map((t) => <div key={t} className="ws3-check-row"><UiIcon name="check" size="sm" /><span>{t}</span></div>)}</div>
-  );
+  const first = page === 'about' || straight, back = first ? onBack : () => setPage('about');
+  useInnerBack(first ? null : back);
   const makers = songMakers();
   return (
-    <ScreenLayout hideTabsBtn utility={{ title, onBack: back, backLabel: page === 'about' ? 'Back' : 'Back to About VOTReader' }}>
+    <ScreenLayout hideTabsBtn utility={{ title, onBack: back, backLabel: first ? 'Back' : 'Back to About VOTReader' }}>
       <div className="ws3-about" key={page}>
         {page === 'about' ? (
           <>
@@ -155,9 +161,7 @@ function AboutHome({ onBack, onYourData }) {
               </div>
               <ListRow noLead title="What’s new" onClick={() => { void openWhatsNew(); }} />
               <ListRow noLead title="What you can do" onClick={() => setPage('features')} />
-              {/* FSET (ab-about): the length at the right, "3 min", as the mock draws it. */}
-              {tour ? <ListRow noLead title="Show me around" ariaLabel={'Show me around. ' + tourLength()}
-                value={tourMins > 0 ? tourMins + ' min' : null} onClick={() => tour.start('settings')} /> : null}
+              <ListRow noLead title="Show me around" meta={TOUR_LENGTH} onClick={() => TourController.start()} />
               <ListRow noLead title="Credits and privacy" onClick={() => setPage('credits')} />
               <ListRow noLead title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />
             </div>
@@ -166,21 +170,12 @@ function AboutHome({ onBack, onYourData }) {
         ) : page === 'credits' ? (
           <CreditsBody makers={makers} />
         ) : (
-          <>
-            <SectionLabel>The library</SectionLabel>
-            {points(LIBRARY_POINTS)}
-            <SectionLabel>Your tools</SectionLabel>
-            {points(TOOL_POINTS)}
-            <p className="ws3-about-line">{deviceCopy('Your notes, journal and highlights stay on this phone. Back them up in Settings, under Your data.')}</p>
-          </>
+          <Tasks able={able} />
         )}
       </div>
     </ScreenLayout>
   );
 }
-
-/** "three" -> 3, for the tour button's short "· 3 min". @param {string} w */
-const minutesOf = (w) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'].indexOf(String(w || '').toLowerCase());
 
 /** A narrow phone at 180% breaks the site's address before ".com", not mid-word (hub 18:05). @param {string} t */
 const breakBeforeCom = (t) => { const m = /\S+\.com\S*/.exec(t); if (!m) return t; const i = m[0].indexOf('.com');
@@ -200,19 +195,17 @@ const WELCOME_HOLDS = 'Every letter, the whole Bible and the studies, with the L
 /**
  * The first run: one page (newcomer, Corbin 2026-11-27: "Make sure new users aren't bombarded with info, only what is
  * essential to use the app"). What the app is, what it holds, the two source points, Begin reading, and the tour as a
- * quiet link: the one place the tour is offered unasked. The "What you can do" lines live in About.
- * @param {{ onContinue: () => void, onBack: () => void, firstRun?: boolean, onYourData?: (() => void) | null, onTour?: (() => void) | null, onMove?: (() => void) | null }} props
+ * quiet link: the one place the tour is offered unasked. "What you can do" is in Settings and About.
+ * @param {{ onContinue: () => void, onBack: () => void, firstRun?: boolean, onYourData?: (() => void) | null, onTour?: (() => void) | null, onMove?: (() => void) | null, able?: { search?: boolean, continue?: boolean, bookmark?: boolean } }} props
  */
-export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = null, onTour = null, onMove = null }) {
+export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = null, onTour = null, onMove = null, able = {} }) {
   const [page, setPage] = React.useState(/** @type {number | string} */ (1));
   useSongCatalog();
   // The welcome ran in this session: nothing unasked follows it until the next one (utils/unasked.js).
   React.useEffect(() => { if (firstRun) markFirstRunSession(); }, [firstRun]);
   // Back on Credits returns to the welcome, the phone's Back too.
   useInnerBack(firstRun && page !== 1 ? () => setPage(1) : null);
-  if (!firstRun) return <AboutHome onBack={onBack} onYourData={onYourData} />;
-  const tour = typeof TourController !== 'undefined' ? TourController : null;
-  const mins = tour && typeof tour.minutesWord === 'function' ? minutesOf(tour.minutesWord()) : -1;
+  if (!firstRun) return <AboutHome onBack={onBack} onYourData={onYourData} able={able} />;
   if (page === 'credits') {
     return (
       <ScreenLayout utility={{ title: 'Credits and privacy', onBack: () => setPage(1), backLabel: 'Back to Welcome' }} hideTabsBtn>
@@ -243,7 +236,7 @@ export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = 
           {/* The e2e walks and tools/first-run.mjs find this button by its name "Begin Reading" (21 tools). */}
           <UiButton kind="primary" wide ariaLabel="Begin Reading" onClick={onContinue}>Begin reading</UiButton>
           {typeof onTour === 'function' ? (
-            <UiButton kind="text" wide onClick={onTour}>{'Show me around first' + (mins > 0 ? ' · ' + mins + ' min' : '')}</UiButton>
+            <UiButton kind="text" wide onClick={onTour}>Show me around first · 1 min</UiButton>
           ) : null}
           {/* A reader's new phone meets this page too, and his notes are on the old one. */}
           {typeof onMove === 'function' ? <UiButton kind="text" wide onClick={onMove}>I have used VOTReader before</UiButton> : null}

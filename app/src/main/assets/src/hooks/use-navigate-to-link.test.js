@@ -305,6 +305,20 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     expect(p.closeLinkSidebar).toHaveBeenCalledTimes(1);
   });
 
+  it('a link’s end (meta.lit) hands over its words, to be shown there; any other opening shows none', () => {
+    navHandoff.clear('pendingScrollFlash');
+    const { result } = renderHook(() => useNavigateToLink(makeParams()));
+    const end = { type: 'letter', letterId: 'v2-l7', screen: 'vot-letter', key: 'letter:v2-l7:p3:12-40', start: 12, text: 'Turn back.' };
+    act(() => { result.current.navigateToLink(end); });
+    expect(navHandoff.peek('pendingScrollFlash')).toBeNull();
+    act(() => { result.current.navigateToLink(end, { lit: true }); });
+    const left = () => ['pendingScrollFlash', 'pendingScrollText', 'pendingScrollAt'].map((k) => navHandoff.peek(k));
+    expect(left()).toEqual(['letter:v2-l7:p3', 'Turn back.', 12]);
+    act(() => { result.current.navigateToLink({ ...end, key: 'letter:v2-l7:0', text: undefined, start: undefined }, { lit: true }); });
+    expect(left(), 'the whole of it').toEqual(['letter:v2-l7:0', null, -1]);
+    navHandoff.clear('pendingScrollFlash');
+  });
+
   it('stashes null when the endpoint has no key (footnote tap-throughs)', () => {
     navHandoff.set('pendingScrollHlKey', 'stale');
     const p = makeParams();
@@ -507,4 +521,22 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     await vi.waitFor(() => expect(toast.getAttribute('aria-live')).toBe('assertive'));   // said a beat after it is seen
     _resetToasts();
   });
+});
+
+// Corbin 12-26: a bookmark is a whole letter or chapter. Its key names no place on the page, so the page opens as any other does.
+describe('useNavigateToLink: a page\'s own key and a place\'s', () => {
+  const scrollFor = (endpoint) => {
+    window.BOOKS = { john: { title: 'John' } };
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink(endpoint); });
+    return navHandoff.peek('pendingScrollHlKey');
+  };
+  it.each([
+    [{ type: 'bible', key: 'bible:john:3', bookId: 'john', chapter: 3, verse: null }, null],
+    [{ type: 'bible', key: 'bible:john:3:16', bookId: 'john', chapter: 3, verse: 16 }, 'bible:john:3:16'],
+    [{ type: 'letter', key: 'letter:the-wide-path', letterId: 'the-wide-path', screen: 'vot-one-letter' }, null],
+    [{ type: 'letter', key: 'letter:the-wide-path:4:10-40', letterId: 'the-wide-path', screen: 'vot-one-letter' }, 'letter:the-wide-path:4'],
+    [{ type: 'study', key: 'study:matthew-5', bookId: 'matthew', chapter: 5, verse: null }, null],
+  ])('%o leaves %s to scroll to', (endpoint, want) => { expect(scrollFor(endpoint)).toBe(want); });
 });

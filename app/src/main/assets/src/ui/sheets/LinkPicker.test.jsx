@@ -4,27 +4,32 @@
    its absence in card/excerpt journal mode; (2) the removal of the old
    red-×-beside-green-✓ header pair; (3) the success strip + separated Undo
    (removes the link, keeps the picker open); (4) close now KEEPS a created
-   link instead of silently removing it (the app-consistent dismiss). Reads
-   bare globals, so we stub them. */
+   link instead of silently removing it (the app-consistent dismiss); and since 2026-12-27 (5) the one search, which is
+   the Search page's: its engine, options, order, cards and suggestions (search-run.js, search-answer.jsx), on the page's
+   own stand-in engine (search-screen.fixture.jsx). Reads bare globals, so we stub them. */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { LinkPicker } from './LinkPicker.jsx';
+import { SearchScreen } from '../screens/SearchScreen.jsx';
+import { SrchCard } from '../components/SrchCard.jsx';
+import { SrchSnippet } from '../components/SrchSnippet.jsx';
+import { answers, cards, engine, finds, letters, lines, props, sections, setUp, settle, tabs, tearDown, texts, verses } from '../screens/search-screen.fixture.jsx';
 
 function stubGlobals() {
+  window.StateStore = { get: () => ({ settings: {} }) };
   window.RecentNavStore = { list: () => [], add: vi.fn() };
-  window.searchNavIndex = () => [];
   window.navItemToEndpoint = (item) => ({ type: 'bible', key: 'k', label: item.label });
   window.LinkStore = { remove: vi.fn(), all: () => [] };
   window.buildSourceEndpoint = () => ({ key: 's', label: 'src' });
-  window.persistLink = vi.fn(() => ({ id: 'lnk1', target: { label: 'Genesis 1:1' } }));
+  window.persistLink = vi.fn(() => ({ id: 'lnk1', target: { label: 'Genesis 1:1' }, created: Date.now() }));
   window.buildNavTree = () => ({ bibleBooks: [], matthewChapters: [], collections: [], studies: [] });
   window.contentDocToNavItem = () => null;
 }
 
 afterEach(() => {
   cleanup();
-  ['RecentNavStore', 'searchNavIndex', 'navItemToEndpoint', 'LinkStore', 'buildSourceEndpoint',
+  ['RecentNavStore', 'navItemToEndpoint', 'LinkStore', 'buildSourceEndpoint',
     'persistLink', 'buildNavTree', 'contentDocToNavItem', 'VotSearchMini',
     '__loadBibleCorpus', '__loadVotCorpus', '__loadMatthewCorpus'].forEach(k => delete window[k]);
 });
@@ -52,12 +57,29 @@ describe('LinkPicker source context', () => {
     const { container } = render(<LinkPicker {...baseProps} sourceText="And God saw the light, that it was good; and God divided the light from the darkness." sourceLabel="Genesis 1:4" />);
     expect(container.querySelector('.navpick-context-excerpt').textContent).toBe('And God saw the light, that it was good\u2026');
   });
+
+  // A letter's lines stand in blocks of their own and the words kept with a mark have no space between them (excerpt-display.js).
+  it('a space stands where a chosen line ended', () => {
+    stubGlobals();
+    const { container } = render(<LinkPicker {...baseProps} sourceText="have chosen!Repent, and kiss The" sourceLabel="The Wide Path" />);
+    expect(container.querySelector('.navpick-context-excerpt').textContent).toBe('have chosen! Repent, and kiss The');
+  });
+
   it('link mode shows the "Linking from" source strip', () => {
     stubGlobals();
     const { container } = render(<LinkPicker {...baseProps} />);
     expect(container.querySelector('.navpick-context')).toBeTruthy();
     expect(screen.getByText(/^From /)).toBeTruthy();
     expect(screen.getByText('From John 3:16')).toBeTruthy();
+  });
+
+  it('names a psalm as the rest of the app does, before the link and after it', () => {
+    stubGlobals();
+    const at = { ...baseProps, sourceKey: 'bible:psalms:23:1', sourceLabel: 'Psalms 23:1' };
+    const { rerender } = render(<LinkPicker {...at} />);
+    expect(screen.getByText('From Psalm 23:1')).toBeTruthy();
+    rerender(<LinkPicker {...at} lastCreatedLink={{ id: 'lnk1', target: { label: 'John 10:11' } }} />);
+    expect(document.querySelector('.navpick-success-text').textContent).toBe('From these words in Psalm 23:1.');
   });
 
   it('card/excerpt journal mode (no source) shows NO context strip', () => {
@@ -96,11 +118,20 @@ describe('LinkPicker success strip + Undo', () => {
     stubGlobals();
     const onClose = vi.fn();
     const onLinkCreated = vi.fn();
-    render(<LinkPicker {...baseProps} onClose={onClose} onLinkCreated={onLinkCreated} lastCreatedLink={{ id: 'lnk1', target: { label: 'Genesis 1:1' } }} />);
+    render(<LinkPicker {...baseProps} onClose={onClose} onLinkCreated={onLinkCreated} lastCreatedLink={{ id: 'lnk1', target: { label: 'Genesis 1:1' }, created: Date.now() + 1000 }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Undo this link' }));
     expect(window.LinkStore.remove).toHaveBeenCalledWith('lnk1');
     expect(onLinkCreated).toHaveBeenCalledWith(null);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Undo leaves a link that was there before the sheet opened: the same pair chosen again made none', () => {
+    stubGlobals();
+    const onLinkCreated = vi.fn();
+    render(<LinkPicker {...baseProps} onLinkCreated={onLinkCreated} lastCreatedLink={{ id: 'old', target: { label: 'Genesis 1:1' }, created: Date.now() - 86400000 }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo this link' }));
+    expect(window.LinkStore.remove).not.toHaveBeenCalled();
+    expect(onLinkCreated).toHaveBeenCalledWith(null);
   });
 });
 
@@ -213,290 +244,276 @@ describe('LinkPicker Recent mode — the link network', () => {
   });
 });
 
-describe('LinkPicker search scope toggle (Titles & refs / Full text)', () => {
-  function stubEngine() {
-    window.navItemToEndpoint = (item) => ({ type: 'bible', key: 'k', label: item.label, verse: item.verse || null });
-    window.contentDocToNavItem = (doc) => ({
-      kind: 'bible-chapter', bookId: doc.bookId, chapter: doc.chapterNum, verse: doc.verseNum,
-      label: doc.ref, category: 'New Testament', title: doc.ref,
-    });
-    window.VotSearchMini = {
-      init: vi.fn(async () => true),
-      getState: () => ({ ready: true }),
-      snippet: (text) => text.slice(0, 40),
-      search: vi.fn(async () => ({
-        parsedTerms: ['loved'],
-        results: [{ score: 9, doc: { kind: 'verse', volumeId: 'bible', bookId: 'john', chapterNum: 3, verseNum: 16, ref: 'John 3:16', text: 'For God so loved the world…' } }],
-      })),
-    };
-  }
-
-  it('has the caret in its search as it opens, with no wait (an iPhone brings its keyboard up for no later focus)', () => {
-    stubGlobals();
-    const { container } = render(<LinkPicker {...baseProps} />);
-    expect(document.activeElement).toBe(container.querySelector('.navpick-search-input'));
-  });
-
-  it('defaults to Titles & refs — the engine is NOT queried and no text group renders', async () => {
-    vi.useFakeTimers();
-    stubGlobals();
-    stubEngine();
-    const { container } = render(<LinkPicker {...baseProps} />);
-    try {
-      const scopes = [...container.querySelectorAll('.navpick-scope-btn')];
-      expect(scopes.map(b => b.textContent)).toEqual(['Titles and references', 'Inside the text']);
-      expect(scopes[0].getAttribute('aria-checked')).toBe('true');
-      fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
-      await act(async () => { vi.advanceTimersByTime(600); });
-      await act(async () => { await Promise.resolve(); });
-      expect(window.VotSearchMini.search).not.toHaveBeenCalled();
-      expect(screen.queryByText('In the text')).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('the no-titles-match empty state offers a one-tap jump to Full text', async () => {
-    vi.useFakeTimers();
-    stubGlobals(); // searchNavIndex → [] : no title matches
-    stubEngine();
-    const { container } = render(<LinkPicker {...baseProps} />);
-    try {
-      fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
-      expect(/** @type {Element} */ (screen.getByText('No titles match').closest('[role="status"]'))).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Search inside the text' }));
-      expect([...container.querySelectorAll('.navpick-scope-btn')][1].getAttribute('aria-checked')).toBe('true');
-      await act(async () => { vi.advanceTimersByTime(300); });
-      await act(async () => { await Promise.resolve(); });
-      expect(screen.getByText('In the text')).toBeTruthy();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('Full text scope renders engine hits with snippets and creates directly from a verse hit', async () => {
-    vi.useFakeTimers();
-    stubGlobals();
-    stubEngine();
-    const { container } = render(<LinkPicker {...baseProps} />);
-    try {
-      fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
-      fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
-      await act(async () => { vi.advanceTimersByTime(300); });
-      await act(async () => { await Promise.resolve(); });
-      expect(screen.getByText('In the text')).toBeTruthy();
-      expect(/** @type {Element} */ (container.querySelector('.sr-only[role="status"]')).textContent, 'the first row is said').toBe('In the text: John 3:16');
-      const hitRow = [...container.querySelectorAll('.navpick-row')]
-        .find(r => r.querySelector('.ui-row-title')?.textContent === 'John 3:16');
-      expect(hitRow).toBeTruthy();
-      expect(hitRow.querySelector('.ui-row-meta').textContent).toContain('For God so loved');
-      fireEvent.click(hitRow);
-      // Verse-precise hit → direct create, no refinement step.
-      expect(window.persistLink).toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+it('has the caret in its search as it opens, with no wait (an iPhone brings its keyboard up for no later focus)', () => {
+  stubGlobals();
+  const { container } = render(<LinkPicker {...baseProps} />);
+  expect(document.activeElement).toBe(container.querySelector('.navpick-search-input'));
 });
 
-/* W51 / A06.7: Enter in Full text linked the top hit of the PREVIOUS query (the
-   text search is debounced and async). Enter now links nothing at all: it puts
-   the keyboard away so the results show, and a link takes a tap on its row. */
-describe('LinkPicker search: Enter shows the results and makes no link (A06.7)', () => {
-  it('Enter never links, before or after the hits for the words in the box arrive; a tap does', async () => {
-    vi.useFakeTimers();
-    stubGlobals();
-    window.navItemToEndpoint = (item) => ({ type: 'bible', key: 'k', label: item.label, verse: item.verse || null });
-    window.contentDocToNavItem = (doc) => ({ kind: 'bible-chapter', bookId: doc.bookId, chapter: doc.chapterNum, verse: doc.verseNum, label: doc.ref, title: doc.ref });
-    const DOCS = {
-      'god so loved': { bookId: 'john', chapterNum: 3, verseNum: 16, ref: 'John 3:16', text: 'For God so loved the world' },
-      'narrow is the way': { bookId: 'matthew', chapterNum: 7, verseNum: 14, ref: 'Matthew 7:14', text: 'narrow is the way' },
-    };
-    window.VotSearchMini = {
-      getState: () => ({ ready: true }),
-      snippet: (text) => text,
-      search: vi.fn(async (q) => ({ parsedTerms: q.split(' '), results: [{ score: 1, doc: { kind: 'verse', ...DOCS[q] } }] })),
-    };
-    const { container } = render(<LinkPicker {...baseProps} />);
-    try {
-      fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
-      const box = container.querySelector('.navpick-search-input');
-      fireEvent.change(box, { target: { value: 'god so loved' } });
-      await act(async () => { vi.advanceTimersByTime(300); });
-      await act(async () => { await Promise.resolve(); });
-      fireEvent.change(box, { target: { value: 'narrow is the way' } });
-      fireEvent.keyDown(box, { key: 'Enter' });            // before the new search has run
-      expect(window.persistLink).not.toHaveBeenCalled();
-      await act(async () => { vi.advanceTimersByTime(300); });
-      await act(async () => { await Promise.resolve(); });
-      /** @type {HTMLInputElement} */ (box).focus();
-      fireEvent.keyDown(box, { key: 'Enter' });
-      expect(window.persistLink).not.toHaveBeenCalled();
-      expect(document.activeElement).not.toBe(box);
-      fireEvent.click(screen.getByText('Matthew 7:14').closest('button'));
-      expect(window.persistLink).toHaveBeenCalledTimes(1);
-      expect(window.persistLink.mock.calls[0][1].label).toBe('Matthew 7:14');
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-});
+/* ── The search is the Search page's (2026-12-27) ── */
 
-/* ── Corpus scope (All / Scriptures / Volumes) ──────────────────────────────
-   The picker's Full-text scope searched every corpus at once with no way to
-   narrow, so a remembered scripture phrase competed with 350+ letters for the
-   20 rendered rows. SearchScreen has owned this control for a year
-   (.srch-corpus-row → engine `corpus` option); these pin the same three-way
-   choice, same vocabulary, inside the picker. */
-
-const VERSE_DOC = {
-  kind: 'verse', corpus: 'scriptures', volumeId: 'bible', bookId: 'john',
-  chapterNum: 3, verseNum: 16, ref: 'John 3:16', text: 'For God so loved the world…',
+/** @type {any} */ const g = globalThis;
+const box = () => /** @type {HTMLInputElement} */ (document.querySelector('.navpick-search-input'));
+const type = async (/** @type {string} */ q, /** @type {number} */ ms = undefined) => { fireEvent.change(box(), { target: { value: q } }); await settle(ms); };
+const tap = (/** @type {string} */ sel, /** @type {string} */ text = '') => {
+  const el = [...document.querySelectorAll(sel)].find((x) => String(x.textContent).replace(/\u00a0/g, ' ').includes(text));
+  if (!el) throw new Error('nothing to tap: ' + sel + ' ' + text);
+  fireEvent.click(el);
 };
-const LETTER_DOC = {
-  kind: 'letter', corpus: 'volumes', letterId: 'the-wide-path', heading: 'Volume One',
-  ref: 'Volume One · Letter 1', title: 'The Wide Path', text: 'God so loved that He warns…',
-};
-
-/** Engine stub that HONOURS options.corpus, so the scope has to be plumbed. */
-function stubCorpusEngine() {
-  window.navItemToEndpoint = (item) => ({
-    type: item.kind === 'letter' ? 'letter' : 'bible',
-    key: 'k', label: item.label, verse: item.verse || null,
-  });
-  window.contentDocToNavItem = (doc) => (doc.kind === 'verse'
-    ? {
-      kind: 'bible-chapter', bookId: doc.bookId, chapter: doc.chapterNum, verse: doc.verseNum,
-      label: doc.ref, category: 'New Testament', title: doc.ref,
-    }
-    : {
-      kind: 'letter', letterId: doc.letterId, label: doc.title,
-      category: doc.heading, collection: doc.heading,
-    });
-  window.VotSearchMini = {
-    init: vi.fn(async () => true),
-    getState: () => ({ ready: true }),
-    snippet: (text) => text.slice(0, 40),
-    search: vi.fn(async (_q, opts) => {
-      const corpus = (opts && opts.corpus) || 'all';
-      const docs = [VERSE_DOC, LETTER_DOC].filter((d) => corpus === 'all' || d.corpus === corpus);
-      return { parsedTerms: ['loved'], results: docs.map((doc, i) => ({ score: 9 - i, doc })) };
-    }),
-  };
+/** A nav item and an endpoint of what is tapped, by its own name. */
+function searchGlobals() {
+  setUp();
+  stubGlobals();
+  window.contentDocToNavItem = (d) => (d.kind === 'letter' ? { kind: 'letter', letterId: d.letterId, label: d.title } : { kind: 'bible-chapter', verse: d.verseNum, verseEnd: d.verseEnd, label: d.ref });
+  window.navItemToEndpoint = (it) => ({ type: it.kind === 'letter' ? 'letter' : 'bible', key: 'k:' + it.label, label: it.label, verse: it.verse || null });
 }
 
-async function settle() {
-  await act(async () => { vi.advanceTimersByTime(400); });
-  await act(async () => { await Promise.resolve(); });
-}
+describe('LinkPicker: one search, the Search page’s', () => {
+  beforeEach(searchGlobals);
+  afterEach(tearDown);
 
-describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
-  it('renders the corpus chips only in the Full text scope, defaulting to All', () => {
-    stubGlobals();
-    stubCorpusEngine();
-    const { container } = render(<LinkPicker {...baseProps} />);
-    // Titles & refs is the picker's default scope — no corpus chips there.
-    expect(container.querySelector('.navpick-corpus')).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
-    const chips = [...container.querySelectorAll('.navpick-corpus-btn')];
-    expect(chips.map((c) => c.textContent)).toEqual(['All', 'Bible', 'Volumes']);
-    expect(chips[0].getAttribute('aria-checked')).toBe('true');
-    expect(chips[0].getAttribute('aria-checked')).toBe('true');
+  it('has one box and the page’s three sides under it, and no choice of titles or text', () => {
+    render(<LinkPicker {...baseProps} />);
+    expect(tabs()).toEqual(['All', 'Bible', 'Volumes']);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(box().placeholder).toBe('Search everything');
+    tap('.srch-corpus-btn', 'Bible');
+    expect(box().placeholder).toBe('Search the Bible');
   });
 
-  it('passes the active corpus to the engine and re-queries when it changes', async () => {
-    vi.useFakeTimers();
-    stubGlobals();
-    stubCorpusEngine();
-    const { container } = render(<LinkPicker {...baseProps} />);
-    try {
-      fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
-      fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
+  it('asks the engine what the page asks it, and shows the page’s cards in the page’s order, under every side', async () => {
+    const found = { parsedTerms: ['loved'], results: [...letters('v1', 14), ...verses(14), ...letters('answers', 3, 20)] };
+    g.StateStore = { get: () => ({ settings: { translation: 'kjv', searchStopwords: true, searchSynonyms: false } }) };
+    finds(found);
+    /** @type {any} */ const page = {};
+    for (const side of ['all', 'scriptures', 'volumes']) {
+      const p = props({ settings: { ...g.StateStore.get().settings, searchCorpus: side } });
+      const r = render(<SearchScreen {...p} />);
+      r.rerender(<SearchScreen {...p} query="god so loved" />);
       await settle();
-      expect(window.VotSearchMini.search).toHaveBeenLastCalledWith('god so loved', expect.objectContaining({ corpus: 'all' }));
-      fireEvent.click(screen.getByRole('radio', { name: 'Bible' }));
+      page[side] = [cards().slice(0, 10), sections()];
+      page.asked = engine().search.mock.calls.at(-1);
+      cleanup();
+    }
+    finds(found);
+    render(<LinkPicker {...baseProps} />);
+    await type('god so loved');
+    const asked = engine().search.mock.calls.at(-1);
+    expect(asked[0]).toBe('god so loved');
+    expect({ ...asked[1], signal: 0 }).toEqual({ ...page.asked[1], signal: 0 });
+    expect(asked[1]).toMatchObject({ translation: 'kjv', allWords: true, asTyped: false });
+    for (const [side, label] of [['all', 'All'], ['scriptures', 'Bible'], ['volumes', 'Volumes']]) {
+      tap('.srch-corpus-btn', label);
       await settle();
-      expect(window.VotSearchMini.search).toHaveBeenLastCalledWith('god so loved', expect.objectContaining({ corpus: 'scriptures' }));
-    } finally {
-      vi.useRealTimers();
+      expect(page[side][0].length, side).toBeGreaterThan(3);
+      expect([cards().slice(0, 10), sections()], side).toEqual(page[side]);
     }
   });
 
-  it('Scriptures keeps the verse hit and drops the letter hit; Volumes is the mirror', async () => {
-    vi.useFakeTimers();
-    stubGlobals();
-    stubCorpusEngine();
-    const { container } = render(<LinkPicker {...baseProps} />);
-    const labels = () => [...container.querySelectorAll('.ui-row-title')].map((e) => e.textContent);
+  it('a side is the sheet’s own: the page’s is not touched', async () => {
+    const set = vi.fn();
+    g.StateStore = { get: () => ({ settings: { searchCorpus: 'volumes' } }), set };
+    render(<LinkPicker {...baseProps} />);
+    expect(/** @type {any} */ (document.querySelector('.srch-corpus-btn.active')).textContent).toBe('All');
+    tap('.srch-corpus-btn', 'Bible');
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('a verse tapped is linked at once; a letter opens on the words found, with the words typed', async () => {
+    const text = 'In those days men were scattered. They are carried away by every wind of doctrine, says The Lord.';
+    finds({ parsedTerms: ['carried', 'wind'], results: [...verses(1), { score: 9, terms: ['carried', 'wind'], doc: { ...letters('v1', 1)[0].doc, text } }] });
+    engine().matchExcerpt = vi.fn(() => 'carried away by every wind of doctrine, says The');
+    const onRequestRefine = vi.fn();
+    render(<LinkPicker {...baseProps} onRequestRefine={onRequestRefine} />);
+    await type('carried away by every wind');
+    tap('.stub-card', 'john 1:1');
+    expect(window.persistLink).toHaveBeenCalledTimes(1);
+    expect(window.persistLink.mock.calls[0][1].label).toBe('john 1:1');
+    tap('.stub-card', 'v1-0');
+    expect(window.persistLink).toHaveBeenCalledTimes(1);
+    const req = onRequestRefine.mock.calls[0][0];
+    expect(req).toMatchObject({ kind: 'excerpt', place: { text: 'carried away by every wind of doctrine, says The', query: 'carried away by every wind' } });
+    expect(req.place.terms).toEqual(expect.arrayContaining(['carried', 'wind']));
+  });
+
+  it('another passage of the same letter, tapped on its card, is the one that opens; a title alone opens at the top', async () => {
+    const text = 'The wide path is broad. ' + 'x'.repeat(80) + ' Turn from the wide path, says The Lord, and walk with Me.';
+    const doc = { ...letters('v1', 1)[0].doc, text };
+    g.SrchCard = ({ entry, onSelect }) => <>{[0, 105].map((at) => <button key={at} className="stub-place" onClick={() => onSelect({ ...entry, placeStart: at })}>{at}</button>)}</>;
+    finds({ parsedTerms: ['wide', 'path'], results: [{ score: 9, terms: ['wide', 'path'], doc }] });
+    const onRequestRefine = vi.fn();
+    render(<LinkPicker {...baseProps} onRequestRefine={onRequestRefine} />);
+    await type('the wide path');
+    tap('.stub-place', '105');
+    expect(onRequestRefine.mock.calls[0][0].place.text).toBe(text.slice(105, 153));
+    tap('.stub-place', '0');
+    expect(onRequestRefine.mock.calls[1][0].place).toBeNull();
+  });
+
+  it('what is typed by its name leads, one button with the thing on it, and a tap links it, a range as the range', async () => {
+    g.SrchCard = SrchCard; g.SrchSnippet = SrchSnippet;
+    window.VotSearchData = { BOOK_DISPLAY: { john: 'John' }, SYNONYM_MAP: {} };
+    g._allBooks = () => ({ john: { id: 'john', title: 'John', chapters: [{ num: 3, sections: [{ verses: [16, 17, 18].map((n) => ({ n, text: 'verse ' + n })) }] }] } });
+    g.bookCategory = () => 'New Testament';
     try {
-      fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
-      fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
-      await settle();
-      expect(labels()).toEqual(['John 3:16', 'The Wide Path']);
-      fireEvent.click(screen.getByRole('radio', { name: 'Bible' }));
-      await settle();
-      expect(labels()).toEqual(['John 3:16']);
-      fireEvent.click(screen.getByRole('radio', { name: 'Volumes' }));
-      await settle();
-      expect(labels()).toEqual(['The Wide Path']);
-    } finally {
-      vi.useRealTimers();
+      Object.assign(engine(), { snippet: (t) => t, highlightSpans: () => [] });
+      finds({ parsed: { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16, verseEnd: 18 }, results: verses(3) });
+      const { container } = render(<LinkPicker {...baseProps} />);
+      await type('jn 3 16-18');
+      const first = /** @type {any} */ (container.querySelector('.navpick-body .srch-card'));
+      expect(first.tagName).toBe('BUTTON');
+      expect(first.className).toContain('card-direct');
+      expect(first.textContent).toContain('John 3:16-18');
+      expect(container.querySelector('.srch-direct-open'), 'no Open, no Listen').toBeNull();
+      window.navItemToEndpoint = (it) => ({ ...it, type: 'bible', key: 'k' });
+      fireEvent.click(first);
+      expect(window.persistLink.mock.calls[0][1]).toMatchObject({ bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 });
+    } finally { delete g._allBooks; delete g.bookCategory; }
+  });
+
+  it('typed before the index is ready, the words wait, said so, and are then answered', async () => {
+    let ready = false, built = () => {};
+    const whenBuilt = new Promise((r) => { built = () => { ready = true; r(true); }; });
+    engine().getState = () => ({ ready });
+    engine().init = vi.fn(() => whenBuilt);
+    answers(async () => { await whenBuilt; return { parsedTerms: ['loved'], results: verses(2) }; });   // as engine.js search waits
+    render(<LinkPicker {...baseProps} />);
+    await type('god so loved', 3000);
+    expect(cards()).toEqual([]);
+    expect(texts('.srch-progress')[0]).toContain('Getting search ready');
+    await act(async () => { built(); });
+    await settle();
+    expect(texts('.srch-progress')).toEqual([]);
+    expect(cards()).toEqual(['john 1:1', 'john 1:2']);
+  });
+
+  it('a search typed past is dropped: its signal says so, and what it finds late is not shown', async () => {
+    /** @type {Record<string, (r: any) => void>} */ const late = {};
+    answers((q) => new Promise((r) => { late[q] = r; }));
+    render(<LinkPicker {...baseProps} />);
+    await type('god so loved');
+    await type('the narrow way');
+    expect(engine().search.mock.calls[0][1].signal.aborted).toBe(true);
+    await act(async () => { late['the narrow way']({ results: verses(1, 'matthew', 7) }); });
+    await act(async () => { late['god so loved']({ results: verses(1) }); });
+    await settle();
+    expect(cards()).toEqual(['matthew 7:1']);
+  });
+
+  it('a slip put right, and words no side has, are said in the page’s words', async () => {
+    finds({ parsedTerms: ['every', 'wind'], corrections: [{ from: 'evry', to: 'every' }], results: letters('v1', 2) });
+    render(<LinkPicker {...baseProps} />);
+    await type('evry wind');
+    expect(lines()).toEqual(['Showing every wind for “evry wind”.']);
+  });
+
+  it('offers what the page offers while one types, the app’s own pages left out, and what is offered is linked', async () => {
+    engine().suggest = vi.fn(() => [{ kind: 'verse', label: 'For God so loved the world', hint: 'John 3:16', doc: verses(1, 'john', 3)[0].doc }]);
+    render(<LinkPicker {...baseProps} />);
+    fireEvent.change(box(), { target: { value: 'for god so' } });
+    await settle(100);
+    expect(engine().suggest.mock.calls.at(-1)[1].places).toEqual([]);
+    expect(box().getAttribute('role')).toBe('combobox');
+    fireEvent.keyDown(box(), { key: 'ArrowDown' });
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(window.persistLink.mock.calls[0][1].label).toBe('john 3:1');
+  });
+
+  it('Enter links nothing: it puts the keyboard away, before or after the results are in; a tap does (A06.7)', async () => {
+    finds({ parsedTerms: ['narrow'], results: verses(1, 'matthew', 7) });
+    render(<LinkPicker {...baseProps} />);
+    fireEvent.change(box(), { target: { value: 'narrow is the way' } });
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    await settle();
+    box().focus();
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(window.persistLink).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(box());
+    tap('.stub-card', 'matthew 7:1');
+    expect(window.persistLink).toHaveBeenCalledTimes(1);
+  });
+
+  it('while the words of a letter are chosen the sheet stands under them, its list as it was', async () => {
+    finds({ parsedTerms: ['wide'], results: letters('v1', 3) });
+    const { container, rerender } = render(<LinkPicker {...baseProps} />);
+    await type('wide path');
+    tap('.stub-card', 'v1-1');
+    rerender(<LinkPicker {...baseProps} covered />);
+    expect(/** @type {any} */ (container.firstChild).style.visibility).toBe('hidden');
+    rerender(<LinkPicker {...baseProps} />);
+    expect(box().value).toBe('wide path');
+    expect(cards()).toEqual(['v1-0', 'v1-1', 'v1-2']);
+    expect(document.activeElement?.textContent).toBe('v1-1');
+  });
+
+  it('under a journal’s "card" a letter is handed back whole; under "excerpt" a verse goes on to its words', async () => {
+    finds({ parsedTerms: ['wide'], results: [...letters('v1', 1), ...verses(1)] });
+    const onPickTarget = vi.fn(), onRequestRefine = vi.fn();
+    render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={onPickTarget} onRequestRefine={onRequestRefine} />);
+    await type('wide path');
+    tap('.stub-card', 'v1-0');
+    expect(onPickTarget).toHaveBeenCalledWith(expect.objectContaining({ key: 'k:v1-0' }), expect.objectContaining({ label: 'v1-0' }));
+    cleanup();
+    render(<LinkPicker {...baseProps} sourceKey={null} mode="excerpt" onPickTarget={onPickTarget} onRequestRefine={onRequestRefine} />);
+    await type('wide path');
+    tap('.stub-card', 'john 1:1');
+    expect(onRequestRefine).toHaveBeenCalledWith(expect.objectContaining({ kind: 'verse' }));
+    expect(onPickTarget).toHaveBeenCalledTimes(1);
+    expect(window.persistLink).not.toHaveBeenCalled();
+  });
+
+  it('another side, or another search, begins at its top; the same list ranked again keeps its place', async () => {
+    finds({ parsedTerms: ['wide'], results: [...letters('v1', 9), ...verses(9)] });
+    const { container, rerender } = render(<LinkPicker {...baseProps} />);
+    await type('wide path');
+    const body = /** @type {HTMLElement} */ (container.querySelector('.navpick-body'));
+    for (const act of [() => tap('.srch-corpus-btn', 'Bible'), () => type('narrow path')]) {
+      body.scrollTop = 600;
+      rerender(<LinkPicker {...baseProps} />);
+      expect(body.scrollTop).toBe(600);
+      await act();
+      expect(body.scrollTop).toBe(0);
     }
   });
 
-  it('an empty scoped result names the scope and offers a one-tap widen to All', async () => {
-    vi.useFakeTimers();
-    stubGlobals();
-    stubCorpusEngine();
-    // Nothing in the Bible matches; the letter still does.
-    window.VotSearchMini.search = vi.fn(async (_q, opts) => ({
-      parsedTerms: ['loved'],
-      results: ((opts && opts.corpus) === 'scriptures') ? [] : [{ score: 9, doc: LETTER_DOC }],
-    }));
-    const { container } = render(<LinkPicker {...baseProps} />);
-    try {
-      fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
-      fireEvent.click(screen.getByRole('radio', { name: 'Bible' }));
-      fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
-      await settle();
-      expect(screen.getByText('Nothing in the Bible matches')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Search everywhere' }));
-      await settle();
-      expect([...container.querySelectorAll('.navpick-corpus-btn')][0].getAttribute('aria-checked')).toBe('true');
-      expect([...container.querySelectorAll('.ui-row-title')].map((e) => e.textContent)).toEqual(['The Wide Path']);
-    } finally {
-      vi.useRealTimers();
-    }
+  it('the keyboard is never lost: "All 9" goes to that side, a suggestion undone to the box', async () => {
+    finds({ parsedTerms: ['wide'], results: [...letters('v1', 9), ...verses(9)] });
+    const { rerender } = render(<LinkPicker {...baseProps} />);
+    await type('wide path');
+    const all = /** @type {HTMLElement} */ ([...document.querySelectorAll('.navpick-body button')].find((b) => /^All 9 in/.test(b.getAttribute('aria-label') || '')));
+    all.focus();
+    fireEvent.click(all);
+    expect(document.activeElement).toBe(document.querySelector('.srch-corpus-btn.active'));
+    expect(document.activeElement?.textContent).not.toBe('All');
+    engine().suggest = vi.fn(() => [{ kind: 'verse', label: 'For God so loved', hint: 'John 3:16', doc: verses(1, 'john', 3)[0].doc }]);
+    fireEvent.change(box(), { target: { value: 'for god so' } });
+    await settle(100);
+    fireEvent.click(/** @type {any} */ (document.querySelector('[role="option"]')));
+    const made = { id: 'lnk1', target: { label: 'John 3:16' }, created: Date.now() };
+    rerender(<LinkPicker {...baseProps} lastCreatedLink={made} />);
+    expect(document.activeElement?.id).toBe('link-picker-done');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo this link' }));
+    rerender(<LinkPicker {...baseProps} />);
+    expect(document.activeElement).toBe(box());
   });
-});
 
-describe('LinkPicker search warm-up', () => {
-  it('waits for the lazy corpora before building the search index', async () => {
-    vi.useFakeTimers();
-    stubGlobals();
-    /** @type {() => void} */ let releaseBible = () => {};
-    window.__loadBibleCorpus = vi.fn(() => new Promise((r) => { releaseBible = () => r(undefined); }));
-    window.VotSearchMini = {
-      init: vi.fn(async () => true),
-      getState: () => ({ ready: false }),
-      snippet: (t) => t,
-      search: vi.fn(async () => ({ results: [] })),
-    };
+  it('a text that cites the verse typed opens at the sentence that cites it, a study’s chapter too', async () => {
+    const said = 'For as it is written, God so loved the world.';
+    g._allBooks = () => ({ john: { id: 'john', title: 'John', chapters: [{ num: 3, sections: [{ verses: [{ n: 16, text: 'v' }] }] }] } });
+    g.bookCategory = () => 'New Testament';
+    g._matthew = () => null;
+    g.COLLECTIONS = [];
+    g.SrchCard = ({ onOpenCite }) => <button className="stub-cite" onClick={() => onOpenCite({ type: 'study-letter', studyId: 's', studyChapterId: 's-ch2' }, '…' + said + '…')}>cites</button>;
+    const onRequestRefine = vi.fn();
+    g.BIBLE_STUDIES = [{ id: 's', title: 'S', chapters: [{ id: 's-ch2', title: 'Part 2', blocks: [] }] }];
+    window.navItemToEndpoint = (it) => ({ type: 'study-letter', key: 'letter:' + (it.studyChapterId || it.letterId) + ':0', label: it.label });
     try {
-      render(<LinkPicker {...baseProps} />);
-      // The engine indexes whatever corpora are LOADED when init() runs, so a
-      // build kicked before the 5 MB Bible lands caches a scripture-less index
-      // — and the Scriptures scope would be honestly, permanently empty.
-      await act(async () => { vi.advanceTimersByTime(2000); });
-      expect(window.VotSearchMini.init).not.toHaveBeenCalled();
-      await act(async () => {
-        releaseBible();
-        for (let i = 0; i < 6; i++) await Promise.resolve();
-      });
-      expect(window.VotSearchMini.init).toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
+      finds({ parsed: { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 }, results: [] });
+      render(<LinkPicker {...baseProps} onRequestRefine={onRequestRefine} />);
+      await type('john 3:16');
+      tap('.stub-cite');
+      expect(onRequestRefine.mock.calls[0][0]).toMatchObject({ kind: 'excerpt', target: { key: 'letter:s-ch2:0' }, place: { text: said, terms: [], query: '' } });
+    } finally { delete g.BIBLE_STUDIES; delete g._allBooks; delete g._matthew; delete g.COLLECTIONS; delete g.bookCategory; }
   });
 });
 
@@ -505,29 +522,23 @@ describe('LinkPicker verse rows show the verse', () => {
   it('a row naming a verse shows its words, clipped; a chapter row keeps its category', () => {
     stubGlobals();
     const long = 'He who has the bride is the bridegroom; but the friend of the bridegroom, who stands and hears him, rejoices greatly';
-    window.searchNavIndex = () => [
-      { item: { kind: 'bible-chapter', bookId: 'john', chapter: 3, verse: 29, label: 'John 3:29', category: 'New Testament' } },
-      { item: { kind: 'bible-chapter', bookId: 'john', chapter: 4, label: 'John 4', category: 'New Testament' } },
+    window.RecentNavStore.list = () => [
+      { kind: 'bible-chapter', bookId: 'john', chapter: 3, verse: 29, label: 'John 3:29', category: 'New Testament' },
+      { kind: 'bible-chapter', bookId: 'john', chapter: 4, label: 'John 4', category: 'New Testament' },
     ];
     /** @type {any} */ (globalThis)._allBooks = () => ({ john: { chapters: [{ num: 3, sections: [{ verses: [{ n: 29, text: long }] }] }] } });
     try {
       render(<LinkPicker {...baseProps} />);
-      fireEvent.change(document.querySelector('input'), { target: { value: 'john 3' } });
       const rows = [...document.querySelectorAll('.navpick-row')];
-      const v = rows.find((r) => r.textContent.includes('John 3:29'));
-      const words = v.querySelector('.ui-row-meta').textContent;
+      const words = rows[0].querySelector('.ui-row-meta').textContent;
       expect(words.startsWith('He who has the bride')).toBe(true);
       expect(words.endsWith('…')).toBe(true);
       expect(words.length).toBeLessThanOrEqual(71);
-      const c = rows.find((r) => r.textContent.includes('John 4'));
-      expect(c.querySelector('.ui-row-meta').textContent).toBe('New Testament');
+      expect(rows[1].querySelector('.ui-row-meta').textContent).toBe('New Testament');
     } finally { delete /** @type {any} */ (globalThis)._allBooks; }
   });
 });
 
-/* Address stage (Corbin's ruling 2026-12-15): a stored key is never written from a position
-   fallback. A whole-entry target is keyed at its first block's id (nav-index navItemToEndpoint),
-   which needs the entry; a Recent item can name one whose corpus has not landed yet. */
 describe('LinkPicker for a journal entry opens on what was just read', () => {
   const reads = { HistoryStore: { list: () => [{ type: 'chapter', bookId: 'john', chapterNum: 3 }] },
     StateStore: { get: () => ({ settings: {} }) }, COLLECTIONS: [], bookCategory: () => 'New Testament',
@@ -549,19 +560,6 @@ describe('LinkPicker for a journal entry opens on what was just read', () => {
     expect(screen.getByRole('tab', { name: 'Recent' })).toBeTruthy();
   });
 
-  it('two hits of one name say where each stands', async () => {
-    stubGlobals();
-    window.contentDocToNavItem = (d) => ({ kind: d.v === 'Holy Days' ? 'holy-days-entry' : 'letter', letterId: 'keep-the-passover', label: 'Keep The Passover', category: d.v });
-    window.VotSearchMini = { getState: () => ({ ready: true }), init: vi.fn(async () => {}), snippet: (t) => t,
-      search: vi.fn(async () => ({ parsedTerms: ['keep'], results: ['Volume Three', 'Holy Days'].map((v) => ({ score: 1, doc: { v, text: 'keep the Passover' } })) })) };
-    const { container } = render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={vi.fn()} />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
-    fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'keep' } });
-    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
-    expect([...container.querySelectorAll('.navpick-row')].map((r) => r.textContent)).toEqual(
-      ['Keep The PassoverVolume Three“keep the Passover”', 'Keep The PassoverHoly Days“keep the Passover”']);
-  });
-
   it('history turned off: nothing that was read is shown', () => {
     stubGlobals();
     Object.assign(window, reads, { StateStore: { get: () => ({ settings: { historyEnabled: false } }) } });
@@ -570,6 +568,9 @@ describe('LinkPicker for a journal entry opens on what was just read', () => {
   });
 });
 
+/* Address stage (Corbin's ruling 2026-12-15): a stored key is never written from a position
+   fallback. A whole-entry target is keyed at its first block's id (nav-index navItemToEndpoint),
+   which needs the entry; a Recent item can name one whose corpus has not landed yet. */
 describe('LinkPicker keys a whole entry only once its corpus is in', () => {
   it('a letter not on the page yet is handed back after its corpus lands, at its top block id', async () => {
     stubGlobals();
@@ -578,10 +579,9 @@ describe('LinkPicker keys a whole entry only once its corpus is in', () => {
     window.__loadVotCorpus = () => new Promise((resolve) => { land = () => { landed = true; resolve(undefined); }; });
     window.navItemToEndpoint = (item) => (landed ? { type: 'letter', key: 'letter:l1:7', letterId: 'l1', label: item.label } : null);
     const letter = { kind: 'letter', letterId: 'l1', label: 'First Letter', title: 'First Letter', collection: 'Volume One' };
-    window.searchNavIndex = () => [{ item: letter }];
+    window.RecentNavStore.list = () => [letter];
     const onPickTarget = vi.fn();
-    const { container } = render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={onPickTarget} />);
-    fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'first' } });
+    render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={onPickTarget} />);
     fireEvent.click(screen.getByText('First Letter').closest('button'));
     expect(onPickTarget).not.toHaveBeenCalled();           // nothing guessed while the letter is not at hand
     await act(async () => { land(); await new Promise((r) => setTimeout(r, 0)); });
@@ -594,10 +594,9 @@ describe('LinkPicker keys a whole entry only once its corpus is in', () => {
     const resolveEp = vi.fn(() => null);
     window.navItemToEndpoint = resolveEp;
     const gone = { kind: 'wtlb-entry', entryId: 'gone', label: 'Gone Entry', title: 'Gone Entry', collection: 'WTLB' };
-    window.searchNavIndex = () => [{ item: gone }];
+    window.RecentNavStore.list = () => [gone];
     const onPickTarget = vi.fn();
-    const { container } = render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={onPickTarget} />);
-    fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'gone' } });
+    render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={onPickTarget} />);
     fireEvent.click(screen.getByText('Gone Entry').closest('button'));
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(resolveEp).toHaveBeenCalledTimes(2);            // the tap, and once after the corpora

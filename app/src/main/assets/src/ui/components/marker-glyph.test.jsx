@@ -13,8 +13,8 @@
  * subpaths filled, open subpaths stroked; the outline-vs-fill difference between the two
  * ribbons is deliberately erased, because it is what the eye erases) and measures their
  * overlap as intersection-over-union. Pre-registered: the two ribbons read ≥ 0.6 today; a
- * distinct glyph reads < 0.4. Two controls guard the instrument: the same bookmark path on
- * two sites must read 1.0 (the rasteriser sees sameness), and every mask must carry ink
+ * distinct glyph reads < 0.4. Two controls guard the instrument: an old ribbon against
+ * the bookmark must read as the same (the rasteriser sees sameness), and every mask must carry ink
  * (an empty glyph would pass the distinctness check for free).
  *
  * The rasteriser understands M/L/H/V/Z and their relative forms, and treats an elliptical
@@ -28,7 +28,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { ReadingDotContext, ResumeReadingNavBtn } from './ResumeReadingNavBtn.jsx';
 import { ChapterBookmarkBtn } from './ChapterBookmarkBtn.jsx';
-import { BookmarkIcon } from './BookmarkIcon.jsx';
 
 const GRID = 16;   // the phone's 16 px glyph box
 const DISTINCT_BELOW = 0.4;
@@ -119,19 +118,12 @@ function navBookmarkSvg() {
   if (!svg) throw new Error('the chapter Bookmark button did not render its svg');
   return svg;
 }
-function inlineBookmarkSvg() {
-  const { container } = render(<BookmarkIcon hlKey="bible:genesis:1:1" />);
-  const svg = container.querySelector('.inline-bookmark-icon svg');
-  if (!svg) throw new Error('the inline bookmark icon did not render its svg');
-  return svg;
-}
-
 describe('the Reading Position Marker does not wear the Bookmark glyph', () => {
   beforeEach(() => {
     /** @type {any} */ (globalThis).LETTER_SCREEN_SET = new Set(['vot-letter', 'wtlb-entry']);
     /** @type {any} */ (globalThis).BookmarkStore = {
       subscribe: () => () => {}, getVersion: () => 1,
-      getForKey: () => [], getForKeyPrefix: () => [{ id: 'b1' }],
+      ofPage: () => null,
     };
   });
   afterEach(() => {
@@ -140,10 +132,8 @@ describe('the Reading Position Marker does not wear the Bookmark glyph', () => {
     delete (/** @type {any} */ (globalThis).BookmarkStore);
   });
 
-  it('CONTROL — the instrument reads sameness: the bookmark path on its two sites overlaps 1.0, and every mask carries ink', () => {
-    const a = silhouette(navBookmarkSvg()), b = silhouette(inlineBookmarkSvg()), m = silhouette(markerSvg());
-    expect(iou(a, b), 'nav bookmark vs inline bookmark (same path)').toBe(1);
-    for (const [name, mask] of /** @type {[string, Set<string>][]} */ ([['nav bookmark', a], ['inline bookmark', b], ['marker', m]])) {
+  it('CONTROL — every mask carries ink', () => {
+    for (const [name, mask] of /** @type {[string, Set<string>][]} */ ([['nav bookmark', silhouette(navBookmarkSvg())], ['marker', silhouette(markerSvg())]])) {
       expect(mask.size, name + ' ink cells of ' + GRID * GRID).toBeGreaterThanOrEqual(0.08 * GRID * GRID);
     }
   });

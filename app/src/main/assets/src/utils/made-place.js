@@ -11,7 +11,7 @@
 import { COLLECTIONS } from '../data/scripture-resolution.js';
 import { parseReference } from '../search/ref-parser.js';
 import { foldLower } from './fold-accents.js';
-import { keyReadingPlace, sharedIdOf } from './hl-keys.js';
+import { keyReadingPlace, pageKeyOf, sharedIdOf } from './hl-keys.js';
 import { MATTHEW_STUDY, indexOfPlace, placeName, readingOrder, sectionOf } from './reading-order.js';
 
 /**
@@ -32,7 +32,7 @@ const KINDS = { letter: ['letter', 'holy-days'], wtlb: ['wtlb', 'blessed', 'holy
 let chapters = new Map();
 /** @param {string} kind @param {string} id @param {string} n @returns {any} */
 function pageOf(kind, id, n) {
-  if (kind === 'bible') return id === 'matthew' ? { kind: 'study', studyId: MATTHEW_STUDY, chapterId: +n } : { kind, bookId: id, chapter: +n };
+  if (kind === 'bible') return { kind, bookId: id, chapter: +n };
   if (kind === 'study') return { kind, studyId: MATTHEW_STUDY, chapterId: +id.replace(/^matthew-/, '') };
   const own = sharedIdOf(id);   // the key says which book's Introduction
   if (own) return { kind: 'letter', col: own[1], id: own[2] };
@@ -48,9 +48,8 @@ function pageOf(kind, id, n) {
 const known = new Map();
 /** Where a key stands. @param {string} key @returns {MadePlace} */
 export function madePlace(key) {
-  const [kind, id, n] = String(key || '').split(':');
+  const page = pageKeyOf(key), [kind, id, n] = page.split(':');
   if (kind === 'journal') return JOURNAL;
-  const page = kind + ':' + id + (kind === 'bible' ? ':' + n : '');
   let is = known.get(page);
   if (!is) {
     const place = pageOf(kind, id || '', n), at = indexOfPlace(place), s = at < 0 ? null : sectionOf(place), name = placeName(place);
@@ -66,8 +65,8 @@ export function madePlace(key) {
    its block's id, which an inserted block leaves out of reading order: two keys of one entry compare by where their
    blocks sit today (keyReadingPlace), and by the key only when the entry or the block is not at hand (sweep v067). */
 const CARD_ORDER = ['intro', 'ot', 'nt', 'vot'];
-/** The entry a key names, from the text files (data/scripture-resolution.js, a global). @param {string} id @param {string} kind */
-const entryOf = (id, kind) => { const c = typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null; return c ? c.entry : null; };
+/** The entry a key names, from the text files (data/scripture-resolution.js, a global), or his journal page. @param {string} id @param {string} kind */
+const entryOf = (id, kind) => { if (kind === 'journal') return JournalStore.get(id); const c = typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null; return c ? c.entry : null; };
 /** @param {string} a @param {string} b @returns {number} */
 export function keyOrder(a, b) {
   const pa = a.split(':'), pb = b.split(':');

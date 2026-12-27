@@ -22,6 +22,7 @@
 
 import { parseFootnoteNote, hasFollowable } from '../../utils/footnote-note.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { quotesKept, verseNamed } from './VerseLines.jsx';
 
 /** How long a jumped-to line or marker stays lit. */
 const FLASH_MS = 1400;
@@ -35,14 +36,14 @@ const LOOK = /** @type {Record<string, string>} */ ({ bold: 'bold-text', italic:
 
 /**
  * A run of a note's text in the emphasis its segments give it.
- * @param {string} v @param {any[] | undefined} segments  of the whole text @param {number} [at]  where v stands in it
+ * @param {string} v @param {any[] | undefined} segments  of the whole text @param {number} [at]  where v stands in it @param {string} [note] the whole text
  * @returns {any}
  */
-export function emphasized(v, segments, at = 0) {
+export function emphasized(v, segments, at = 0, note = v) {
   if (!segments) return v;
   let off = -at;   // where the segment begins, in v
   return segments.map((s, i) => {
-    const from = off, words = v.slice(Math.max(0, from), Math.max(0, off += s.v.length));
+    const from = off, said = v.slice(Math.max(0, from), Math.max(0, off += s.v.length)), words = said && quotesKept(said, verseNamed(note));
     return !words ? null : LOOK[s.t] ? <span key={i} className={LOOK[s.t]}>{words}</span> : <React.Fragment key={i}>{words}</React.Fragment>;
   });
 }
@@ -84,7 +85,7 @@ export function FootnoteNoteText({ text, segments, onRef = null, onLetter = null
   let at = 0;   // the body's pieces are the text's words in their order
   /** @param {import('../../utils/footnote-note.js').NotePiece} p @param {number} i */
   const piece = (p, i) => {
-    const v = emphasized(p.v, segments, at);
+    const v = emphasized(p.v, segments, at, text);
     at += p.v.length;
     if (p.t === 'mark') {
       return (

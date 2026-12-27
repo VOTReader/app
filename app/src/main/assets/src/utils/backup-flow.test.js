@@ -35,7 +35,7 @@ const STORE_NAMES = [
 const MANIFEST = {
   app: 'VOTReader', exportVersion: 3, exportDate: '2026-07-01T12:00:00.000Z',
   counts: { _media: 0, 'vot-notes': 1 },
-  data: {}, stores: { 'vot-notes': { n1: {} }, 'vot-bookmarks': [1, 2] }, media: [],
+  data: {}, stores: { 'vot-notes': { n1: {} }, 'vot-bookmarks': [{ id: 'b1', hlKey: 'letter:x' }, { id: 'b2', hlKey: 'letter:y:4' }] }, media: [],
 };
 const LEGACY = {
   app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z',
@@ -229,7 +229,7 @@ describe('Import: Merge', () => {
 describe('Import: Replace keeps Undo', () => {
   const PHONE = { 'vot-bookmarks': [{ id: 'bk1', hlKey: 'bible:john:3:16', label: 'J', created: 1, updated: 1 }], 'vot-welcomed': true };
   const FILE = { app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z', data: {},
-    stores: { 'vot-bookmarks': [{ id: 'bk2', hlKey: 'bible:ruth:1:1', label: 'R', created: 2, updated: 2 }, { id: 'bk3', hlKey: 'bible:ruth:1:2', label: 'R2', created: 2, updated: 2 }] }, media: {} };
+    stores: { 'vot-bookmarks': [{ id: 'bk2', hlKey: 'bible:ruth:1:1', label: 'R', created: 2, updated: 2 }, { id: 'bk3', hlKey: 'bible:ruth:2:2', label: 'R2', created: 2, updated: 2 }] }, media: {} };
   beforeEach(() => {
     put('IDBAdapter', { get: vi.fn(async (store, key) => (key === 'v' ? PHONE[store] : undefined)) });
     put('JournalMediaStore', { allIds: vi.fn(async () => ['m-phone']) });
@@ -575,6 +575,21 @@ describe('Import (web)', () => {
     expect(ctx.confirmImport.mock.calls[0][0]).toContain('2 bookmarks');
     expect(globalThis.applyV3).not.toHaveBeenCalled();
     expect(globalThis.__freezePersistState).not.toHaveBeenCalled();
+    expect(ctx.reloadPendingRef.current).toBe(false);
+  });
+
+  it('a file that can no longer be read once he confirms: nothing is touched, and he is asked to pick it again', async () => {
+    const file = await votbakFile();
+    bridge.pickImportFile.mockResolvedValue(file);
+    ctx.confirmImport.mockImplementation(async () => {
+      file.slice = () => /** @type {any} */ ({ arrayBuffer: async () => { throw Object.assign(new Error('gone'), { name: 'NotReadableError' }); } });
+      return true;
+    });
+    await createBackupFlow(ctx).importPersonalData();
+    await settle();
+    expect(globalThis.applyV3).not.toHaveBeenCalled();
+    expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
+    expect(lastToast()).toBe('Couldn’t read this file. It may have changed or moved. Pick it again.');
     expect(ctx.reloadPendingRef.current).toBe(false);
   });
 
@@ -1343,7 +1358,7 @@ describe('data-2: before an import writes, the library is kept; the sheet shows 
   });
 
   it('the confirm details carry this phone counted like the file, photos and recordings included', async () => {
-    const disk = { 'vot-notes': { a: {}, b: {}, c: {} }, 'vot-bookmarks': [1] };
+    const disk = { 'vot-notes': { a: {}, b: {}, c: {} }, 'vot-bookmarks': [{ id: 'b1', hlKey: 'letter:x' }] };
     put('IDBAdapter', { get: async (name) => disk[name] });
     put('JournalMediaStore', { allIds: async () => ['m1', 'm2'] });
     bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(LEGACY)], 'old.json'));

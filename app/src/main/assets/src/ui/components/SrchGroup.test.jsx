@@ -41,13 +41,6 @@ describe('SrchGroup', () => {
     expect(count('zz', items)).toBe('2 matches');
   });
 
-  /* search200 B2: a short list's Best Matches come out of their groups; a group that gave some up says the
-     rest are "more", so "1 letter" does not read as all its collection holds. */
-  it('a group that gave its best to Best Matches counts the rest as "more"', () => {
-    const { container } = render(<SrchGroup gkey="v7" items={items.slice(0, 1)} terms={[]} onSelect={() => {}} defaultOpen={false} more={true} />);
-    expect(container.querySelector('.srch-group-count-inline').textContent).toBe('1 more letter');
-  });
-
   it('a capped group says "400+" (it may hold more), in grouped thousands', () => {
     const many = Array.from({ length: 400 }, (_, i) => ({ doc: { title: 'v' + i } }));
     const { container } = render(<SrchGroup gkey="bible" items={many} terms={[]} onSelect={() => {}} defaultOpen={false} capped={true} />);
@@ -138,12 +131,12 @@ describe('SrchGroup remembers, for one search, what the reader opened', () => {
 
   /* sr12: Book order opens every group (SearchScreen re-mounts them per order); each order keeps its own memory,
      so a group the reader opened under Relevance is open again after a trip to Book order and back. */
-  it('remembers each order on its own: Relevance as the reader left it, Book order open with a short first page', () => {
+  it('remembers each order on its own: Relevance as the reader left it, Book order open', () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ doc: { title: 'L' + i } }));
     const rel = render(<SrchGroup gkey="v7" items={many} terms={[]} onSelect={() => {}} defaultOpen={false} memo="lord" />);
     fireEvent.click(rel.getByRole('button'));
     rel.unmount();
-    const book = render(<SrchGroup gkey="v7" items={many} terms={[]} onSelect={() => {}} defaultOpen={true} memo="lord" view="book" page={10} />);
+    const book = render(<SrchGroup gkey="v7" items={many} terms={[]} onSelect={() => {}} defaultOpen={true} memo="lord" view="book" />);
     expect(book.container.querySelectorAll('.stub-card')).toHaveLength(10);
     expect(book.container.querySelector('.srch-group-more').textContent).toBe('Show 10 more · 20 left');
     fireEvent.click(book.container.querySelector('.srch-group-header'));   // closed under Book order
@@ -151,7 +144,7 @@ describe('SrchGroup remembers, for one search, what the reader opened', () => {
     const back = render(<SrchGroup gkey="v7" items={many} terms={[]} onSelect={() => {}} defaultOpen={false} memo="lord" />);
     expect(back.container.querySelectorAll('.stub-card'), 'Relevance as the reader left it: open').toHaveLength(10);
     back.unmount();
-    const bookAgain = render(<SrchGroup gkey="v7" items={many} terms={[]} onSelect={() => {}} defaultOpen={true} memo="lord" view="book" page={10} />);
+    const bookAgain = render(<SrchGroup gkey="v7" items={many} terms={[]} onSelect={() => {}} defaultOpen={true} memo="lord" view="book" />);
     expect(bookAgain.container.querySelectorAll('.stub-card'), 'Book order as the reader left it: closed').toHaveLength(0);
   });
 });

@@ -9,6 +9,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NoteCard } from './NoteCard.jsx';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { pageLifted } from '../../hooks/use-note-place.js';
 import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
 
@@ -309,6 +310,41 @@ describe('the card and the page', () => {
     fireEvent.click($('.a-link'));
     expect(onLink).toHaveBeenCalledTimes(1);
     expect(card()).toBeNull();
+  });
+  it('a tap or chosen words in a sheet over it (a word in Hebrew or Greek) leave it open', () => {
+    open(1);
+    const over = document.body.appendChild(document.createElement('div'));
+    over.className = 'select-sheet verse-sheet';
+    over.innerHTML = '<p>only begotten</p>';
+    fireEvent.click(over.firstChild);
+    window.getSelection().selectAllChildren(over.firstChild);
+    act(() => { document.dispatchEvent(new Event('selectionchange')); });
+    expect(card()).not.toBeNull();
+    window.getSelection().removeAllRanges();
+    over.remove();
+  });
+  it('a number the card would cover is lifted clear of it, and pageLifted() says how far (autoscroll asks)', () => {
+    const rest = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    let up = 0, grown = () => {};
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690 - up, bottom: 710 - up } : { top: 0, bottom: 800 });
+    });
+    vi.stubGlobal('ResizeObserver', class { constructor(f) { grown = f; } observe() { grown(); } disconnect() {} });   // as a browser's: heard once at once
+    const before = pageLifted();
+    render(<Page />);
+    const page = $('.screen-scroll');
+    page.scrollBy = vi.fn();
+    fireEvent.click(num(1));
+    expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 128 }));
+    expect(pageLifted() - before).toBe(128);                                                  // asked twice before the glide began: one lift
+    page.scrollTop = up = 100; rest.mockReturnValue(560);                                     // "Compare" opens in it while the page still glides
+    grown();
+    expect(pageLifted() - before).toBe(168);
+    page.scrollTop = up = 168; rest.mockReturnValue(540);
+    grown();
+    expect(pageLifted() - before).toBe(188);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
   it('a tap that only lifted the page changes nothing', () => {
     open(1);

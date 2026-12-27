@@ -118,7 +118,6 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
     speedLpm: cfg ? cfg.speedLpm : 16,
     autoNext: cfg ? cfg.autoNext : false,
     endDwellMs: cfg ? cfg.endDwellMs : 2500,
-    keepScreenOnPref: cfg ? cfg.keepScreenOnPref : true,
     placeKey,
     canTurn,
   });

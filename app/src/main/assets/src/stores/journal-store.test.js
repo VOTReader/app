@@ -94,7 +94,7 @@ describe('JournalStore.remove() — cross-store cascade', () => {
     NoteStore.set('gid_j1', { body: 'on j1', keys: [j1key1] });
     NoteStore.set('gid_j2', { body: 'on j2', keys: [j2key1] });
 
-    // ── Bookmarks: 2 on j_1, 1 on j_2.
+    // ── Bookmarks: j_1's (two records of an older version), j_2's.
     BookmarkStore.add({ id: 'bk_j1_a', hlKey: 'journal:' + j1.id + ':1', label: 'b1' });
     BookmarkStore.add({ id: 'bk_j1_b', hlKey: 'journal:' + j1.id + ':2:5-15', label: 'b2' });
     BookmarkStore.add({ id: 'bk_j2_a', hlKey: 'journal:' + j2.id + ':1', label: 'b3' });
@@ -124,7 +124,7 @@ describe('JournalStore.remove() — cross-store cascade', () => {
     expect(JournalStore.count()).toBe(2);
     expect(Object.keys(AnnotationStore.all()).length).toBe(3);  // j1k1 + j1k2 + j2k1
     expect(NoteStore.count()).toBe(2);
-    expect(BookmarkStore.count()).toBe(3);
+    expect(BookmarkStore.count()).toBe(2);
     expect(LinkStore.all().length).toBe(3);
 
     // ── ACT.
@@ -685,11 +685,11 @@ describe('JournalStore - one block\'s marks (n4-06)', () => {
   it('counts and names only that block\'s marks (the confirm copy)', () => {
     const { j } = setup();
     const c = JournalStore.associatedDataCounts(j.id, 'b_a');
-    expect(c).toMatchObject({ highlights: 2, underlines: 1, notes: 1, bookmarks: 2, links: 1 });   // g4 spans B: it stays, not counted
+    expect(c).toMatchObject({ highlights: 2, underlines: 1, notes: 1, bookmarks: 0, links: 1 });   // g4 spans B: it stays, not counted; a bookmark is the entry's
     expect(JournalStore.associatedDataSummary(j.id, 'b_zzz')).toBe(null);
   });
 
-  it('purges them once the block is gone; the other block, the spanning note\'s other key and the whole-entry link stay', () => {
+  it('purges them once the block is gone; the other block, the spanning note\'s other key, the entry\'s bookmark and the whole-entry link stay', () => {
     const { j, A, B } = setup();
     JournalStore.update(j.id, { blocks: [{ id: 'b_b', type: 'p', text: 'two' }] });
     expect(JournalStore.purgeBlockMarks(j.id, 'b_a')).toBeGreaterThan(0);
@@ -697,7 +697,7 @@ describe('JournalStore - one block\'s marks (n4-06)', () => {
     expect(AnnotationStore.get(B).map((a) => a.id).sort()).toEqual(['h2', 's2']);
     expect(NoteStore.get('g1')).toBe(null);
     expect(NoteStore.get('g4').keys).toEqual([B]);
-    expect(BookmarkStore.all().map((b) => b.id)).toEqual(['bk_ab']);
+    expect(BookmarkStore.records().map((b) => b.id)).toEqual(['bk_a', 'bk_a0', 'bk_ab']);
     expect(LinkStore.all().map((l) => l.id)).toEqual(['l_whole']);
   });
 
@@ -1209,17 +1209,15 @@ describe('JournalStore - cascade internals (tests-6 item 14b)', () => {
     } finally { spy.mockRestore(); }
   });
 
-  it('a null bookmark-store answer counts no bookmarks, by block or by entry', () => {
+  it('several bookmarks an older version kept in an entry count as its one, and go with it', () => {
     const j = seedEntry();
     BookmarkStore.add({ id: 'bk_a', hlKey: 'journal:' + j.id + ':b_a:0-3', label: 'x' });
-    const allSpy = vi.spyOn(BookmarkStore, 'all').mockReturnValue(/** @type {any} */ (null));
-    try {
-      expect(JournalStore.associatedDataCounts(j.id, 'b_a').bookmarks).toBe(0);
-    } finally { allSpy.mockRestore(); }
-    const prefixSpy = vi.spyOn(BookmarkStore, 'getForKeyPrefix').mockReturnValue(/** @type {any} */ (null));
-    try {
-      expect(JournalStore.associatedDataCounts(j.id).bookmarks).toBe(0);
-    } finally { prefixSpy.mockRestore(); }
+    BookmarkStore.add({ id: 'bk_b', hlKey: 'journal:' + j.id + ':b_b', label: 'y' });
+    BookmarkStore.add({ id: 'bk_other', hlKey: 'journal:' + j.id + '2', label: 'z' });
+    expect(JournalStore.associatedDataCounts(j.id, 'b_a').bookmarks).toBe(0);
+    expect(JournalStore.associatedDataCounts(j.id).bookmarks).toBe(1);
+    JournalStore.remove(j.id);
+    expect(BookmarkStore.records().map((b) => b.id)).toEqual(['bk_other']);
   });
 
   it('a null link-store answer counts no links; links without source or target still match by the other end', () => {

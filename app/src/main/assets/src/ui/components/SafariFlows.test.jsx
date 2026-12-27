@@ -135,8 +135,8 @@ describe('Safari7DayModal', () => {
     var { container } = render(<Safari7DayModal />);
     act(() => { screen.getByRole('button', { name: 'Show me how' }).click(); });
     expect(container.querySelector('.sh-modal')).toBeNull();
-    // Safari keeps Share under the ••• button now: the picture steps say so, the one line here did not.
-    expect(screen.getByRole('dialog', { name: 'Add to Home Screen' }).textContent).toContain('Tap the ••• button');
+    // Where Share is differs by the iPhone's version: the steps say it for this one, the one line here did not.
+    expect(screen.getByRole('dialog', { name: 'Add to Home Screen' }).textContent).toContain('Tap Add to Home Screen');
     act(() => { screen.getByRole('button', { name: 'Done' }).click(); });
     expect(/** @type {any} */ (globalThis).StorageHealth.dismissScenario).toHaveBeenCalledWith('safari-7day', 'understood');
   });

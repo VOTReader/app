@@ -6,7 +6,8 @@
    "smoke" above 1 Corinthians 11:20. Fixture-deterministic: each long letter here
    wins only through the old prefix reach. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { VotSearchMini, expandContractions } from './engine.js';
+import { VotSearchMini } from './engine.js';
+import { expandContractions } from './tokenize.js';
 import { highlightSpans, findPlaces } from './snippet.js';
 
 const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'is', 'my', 'to', 'in', 'he', 'that', 'his', 'for', 'i', 'you', 'it', 'not', 'do', 'shall', 'these', 'them', 'their']);

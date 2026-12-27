@@ -4,10 +4,9 @@
    Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (defined earlier in main script block).
 
-   For each external resource a journal entry references, this index
-   stores the list of entry IDs that reference it. Letter/chapter views
-   query the index to display "X journal entries on this letter" chips
-   without walking every entry's blocks on every render.
+   For each external resource a journal entry references, this index stores the list of entry IDs that
+   reference it. No screen reads it: journal-store.js keeps it in step on every save, and it goes into a
+   backup.
 
    Reference key format (one entry per kind):
      'letter:<collection-volKey>/<letterId>'   — letter card or inline link
@@ -23,13 +22,9 @@
      vot-journal-index: { [refKey]: Array<journalEntryId> }
 
    API:
-     JournalIndexStore.entriesReferencing(refKey)   → Array<entryId>
-     JournalIndexStore.rebuildForEntry(entry)       — caller: provides
-       refs[] computed by JournalHelpers.collectRefs(entry).
-     JournalIndexStore.removeEntry(entryId)         — strips entryId
-       from every key (when an entry is deleted).
-     JournalIndexStore.refsForEntry(entryId)        → Array<refKey>
-       — reverse lookup: which refKeys does THIS entry contribute to?
+     JournalIndexStore.rebuildForEntry(entryId, refs)  — refs from JournalHelpers.collectRefs(entry)
+     JournalIndexStore.removeEntry(entryId)            — strips entryId from every key (an entry deleted)
+     JournalIndexStore.entriesReferencing(refKey)      → Array<entryId>; the tests' way in
 ═══════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
@@ -56,18 +51,6 @@ export var JournalIndexStore = extendStore(
       if (!refKey) return [];
       var data = this._load();
       return (data[refKey] || []).slice();
-    },
-
-    /**
-     * Cheap "any references?" check — used by the inbound-chip render
-     * guard. Avoids the array copy that entriesReferencing makes.
-     * @param {string | null | undefined} refKey
-     * @returns {boolean}
-     */
-    hasReferences(refKey) {
-      if (!refKey) return false;
-      var data = this._load();
-      return Array.isArray(data[refKey]) && data[refKey].length > 0;
     },
 
     /**
@@ -142,27 +125,6 @@ export var JournalIndexStore = extendStore(
         }
       }
       if (changed) { this._save(); this._bump(); }
-    },
-
-    /**
-     * Slow-path reverse lookup: which refKeys does this entry contribute
-     * to. Used rarely — only on entry deletion if we want to know which
-     * inbound chips will lose a count. Most callers should use
-     * entriesReferencing() instead.
-     * @param {string} entryId
-     * @returns {string[]}
-     */
-    refsForEntry(entryId) {
-      if (!entryId) return [];
-      var data = this._load();
-      /** @type {string[]} */
-      var out = [];
-      var keys = Object.keys(data);
-      for (var i = 0; i < keys.length; i++) {
-        var k = keys[i];
-        if (Array.isArray(data[k]) && data[k].indexOf(entryId) >= 0) out.push(k);
-      }
-      return out;
     },
 
     /**

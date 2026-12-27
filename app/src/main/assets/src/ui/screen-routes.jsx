@@ -78,6 +78,8 @@ import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-v
 import { PANEL_MODES } from './scripture-web/use-web-selection.js';
 import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
+import { keepView } from '../utils/tab-view.js';
+import { continueEntry, continueLabel } from './screens/HomeScreen.jsx';
 import { readKind, countedReads } from '../utils/read-kind.js';
 import { deviceCopy } from '../utils/device-word.js';
 import { chapterName } from '../utils/chapter-name.js';
@@ -1265,6 +1267,7 @@ export function buildScreenRoutes({
         historyCount={readHistory.length}
         theme={theme} onThemeChange={setTheme}
         onAbout={goAbout}
+        onTasks={() => { keepView('about', { page: 'features', straight: true }); goAbout(); }}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
         onOpenPlans={() => { _goFrom({ screen: 'settings' }, 'reading-plans'); }}
         onOpenGarden={() => handleVolumeSelect('garden')}
@@ -1339,10 +1342,10 @@ export function buildScreenRoutes({
         }}
         onBack={() => { AboutSeenFlagStore.set(); goNavOrigin(); }}
         firstRun={!navOrigin && !AboutSeenFlagStore.is()}
-        /* WS4 settings (fr-2): "Show me around first" ends the welcome and starts the tour, whose first stop opens
-           its own place (as the Read tab's offer does). */
-        onTour={() => { AboutSeenFlagStore.set(); goHome(); TourController.start('prompt'); }}
-        onYourData={() => { openYourData(); goSettings(); }}
+        /* "Show me around first" ends the welcome; the tour begins on Home a moment later, so Home is where it ends too. */
+        onTour={() => { AboutSeenFlagStore.set(); goHome(); setTimeout(TourController.start, 0); }}
+        onYourData={() => openYourData()}
+        able={{ search: settings.searchEnabled !== false, bookmark: settings.showBookmarkNav !== false, continue: settings.historyEnabled !== false && !!continueLabel(continueEntry(readHistory || [])) }}
         /* "I have used VOTReader before": Settings, Your data with the steps of moving open; Back is the Read tab. */
         onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); setNavOrigin({ screen: 'home', returnOrigin: null }); setScreen('settings'); }}
       />
@@ -1647,7 +1650,7 @@ export function buildScreenRoutes({
           // Fix list 25: the reader's Chapter Titles and Restored Names reach this index as they reach bible-idx.
           restoredNames={settings.restoredNames}
           showChapterTitle={settings.showChapterTitle !== false}
-          bookmarkKeyFor={(num) => 'bible:matthew:' + num}
+          bookmarkKeyFor={(num) => 'study:matthew-' + num}
         />
       );
     },
@@ -1707,6 +1710,8 @@ export function buildScreenRoutes({
         book={book} chapter={chapter}
         bibleAudio={bibleAudioFor(book.id)}
         onIndex={_fromSearchIndex ? _backToIndex(goBibleIdx) : book?.chapters.length === 1 ? genreId ? () => setScreen('scripture-genre') : goScripturesHome : goBibleIdx}
+        // A one-chapter book has no contents of its own to go up to: its ‹ leads to the Bible's page, and says so.
+        indexLabel={!_fromSearchIndex && book.chapters.length === 1 ? 'The Bible' : ''}
         onPickChapter={(id, n) => _pickChapter(id, n, chapterName(book.title, chapter.num))}
         onMarkRead={(payload) => markRead(bookId, chapterNum, payload)}
         readTrackKey={getReadKey(bookId, chapterNum)}

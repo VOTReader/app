@@ -1,5 +1,5 @@
-/* app-css.marker-targets.test.js — item #10 of the 2026-10-22 idea sweep (A06.2, L2.3): the note, link and
-   bookmark markers in the reading text were 14-16 px targets, hard to hit on a phone, and so were the note
+/* app-css.marker-targets.test.js — item #10 of the 2026-10-22 idea sweep (A06.2, L2.3): the note and link
+   markers in the reading text were 14-16 px targets, hard to hit on a phone, and so were the note
    sheet's buttons and the bookmark row's options.
    ─────────────────────────────────────────────────────────────────────────────
    jsdom computes no styles, so these read app.css TEXT (as app-css.search200-b10.test.js does). A marker takes
@@ -54,27 +54,9 @@ function decls(selector) {
   return out;
 }
 
-const BOOKMARK = '.inline-bookmark-icon';
 const ICONS = ['.hl-note-icon', '.verse-link-icon', '.inline-link-icon'];
 
 describe('#10 — the markers in the reading text take a tap near them', () => {
-  it('a bookmark\'s carries an invisible box the size of its line around its glyph', () => {
-    expect(decls(BOOKMARK).position).toBe('relative');
-    const box = decls(BOOKMARK + '::before');
-    expect(box.content).toBe("''");
-    expect(box.position).toBe('absolute');
-    const [v, h] = String(box.inset).split(/\s+/).map((x) => -parseFloat(x));
-    expect(v).toBeGreaterThanOrEqual(7);       // 14 px + 2 x 8 = 30 px tall: the line, not the lines around it
-    expect(v).toBeLessThanOrEqual(9);
-    expect(h).toBeGreaterThanOrEqual(10);      // 34 px wide
-  });
-
-  it('a bookmark\'s keeps its glyph above any neighbour\'s box', () => {
-    const svg = decls(BOOKMARK + ' svg');
-    expect(svg.position).toBe('relative');
-    expect(svg['z-index']).toBe('1');
-  });
-
   it.each(ICONS)('%s has its tap area on the glyph itself, above any neighbour\'s box', (m) => {
     const svg = decls(m + ' svg');
     expect(svg['box-sizing']).toBe('content-box');

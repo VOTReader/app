@@ -438,6 +438,20 @@ describe('AnswersHome — search (f06)', () => {
     } finally { delete window.VotSearchMini; }
   });
 
+  it('marks the subject as he typed it, else its words without the small ones, and the topic a tap opens is searched for the same', () => {
+    window.VotSearchData = { STOP_WORDS: new Set(['of', 'the', 'what', 'does', 'say', 'about']) };
+    try {
+      const onOpenTopic = vi.fn();
+      render(<AnswersHome {...base} onOpenTopic={onOpenTopic} />);
+      fireEvent.change(field(), { target: { value: 'What does The Lord say about the holidays of men' } });
+      const marks = texts('.ans-res mark').map((m) => m.toLowerCase());
+      expect(marks).toContain('holidays of men');
+      expect(marks).not.toContain('of');
+      fireEvent.click(document.querySelector('.ans-res'));
+      expect(onOpenTopic.mock.calls[0][4]).toEqual({ terms: ['holidays of men', 'holidays', 'men'], typed: ['holidays', 'men'], label: 'What does The Lord say about the holidays of men' });
+    } finally { delete window.VotSearchData; }
+  });
+
   it('Back with a question typed clears it before leaving the screen', () => {
     const onBack = vi.fn();
     render(<AnswersHome {...base} onBack={onBack} />);

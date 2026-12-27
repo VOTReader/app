@@ -20,7 +20,7 @@ have read (`real.mjs`, the refind rows). Topics, everyday words and questions ar
   `semantic/units-*.bin`. `nearest.wat` beside it is the source of the routine it compares them with (its head says how to
   assemble it); a row is a multiple of eight numbers.
 - What a reader has seen stays put (2026-12-22): a page that says "nothing" waits until the typing rests, and a
-  meaning model that comes late adds its texts under the list, never swaps it (`SearchScreen.jsx`). The benches score the
+  meaning model that comes late adds its texts under the list, never swaps it (`ui/screens/search-run.js`, which the link sheet asks through too). The benches score the
   engine only; judge a page change by the drawn page, typed key by key.
 
 What was added on 2026-12-23, each in one file with its numbers in the header:
@@ -115,7 +115,8 @@ The weights are 0.85 of the way from the model as published to the taught one, w
     of exceptions; a wrong pair is put right in the rules.
 - Which verses matter most, and each topic's verses (`search-worth.json`): `node tools/build-search-worth.mjs`
   (`--check` says whether it is current). It reads the letters' cites, the Scripture Web's cross references and
-  `tools/vendor/openbible-topic-votes/`.
+  `tools/vendor/openbible-topic-votes/`. Then `node tools/build-kjv-twin.mjs`, always after it: the twin takes its
+  modern verses from this file.
 - The letters' subjects and what readers say of themselves: `tools/letter-topics` (README there), into `search-worth.json` by the same tool. It
   stops when a letter no longer holds the words its passage opens on. **A remembered line is never answered with a subject**: search a sentence
   before adding it, and leave it out if a text says it or nearly. A new letter is in no subject until somebody adds it.
@@ -154,6 +155,11 @@ the 4000". A line opens the passage only when the whole of it is a name (in any 
 ("fed", "slew") is its own name. Of 116 stories told so, 4 opened their passage before and 113 do now; before, 36 had their chapter nowhere
 among the first three verses.
 
+What stands under the passage's card is the story's (12-27, `stage-passage.js`): where it is told again (the section of another book under the
+same heading, so nothing is kept by hand), its most read verses (`search-worth.json`), the verses that say the name. Before, 159 of 428 names
+had a verse of another story first ("rich young ruler": Ruth 3:10). A row naming one verse is a line of the text and keeps the words' own list, so
+a story's row gives its whole span ("genesis 32:22-32").
+
 ## A misspelt word (12-25)
 
 - `near-word.js` `nearestWord` names the word meant by three things: what the slip costs (`slipCost`: a letter left out, one
@@ -171,7 +177,8 @@ among the first three verses.
 - A phrase of `search-words.json` counts as a neighbour that fits, whatever the texts say: "holy goast" is the ghost. And a
   whole line one slip from a name there is that name, though every word of it is one ("last super", "loins den":
   `engine.js` `nameSlip`), unless a text says the line. Of 931 such names with one word misspelt 923 are read right, 822
-  before; no open search changed.
+  before; no open search changed. A comma, a colon or a quote in the line is no slip (`asName`), and a line is put right
+  once: "Once saved, always saved" was read as a slip of itself and searched for ever (12-25 to 12-26).
 - A real word heard for another ("false profits", "alter of incense", "pontius pilot") is no slip by itself, so the pairs are a list,
   `alike` in `search-words.json` (`engine.js` `heardSlip`). One is read for the other only where that makes a line some text says, no
   text has the word as typed beside its neighbour, and no title holds the words typed. Of 2,962 bench searches it touches four, all rightly.

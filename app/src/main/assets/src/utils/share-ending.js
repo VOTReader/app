@@ -161,8 +161,9 @@ export function sharedText(words, src, opts) {
 
 /** A whole page shared from the ⋯ menu: no words go with it, so it always carries its link. Of the Bible or a study
     chapter that is the app's, which opens on the chapter itself.
-    @param {PassageSource} src @param {Record<string, any> | null} [settings] */
-export function sharedPage(src, settings = liveSettings()) {
+    @param {PassageSource} src */
+export function sharedPage(src) {
+  const settings = liveSettings();
   const choice = endingChoice(settings, 'share', src.kind);
   if (src.kind === 'scripture') return endingFor(src, choice === 'translation' ? choice : 'reference', 'app') + '\n' + sourceLink(src, 'app');
   return endingFor(src, choice === 'none' ? 'link' : choice, settings && settings.shareLink === 'app' ? 'app' : 'site');
@@ -182,15 +183,21 @@ export function namedPassage(src, action, words) {
 }
 
 /** Can this source be shared with its citation as well (the letter's title and date over the link, "With title and
-    date" when Share is held)? A letter or other writing, unless the reader's own setting already adds it.
+    date" among Share's choices)? A letter or other writing, unless the reader's own setting already adds it.
     @param {PassageSource | null | undefined} src @param {ShareAction} action */
 export function canCite(src, action) {
   return !!src && src.kind === 'letter' && !!src.citation && !!(src.siteLink || src.appLink)
     && endingChoice(liveSettings(), action, 'letter') !== 'citation';
 }
 
-/** Does this source's added text carry a link that could be swapped for the other one (the note after a
-    share, "Use the other link", and holding Share)? Only when it has both links and the choice adds one.
+/** What the reader's own setting sends with a letter's words, in the setting's words: "Only the words", "Link", "Title and link". */
+export function ownChoice() {
+  const o = /** @type {any} */ (LETTER_CHOICES.find((c) => c.id === endingChoice(liveSettings(), 'share', 'letter')));
+  return o.desc || o.label;
+}
+
+/** Does this source's added text carry a link that could be swapped for the other one (the choice a tap
+    on Share offers for chosen words, and "Use the other link" after a note's share)? Only when it has both links and the choice adds one.
     @param {PassageSource | null | undefined} src @param {ShareAction} action */
 export function canSwapLink(src, action) {
   if (!src || !src.siteLink || !src.appLink) return false;

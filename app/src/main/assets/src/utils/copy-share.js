@@ -138,6 +138,11 @@ export function shareLinkSetting() {
   } catch (_e) { return 'site'; }
 }
 
+/** @type {Set<(up: boolean) => void>} */
+const _watchers = new Set();
+/** Hear the phone's own share sheet come up over the page (true) and go (false). @param {(up: boolean) => void} cb @returns {() => void} the way to stop */
+export function watchShareSheet(cb) { _watchers.add(cb); return () => { _watchers.delete(cb); }; }
+
 /**
  * Share `text` through the native share sheet; without one, or when the
  * share fails for any reason other than the reader cancelling, copy it.
@@ -158,7 +163,9 @@ export function shareText(text) {
   } catch (e) {
     pending = Promise.reject(e);
   }
-  return pending.then(
+  const say = (/** @type {boolean} */ up) => _watchers.forEach((cb) => cb(up));
+  say(true);
+  return pending.finally(() => say(false)).then(
     () => /** @type {ShareOutcome} */ ('shared'),
     (err) => (err && err.name === 'AbortError'
       ? /** @type {ShareOutcome} */ ('cancelled')
@@ -217,11 +224,11 @@ export function printPage(name, onNothing) {
 /** What the reader calls each link (Settings > Sharing > Links open). */
 export const LINK_NAME = { site: 'website', app: 'app' };
 const OTHER_LINK_TOAST = 'vot-toast-share-link';
-/** FEAT1 (st-share): after a Share the reader closed again, or one that could only copy, a note names the link it
+/** FEAT1 (st-share): after a note's Share the reader closed again, or one that could only copy, a toast names the link it
     carries and offers the other one by its name for this one share (the share sheet itself is the phone's, so the
-    offer sits under it, in the app). A share that went out says nothing: it is done, and holding Share has both. The
-    sentence is one of these fixed strings, never passage text (showToast's html is trusted markup only).
-    Used by the selection's Share and a note's Share (ODDS1).
+    offer sits under it, in the app). A share that went out says nothing: it is done. The sentence is one of these fixed
+    strings, never passage text (showToast's html is trusted markup only). Chosen words offer both links before (the
+    selection's sheet).
     @param {'app' | 'site'} which @param {string} outcome @param {() => void} useOther */
 export function offerOtherLink(which, outcome, useOther) {
   if (typeof showToast !== 'function' || outcome === 'shared') return;

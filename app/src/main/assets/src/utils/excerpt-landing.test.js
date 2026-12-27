@@ -66,4 +66,11 @@ describe('excerptLanding', () => {
     expect(excerptLanding('zebra crossing at dawn', TEXTS)).toEqual({ index: -1, off: -1 });
     expect(excerptLanding('', TEXTS)).toEqual({ index: -1, off: -1 });
   });
+
+  it('a run whose found word ends one block and whose next sentence begins another lands on the word, not on its 40-char tail', () => {
+    const texts = ['They shall be cast into the unquenchable fire!', 'My son, even now there are many wolves among you.'];
+    const ex = 'fire! My son, even now there are many wolves am';
+    expect(excerptLanding(ex, texts, ['lake', 'fire'])).toEqual({ index: 0, off: texts[0].indexOf('fire!') });
+    expect(excerptLanding(ex, texts, ['many', 'wolves']).index).toBe(1);
+  });
 });

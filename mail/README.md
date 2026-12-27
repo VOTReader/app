@@ -7,7 +7,7 @@ Corbin 2026-12-23: "a feature so anyone using the app can anonymously message me
 and the option to attach screenshots".
 
     POST /v1/message   multipart/form-data
-      m   JSON {id, words, helps: [[label, value], ...], answer}
+      m   JSON {id, words, helps: [[label, value], ...], answer}     answer: '' since 2026-12-26, the page asks for none
       p   up to 4 JPEGs, 900 KB and 2000 px a side at most
       -> 204 kept   400, 413, 415 not acceptable   410 closed   429, 507, 5xx again later
 
@@ -19,6 +19,7 @@ again every 10 minutes.
 - **Anonymous.** No address, no hash of one, no id of a phone or an install is stored; `id` is made anew for each message, so
   that one sent twice is one. A network's address is counted in the memory of one Durable Object (`Gate`), which never
   writes to its storage, and is gone when that object sleeps. No logs of its own (`[observability] enabled = false`).
+- **The page, the version and the kind of device go by themselves** (Corbin 2026-12-26: "without asking"), as lines of `helps`.
 - **The problem log goes by itself** (Corbin 2026-12-23), as one or two lines of `helps` named "Problem log": the latest problems, each once,
   no more of them than the channel shows beside the rest. The app leaves out whatever an error quotes (`problems` in `mailbox.js`).
 - **A picture is read part by part** and kept without its Exif, XMP, IPTC, color profile, comments and anything after its end

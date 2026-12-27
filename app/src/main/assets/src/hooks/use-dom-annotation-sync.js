@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
    Bundled into dist/bundle-b.js.
 
-   The annotation layers (highlights, links, bookmarks, note icons, the
+   The annotation layers (highlights, links, note icons, the
    active-note tint) are painted onto the rendered DOM imperatively AFTER
    React commits, via the renderer-cluster apply* functions (bundle-c
    globals). This hook owns the two effects that drive that pass — extracted
@@ -13,15 +13,14 @@
    stores it paints from changes. Each store exposes the React 18
    useSyncExternalStore contract (subscribe + getVersion) and calls _bump()
    from its own mutation methods, so subscribing here means a mutation
-   anywhere — add a highlight, recolor a note, drop a link, toggle a bookmark
-   — re-runs the apply pass with no manual signal. This REPLACES the old
+   anywhere — add a highlight, recolor a note, drop a link — re-runs the apply pass with no manual signal. This REPLACES the old
    hlTick / window.__bumpHlTick cache-bust: the stores are now the single
    source of truth for "annotations changed," and consumers no longer poke a
    global counter after every mutation.
 
    OWNS:
      1. The post-render re-apply effect (deps: the four store versions +
-        screen + letterId). Runs the five apply* passes inside a 0ms timeout
+        screen + letterId). Runs the four apply* passes inside a 0ms timeout
         (so it fires after React's commit), each guarded so one layer's
         failure can't trip the ErrorBoundary. Also reads two navHandoff slots:
           - 'pendingOpenNote'   → open the NoteSheet for a tapped Notes-index row
@@ -65,12 +64,11 @@
 
 import { remapCorpusMarks } from '../stores/corpus-mark-remap.js';
 import { AnnotationStore } from '../stores/annotation-store.js';
-import { BookmarkStore } from '../stores/bookmark-store.js';
 import { LinkStore } from '../stores/link-store.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
-import { landingRange, scrollLandingIntoView, fillsPage, markPlace } from '../utils/landing-mark.js';
+import { clearLanding, landingRange, scrollLandingIntoView, fillsPage, markLanding, markPlace } from '../utils/landing-mark.js';
 import { announceLanding } from '../utils/scroll-place.js';
 
 /** What a jump has left for the page it opens (utils/nav-handoff.js), and the slot with the key it goes to. */
@@ -129,7 +127,7 @@ function watchReaderScroll(sk, missRef) {
  *   - Once the reader scrolls the page themselves, the key is dropped.
  *   - A waiting key scrolls only on a pass a load triggered (a corpus version
  *     or the studies flag changed), which runs as the verses mount. When any
- *     other pass (an annotation, a note, a bookmark) finds the mark, it
+ *     other pass (an annotation, a note) finds the mark, it
  *     mounted unseen some time ago, so the key is dropped without scrolling.
  * goHome still clears the slot outright.
  *
@@ -152,24 +150,35 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
     el = document.querySelector('[data-hl-key="' + sk.replace(/"/g, '\\"') + '"]');
   } catch (_e) { /* DOM access — selector unsupported */ }
   if (el) {
+    const lit = left().peek('pendingScrollFlash') === sk, at = lit && left().take('pendingScrollAt');
+    const words = landingRange(el, left().peek('pendingScrollText'), at || 0);
     if (!waiting || loaded) {
       // A whole Blessed or WTLB entry is one block, many screens tall: its middle is not the mark.
-      try { scrollLandingIntoView(el, landingRange(el, left().peek('pendingScrollText'))); } catch (_e) { /* scrollIntoView unsupported */ }
+      try { scrollLandingIntoView(el, words, undefined, at === -1); } catch (_e) { /* scrollIntoView unsupported */ }
     }
-    if (left().peek('pendingScrollFlash') === sk) { left().clear('pendingScrollFlash'); flashBlock(el); }
+    if (lit) { left().clear('pendingScrollFlash'); flashBlock(el, words); }
     endScrollWait(sk, missRef);
   } else if (!waiting) {
     if (miss) miss.stop();
     missRef.current = { key: sk, place: here, stop: watchReaderScroll(sk, missRef) };
     // A link to the top of a page whose first block is no passage (a study's prophecy cards, a heading, a picture): there is
-    // nothing to scroll to, and the page over the app (utils/opening.js) waited out its 2.5 s.
-    if (sk.endsWith(':0') && here.includes(sk.split(':')[1])) announceLanding(document.querySelector('.pager-page.is-active .screen-scroll'));
+    // nothing to scroll to, and the page over the app (utils/opening.js) waited out its 2.5 s. One he has read opens at its
+    // top too, not where he was (12-27).
+    if (sk.endsWith(':0') && here.includes(sk.split(':')[1])) {
+      const col = document.querySelector('.pager-page.is-active .screen-scroll');
+      announceLanding(col);
+      if (col) col.scrollTop = 0;
+    }
   }
 }
 
-/** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace). @param {Element} el */
-function flashBlock(el) {
-  try { if (!fillsPage(el)) markPlace([el]); } catch (_e) { /* the jump itself already happened */ }
+/** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace) or a link's end, and that end's own words
+ *  as a landing shows them. @param {Element} el @param {Range | null} words */
+function flashBlock(el, words) {
+  try {
+    if (!fillsPage(el)) markPlace([el]);
+    if (words) { markLanding(words); setTimeout(() => clearLanding(words), 4000); }
+  } catch (_e) { /* the jump itself already happened */ }
 }
 
 /**
@@ -193,7 +202,6 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
   const annV = useStoreVersion(AnnotationStore);
   const noteV = useStoreVersion(NoteStore);
   const linkV = useStoreVersion(LinkStore);
-  const bkmV = useStoreVersion(BookmarkStore);
   // [11b] notebook COLOR tags tint inline note icons, so a color change (or
   // notebook delete) must repaint the icon pass — same contract as the four
   // stores above.
@@ -223,7 +231,8 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
   // A reading view whose keyed paragraphs mount after the screen did, or are replaced, says so
   // (window.__hlDomV + a 'vot-hl-dom' event): an Answers topic paints its body once its sidecar is
   // in (or 300 ms on, plain) and again decorated when it lands (AOGCG Topic stage). The pass re-runs
-  // over the new paragraphs, so the reader's marks are on them.
+  // over the new paragraphs, so the reader's marks are on them. A link to another place of the page
+  // he is on says so too (use-navigate-to-link): nothing else here changes with it.
   const hlDomV = React.useSyncExternalStore(
     React.useCallback((cb) => { window.addEventListener('vot-hl-dom', cb); return () => window.removeEventListener('vot-hl-dom', cb); }, []),
     () => /** @type {any} */ (window).__hlDomV || 0
@@ -278,7 +287,6 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
       // on the next store mutation / re-render; a crash does not.
       try { applyDOMHighlights(); } catch (e) { console.error('applyDOMHighlights failed', e); }
       try { applyDOMLinks(); } catch (e) { console.error('applyDOMLinks failed', e); }
-      try { applyDOMBookmarks(); } catch (e) { console.error('applyDOMBookmarks failed', e); }
       try { applyNoteIcons(); } catch (e) { console.error('applyNoteIcons failed', e); }
       try { applyActiveNoteState(); } catch (e) { console.error('applyActiveNoteState failed', e); }
       // n4-02: a mark a corpus edit moved onto other words goes back to them;
@@ -294,7 +302,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
           if (NoteStore.get(gid)) setNoteSheetTarget({ groupId: gid, startInEditMode: false });
         }, 60);
       }
-      // Opened from Library (bookmark/note/highlight/underline) → jump
+      // Opened from Library (note/highlight/underline) → jump
       // straight to that mark's block. Instant (no smooth behavior) so the
       // page opens already at the position rather than animating there.
       // PEEKED, not taken: the slot is cleared only once the mark is found
@@ -311,7 +319,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
     const t = setTimeout(pass, 0);
     return () => { clearTimeout(t); document.removeEventListener('selectionchange', pass); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setNoteSheetTarget is a useState setter passed in as a param (identity-stable per React invariant; eslint can't trace it through the destructured hook-return at the call site).
-  }, [annV, noteV, linkV, bkmV, nbV, screen, letterId, placeKey, loadSig]);
+  }, [annV, noteV, linkV, nbV, screen, letterId, placeKey, loadSig]);
 
   // Toggle .is-active on every mark/icon belonging to the open note's group.
   // Default state: notes show only the trailing 📝 icon (no tint, no ribbon).

@@ -20,6 +20,10 @@ import { kjvEncode } from './tokenize.js';
  * @property {string[]} terms        remaining bare terms
  */
 
+/** A typed word without the marks about it ("talents," "(grace)"): they are no part of it, and with one its related words were
+ *  never looked up. An apostrophe stays, it may be the word's own. @param {string} w */
+const bareWord = (w) => w.toLowerCase().replace(/^[^\p{L}\p{N}'\u2018\u2019]+|[^\p{L}\p{M}\p{N}'\u2018\u2019]+$/gu, '');
+
 /**
  * @param {string} q
  * @returns {TextQuery}
@@ -53,10 +57,9 @@ export function parseTextQuery(q) {
       else must.push(ph.toLowerCase());
       continue;
     }
-    if (p.charAt(0) === '-' && p.length > 1) { mustNot.push(p.slice(1).toLowerCase()); continue; }
-    if (p.charAt(0) === '+' && p.length > 1) { must.push(p.slice(1).toLowerCase()); continue; }
     if (glue && (p === 'NOT' || p === 'OR' || p === 'AND')) continue; // boolean glue — eaten
-    terms.push(p.toLowerCase());
+    const word = bareWord(p);
+    if (word) (p.charAt(0) === '-' ? mustNot : p.charAt(0) === '+' ? must : terms).push(word);
   }
   return { kind: 'text', phrase, cleanQuery: q.toLowerCase(), must, mustNot, terms };
 }
@@ -66,7 +69,8 @@ export function parseTextQuery(q) {
  * word nothing of its own reached, searched as the nearest indexed word, or as the
  * words a compound is written as). A query word is matched the way the engine read
  * it (kjvEncode: any case, accents and apostrophes folded), so an accented typo is
- * rewritten too; a word it cannot find leaves the query as it was. The engine
+ * rewritten too, and a possessive by its word or with its "s" ("loin's den": the lion's);
+ * a word it cannot find leaves the query as it was. The engine
  * re-runs the corrected query, and the screen offers it ("Showing results for ...").
  * @param {string} query
  * @param {Array<{from:string, to:string}>} corrections
@@ -77,7 +81,8 @@ export function applyCorrections(query, corrections) {
   const to = Object.create(null);
   for (const c of corrections || []) if (c && c.from && c.to) to[c.from] = c.to;
   return q.replace(/[\p{L}\p{M}\p{N}'\u2019]+/gu, (w) => {
-    const toks = kjvEncode(w);
-    return toks.length === 1 && to[toks[0]] ? to[toks[0]] : w;
+    const [t, s, ...more] = kjvEncode(w);
+    if (!s) return to[t] || w;
+    return more.length || s !== 's' ? w : to[t] ? to[t] + "'s" : to[t + s] ? to[t + s].replace(/s$/, "'s") : w;
   });
 }

@@ -3,6 +3,7 @@
 
 import { psalmName } from './chapter-name.js';
 import { bookCategory } from './book-category.js';
+import { normalizeExcerptDisplay } from './excerpt-display.js';
 import { resolveVerseText } from '../data/scripture-resolution.js';
 import { inReadersBible } from '../data/translations.js';
 
@@ -34,5 +35,5 @@ export function endWords(ep) {
   if (!ep) return '';
   const nkjv = resolveVerseText(ep);
   const whole = ep.type === 'bible' && (ep.start == null ? String(ep.key).split(':').length < 5 : bare(ep.text) === bare(nkjv));
-  return (whole ? resolveVerseText(ep, inReadersBible(ep.bookId, ep.chapter)) || ep.text : ep.text || nkjv) || '';
+  return normalizeExcerptDisplay(whole ? resolveVerseText(ep, inReadersBible(ep.bookId, ep.chapter)) || ep.text : ep.text || nkjv);
 }

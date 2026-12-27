@@ -232,7 +232,7 @@ export function LinksScreen(props) {
   var navigateToEndpoint = function(endpoint, label) {
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
-      onNavigateToSource(endpoint, { sourceLetterTitle: label || 'Links' });
+      onNavigateToSource(endpoint, { sourceLetterTitle: label || 'Links', lit: true });
     }
   };
 
@@ -243,7 +243,7 @@ export function LinksScreen(props) {
   var onNavigateTarget = function(lnk) {
     if (!lnk.target) { sayPlaceGone(); return; }
     if (typeof onNavigateToTarget === 'function') {
-      onNavigateToTarget(lnk.target, { sourceLetterTitle: 'Links' });
+      onNavigateToTarget(lnk.target, { sourceLetterTitle: 'Links', lit: true });
     } else {
       navigateToEndpoint(lnk.target, 'Links');
     }

@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
-import { FindInUnit, readUnitText, rangeFor, locate, placeIn } from './FindInUnit.jsx';
+import { FindInUnit, readUnitText, rangeFor, locate, placeIn, runsOf } from './FindInUnit.jsx';
 import { findPlaces } from '../../search/snippet.js';
 
 // ReactDOM is a runtime global in the app (bundle-a UMD); the pill portals through it.
@@ -137,6 +137,33 @@ describe('FindInUnit', () => {
     expect(marked('vot-find')).toEqual(['flood', 'flood', 'flood']);
   });
 
+  it('words the text says as they were typed are one run, the small ones between them too; others stand alone', () => {
+    const flat = 'The Holidays of Men; men, and holidays "of men" again. ';
+    const at = (/** @type {RegExp} */ re) => [...flat.matchAll(re)].map((m) => ({ idx: m.index, len: m[0].length }));
+    const hits = at(/holidays|men/gi);
+    expect(runsOf(flat, hits, 'the holidays of men').map((r) => flat.slice(r.from, r.to))).toEqual(['The Holidays of Men', 'men', 'holidays "of men']);
+    expect(runsOf(flat, hits, 'men holidays').map((r) => flat.slice(r.from, r.to))).toEqual(['Holidays', 'Men', 'men', 'holidays', 'men']);
+    expect(runsOf(flat, hits.map((h) => ({ ...h, rel: true })), 'the holidays of men').length).toBe(5);   // related words: each apart
+    const god = 'For I am The Lord, I do not change. Be still, and know that I am God! Change.';
+    const line = (/** @type {string} */ typed, /** @type {RegExp} */ re) => runsOf(god, [...god.matchAll(re)].map((m) => ({ idx: m.index, len: m[0].length })), typed).map((r) => god.slice(r.from, r.to));
+    expect(line('i do not change', /change/gi)).toEqual(['I do not change', 'Change']);
+    expect(line('be still and know that i am god', /still|know|god/gi)).toEqual(['Be still, and know that I am God']);
+    expect(line('know that he is god', /know|god/gi)).toEqual(['know', 'God']);   // not the line: no small word is lit
+  });
+
+  it('Done holds when the page comes back: a link followed from it, then Back', () => {
+    const a = anchor('flooding rain, a great deluge.');
+    const { unmount } = render(<Host anchor={a} />);
+    fireEvent.click([...pill().querySelectorAll('button')].find((b) => b.textContent === 'Done'));
+    expect(pill()).toBe(null);
+    unmount();
+    render(<Host anchor={{ ...a, landed: true }} />);   // as the page's scroll memory keeps it
+    expect(pill()).toBe(null);
+    cleanup();
+    render(<Host anchor={anchor('flooding rain, a great deluge.')} />);   // the result tapped again
+    expect(pill().textContent).toBe('flood1 of 3Done');
+  });
+
   it('a landing on a later place starts there', () => {
     render(<Host anchor={anchor('flood of water which covers, But a flood of judgment')} />);
     expect(pill().textContent).toContain('3 of 3');
@@ -209,6 +236,29 @@ describe('FindInUnit', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  /* "I do not change" ends its paragraph: the landing centred the paragraph and left the words under "Back to results" and the
+     title, which let a tap through beside their own words, so the page was asked and said nothing covered it (2026-12-27). */
+  it('words left under the bars at the top of the page are brought into view', () => {
+    vi.useFakeTimers();
+    const real = Element.prototype.getBoundingClientRect;
+    const box = (/** @type {number} */ top, /** @type {number} */ bottom) => /** @type {any} */ ({ top, bottom, left: 0, right: 412, width: 412, height: bottom - top });
+    try {
+      Element.prototype.getBoundingClientRect = function () {
+        return this.matches('.screen-scroll') ? box(66, 860) : this.matches('.back-hint-row') ? box(66, 111) : this.matches('.mini-title') ? box(111, 164) : this.matches('.letter-body') ? box(-500, 3000) : box(0, 0);
+      };
+      /** @type {any} */ (document).elementFromPoint = () => document.querySelector('.letter-body p');
+      /** @type {any} */ (Range.prototype).getBoundingClientRect = () => box(73, 104);
+      const { container } = render(<Host anchor={anchor('nor shall I flood the face of the earth')} />);
+      container.querySelector('.screen-scroll').insertAdjacentHTML('afterbegin', '<div class="back-hint-row"><div class="mini-title shown">Vengeance Is Mine</div></div>');
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      Element.prototype.getBoundingClientRect = real;
+      delete /** @type {any} */ (document).elementFromPoint;
+    }
+  });
+
   it('a landing that holds the words a little further on is on that place', () => {
     render(<Host anchor={anchor('For that which I pour out shall not Be a flood of')} />);
     expect(pill().textContent).toContain('3 of 3');
@@ -227,6 +277,47 @@ describe('FindInUnit', () => {
       expect(Element.prototype.scrollTo).not.toHaveBeenCalled();
       expect(pill().textContent).toBe('flood3 placesDone');
     } finally { vi.useRealTimers(); }
+  });
+
+  // Opened at the third place, stepped to the first, then Settings and Back: the page stood at the first and the pill said "3 of 3".
+  it('a page come back to is at the place in view, else at none, and never moves', () => {
+    vi.useFakeTimers();
+    try {
+      const at = (/** @type {number} */ top) => ({ top, bottom: top, left: 0, right: 50, width: 50, height: 0 });
+      const landed = anchor('flood of water which covers, But a flood of judgment', { landed: true });
+      /** @type {any} */ (Range.prototype).getBoundingClientRect = function () { return at(this.toString() === 'flooding' ? 0 : 900); };
+      const page = render(<Host anchor={landed} />);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(pill().textContent).toContain('1 of 3');
+      expect(marked('vot-find-current')).toEqual(['flooding']);
+      page.unmount();
+      /** @type {any} */ (Range.prototype).getBoundingClientRect = () => at(900);
+      render(<Host anchor={landed} />);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(pill().textContent).toBe('flood3 placesDone');
+      expect(marked('vot-find-current')).toEqual([]);
+      expect(marked('vot-find-passage')).toBeNull();
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled();
+      fireEvent.click(pill().querySelector('[aria-label="Next place"]'));
+      expect(pill().textContent).toContain('1 of 3');
+    } finally { vi.useRealTimers(); }
+  });
+
+  // Read on past the second place, then Settings and Back: › threw him up to the first one.
+  it.each([['Next place', '3 of 3'], ['Previous place', '2 of 3']])('"%s" on a page come back to goes on from what he is reading', (step, says) => {
+    vi.useFakeTimers();
+    const blocks = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const k = /^k(\d)$/.exec(this.closest('[data-hl-key]')?.getAttribute('data-hl-key') || '');
+      const top = k ? (Number(k[1]) - 3) * 100 : 0;   // k3, between the second place and the third, is at the top of the screen
+      return /** @type {any} */ ({ top, bottom: top + 100, left: 0, right: 300, width: 300, height: 100 });
+    });
+    try {
+      render(<Host anchor={anchor('flood of water which covers, But a flood of judgment', { landed: true })} />);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(pill().textContent).toBe('flood3 placesDone');
+      fireEvent.click(pill().querySelector('[aria-label="' + step + '"]'));
+      expect(pill().textContent).toContain(says);
+    } finally { blocks.mockRestore(); vi.useRealTimers(); }
   });
 
   it('...and from the top, ‹ goes to the last place', () => {

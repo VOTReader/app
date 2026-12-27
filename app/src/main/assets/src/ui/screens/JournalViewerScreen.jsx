@@ -125,10 +125,11 @@ export function jrnRenderInline(text, callbacks) {
       var label = data;
       if (kind === 'letter') {
         var parts = data.split('/');
-        var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], 'letter') : null;
+        var ctx = findEntryContext(parts[1], 'letter');
         if (ctx && ctx.title) label = ctx.title;
       } else if (kind === 'bookmark') {
-        var b = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.get(data) : null;
+        // the words the link had when it was written (journal-mark-rekey.js counts on them), a new name once he gives one
+        var b = BookmarkStore.records().find(function(r) { return !!r && r.id === data; });
         if (b) label = b.label || 'Bookmark';
       } else if (kind === 'journal') {
         var je = JournalStore.get(data);
@@ -213,10 +214,11 @@ function VersePassage({ block, onOpen }) {
       </div>
     );
   }
+  var at = 'bible:' + b.bookId + ':' + b.chapter + ':', place = b.bookId && at + b.verse + ' ' + at + (b.verseEnd || b.verse);
   var draw = function(/** @type {string} */ t) {
-    if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} />;
+    if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} place={place} />;
     return versePieces(t, verses.filter(function(v) { return v.n >= (b.verse || 1); }), b.begins).map(function(p, i) {
-      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{quotesKept(p.text)}</React.Fragment>;
+      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{quotesKept(p.text, place)}</React.Fragment>;
     });
   };
   return <Passage text={vb.text} draw={draw} name={vb.cite} onOpen={onOpen} />;
@@ -756,12 +758,13 @@ export function JournalViewerScreen(props) {
 
   var callbacks = {
     onLetterCard: function(volKey, letterId, part) {
-      var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId);
-      // A part of a letter opens the letter where those words stand.
+      var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId), meta = sourceMeta;
+      // A part of a letter opens the letter where those words stand, and shows them as a link does.
       if (ep && part && part.excerpt && part.blockKey != null) {
-        ep = Object.assign({}, ep, { key: letterKeys(volKey, letterId) + part.blockKey, text: part.excerpt });
+        ep = Object.assign({}, ep, { key: letterKeys(volKey, letterId) + part.blockKey, text: part.excerpt, start: part.start });
+        meta = Object.assign({ lit: true }, sourceMeta);
       }
-      if (ep && onNavigateToLink) onNavigateToLink(ep, sourceMeta);
+      if (ep && onNavigateToLink) onNavigateToLink(ep, meta);
     },
     onChapterCard: function(bookId, chapter, isStudy, verse, verseEnd) {
       var endpoint = { type: isStudy ? 'study' : 'bible', bookId: bookId, chapter: chapter };

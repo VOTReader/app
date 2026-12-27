@@ -40,9 +40,11 @@ let _draft = null;
 /** The tab these pages are of. */
 let _tab = '';
 let _version = 0;
-let _opens = 0;
-/** Each opening from outside is a new visit: the screen's key, so one already on screen takes the pages and the plan it was opened with. */
-export const planNavOpens = () => _opens;
+/** Which visit these pages are of: every opening from outside is a new one. */
+let _visit = 0;
+/** The screen's key, so one already on screen takes the pages and the plan it was opened with. It is the tab's own word: the
+ *  tab hears of an opening a render or two later, and a key ahead of it mounted the screen on the pages from before. */
+export const planNavOpens = () => { const t = _tabNow(); return Number(t && t.plansAt && t.plansAt.visit) || 0; };
 const _subs = new Set();
 /** @param {PlanView[]} next @param {number} [same] how many pages from the bottom stay the pages they were */
 const _set = (next, same = 0) => { _stack = next; _kept = _kept.slice(0, same); _version++; _save(); for (const f of _subs) f(); };
@@ -51,24 +53,27 @@ const _idOf = (/** @type {any} */ t) => (t && t.id) || '';
 const _tabNow = () => { const h = readingHost(); return h ? h.tab() : null; };
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let _soon = 0;
+const _pages = () => ({ stack: _stack, kept: _kept, draft: _draft, visit: _visit });
 /** Write the pages to their tab. */
 function _save() {
   if (_soon) clearTimeout(_soon);
   _soon = 0;
-  const h = readingHost(), plansAt = JSON.parse(JSON.stringify({ stack: _stack, kept: _kept, draft: _draft })), id = _tab;
+  const h = readingHost(), plansAt = JSON.parse(JSON.stringify(_pages())), id = _tab;
   if (h) h.patch((/** @type {any} */ t) => ((t.id || '') === id ? { plansAt } : {}));
 }
 /** Once the finger rests: a scroll is many small changes. */
 const _saveSoon = () => { if (_soon) clearTimeout(_soon); _soon = setTimeout(_save, 300); };
 
 const PAGES = new Set(['home', 'list', 'start', 'choose', 'plan', 'change', 'contents']);
-/** The pages a tab has kept, or null: what it holds may be another build's. @param {any} tab @returns {{ stack: PlanView[], kept: Kept[], draft: any } | null} */
+/** The pages a tab has kept, or null: what it holds may be another build's. @param {any} tab @returns {{ stack: PlanView[], kept: Kept[], draft: any, visit: number } | null} */
 function _of(tab) {
   const at = tab && tab.plansAt;
   if (!at || !Array.isArray(at.stack) || !at.stack.length || !at.stack.every((/** @type {any} */ x) => x && PAGES.has(x.v))) return null;
   const kept = (Array.isArray(at.kept) ? at.kept : []).map((/** @type {any} */ k) => ({ key: String((k && k.key) || ''), top: Number(k && k.top) || 0, open: { ...(k && k.open) } }));
-  return { stack: at.stack.slice(), kept, draft: at.draft || null };
+  return { stack: at.stack.slice(), kept, draft: at.draft || null, visit: Number(at.visit) || 0 };
 }
+/** The page a view stands for: the bottom one is whatever helps most (the header). @param {any} view @param {{ id: string }[]} running @returns {any} */
+export const planPageOf = (view, running) => (view.v !== 'home' ? view : running.length === 1 ? { v: 'plan', id: running[0].id } : { v: running.length ? 'list' : 'start' });
 /** Has the reader left Reading plans for good: does no Back of this tab lead there any more? Opened from a screen a visit
  *  starts from it begins at the bottom, whatever led there before. @param {any} tab */
 export function plansLeft(tab) {
@@ -80,17 +85,17 @@ export function plansLeft(tab) {
 export const planNavStack = () => _stack;
 
 /** Open Reading plans at these pages, here or on its next mount; with a plan to be started, a link's (utils/plan-link.js), that one is chosen. @param {PlanView[]} views @param {any} [draft] */
-export function openPlanNav(views, draft = null) { _tab = _idOf(_tabNow()); _draft = draft && { draft }; _opens++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
+export function openPlanNav(views, draft = null) { _tab = _idOf(_tabNow()); _draft = draft && { draft }; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
 /** The tab's pages as they are now, or null: a plan a link brings comes over them, and Back puts them back (putPlanNav). */
 export function planNavNow() {
   const t = _tabNow();
   if (!t || !t.plansAt) return null;
-  return JSON.parse(JSON.stringify(_tab === _idOf(t) ? { stack: _stack, kept: _kept, draft: _draft } : t.plansAt));
+  return JSON.parse(JSON.stringify(_tab === _idOf(t) ? _pages() : t.plansAt));
 }
 /** @param {any} plansAt what planNavNow gave */
 export function putPlanNav(plansAt) {
   if (_soon) clearTimeout(_soon);   // the link's page has nothing more to note
-  _soon = 0; _opens++;
+  _soon = 0;
   const h = readingHost();
   if (h) h.patch(() => ({ plansAt }));
 }
@@ -113,7 +118,7 @@ export const planNavKept = () => !!_of(_tabNow());
 export function planNavMounted() {
   const t = _tabNow(), at = _of(t);
   _tab = _idOf(t);
-  _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null;
+  _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null; _visit = at ? at.visit : 0;
   _version++;
 }
 /** The screen goes: what was still to be noted is. */
@@ -154,4 +159,4 @@ export function usePlanNav() {
 }
 
 /** Tests. */
-export function _resetPlanNavForTests() { _draft = null; _set([{ v: 'home' }]); }
+export function _resetPlanNavForTests() { _draft = null; _visit = 0; _set([{ v: 'home' }]); }

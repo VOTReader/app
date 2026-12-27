@@ -18,11 +18,21 @@
  * partial one ships with a note saying what it is.
  */
 
+import { createHash } from 'node:crypto';
+
 /** Primary-selection rank. Benjamin supersedes, then Timothy, then TTS, then AI. */
 export const READER_RANK = Object.freeze({ B: 3, T: 2, V: 1, M: 0 });
 
 /** Reader codes in report/label order. B=Benjamin T=Timothy V=text-to-speech M=AI-with-music. */
 export const READER_CODES = Object.freeze(['B', 'T', 'V', 'M']);
+
+/**
+ * How a recording that is not in the app is named in this public repository: by a mark of its Drive id, because the id
+ * itself opens the file for whoever reads it, and the folders are the flock's own.
+ * @param {string} id
+ * @returns {string}
+ */
+export const idMark = (id) => createHash('sha256').update(String(id)).digest('hex').slice(0, 16);
 
 /**
  * The reader a filename claims. "(read by text-to-speech - Benjamin)" is

@@ -692,18 +692,16 @@
         body.autoscroll-on:has(.ascroll-pill.is-expanded):has(.find-pill) { --dock-transport: 60px; }
       }
       /* lw-check-12: while a bottom sheet is open a toast (Storage is full) takes the top lane over the dimmed page,
-         never the sheet's Discard / Save row. Full-screen layers keep the bottom lane; the tour and selection-bar
-         lanes below still win (:where keeps this rule at body weight, under body.tour-open). */
+         never the sheet's Discard / Save row. Full-screen layers keep the bottom lane; the selection-bar
+         lane below still wins (:where keeps this rule at body weight). */
       body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen))) { --dock-toast-bottom: auto; --dock-toast-top: calc(var(--inset-top, 0px) + 8px); }
-      /* While the tour card is up a toast sits beside it, never over its Back (TourOverlay sets the two lengths). */
-      body.tour-open { --dock-toast-bottom: var(--tour-toast-bottom, var(--dock-message)); --dock-toast-top: var(--tour-toast-top, auto); }
       /* While the selection bar is up (it fills the bottom), a toast (Highlighted · Undo) sits 12 px above the sheet's top edge,
          over body text, never over the bar's rows or the heading (vot-ui 11-16 sweep item 4; SelectionToolbar sets --sel-sheet-h). */
       body:has(.sel-toolbar) { --dock-toast-bottom: calc(var(--sel-sheet-h, 0px) + 12px); --dock-toast-top: auto; }
       /* On a wide window a toast has room beside the column: in the corner it covers no words and takes no click meant for them.
-         Over a sheet and beside the tour it stays in the middle. */
+         Over a sheet and beside the tour card it stays in the middle. */
       @media (min-width: 1280px) and (min-height: 500px) {
-        body:not(.tour-open, :has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen)))) { --toast-left: auto; --toast-right: 24px; --toast-shift: none; --toast-max: min(20rem, 28vw); --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto; }
+        body:not(:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen)))) { --toast-left: auto; --toast-right: 24px; --toast-shift: none; --toast-max: min(20rem, 28vw); --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto; }
       }
 
       /* ── LIGHT THEME OVERRIDES ── Parchment, slate ink and bronze (THE LOOK, 12-22). Ratios on --bg / --bg2 (a card) /
@@ -807,7 +805,7 @@
       body.no-history .nav-search-btn[title="History"] { display: none; }
       /* Bookmark button: hidden in the top nav when "Bookmark Button in Top
          Nav" is off. Saved bookmarks stay reachable from Library; this only
-         hides the per-chapter quick-bookmark icon. */
+         hides the page's own button. */
       body.no-bookmark-nav .nav-bookmark-btn { display: none; }
 
       .nav-theme-btn { background: none; border: none; cursor: pointer; color: var(--gold); display: flex; align-items: center; justify-content: center; border-radius: var(--radius); transition: color 0.2s; min-width: 44px; min-height: 44px; flex-shrink: 0; }
@@ -2648,6 +2646,8 @@
     .sc-compare { margin-top:14px; }
     /* The verse's own sheet (12-22, VerseSheet): one height for its three lists, which scroll under the head. */
     .select-sheet.verse-sheet { display:flex; flex-direction:column; height:clamp(75dvh, 36rem, 92dvh); max-height:min(92dvh, 48rem); padding-bottom:0; overflow:hidden; outline:none; }   /* rem: taller with the reader's text */
+    /* Over a mark's chip (3000) and a note's sheet (8500), whose Greek and Hebrew open it too; under the sheet of chosen words (9000). */
+    .select-sheet.verse-sheet, .select-sheet-backdrop:has(+ .verse-sheet) { z-index:8550; }
     .verse-sheet > * { flex:none; }
     .verse-sheet > .verse-sheet-list { flex:1; min-height:0; margin:8px calc(-1 * var(--gutter)) 0; padding:0 var(--gutter) calc(var(--dock-sys) + var(--sp-6)); overflow-y:auto; overscroll-behavior:contain; }
     .verse-sheet > .ui-sheet-body { flex:1; min-height:0; margin:0 calc(-1 * var(--gutter)); padding-bottom:var(--dock-sys); overflow-y:auto; overscroll-behavior:contain; }
@@ -2662,9 +2662,12 @@
     .verse-sheet-row .ui-row-title { color:var(--accent); white-space:normal; overflow-wrap:break-word; }
     .verse-sheet-row .ui-row-meta { margin-top:3px; color:var(--text-1); font-family:var(--font-body); font-size:var(--ts-control); line-height:1.5; white-space:normal; }
     /* A verse in Hebrew or Greek (OriginalWords.jsx): each word over its English, and the card of the one tapped */
-    .ow-words { display:flex; flex-wrap:wrap; gap:8px 14px; padding:4px 0 10px; }
+    .ow-words { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 14px; padding:4px 0 10px; }
     .ow-word { display:flex; flex-direction:column; align-items:center; min-height:44px; padding:0; border:0; background:none; color:var(--text-1); font-family:var(--font-body); font-size:var(--fs-22); line-height:1.4; }
-    .ow-word > :lang(he), .verse:lang(he), .sc-compare-text:lang(he) { font-size:1.2em; }
+    .verse:lang(he), .sc-compare-text:lang(he), .jrn-p:lang(he), :not(:lang(he)) > span:lang(he) { font-size:1.2em; }
+    [data-ow] { cursor:pointer; }
+    :is(.verse, [data-ow]):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:8px; }
+    .rd-quote, .jrn-passage-text, .note-row-anchor, .hlx-text { unicode-bidi:plaintext; text-align:start; }   /* Hebrew by itself stands on the right, as in its chapter */
     /* No reading font here has Greek, so its letters are the phone's: its stops and commas too, or they stand heavy beside them. The two sans fonts keep theirs. */
     html:not([style*="sans-serif"]) [lang="el"] { font-family:serif; }
     .ow-word[aria-checked="true"] { color:var(--accent); box-shadow:0 2px 0 var(--accent); }
@@ -2676,11 +2679,12 @@
     .vot-large-text .ow-card { position:sticky; bottom:0; max-height:45vh; background:var(--sheet); }
     .vot-large-text .ow-word { scroll-margin-bottom:46vh; }   /* the card's 45vh: with more, the sheet opened scrolled past its own title */
     .ow-card p { margin:0 0 6px; }
+    .ow-card p .note-card-link { margin:-10px 0; }   /* a finger's height, and the lines stay as close as the others */
     .ow-card b { color:var(--accent); font-size:var(--fs-24); font-weight:500; }
     .ow-card span:lang(el) { font-size:1.12em; }   /* the phone's serif is drawn smaller than the English round it */
     .ow-card span:lang(he) { font-size:1.25em; line-height:1; }
-    .ow-card i, .ow-card p:not(:first-child, .ow-entry) { color:var(--text-2); }
-    .ow-card p:not(:first-child, .ow-entry) { font-size:var(--ts-meta); }
+    .ow-card i, .ow-card p + p:not(.ow-entry) { color:var(--text-2); }
+    .ow-card p + p:not(.ow-entry) { font-size:var(--ts-meta); }
     .ow-tile { color:var(--accent); font:500 var(--fs-20)/var(--icon) var(--font-body); }
     /* relative: the names a screen reader hears stand in the row. Fastened to the sheet they gave it a scroll of its own, which carried its head away. */
     .sc-compare-row { position:relative; display:grid; grid-template-columns:4rem 1fr; column-gap:8px; padding:10px 0; box-shadow:inset 0 1px 0 var(--hairline); }
@@ -3289,7 +3293,7 @@
     .root-sublist { background: none; }
     /* the boxes and tiles that rest on a sheet or in a card: a thin line round each */
     .navpick-context, .link-card-box, .ws2-font-preview, .ws4-rn-rules { border: 1px solid var(--hairline); }
-    :where(.np-chips button), :where(.np-grid button), :where(.np-custom), :where(.np-upnext-earlier), :where(.reading-along), :where(.rd-tile), :where(.rd-pair-btn), :where(.sel-link-choice-btn), :where(.note-row-nb), :where(.more-menu-seg button), :where(.more-menu-step button), :where(.nb-picker-new-btn), :where(.rd-link-another), :where(.link-card-web), :where(.link-card-remove), :where(.ws3-pill), :where(.ws3-clear), :where(.tour-card .tour-btn:not(.primary)), :where(.ans-seg), :where(.ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
+    :where(.np-chips button), :where(.np-grid button), :where(.np-custom), :where(.np-upnext-earlier), :where(.reading-along), :where(.rd-tile), :where(.rd-pair-btn), :where(.sel-link-choice-btn), :where(.note-row-nb), :where(.more-menu-seg button), :where(.more-menu-step button), :where(.nb-picker-new-btn), :where(.rd-link-another), :where(.link-card-web), :where(.link-card-remove), :where(.ws3-pill), :where(.ws3-clear), :where(.tour-card .tour-btn:not(.primary, .quiet)), :where(.ans-seg), :where(.ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
     /* a card on the page */
     .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-card { padding: var(--card-pad); }
@@ -4043,13 +4047,12 @@
     .srch-place-go { flex-shrink:0; color:var(--gold-dim); font-size:var(--fs-15); }
     .srch-more-link { background:none; border:none; padding:0.6rem 0.15rem; margin:-0.6rem -0.15rem; color:var(--gold-bright); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:0.15em; }
     .srch-error { padding:1rem 1.2rem; color:#d98888; font-family:var(--font-ui); font-size:var(--fs-14); background:rgba(217,136,136,0.06); border-bottom:1px solid rgba(217,136,136,0.3); }
-    .srch-progress { padding:0.5rem 1rem; background:var(--bg2); color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; }
+    .srch-progress { margin:18px calc(var(--gutter) + 2px) 0; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; }
     .srch-progress-bar { height:2px; background:var(--gold-border); margin-top:0.35rem; border-radius:1px; overflow:hidden; }
     .srch-progress-bar-fill { height:100%; background:var(--gold); transition:width 0.2s; }
     /* a search under way: a line along the foot of the tabs, so nothing moves for it */
     .srch-busy { position:absolute; left:var(--r-field); right:var(--r-field); bottom:-1px; height:2px; overflow:hidden; pointer-events:none; }
     .srch-busy::after { content:""; display:block; width:38%; height:100%; background:var(--gold); animation:srch-indet 1.2s ease-in-out infinite; }
-    .srch-progress-bar-fill.srch-indeterminate { width:38%; animation:srch-indet 1.2s ease-in-out infinite; }
     @keyframes srch-indet { 0% { transform:translateX(-110%); } 100% { transform:translateX(270%); } }
     /* ── WA3 search (v2 search.html, sheets v2-search-1..3): the box a pill, the tabs a segmented control, rows and
        cards on the surfaces, labels in sentence case but the 12px section label. Tokens carry the light theme. ── */
@@ -4369,10 +4372,11 @@
     .tab-switcher-bar { flex:none; position:relative; z-index:2; margin-inline:max(var(--inset-side, 0px), calc((100% - 64rem) / 2)); }   /* as wide as the tiles under it */
     .tab-switcher-scroll { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
     .tab-switcher-scroll::-webkit-scrollbar { display:none; }
-    .tab-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 16px; box-sizing:border-box; width:100%; max-width:64rem; margin:0 auto; padding:14px max(var(--gutter), var(--inset-side, 0px)) calc(112px + var(--dock-sys)); list-style:none; }
-    @media (min-width:600px) { .tab-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:26px 22px; } }
-    @media (min-width:900px) { .tab-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
-    .tab-grid.is-one { grid-template-columns:minmax(0, 1fr); max-width:min(66vw, 20rem); padding-inline:0; }
+    /* A card's name grows with the text size as far as a card holds "1 Thessalonians" on a line (7.9 em beside the 26 px of its ×): --tile-cap, by the cards in a row. */
+    .tab-grid { --tile-cap:calc((50vw - var(--gutter) - 34px) / 7.9); --tile-fs:max(var(--fsc-15), min(var(--fsc-15) * var(--font-scale, 1), var(--tile-cap))); display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 16px; box-sizing:border-box; width:100%; max-width:64rem; margin:0 auto; padding:14px max(var(--gutter), var(--inset-side, 0px)) calc(112px + var(--dock-sys)); list-style:none; }
+    @media (min-width:600px) { .tab-grid { --tile-cap:3vw; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:26px 22px; } }
+    @media (min-width:900px) { .tab-grid { --tile-cap:2.3vw; grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+    .tab-grid.is-one { --tile-cap:7.4vw; grid-template-columns:minmax(0, 1fr); max-width:min(66vw, 20rem); padding-inline:0; }
 
     .tab-tile { position:relative; display:flex; flex-direction:column; min-width:0; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
     .tab-tile-open { position:absolute; inset:0; z-index:1; margin:0; padding:0; border:0; border-radius:14px; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -4382,16 +4386,16 @@
     /* A page of its own (utils/page-picture.js): everything in it is drawn by the app's stylesheet inside its shadow root. */
     .page-picture { position:absolute; inset:0; display:block; overflow:hidden; contain:strict; pointer-events:none; }
     /* No picture yet: the page's name on a quiet page, never an empty card. */
-    .tab-tile-name { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:12px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--fsc-12); line-height:1.35; text-align:center; overflow-wrap:anywhere; }
-    .tab-tile-name b { color:var(--text-1); font-size:var(--fsc-15); font-weight:600; }
+    .tab-tile-name { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:12px; color:var(--text-2); font-family:var(--font-ui); font-size:calc(var(--tile-fs) * .8); line-height:1.35; text-align:center; overflow-wrap:anywhere; }
+    .tab-tile-name b { color:var(--text-1); font-size:var(--tile-fs); font-weight:600; }
     .tab-tile-pic.has-picture .tab-tile-name { visibility:hidden; }
 
     .tab-tile-foot { display:flex; align-items:flex-start; min-height:44px; padding-top:2px; }
     .tab-tile-text { flex:1; min-width:0; padding-top:7px; }
-    .tab-tile-title { display:block; color:var(--text-1); font-family:var(--font-ui); font-size:var(--fsc-15); font-weight:600; line-height:1.25; overflow-wrap:break-word; text-wrap:pretty; }
+    .tab-tile-title { display:block; color:var(--text-1); font-family:var(--font-ui); font-size:var(--tile-fs); font-weight:600; line-height:1.25; overflow-wrap:break-word; text-wrap:pretty; }
     .tab-tile-title svg { width:13px; height:13px; margin-right:4px; vertical-align:-1px; color:var(--accent); }
     .tab-tile.is-on .tab-tile-title { color:var(--accent); }
-    .tab-tile-sub { display:block; margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--fsc-12); line-height:1.3; overflow-wrap:break-word; }
+    .tab-tile-sub { display:block; margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:calc(var(--tile-fs) * .8); line-height:1.3; overflow-wrap:break-word; }
     .tab-tile-x { position:relative; z-index:2; flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-2px -12px 0 -6px; padding:0; border:0; border-radius:50%; background:none; color:var(--text-2); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .tab-tile-x:active { color:var(--text-1); background:var(--gold-faint); }
     /* What a held card opens, for a keyboard and a screen reader: there for them, seen only while it has focus. */
@@ -4602,12 +4606,15 @@
     /* cp1 sweep: while the selection is being changed (a handle drag, Shift+arrows) the sheet steps aside
        and fades back where the selection settles (SelectionToolbar SETTLE_MS). */
     .sel-toolbar.rd-sheet { transition: opacity 0.12s ease; }
-    /* The verses the sheet is for (12-22): their name, and a way out beside it. */
-    .sel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px -10px 6px 2px; }
-    .sel-head-ref { min-width: 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    /* The verses the sheet is for (12-22): their name, the next verse as well (+) or the last one let go (-), and a way out beside it. */
+    .sel-head { display: flex; align-items: center; margin: -6px -10px 6px 2px; }
+    .sel-head-ref { flex: 1; min-width: 0; color: var(--text-1); font-family: var(--font-serif); font-size: min(var(--ts-headline), 7.4vw); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }   /* "Thessalonians" whole beside three buttons at 180 % on a 360 px phone */
+    .sel-head-ref > span { white-space: nowrap; }   /* "28-29" stays on one line */
     /* A dotted verse: the words he marked, in the Bible he marked them in. */
     .sel-head-ref small { display: -webkit-box; overflow: hidden; color: var(--text-2); font-size: var(--ts-value); font-weight: 400; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .sel-head-x { display: flex; flex: none; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-2); cursor: pointer; }
+    .sel-head-x.is-more { color: var(--accent); }
+    .sel-head-x[aria-disabled="true"] { opacity: 0.45; }
     .sel-head-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     /* Choosing words without a finger (12-22, utils/passage-pick.js): the door over a reading page and the toolbar's
        first row are there for the voice, and drawn only while the keyboard is on them. */
@@ -4658,7 +4665,8 @@
     .rd-tile:active, .rd-pair-btn:active, .sel-link-choice-btn:active { background: var(--surface-3); }
     :is(.rd-tile, .rd-pair-btn).is-danger, :is(.rd-tile, .rd-pair-btn).is-danger svg { color: var(--tone-danger); }
     :is(.rd-tile, .rd-pair-btn, .sel-link-choice-btn, .sel-link-choice-cancel):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    /* cp2: Share held offers the links and the title and date, two to a row above the tiles. */
+    .rd-tile[aria-expanded="true"] { color: var(--accent); }
+    /* What a tap on Share offers: the links and the title and date, two to a row above the tiles. */
     .sel-link-choice { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
     .sel-link-choice-cancel { flex: 0 0 auto; min-height: var(--tap); padding: 0 14px; border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); cursor: pointer; }
     /* the sheet that asks after Remove: the question over two halves, as every other "Delete this ...?" sheet */
@@ -4760,8 +4768,8 @@
     /* ── ICONS IN THE TEXT (a note's and a link's, where their words end; a link's after its verse) ── */
     /* The icon keeps to its word: as a box of its own it could stand alone on the next line (one linked verse in ten), since a
        line may break before any such box, joiner or not, and in Safari behind it too. So it is room in the line, a joiner and
-       padding, and the glyph hangs in it; the glyph's padding is the tap area, the size of its line (#10 below; a child
-       element, as Safari wants it). A link's leaves user-select alone: Android's drag-selection passes over the icon. */
+       padding, and the glyph hangs in it; the glyph's padding is the tap area, the size of its line (a child element,
+       as Safari wants it). A link's leaves user-select alone: Android's drag-selection passes over the icon. */
     .hl-note-icon, .verse-link-icon, .inline-link-icon {
       position: relative; padding-inline-start: 19px; white-space: nowrap;
       cursor: pointer; opacity: 0.85; transition: opacity 0.15s ease;
@@ -4867,24 +4875,6 @@
       font-family: var(--font-ui); font-size: var(--fs-15);
       color: var(--cream-dim); margin-bottom: 8px;
     }
-    .navpick-empty-hint {
-      font-family: var(--font-ui); font-size: var(--fs-15);
-      color: var(--cream-muted); line-height: 1.5;
-    }
-    /* ── LinkPicker mode tabs (Search / Browse / Recent) ── */
-    /* ── Search scope toggle (Titles & refs / Full text) ── */
-    /* ── Corpus chips (All / Scriptures / Volumes) — SearchScreen's
-       .srch-corpus-row control wearing the picker's sheet chrome. Full 44px
-       tap height (the underlined scope row above is a text toggle; these are
-       standalone pills the finger aims at). ── */
-    .navpick-scope-jump {
-      margin-top: 16px; padding: 10px 22px; min-height: 44px;
-      background: none; border: 1px solid var(--btn-line);
-      border-radius: var(--r-pill); color: var(--btn-text);
-      font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .navpick-scope-jump:active { background: var(--accent-soft); }
     /* ── Browse breadcrumb (back one level + current group) ── */
     .navpick-crumb {
       display: flex; align-items: center; gap: 2px;
@@ -5193,8 +5183,8 @@
     .note-row-preview { display: block; margin-top: var(--sp-2); color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 1.45; overflow-wrap: break-word; }
     .note-row-anchor { display: block; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; overflow-wrap: break-word; }
     .note-row-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .note-row-nb { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); }
-    .note-row-nb-icon { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+    .note-row-nb { display: inline-flex; align-items: center; min-width: 0; overflow-wrap: anywhere; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); }
+    .note-row-nb-icon { flex: none; width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
     /* Highlights (mock v2 l-high): the kind and colour chips, rows in one card, the words in their own mark. */
     .hlx-kinds { margin-top: var(--sp-3); }
     .hlx-kinds .ui-seg-item { flex: 1 1 auto; }   /* by its word: at 360 "Highlighter" touched "Underline" */
@@ -5217,7 +5207,7 @@
     .hlx-mark { padding: 1px 3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration-thickness: 2px; text-underline-offset: 4px; }
     .hlx-meta { margin-top: 6px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     /* Bookmarks (mock v2 l-book): rows are ListRows; the reader's thought is read in the bookmark's sheet. */
-    .bkm-thought { margin: 0 2px var(--sp-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
+    .bkm-thought { margin: 0 2px var(--sp-3); white-space: pre-line; color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
     /* Links (mock v2 l-links): one card per link, From and To halves (each opens its end) on a hairline with the
        link mark, a foot with when, See in My Web and the menu. */
     .link-row { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
@@ -5396,39 +5386,6 @@
        no gold edge, the title in the serif. The bookmark sheet's head reads Cancel | title | Save in words (rule 9). */
     .link-picker-sheet { background: var(--sheet); border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
 
-    /* ── Bookmark inline icons ── */
-    /* Small flag icon injected at the end of a bookmarked range in
-       [data-hl-dom] containers. Styled gold-dim so it reads as a
-       soft affordance, not competing with link icons (gold) or note
-       icons (gold). touch-action: manipulation prevents Android long-
-       press text selection from firing on the icon. */
-    .inline-bookmark-icon {
-      display: inline-block; vertical-align: -2px;
-      width: 14px; height: 14px;
-      margin: 0 2px; cursor: pointer;
-      color: var(--gold-dim);
-      touch-action: manipulation;
-      user-select: none; -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      transition: color 0.15s, transform 0.15s;
-    }
-    .inline-bookmark-icon:active { color: var(--gold); transform: scale(1.12); }
-    @media (hover: hover) { .inline-bookmark-icon:hover { color: var(--gold); transform: scale(1.12); } }
-    .inline-bookmark-icon svg {
-      width: 100%; height: 100%;
-      stroke: currentColor; fill: currentColor;
-      stroke-width: 1.6;
-    }
-    .inline-bookmark-icon-multi { color: var(--gold); }
-    /* #10 (idea sweep 2026-10-22): the note, link and bookmark markers are 14-16 px glyphs, hard to hit on a
-       phone. An invisible box the size of the line around each takes a tap near it; it stops short of the lines
-       above and below, whose words keep their own taps (tap-to-seek, a long-press to select). (A note's and a
-       link's have theirs as the glyph's padding: ICONS IN THE TEXT, above.) */
-    .inline-bookmark-icon { position: relative; }
-    .inline-bookmark-icon::before {
-      content: ''; position: absolute; inset: -8px -10px;
-    }
-    .inline-bookmark-icon svg { position: relative; z-index: 1; }
     /* ── W2e readers (mock v2 r-bm): the bookmark sheet. A grab, the title, where it is, the name field on
        surface-2 with a clear, one line on where it is kept, then Cancel | Save at the foot. ── */
     /* FIXC: no --inset-bottom here. Every form sheet sits in an overlay that already pads its foot by
@@ -5486,8 +5443,8 @@
     /* A place he wrote ("Isa 40:31"), in a note or a journal page: his words, underlined as a link in a sentence is. */
     .written-ref { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
     .written-ref:active { background: var(--pressed); }
-    .note-sheet-empty-btn { justify-content: flex-start; min-height: var(--tap); padding: 0 2px; color: var(--accent); }
-    .note-sheet-date { margin: 8px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+    .note-sheet-empty-btn { min-height: var(--tap); color: var(--accent); }
+    .note-sheet-date { margin: 8px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); overflow-wrap: anywhere; }
     /* As tall as its words, with no measuring (the journal's .jrn-grow): the words again, unseen, share the box's cell. The type is .note-sheet-body's. */
     .note-sheet-grow { display: grid; min-height: calc(5.6em + 26px); font-family: var(--font-serif); font-size: var(--ts-sheet); line-height: 1.4; }
     .note-sheet-grow::after { content: attr(data-rep) " "; visibility: hidden; pointer-events: none; }
@@ -5497,6 +5454,7 @@
     .rd-label { margin: 18px 2px 8px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; line-height: var(--lh-label); letter-spacing: var(--track-label); text-transform: uppercase; }
     .rd-note-sheet .rd-colors { margin: 12px 1px 14px; }
     .rd-note-nb, .nb-picker-list { margin: 0 0 14px; }
+    .note-sheet-grow + .rd-note-nb { margin-top: 14px; }   /* a note whose mark is gone has no look to choose between them */
     /* The Notebook row: "Notebook" is one short word and keeps its letters; the names beside it shrink with the row (.ui-row-value
        is flex: none) and break anywhere, so a notebook name with no space (40 letters, "Commandmentsofobedience") stays on the
        sheet. At large text the title is a bare .ui-row-title, not a .ui-row-text, so it takes the text row by name; without
@@ -5507,6 +5465,30 @@
     .vot-large-text .note-edit-nb-row .ui-row-value { margin-left: 0; }   /* under the title it starts where the title starts (the grid's justify-self: start), not pushed right */
     .note-sheet-menu .ui-confirm { padding: 4px 0; }
     /* A voice note that is in no entry, offered over the journal's list; one that was being recorded, over its entry. */
+    /* The journal's list: what stands on an entry's card (the card itself: styles/journal-styles.js) */
+    .jrn-card-open { outline-offset: 2px; }
+    .jrn-card-title { margin: 0; font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: var(--lh-headline); color: var(--text-1); overflow-wrap: anywhere; }
+    .jrn-card-title.untitled { font-style: italic; color: var(--text-2); }
+    .jrn-card-preview { margin: var(--sp-1) 0 0; font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.45; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .jrn-card-snippet { -webkit-line-clamp: 3; }
+    .jrn-card-hit-where { color: var(--text-2); font-style: italic; }
+    .jrn-card-date { display: block; margin-top: 6px; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }
+    .jrn-card-pin-inline { display: inline-block; width: 0.8rem; height: 0.8rem; vertical-align: -0.1rem; margin-right: 0.35rem; color: var(--accent); }
+    .jrn-card-mood { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.45rem; vertical-align: 0.05rem; background: var(--accent); }
+    .jrn-card-mood.silver { background: #b8b8b8; }
+    .jrn-card-mood.deep { background: #a8543f; }
+    .jrn-card-mood.quiet { background: #6b8593; }
+    .jrn-card-attachments > span { white-space: nowrap; }
+    .jrn-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .jrn-tag { color: var(--accent); font-style: italic; font-family: var(--font-serif); font-size: var(--ts-value); }
+    .jrn-empty { padding: 60px 30px; text-align: center; }
+    .jrn-empty-title { font-family: var(--font-serif); color: var(--text-1); font-size: var(--ts-sheet); margin-bottom: 12px; }
+    .jrn-empty-hint { font-family: var(--font-ui); color: var(--text-2); font-size: var(--ts-value); line-height: 1.5; max-width: 320px; margin: 0 auto; }
+    /* The delete sheet (l-jdel): a three-part step bar, the entry, the step's sentence. */
+    .jrn-del-steps { display: flex; gap: 6px; margin: 2px 0 14px; }
+    .jrn-del-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--surface-3); }
+    .jrn-del-steps i.is-on { background: var(--tone-danger); }
+    .jrn-del-sheet .jrn-tripledel-question { margin: 12px 2px 4px; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }
     .jrn-unclaimed { margin: 0 0 var(--sp-4); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--sheet); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-body); line-height: 1.4; }
     .jrn-unclaimed > * + * { margin-top: 14px; }
     .jrn-unclaimed-row, .jrn-unclaimed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
@@ -5540,14 +5522,24 @@
     .navpick-tabs { margin-top: 12px; }
     .navpick-tabs + .navpick-body { margin-top: 12px; }
     .rd-link-sheet .navpick-search-wrap { flex: none; margin-top: 12px; }
-    .navpick-scope, .navpick-corpus { margin-top: 10px; }
-    .vot-large-text .navpick-scope-btn { max-width: 100%; height: auto; white-space: normal; }
+    /* What is found is Search's own (screens/search-answer.jsx), without that page's side margins: the sheet has its own.
+       The sheet keeps one height, whatever is found, so the box stays under the finger. */
+    .rd-link-sheet.is-finding { height: 100%; padding-bottom: 0; }
+    .navpick-find { flex: 1; min-height: 0; display: flex; flex-direction: column; --gutter: 0px; }
+    .navpick-find[hidden] { display: none; }
+    .navpick-find > * { flex: none; }
+    .navpick-find > .navpick-body { flex: 1; min-height: 0; }
+    .navpick-find > .srch-corpus-row { margin-top: 10px; }
+    .navpick-find .srch-line + .srch-cards { margin-top: 14px; }
+    .navpick-search-input:focus-visible { outline: none; }   /* the box is the field: its own line is the ring */
     .rd-link-sheet .rd-note { margin: 12px 2px 0; }
     .rd-link-done-head { display: flex; align-items: center; gap: 10px; }
     .rd-link-done-head .ui-sheet-title { margin: 0; }
     .rd-link-done-tick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent); }
     .navpick-success .rd-note { margin: 10px 2px 16px; }
     .rd-link-done-foot { display: grid; grid-template-columns: auto 1fr 1fr; gap: 10px; }
+    .vot-large-text .rd-link-done-foot { display: flex; flex-wrap: wrap; }
+    .vot-large-text .rd-link-done-foot > .ui-btn { flex: 1 1 auto; }
     .rd-link-another { background: var(--surface-2); }
     .picker-header.rd-vpick-bar { gap: 4px; min-height: var(--bar-h); padding: calc(var(--inset-top, 0px) + 4px) 8px 4px; border-bottom: 0; }
     .rd-vpick-bar .picker-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; color: var(--text-1); letter-spacing: 0; }
@@ -5897,9 +5889,6 @@
     .ws3-credit-title { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:var(--lh-headline); }
     .ws3-credit-link { color:var(--accent); }
     .ws3-credit-text { margin:var(--sp-2) 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-    .ws3-check-row { display:flex; align-items:flex-start; gap:var(--sp-3); padding:var(--sp-3) var(--card-pad); border-bottom:1px solid var(--hairline); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-    .ws3-check-row:last-child { border-bottom:0; }
-    .ws3-check-row > svg { flex:none; margin-top:2px; color:var(--text-2); }
     .ws3-new-empty { padding:0 var(--gutter) var(--sp-5); }
     .ws3-about .ui-row-meta, .ws3-new-empty .ui-row-meta { white-space:normal; overflow:visible; }
     /* ── end WS3 settings ── */
@@ -6000,32 +5989,11 @@
     @media (hover: hover) { .nav-bookmark-btn:hover { color: var(--gold); transform: scale(1.08); } }
     .nav-bookmark-btn-active { color: var(--gold); }
     .nav-bookmark-btn svg { width: 18px; height: 18px; display: block; }
-    /* Creation-pulse: when a bookmark was just added (within ~3s), the
-       freshly-injected icon plays a brief glow + scale animation so the user
-       gets unambiguous "it worked" feedback at the spot of action. The
-       class is added by applyDOMBookmarks() based on the bookmark's created
-       timestamp and auto-strips when the animation completes. */
-    .inline-bookmark-icon.just-created {
-      animation: bookmark-pulse 2.4s ease-out 1;
-    }
-    @keyframes bookmark-pulse {
-      0%   { color: var(--gold-bright); transform: scale(0.6); filter: drop-shadow(0 0 0 var(--gold)); }
-      18%  { color: var(--gold-bright); transform: scale(1.6); filter: drop-shadow(0 0 8px var(--gold)); }
-      45%  { color: var(--gold-bright); transform: scale(1.15); filter: drop-shadow(0 0 4px var(--gold)); }
-      80%  { color: var(--gold);        transform: scale(1.05); filter: drop-shadow(0 0 1px var(--gold-dim)); }
-      100% { color: var(--gold-dim);    transform: scale(1);    filter: none; }
-    }
-
-    /* feat-audit 2: where a bookmark below a page's top opens, under its name (rename sheet, list row). */
-    .bkm-create-opens { overflow-wrap: break-word; }
     /* 12-22: a bookmark says its whole name and place at every size ('The Parable of The Great L…', 'Letters from Timothy · Le…'):
        a list of what a reader kept is read to find one of them. */
     .bkm-row .ui-row-title, .bkm-row .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
-
-    /* Wrap the "Opens at" preview at every text size so it stays whole on phone widths instead of clipping below large text. */
-    .bkm-row-opens { display: block; min-width: 0; white-space: normal; overflow-wrap: break-word; }
     /* what he wrote on it, under its name */
-    .bkm-row-thought { display: block; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
+    .bkm-row-thought { display: block; white-space: pre-line; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
     /* Invisible word-joiner injected at mark boundaries that fall MID-WORD
        so the browser cannot break a word across the mark/text seam. The
        pseudo-content is not part of any text node, so TreeWalker and
@@ -6079,11 +6047,20 @@
     }
     .picker-footer {
       flex-shrink: 0;
+      display: flex; flex-flow: row-reverse wrap; gap: 10px;
       padding: 12px 18px calc(var(--dock-sys) + 14px);
       border-top: 1px solid rgba(110,98,76,0.18);
       background: var(--bg);
     }
     body.light .picker-footer { background: var(--bg); }
+    .picker-footer > .ui-btn { flex: 1 1 auto; padding: 0 12px; }
+    .picker-footer > .picker-footer-whole { padding: 0 10px; font-size: var(--ts-value); }
+    /* On a wide screen the words keep a page's measure, and the bar and the buttons stand over them. */
+    @media (min-width: 768px) {
+      .picker-screen { --gutter: max(20px, calc((100% - 40rem) / 2)); }
+      .picker-header.rd-vpick-bar { padding-inline: calc(var(--gutter) - 12px); }
+      .picker-footer { padding-inline: var(--gutter); }
+    }
 
     /* ── AUTO-SCROLL transport pill (AutoScrollControl) ──
        Portaled to <body>, so the strip of pages never carries it off. width:max-content defeats the left:50% shrink-to-fit
@@ -6984,16 +6961,6 @@
       max-width: 100%; font-size: calc(var(--fsc-15) * var(--sw-ts)); color: var(--sw-text-muted);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .sw-row-actions { flex: none; display: flex; gap: 8px; padding-right: 4px; }
-    /* 32 px to see, 44 px to hit (the ::after reaches the rest) */
-    .sw-row-btn {
-      position: relative; height: 32px; min-width: 64px; padding: 0 12px; border-radius: 6px;
-      background: transparent; font-family: var(--sw-font); font-size: calc(var(--fsc-15) * var(--sw-ts)); cursor: pointer;
-    }
-    .sw-row-btn::after { content: ''; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; }
-    .sw-row-open { border: 1px solid var(--sw-gold); color: var(--sw-gold); }
-    .sw-row-btn:hover { background: var(--sw-panel); }
-    .sw-row-btn:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     /* the rows that open a card keep their hook (.sw-choice-row) */
     /* a row that opens a card: a chevron says so (10-22 sweep, Discovery views 5);
        drawn here so the row's words and name stay as they are */
@@ -7127,8 +7094,6 @@
     .sw-root.sw-compact .sw-sec { margin-top: 10px; padding-top: 2px; }
     .sw-root.sw-compact :is(.sw-sec.sw-verses, .sw-links.sw-sec) { padding-top: 0; }
     .sw-root.sw-compact :is(.sw-row, .sw-row-main) { min-height: 60px; }
-    .sw-root.sw-compact .sw-row-btn { height: 40px; }
-    .sw-root.sw-compact .sw-row-btn::after { top: -2px; bottom: -2px; }
     .sw-root.sw-compact .sw-sheet-close { top: 4px; }
     .sw-root.sw-compact .sw-back-link { margin-top: -8px; }
     .sw-root.sw-compact .sw-panel[data-scrolled]::before { height: 54px; }
@@ -7663,103 +7628,45 @@
     /* ── end WA6 web ── */
 
       /* ══════════════════════════════════════════════════════════════════
-         "Show me around" — the tour (review-tutorial, 2026-09-04)
-         Four dim panes around the ringed control, a gold ring 8 px outside
-         it, a card of plain words beside it, and the Home strip that offers
-         the tour once. Tokens only; type on the rem ladder so Text Size
-         scales it; 48 px buttons; nothing animates, so reduced-motion has
-         nothing to turn off. z-index 320: above the Garden warning (300),
-         below toasts (400+). Contrast (design page): dark card #070707 with
-         --cream-dim 18.6:1, --cream-muted 12.1:1, --gold 12.6:1; light card
-         #e6dece with #150a04 15.5:1, #3a2510 10.2:1, --gold 5.4:1.
+         "Show me around" (ui/components/TourOverlay.jsx): one shade over the
+         whole screen that takes every touch, with a gold-lined hole for each
+         thing the stop speaks of, and a card. The card is as tall as its words: it
+         has no height of its own to run out of, and never scrolls. Nothing
+         moves. z-index 320: above the Garden warning (300), below toasts.
          ══════════════════════════════════════════════════════════════════ */
-      .tour-dim, .tour-ring { --tour-shade: rgba(0,0,0,0.62); }
-      body.light :is(.tour-dim, .tour-ring) { --tour-shade: rgba(20,14,4,0.5); }
-      .tour-dim { position: fixed; z-index: 320; background: var(--tour-shade); }
-      .tour-ring {
-        position: fixed; z-index: 321; pointer-events: none;
-        border: 2px solid var(--accent); border-radius: 16px;   /* round the 12 px corners it stands clear of */
-      }
-      /* the four shades leave a square hole: its corners, outside the round ring, stood bright on the dim page */
-      .tour-ring::before { content: ''; position: absolute; inset: -2px; --at: transparent 16px, var(--tour-shade) 16.5px;
-        background: radial-gradient(circle at 100% 100%, var(--at)) 0 0, radial-gradient(circle at 0 100%, var(--at)) 100% 0, radial-gradient(circle at 100% 0, var(--at)) 0 100%, radial-gradient(circle at 0 0, var(--at)) 100% 100%; background-size: 16px 16px; background-repeat: no-repeat; }
-      .tour-arrow { position: fixed; z-index: 322; width: 0; height: 0; border: 10px solid transparent; pointer-events: none; }
-      .tour-arrow.up { border-bottom-color: var(--gold-border); }
-      .tour-arrow.down { border-top-color: var(--gold-border); }
-      .tour-card {
-        position: fixed; left: 12px; right: 12px; z-index: 322;
-        max-width: 520px; margin: 0 auto;
-        /* Never taller than the screen: at a large text size the card is the only way out
-           (Skip, Next), so it must fit whole and scroll inside itself before it can overflow. */
-        max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto;
-      }
-      /* MERGE2b: the offer is an inline card in the Read tab (W1, 4fdc1652b), so the 2026-09 strip's float, its dock
-         row (--dock-tour), the find and auto-scroll hides and the toast lane it moved are gone. */
-      /* Neither button ever breaks a word (journey F1.2): nowrap makes a label's min-content the whole label, so the
-         row breaks between buttons and never inside one; the inline row wraps. */
-      .tour-prompt .tour-btn { white-space: nowrap; }
-      /* The card's row too (the Tour Reviewer, 2026-09-13): with no wrap and no font cap, Next sat
-         13 px past the card's edge at Text Size 1.8 on a 360 phone, 41 px off the screen at 1.8 on a
-         320, and at Text Size 3 on a 360 the primary ran to x 505 — the welcome card could not be
-         started. Same two rules as the strip, same reason; the cap is the strip's. */
-      .tour-card .tour-row { flex-wrap: wrap; }
-      .tour-card .tour-btn { white-space: nowrap; font-size: min(var(--fs-14), 16px); }
-      /* On a frame under 480 px tall (a phone in landscape) the card takes the width the screen
-         has: at 520 px wide over 800 its 160 px floor cut the Listen promise in half and the
-         Settings card to three of six lines (the Tour Reviewer, 800x360, 2026-09-13). */
+      .tour-shade { position: fixed; inset: 0; z-index: 320; touch-action: none; }
+      .tour-shade svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+      .tour-shade.is-live { pointer-events: none; }
+      .tour-shade.is-live .tour-dim { pointer-events: fill; }
+      .tour-dim { fill: rgba(0,0,0,0.62); fill-rule: evenodd; }
+      body.light .tour-dim { fill: rgba(20,14,4,0.5); }
+      .tour-ring { fill: none; stroke: var(--accent); stroke-width: 2px; }
+      .tour-card { position: fixed; z-index: 321; box-sizing: border-box; width: min(440px, 100vw - 24px); padding: 8px var(--card-pad) 12px;
+        display: grid; grid-template: "count skip" "say say" "row row" / 1fr auto; align-items: center;
+        background: var(--sheet); color: var(--text-1); border: 1px solid var(--line); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); font-family: var(--font-ui); }
+      .tour-count { grid-area: count; color: var(--text-2); font-size: min(var(--fs-13), 20px); }
+      .tour-card .tour-skip { grid-area: skip; margin-right: -8px; padding: 0 8px; }
+      .tour-say { grid-area: say; }
+      .tour-card .tour-row { grid-area: row; justify-content: flex-end; margin-top: 12px; }
+      .tour-title { margin: 0; font-family: var(--font-serif); font-size: min(var(--fs-20), 32px); font-weight: 500; line-height: 1.4; color: var(--text-1); }
+      .tour-text { margin: 0; font-size: min(var(--fs-16), 28px); line-height: 1.45; text-wrap: pretty; }
+      /* A phone on its side: the words at the left, the buttons at their right. */
       @media (max-height: 480px) {
-        .tour-card { max-width: calc(100vw - 24px); padding: 8px 16px 6px; }
-        /* And COMPACT (measured 2026-09-13, 800x360 at Text Size 1): the width alone left every docked
-           card at its 160 px floor with lines hidden, because ~110 of those px were chrome — the two
-           paddings, the eyebrow's own line, three margins, the row. Here the eyebrow shares the
-           title's line, the gaps close up, the lines sit at 1.3, and the buttons keep the app's 44 px
-           touch floor. Sized to the highlight card, the tallest: an eyebrow-and-title line, two lines
-           of words and the tip in the 160 px that 120 px of open column under a 68 px top bar leaves. */
-        .tour-card .tour-eyebrow { display: inline; margin: 0 12px 0 0; }
-        .tour-card .tour-title { display: inline; margin: 0; }
-        .tour-card .tour-text { margin: 4px 0 6px; line-height: 1.3; }
-        .tour-card .tour-tip { margin: -4px 0 4px; line-height: 1.3; }
-        .tour-card .tour-row { padding: 4px 0 6px; bottom: -6px; margin-bottom: -6px; }
-        .tour-card .tour-btn { min-height: 44px; }
+        .tour-card { width: min(760px, 100vw - 24px); grid-template: "say count skip" "say row row" / 1fr auto auto; column-gap: 8px; }
+        .tour-count, .tour-card .tour-skip { justify-self: end; }
+        .tour-card .tour-row { margin-top: 0; }
+        body:has(.tour-card) .mini-title { display: none; }
       }
-      /* THE CARD'S TYPE IS CAPPED, like the strip's since 2026-09-12 (the Tour Reviewer, 2026-09-13):
-         uncapped, Text Size 3 on a 360x800 phone showed the Listen card's eyebrow and title with 11
-         of its 15 lines under the fold, and "Press Listen" was never seen. The caps are the largest
-         each line can be and still fit a stop's words on a phone at first view; the reader's Text
-         Size still scales everything up to them. */
-      .tour-eyebrow {
-        font-family: var(--font-ui); font-size: min(var(--ts-label), 15px);
-        letter-spacing: var(--track-label); text-transform: uppercase; color: var(--label); margin-bottom: 6px;
-      }
-      .tour-title {
-        font-family: var(--font-ui); font-weight: 500; font-size: min(var(--fs-20), 30px);
-        line-height: 1.2; color: var(--cream); margin: 0 0 8px;
-      }
-      .tour-text { font-size: min(var(--fs-18), 28px); line-height: 1.4; margin: 0 0 14px; }
-      .tour-tip { font-size: min(var(--fs-16), 24px); font-style: italic; color: var(--cream-muted); margin: -6px 0 12px; }
-      .tour-row { display: flex; gap: 8px; align-items: center;
-        /* Stuck to the card's bottom edge while its text scrolls (a tall card at a large text
-           size is capped to the room beside the ring): Skip, Back and Next never scroll away. */
-        position: sticky; bottom: -14px; margin-bottom: -14px; padding: 10px 0 14px;
-        background: var(--bg3); }
-      /* THERE IS MORE BELOW. The row's solid background makes a scrolled tail look finished rather
-         than continued: at Text Size 1.8 on a 320x640 screen the card holds 557 px of words in
-         276 px of room, and 51 % of them are under the fold with no scrollbar on touch
-         (tour-card-scroll-hint-1, measured 2026-09-06). So while the card overflows it wears a soft
-         fade into its own background above the row, and one small chevron; both leave at the end.
-         The fade is the row's own shadow rather than a pseudo-element, because ::before/::after on
-         a flex container become flex ITEMS and would sit in the button row. */
-      .tour-more { position: absolute; bottom: 100%; left: 50%; width: 9px; height: 9px;
-        margin: 0 0 3px -5px; border-right: 1.5px solid var(--gold-dim); border-bottom: 1.5px solid var(--gold-dim);
-        transform: rotate(45deg); opacity: 0.85; pointer-events: none; }
-      .tour-sp { flex: 1; }
+      /* A notice stands at the top while a dialog is open; this one may be there itself. */
+      body:has(.tour-card.is-high) { --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto; }
+      .tour-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .tour-btn {
-        font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500;
-        min-height: 48px; padding: 0 16px; border-radius: var(--r-pill);
-        border: 1px solid var(--btn-line); background: transparent; color: var(--btn-text); cursor: pointer;
+        font-family: var(--font-ui); font-size: min(var(--fs-15), 26px); font-weight: 500; white-space: nowrap;
+        min-height: 48px; padding: 0 18px; border-radius: var(--r-pill);
+        border: 0; background: var(--surface-2); color: var(--text-1); cursor: pointer;
       }
-      .tour-btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn-edge); flex: 1; }
-      .tour-btn.quiet { border-color: transparent; color: var(--cream-muted); padding: 0 10px; }
+      .tour-btn.primary { border: 1.3px solid var(--btn-edge); background: var(--btn); color: var(--btn-ink); }
+      .tour-btn.quiet { padding: 0 10px; background: none; color: var(--text-2); }
       .tour-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       /* The UI pass (U §4, W1 2026-11-11): the offer is an inline card at the end of the Read tab, in the page's flow,
          never a float. Words left, × at the top right; Show me around (primary) and Later (text) under them. */
@@ -7774,43 +7681,6 @@
       /* font-size below is the fallback for a WebView before Chromium 79, which drops the later min() cap (hub 11-15: keep fallback pairs) */
       .tour-inline .tour-btn { flex: 0 0 auto; min-height: var(--btn-h-sm); padding: 0 16px; border: 0; border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; letter-spacing: 0; text-transform: none; }
       .tour-inline .tour-btn.quiet { padding: 0 10px; background: none; color: var(--text-2); }
-      /* ── WS5 tour (mock settings.html tr-offer, tr-welcome, tr-stop, tr-after, tr-end) ──────────────
-         The card is a surface card in the UI face: the gold label with Skip tour at its right, a bar of the
-         stops, a serif title, the words, then Back | Next as pills (Not now | Start on the welcome card).
-         Type keeps the caps above (fs ladder, so Text Size still scales it). */
-      .tour-card { background: var(--sheet); color: var(--text-1); border: 1px solid var(--line); border-radius: var(--r-sheet);
-        padding: 12px var(--card-pad) 12px; font-family: var(--font-ui); box-shadow: var(--shadow-float); }
-      .tour-head { display: flex; align-items: center; gap: var(--sp-2); }
-      .tour-head .tour-eyebrow { flex: 1; min-width: 0; }
-      .tour-card .tour-eyebrow { margin: 4px 0; font-family: var(--font-ui); font-weight: 500; }
-      .tour-card .tour-btn.tour-skip { position: relative; flex: 0 0 auto; min-height: 36px; margin: 0; padding: 0 12px; background: none;
-        color: var(--text-2); font-size: min(var(--fs-13), 16px); font-weight: 400; }
-      .tour-card .tour-btn.tour-skip::after { content: ''; position: absolute; inset: -4px 0; }   /* 44 high to the finger, 36 to the eye */
-      .tour-progress { display: flex; gap: 3px; margin: 10px 0 12px; }
-      .tour-progress span { flex: 1; height: 3px; border-radius: 2px; background: var(--surface-3); }
-      .tour-progress span.is-on { background: var(--accent); }
-      .tour-card .tour-title { margin: 2px 0 6px; font-family: var(--font-serif); font-size: min(var(--fs-18), 26px); font-weight: 500; color: var(--text-1); }
-      .tour-card .tour-text { margin: 0 0 8px; font-family: var(--font-ui); font-size: min(var(--fs-15), 22px); line-height: 1.45; color: var(--text-1); }
-      .tour-card .tour-tip { margin: 0 0 8px; font-family: var(--font-ui); font-style: normal; font-size: min(var(--fs-14), 20px); color: var(--text-2); }
-      .tour-card .tour-row { padding: 8px 0 12px; background: var(--sheet); }
-      .tour-card.has-more .tour-row { box-shadow: 0 -14px 14px -12px var(--sheet); }
-      .tour-card .tour-btn { min-height: var(--tap); padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--surface-2);
-        color: var(--text-1); font-family: var(--font-ui); letter-spacing: 0; text-transform: none; font-weight: 500; }
-      .tour-card .tour-btn.primary { flex: 0 0 auto; max-width: 100%; white-space: normal; border: 1.3px solid var(--btn-edge); background: var(--btn); color: var(--btn-ink); font-weight: 500; }
-      .tour-card .tour-btn.quiet:not(.tour-skip) { background: none; color: var(--text-2); padding: 0 16px; }
-      /* A phone on its side: the card is 160 px beside a player bar, and its words come first. The strip goes ("2 of 13"
-         says it) and the gaps close, as in the 480 px block above, which the rules here come after. */
-      @media (max-height: 480px) {
-        .tour-card { padding: 8px 16px 6px; }
-        .tour-progress { display: none; }
-        .tour-card .tour-btn.tour-skip { min-height: 32px; }
-        .tour-card .tour-btn.tour-skip::after { inset: -6px 0; }
-        .tour-card .tour-title { margin: 0 0 2px; font-size: min(var(--fs-18), 20px); }
-        .tour-card .tour-text { margin: 0 0 4px; line-height: 1.3; font-size: min(var(--fs-15), 17px); }
-        .tour-card .tour-tip { margin: 0 0 4px; line-height: 1.3; font-size: min(var(--fs-14), 16px); }
-        .tour-card .tour-row { padding: 4px 0 6px; }
-      }
-      /* The offer: label and × on one line, the title, one meta line, then the two buttons. */
       .tour-prompt.tour-strip.tour-inline { display: block; padding: 12px var(--card-pad) 14px; }
       .tour-inline .tour-prompt-kicker { margin: 0 40px 4px 0; color: var(--accent); }
       .tour-inline .tour-prompt-text { margin: 0 0 12px; }
@@ -7818,7 +7688,6 @@
       .tour-inline .tour-prompt-meta { display: block; margin-top: 2px; color: var(--text-2); font-size: var(--ts-meta); line-height: var(--lh-meta); }
       .tour-inline .tour-row { position: static; display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; background: none; justify-content: flex-start; }
       .tour-inline .tour-btn { font-size: min(var(--fs-14), 18px); }
-      /* ── end WS5 tour ── */
 
 /* ── ANSWERS ONLY GOD CAN GIVE (AnswersHome.jsx, AnswersShelf.jsx, AnswersMedia.jsx, AnswersSheets.jsx, AnswersTopic.jsx,
    AnswersContents.jsx) · final design 2026-10-19, round 2 2026-10-20 ──
@@ -8570,6 +8439,9 @@ body.light .install-ask-go { color: #fff; }
 /* Where the browser cannot say whether the app is installed (Safari, Firefox): the reader's own answer, a quiet text
    button under Got it. */
 .install-ask-have { display: block; width: 100%; min-height: 44px; margin-top: 0.3rem; padding: 0 0.5rem; background: none; border: 0; cursor: pointer; font-family: var(--font-ui); font-size: var(--fs-16); color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+/* Under the steps: a short video of the same steps, a quiet line nobody meets who did not ask how. */
+.install-steps-watch { display: block; box-sizing: border-box; min-height: 44px; margin-top: 0.4rem; padding: 0.65rem 0; font-size: min(var(--fs-16), 24px); line-height: 1.5; color: var(--gold); text-align: center; text-underline-offset: 3px; }
+.install-steps-watch:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .install-steps:focus { outline: none; }   /* the sheet takes focus itself so it opens at step 1; it is not a control */
 /* Large text: beside the picture the words ran one to a line ("Tap / Add / to / home / screen"); the picture goes under them. */
 .vot-large-text .install-step { grid-template-columns: 2.25rem 1fr; }
@@ -8740,7 +8612,7 @@ body.light .install-ask-go { color: #fff; }
         position: static !important; display: block !important; width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important;
         margin: 0 !important; padding: 0 !important; overflow: visible !important; contain: none !important; transform: none !important; background: none !important;
       }
-      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .inline-bookmark-icon, .verse-notes-mark, .rd-study-switch,
+      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .verse-notes-mark, .rd-study-switch,
       .reading-end ~ :not(.footnote-list), .bottom-nav, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ui-inline-chev) { display: none !important; }
       /* a chapter says which Bible it is from (on the screen its menu does), a topic whose it is, not the shelf it stands on */
       [data-on-paper]::after { content: " · " attr(data-on-paper); }

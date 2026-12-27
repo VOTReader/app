@@ -108,7 +108,7 @@ describe('leaks — LinkPicker', () => {
   it('searched, then browsed', async () => {
     stub({
       RecentNavStore: { list: () => [], add: vi.fn() },
-      searchNavIndex: () => [{ item: { kind: 'bible-chapter', category: 'New Testament', label: 'John 3' } }],
+      StateStore: { get: () => ({ settings: {} }) },
       navItemToEndpoint: (item) => ({ type: 'bible', key: 'k', label: item.label, verse: 1 }),
       LinkStore: { ...subs(), remove: vi.fn(), all: () => [] },
       buildSourceEndpoint: () => ({ key: 's', label: 'src' }),
@@ -117,7 +117,7 @@ describe('leaks — LinkPicker', () => {
       contentDocToNavItem: () => null,
     });
     await leakFree('LinkPicker', () => render(<LinkPicker {...linkProps} />), () => {
-      fireEvent.change(screen.getByRole('searchbox', { name: 'Search titles and references' }), { target: { value: 'John' } });
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: 'John' } });
       fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
     });
   });
@@ -171,14 +171,14 @@ describe('leaks — shell overlays and the tour', () => {
     overlayGlobals();
     await leakFree('AppShellOverlays', () => render(<AppShellOverlays {...overlayProps} />));
   });
-  it('the tour\'s welcome card', async () => {
+  it('the tour\'s first card', async () => {
     localStorage.clear();
     TourDoneFlagStore._resetForTests({ forceLoaded: true });
     TourController._resetForTests();
     stub({ TourController });
-    TourController.attachNav({ goHome: vi.fn(), openLetter: vi.fn(), openBible: vi.fn(), goJournalHub: vi.fn(), openSettingsData: vi.fn() });
+    TourController.attachNav({});
     try {
-      await leakFree('TourOverlay', () => { TourController.start('prompt'); return render(<TourOverlay />); });
+      await leakFree('TourOverlay', () => { TourController.start(); return render(<TourOverlay />); });
     } finally { TourController._resetForTests(); }
   });
 });

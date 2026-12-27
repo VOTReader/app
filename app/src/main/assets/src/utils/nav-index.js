@@ -1,10 +1,10 @@
 /* ===================================================================
-   Cross-app navigation index — flat searchable list of every navigable destination (Bible chapter, Volume letter, WTLB entry, etc). Powers LinkPicker scoped search + RecentNavStore.
+   Cross-app navigation index — flat list of every navigable destination (Bible chapter, Volume letter, WTLB entry, etc). LinkPicker's Browse and Recent rows, and what a search result becomes when a link is made to it.
    ===================================================================
    Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - buildNavIndex
-   - searchNavIndex
+   - contentDocToNavItem, refToNavItem, navItemOf
    - navItemPreview
    - navItemToEndpoint
    - buildSourceEndpoint
@@ -58,107 +58,39 @@ export function buildNavIndex() {
   const books = _allBooks();
   Object.values(books).forEach(book => {
     if (!book || !book.chapters) return;
-    const titleLc = book.title.toLowerCase();
-    const titleNoSpace = titleLc.replace(/\s+/g, '');
-    // Common abbreviations (a few hand-picked; full list isn't needed because
-    // matching tolerates leading-N + first-3-letters)
-    const abbrevs = {
-      'genesis': 'gen', 'exodus': 'exo', 'leviticus': 'lev', 'numbers': 'num',
-      'deuteronomy': 'deut', 'joshua': 'josh', 'judges': 'judg',
-      '1samuel': '1sam', '2samuel': '2sam', '1kings': '1kgs', '2kings': '2kgs',
-      '1chronicles': '1chr', '2chronicles': '2chr',
-      'nehemiah': 'neh', 'psalms': 'ps', 'proverbs': 'prov',
-      'ecclesiastes': 'ecc', 'songofsolomon': 'song',
-      'isaiah': 'isa', 'jeremiah': 'jer', 'lamentations': 'lam',
-      'ezekiel': 'eze', 'daniel': 'dan', 'hosea': 'hos',
-      'obadiah': 'oba', 'jonah': 'jon', 'micah': 'mic', 'nahum': 'nah',
-      'habakkuk': 'hab', 'zephaniah': 'zeph', 'haggai': 'hag',
-      'zechariah': 'zech', 'malachi': 'mal',
-      'matthew': 'mt', 'mark': 'mk', 'luke': 'lk', 'john': 'jn',
-      'romans': 'rom', '1corinthians': '1cor', '2corinthians': '2cor',
-      'galatians': 'gal', 'ephesians': 'eph', 'philippians': 'phil',
-      'colossians': 'col', '1thessalonians': '1thess', '2thessalonians': '2thess',
-      '1timothy': '1tim', '2timothy': '2tim', 'titus': 'titus',
-      'philemon': 'phlm', 'hebrews': 'heb', 'james': 'jas',
-      '1peter': '1pet', '2peter': '2pet', '1john': '1jn', '2john': '2jn', '3john': '3jn',
-      'jude': 'jude', 'revelation': 'rev'
-    };
-    const abbr = abbrevs[book.id] || titleLc.slice(0, 3);
     book.chapters.forEach(ch => {
-      const aliases = [
-        titleLc + ' ' + ch.num,
-        titleNoSpace + ch.num,
-        abbr + ' ' + ch.num,
-        abbr + ch.num,
-        // First-3-letters fallback
-        titleLc.slice(0, 3) + ' ' + ch.num
-      ];
       items.push({
         kind: 'bible-chapter',
         bookId: book.id,
         chapter: ch.num,
         label: chapterName(book.title, ch.num),
         category: bookCategory(book.id),
-        title: book.title,
-        aliases: aliases.map(a => a.toLowerCase())
+        title: book.title
       });
     });
   });
 
   /* Letters / entries via COLLECTIONS registry. */
   const NAV_KIND = { letter: 'letter', wtlb: 'wtlb-entry', blessed: 'blessed-entry', 'holy-days': 'holy-days-entry' };
-  const VOL_NUM = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7 };
-  const NAV_ALIAS_BASES = {
-    timothy: ['timothy', 'tim', 'letters from timothy', 'lft'],
-    flock:   ['flock', 'letters to the flock', 'lttf', 'ltf'],
-    rebuke:  ['rebuke', "the lord's rebuke", 'lr', "lord's rebuke"],
-    wtlb1:   ['wtlb1', 'wtlb 1', 'wtlb part one', 'words to live by 1', 'wtlb one'],
-    wtlb2:   ['wtlb2', 'wtlb 2', 'wtlb part two', 'words to live by 2', 'wtlb two'],
-    blessed: ['blessed', 'the blessed'],
-    holydays:['holy days', 'hd'],
-    answers: ['answers', 'aogcg', 'answers only god can give']
-  };
 
   for (const col of COLLECTIONS) {
     const navKind = NAV_KIND[col.kind] || 'letter';
     const isLetter = navKind === 'letter';
-    const vn = VOL_NUM[col.volKey];
-    const bases = NAV_ALIAS_BASES[col.volKey];
     const category = col.volKey === 'holydays' ? 'Holy Days' : col.label;
 
     const pref = colPreface(col);
     if (pref && pref.id) {
-      const pAliases = [pref.title.toLowerCase()];
-      if (vn) pAliases.push(col.label.toLowerCase() + ' preface', 'v' + vn + ' preface');
-      if (bases) bases.forEach(b => pAliases.push(b + ' preface'));
       items.push({
         kind: navKind, collection: col.label, volKey: col.volKey, screen: col.letterScreen,
         letterId: pref.id, letterNum: 0,
-        label: pref.title, category: category, title: pref.title, aliases: pAliases
+        label: pref.title, category: category, title: pref.title
       });
     }
 
     colLetterArr(col).forEach(entry => {
-      const aliases = [entry.title.toLowerCase()];
-      if (vn && entry.num != null) {
-        aliases.push(
-          'v'+vn+'l'+entry.num, 'v'+vn+' l'+entry.num,
-          'vol '+vn+' letter '+entry.num, 'volume '+vn+' letter '+entry.num,
-          col.label.toLowerCase()+' letter '+entry.num, col.label.toLowerCase()+' '+entry.num,
-          'v'+vn+' '+entry.num, 'vol'+vn+' '+entry.num);
-      }
-      if (bases) {
-        bases.forEach(b => {
-          aliases.push(b + ' ' + (entry.num != null ? entry.num : ''));
-          if (entry.num != null) {
-            aliases.push(b + entry.num);
-            if (col.kind === 'wtlb') aliases.push(b + ' #' + entry.num);
-          }
-        });
-      }
       const item = {
         kind: navKind, collection: col.label, volKey: col.volKey, screen: col.letterScreen,
-        label: entry.title, category: category, title: entry.title, aliases
+        label: entry.title, category: category, title: entry.title
       };
       if (isLetter) { item.letterId = entry.id; item.letterNum = entry.num; }
       else { item.entryId = entry.id; }
@@ -172,8 +104,6 @@ export function buildNavIndex() {
   if (Array.isArray(window.BIBLE_STUDIES)) {
     window.BIBLE_STUDIES.forEach(study => {
       if (!study || !Array.isArray(study.chapters)) return;
-      const studyKey = (study.slug || study.id || '').toLowerCase();
-      const studyTitleLc = (study.title || '').toLowerCase();
       study.chapters.forEach(ch => {
         if (!ch || !ch.id) return;
         const chTitle = ch.title || ('Chapter ' + (ch.num != null ? ch.num : ch.id));
@@ -187,13 +117,7 @@ export function buildNavIndex() {
           chapterNum: ch.num,
           label: chTitle,
           category: 'Bible Studies',
-          title: chTitle,
-          aliases: [
-            chTitle.toLowerCase(),
-            studyTitleLc,
-            studyKey + ' ' + (ch.num != null ? ch.num : ''),
-            studyKey + (ch.num != null ? ch.num : '')
-          ].filter(Boolean)
+          title: chTitle
         });
       });
     });
@@ -208,11 +132,7 @@ export function buildNavIndex() {
         bookId: 'matthew', chapter: ch.num,
         screen: 'matthew-ch',
         label: 'Matthew Study Bible — Chapter ' + ch.num + (ch.title ? ': ' + ch.title : ''),
-        category: 'Bible Studies', title: ch.title || ('Chapter ' + ch.num),
-        aliases: [
-          'matthew study ' + ch.num, 'msb ' + ch.num, 'msb' + ch.num,
-          'matthew sb ' + ch.num, 'matthew study bible ' + ch.num
-        ]
+        category: 'Bible Studies', title: ch.title || ('Chapter ' + ch.num)
       });
     });
   }
@@ -237,14 +157,71 @@ export function readLately(history) {
   return [...out].slice(0, 8);
 }
 
+/** @param {any} it a chapter's nav item @returns {any} its chapter; none while its book is not loaded */
+function chapterOf(it) {
+  const book = it.kind === 'study-chapter' ? _matthew() : _allBooks()[it.bookId];
+  return book && book.chapters && book.chapters.find((/** @type {any} */ c) => c.num === it.chapter);
+}
+
+/** @param {any} it a chapter's nav item @returns {any[]} its verses */
+function versesOf(it) {
+  const ch = chapterOf(it);
+  return ch ? ch.verses || (ch.sections || []).flatMap((/** @type {any} */ s) => s.verses) : [];
+}
+
+/**
+ * A place in the Bible as a nav item: a verse, a run of verses, or a chapter. A run that goes on into another chapter
+ * (`on`) keeps its whole name and is lit to the end of the chapter it opens in, as a search result is.
+ * @param {string} bookId  'matthew' is the Study Bible's, 'matthew-plain' the Bible's own
+ * @param {number} chapter @param {number | null | undefined} verse @param {number | null | undefined} verseEnd
+ * @param {string} label @param {string} [title] @param {boolean} [on]
+ * @returns {NavItem}
+ */
+function bibleItem(bookId, chapter, verse, verseEnd, label, title = label, on = false) {
+  /** @type {any} */
+  const it = bookId === 'matthew'
+    ? { kind: 'study-chapter', bookId, chapter, screen: 'matthew-ch', label, category: 'Study Bible', title: 'Matthew' }
+    : { kind: 'bible-chapter', bookId, chapter, label, category: bookCategory(bookId), title };
+  if (verse) it.verse = verse;
+  const end = on ? (versesOf(it).slice(-1)[0] || {}).n : verseEnd;
+  if (verse && end > verse) it.verseEnd = end;
+  return it;
+}
+
+/** A page of the index by its collection and its id, or by its study's. @param {string | null | undefined} volKey @param {string} id @returns {NavItem | null} */
+export function navItemOf(volKey, id) {
+  return buildNavIndex().find((i) => (volKey ? i.volKey === volKey && (i.letterId || i.entryId) === id : i.studyChapterId === id)) || null;
+}
+
+/**
+ * What a reference typed whole becomes, from the parse its card holds (search/ref-parser.js): "john 3:16", "love chapter",
+ * "v2 l5". Null for a letter that is not there, for a book, which has no one place, and for a whole chapter not loaded yet.
+ * @param {any} r @param {boolean} [whole]  a chapter is linked by its verses, first to last, so the link shows in it
+ * @returns {NavItem | null}
+ */
+export function refToNavItem(r, whole = false) {
+  if (r.kind === 'ref-letter') {
+    const col = COLLECTIONS.find((c) => c.searchVolId === r.volumeId);
+    return col && r.letterId ? navItemOf(col.volKey, r.letterId) : null;
+  }
+  if (!r.chapter) return null;
+  const on = r.chapterEnd > r.chapter;
+  const label = chapterName(r.bookTitle, r.chapter + (r.verseStart ? ':' + r.verseStart : '')
+    + (on ? '-' + r.chapterEnd + (r.verseEnd ? ':' + r.verseEnd : '') : r.verseEnd ? '-' + r.verseEnd : ''));
+  const chapterOnly = whole && !r.verseStart;
+  const it = bibleItem(/^matthew/.test(r.bookId) ? (r.study ? 'matthew' : 'matthew-plain') : r.bookId, r.chapter,
+    chapterOnly ? 1 : r.verseStart, r.verseEnd, label, r.bookTitle, on || chapterOnly);
+  return chapterOnly && !it.verseEnd ? null : it;
+}
+
 /**
  * Map a MiniSearch content doc (VotSearchMini.search result `.doc`) to a
- * NavItem the LinkPicker can render + convert via navItemToEndpoint — the
- * bridge that lets the picker search TEXT, not just titles/references.
+ * NavItem the LinkPicker can convert via navItemToEndpoint — what a tapped
+ * search result becomes.
  *
- *   verse docs        → synthesized chapter+verse item (same shape as the
- *                       searchNavIndex Bible-ref hit; Matthew study verses
+ *   verse docs        → synthesized chapter+verse item (Matthew study verses
  *                       route to the study edition)
+ *   passage docs      → the same with its last verse: a Bible story found whole
  *   letter/entry docs → the REAL nav item looked up by id (heading
  *                       disambiguates id collisions across collections);
  *                       null for a letter that has none
@@ -255,30 +232,15 @@ export function readLately(history) {
  */
 export function contentDocToNavItem(doc) {
   if (!doc) return null;
-  if (doc.kind === 'verse') {
-    if (doc.volumeId === 'matthew-study') {
-      return {
-        kind: 'study-chapter', bookId: 'matthew',
-        chapter: doc.chapterNum, verse: doc.verseNum,
-        screen: 'matthew-ch',
-        label: 'Matthew ' + doc.chapterNum + ':' + doc.verseNum,
-        category: 'Study Bible', title: 'Matthew',
-      };
-    }
-    return {
-      kind: 'bible-chapter', bookId: doc.bookId,
-      chapter: doc.chapterNum, verse: doc.verseNum,
-      label: doc.ref, category: bookCategory(doc.bookId), title: doc.ref,
-    };
+  if (doc.kind === 'verse' || doc.kind === 'passage') {
+    const study = doc.volumeId === 'matthew-study';
+    return bibleItem(study ? 'matthew' : doc.bookId, doc.chapterNum, doc.verseNum, doc.verseEnd,
+      study ? 'Matthew ' + doc.chapterNum + ':' + doc.verseNum : doc.ref, undefined, doc.chapterEnd > doc.chapterNum);
   }
   const items = buildNavIndex();
-  const ENTRY_KIND = { wtlb: 'wtlb-entry', blessed: 'blessed-entry', 'holy-day': 'holy-days-entry', answers: 'wtlb-entry' };
-  if (doc.kind === 'letter') {
-    const matches = items.filter((i) => i.kind === 'letter' && i.letterId === doc.letterId);
-    return matches.find((i) => i.collection === doc.heading) || matches[0] || null;
-  }
-  if (ENTRY_KIND[doc.kind]) {
-    const matches = items.filter((i) => i.kind === ENTRY_KIND[doc.kind] && i.entryId === doc.letterId);
+  const kind = { letter: 'letter', wtlb: 'wtlb-entry', blessed: 'blessed-entry', 'holy-day': 'holy-days-entry', answers: 'wtlb-entry' }[/** @type {'letter'} */ (doc.kind)];
+  if (kind) {
+    const matches = items.filter((i) => i.kind === kind && (i.letterId || i.entryId) === doc.letterId);
     return matches.find((i) => i.collection === doc.heading) || matches[0] || null;
   }
   if (doc.kind === 'bible-study') {
@@ -363,83 +325,6 @@ export function buildNavTree() {
 }
 
 /**
- * Fuzzy-search the nav index. Tries `parseRefStr` first (catches Bible-ref
- * queries like "Eph 6:5" with a 1000-score boost), then matches every
- * item's `aliases` (exact/starts-with/contains tiers + a title-contains
- * fallback). Returns the top `limit` items sorted by score.
- *
- * @param {string | null | undefined} query
- * @param {number} [limit]   defaults to 30 when omitted/falsy
- * @returns {NavItem[]}
- */
-export function searchNavIndex(query, limit) {
-  limit = limit || 30;
-  if (!query) return [];
-  const q = query.toLowerCase().trim();
-  const items = buildNavIndex();
-  const scored = [];
-
-  /* Try Bible reference parser first (handles "Eph 6:5", "Genesis 1:1-3" etc). */
-  const refP = parseRefStr(q);
-  let bibleRefHit = null;
-  if (refP) {
-    const bookKey = findBook(refP.rawBook);
-    if (bookKey) {
-      const books = _allBooks();
-      const bookEntry = books[bookKey];
-      if (bookEntry && bookEntry.chapters) {
-        const chRec = bookEntry.chapters.find(c => c.num === refP.chapter);
-        if (chRec) {
-          const isStudy = bookEntry.id === 'matthew';
-          const lbl = chapterName(bookEntry.title, refP.chapter + (refP.verse != null ? ':' + refP.verse + (refP.verseEnd ? '-' + refP.verseEnd : '') : ''));
-          bibleRefHit = isStudy ? {
-            kind: 'study-chapter', bookId: bookEntry.id,
-            chapter: refP.chapter, verse: refP.verse, verseEnd: refP.verseEnd,
-            screen: 'matthew-ch', label: lbl, category: 'Study Bible', title: bookEntry.title
-          } : {
-            kind: 'bible-chapter', bookId: bookEntry.id,
-            chapter: refP.chapter, verse: refP.verse, verseEnd: refP.verseEnd,
-            label: lbl, category: bookCategory(bookEntry.id), title: bookEntry.title
-          };
-          scored.push({ item: bibleRefHit, score: 1000 });
-        }
-      }
-    }
-  }
-
-  /* Match against all aliases. Score by alias quality:
-     - exact match: 900
-     - starts-with: 700 - len-diff
-     - contains: 400 - position
-     - title contains: 200 */
-  for (const item of items) {
-    if (bibleRefHit &&
-        (item.kind === 'bible-chapter' || item.kind === 'study-chapter') &&
-        item.bookId === bibleRefHit.bookId && item.chapter === bibleRefHit.chapter) {
-      continue; // Already added with verse info from the Bible-ref parser
-    }
-    let best = 0;
-    for (const a of item.aliases) {
-      if (a === q) { best = Math.max(best, 900); continue; }
-      if (a.startsWith(q)) { best = Math.max(best, 700 - (a.length - q.length)); continue; }
-      const idx = a.indexOf(q);
-      if (idx >= 0) { best = Math.max(best, 400 - idx); continue; }
-    }
-    // Title-only contains (lowercase) — even partial title words match
-    const titleLc = (item.title || '').toLowerCase();
-    if (titleLc.includes(q)) best = Math.max(best, 200);
-    if (best > 0) scored.push({ item: item, score: best });
-  }
-
-  scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit);
-}
-
-/** The words of the verses an item names, all of a range's. @param {any[] | undefined} verses @param {any} it
- *  @param {(verse: any) => string} [say]  a verse's words in another Bible */
-const wordsOf = (verses, it, say = (v) => v.text) => (verses || []).filter((v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map(say).join(' ');
-
-/**
  * Resolve the preview text for a nav item — used by LinkPicker rows, and kept with the link.
  * Bible/study chapter items return the verse text (if `it.verse` set; the Bible's
  * in the reader's own Bible) OR the chapter title/first heading. Other kinds return ''.
@@ -448,24 +333,12 @@ const wordsOf = (verses, it, say = (v) => v.text) => (verses || []).filter((v) =
  * @returns {string}
  */
 export function navItemPreview(it) {
-  if (it.kind === 'bible-chapter') {
-    const b = _allBooks()[it.bookId];
-    if (!b) return '';
-    const ch = b.chapters && b.chapters.find(c => c.num === it.chapter);
-    if (!ch) return '';
-    if (it.verse) return wordsOf(ch.sections && ch.sections.flatMap(s => s.verses), it, inReadersBible(it.bookId, it.chapter));
-    // Show chapter title or first verse
-    return (ch.sections && ch.sections[0] && ch.sections[0].heading) || '';
+  if (it.verse) {   // all the words of a range
+    const say = it.kind === 'study-chapter' ? (/** @type {any} */ v) => v.text : inReadersBible(it.bookId, it.chapter);
+    return versesOf(it).filter((/** @type {any} */ v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map(say).join(' ');
   }
-  if (it.kind === 'study-chapter') {
-    const M = _matthew();
-    if (!M) return '';
-    const ch = M.chapters && M.chapters.find(c => c.num === it.chapter);
-    if (!ch) return '';
-    if (it.verse) return wordsOf(ch.verses, it);
-    return ch.title || '';
-  }
-  return '';
+  const ch = chapterOf(it);
+  return (ch && (it.kind === 'study-chapter' ? ch.title : ch.sections && ch.sections[0] && ch.sections[0].heading)) || '';
 }
 
 /* W51: a picked range ("John 3:16-18") keeps its last verse, so the link

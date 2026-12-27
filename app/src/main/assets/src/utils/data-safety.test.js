@@ -72,6 +72,23 @@ describe('summarize / score / looksDamaged', () => {
     expect(score(m)).toBe(2 + 2 + 1 + 3 + 3);
   });
 
+  it('a highlight over five verses is one, and so are the bookmarks an older version kept on one page', () => {
+    const over = Object.fromEntries([14, 15, 16, 17, 18].map((v) => ['bible:john:3:' + v, [{ id: 's' + v, groupId: 'g', kind: 'highlight', color: 'gold', start: 0, end: 9 }]]));
+    const old = ['bible:john:3:16', 'bible:john:3:30', 'bible:john:3:3', 'letter:x:4'].map((hlKey, i) => ({ id: 'b' + i, hlKey, label: 'x' }));
+    expect(summarize({ 'vot-annotations': { ...over, 'letter:x:1': ANN['letter:x:1'] }, 'vot-bookmarks': old })).toMatchObject({ highlights: 2, bookmarks: 2 });
+  });
+
+  it('a small library lost whole is damage where its marks were many records; one or two things taken away are not', () => {
+    const over = (/** @type {number} */ n) => ({ 'vot-annotations': Object.fromEntries(Array.from({ length: n * 3 }, (_, i) => ['bible:john:3:' + i, [{ id: 's' + i, groupId: 'g' + (i % n), kind: 'highlight' }]])) });
+    const old = (/** @type {number} */ n) => ({ 'vot-bookmarks': Array.from({ length: n * 3 }, (_, i) => ({ id: 'b' + i, hlKey: 'bible:john:' + (i % n + 1) + ':' + (i + 1), label: 'x' })) });
+    const gone = (/** @type {any} */ was, /** @type {any} */ is) => looksDamaged(summarize(was), summarize(is));
+    for (const of of [over, old]) {
+      expect(gone(of(4), {})).toBe(true);
+      expect([gone(of(1), {}), gone(of(2), {}), gone(of(4), of(3))]).toEqual([false, false, false]);
+    }
+    expect(gone(over(4), old(4))).toBe(true);   // the one gone, the other come: each is judged by itself
+  });
+
   it('10-02 on the owner phone (55 highlights, 6 notes ... -> 0) is damage; a small library is never judged', () => {
     const then = { highlights: 55, notes: 6, links: 3, bookmarks: 0, journal: 0, notebooks: 1, readMarks: 627, history: 1755 };
     const now = { highlights: 0, notes: 0, links: 0, bookmarks: 0, journal: 0, notebooks: 0, readMarks: 96, history: 172 };
@@ -96,6 +113,18 @@ describe('run(): the boot pass', () => {
   it('waits while any store is not loaded', async () => {
     stores[0]._resetForTests();                   // pending
     expect(await DataSafety.run({ sink: memorySink() })).toBe('not-loaded');
+  });
+
+  it('one highlight over five verses taken away is one, against a copy an older version counted by the verse too', async () => {
+    const sink = memorySink();
+    await seed({ 'vot-annotations': Object.fromEntries([14, 15, 16, 17, 18].map((v) => ['bible:john:3:' + v, [{ id: 's' + v, groupId: 'g', kind: 'highlight', color: 'gold', start: 0, end: 9 }]])), 'vot-history': [{ key: 'h1', ts: 1 }] });
+    expect(await DataSafety.run({ sink })).toBe('snapshotted');
+    const [name] = sink.files.keys(), copy = JSON.parse(sink.files.get(name));
+    sink.files.set(name, JSON.stringify({ ...copy, summary: { ...copy.summary, highlights: 5 } }));
+    DataSafety._resetForTests();
+    await seed({ 'vot-annotations': {} });
+    expect(await DataSafety.run({ sink })).toBe('fresh');
+    expect(StorageHealth.getReport().dataMissing).toBeNull();
   });
 
   it('a library much smaller than the newest snapshot raises data-missing and is NOT snapshotted', async () => {
@@ -175,6 +204,22 @@ describe('restoreMissing(): a merge, never a replace', () => {
     expect(await DataSafety.restoreMissing({ sink, reload, pick: copies[0] })).toBe(true);
     expect(reload).toHaveBeenCalled();
     expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2', 'mine']);
+  });
+
+  /* 12-27: the entries newer than the copy are gone, their photos and voice notes are not, and the sweep deleted those a week later. */
+  it('what the entries newer than the copy held is kept from the sweep; by hand, what is on its list since the loss as well', async () => {
+    const seen = () => JSON.parse(localStorage.getItem('vot-media-orphans-seen'));
+    localStorage.setItem('vot-media-orphans-seen', '{"older":5}');
+    await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = memorySink();
+    await DataSafety.run({ sink });
+    const { copies } = await DataSafety.status({ sink });
+    expect(seen(), 'a healthy start is no loss').toEqual({ older: 5 });
+    await seed({ 'vot-annotations': {}, 'vot-notes': {}, 'vot-links': [], 'vot-state': {} });
+    expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('restored');
+    expect(seen()).toEqual({ older: 5, '*': 1 });
+    expect(await DataSafety.restoreMissing({ sink, reload: vi.fn(), pick: copies[0] })).toBe(true);
+    expect(seen()).toEqual({ '*': 1 });
   });
 
   /* break2 12-24: the library from before a restore was kept a week and offered to nobody: after Replace and a tap beside
@@ -751,7 +796,23 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect(localStorage.getItem('vot-restored-note')).toBeNull();
   });
 
-  it('restores on its own once per snapshot an hour; if the loss comes back, the banner asks', async () => {
+  it.each([
+    ['a highlight and its note', { 'vot-annotations': { 'bible:john:3:16': ANN['bible:john:3:16'] }, 'vot-notes': { a1: NOTES.a1 } }],
+    ['four highlights', { 'vot-annotations': { 'bible:john:3:16': [1, 2, 3, 4].map((i) => ({ id: 'a' + i, groupId: 'a' + i, kind: 'highlight', color: 'gold', start: i, end: i + 1 })) } }],
+    ['places and history only', { 'vot-history': [{ key: 'h1', ts: 1 }] }],
+  ])('a small library comes back on its own too when the database was thrown away: %s', async (_name, small) => {
+    const sink = memorySink();
+    await snapshotYesterday(sink, { 'vot-annotations': {}, 'vot-notes': {}, 'vot-links': [], 'vot-history': [], 'vot-state': { ...SNAP_STATE, readItems: {} }, ...small });
+    await wipe();
+    expect(await DataSafety.run({ sink, reload: vi.fn() }), 'the same database, emptied by the reader').not.toBe('restored');
+    DataSafety._resetForTests();
+    vi.spyOn(IDBAdapter, 'openInfo').mockReturnValue(/** @type {any} */ ({ oldVersion: 0 }));
+    expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('restored');
+    for (const [store, v] of Object.entries(small)) expect(await IDBAdapter.get(store, 'v'), store).toEqual(v);
+    expect(await IDBAdapter.get('vot-state', 'v')).toMatchObject({ theme: 'dark', tabs: SNAP_STATE.tabs });
+  });
+
+  it('restores on its own once per snapshot in ten minutes; if the loss comes back at once, the banner asks', async () => {
     const sink = memorySink();
     await snapshotYesterday(sink);
     await wipe();
@@ -762,6 +823,18 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect(await DataSafety.run({ sink, reload })).toBe('damaged');
     expect(reload).not.toHaveBeenCalled();
     expect(StorageHealth.getReport().dataMissing).not.toBeNull();
+  });
+
+  it('REPRO: a nearly full phone that Chrome clears every half hour gets its library back every time', async () => {
+    const sink = memorySink();
+    await snapshotYesterday(sink);
+    for (const later of [0, 30 * 60000, 60 * 60000]) {
+      await wipe();
+      StorageHealth.setDataMissing(null);
+      const at = Date.now() + later;
+      expect(await DataSafety.run({ sink, now: () => at, reload: vi.fn() })).toBe('restored');
+      DataSafety._resetForTests(); setStoreWriteFence(false);
+    }
   });
 
   it('ds5 s34.1: a library past the snapshot cap is logged and shown, and leave checks stay armed', async () => {
@@ -779,7 +852,7 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect((await DataSafety.status({ sink })).tooBig).toBe(0);
   });
 
-  it('ds5 s34.2: an auto-restore that could not run (another tab holds the backup lock) leaves the hour unspent', async () => {
+  it('ds5 s34.2: an auto-restore that could not run (another tab holds the backup lock) leaves the next start its turn', async () => {
     const sink = memorySink();
     await snapshotYesterday(sink);
     await wipe();
@@ -963,15 +1036,110 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       expect(await DataSafety.saveLatest({ sink })).toBe('off');
     });
 
-    it('the browser closing the database mid-session takes one from memory at once', async () => {
+    it('a connection the browser ended with the database whole: opened again, no copy is needed', async () => {
+      const sink = memorySink();
+      await healthyBoot(sink);
+      const before = sink.save.mock.calls.length;
+      const db = await IDBAdapter.open();
+      db.close();
+      db.onclose();                                    // what an iPhone does to an app in the background
+      await IDBAdapter.put('vot-links', 'v', []);
+      expect(sink.save.mock.calls.length).toBe(before);
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual(NOTES);
+    });
+
+    it('the browser closing the database for good mid-session takes one from memory at once', async () => {
       const sink = memorySink();
       await healthyBoot(sink);
       const before = sink.save.mock.calls.length;
       byName('vot-notes')._cache = { ...NOTES, a4: { groupId: 'a4', body: 'n4', created: 4, updated: 4 } };
       const db = await IDBAdapter.open();
+      db.close();
+      await new Promise((res) => { indexedDB.deleteDatabase(IDBAdapter.DB_NAME).onsuccess = res; });
       db.onclose();                                    // what Chromium does when it finds the store corrupt
       await vi.waitFor(() => expect(sink.save.mock.calls.length).toBe(before + 1));
       expect(Object.keys(JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-notes'])).toContain('a4');
+    });
+
+    // Chrome throws a whole site's storage away on a nearly full phone, under the open page (2026-12-26). What the page holds in
+    // memory goes into one last copy, and the next document puts that back.
+    describe('the storage is gone under the open page (web)', () => {
+      const note = (id) => ({ groupId: id, body: id, created: 5, updated: 5 });
+      const notes = () => Object.keys(JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-notes']);
+      let sink;
+      let n;
+      beforeEach(async () => {
+        localStorage.setItem('vot-ls-cleanup-done', '1');
+        sink = memorySink('opfs');
+        sink.save.mockImplementation(async (json) => { const name = snapshotName(Date.now() + 1000 * (sink.files.size + 1)); sink.files.set(name, json); return name; });
+      });
+      const gone = async () => {
+        n = sink.save.mock.calls.length;
+        const db = await IDBAdapter.open();
+        db.close();
+        await new Promise((res) => { indexedDB.deleteDatabase(IDBAdapter.DB_NAME).onsuccess = res; });
+        db.onclose();
+      };
+      const saved = () => vi.waitFor(() => expect(sink.save.mock.calls.length).toBe(n + 1));
+
+      it('the Liked Songs, which no store holds, are in it', async () => {
+        const votes = { 'song-votes': { ASLJwIIL: { v: 1, at: 5 } } };
+        await IDBAdapter.put('meta', 'song-votes', votes['song-votes']);
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { ...NOTES, a4: note('a4') };
+        vi.stubGlobal('SongVotes', { all: () => ({ Zj7pQ2xK: { v: 1, at: 9 } }) });   // liked a minute ago
+        try {
+          await gone();
+          await saved();
+        } finally { vi.unstubAllGlobals(); }
+        expect(JSON.parse(sink.save.mock.calls.at(-1)[0]).meta).toEqual({ 'song-votes': { ...votes['song-votes'], Zj7pQ2xK: { v: 1, at: 9 } } });
+      });
+
+      it('what another tab saved meanwhile is in it, and what this page deleted since its own copy is not', async () => {
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { a1: NOTES.a1, mine: note('mine') };
+        await gone();
+        await saved();
+        expect(notes()).toEqual(['a1', 'mine']);
+        const theirs = { ...JSON.parse(sink.save.mock.calls[0][0]) };
+        theirs.stores = { ...theirs.stores, 'vot-notes': { ...NOTES, theirs: note('theirs') } };
+        await sink.save(JSON.stringify(theirs));
+        expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+        byName('vot-notes')._cache = { mine: note('mine') };   // deleted here since: gone from the next one, but for what the other copy has
+        await DataSafety.saveLatest({ sink });
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+      });
+
+      it("another tab's note that came into this page's own copy from the database stays, though its memory never saw it", async () => {
+        await healthyBoot(sink);
+        await IDBAdapter.put('vot-notes', 'v', { ...NOTES, theirs: note('theirs') });
+        expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+        byName('vot-notes')._cache = { ...NOTES, mine: note('mine') };
+        await gone();
+        await saved();
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+      });
+
+      it('the reader cleared the site himself (localStorage went too): nothing is kept, now or later', async () => {
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { ...NOTES, a4: note('a4') };
+        localStorage.clear();
+        await gone();
+        expect(await DataSafety.saveLatest({ sink })).toBe('off');
+        localStorage.setItem('vot-ls-cleanup-done', '1');      // whatever is written there after it
+        expect(await DataSafety.saveLatest({ sink })).toBe('off');
+        expect(sink.save.mock.calls.length).toBe(n);
+      });
+
+      it('a page behind another one leaves it to that one: its copy was made as it went there', async () => {
+        await healthyBoot(sink);
+        vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        byName('vot-notes')._cache = {};                       // stale: opened long ago
+        await gone();
+        await new Promise((r) => setTimeout(r, 20));
+        expect(sink.save.mock.calls.length).toBe(n);
+      });
     });
   });
 
@@ -1398,7 +1566,7 @@ describe('data-3: one unreadable store does not stop the snapshots', () => {
   const HIST = [{ key: 'bible:john:3', at: 1 }, { key: 'bible:john:4', at: 2 }];
   const BROKEN = { __votChunks: 1, gen: 'auditgone', n: 2, len: 20000 };
 
-  it('REPRO: vot-history unreadable: the pass snapshots, carrying its last good copy, and Restore leaves it alone', async () => {
+  it('REPRO: vot-history unreadable: the pass snapshots, carrying its last good copy, and Restore puts that back too', async () => {
     await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE, 'vot-history': HIST });
     const sink = memorySink();
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() - 86400000);
@@ -1412,12 +1580,110 @@ describe('data-3: one unreadable store does not stop the snapshots', () => {
     const newest = JSON.parse(sink.files.get([...sink.files.keys()].sort().reverse()[0]));
     expect(newest.stores['vot-history']).toEqual(HIST);
     expect(newest.stores['vot-annotations']).toEqual(ANN);
-    // A restore of the rest never writes over the broken record.
+    // A restore puts the copy over the broken record: nothing of it can be read.
     StorageHealth.setDataMissing({ name: [...sink.files.keys()][0], at: Date.now(), then: {}, now: {} });
     await IDBAdapter.put('vot-notes', 'v', {});
     expect(await DataSafety.restoreMissing({ sink, reload: vi.fn() })).toBe(true);
     expect(await IDBAdapter.get('vot-notes', 'v')).toEqual(NOTES);
-    await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError' });
+    expect(await IDBAdapter.get('vot-history', 'v')).toEqual(HIST);
+  });
+
+  describe('bringBack: before the app opens, a part whose pieces are gone comes back by itself (12-26)', () => {
+    /** The history's record as Safari leaves it: the key points at pieces that are gone. */
+    const breakIt = async (left) => {
+      await IDBAdapter.put('vot-history', 'v', BROKEN);
+      if (left) await IDBAdapter.put('vot-history', 'v#chunk:' + left + ':00000', 'x'.repeat(100));
+      stores[4]._resetForTests();
+      await stores[4]._hydrate();
+      expect(stores[4].isUnreadable()).toBe(true);
+    };
+    const said = () => (document.getElementById('vot-toast-restored') || { textContent: '' }).textContent;
+    beforeEach(() => { stores[4]._backgroundRetryDelays = []; document.getElementById('vot-toast-restored')?.remove(); });
+    const copy = (name, stored) => [name, JSON.stringify({ app: 'VOTReader', exportVersion: 3, snapshot: true, data: {}, media: [], stores: stored })];
+
+    it('from the newest copy that holds it, past one that does not and one that is broken', async () => {
+      const sink = memorySink();
+      for (const [n, json] of [copy('snap-20261226-211400.json', { 'vot-notes': NOTES }), ['snap-20261226-201400.json', '{"app":'],
+        copy('snap-20261226-191400.json', { 'vot-history': HIST }), copy('snap-20261225-191400.json', { 'vot-history': HIST.slice(1) })]) sink.files.set(n, json);
+      await breakIt();
+      await DataSafety.bringBack({ sink });
+      expect(await IDBAdapter.get('vot-history', 'v')).toEqual(HIST);
+      expect(stores[4].getState()).toBe('loaded');
+      expect(stores[4]._load()).toEqual(HIST);
+      expect(StorageHealth.getStoresUnreadable()).toEqual([]);
+      expect(said()).toMatch(/^Your reading history came back from the copy saved December 26\b.*7:14/);
+    });
+
+    it('no copy anywhere and not one piece left: it begins empty, takes changes again, and the reader is told', async () => {
+      await breakIt();
+      await DataSafety.bringBack({ sink: memorySink() });
+      expect(stores[4].getState()).toBe('loaded');
+      expect(stores[4]._load()).toEqual([]);
+      expect(said()).toMatch(/lost your reading history, and there is no copy here\. A backup file/);
+      stores[4]._cache = HIST; stores[4]._save();
+      expect(await stores[4].whenSaved()).toBe(true);
+      expect(await IDBAdapter.get('vot-history', 'v')).toEqual(HIST);
+    });
+
+    it('left as it is: some of its pieces are there and no copy is, or a copy cannot be read just now', async () => {
+      // Its own, or a newer save's that was cut short before the key pointed at it.
+      for (const gen of ['auditgone', 'newer']) {
+        await breakIt(gen);
+        await DataSafety.bringBack({ sink: memorySink() });
+        await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError', left: 1 });
+        await IDBAdapter.delete('vot-history', 'v');
+      }
+      await breakIt();
+      const sink = memorySink();
+      sink.files.set(...copy('snap-20261226-191400.json', { 'vot-history': HIST }));
+      sink.read = async () => '';
+      await DataSafety.bringBack({ sink });
+      await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError' });
+      expect(stores[4].isUnreadable()).toBe(true);
+      expect(said()).toBe('');
+    });
+
+    it('a record that reads by now is only loaded; with nothing broken nothing is read', async () => {
+      await breakIt();
+      await IDBAdapter.put('vot-history', 'v', HIST.slice(0, 1));                    // another tab wrote it whole
+      const sink = memorySink();
+      sink.files.set(...copy('snap-20261226-191400.json', { 'vot-history': HIST }));
+      await DataSafety.bringBack({ sink });
+      expect(stores[4]._load()).toEqual(HIST.slice(0, 1));
+      expect(said()).toBe('');
+      sink.read = vi.fn(async () => '');
+      await DataSafety.bringBack({ sink });
+      expect(sink.read).not.toHaveBeenCalled();
+    });
+
+    it('the journal came back short: the photos its lost entries held are kept (the sweep is told); no other part tells it so', async () => {
+      const seen = () => JSON.parse(localStorage.getItem('vot-media-orphans-seen'));
+      localStorage.setItem('vot-media-orphans-seen', '{"old":5}');
+      await breakIt();
+      await DataSafety.bringBack({ sink: memorySink() });                            // the history
+      expect(seen()).toEqual({ old: 5 });
+      const journal = CachedStore('vot-journal', { list: [] }, { idb: true });
+      journal._backgroundRetryDelays = [];
+      const sink = memorySink();
+      sink.files.set(...copy('snap-20261226-191400.json', { 'vot-journal': { list: [{ id: 'j1', blocks: [] }] } }));
+      for (const from of [memorySink(), sink]) {                                     // begun empty; then from a copy older than the last entries
+        localStorage.setItem('vot-media-orphans-seen', from === sink ? '{"old":' : '{"old":5}');   // a broken list keeps too
+        await IDBAdapter.put('vot-journal', 'v', BROKEN);
+        journal._resetForTests();
+        await journal._hydrate();
+        expect(journal.isUnreadable()).toBe(true);
+        await DataSafety.bringBack({ sink: from });
+        expect((journal._load().list || []).length).toBe(from === sink ? 1 : 0);
+        expect(seen()).toEqual(from === sink ? { '*': 1 } : { old: 5, '*': 1 });
+      }
+    });
+
+    it('another tab is changing the library: nothing is touched', async () => {
+      await breakIt();
+      heldByOtherTab.mockReturnValueOnce(true);
+      await DataSafety.bringBack({ sink: memorySink() });
+      await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError' });
+    });
   });
 
   it('a store still loading (not broken) still waits', async () => {

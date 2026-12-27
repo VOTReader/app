@@ -161,7 +161,7 @@ import { answersFromSearch } from '../utils/answers-from-search.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, LETTER_SCREEN_SET } from '../data/scripture-resolution.js';
 import {
   clearSuppressNextHistoryPush, suppressNextHistoryPush, isHistoryPushSuppressed,
-  keepBackEntry, noteHistoryPop, pushHistoryEntry,
+  keepBackEntry, noteHistoryPop, noteOwnBack, pushHistoryEntry,
 } from './use-history-sync.js';
 
 /**
@@ -356,15 +356,9 @@ export function useAndroidBack({
       // Songs of the Letters: Back pops the Songs stack (audioColKey) first, then leaves by the origin (screen-routes owns both).
       // W38: a popped frame keeps the screen (no nav-key change), so it clears the flag like the other in-place backs.
       if (s === "audio-library-songs") {if (typeof window.__songsBack === "function") {if (window.__songsBack()) clearSuppressNextHistoryPush();} else goNavOrigin();return "true";} else
-      // journal-viewer: where its pill goes, else the journal hub. An entry opened from a card in another entry goes
-      // back to that one with no nav-key change (journalEntryId is not in it; see navigation-tabs-2 above).
+      // journal-viewer: where its pill goes, else the journal hub.
       if (s === "journal-viewer") {
-        if (backActiveRef.current) {
-          const from = fromLetterRef.current[fromLetterRef.current.length - 1];
-          tapThroughBackRef.current();
-          if (from && from.sourceScreen === s) clearSuppressNextHistoryPush();
-          return "true";
-        }
+        if (backActiveRef.current) { tapThroughBackRef.current(); return "true"; }
         setScreen("journal-home");return "true";
       } else
       // POL4: the editor's own Back (screen-routes owns it): a plan note returns to its plan, a new entry to the list.
@@ -520,8 +514,8 @@ export function useAndroidBack({
       // No modal open + not in fullscreen + not editing → route to
       // handleAndroidBack. Same suppress+clear handshake (d)'s popstate
       // uses so the back-induced state change doesn't trigger a
-      // redundant pushState.
-      suppressNextHistoryPush();
+      // redundant pushState; the browser's entry for it goes too.
+      noteOwnBack();
       const result = runBackRouter();
       if (result === 'error') return;   // runBackRouter cleared the flag; nothing moved
       if (result === 'false') {

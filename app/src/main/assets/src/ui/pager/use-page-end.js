@@ -1,5 +1,6 @@
 /* use-page-end — tells a list that the reader has come to the end of one of its pages: once per visit, when the end has been on screen
-   (or passed, down among the footnotes) for a second with the app in view, or when he turns on from a page he had come to rest on. Pages that fly past do not count. */
+   (or passed, down among the footnotes) for a second with the app in view, or when he turns on from a page he had come to rest on. Pages that fly past do not count,
+   nor one whose text is not there (still loading, or no signal). */
 
 /**
  * @param {{ at: ReturnType<typeof import('../../utils/reading-list.js').readingOf>, id: string, column: { current: any }, still: { current: { id: string, ms: number } } }} p
@@ -32,6 +33,8 @@ export function usePageEnd({ at, id, column, still }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one watch per page of a list
   }, [id, !!list]);
   return (from, forward) => {
+    const col = column.current;
+    if (col && col.querySelector('.route-fallback')) return;
     if (forward && from.id === visit.current.id && still.current.id === from.id && still.current.ms > 400) sayRef.current();
   };
 }

@@ -24,7 +24,7 @@
    units), stage-match.js (one BM25 search per unit), stage-typo.js (the typo fallback), stage-rank.js (the words'
    ranking), stage-align.js (a quote remembered with its slips), the filters and dedup here, stage-titles.js (the
    titles named), stage-meaning.js (the meaning fused with the words), stage-originals.js (the original before its
-   reprint), stage-finish.js (the cut, the landings, the marks). One context object per run (`ctx`) carries the
+   reprint), stage-passage.js (under a passage's card, the story's own), stage-finish.js (the cut, the landings, the marks). One context object per run (`ctx`) carries the
    state between them; the engine's own helpers and live state reach a stage as `ctx.eng` (ENGINE, below).
 
    Switches:
@@ -52,12 +52,13 @@ import { typoFallback } from './stage-typo.js';
 import { alignQuote, ALIGN_HELD } from './stage-align.js';
 import { meaningFuse, sureMeaning, MEANING_FILTERED } from './stage-meaning.js';
 import { originalsStage } from './stage-originals.js';
+import { passageStage } from './stage-passage.js';
 import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
 import { slipCost, slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside, sound } from './near-word.js';
-import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from './tokenize.js';
+import { expandContractions, kjvEncode, kjvEncodeAt } from './tokenize.js';
 import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
   coverageMultiplier, popcount,
@@ -66,6 +67,7 @@ import {
 import { loadKept, saveKept, KEPT_INDEX, clearCached, dataSignature } from './cache.js';
 import { messagesIn } from './bytes.js';
 import { onIdle } from '../utils/on-idle.js';
+import { foldAccents } from '../utils/fold-accents.js';
 import { whenLineFree } from '../utils/opening.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
@@ -270,32 +272,6 @@ function questionFrame(q) {
 function wantedQuery(q) {
   return String(q).split(/\s+/).filter((t) => !(t.length > 1 && t[0] === '-')).map((t) => (t.length > 1 && t[0] === '+' ? t.slice(1) : t)).join(' ');
 }
-/* A negative contraction is its two words, as the text mostly spells them: "don't
-   look back" found its letter at #119, "do not look back" at #1. Typed without its
-   apostrophe ("dont") it is no typo: the corrector read "cant" as "chant", "wasnt" as
-   "want", "shouldnt" as "should", "arent" as "parent" (sr11 t216). kjvEncode reads it as
-   the same two words (search200 B2, tokenize.js), and a text's own "don't" as "do not",
-   so it is heard and never corrected; the query keeps it as typed (spelled out here, a
-   sealed paraphrase lost its verse, as in sr11). */
-/** The words of a contraction's base, its case kept where the base is the word ("Don't" is "Do not"). @param {string} base */
-const notWords = (base) => {
-  const b = base.toLowerCase();
-  return negationOf(b) === b + ' not' ? base + ' not' : negationOf(b);
-};
-/* A pronoun contraction, bare or written, is spelled out as the reader means it ("youre", "you're" -> "you
-   are"; "im", "I'm" -> "i am"; search200 fix1): typed bare it stayed one typed word, which no text holds
-   whole, so a search for its words counted it once and the typo fixer still had it. kjvEncode reads a text's
-   own the same way (PRONOUN_BARE, PRONOUN_PIECE). A negative one typed bare stays as typed (above). */
-const PRONOUN_WRITTEN = Object.keys(PRONOUN_PIECE).map((piece) => /** @type {[RegExp, string]} */ ([
-  new RegExp('\\b(' + PRONOUN_PIECE[piece][0].join('|') + ")['\\u2019]" + piece + '\\b', 'gi'), ' ' + PRONOUN_PIECE[piece][1]]));
-const PRONOUN_TYPED_BARE = new RegExp('\\b(' + Object.keys(PRONOUN_BARE).join('|') + ')\\b', 'gi');
-/** @param {string} q */
-export function expandContractions(q) {
-  let s = String(q).replace(/\b([a-z]+)n['\u2019]t\b/gi, (m, base) => notWords(base));
-  for (const [re, word] of PRONOUN_WRITTEN) s = s.replace(re, (m, p) => p + word);
-  return s.replace(PRONOUN_TYPED_BARE, (m) => PRONOUN_BARE[m.toLowerCase()]);
-}
-
 const VERSE_WINDOW = 3;
 /** TWO WORDS OF ONE STORY (search200 sweep, meaning-fusion). A keyword search of two or more words that no one text
    holds all of often names a person and a thing of their story ("<name> tree"): the story tells the name in one verse
@@ -758,7 +734,7 @@ function readers() {
   if (!READERS || READERS.of !== D.SYNONYM_MAP) {
     const all = [D.SYNONYM_MAP, D.EVERYDAY || {}, D.NAMED_PASSAGE_INDEX || {}].flatMap((m) => Object.keys(m));
     READERS = { of: D.SYNONYM_MAP, words: Object.create(null), lines: ' ' + all.filter((w) => w.includes(' ')).join(' | ') + ' ', names: new Map(), stands: new Map() };
-    for (const [to, about] of Object.values(D.EVERYDAY || {})) if (about && !READERS.stands.has(to)) READERS.stands.set(to, about);
+    for (const [to, about] of Object.values(D.EVERYDAY || {})) if (about && !READERS.stands.has(nameWords(to))) READERS.stands.set(nameWords(to), about);
     for (const name of new Set(all)) for (const [gap] of gaps(name)) READERS.names.set(gap, (READERS.names.get(gap) || []).concat(name));
     for (const w of all.concat(topicWords())) if (/^[a-z]{4,}$/.test(w)) READERS.words[w] = 1;
   }
@@ -766,7 +742,7 @@ function readers() {
 }
 /** A line without each of its words in turn, and that word ("the" before it aside); none for a word alone. @param {string} line @returns {string[][]} */
 function gaps(line) {
-  const words = line.toLowerCase().replace(/['\u2018\u2019.?!]/g, '').trim().replace(/^the\s+/, '').split(/\s+/);
+  const words = asName(line).replace(/^the /, '').split(' ');
   return words.length < 2 ? [] : words.map((w, i) => [words.map((x, k) => (k === i ? '_' : x)).join(' '), w]);
 }
 /* A NAME SEARCH KNOWS, ONE SLIP OFF (2026-12-25). "last super", "loins den" and "hose on the rock" are words of the texts, and
@@ -2675,6 +2651,7 @@ const ENGINE = {
   typedAlts,
   askedNotQuoted,
   verseIds,
+  passagesNow,
   RUN_MIN,
   runIds,
   storeRunAt,
@@ -2979,9 +2956,10 @@ async function searchWords(query, options) {
   };
 
   /* A TEXT HOLDING ONLY THE SMALL WORDS ANSWERS NOTHING (2026-12-23): "rapture of the church" listed 1,726, most of them
-     for "of the". Kept: the typed words in a row or nearly, and a topic's own verses (worth.js), which need hold none. */
+     for "of the", and "the nephilim", a word in none, 373 letters for "the". Kept: the typed words in a row or nearly, a
+     word in none by its other forms ("yahusha"), and a topic's own verses (worth.js), which need hold none. */
   const { termMask, kjvMask, saidIn, runAt, nearOf } = ctx;
-  const told = contentBits(units) & (saidIn.scriptures | saidIn.volumes);
+  const content = contentBits(units), told = content & (saidIn.scriptures | saidIn.volumes) || content;
   const small = (/** @type {string} */ id) => !!told && id in termMask && !((termMask[id] | (kjvMask[id] || 0)) & told) && !(id in runAt) && !((nearOf[id] || 0) >= NEAR_PHRASE_MIN);
 
   let h = 0;
@@ -3021,6 +2999,9 @@ async function searchWords(query, options) {
   originalsStage(ctx);
   keepTopic(ctx);   // (and once an original has taken its reprint's place)
   sureMeaning(ctx);
+  // UNDER A PASSAGE OPENED BY ITS NAME, the story's own first: search/stage-passage.js
+  Object.assign(ctx, { limit, told, short: navAlso && !options.allWords });
+  if (!scope) passageStage(ctx);
   // THE RESULTS FINISHED, cut to the limit, landed and marked: search/stage-finish.js
   Object.assign(ctx, { limit, phraseToks, S, sem, byWords });
   { const r = await finishResults(ctx); if (r) return r; }
@@ -3036,7 +3017,7 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), meaningLater };
+  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || !!ctx.leftOut || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), meaningLater };
 }
 
 /** The typed words that say something, a bit each, as termMask holds them. @param {any[]} units */
@@ -3061,8 +3042,10 @@ const SCOPE_LIFT = 60;
 /** A text's identity across two searches (each reshapes its own documents). @param {any} d */
 const docKey = (d) => (d.kind === 'verse' ? 'v|' + (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId) + ':' + d.chapterNum + ':' + d.verseNum
   : [d.kind, d.volumeId, d.letterId, d.studyChapterId, d.heading, d.title].join('|'));
-/** A title's words, lower case, apostrophes off. @param {string} t */
-const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
+/** A title's or a name's words, lower case, apostrophes and accents off, any other mark a space. @param {string} t */
+const nameWords = (t) => foldAccents(String(t || '').toLowerCase()).replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
+/** A line as the names search knows are looked up; none for one in quotes, which is those words alone. @param {string} q */
+const asName = (q) => (/["\u201C-\u201F]/.test(q) ? '' : nameWords(q));
 
 /**
  * EVERYDAY WORDS (2026-12-23). "horoscope", "gambling", "purgatory" are in no letter, which say new age, covetousness
@@ -3071,7 +3054,7 @@ const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '')
  * whole search only: inside a longer one the meaning reads the word.
  * @param {string} q @returns {[string, string?]|undefined}  the letters' word, and the verses' topic
  */
-const everyday = (q) => (searchData().EVERYDAY || {})[q.toLowerCase().replace(/['\u2018\u2019.?!]/g, '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ')];
+const everyday = (q) => (searchData().EVERYDAY || {})[asName(q)];
 /** Said by more letters than this, a word on the list is the letters' word as well, searched as typed. */
 const SAID_FEW = 5;
 
@@ -3136,7 +3119,8 @@ async function typedLine(query, options) {
   const toks = kjvEncode(plain), own = / s$/i.test(plain) ? toks.pop() : '';
   const run = joinApostropheS(toks), last = own || run.pop();
   if (!last || run.length < LINE_MIN - 1) return null;
-  if (/^(?:ref-|command)/.test((readReference(query, o) || {}).kind || '') || (!o.asTyped && readDate(plain))) return null;
+  const kind = (readReference(query, o) || {}).kind || '';
+  if (/^(?:ref-|command)/.test(kind) || (!o.asTyped && readDate(plain))) return null;
   await ensureReady(o);
   await warmOriginals();
   const S = storeNow(), head = S && runIds(S, run);
@@ -3151,10 +3135,11 @@ async function typedLine(query, options) {
   };
   const all = lineHolders(S, head, last, S.ids.get(TWIN_SEP), next);
   const long = run.length + 1 >= LINE_LEADS || (isStopTerm(last) && run.every(isStopTerm));   // (small words alone name nothing)
-  // the last word is typed whole when a text says the line with it, or it is a word of some length. A line that is a name, said
-  // whole, is ranked as one; a last word of a letter or two may go on yet ("The water i")
+  // the last word is typed whole when a text says the line with it, it is a word of some length, or the line is a name search knows
+  // ("the lions den", beside "the lions' dens" of the Song). A line that is a name, said whole, is ranked as one; a last word
+  // of a letter or two may go on yet ("The water i")
   const size = (/[^\s\u2014-]+$/.exec(plain) || [''])[0].length;   // (as typed: "three" is read as 3)
-  const said = [...all.values()].some((h) => h.whole), whole = said || (size > 3 && termExists(last));
+  const said = [...all.values()].some((h) => h.whole), whole = said || kind === 'named-passage' || !!everyday(plain) || (size > 3 && termExists(last));
   if (!all.size || (said && !long && size > 2)) return null;
   const corpus = o.corpus && o.corpus !== 'all' ? o.corpus : '', at = o.scope || {}, [from, to] = at.chapters || [0, Infinity];
   /** @type {Map<string, any>} */ const held = new Map();
@@ -3233,12 +3218,14 @@ async function searchTopic(query, options) {
   if (free) await Promise.all([readerWords(), worthReady()]);
   const named = free ? nameSlip(plain) : null;
   const run = joinApostropheS(kjvEncode(plain));
-  if (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w]))) {
+  if (!(options && options._slip) && (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w])))) {
     await ensureReady(options);
     // (null: words too common to look for in a row)
     const texts = msIndex && (run.some((w) => !docFreq(w)) ? new Map() : runHolders(run, 2));
     const slip = texts && !texts.size ? named || heardSlip(run) : null;
-    if (slip) return { ...(await searchTopic(applyCorrections(plain, [slip]), options)), corrections: [slip] };
+    const mended = slip ? applyCorrections(plain, [slip]) : plain;
+    // (once, and only a line it changes: "saved," read as a slip of "saved" asked the same again for ever)
+    if (mended !== plain) return { ...(await searchTopic(mended, { ...options, _slip: true })), corrections: [slip] };
   }
   const self = free && !scope ? saidOf(plain) : undefined;
   const own = self && (await ownWords(query, plain, self, options));
@@ -3290,7 +3277,7 @@ async function searchTopic(query, options) {
   }
   // a subject's longer name no text says is a topic too ("god seems silent")
   // the letters' word typed itself has the verses of the everyday one it stands for ("holidays of men"), when it has none of its own
-  const stands = free && topicVerses(plain).length < 3 ? readers().stands.get(plain.toLowerCase().trim()) : '';
+  const stands = free && topicVerses(plain).length < 3 ? readers().stands.get(asName(plain)) : '';
   const about = known ? known.topic : stands ? stands : free && subjectOf(plain) && topicVerses(plain).length > 2 && msIndex && !(runHolders(joinApostropheS(kjvEncode(plain))) || { size: 1 }).size ? plain : '';
   const r = await searchNamed(query, about ? { ...options, _topic: true, _typed: about } : options);
   // a slip of an everyday word is searched as that word is ("horiscope")

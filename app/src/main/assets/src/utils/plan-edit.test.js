@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { changeContents, withNewLetters, withTail } from './plan-edit.js';
 import { planNow, settle } from './plan-now.js';
-import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay } from '../data/plan-engine.js';
+import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace } from '../data/plan-engine.js';
 import { bibleItems, collectionItems, startPlan, wholeCollections } from '../data/plan-catalog.js';
 import { picksOfRun, picksTracks, picksWhole, picksName } from '../data/plan-builder.js';
 
@@ -110,6 +110,17 @@ describe('What you read, changed on a running plan', () => {
     expect([paused.status, planNow(paused, NOW).state]).toEqual(['paused', 'paused']);
     const done = change(clone(R.partway), (p) => p.filter((x) => x.id === 'matthew-plain').map((x) => ({ ...x, some: [1, 2, 3, 4, 5, 6, 7, 8] })));
     expect(planNow(done, NOW).state).toBe('finished');
+  });
+
+  it('is as long from day 1 again as it is now', () => {
+    const john = markDay(startPlan('john', NOW), 0, true, NOW), again = (run) => totalDays(newRun({ plan: run.plan, tracks: run.tracks, pace: againPace(run) }, NOW));
+    const more = change(john, (p) => p.concat({ t: 'b', id: 'genesis', some: null }));
+    expect(totalDays(more)).toBeGreaterThan(50);
+    expect(again(more)).toBe(totalDays(more));
+    const less = change(john, (p) => p.map((x) => ({ ...x, some: [1] })));
+    expect([planNow(less, NOW).state, again(less)]).toEqual(['finished', 1]);
+    const by = change({ ...john, pace: { mode: 'by', date: '2026-12-22' } }, (p) => p.concat({ t: 'b', id: 'genesis', some: null }));
+    expect(again(by)).toBe(totalDays(by));
   });
 
   it('a run\'s own picks give the run back', () => {

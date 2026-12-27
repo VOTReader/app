@@ -35,6 +35,9 @@
  *      one whose own skipWaiting failed) is asked to take over wherever this
  *      page sees it: at registration, when a build finishes installing, when
  *      the app comes back on screen, and on ANOTHER_BUILD.
+ *   5. 'controllerchange' to NO worker is no update: Chrome cleared the site on a
+ *      nearly full phone, under the open page. It stays, the worker comes again,
+ *      and the page saves what it holds and reloads (2026-12-27).
  */
 
 import { PlatformBridge } from './platform-bridge.js';
@@ -45,6 +48,8 @@ import { onIdle } from './on-idle.js';
 import { bulkDownloadsOk } from './metered-link.js';
 import { updateHolds, whenUpdateUnheld } from './update-hold.js';
 import { registeredStores } from '../stores/cached-store.js';
+import { DataSafety } from './data-safety.js';
+import { StorageHealth } from './storage-health.js';
 import { whenLineFree, lineTaken } from './opening.js';
 
 /** After the last hold lets go: long enough for the closing save's effects to issue their writes. */
@@ -113,11 +118,16 @@ function _register() {
   // that closed it is often still in flight (Save closes the note sheet in the
   // same commit), so the reload waits a beat and for the stores' writes to land.
   let refreshing = false;
-  const reloadNow = () => {
+  /** Chrome threw the site's storage away under this page (controllerchange, below). */
+  let cleared = false;
+  const reloadNow = async () => {
     // The document that follows toasts on this, not on the profile's last-seen key
     // (update-toast.js): the reload is the evidence, and it is this tab's own.
-    markUpdateReload();
+    if (!cleared) markUpdateReload();
     try { window.dispatchEvent(new Event('vot:before-update-reload')); } catch (_e) { /* a listener's throw must not stop the reload */ }
+    // The next document puts the library back from the newest copy: what only this page holds goes into it first (twice: the first
+    // may be one already under way). A hidden page saved as it was left, and may know less than the one in front of it.
+    if (cleared && !document.hidden) { await DataSafety.saveLatest(); await DataSafety.saveLatest(); }
     window.location.reload();
   };
   const reloadWhenUnheld = () => whenUpdateUnheld(() => {
@@ -141,8 +151,16 @@ function _register() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     const from = controllerNow;
     controllerNow = navigator.serviceWorker.controller;
+    // (5) A reload now lost what was made since the last copy (snapshot-sink.js), and with no signal the app itself. The page has it all
+    // in memory: it goes on as it is until the worker is back with the app's files, with the signal ('online', below) when there is none.
+    if (!controllerNow) {
+      cleared = true;
+      StorageHealth.setDatabaseClosed(true);
+      register().catch(() => { /* 'online' tries again */ });
+      return;
+    }
     // first controller, and the build the page loaded: nothing stale to reload onto
-    if (!from && (!activeAtLoad || controllerNow === activeAtLoad)) return;
+    if (!from && !cleared && (!activeAtLoad || controllerNow === activeAtLoad)) return;
     doReload();
   });
   // THE EARLY CLAIM (w-toast-reload-flag, 2026-09-11). index.html captures the

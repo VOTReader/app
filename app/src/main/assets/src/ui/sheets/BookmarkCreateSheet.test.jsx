@@ -1,9 +1,9 @@
 /* BookmarkCreateSheet — "A Thought" field removal (2026-07-12, owner call).
    ─────────────────────────────────────────────────────────────────
    The optional free-text thought ("A few words for your future self…")
-   is gone. These pin: no textarea, a commit passes the legacy thought through
-   UNTOUCHED (editing a label must never destroy old data) and says nothing of
-   the record's own words (W48), and the label-only canSave gating.
+   is gone. These pin: no textarea, a commit of the name alone (an old thought
+   and an old line's words stay on their record), and the label-only canSave
+   gating.
 
    The row action sheet (BookmarksScreen) similarly must no longer offer
    Add/Edit Thought. */
@@ -47,7 +47,7 @@ describe('BookmarkCreateSheet — thought field removed', () => {
     expect(container.querySelector('.bkm-create-thought-input')).toBeNull();
   });
 
-  it('EDIT commit passes the LEGACY thought through untouched (label edits never destroy old data)', () => {
+  it('EDIT commits the name alone (an old thought stays on its record)', () => {
     const onConfirm = vi.fn();
     const { container } = render(
       <BookmarkCreateSheet
@@ -61,7 +61,6 @@ describe('BookmarkCreateSheet — thought field removed', () => {
     expect(onConfirm).toHaveBeenCalledWith({
       editId: 'b1',
       label: 'Renamed verse',
-      thought: 'legacy words',
     });
   });
 
@@ -119,6 +118,7 @@ describe('BookmarkCreateSheet — thought field removed', () => {
 describe('BookmarkRowActionSheet — thought actions removed', () => {
   it('offers Open / Rename / Delete bookmark only — no Add/Edit Thought', () => {
     window.BookmarkStore = { remove: vi.fn(), update: vi.fn() };
+    vi.stubGlobal('_bookmarkSourceLabel', () => 'John 3:16');
     window.ReactDOM = ReactDOM;   // the sheet portals to <body>
     render(
       <BookmarkRowActionSheet
@@ -140,22 +140,21 @@ describe('BookmarkPopover accessibility', () => {
       get: () => ({ id: 'b1', label: 'A bookmark', created: 1 }),
       remove: vi.fn(),
     };
-    render(<BookmarkPopover bkmIds={['b1']} onClose={() => {}} />);
+    render(<BookmarkPopover id="b1" onClose={() => {}} />);
     const dialog = screen.getByRole('dialog', { name: 'A bookmark' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 });
 
-/* feat-audit 2 (hub ruling 11-28): the sheet is the rename sheet now (Edit in the popover and the list). A bookmark
-   below a page's top says where it opens under its place. */
 /* break2 12-24: a friend's link opened over the sheet, a tap beside it, Back or the app put away took the name he had typed. */
 describe('BookmarkCreateSheet: a name typed is kept', () => {
+  /* What a write gives back is what was there before it: `gone` counts, write by write, how often it was asked for. */
   const open = () => {
-    const update = vi.fn();
+    const backs = [], update = vi.fn(() => { const back = vi.fn(); backs.push(back); return back; });
     window.BookmarkStore = { update };
     const page = render(<BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'bible:john:3:14', currentLabel: 'John 3' }} onConfirm={vi.fn()} onCancel={vi.fn()} />);
-    return { update, page, type: (v) => fireEvent.change(screen.getByLabelText('Bookmark name'), { target: { value: v } }) };
+    return { update, gone: () => backs.map((b) => b.mock.calls.length), page, type: (v) => fireEvent.change(screen.getByLabelText('Bookmark name'), { target: { value: v } }) };
   };
   const hide = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
   afterEach(() => { delete /** @type {any} */ (document).visibilityState; });
@@ -171,23 +170,23 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
   it('a beat after the last letter: a link tears the page down before a save could finish', () => {
     vi.useFakeTimers();
     try {
-      const { update, type } = open();
+      const { update, gone, type } = open();
       type('Of the wi'); vi.advanceTimersByTime(300);
       type('Of the wind'); vi.advanceTimersByTime(1000);
       expect(update.mock.calls).toEqual([['b1', { label: 'Of the wind' }]]);
       type('John 3'); vi.advanceTimersByTime(1000);
-      expect(update, 'typed back to the old one').toHaveBeenLastCalledWith('b1', { label: 'John 3' });
+      expect(gone(), 'typed back to the old one').toEqual([1]);
     } finally { vi.useRealTimers(); }
   });
 
   it('when the app is put away; Cancel afterwards still leaves the old name', () => {
-    const { update, page, type } = open();
+    const { update, gone, page, type } = open();
     type('Of the wind');
     hide('hidden'); hide('visible');
     expect(update).toHaveBeenLastCalledWith('b1', { label: 'Of the wind' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     page.unmount();
-    expect(update).toHaveBeenLastCalledWith('b1', { label: 'John 3' });
+    expect(gone()).toEqual([1]);
   });
 
   /* review of batch 50: "Pr" typed, a pause, the field cleared, the sheet left: the bookmark was called "Pr" from then on. */
@@ -195,7 +194,8 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
     vi.useFakeTimers();
     try {
       for (const how of ['left', 'a beat later', 'deleted']) {
-        const { update, page, type } = open();
+        const { update, gone, page, type } = open();
+        type('P'); vi.advanceTimersByTime(1000);
         type('Pr'); vi.advanceTimersByTime(1000);
         expect(update).toHaveBeenLastCalledWith('b1', { label: 'Pr' });
         if (how !== 'deleted') type('');
@@ -205,9 +205,8 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
           fireEvent.click(screen.getByRole('button', { name: 'Delete bookmark' }));
           fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
         }
-        expect(update, how).toHaveBeenLastCalledWith('b1', { label: 'John 3' });
         page.unmount();
-        expect(update, how).toHaveBeenCalledTimes(2);
+        expect(gone(), how + ': what was there before the first').toEqual([1, 0]);
       }
     } finally { vi.useRealTimers(); }
   });
@@ -224,25 +223,6 @@ describe('BookmarkCreateSheet: a name typed is kept', () => {
   });
 });
 
-describe('BookmarkCreateSheet: where a bookmark opens', () => {
-  it('EDIT shows the Opens at line under the place', () => {
-    const { container } = render(
-      <BookmarkCreateSheet
-        pending={{ editId: 'b1', hlKey: 'letter:x:4', currentLabel: 'The Wide Path', opensAt: 'Opens at \u201cIn the beginning\u2026\u201d' }}
-        onConfirm={() => {}} onCancel={() => {}}
-      />
-    );
-    const line = container.querySelector('.bkm-create-opens');
-    expect(line && line.textContent).toBe('Opens at \u201cIn the beginning\u2026\u201d');
-  });
-  it('a bookmark at a page\'s top has no such line', () => {
-    const { container } = render(
-      <BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'letter:x', currentLabel: 'The Wide Path', opensAt: '' }} onConfirm={() => {}} onCancel={() => {}} />
-    );
-    expect(container.querySelector('.bkm-create-opens')).toBeNull();
-  });
-});
-
 /* review of batch 50 (sheets-1): with larger text on a small phone, Delete stood outside the part that scrolls, and over the
    keyboard nothing was left of the name's field. */
 describe('BookmarkCreateSheet: over the keyboard with large text', () => {
@@ -252,12 +232,11 @@ describe('BookmarkCreateSheet: over the keyboard with large text', () => {
     g.ResizeObserver = class { constructor(cb) { shorter.push(cb); } observe() {} disconnect() {} };
     try {
       const { container } = render(
-        <BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'letter:x:4', currentLabel: 'The Wide Path', opensAt: 'Opens at \u201cIn\u2026\u201d' }} onConfirm={() => {}} onCancel={() => {}} onDelete={() => {}} />
+        <BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'letter:x:4', currentLabel: 'The Wide Path' }} onConfirm={() => {}} onCancel={() => {}} onDelete={() => {}} />
       );
       const body = container.querySelector('.bkm-create-body'), input = /** @type {any} */ (container.querySelector('.bkm-create-label-input'));
       const scrolls = (name) => body.contains(screen.getByRole('button', { name }));
       expect([scrolls('Delete bookmark'), scrolls('Cancel'), scrolls('Save changes')]).toEqual([true, false, false]);
-      expect(body.contains(container.querySelector('.bkm-create-opens'))).toBe(true);
       input.parentNode.scrollIntoView = seen;
       input.blur();
       shorter.forEach((cb) => cb());

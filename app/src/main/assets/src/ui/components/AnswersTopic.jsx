@@ -31,6 +31,7 @@ import { SEP, pl, answersCopiedOn, answersRowSub, answersLeadSplit, answersTopSe
 import { ANSWERS_MAIN_PAGE_ID, afterDateHead, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
 import { HeroPlace } from './HeroPlace.jsx';
+import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
 import { READ_DOWN, LOOK_BACK, LANDED, HAND } from './MiniTitleBand.jsx';
 import {
@@ -78,13 +79,14 @@ function bareName(X) {
  * @param {import('../../utils/answers-topic.js').AnsNode[]} nodes
  * @param {number} pi the paragraph
  * @param {string} kb key base
+ * @param {string} [place] the verse its Hebrew word is from
  * @returns {any[]}
  */
-function renderNodes(nodes, pi, kb) {
+function renderNodes(nodes, pi, kb, place) {
   return nodes.map((n, j) => {
-    if (typeof n === 'string') return slashBreaks(n);
+    if (typeof n === 'string') return place ? quotesKept(n, place) : slashBreaks(n);
     const key = kb + j;
-    const kids = n.k ? renderNodes(n.k, pi, key + '.') : null;
+    const kids = n.k ? renderNodes(n.k, pi, key + '.', place) : null;
     const d = n.d || {};
     const tag = TAGS[n.t];
     if (tag) return h(tag[0], { key, className: tag[1] }, kids);
@@ -173,7 +175,7 @@ const Para = React.memo(/**
   const pm = answersParaMeta(meta, i);
   const hl = { 'data-hl-key': wtlbHlKey(entry.id, blockId(p, i)), 'data-hl-dom': true };
   const pulse = landed ? ' pulse' : '';
-  const nodes = (o) => renderNodes(answersInline(raw, pm, o), i, 'n');
+  const nodes = (o) => renderNodes(answersInline(raw, pm, o), i, 'n', verseNamed(raw));
   const S = (c) => <StaticSubtree>{c}</StaticSubtree>;
   switch (plan.kind) {
     case 'src': {
@@ -844,7 +846,7 @@ function NoteSheet({ entry, meta, state, onTap, onClose, onBack, onShow }) {
     <AnsSheet label={label} onClose={onClose} head={<h2 className="ans-sh-t">{label}</h2>}>
       <div className="ans-note-sheet" onClick={(e) => onTap(e, N.note)} onKeyDown={(e) => onTap(e, N.note)}>
         {state.back ? <button type="button" className="ui-link ans-textbtn ans-note-back" onClick={onBack}><Chev dir="left" />{'Back to ' + answersNoteLabel(state.back.N.marker).toLowerCase()}</button> : null}
-        <p className="ans-quote ans-note-text">{renderNodes(nodes, N.note, 's')}</p>
+        <p className="ans-quote ans-note-text">{renderNodes(nodes, N.note, 's', verseNamed(raw))}</p>
         <button type="button" className="ui-link ans-textbtn" onClick={() => onShow(N.note)}>Show in the page<Chev /></button>
       </div>
     </AnsSheet>

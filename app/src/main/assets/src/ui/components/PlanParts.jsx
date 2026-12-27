@@ -12,6 +12,7 @@ import { paceStops, nearestStop, paceFacts, finishOf } from '../../utils/plan-pa
 import { longDate, perDay, count, dayWord } from '../../utils/plan-now.js';
 import { dayNum } from '../../data/plan-engine.js';
 import { useSlider } from '../../hooks/use-slider.js';
+import { useDateField } from '../../hooks/use-date-field.js';
 
 /** @typedef {import('../../utils/plan-now.js').Reading} Reading */
 /** @typedef {import('../../data/plan-engine.js').PlanPace} PlanPace */
@@ -123,6 +124,15 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
   const each = perDay(items, days);
   const amount = count(minutes, 'minute');
   const slider = useSlider(at, (n) => onChange(stops[n].pace));
+  // The latest date is one reading a day; a keyboard can type a later one, and it counts as that.
+  const last = finishOf(run, start, Math.max(1, items.length));
+  const field = useDateField(finish, (day) => {
+    const n = dayNum(day);
+    if (n == null || n < start) return false;
+    const over = n > /** @type {number} */ (dayNum(last));
+    onChange({ mode: 'by', date: over ? last : day });
+    return !over;
+  });
   return (
     <div className="ui-card pl-pace">
       <p className="pl-pace-head"><span className="pl-pace-amount"><b>{amount}</b> a day</span>{each ? <span className="pl-pace-each">{each}</span> : null}</p>
@@ -136,9 +146,7 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
         <UiIcon name="cal" size="sm" />
         <span className="pl-finish-text">{(byDate ? 'Finish by ' : 'Finishes ') + longDate(finish, now)}</span>
         <UiIcon name="chev" size="sm" className="pl-chev" />
-        <input type="date" value={finish} min={finishOf(run, start, 1)} max={finishOf(run, start, Math.max(1, items.length))} aria-label={'Finish date, ' + longDate(finish, now)}
-          onClick={(e) => { const el = /** @type {any} */ (e.currentTarget); if (typeof el.showPicker === 'function') { try { el.showPicker(); } catch (_e) { /* the browser opened it itself */ } } }}
-          onChange={(e) => { const n = dayNum(e.target.value); if (n != null && n >= start) onChange({ mode: 'by', date: e.target.value }); }} />
+        <input type="date" min={finishOf(run, start, 1)} max={last} aria-label={'Finish date, ' + longDate(finish, now)} {...field} />
       </label>
       <p className="pl-pace-note">{byDate ? 'Miss a day and the days left get a little longer.' : 'Miss a day and it finishes a day later.'}</p>
     </div>

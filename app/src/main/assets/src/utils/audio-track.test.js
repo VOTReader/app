@@ -26,7 +26,6 @@ import {
   audioAssetUrl,
   audioReaderLabel,
   bibleAudioAssetUrl,
-  bibleEditionOfAsset,
   bibleAudioEdition,
   displayPartLabel,
   queuePlace,
@@ -393,23 +392,6 @@ describe('resolveBibleAudio — what is offered and what is painted', () => {
     });
     expect(r.paint).toBeNull();
     expect(r.offer && r.offer.volKey).toBe('bible-brm-kjv');
-  });
-
-  it('the stamp table and the release hosts stay ONE table', () => {
-    // RE-AIMED, and the rename is the point. This used to assert through
-    // resolveBibleAudio, which no longer reads the stamp at all — it would
-    // have gone on passing while describing a path it no longer describes.
-    // The invariant is real and belongs to ROUTING: every stamp
-    // bibleAudioAssetUrl routes on also names an edition, so the two readings
-    // of an asset NAME can never disagree.
-    for (const [asset, editionId] of [
-      ['brm1_genesis_001', 'brm-kjv'], ['brm2_john_001', 'brm-kjv'],
-      ['wop1_genesis_001', 'wop-nkjv'], ['wop2_john_001', 'wop-nkjv'],
-      ['web1_genesis_001', 'web-ebible'], ['web2_john_001', 'web-ebible'],
-    ]) {
-      expect(bibleEditionOfAsset(asset), asset).toBe(editionId);
-      expect(bibleAudioAssetUrl(asset), asset).toContain(asset);
-    }
   });
 
   /* Section 12 (Architect, 2026-09-05), which REVERSES the stamp route above

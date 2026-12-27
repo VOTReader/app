@@ -11,9 +11,10 @@ import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { MoreMenuBtn, NavMenuContext, stepFontScale } from './MoreMenu.jsx';
 import { useFocusTrap } from '../../hooks/use-focus-trap.js';
+import { OfflineEditions, editionUrl } from '../../utils/offline-editions.js';
 
-beforeEach(() => { globalThis.ReactDOM = ReactDOM; });
-afterEach(() => { cleanup(); });
+beforeEach(() => { globalThis.ReactDOM = ReactDOM; document.documentElement.requestFullscreen = vi.fn(); });   // jsdom has none
+afterEach(() => { cleanup(); delete document.documentElement.requestFullscreen; });
 
 function setup(over = {}) {
   const value = {
@@ -51,6 +52,14 @@ describe('MoreMenuBtn — the compact bar', () => {
     expect(menu().getAttribute('role')).toBe('menu');
     expect(btn().getAttribute('aria-expanded')).toBe('true');
     expect(menu().parentElement).toBe(document.body);   // portaled over the page, not inside the bar
+  });
+
+  it('no Full screen where the browser has none (Safari on an iPhone): the row did nothing there', () => {
+    delete document.documentElement.requestFullscreen;
+    const { open, item } = setup();
+    open();
+    expect(item('Full screen')).toBeUndefined();
+    expect(document.activeElement).toBe(item('Smaller text'));
   });
 
   it('names every action that left the bar: History, the theme, Text size, Settings', () => {
@@ -371,6 +380,28 @@ describe('MoreMenuBtn — Bible translation (mw17 A02.1)', () => {
     expect(onTranslation).toHaveBeenCalledWith('rvr');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     void item;
+  });
+
+  // WEB picked offline and never downloaded: the page reads the NKJV, and the only place on it that names its Bible said WEB.
+  it('says whose words are on the page while the picked translation is not on this phone', async () => {
+    globalThis.TRANSLATION_OPTIONS = [...OPTS, { id: 'web', label: 'WEB', desc: 'World English Bible — modern' }];
+    const sw = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker'), held = new Set();
+    Object.defineProperty(navigator, 'serviceWorker', { value: { controller: {} }, configurable: true });
+    vi.stubGlobal('caches', { match: async (url) => (held.has(url) ? {} : undefined) });
+    const said = async () => {
+      cleanup();
+      setup({ translationHere: true, translation: 'web', onTranslation: vi.fn() }).open();
+      await act(async () => { await OfflineEditions.check(); });
+      return [...document.querySelectorAll('.more-menu [role="menuitem"]')].find((b) => /^Bible translation/.test(b.textContent)).querySelector('.more-menu-item-sub').textContent;
+    };
+    try {
+      expect(await said()).toBe('World English Bible · NKJV until it downloads');
+      held.add(editionUrl('web'));
+      expect(await said()).toBe('World English Bible');
+    } finally {
+      vi.unstubAllGlobals(); OfflineEditions._reset();
+      if (sw) Object.defineProperty(navigator, 'serviceWorker', sw); else delete navigator.serviceWorker;
+    }
   });
 
   it('is not offered off a Bible chapter', () => {

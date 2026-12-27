@@ -65,6 +65,7 @@ import { usePageMenu } from '../../utils/page-menu.js';
 import { markStopWords } from '../screens/search-model.js';
 import { UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
+import { foldLower } from '../../utils/fold-accents.js';
 import { focusPlace, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
 const HL_ALL = 'vot-find';
@@ -279,6 +280,39 @@ function readingAt(root, segs) {
   return 0;
 }
 
+/** A line as its bare words, a space about each. @param {string} s */
+const wordsOf = (s) => ' ' + foldLower(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+
+/**
+ * A place's words as they are marked: where the text says them as they were typed they are one run, the small words between them
+ * with them ("holidays of men"), and about them where it says the whole line ("I do not change"); else each stands alone. The
+ * related ones always do.
+ * @param {string} flat
+ * @param {Array<{ idx: number, len: number, rel?: boolean }>} hits  in text order
+ * @param {string} label  what was typed
+ * @returns {Array<{ from: number, to: number, rel: boolean }>}
+ */
+export function runsOf(flat, hits, label) {
+  const said = wordsOf(label);
+  /** @type {Array<{ from: number, to: number, rel: boolean }>} */ const runs = [];
+  let own = /** @type {{ from: number, to: number, rel: boolean } | null} */ (null);
+  for (const h of hits) {
+    const to = wordEnd(flat, h.idx + h.len);
+    if (own && !h.rel && (to <= own.to || said.includes(wordsOf(flat.slice(own.from, to))))) { own.to = Math.max(own.to, to); continue; }
+    const run = { from: h.idx, to, rel: !!h.rel };
+    runs.push(run);
+    if (!h.rel) own = run;
+  }
+  for (const r of runs) {
+    if (r.rel) continue;
+    let { from, to } = r;
+    for (let m; (m = /[\p{L}\p{N}'’]+[^\p{L}\p{N}]*$/u.exec(flat.slice(Math.max(0, from - 40), from))) && said.includes(wordsOf(flat.slice(from - m[0].length, to)));) from -= m[0].length;
+    for (let m; (m = /^[^\p{L}\p{N}]*[\p{L}\p{N}'’]+/u.exec(flat.slice(to, to + 40))) && said.includes(wordsOf(flat.slice(from, to + m[0].length)));) to += m[0].length;
+    if (wordsOf(flat.slice(from, to)) === said) { r.from = from; r.to = to; }
+  }
+  return runs;
+}
+
 /** The API is there (chrome 105+, Safari 17.2+). */
 function canMark() {
   return canHighlight();
@@ -380,7 +414,9 @@ function viewOf(root, sc) {
       }
       return false;
     };
-    for (let y = sr.top + 2; y < bottom; y += 6) {
+    // (the row of "Back to results" and the title under it let a tap through beside their words, so they are asked for by name)
+    const bars = [...sc.querySelectorAll('.back-hint-row, .mini-title.shown')].map((b) => b.getBoundingClientRect()).filter((b) => b.height > 0);
+    for (let y = Math.max(sr.top + 2, ...bars.map((b) => b.bottom)); y < bottom; y += 6) {
       const el = document.elementFromPoint(x, y);
       if (el && (root.contains(el) || !pinned(el))) { top = y; break; }
     }
@@ -432,7 +468,7 @@ function inView(root, place) {
  * @param {string} [props.keyPrefix]  the unit's block keys ('letter:<id>:'): only those blocks are read
  */
 export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter', keyPrefix = '' }) {
-  const searchFind = (anchor && anchor.type === 'excerpt' && anchor.find && Array.isArray(anchor.find.terms) && anchor.find.terms.length
+  const searchFind = (anchor && anchor.type === 'excerpt' && !anchor.found && anchor.find && Array.isArray(anchor.find.terms) && anchor.find.terms.length
     && (!anchor.letterId || anchor.letterId === unitId)) ? anchor.find : null;
   const [closed, setClosed] = React.useState(false);
   const [count, setCount] = React.useState(0);
@@ -502,7 +538,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       if (!(block && focusPlace(block))) focusHeading(pageHeading());
     }, 0);
   };
-  const closeAsk = () => { landFocus(); setAsking(false); setQ(''); setTyped(null); setClosed(true); };
+  // Done with the words he searched for: kept on the landing itself, so that Back from a link opened since does not bring them again.
+  const done = () => { landFocus(); if (anchor) anchor.found = true; setClosed(true); };
+  const closeAsk = () => { done(); setAsking(false); setQ(''); setTyped(null); };
 
   // The ⋯ menu's "Find in this letter", while this unit is the one on screen.
   const menuItems = React.useMemo(() => [{ key: 'find-in-unit', label: 'Find in this ' + noun, icon: /** @type {'find'} */ ('find'), onSelect: () => openAskRef.current() }], [noun]);
@@ -523,6 +561,8 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     steppedRef.current = false;
     // a landing whose excerpt this text does not hold: where the page came to rest says which place it is on (below)
     let unplaced = false;
+    // a page come back to stands where it was read to, not at the place it was once opened at (utils/scroll-key.js landingMade)
+    let back = false;
     const build = () => {
       const { flat, segs } = readUnitText(root, keyPrefix, beforeRef && beforeRef.current);
       /** @type {Array<{ start: number, span: number, ranges: Range[], rel: Range[] }>} */
@@ -531,9 +571,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       for (const p of sm.findPlaces(flat, find.terms, PLACE_LEN, Array.isArray(find.typed) ? find.typed : undefined)) {
         /** @type {Range[]} */ const ranges = [];
         /** @type {Range[]} */ const rel = [];
-        for (const h of p.hits) {
-          const r = rangeFor(segs, h.idx, wordEnd(flat, h.idx + h.len));
-          if (r) (h.rel ? rel : ranges).push(r);
+        for (const w of runsOf(flat, p.hits, find.label || '')) {
+          const r = rangeFor(segs, w.from, w.to);
+          if (r) (w.rel ? rel : ranges).push(r);
         }
         if (ranges.length || rel.length) found.push({ start: p.start, span: p.span, ranges, rel });
       }
@@ -554,12 +594,14 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         // Nor is one on a passage holding none of the words: it was found by its meaning, and the page stays on it.
         first = false;
         const at = anchor.top ? -1 : locate(flat, anchor.text);
-        unplaced = !anchor.top && at < 0;
-        curRef.current = placeIn(places, at, String(anchor.text || '').length);
+        const on = placeIn(places, at, String(anchor.text || '').length);
+        back = !!anchor.landed && on >= 0;
+        unplaced = back || (!anchor.top && at < 0);
+        curRef.current = back ? -1 : on;
       } else if (curRef.current >= places.length) curRef.current = Math.max(0, places.length - 1);
       setCount(places.length);
       setCur(curRef.current);
-      const passage = fromSearch && !anchor.top && !steppedRef.current && curRef.current < 0 ? locate(flat, anchor.text) : -1;
+      const passage = fromSearch && !anchor.top && !back && !steppedRef.current && curRef.current < 0 ? locate(flat, anchor.text) : -1;
       passageRef.current = passage >= 0 ? passageAt(flat, segs, passage) : null;
       mark(places, curRef.current, asideRef.current, passageRef.current);
       // the reader's own typing: one write, and only when the place is out of the comfortable view
@@ -580,7 +622,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     const handsOn = () => clearInterval(settle);
     const HANDS = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
     // A landing at the top has no place to bring into view: the page stays at the title. A typed find has no landing to wait for.
-    const landing = fromSearch && !anchor.top && !anchor.landed;
+    const landing = fromSearch && !anchor.top && (back || !anchor.landed);
     if (landing) for (const ev of HANDS) document.addEventListener(ev, handsOn, { capture: true, passive: true });
     if (landing) settle = setInterval(() => {
       tries++;
@@ -595,13 +637,13 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         if (unplaced && curRef.current < 0 && placesRef.current.length) {
           // The place in view, else none on a page that landed somewhere; on one still at its top, the first.
           const seen = placesRef.current.findIndex((p) => inView(root, p));
-          curRef.current = seen >= 0 ? seen : top > 0 ? -1 : 0;
+          curRef.current = seen >= 0 ? seen : back || top > 0 ? -1 : 0;
           setCur(curRef.current);
           mark(placesRef.current, curRef.current, asideRef.current, passageRef.current);
         }
         // (or the passage it was found by, where the page has not landed on it itself: a card of a study)
         const place = placesRef.current[curRef.current] || (passageRef.current && { ranges: [passageRef.current] });
-        if (place && !inView(root, place)) reveal(root, place);
+        if (!back && place && !inView(root, place)) reveal(root, place);
       } else if (tries > 40) {
         clearInterval(settle);   // it never came to rest: leave it where it is
       }
@@ -626,8 +668,12 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
   const go = (/** @type {number} */ delta) => {
     const places = placesRef.current;
     if (!places.length || !mainRef.current) return;
-    // from the top (no place current), › goes to the first place and ‹ to the last
-    const from = curRef.current < 0 ? (delta > 0 ? -1 : 0) : curRef.current;
+    let from = curRef.current;
+    if (from < 0) {   // no place current: the one after what he is reading, or before it (at a page's top the first, or the last)
+      const here = readingAt(mainRef.current, readUnitText(mainRef.current, keyPrefix, beforeRef && beforeRef.current).segs);
+      const next = places.findIndex((p) => p.start + p.span >= here);
+      from = (next < 0 ? places.length : next) - (delta > 0 ? 1 : 0);
+    }
     curRef.current = (from + delta + places.length) % places.length;
     steppedRef.current = true;
     passageRef.current = null;
@@ -693,7 +739,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       </div>
       <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={count < 2 && cur >= 0} onClick={() => go(-1)}><UiIcon name="up" /></button>
       <button type="button" className="find-pill-btn" aria-label="Next place" disabled={count < 2 && cur >= 0} onClick={() => go(1)}><UiIcon name="down" /></button>
-      <button type="button" className="find-pill-done" onClick={() => { landFocus(); setClosed(true); }}>Done</button>
+      <button type="button" className="find-pill-done" onClick={done}>Done</button>
     </div>,
     document.body
   );

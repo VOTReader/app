@@ -25,30 +25,19 @@ import { _letterTitleOf, _secKey } from './sections.js';
 /** @typedef {import('../audio-player.js').Track} Track */
 
 
-/**
- * Raise the held keep-alive edge if playback is running once the tour is over: the tour stops
- * what it started, but a track the reader began during the tour by some other control would
- * otherwise run on without the media card until the next 'playing' edge. TourController calls
- * this from end(); idempotent (Kotlin's ask is one-shot per process, keep-alive is a no-op when on).
- */
-export function syncKeepAlive() {
-  if (_state.status === 'playing') _raiseKeepAlive();
-}
-
 /** @returns {boolean} true while the page is hidden: the screen off, or another app in front */
 function _hidden() {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden';
 }
 
 /**
- * Raise the keep-alive for playback starting or running (held back while the tour shows, see _setStatus). When
+ * Raise the keep-alive for playback starting or running. When
  * Android refuses the service with the page hidden, the recording would play MUTED on Android 17 (a background app
  * with no media foreground service is silenced, and the player is never told) while its clock ran: chapters marked
  * heard, places lost. It pauses instead, once this start settles, and the return says why (sf1, 2026-09-24).
  * @returns {void}
  */
 export function _raiseKeepAlive() {
-  if (_tourShowing()) return;
   if (!_setAudioActive(true) && _hidden()) setTimeout(_pauseUnheard, 0);
 }
 
@@ -66,16 +55,8 @@ function _pauseUnheard() {
 /** Back on screen: raise the keep-alive again if playback runs (a no-op in native when it holds), and say why an
  *  honest pause happened (sf1). */
 export function _onVisible() {
-  syncKeepAlive();
+  if (_state.status === 'playing') _raiseKeepAlive();
   if (_pausedUnheard) { _pausedUnheard = false; _toast(PAUSED_UNHEARD_MSG); }
-}
-
-/** @returns {boolean} true while "Show me around" is on screen. */
-function _tourShowing() {
-  try {
-    const tc = typeof TourController !== 'undefined' ? /** @type {any} */ (TourController) : null;
-    return !!(tc && tc.getState && tc.getState().active);
-  } catch (_e) { return false; }
 }
 
 /**
@@ -89,7 +70,7 @@ function _tourShowing() {
  */
 export function _setAudioActive(active) {
   // The native player (m3) is its own media service: the WebView keep-alive stays out of it. Its media card still
-  // needs POST_NOTIFICATIONS on Android 13+, asked here, where _raiseKeepAlive keeps it off the tour card (the
+  // needs POST_NOTIFICATIONS on Android 13+, asked here (the
   // bridge's audioPlay no longer asks; sweep n1-02).
   if (_native) {
     if (active) {

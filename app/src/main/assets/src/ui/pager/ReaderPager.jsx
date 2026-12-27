@@ -293,7 +293,8 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
           {w.pages.map((m) => <PageFrame key={m.id} m={m} active={m.id === live.id} {...(m.id === live.id ? reading : lookOf(m))} bars={bars} barEl={barEl} els={els} />)}
         </div>
       </div>
-      <AutoScrollControl scrollRef={liveColumn} viewRef={view} canTurn={!!ends.next} placeKey={live.key} />
+      {/* A plan's day ends there, as it does for the voice (use-audio-follow.js): "Keep reading" is the reader's to press. */}
+      <AutoScrollControl scrollRef={liveColumn} viewRef={view} canTurn={!!ends.next && live.page.place.kind !== 'plan-end'} placeKey={live.key} />
     </ReaderFrame>
   );
 }

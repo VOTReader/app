@@ -226,7 +226,7 @@ function sentences(text) {
 }
 
 /**
- * Tidy a slice of the citation domain for a card: line breaks become `line`,
+ * Tidy a slice of the citation domain for a card: line breaks become `line` (tools/link-pages.mjs keeps them),
  * else a space after a sentence's end and " / " inside one (the way verse is
  * quoted in prose), what a removed reference leaves (" - ", " · ", "()", "(Also see )",
  * ";,, )", "~ ( NKJV)") goes, before the words too,
@@ -270,9 +270,8 @@ function clip(s, max, keep) {
  * the sentence before it when that one is short and the pair fits, clipped to
  * EXCERPT_MAX on a word boundary with an ellipsis on the side that was cut.
  * @param {string} text @param {number} at offset of the cite in `text`
- * @param {number} [max]
  */
-export function excerptAround(text, at, max = EXCERPT_MAX) {
+export function excerptAround(text, at) {
   const t = String(text || '');
   if (!t.trim()) return '';
   let p = Math.max(0, Math.min(at, t.length));
@@ -290,17 +289,17 @@ export function excerptAround(text, at, max = EXCERPT_MAX) {
   while (k > 0 && out.length < EXCERPT_MIN) {
     const [ps] = ss[k - 1];
     const wider = cleanExcerpt(t.slice(ps, e));
-    if (wider.length > max) break;
+    if (wider.length > EXCERPT_MAX) break;
     out = wider; s = ps; k--;
   }
-  if (out.length <= max) return out;
+  if (out.length <= EXCERPT_MAX) return out;
   if (mid) {
     // keep a window that ends shortly after the cite
     const head = cleanExcerpt(t.slice(s, p));
-    if (head.length > max - 1) return clip(head, max, 'end');
-    return clip(out, max, 'start');
+    if (head.length > EXCERPT_MAX - 1) return clip(head, EXCERPT_MAX, 'end');
+    return clip(out, EXCERPT_MAX, 'start');
   }
-  return clip(out, max, 'end');
+  return clip(out, EXCERPT_MAX, 'end');
 }
 
 /**
@@ -308,7 +307,7 @@ export function excerptAround(text, at, max = EXCERPT_MAX) {
  * letter's own words): those words, clipped to EXCERPT_MAX.
  * @param {string} text @param {number} at @param {number} len
  */
-export function excerptSpan(text, at, len, max = EXCERPT_MAX) {
+export function excerptSpan(text, at, len) {
   const t = String(text || '');
   if (!(at >= 0) || !(len > 0) || at >= t.length) return '';
   const lead = at > 0 && !/[.!?…”’"]\s*$/.test(t.slice(0, at)) ? '…' : '';
@@ -316,8 +315,8 @@ export function excerptSpan(text, at, len, max = EXCERPT_MAX) {
   const end = at + len >= t.length || /[.!?…]["'”’)\]]*$/.test(raw) ? '' : '…';
   const out = cleanExcerpt(raw);
   if (!out) return '';
-  if ((lead + out + end).length <= max) return lead + out + end;
-  return lead ? clip(lead + out, max, 'start') : clip(out, max, 'start');
+  if ((lead + out + end).length <= EXCERPT_MAX) return lead + out + end;
+  return lead ? clip(lead + out, EXCERPT_MAX, 'start') : clip(out, EXCERPT_MAX, 'start');
 }
 
 /* ── the corpus ────────────────────────────────────────────────────────── */

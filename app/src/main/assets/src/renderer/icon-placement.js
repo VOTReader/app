@@ -1,10 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   icon-placement — where an inline link or bookmark icon goes (s06.2)
+   icon-placement — where an inline link icon goes (s06.2)
    ═══════════════════════════════════════════════════════════════════════
-   dom-links.js and dom-bookmarks.js each carried a copy of this walk, line for line, apart from the skip list (the
-   bookmark one also slides past link and bookmark icons). One copy now; each caller passes its own skip list.
-
-   insertIconAt(container, endPos, skipRx, icon) puts `icon` at character `endPos` of the container's text, then:
+   insertIconAt(container, endPos, icon) puts `icon` at character `endPos` of the container's text, then:
    - slides forward through the rest of the word and its closing punctuation, so the icon brackets the phrase and
      never splits a word, crossing text-node boundaries inside inline emphasis (<em>, <strong>, spans) but not a
      block (an Android selection handle often drops at the boundary before an <em>);
@@ -20,20 +17,17 @@ var CLOSE_PUNCT = /[.,;:!?)\]}"'…—]/;
 // Block-level tags that break the reading flow: the slide stops at one.
 export var BLOCK_TAGS = /^(BR|P|DIV|H[1-6]|LI|BLOCKQUOTE|HR|UL|OL|TR|TD|TH|TABLE|SECTION|ARTICLE|HEADER|FOOTER|NAV|MAIN|FIGURE|FIGCAPTION|PRE|ADDRESS)$/;
 
-/** The skip list both icons share: footnote bubbles, tap-through references, verse-link and note icons. */
+/** What the icon must not land inside or directly before: footnote bubbles, tap-through references, verse-link and note icons. */
 export var ICON_SKIP_RX = /\b(fn-ref|tap-ref|letter-link-ref|verse-link-icon|hl-note-icon)\b/;
-/** A bookmark icon also slides past the link and bookmark icons already placed. */
-export var BOOKMARK_SKIP_RX = /\b(fn-ref|tap-ref|letter-link-ref|verse-link-icon|hl-note-icon|inline-link-icon|inline-bookmark-icon)\b/;
 
 /**
  * @param {Element} container
  * @param {number} endPos character offset in the container's text
- * @param {RegExp} skipRx class names the icon must not land inside or directly before
  * @param {Element} icon
  */
-export function insertIconAt(container, endPos, skipRx, icon) {
+export function insertIconAt(container, endPos, icon) {
   function isSkip(/** @type {any} */ el) {
-    return el && el.nodeType === 1 && el.className && skipRx.test(el.className);
+    return el && el.nodeType === 1 && el.className && ICON_SKIP_RX.test(el.className);
   }
   function isPhraseChar(/** @type {string} */ c) { return !!c && (isWordChar(c) || CLOSE_PUNCT.test(c)); }
   /* The icon goes after `node` and the skip elements right behind it (each jumped as a unit). A wrapper that ends there is

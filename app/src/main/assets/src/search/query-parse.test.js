@@ -48,6 +48,21 @@ describe('parseTextQuery', () => {
   });
 });
 
+// 12-26: "talents," is no word of the synonym list, so with its comma the word lost its related words
+describe('parseTextQuery: the marks about a word are no part of it', () => {
+  it('a comma, a bracket, a dash or an open quotation mark goes, a mark alone is no word', () => {
+    expect(parseTextQuery('Talents, virgins; (grace) \u2013 \u201Cfaith & works\u2026').terms).toEqual(['talents', 'virgins', 'grace', 'faith', 'works']);
+    expect(parseTextQuery('- + ?!').terms).toEqual([]);
+  });
+  it('an apostrophe, a number\'s own comma and a word\'s own hyphen stay', () => {
+    expect(parseTextQuery("the Lord\u2019s 144,000 first-born, th'").terms).toEqual(['the', 'lord\u2019s', '144,000', 'first-born', "th'"]);
+  });
+  it('a +word and a -word lose their marks too', () => {
+    const r = parseTextQuery('grace +faith, -works! -');
+    expect([r.terms, r.must, r.mustNot]).toEqual([['grace'], ['faith'], ['works']]);
+  });
+});
+
 /* search200 bugcheck #3: "fear not", "judge not", "love not the world" lost their "not" (the parse ate any case of
    NOT/OR/AND as boolean glue). Only the operators typed in capitals are glue; a query typed all in capitals keeps them. */
 describe('parseTextQuery: lower-case not/or/and are words', () => {
@@ -93,6 +108,11 @@ describe('applyCorrections — the engine\'s corrected query', () => {
 
   it('rewrites a curly-apostrophe name through the kjv fold', () => {
     expect(applyCorrections('sha’ul', [{ from: 'shaul', to: 'saul' }])).toBe('saul');
+  });
+
+  it('rewrites a possessive by its word or with its "s", and leaves it one', () => {
+    expect(applyCorrections("isreal's king", [{ from: 'isreal', to: 'israel' }])).toBe("israel's king");
+    expect(applyCorrections('Loin\u2019s den', [{ from: 'loins', to: 'lions' }])).toBe("lion's den");
   });
 
   it('leaves a word whose token is not in the corrections map', () => {

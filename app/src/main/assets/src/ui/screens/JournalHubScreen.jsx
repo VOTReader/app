@@ -99,7 +99,7 @@ export function JournalCardMenu(props) {
         <div className="ui-row no-lead"><span className="ui-row-text"><span className="ui-row-title">{title}</span><span className="ui-row-meta">{when}</span></span></div>
       </div>
       <p className="jrn-tripledel-question">
-        {'Step ' + step + ' of 3. ' + st.ask + (summary ? ' ' + summary + ' in it ' + (/^1 \w+$/.test(summary) ? 'is' : 'are') + ' deleted too.' : '')}
+        {'Step ' + step + ' of 3. ' + st.ask + (summary ? ' ' + summary.charAt(0).toUpperCase() + summary.slice(1) + (/^1 \w+$/.test(summary) ? ' in it is deleted too.' : ' in it are deleted too.') : '')}
       </p>
     </ActionSheet>
   );

@@ -628,7 +628,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     const cam = camRef.current;
     resumeWeb = cam ? { mode: modeRef.current, cam: Object.assign({}, cam, { view: viewRef.current }), focus: Object.assign({}, focusRef.current), detail,
       filters: web.filters, trail: journey.snapshot() } : null;
-    navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web' });
+    navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web', lit: true });
   }, [navigateToLink, camRef, viewRef, focusRef, modeRef, detail, web.filters, journey]);
 
   // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of

@@ -10,7 +10,8 @@ import { OfflineAudio } from '../../utils/offline-audio.js';
 import { canTell } from '../../utils/download-gate.js';
 import { downloadedAudioSummary, downloadedAudioWords, clearDownloadedAudio } from '../../utils/downloaded-audio.js';
 import { OfflineLibraryStatus, OfflineLibraryReady } from '../components/OfflineLibraryBanner.jsx';
-import { useBuildInfo, versionWords, tourLength } from '../components/about-parts.jsx';
+import { useBuildInfo, versionWords } from '../components/about-parts.jsx';
+import { TOUR_LENGTH } from '../../utils/tour-steps.js';
 import { OfflineEditionsRow } from '../components/OfflineEditionsRow.jsx';
 import { OfflineEditions, editionShownLabel } from '../../utils/offline-editions.js';
 import { translationSheetOptions } from '../../data/translations.js';
@@ -44,6 +45,7 @@ import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { useSlider } from '../../hooks/use-slider.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
+import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -463,16 +465,20 @@ function AboutRootRow({ onAbout, Row = ListRow }) {
 /** The root's three Help rows as settings rows, so Find finds each by its own words (by icon: the tour, install, About). */
 const HELP_WORDS = {
   help: 'help guide short few stops minutes tutorial learn how it works tips hints tricks new start introduction',
-  phone: 'install download app icon home screen add put computer phone',
+  list: 'help what can you do how to tasks things tips hints learn features',
+  phone: 'install download app icon home screen add put computer phone video youtube iphone ipad safari android chrome windows',
   info: 'about version update updates new changes changed what whats credits privacy policy source website canonical official who made this',
   mail: 'contact feedback message email write complain complaint suggest suggestion idea wish request bug broken wrong mistake typo report problem support ask question developer maker anonymous screenshot',
 };
 /** Send feedback, on the root and among what Find finds. @param {{ Row?: any }} props */
 const WriteRow = ({ Row = ListRow }) => <Row icon="mail" title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />;
-/** @param {{ icon: 'help' | 'phone' | 'info' | 'mail', title: string, meta: string, onClick: () => void }} props */
+/** @param {{ icon: 'help' | 'list' | 'phone' | 'info' | 'mail', title: string, meta: string, onClick: () => void }} props */
 function HelpRow({ icon, title, meta, onClick }) {
   return <SettingsNavRow icon={icon} label={title} desc={meta} find={HELP_WORDS[icon]} onClick={onClick} />;
 }
+
+/** What you can do (AboutScreen), from the root and what Find finds. @param {{ onTasks: () => void, Row?: any }} props */
+const TasksRow = ({ onTasks, Row = ListRow }) => <Row icon="list" title="What you can do" meta="Tap one to see where it is" onClick={onTasks} />;
 
 /* The Growth row's line (BACKLOG [30]: the sentence is the feature). The mock draws the line and the size, no bars. */
 function growthLine(samples) {
@@ -862,12 +868,12 @@ const ELSEWHERE = [
   { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year reminder remind notification notifications alarm' },
   { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
   { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
-  { title: 'The order of the cards', where: 'At the foot of the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
+  { title: 'The order of the cards', where: byHand('Press and hold a card', 'Drag a card') + ' on the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
   { title: 'Notes, highlights and journal', where: 'In the Yours tab', opens: null, find: 'see find list all bookmarks notebooks diary entries saved' },
   { title: 'Highlight colors', where: byHand('Press and hold', 'Drag across') + ' words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
-export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
+export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
   const bibleVer = useStoreVersionByName('__bibleCorpus');
   const votVer = useStoreVersionByName('__votCorpus');
   // The Studies rows count Matthew and the Bible studies (mw17 A09.3).
@@ -956,18 +962,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     }
     return () => { alive = false; };
   }, [progressOpen]);
-  // "Show me around" (review-tutorial): when the tour's stop needs a group open
-  // (the backup stop rings Export inside Your Data), open it — whether Settings
-  // mounted for the stop or was already on screen when the tour started here.
-  const _tour = typeof TourController !== 'undefined' ? TourController : null;
-  useStoreVersion(_tour);
-  const startTour = () => { if (typeof TourController !== 'undefined') TourController.start('settings'); };
-  const tourLine = tourLength();
-  const _tourGroup = _tour ?(() => { const t = _tour.getState(); return t.active && t.step && t.step.settingsGroup; })() : null;
-  React.useEffect(() => {
-    // One screen at a time: the stop's group replaces the one showing (PL-SETTINGS 1).
-    if (_tourGroup) setOpenGroups((prev) => (prev.has(_tourGroup) ? prev : new Set([_tourGroup])));
-  }, [_tourGroup]);
+  const startTour = () => TourController.start();
   // "Move to a new phone": its steps, from its row or from the welcome page.
   const [moving, setMoving] = React.useState(false);
   const fromWelcome = React.useRef(false);   // closing them then leads to the Read tab: he has nothing here yet to set (12-23)
@@ -1022,7 +1017,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     if (StorageHealth.getPlatform() === 'safari-pwa') {
       return { line: deviceCopy('If you delete VOTReader from this phone, your data goes too, so keep a backup.'), pill: deviceCopy('On this phone') };
     }
-    if (storageInfo.status === 'unavailable') return { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
+    const may = { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
+    if (storageInfo.status === 'unavailable') return may;
+    // On Android it clears a nearly full phone, whatever persisted() says there. With that yes the copies stand apart from it (snapshot-sink.js dir), else they go too.
+    if (/Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform()) && (storageInfo.persisted || !(storageInfo.persistDenied || storageInfo.persistable))) {
+      return !storageInfo.persisted || !('storageBuckets' in navigator) ? may : { pill: deviceCopy('On this phone'),
+        line: deviceCopy('If this phone is nearly full, the browser may clear what you saved here. The automatic copies bring it back, all but photos and voice notes.') + priv };
+    }
     if (storageInfo.persisted) return { line: 'The browser won’t clear your data by itself.' + priv, pill: 'Protected' };
     if (storageInfo.persistDenied) return { line: 'The browser said no. Back up regularly to keep your data safe.', pill: 'Not protected' };
     if (storageInfo.persistable) return { line: 'Ask the browser never to clear your data by itself.', pill: null };
@@ -1412,13 +1413,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.tapVerse !== false}
               onToggle={() => onToggle("tapVerse")}
             />
-            <SettingsRow
+            {canFullScreen() && <SettingsRow
               label="Double-tap for full screen"
               desc="On an empty part of the page"
               find="fullscreen click menu"
               checked={settings.doubleTapFullscreen !== false}
               onToggle={() => onToggle("doubleTapFullscreen")}
-            />
+            />}
             <SettingsRow
               label="Marks on the scrollbar"
               desc="Where the footnotes begin"
@@ -1683,7 +1684,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {/* Sharing (cp3, Corbin 2026-09-27). A copy of a letter ends with its link on thevolumesoftruth.com
             (utils/site-link.js); so does Share, unless the reader picks the app's. WS2 settings (st-share): the choice
             as two rows on the screen, and Open at the words you shared (intuit-fix #43: "highlight" is kept for the
-            reader's own marks). To send the other link once: hold Share. */}
+            reader's own marks). The other one for once: a tap on Share offers both. */}
         <SettingsGroup sub={glance.share} {...groupProps('share')}>
           {/* SHARE1 (Corbin 2026-11-12, "For links, make it controllable ... Share should be a different thing"): what
               Copy and Share add after the words, each set on its own, with what it sends under each. */}
@@ -2030,7 +2031,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {/* The same three doors while finding, each found by its own words (they were one lump, found whole). */}
         {mode !== 'root' && <SettingsGroup sub={glance.help} {...groupProps('help')}>
           <div className="settings-card">
-            <HelpRow icon="help" title="Show me around" meta={tourLine} onClick={startTour} />
+            <HelpRow icon="help" title="Show me around" meta={TOUR_LENGTH} onClick={startTour} />
+            {onTasks ? <TasksRow Row={HelpRow} onTasks={onTasks} /> : null}
             <InstallRow Row={HelpRow} />
             <WriteRow Row={HelpRow} />
             {onAbout ? <AboutRootRow Row={HelpRow} onAbout={onAbout} /> : null}
@@ -2043,7 +2045,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {mode === 'root' && (
           <section className="settings-section is-root open" data-settings-group="help">
             <div className="ui-group ws1-root-card">
-              <ListRow icon="help" title="Show me around" onClick={startTour} meta={tourLine} />
+              <ListRow icon="help" title="Show me around" onClick={startTour} meta={TOUR_LENGTH} />
+              {onTasks ? <TasksRow onTasks={onTasks} /> : null}
               {/* PO2 19: the one place to install. It lived only in the Help group below, which the root never
                   opens, so since st-root (2026-11-11) no reader could reach it (found 2026-11-20). */}
               <InstallRow />

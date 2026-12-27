@@ -5,6 +5,7 @@
    My Web, and Remove (asks first, then offers Undo).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useCutText } from '../../hooks/use-cut-text.js';
 import { relativeDate } from '../../utils/dates.js';
 import { endTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
@@ -28,20 +29,8 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   // empty when one side has an excerpt and the other doesn't.
   const otherText = endWords(other);
   const usingFromFallback = !otherText && !!thisSide.text;
-  const rawText = otherText || thisSide.text || '';
-  // "Show more" by what the three lines cut, as web-panel's Quote; the length stands in where nothing is laid out.
-  const quoteRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  const [cut, setCut] = React.useState(rawText.length > 150);
-  React.useLayoutEffect(() => {
-    const el = quoteRef.current;
-    if (!el || expanded) return undefined;
-    const measure = () => { if (el.clientHeight > 0) setCut(el.scrollHeight > el.clientHeight + 1); };
-    measure();
-    if (typeof ResizeObserver !== 'function') return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [rawText, expanded]);
+  const rawText = otherText || (usingFromFallback ? endWords(thisSide) : '');
+  const [quoteRef, cut] = useCutText(rawText, expanded, 150);   // "Show more" by what the three lines cut
   const meta = [endPlace(other), lnk.created ? relativeDate(lnk.created) : ''].filter(Boolean).join(' · ');
   const open = () => onNavigate && onNavigate(other);
   const doRemove = (e) => { e.stopPropagation(); removeLinkWithUndo(lnk.id); };   // A06.6; 0610: back at its old index
@@ -54,7 +43,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
         {rawText && (
           <div ref={quoteRef} className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
             {usingFromFallback && <span className="link-card-from-label">From: </span>}
-            {quotesKept(rawText)}
+            {quotesKept(rawText, (usingFromFallback ? thisSide : other).key)}
           </div>
         )}
         {(cut || expanded) && (

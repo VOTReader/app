@@ -79,7 +79,6 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   const host = planHost(), reading = !sideTrip && !!pos && !!place && place.kind !== 'plan-end';
   const audible = !drawn && reading && canListenInPlan();
   const press = React.useRef(/** @type {any} */ (null)); press.current = mark && mark.press;
-  const bar = React.useRef(/** @type {HTMLElement | null} */ (null));
   // The status bar is part of the frame. Not from a tab's picture.
   const framed = !drawn && !!run && !!parts;
   React.useLayoutEffect(() => {
@@ -88,7 +87,7 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
     return () => PlatformBridge.setStatusBarTint(null);
   }, [framed]);
   usePageMenu(React.useMemo(() => drawn ? null : /** @type {any[]} */ ([
-    mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current(bar.current && bar.current.querySelector('.nav-more-btn')) } : null,
+    mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark', icon: 'mark', onSelect: () => press.current() } : null,
     audible ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { if (!startListenFrom({ hlKey: null, offset: null }, listenInPlan)) listenInPlan(); } } : null,
     host && host.search ? { key: 'plan-search', label: 'Search', icon: 'search', onSelect: () => { const h = planHost(); if (h && h.search) h.search(); } } : null,
   ].filter(Boolean)), [drawn, place && placeKey(place), mark && mark.isBookmarked, audible, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
@@ -97,7 +96,7 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   const left = parts.readings.filter((r) => !r.done), words = itemsWords(dayItems(run, day).filter((it) => left.some((r) => r.k === it.k)));
   return (
     <>
-      <nav className="top-nav pm-bar" aria-label="Reading plan" ref={bar}>
+      <nav className="top-nav pm-bar" aria-label="Reading plan">
         {sideTrip ? (
           <button type="button" className="pm-back" onClick={onReturn}><UiIcon name="back" /><span>{homeName ? 'Back to ' + homeName : 'Back to the plan'}</span></button>
         ) : (<>
@@ -157,19 +156,25 @@ export function PlanDayPage({ place, active }) {
           {other && other.read ? <ListGroup label="Also today"><ListRow noLead title={whole(other.title)} meta={other.sub} onClick={other.read} /></ListGroup> : null}
           <button type="button" className="ui-btn is-primary is-wide" onClick={leavePlan}>Done</button>
           {last ? <button type="button" className="ui-link pm-under" onClick={() => { if (host) host.openPlans([{ v: 'home' }, { v: 'start' }]); }}>Start another plan</button>
-            : v.state !== 'finished' && next ? <button type="button" className="ui-link pm-under" onClick={() => turnPage('next')}>Keep reading</button> : null}
+            : v.state !== 'finished' && next ? <button type="button" className="ui-link pm-under" onClick={() => goOn(run, place.day, next.day)}>Keep reading</button> : null}
         </>)}
       </div>
     </ScreenLayout>
   );
 }
 
-/** The first day after `day` with something left to read: when it is due, and its readings. @param {any} run @param {number} day @param {Date} now */
+/** The next day with something left to read: which, when it is due, and its readings. From a day read again it is the plan's own. @param {any} run @param {number} day @param {Date} now */
 function nextDay(run, day, now) {
-  const v = planNow(run, now);
-  if ((v.state === 'done' || v.state === 'rest') && v.title) return { when: v.when, label: v.title };
-  const row = planDaysView(run, now).ahead.find((d) => d.day > day && !d.done);
-  return row ? { when: row.when, label: row.label } : null;
+  const v = planNow(run, now), view = planDaysView(run, now), to = view.nextDay;
+  if ((v.state === 'done' || v.state === 'rest') && v.title && to != null) return { day: to, when: v.when, label: v.title };
+  if (to != null && v.day > day) return { day: v.day, when: v.state === 'today' ? v.when : 'Day ' + v.of, label: v.title };
+  return view.ahead.find((d) => d.day > day && !d.done) || null;
+}
+
+/** On to the day the page names: a page turned when it is the next one, else opened at its first reading left. @param {any} run @param {number} day @param {number} to */
+function goOn(run, day, to) {
+  const { readings } = dayOf(run, to), k = (readings.find((r) => !r.done) || readings[0]).k;
+  if (to === day + 1 && k === readings[0].k) turnPage('next'); else openReading(run.id, to, k);
 }
 
 registerReadingList('plan', (id) => { const list = planDayList(id); return list && /** @type {any} */ ({ ...list, Bar: PlanBar }); });

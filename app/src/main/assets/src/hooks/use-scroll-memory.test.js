@@ -29,6 +29,7 @@ import { usePersistedState } from './use-persisted-state.js';
 import { StateStore } from '../stores/state-store.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { lendPlace } from '../utils/scroll-place.js';
+import { landingMade } from '../utils/scroll-key.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; } }; });
@@ -361,6 +362,25 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(tabsArr[0].scrollPositions['letter-zeta'], 'a switch: the Home\'s place is not filed into it').toBeUndefined();
   });
 
+  it('a page scrolled by the tour, then forgotten: the tab put back gains no place from it', () => {
+    const X = { id: 'x', letterId: 'alpha', scrollPositions: { 'letter-beta': { y: 900 } } };
+    tabsArr = [X];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t) => baseProps({ setTabs, tabs: tabsArr, activeTab: t, activeTabIdx: 0, letterId: t.letterId });
+    activeIdxForUpdater = 0;
+    const { rerender, result } = renderHook((p) => useScrollMemory(p), { initialProps: props(X) });
+    settleRestoreRaf();
+    act(() => { scrollTo(273); });
+    act(() => { result.current.forgetLivePlace(); });
+    const back = { ...X, letterId: 'beta' };
+    tabsArr = [back];
+    rerender(props(back));
+    settleRestoreRaf();
+    expect(tabsArr[0].scrollPositions['letter-alpha'], 'the tour\'s scroll').toBeUndefined();
+    expect(tabsArr[0].scrollPositions['letter-beta'], 'his own place').toMatchObject({ y: 900 });
+    expect(el.scrollTop).toBe(900);
+  });
+
   // lw-check-fix-11 (review 12-06 MED 1): the tests above use a different letter per tab, so the key changed with the
   // tab and the restore ran. Two tabs on the SAME letter keep the key and the index across a close: the restore has to
   // follow the tab itself, or the tab that slides in shows (and then writes over its own) the closed tab's place.
@@ -417,6 +437,21 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     rerender(props(X2, tabsArr));
     settleRestoreRaf();
     expect(el.scrollTop).toBe(650);                    // the reader's place, not yanked to the record
+  });
+
+  it('the shown tab moved in the row (an earlier one closed, a drag, a pin) stays where the reader is', () => {
+    const A = { id: 'a', letterId: 'zeta', scrollPositions: {} };
+    const X = { id: 'x', letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 200 } } };
+    const props = (/** @type {any[]} */ all) => baseProps({ setTabs: vi.fn(), tabs: all, activeTab: X, activeTabIdx: all.indexOf(X), letterId: X.letterId });
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props([A, X]) });
+    settleRestoreRaf();
+    act(() => { scrollTo(650); vi.advanceTimersByTime(150); });
+    rerender(props([X]));                              // A closed from the overview: X is first now
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(650);                    // pre-fix: 200, where he was the last time the place was saved
+    rerender(props([A, X]));                           // Undo
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(650);
   });
 
 });
@@ -599,6 +634,78 @@ describe('useScrollMemory — restore', () => {
     act(() => { vi.advanceTimersByTime(100); });
     expect(el.scrollTop).toBe(1234);            // retry lands it once the container appears
     expect(document.body.classList.contains('scroll-restoring')).toBe(false); // released
+  });
+
+  describe('a link lands on the page while its old place is still being put back (Safari draws its first frames late)', () => {
+    /** @type {any} */ let resized, watched;
+    beforeEach(() => {
+      watched = 0;
+      globalThis.ResizeObserver = /** @type {any} */ (class { constructor(cb) { resized = () => { if (watched) cb(); }; } observe() { watched++; } disconnect() { watched = 0; } });
+      el.appendChild(document.createElement('div'));   // what the hold watches
+    });
+    afterEach(() => { delete (/** @type {any} */ (globalThis)).ResizeObserver; });
+    /** The landing: announced on the column, then the scroll (utils/landing-mark.js). */
+    const landAt = (/** @type {number} */ y, on = el) => { on.dispatchEvent(new Event('vot:landing')); el.scrollTop = y; };
+    const reopen = () => {
+      tab.scrollPositions['letter-beta'] = { y: 1234, pct: 0.5 };
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      rerender(baseProps({ letterId: 'beta' }));
+      return unmount;
+    };
+
+    it('the page stays where the link landed, and the restore still lets go of it', () => {
+      reopen();
+      expect(el.scrollTop).toBe(1234);
+      landAt(300);   // before the frame that puts the place back once more
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(300);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+      expect([watched, el.style.overflowAnchor], 'nothing holds it there').toEqual([0, '']);
+    });
+
+    it('and once the place is held, the landing ends the hold, also one where the page already stands', () => {
+      reopen();
+      settleRestoreRaf(); settleRestoreRaf();
+      expect([watched, el.style.overflowAnchor]).toEqual([1, 'none']);
+      landAt(1234);
+      expect([watched, el.style.overflowAnchor]).toEqual([0, '']);
+      el.scrollTop = 1230;   // the text above it drawn anew
+      resized();
+      expect(el.scrollTop).toBe(1230);
+    });
+
+    it('it listens for as long as the page is there', () => {
+      const add = vi.spyOn(document, 'addEventListener'), remove = vi.spyOn(document, 'removeEventListener');
+      const of = (/** @type {any} */ spy) => spy.mock.calls.filter((/** @type {any[]} */ c) => c[0] === 'vot:landing').map((/** @type {any[]} */ c) => c[1]);
+      const unmount = reopen();
+      settleRestoreRaf();
+      expect(of(add)).toHaveLength(1);
+      expect(of(remove)).toHaveLength(0);
+      unmount();
+      expect(of(remove)).toEqual(of(add));
+      add.mockRestore(); remove.mockRestore();
+    });
+
+    it('also while the restore still waits for the page to be tall enough', () => {
+      Object.defineProperty(el, 'scrollHeight', { value: 700, configurable: true });
+      reopen();
+      settleRestoreRaf();
+      Object.defineProperty(el, 'scrollHeight', { value: 2000, configurable: true });
+      landAt(300);
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(el.scrollTop).toBe(300);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+    });
+
+    it('a landing in another column (a page beside, a sheet) leaves his place alone', () => {
+      reopen();
+      const beside = makeScrollEl();
+      el.scrollTop = 0;   // the content swapped under it
+      beside.dispatchEvent(new Event('vot:landing'));
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(1234);
+    });
   });
 
   it('does not force real geometry for a to-top restore (no saved position)', () => {
@@ -1806,6 +1913,39 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     tab.scrollPositions['genesis-3'] = { y: 700 };
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 3, letterId: null, surpriseAnchor: { type: 'verse', landed: true } }) });
     expect(el.scrollTop).toBe(700);
+  });
+
+  // Settings opened a second after a search's result, the page still gliding to its verse: Back stood where the glide had
+  // been, or at the place read to another day.
+  it('a page left on its way to the line it was opened at has no place read to: Back takes it to that line', () => {
+    const page = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    const anchor = { type: 'verse', verses: [16] };
+    const setOut = () => el.dispatchEvent(new Event('vot:landing'));
+    const anchorOnBack = (/** @type {() => void} */ meanwhile) => {
+      tab.scrollPositions = { 'john-3': { y: 1500 } };   // read another day
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ ...page, surpriseAnchor: anchor }) });
+      act(meanwhile);
+      rerender(baseProps({ ...page, screen: 'settings', surpriseAnchor: anchor }));
+      unmount();
+      return landingMade({ ...tab, ...page, surpriseAnchor: anchor }, new Map()).surpriseAnchor;
+    };
+    const made = { ...anchor, landed: true };
+    expect(anchorOnBack(() => {})).toBe(anchor);                                                                  // not set out yet
+    expect(anchorOnBack(() => { setOut(); scrollTo(400); vi.advanceTimersByTime(60); scrollTo(900); })).toBe(anchor);   // on its way
+    expect(anchorOnBack(() => { setOut(); scrollTo(900); vi.advanceTimersByTime(700); })).toBe(anchor);            // the menu, opened, stopped it there (Safari)
+    expect(anchorOnBack(() => { setOut(); scrollTo(900); vi.advanceTimersByTime(3100); })).toEqual(made);         // it has stood a while
+    expect(anchorOnBack(() => { setOut(); scrollTo(400); fingerScroll(450); })).toEqual(made);                    // his hand is on it
+    expect(anchorOnBack(() => { setOut(); for (let i = 0; i < 40; i++) { scrollTo(10 * i); vi.advanceTimersByTime(100); } })).toEqual(made);   // a run that never pauses
+  });
+
+  it('...nor has one he was in just before the search, left before it set out for the line', () => {
+    const page = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    const anchor = { type: 'verse', verses: [16] };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps(page) });
+    act(() => { scrollTo(3000); vi.advanceTimersByTime(200); });
+    for (const at of [{ screen: 'search' }, { surpriseAnchor: anchor }, { screen: 'settings', surpriseAnchor: anchor }]) rerender(baseProps({ ...page, ...at }));
+    expect(tab.scrollPositions['john-3'].y).toBe(3000);
+    expect(landingMade({ ...tab, ...page, surpriseAnchor: anchor }, new Map()).surpriseAnchor).toBe(anchor);
   });
 
   it('leaving a tab read on from its landing marks the landing made', () => {

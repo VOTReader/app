@@ -1,7 +1,7 @@
 /* getForKeyPrefix through the key-prefix index (sweep W69).
    ─────────────────────────────────────────────────────────────────
-   The reading view asks LinkStore and BookmarkStore for every paragraph's
-   marks on each page turn; a whole-store filter per paragraph was a hitch
+   The reading view asks LinkStore for every paragraph's marks on each page
+   turn, and BookmarkStore for each page in its lists; a whole-store filter per paragraph was a hitch
    in a library of thousands. The index must answer exactly what the old
    filters answered (same records, same order, each once), follow every
    write, and read each record once per store version, not once per call. */
@@ -11,6 +11,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { LinkStore } from './link-store.js';
 import { BookmarkStore } from './bookmark-store.js';
 import { colonPrefixes } from './key-prefix-index.js';
+import { pageKeyOf } from '../utils/hl-keys.js';
 
 beforeEach(() => {
   localStorage.clear();
@@ -29,9 +30,6 @@ const oldLinks = (all, prefix) => all.filter((lnk) => {
   const tgtMatch = lnk.target.key === prefix || lnk.target.key.startsWith(prefix + ':') || prefix.startsWith(lnk.target.key + ':');
   return srcMatch || tgtMatch;
 });
-/** @param {any[]} all @param {string} prefix */
-const oldBookmarks = (all, prefix) => all.filter((b) => b && typeof b === 'object' && !!b.id && typeof b.hlKey === 'string' && b.hlKey !== '' && (b.hlKey === prefix || b.hlKey.indexOf(prefix + ':') === 0));
-
 // A small deterministic generator, so a failure names a reproducible case.
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const SEGS = [['letter', 'bible', 'journal'], ['a', 'b', 'genesis'], ['0', '1', '2'], ['3', '10-40', '12-20']];
@@ -100,24 +98,15 @@ describe('LinkStore.getForKeyPrefix answers what the whole-store filter answered
   });
 });
 
-describe('BookmarkStore.getForKeyPrefix answers what the whole-store filter answered', () => {
-  it('exact or finer keys only, same order, over 300 random bookmarks and 64 prefixes', () => {
-    const r = rng(70);
-    const bms = [];
-    for (let i = 0; i < 300; i++) bms.push({ id: 'b' + i, hlKey: key(r), label: '', thought: '', created: i, updated: i });
+describe('BookmarkStore.ofPage reads the same index', () => {
+  it('a page has the records on it, in their order, over 300 random bookmarks', () => {
+    const r = rng(70), bms = [];
+    const made = () => { let k = key(r); while (k.split(':').length < (k.startsWith('bible') ? 3 : 2)) k = key(r); return k; };   // a key names a page or a part of one
+    for (let i = 0; i < 300; i++) bms.push({ id: 'b' + i, hlKey: made(), label: '', thought: '', created: i, updated: i });
     BookmarkStore.replaceAll(bms);
-    const all = BookmarkStore.all();
-    for (const p of prefixes(r)) {
-      expect(BookmarkStore.getForKeyPrefix(p).map((b) => b.id), p).toEqual(oldBookmarks(all, p).map((b) => b.id));
+    for (const page of new Set(bms.map((b) => pageKeyOf(b.hlKey)))) {
+      expect(any(BookmarkStore.ofPage(page)).ids, page).toEqual(bms.filter((b) => pageKeyOf(b.hlKey) === page).map((b) => b.id));
     }
-  });
-
-  it('follows add and remove, and a coarse bookmark never floods the verses under it', () => {
-    BookmarkStore.add({ id: 'k1', hlKey: 'bible:genesis:1', label: 'Gen 1', thought: '', created: 1, updated: 1 });
-    BookmarkStore.add({ id: 'k2', hlKey: 'bible:genesis:1:3:0-4', label: 'In the', thought: '', created: 2, updated: 2 });
-    expect(BookmarkStore.getForKeyPrefix('bible:genesis:1:3').map((b) => b.id)).toEqual(['k2']);
-    expect(BookmarkStore.getForKeyPrefix('bible:genesis:1').map((b) => b.id)).toEqual(['k1', 'k2']);
-    BookmarkStore.remove('k2');
-    expect(BookmarkStore.getForKeyPrefix('bible:genesis:1:3')).toEqual([]);
+    expect(BookmarkStore.count()).toBe(new Set(bms.map((b) => pageKeyOf(b.hlKey))).size);
   });
 });

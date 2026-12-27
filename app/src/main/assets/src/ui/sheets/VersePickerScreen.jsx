@@ -12,7 +12,6 @@ import { inReadersBible, isTranslationLoaded, readersBible, translationLang } fr
 
 export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
-  const item = refineRequest.item;
   const isStudy = target.type === 'study';
   const bodyRef = React.useRef(null);
   // Native-selection capture. Shape:
@@ -23,15 +22,9 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   //   text: the actual selected substring (used for preview + Journal excerpt)
   // It opens on the verse that was asked for ("John 3:16"), below.
 
-  // Resolve chapter object
-  const chapter = React.useMemo(() => {
-    if (isStudy) {
-      const M = _matthew();
-      return M && M.chapters.find(c => c.num === target.chapter) || null;
-    }
-    const b = _allBooks()[target.bookId];
-    return b && b.chapters.find(c => c.num === target.chapter) || null;
-  }, [isStudy, target.bookId, target.chapter]);
+  // The name a verse chosen here gets is its book's own: the row it came by may be named by a verse, or by the chapter's heading.
+  const book = isStudy ? _matthew() : _allBooks()[target.bookId];
+  const chapter = book && book.chapters.find(c => c.num === target.chapter) || null;
 
   // Flat verses list — handles both Bible (sections[].verses[]) and study (verses[]) shapes. The Bible's are in the
   // reader's own Bible, as their page is: what is found and chosen here is found again there.
@@ -290,8 +283,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       baseKey = bibleHlKey(target.bookId, target.chapter, v1) + (v2 && v2 !== v1 ? '-' + v2 : '');
     }
     refinedTarget.key = isPartial ? baseKey + ':' + info.charStart + '-' + info.charEnd : baseKey;
-    const baseLabel = item.title || target.label.replace(/\s\d+(?::\d+(?:-\d+)?)?$/, '');
-    refinedTarget.label = chapterName(baseLabel, target.chapter + ':' + verseFrag);
+    refinedTarget.label = chapterName(book.title, target.chapter + ':' + verseFrag);
     refinedTarget.text = info.text;
     refinedTarget.preview = info.text || (v1Obj && v1Obj.text) || '';
 
@@ -307,7 +299,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     const sourceEndpoint = buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText);
     const newLink = persistLink(sourceEndpoint, refinedTarget);
     onClose(newLink || null);
-  }, [selInfo, wholeVerses, captureSelectionSync, target, item, isStudy, verses, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink]);
+  }, [selInfo, wholeVerses, captureSelectionSync, target, book, isStudy, verses, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink]);
 
   if (!chapter) {
     return (
@@ -321,7 +313,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     );
   }
 
-  const titleText = chapterName(item.title || target.label.replace(/\s\d+$/, ''), target.chapter);
+  const titleText = chapterName(book.title, target.chapter);
   const hasSelection = !!selInfo;
   const previewText = selInfo ? (selInfo.text || '') : '';
   // Step-context breadcrumb — tells the user WHERE they are in the flow and,

@@ -75,7 +75,7 @@
     ],
     renderers: [
       'applyDOMHighlights', 'applyNoteIcons', 'applyActiveNoteState',
-      'applyDOMLinks', 'applyDOMBookmarks', 'snapRangeToWords',
+      'applyDOMLinks', 'snapRangeToWords',
       'StaticSubtree'
     ],
     helpers: [
@@ -83,7 +83,6 @@
       'relativeDate',
       'gardenUrl', 'gardenCacheKey', 'gardenPreload', 'gardenIsCached',
       'describeTab', 'tabContentKey',
-      'searchNavIndex',
       'navItemToEndpoint', 'buildSourceEndpoint',
       '_bookTitle', 'noteSourceLabel', 'noteSourceNav',
       'useMarkAsRead',

@@ -368,4 +368,17 @@ describe('quotation marks that close one inside the other', () => {
     expect(box.querySelector('[data-hl-key]').textContent).toBe(SAID);
     act(() => NoteStore.replaceAll({}));
   });
+
+  it('Hebrew and Greek stand in their own tongue; with a verse’s key each run opens its words, with a letter’s it does not', () => {
+    const MIXED = 'For Joshua (יהושע), and ἐγώ εἰμι.’ ”', box = render(<p>{mod.quotesKept(MIXED, 'bible:zechariah:6:11')}</p>).container;
+    const runs = (/** @type {Element} */ el) => [...el.querySelectorAll('[lang]')].map((r) => [r.getAttribute('lang'), r.textContent, r.getAttribute('data-ow'), r.getAttribute('role'), r.getAttribute('dir')]);
+    expect(box.textContent).toBe(MIXED);
+    expect(runs(box)).toEqual([['he', 'יהושע', 'bible:zechariah:6:11', 'button', null], ['el', 'ἐγώ εἰμι', 'bible:zechariah:6:11', 'button', null]]);
+    for (const at of [undefined, '', 'letter:the-wide-path:3']) expect(runs(render(<p>{mod.quotesKept(MIXED, at)}</p>).container), String(at)).toEqual([['he', 'יהושע', null, null, null], ['el', 'ἐγώ εἰμι', null, null, null]]);
+  });
+
+  it('the one Hebrew name the letters quote is known by the note it stands in, and by nothing less', () => {
+    expect(mod.verseNamed('In Zechariah 6:11, the original Hebrew word for Joshua is Yahushua (יהושע)')).toBe('bible:zechariah:6:11');
+    expect(mod.verseNamed('The Name of The Lord - YahuShua (יהושע)')).toBe('');
+  });
 });

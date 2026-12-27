@@ -7,8 +7,8 @@
    reading position, user settings — and neither is worth its own wrapper
    in app.jsx, which is held to a hard 800-line canary.
 
-   Contexts carry CONFIG only. Per-screen wiring (the scroll container, the
-   pager descriptor) reaches AutoScrollControl as props from ScreenLayout,
+   Contexts carry CONFIG only. The page being read (its column, whether it
+   can turn) reaches AutoScrollControl as props from ui/pager/ReaderPager.jsx,
    because that is where it exists.
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -33,12 +33,11 @@ export function ReadingChromeProvider({ screen, dotEnabled, onGo, dotPlace = nul
     speedLpm: clampLpm(s.autoScrollLpm),
     autoNext: !!s.autoScrollNext,
     endDwellMs: clampEndDwell(s.autoScrollEndMs),
-    keepScreenOnPref: s.keepScreenOn !== false,
     onSpeedChange: (lpm) => { if (updateSetting) updateSetting('autoScrollLpm', String(lpm)); },
     // Same write-back shape for the dwell, so the countdown can be tuned from
     // the pill without a trip to Settings. Clamped here, not at the caller.
     onDwellChange: (ms) => { if (updateSetting) updateSetting('autoScrollEndMs', String(clampEndDwell(ms))); },
-  }), [s.autoScroll, s.autoScrollLpm, s.autoScrollNext, s.autoScrollEndMs, s.keepScreenOn, updateSetting]);
+  }), [s.autoScroll, s.autoScrollLpm, s.autoScrollNext, s.autoScrollEndMs, updateSetting]);
 
   // The top bar's ⋯ menu (MoreMenu.jsx): App's theme and two destinations, the
   // compact-bar and history switches, and the text size it steps. Un-memoized

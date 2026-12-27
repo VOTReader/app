@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 
 vi.mock('../utils/platform-bridge.js', () => ({
@@ -9,6 +9,7 @@ vi.mock('../utils/toast.js', () => ({ showToast: vi.fn() }));
 
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { showToast } from '../utils/toast.js';
+import { FULLSCREEN_GESTURE_EVENT } from '../utils/fullscreen-gesture-event.js';
 import { isFullscreenGestureTarget, useFullscreenGesture } from './use-fullscreen-gesture.js';
 
 function mount(props = {}) {
@@ -26,8 +27,10 @@ function doubleTap(target, x = 20, y = 20) {
   });
 }
 
+beforeEach(() => { document.documentElement.requestFullscreen = vi.fn(); });   // jsdom has none
 afterEach(() => {
   cleanup();
+  delete document.documentElement.requestFullscreen;
   vi.clearAllMocks();
   PlatformBridge.isAndroid = false;
   Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
@@ -47,6 +50,21 @@ describe('useFullscreenGesture', () => {
       text: 'Double-tap an empty part of the page to leave full screen.',
     }));
     expect(onHintShown).toHaveBeenCalledWith(1);
+  });
+
+  // 12-27: Safari on an iPhone shows no page full screen; two taps there said how to leave a full screen that had not come.
+  it('a browser without full screen: two taps ask for nothing, tell nobody and say nothing', () => {
+    delete document.documentElement.requestFullscreen;
+    const heard = vi.fn();
+    document.addEventListener(FULLSCREEN_GESTURE_EVENT, heard);
+    const onHintShown = vi.fn();
+    mount({ onHintShown });
+    doubleTap(document.body.appendChild(document.createElement('p')));
+    document.removeEventListener(FULLSCREEN_GESTURE_EVENT, heard);
+    expect(PlatformBridge.setImmersiveMode).not.toHaveBeenCalled();
+    expect(heard).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(onHintShown).not.toHaveBeenCalled();
   });
 
   it('returns web fullscreen to regular view without repeating the teaching toast', () => {
@@ -238,8 +256,9 @@ describe('useFullscreenGesture', () => {
 
   /* Chrome answers a double-click on blank margin by selecting the nearest
      word (measured: the chapter heading, 500 px away). That is still the open
-     area the reader double-clicked. */
-  it('still toggles when the double-click on the margin selected a word somewhere else', () => {
+     area the reader double-clicked, and the word is let go: its menu rose over
+     the page, and auto scroll stood still for it (12-27). */
+  it('still toggles when the double-click on the margin selected a word somewhere else, and lets that word go', () => {
     mount();
     const margin = document.body.appendChild(document.createElement('div'));
     const heading = document.body.appendChild(document.createElement('h2'));
@@ -252,7 +271,7 @@ describe('useFullscreenGesture', () => {
       pointer('pointerup', margin, 'mouse');
     });
     expect(PlatformBridge.setImmersiveMode).toHaveBeenCalledTimes(1);
-    window.getSelection().removeAllRanges();
+    expect(String(window.getSelection())).toBe('');
   });
 
   it('still toggles on a desktop double-click in an open area, and on a touch double-tap on text', () => {
@@ -308,5 +327,18 @@ describe('isFullscreenGestureTarget', () => {
     const inner = h.appendChild(document.createElement('span'));
     expect(isFullscreenGestureTarget(h)).toBe(false);
     expect(isFullscreenGestureTarget(inner)).toBe(false);
+  });
+
+  // A verse in Hebrew or Greek takes the keyboard (Enter opens its words, 12-26), and the double tap on it was gone.
+  it('a verse the keyboard can stand on is reading text, and a control in it is not', () => {
+    const verse = document.body.appendChild(document.createElement('span'));
+    verse.className = 'verse';
+    verse.tabIndex = 0;
+    const words = verse.appendChild(document.createElement('span'));
+    const link = verse.appendChild(document.createElement('span'));
+    link.setAttribute('role', 'button');
+    link.tabIndex = 0;
+    expect(isFullscreenGestureTarget(words)).toBe(true);
+    expect(isFullscreenGestureTarget(link)).toBe(false);
   });
 });

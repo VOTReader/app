@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* The one connection row (digest B1: the main screen and the no-WebGL list
-   share one component). The panel skin carries the row's actions and lights
+   share one component). The panel skin lights
    its thread on hover AND keyboard focus (A5); the fallback skin keeps the
    list's own classes, so its theme-aware look is unchanged. */
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -11,16 +11,14 @@ afterEach(cleanup);
 const ul = (row) => render(<ul>{row}</ul>);
 
 describe('ConnectionRow', () => {
-  it('panel skin: main and Open each do their own thing', () => {
-    const onMain = vi.fn(), onOpen = vi.fn();
+  it('panel skin: the row does its own thing', () => {
+    const onMain = vi.fn();
     const { container } = ul(<ConnectionRow title="Romans 4:7" text="Blessed are those"
-      onMain={onMain} mainLabel="Romans 4:7, 182 votes"
-      onOpen={onOpen} openLabel="Open in reader: Romans 4:7" />);
+      onMain={onMain} mainLabel="Romans 4:7, 182 votes" />);
     expect(container.querySelector('li.sw-row .sw-row-main .sw-row-ref').textContent).toBe('Romans 4:7');
     expect(container.querySelector('.sw-row-text').textContent).toBe('Blessed are those');
     fireEvent.click(screen.getByRole('button', { name: 'Romans 4:7, 182 votes' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Romans 4:7' }));
-    expect([onMain.mock.calls.length, onOpen.mock.calls.length]).toEqual([1, 1]);
+    expect(onMain).toHaveBeenCalledTimes(1);
   });
 
   it("a named row keeps its verse as the main button's description (s24.1)", () => {
@@ -34,23 +32,20 @@ describe('ConnectionRow', () => {
 
   it('lights on hover and on keyboard focus, and lets go when focus leaves the row', () => {
     const onLight = vi.fn();
-    const { container } = ul(<ConnectionRow title="A" onMain={() => {}} onOpen={() => {}} onLight={onLight} />);
+    const { container } = ul(<ConnectionRow title="A" onMain={() => {}} onLight={onLight} />);
     const li = container.querySelector('li');
     fireEvent.mouseEnter(li);
     fireEvent.mouseLeave(li);
-    const [main, open] = container.querySelectorAll('button');
+    const main = container.querySelector('button');
     fireEvent.focus(main);
-    // moving focus between the row's own buttons keeps it lit
-    fireEvent.blur(main, { relatedTarget: open });
-    fireEvent.blur(open, { relatedTarget: document.body });
+    fireEvent.blur(main, { relatedTarget: document.body });
     expect(onLight.mock.calls.map((c) => c[0])).toEqual([true, false, true, false]);
   });
 
-  it('fallback skin keeps the list\'s classes and has no actions unless given', () => {
+  it('fallback skin keeps the list\'s classes', () => {
     const { container } = ul(<ConnectionRow skin="fallback" title="Genesis 1:1" text="In the beginning" />);
     expect(container.querySelector('button.swf-row .swf-row-top .swf-ref').textContent).toBe('Genesis 1:1');
     expect(container.querySelector('.swf-snip').textContent).toBe('In the beginning');
-    expect(container.querySelector('.sw-row-actions')).toBeNull();
     expect(container.querySelector('li').className).toBe('');
   });
 

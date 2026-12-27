@@ -209,7 +209,7 @@ function FinishedBar({ fin, barRef }) {
             {head}
             {name ? <span className="audio-bar-part">{' · '}<em className="audio-bar-fin-name">{name}</em></span> : null}
           </span>
-          {line ? <span className="audio-bar-sub"><span className="audio-bar-line2">{line}</span></span> : null}
+          {line ? <span className="audio-bar-sub"><span className="audio-bar-line2"><span className="audio-bar-seg">{line}</span></span></span> : null}
         </span>
       </div>
       <div className="audio-bar-controls">

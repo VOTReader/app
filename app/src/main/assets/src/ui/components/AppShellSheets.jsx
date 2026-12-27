@@ -64,9 +64,8 @@ export function AppShellSheets({
   useModalRegistry({
     id: 'link-picker',
     dismiss: closeLinkPicker,
-    // LinkPicker renders only when `linkPickerSource && !linkRefineRequest`.
-    // Same gate here so the refine screens take dispatch precedence when
-    // they're showing on top.
+    // While a refine screen is showing, the picker waits under it (`covered`):
+    // Escape and Back are that screen's.
     active: !!(linkPickerSource && !linkRefineRequest),
   });
   useModalRegistry({
@@ -174,12 +173,13 @@ export function AppShellSheets({
           // resolver (bare-name bundle-d global, typeof-guarded like every
           // other use of it here).
           onNavigate={(endpoint, meta) => navigateToLink(endpoint, meta || {
-            sourceLetterTitle: _bookmarkSourceLabel(linkSidebarKey),
+            sourceLetterTitle: _bookmarkSourceLabel(linkSidebarKey), lit: true,
           })}
         />
       )}
-      {linkPickerSource && !linkRefineRequest && (
+      {linkPickerSource && (
         <LinkPicker
+          covered={!!linkRefineRequest}
           sourceKey={linkPickerSource.key} sourceLabel={linkPickerSource.label}
           sourceStart={linkPickerSource.start} sourceEnd={linkPickerSource.end}
           sourceText={linkPickerSource.text}
@@ -265,19 +265,18 @@ export function AppShellSheets({
       )}
       {bookmarkPopoverPayload && (
         <BookmarkPopover
-          bkmIds={bookmarkPopoverPayload.bkmIds}
-          here={bookmarkPopoverPayload.here || null}
+          id={bookmarkPopoverPayload}
           onClose={() => setBookmarkPopoverPayload(null)}
         />
       )}
       {/* BookmarkCreateSheet — a bookmark's name, from Edit (window.__bookmarkEdit). Saving commits to
-          BookmarkStore; the inline icon re-applies via the store subscription in useDomAnnotationSync. */}
+          BookmarkStore. */}
       {bookmarkCreatePending && (
         <BookmarkCreateSheet
           pending={bookmarkCreatePending}
           onCancel={() => setBookmarkCreatePending(null)}
           onConfirm={(bkm) => {
-            BookmarkStore.update(bkm.editId, { label: bkm.label, thought: bkm.thought });
+            BookmarkStore.update(bkm.editId, { label: bkm.label });
             setBookmarkCreatePending(null);
           }}
           onDelete={(editId) => {

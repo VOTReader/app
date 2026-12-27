@@ -184,8 +184,26 @@ describe('the search', () => {
     const p = props({ onCommand: vi.fn(), settings: { translation: 'kjv' } });
     await typeIn(p, '/home');
     expect(engine().init).toHaveBeenCalledWith(expect.objectContaining({ translation: 'kjv' }));
-    expect(document.querySelector('.srch-progress').textContent).toBe('Getting search ready… 5 of 10');
+    expect(document.querySelector('.srch-progress').textContent).toBe('Getting search ready…');
+    expect(/** @type {any} */ (document.querySelector('.srch-progress-bar-fill')).style.width).toBe('50%');
     expect(p.onCommand).toHaveBeenCalledWith('home');
+  });
+
+  // The first visit builds the index for some seconds (Rook, Patch 12-26: a black page): the start page needs none of it.
+  it('the start page stands while the index is built, and does not move when it is', async () => {
+    let built = () => {};
+    engine().getState = () => ({ ready: false, building: true });
+    engine().init = vi.fn((o) => { o.onProgress(5, 10); return new Promise((r) => { built = () => r(true); }); });
+    const p = props();
+    const { container } = render(<SearchScreen {...p} />);
+    await settle(0);
+    const picks = container.querySelector('.srch-goto'), bar = container.querySelector('.srch-progress');
+    expect(picks).toBeTruthy();
+    expect(picks.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING, 'the bar is under it').toBeTruthy();
+    built();
+    await settle(0);
+    expect(container.querySelector('.srch-goto')).toBe(picks);
+    expect(container.querySelector('.srch-progress')).toBeNull();
   });
 
   it('an index ready for another edition is built again', async () => {
@@ -434,6 +452,25 @@ describe('All', () => {
     expect(document.querySelector('.srch-songs'), 'a side is its own texts').toBeNull();
     r.rerender(<SearchScreen {...p} searchContext={ONE} searchScope={ONE} query="creation" />);
     expect([document.querySelector('.srch-songs'), texts('.srch-group-name')], 'and so is the volume he came from').toEqual([null, []]);
+  });
+
+  it('the songs are asked for when a search under All has answered, and their row comes with them', async () => {
+    let ver = 0, tell = () => {};
+    const songs = { loaded: false, error: false, getVersion: () => ver, subscribe: (f) => { tell = f; return () => {}; }, load: vi.fn(() => Promise.resolve(true)) };
+    window.SongCatalog = songs;
+    window.findSongFamilies = () => (songs.loaded ? [1] : []);
+    try {
+      finds({ results: letters('v1', 1) });
+      const p = props({ onOpenSongs: vi.fn(), settings: { searchCorpus: 'scriptures' } });
+      const r = await typeIn(p, 'the wide path');
+      expect(songs.load, 'the Bible alone needs no songs').not.toHaveBeenCalled();
+      r.rerender(<SearchScreen {...p} settings={{}} query="the wide path" />);
+      await settle();
+      expect(songs.load).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('.srch-songs')).toBeNull();
+      act(() => { songs.loaded = true; ver++; tell(); });
+      expect(document.querySelector('.srch-songs').textContent).toBe('1 song matches “the wide path”');
+    } finally { delete window.SongCatalog; }
   });
 
   it('a reference has no notes and headings; words no text holds still show those that hold them', async () => {
@@ -822,6 +859,22 @@ describe('a place typed', () => {
     } finally { delete window.VERSE_CITES; }
   });
 
+  it('the file of the letters that quote a verse did not come: the Volumes say so and ask again, instead of an empty page', async () => {
+    const fails = () => act(async () => { [...document.querySelectorAll('script[src*="verse-cites"]')].pop().dispatchEvent(new Event('error')); });
+    finds({ parsed: { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 } });
+    const r = await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'john 3:16');
+    await fails();
+    expect(texts('.ui-empty-title')).toEqual(['Couldn’t load the letters']);
+    expect(status()).toBe('Couldn’t load the letters.');
+    click('.ui-empty button', 'Try again');
+    expect(texts('.ui-empty-title')).toEqual([]);
+    await fails();
+    expect(texts('.ui-empty-title'), 'and says it again').toEqual(['Couldn’t load the letters']);
+    r.rerender(<SearchScreen {...props({ settings: { searchCorpus: 'all' } })} query="john 3:16" />);
+    await settle();
+    expect(texts('.ui-empty-title'), 'of the Volumes alone').toEqual([]);
+  });
+
   it('what the box offers is asked for of the tab\u2019s own side', async () => {
     const asked = async (/** @type {string} */ tab) => {
       engine().suggest = vi.fn(() => []);
@@ -849,6 +902,37 @@ describe('a place typed', () => {
     expect(lines()).toEqual(['There is no Genesis 99. Genesis has 1 chapter.']);
     expect(direct()).toEqual(['Genesis | 1 chapter']);
     window.BOOKS = had;
+  });
+
+  it('Enter opens a place typed by its reference, once it is answered; anything with more to choose from stays', async () => {
+    const JOHN = { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 };
+    const enter = async (/** @type {any} */ found, /** @type {string} */ q) => {
+      finds(found);
+      const p = props({ onSelect: vi.fn() }), r = await typeIn(p, q);
+      fireEvent.keyDown(box(), { key: 'Enter' });
+      await settle();
+      const opened = p.onSelect.mock.calls.map((/** @type {any[]} */ c) => c[0].__label); r.unmount();
+      return opened;
+    };
+    expect(await enter({ parsed: JOHN }, 'john 3:16')).toEqual(['John 3:16']);
+    expect(await enter({ parsed: { kind: 'ref-book', bookId: 'john', bookTitle: 'John' } }, 'john'), 'a book').toEqual([]);
+    expect(await enter({ parsed: { ...JOHN, twin: { bookId: '1-john', bookTitle: '1 John' } } }, 'john 3:16'), 'one of two books').toEqual([]);
+    expect(await enter({ parsed: JOHN, results: verses(2) }, 'john 3:16'), 'words too').toEqual([]);
+    expect(await enter({ results: verses(2) }, 'still waters'), 'words').toEqual([]);
+    // pressed before the answer: it opens as that comes, and not when a key was typed since
+    const p = props({ onSelect: vi.fn() });
+    finds({ parsed: JOHN });
+    const r = render(<SearchScreen {...p} query="john 3:17" />);
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(p.onSelect).not.toHaveBeenCalled();
+    await settle();
+    expect(p.onSelect).toHaveBeenCalledTimes(1);
+    r.unmount();
+    const typedOn = props({ onSelect: vi.fn() }), r2 = render(<SearchScreen {...typedOn} query="john 3:18" />);
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    r2.rerender(<SearchScreen {...typedOn} query="john 3:17-18" />);
+    await settle();
+    expect(typedOn.onSelect).not.toHaveBeenCalled();
   });
 
   it('a letter that is not there is said, with no card', async () => {
@@ -1049,13 +1133,21 @@ describe('what the reader has read or marked', () => {
   it('comes a little sooner and says so; nothing with history off', async () => {
     const now = Date.now();
     window.HistoryStore = { list: () => [{ key: 'lt:v1-3', ts: now }] };
-    window.BookmarkStore = { all: () => [{ id: 'b', hlKey: 'letter:v1-4:2' }] };
+    window.BookmarkStore = { records: () => [{ id: 'b', hlKey: 'letter:v1-4:2' }] };
     finds({ results: letters('v1', 12) });
     const r = await typeIn(props({ settings: { searchCorpus: 'volumes', historyEnabled: true } }), 'love');
     expect(cards().slice(0, 4)).toEqual(['v1-0', 'v1-4 (marked)', 'v1-1', 'v1-3 (opened today)']);
     r.unmount();
     await typeIn(props({ settings: { searchCorpus: 'volumes', historyEnabled: false } }), 'loved');
     expect(cards().slice(0, 3), 'a mark is his own, whatever the history').toEqual(['v1-0', 'v1-4 (marked)', 'v1-1']);
+  });
+
+  /* A bookmark is a whole chapter since 12-26; the verse an older version made one on is still the verse he marked. */
+  it('a verse bookmarked before a bookmark was a whole chapter is marked', async () => {
+    window.BookmarkStore = { all: () => [{ id: 'b', hlKey: 'bible:john:3' }], records: () => [null, { id: 'b', hlKey: 'bible:john:3:5' }] };
+    finds({ results: verses(12, 'john', 3) });
+    await typeIn(props({ settings: { searchCorpus: 'scriptures', historyEnabled: true } }), 'love');
+    expect(cards().filter((c) => /marked/.test(c))).toEqual(['john 3:5 (marked)']);
   });
 });
 

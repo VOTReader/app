@@ -542,6 +542,17 @@ describe('a frame that names one song', () => {
     expect(document.querySelector('.vot-toast').textContent).toBe('This song is no longer shared.');
   });
 
+  // A link names the volume of the song's letter; the songs of no letter (two in three) name a list that has nothing in it.
+  it('a link to a song of no letter has the list of its own kind under it, not an empty page', () => {
+    draw({ k: 'hub' }, { k: 'list', v: 'col:originals' }, { k: 'song', v: id(10) });
+    expect(player.holdSong).toHaveBeenCalledWith(id(10), { ids: [9, 10].map(id), label: 'Flock originals' });
+    expect(opened.n).toBe(1);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith({ k: 'list', v: 'set:originals' });
+    expect(back.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
+  });
+
   it('a song that is gone leaves its list alone', () => {
     draw({ k: 'hub' }, { k: 'song', v: 'gone' });
     expect(player.holdSong).not.toHaveBeenCalled();

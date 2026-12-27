@@ -12,7 +12,7 @@ import { VersePickerScreen } from './VersePickerScreen.jsx';
 import { snapRangeToWords } from '../../renderer/annotation-engine.jsx';
 
 function stubGlobals() {
-  window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: 'In the beginning God created the heavens and the earth.' }, { n: 2, text: 'And the earth was without form.' }] }] } });
+  window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'In the beginning God created the heavens and the earth.' }, { n: 2, text: 'And the earth was without form.' }] }] } });
   window._matthew = () => null;
   window.snapRangeToWords = (t, s, e) => ({ start: s, end: e });
   window.buildSourceEndpoint = () => ({ key: 's', label: 'src' });
@@ -149,7 +149,7 @@ describe('VersePickerScreen find + selectionchange', () => {
 
   it('finds a verse by the plain apostrophe a phone types', () => {
     stubGlobals();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: 'And he took his father\u2019s flock.' }, { n: 2, text: 'And he went out.' }] }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'And he took his father\u2019s flock.' }, { n: 2, text: 'And he went out.' }] }] } });
     const { container } = render(<VersePickerScreen {...baseProps} />);
     fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: "Father's" } });
     expect(container.querySelector('.picker-find-count').textContent).toBe('1 of 2');
@@ -306,7 +306,7 @@ describe('VersePickerScreen: a selection ending at offset 0 of the next verse', 
     vi.useFakeTimers();
     stubGlobalsRealSnap();
     const said = 'He said, ‘Go in peace.’ ” And he went his way.';
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: said }] }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: said }] }] } });
     const { container } = render(<VersePickerScreen {...baseProps} />);
     const words = container.querySelector('.picker-verse-text');
     expect([...words.querySelectorAll('.ui-nowrap')].map((s) => s.textContent)).toEqual(['.’ ”']);
@@ -321,7 +321,7 @@ describe('VersePickerScreen: a selection ending at offset 0 of the next verse', 
   it('with the list filtered, the end steps back to the previous verse SHOWN, not verse n-1', () => {
     vi.useFakeTimers();
     stubGlobalsRealSnap();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: V1 }, { n: 2, text: V2 }, { n: 3, text: V3 }] }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: V1 }, { n: 2, text: V2 }, { n: 3, text: V3 }] }] } });
     const { container } = render(<VersePickerScreen {...baseProps} />);
     fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: 'god' } });
     const rows = container.querySelectorAll('.picker-verse-selectable');
@@ -404,7 +404,7 @@ describe('VersePickerScreen drag across a filtered seam (sweep v079)', () => {
 
   function renderFiltered(q) {
     stubGlobals();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: TEN }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: TEN }] } });
     const r = render(<VersePickerScreen {...baseProps} />);
     if (q) fireEvent.change(r.container.querySelector('.picker-find-input'), { target: { value: q } });
     return r;
@@ -514,7 +514,7 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
   const FIVE = [1, 2, 3, 4, 5].map((n) => ({ n, text: 'Verse ' + n + ' text.' }));
   const stubFive = () => {
     stubGlobals();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: FIVE }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: FIVE }] } });
   };
   const nums = (c) => [...c.querySelectorAll('.picker-verse-num')];
   const ringed = (c) => [...c.querySelectorAll('.picker-verse-selectable')]
@@ -548,6 +548,16 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
     expect(onClose.mock.calls[0][0]).toMatchObject({ verse: 4, label: 'Genesis 1:4', key: 'bible:genesis:1:4', text: 'Verse 4 text.' });
     fireEvent.click(nums(container)[2]);   // another number widens it
     expect(ringed(container)).toEqual([3, 4]);
+  });
+
+  it('names a verse by its book, whatever the row it came by is called ("Genesis 1:4 1:4", "The Beatitudes 5:3")', () => {
+    stubFive();
+    const onClose = vi.fn();
+    const asked = { item: { title: 'Genesis 1:4' }, target: { ...refineRequest.target, verse: 4, label: 'Genesis 1:4', key: 'bible:genesis:1:4' } };
+    const { container } = render(<VersePickerScreen {...baseProps} refineRequest={asked} returnTargetInsteadOfLink={true} onClose={onClose} />);
+    expect(container.querySelector('.picker-title').textContent).toBe('Genesis 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Insert Genesis 1:4' }));
+    expect(onClose.mock.calls[0][0].label).toBe('Genesis 1:4');
   });
 
   it('a range that was asked for is chosen whole, and one verse taken instead keeps nothing of it', () => {
@@ -585,7 +595,7 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
 
   it('with the list filtered, a range that would take in hidden verses starts over instead', () => {
     stubGlobals();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: FIVE.map((v) => ({ ...v, text: (v.n % 2 ? 'odd ' : 'even ') + v.n })) }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: FIVE.map((v) => ({ ...v, text: (v.n % 2 ? 'odd ' : 'even ') + v.n })) }] } });
     const r = render(<VersePickerScreen {...baseProps} />);
     fireEvent.change(r.container.querySelector('.picker-find-input'), { target: { value: 'odd' } });   // 1, 3, 5 shown
     fireEvent.click(nums(r.container)[0]);   // verse 1

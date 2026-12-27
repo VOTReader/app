@@ -344,6 +344,17 @@ describe('a chapter picked from the index a search opened backs to that index, t
     expect(props.setScreen).not.toHaveBeenCalledWith('scripture-genre');
   });
 
+  it('a one-chapter book opened from the Bible backs to it, and its ‹ names it, not the book it is on', () => {
+    const { routes, props } = at({ screen: 'bible-ch', bookId: 'jude', book: JUDE, chapterNum: 1, chapter: { num: 1 }, fromSearch: false });
+    const v = find(routes['bible-ch'](), G.BibleChapterView);
+    v.props.onIndex();
+    expect(props.goScripturesHome).toHaveBeenCalled();
+    expect(v.props.indexLabel).toBe('The Bible');
+    const own = (over) => find(at({ screen: 'bible-ch', ...over }).routes['bible-ch'](), G.BibleChapterView).props.indexLabel;
+    expect(own({ chapterNum: 6, chapter: { num: 6 }, fromSearch: false }), 'Romans 6: its own contents, named for the book').toBe('');
+    expect(own({ bookId: 'jude', book: JUDE, chapterNum: 1, chapter: { num: 1 }, fromSearchIndex: true }), 'Jude, back to its page').toBe('');
+  });
+
   it('the Matthew study index and its chapter do the same', () => {
     const a = makeRoutes({ screen: 'matthew-idx', bookId: 'matthew', chapterNum: null, letterId: null, searchLanding: null });
     const idx = find(a.routes['matthew-idx'](), G.ChapterIndex);

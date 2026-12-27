@@ -5,12 +5,15 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { ScripturesHome, forgetTestament } from './ScripturesHome.jsx';
+import { StudyIntroduction } from '../components/StudyIntroduction.jsx';
+import { BgDrawContext } from '../components/bg-draw.js';
 import { setReadingHost } from '../../utils/reading-list.js';
-import { _forgetViewsForTests } from '../../utils/tab-view.js';
+import { _forgetViewsForTests, keepView } from '../../utils/tab-view.js';
+import { OfflineEditions } from '../../utils/offline-editions.js';
 
 const GENRES = {
   ot: [{ id: 'law', label: 'The Law', books: [{ id: 'genesis', title: 'Genesis' }, { id: 'exodus', title: 'Exodus' }] }],
-  nt: [{ id: 'gospels', label: 'Gospels', books: [{ id: 'matthew', title: 'Matthew' }, { id: 'john', title: 'John' }] }, { id: 'acts', label: 'Acts', books: [{ id: 'acts', title: 'Acts' }] }],
+  nt: [{ id: 'gospels', label: 'Gospels', books: [{ id: 'matthew-plain', title: 'Matthew' }, { id: 'john', title: 'John' }] }, { id: 'acts', label: 'Acts', books: [{ id: 'acts', title: 'Acts' }] }],
 };
 
 beforeEach(() => {
@@ -56,6 +59,11 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     expect(books(renderAt({ history: [JOHN] }).container)).toEqual(['Genesis', 'Exodus']);
   });
 
+  it('a chapter of the Matthew Study Bible is of the New Testament too', () => {
+    const { container } = renderAt({ history: [{ type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5, ts: 1 }, { ...JOHN, bookId: 'genesis' }] });
+    expect(books(container)).toEqual(['Matthew', 'John', 'Acts']);
+  });
+
   it('a reload keeps the testament he picked, in this tab', async () => {
     let tab = { id: 't1', screen: 'scriptures-home' };
     setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
@@ -65,6 +73,20 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
       await new Promise((r) => setTimeout(r, 330));
       cleanup(); forgetTestament(); _forgetViewsForTests(); tab = JSON.parse(JSON.stringify(tab));
       expect(books(renderAt().container)).toEqual(['Matthew', 'John', 'Acts']);
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
+  });
+
+  it('drawn for another tab\'s card, it is as that tab was left, not as the one on screen; so is the study Bible\'s introduction', () => {
+    setReadingHost({ tab: () => ({ id: 'on-screen', screen: 'scriptures-home' }), patch: () => {} });
+    const drawn = (views, page) => render(<BgDrawContext.Provider value={{ restore: null, views }}>{page}</BgDrawContext.Provider>).container;
+    const bible = <ScripturesHome onSelect={() => {}} onBack={() => {}} translation="nkjv" />;
+    const intro = <StudyIntroduction preface={{ title: 'Introduction', blocks: [{ segments: [{ t: 'text', v: 'One' }] }, { segments: [{ t: 'text', v: 'Two' }] }] }} onInAppLink={() => {}} />;
+    try {
+      keepView('scriptures-home', { half: 'ot' });
+      expect(books(drawn({ 'scriptures-home': { half: 'nt' } }, bible))).toEqual(['Matthew', 'John', 'Acts']);
+      expect(drawn({ 'matthew-idx': { intro: true } }, intro).textContent).toContain('Two');
+      keepView('matthew-idx', { intro: true });
+      expect(drawn({}, intro).textContent).not.toContain('Two');
     } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
@@ -106,6 +128,21 @@ describe('ScripturesHome — the translation pill (mw17 A02.1, r-bindex)', () =>
     act(() => { fireEvent.click(rvr); });
     expect(onTranslation).toHaveBeenCalledWith('rvr');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('says whose words the Bible shows while the picked translation is not on this phone', async () => {
+    const sw = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
+    Object.defineProperty(navigator, 'serviceWorker', { value: { controller: {} }, configurable: true });
+    vi.stubGlobal('caches', { match: async () => undefined });
+    try {
+      const { getByRole } = renderAt({ onTranslation: () => {}, translation: 'rvr' });
+      await act(async () => { await OfflineEditions.check(); });
+      const pill = getByRole('button', { name: 'Bible translation: Reina-Valera 1960 (Español) · NKJV until it downloads. Change' });
+      expect(pill.querySelector('.rd-trans-name').textContent).toMatch(/^Reina-Valera.* · NKJV until it downloads$/);
+    } finally {
+      vi.unstubAllGlobals(); OfflineEditions._reset();
+      if (sw) Object.defineProperty(navigator, 'serviceWorker', sw); else delete /** @type {any} */ (navigator).serviceWorker;
+    }
   });
 
   it('stays plain text without a writer', () => {

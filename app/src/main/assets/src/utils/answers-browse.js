@@ -594,15 +594,14 @@ function trigrams(s) {
 }
 
 /**
- * Up to `max` topics whose short title holds a word spelled much like one of a query that found nothing (a typo:
+ * Up to three topics whose short title holds a word spelled much like one of a query that found nothing (a typo:
  * "sabath" → The Sabbath), best first; none when nothing is close. Word against word: measured on the whole title,
  * a long one shared enough runs with anything ("depression" → "The Ascension of The Messiah").
  * @param {any[]} entries ANSWERS
  * @param {string} query
  * @param {(t: string) => string} shortTitle
- * @param {number} [max]
  */
-export function answersClosest(entries, query, shortTitle, max = 3) {
+export function answersClosest(entries, query, shortTitle) {
   const words = (/** @type {string} */ s) => String(s || '').toLowerCase().split('').map((c) => (c >= 'a' && c <= 'z' ? c : ' ')).join('').split(' ').filter((w) => w.length > 3).map(trigrams);
   const asked = words(query);
   const scored = [];
@@ -615,5 +614,5 @@ export function answersClosest(entries, query, shortTitle, max = 3) {
     }
     if (score >= 0.6) scored.push({ e, score });
   }
-  return scored.sort((a, b) => b.score - a.score).slice(0, max).map((x) => x.e);
+  return scored.sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.e);
 }

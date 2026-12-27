@@ -75,6 +75,15 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect(missedNote(settle(one, at(4)), at(4))).toBe(null);
   });
 
+  it('fewer minutes are offered only where they finish later: a plan with a day to spare for every reading has nothing to give', () => {
+    const john = (days) => { let r = newRun({ plan: 'john', name: 'John', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('john') }], pace: { mode: 'by', date: key(days) } }, at(-5)); for (let d = -5; d < 0; d++) r = read(r, d); return settle(r, at(3)); };
+    for (const days of [10, 14, 18, 22, 26, 30]) {
+      const run = john(days), note = missedNote(run, at(3));
+      if (note && note.other) expect(runStatus(note.other.change(run, at(3)), at(3)).projected > runStatus(run, at(3)).projected, days + ' days: ' + note.text + ' ' + note.other.text).toBe(true);
+    }
+    expect(missedNote(john(10), at(3)).other.text).toMatch(/^Stay at /);
+  });
+
   it('the other way keeps the date, and that way leads back', () => {
     const run = settle(luke({ mode: 'minutes', n: 10 }, 5), at(3)), days = totalDays(run);
     const kept = missedNote(run, at(3)).other.change(run, at(3));
@@ -104,6 +113,23 @@ describe('a missed day: what you set stays, the other gives way', () => {
     let slow = run;
     for (let d = 0; d < 20; d++) slow = settle(slow, at(d));
     expect(words(slow, at(20))).toBeLessThan(words(run, at(-1)) * 2.1);
+  });
+
+  it('a chapter a day by a date that is past keeping: a chapter a day still, and the date it finishes now', () => {
+    let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'by', date: key(15) } }, at(-5));
+    for (let d = -5; d < -2; d++) run = read(run, d);
+    const back = settle(run, at(12)), v = planNow(back, at(12));
+    expect([totalDays(run), totalDays(back)]).toEqual([21, 21]);
+    expect(v.missed.text).toBe('You missed 14 days, so it finishes 14 days later.');
+    const near = settle(run, at(6)), stay = missedNote(near, at(6)).other.change(near, at(6));
+    expect(totalDays(stay)).toBe(21);
+  });
+  it('fewer chapters than days until its date: days missed ask for no more a day, and it offers no less for an earlier end', () => {
+    let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'by', date: key(40) } }, at(-5));
+    run = read(run, -5);
+    const back = settle(run, at(9));
+    expect(totalDays(back)).toBeGreaterThan(21);
+    expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 12 days. It still finishes ' + nearDate(key(40), at(9)) + '.', other: null });
   });
 
   it('a weekday plan says the date, since its days are not the calendar\'s', () => {
@@ -141,6 +167,14 @@ describe('the plan today', () => {
     expect(d.ahead.slice(0, 7).map((r) => r.when)).toEqual(['Tomorrow', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Dec 29']);
     expect(planDaysView(R.paused, NOW).ahead[0].when).toMatch(/^Day \d+$/);
     expect([d.past.label, planDaysView(R.volumes, NOW).past.label, planDaysView(R.mixedSide, NOW).past.label]).toEqual(['Matthew 1-12', '10 letters and a preface', 'Genesis 1-4 and 13 letters']);
+  });
+
+  it('missed dates long ago say their year once', () => {
+    const run = read(read(startPlan('psalms', NOW), 0), 6);
+    const gaps = (r, n) => planDaysView(r, at(n)).past.rows.filter((x) => x.gap).map((x) => x.gap);
+    expect(gaps(run, 20)).toEqual(['Dec 23-27', 'Dec 29 to Jan 10']);
+    expect(gaps(run, 340)).toEqual(['Dec 23-27, 2026', 'Dec 29, 2026 to Nov 26']);
+    expect(gaps(read(run, 20), 340)).toEqual(['Dec 23-27, 2026', 'Dec 29, 2026 to Jan 10, 2027', 'Jan 12, 2027 to Nov 26']);
   });
 
   it('knows what the reader read on his own', () => {

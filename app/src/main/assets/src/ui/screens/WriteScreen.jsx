@@ -3,16 +3,17 @@
    ═══════════════════════════════════════════════════════════════════════
    "Send feedback" (Corbin 2026-12-23): one box, a screenshot or four, Send.
    It goes to him, not to Timothy and not to the ministry, and the first line
-   says so, in his words. Under "Want to add…" stands what can go beside the
-   words, as he will read it, each line with a switch; the problem log goes by
-   itself. Keeping, drawing pictures again and sending are utils/mailbox.js's.
+   says so, in his words. What goes beside the words goes by itself, and one
+   line says what (Corbin 2026-12-26: "app version should append automatically
+   without asking, same with page you were on and device type"). Keeping, drawing
+   pictures again and sending are utils/mailbox.js's.
    His rule for the page: no explaining beyond a line.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { Mailbox, MAIL_WORDS_MAX } from '../../utils/mailbox.js';
-import { ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
+import { SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { continueLabel } from './HomeScreen.jsx';
 
@@ -41,22 +42,22 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
   useStoreVersion(Mailbox);
   useStoreVersion(NetStatus);
   const online = !NetStatus.isOffline();
-  const [facts, setFacts] = React.useState(/** @type {any[]} */ ([]));
+  const [facts, setFacts] = React.useState(/** @type {any[] | null} */ (null));
   const [sent, setSent] = React.useState(/** @type {any} */ (null));
   const [note, setNote] = React.useState('');
   const file = React.useRef(/** @type {any} */ (null));
   React.useEffect(() => {
-    void Mailbox.load().then(() => Mailbox.facts(origin, settings, lastOpened(settings))).then(setFacts);
+    void Mailbox.load().then(() => Mailbox.facts(origin, settings, lastOpened(settings))).then(setFacts, () => setFacts([]));
   // Once, as the page opens: where the reader came from does not change while he writes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const { words, answer, off } = Mailbox.draft();
+  const { words } = Mailbox.draft();
   const pics = Mailbox.pictures();
   const later = Mailbox.goesClosed() ? 'It goes when you’re online, even with the app closed.' : 'It goes when you’re online and the app is open.';
   const how = (/** @type {string} */ state) => state === 'closed' ? deviceCopy('Feedback is closed for now. Your message is kept on this phone.')
     : state === 'refused' ? 'It couldn’t be sent.' : online ? 'It hasn’t gone yet. The app tries again by itself.' : later;
   const add = (/** @type {any} */ files) => { setNote(''); void Mailbox.addPictures(files).then((/** @type {'' | 'full' | 'unread'} */ why) => setNote(why && NOT_ADDED[why])); };
-  const send = () => { void Mailbox.send(facts.filter((f) => !off.includes(f.key)).map((f) => [f.label, f.value])); setSent(Mailbox.out().slice(-1)[0]); };
+  const send = () => { void Mailbox.send((facts || []).map((f) => [f.label, f.value])); setSent(Mailbox.out().slice(-1)[0]); };
   const waiting = Mailbox.out().filter((/** @type {any} */ m) => m.state !== 'sent' && m !== sent);
 
   return (
@@ -66,8 +67,7 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
           <div className="ui-empty" role="status">
             <span className="ui-empty-icon" aria-hidden="true"><UiIcon name={sent.state === 'sent' ? 'check' : 'mail'} /></span>
             <h2 className="ui-empty-title">{sent.state === 'sent' ? 'Sent' : sent.trying ? 'Sending…' : 'Kept'}</h2>
-            <p className="ui-empty-text">{sent.state !== 'sent' ? (sent.trying ? 'You can leave this page. It still goes.' : how(sent.state))
-              : sent.answer ? 'An answer can come to ' + sent.answer + '.' : 'No one can see who wrote it, so no answer comes.'}</p>
+            <p className="ui-empty-text">{sent.state === 'sent' ? 'No one can see who wrote it, so no answer comes.' : sent.trying ? 'You can leave this page. It still goes.' : how(sent.state)}</p>
             <div className="wm-acts">
               <UiButton onClick={() => setSent(null)}>Write another</UiButton>
               <UiButton kind="primary" onClick={onBack}>Done</UiButton>
@@ -82,9 +82,10 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
             {pics.length ? <div className="wm-pics">{pics.map((/** @type {Blob} */ b, /** @type {number} */ i) => <Picture key={i + '-' + b.size} blob={b} n={i + 1} />)}</div> : null}
             <div className="wm-acts">
               <UiButton icon="img" onClick={() => file.current.click()}>Attach a screenshot (optional)</UiButton>
-              <UiButton kind="primary" disabled={!words.trim() && !pics.length} onClick={send}>Send</UiButton>
+              <UiButton kind="primary" disabled={!facts || (!words.trim() && !pics.length)} onClick={send}>Send</UiButton>
               <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
             </div>
+            <p className="ws3-about-line">The page you were on, the app version and your device type go with it.</p>
             <p className="ws3-about-line" role="status">{note || (!Mailbox.keeps() ? 'This browser can’t keep what you write. Send it before you leave.' : online ? '' : 'You’re offline. ' + later)}</p>
             {waiting.length ? <SectionLabel>Not sent yet</SectionLabel> : null}
             {waiting.map((/** @type {any} */ m) => (
@@ -95,14 +96,6 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
                 </div>
               </div>
             ))}
-            <SectionLabel>Want to add…</SectionLabel>
-            <div className="ui-group">
-              {facts.map((f) => <ListRow key={f.key} noLead title={f.label} meta={f.value} switchOn={!off.includes(f.key)}
-                onClick={() => Mailbox.edit({ off: off.includes(f.key) ? off.filter((/** @type {string} */ k) => k !== f.key) : off.concat(f.key) })} />)}
-            </div>
-            <SectionLabel>If you want an answer</SectionLabel>
-            <label className="ui-field"><input value={answer} maxLength={200} aria-label="Where to answer you" placeholder="Email or phone"
-              onChange={(e) => Mailbox.edit({ answer: e.target.value })} /></label>
           </>
         )}
       </div>

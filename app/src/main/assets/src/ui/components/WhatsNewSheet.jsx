@@ -11,7 +11,8 @@
 import { inertAttr } from '../../utils/inert-attr.js';
 import { OPEN_EVENT, byDay } from '../../utils/whats-new.js';
 import { EmptyState, ListRow } from './UiParts.jsx';
-import { LinkRow, tourLength, VersionLine } from './about-parts.jsx';
+import { LinkRow, VersionLine } from './about-parts.jsx';
+import { TOUR_LENGTH } from '../../utils/tour-steps.js';
 
 export function WhatsNewSheet() {
   const [items, setItems] = React.useState(/** @type {{ t: number, text: string }[] | null} */ (null));
@@ -48,7 +49,7 @@ export function WhatsNewSheet() {
               : <EmptyState icon="spark" title="Nothing new yet" />}
             <div className="ui-group is-inset">
               {typeof TourController !== 'undefined' ? (
-                <ListRow noLead title="Show me around" meta={tourLength()} onClick={() => { close(); TourController.start('settings'); }} />
+                <ListRow noLead title="Show me around" meta={TOUR_LENGTH} onClick={() => { close(); TourController.start(); }} />
               ) : null}
               <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The source" />
             </div>

@@ -168,8 +168,8 @@ const androidImpl = {
   // chunked bridge below instead (native owns the framing — see backup-container.js /
   // StorageManager.kt). SettingsScreen branches on isAndroid and never calls
   // these two on Android; they reject loudly if something ever does.
-  openExportSink: () => Promise.reject(new Error('openExportSink: web-only — Android uses the v3 chunked bridge (v3Export*)')),
-  pickImportFile: () => Promise.reject(new Error('pickImportFile: web-only — Android uses the v3 chunked bridge (v3Import*)')),
+  openExportSink: () => Promise.reject(new Error('openExportSink: web only')),
+  pickImportFile: () => Promise.reject(new Error('pickImportFile: web only')),
   // v3 streaming backup — native chunked bridge (P3). The framing is in Kotlin
   // (StorageManager); these are 1:1 passthroughs. base64 is the transient bridge
   // encoding only (the string bridge can't carry raw bytes). v3ExportOpen/
@@ -236,7 +236,7 @@ const notYetImplemented = (name) => () => {
  * @returns {(...args: any[]) => never}
  */
 const v3AndroidOnly = (name) => () => {
-  throw new Error(`${name}: Android-only (web v3 backup uses openExportSink/writeContainer + pickImportFile/readContainer)`);
+  throw new Error(`${name}: Android-only`);
 };
 
 // Web WakeLock — keepScreenOn impl (W1.2 Tier B.1). Per [[explicit-async-decision]]
@@ -360,7 +360,7 @@ function webSetImmersiveMode(immersive) {
         if (result && typeof result.catch === 'function') {
           result.catch((/** @type {any} */ e) => {
             if (typeof console !== 'undefined' && console.warn) {
-              console.warn('[PlatformBridge] setImmersiveMode(true) requestFullscreen blocked:', e && e.message || e);
+              console.warn('[PlatformBridge] requestFullscreen blocked:', e && e.message || e);
             }
           });
         }
@@ -719,7 +719,7 @@ function _fireRecordingComplete(b64, durMs, mime, blob) {
   if (typeof cb === 'function') {
     try { cb(b64, durMs, mime, blob); } catch (e) {
       if (typeof console !== 'undefined' && console.warn) {
-        console.warn('[PlatformBridge] __onNativeRecordingComplete consumer threw:', /** @type {any} */ (e).message || e);
+        console.warn('[PlatformBridge] recording consumer threw:', /** @type {any} */ (e).message || e);
       }
     }
   }
@@ -795,7 +795,11 @@ function webNativeRecordStart() {
   _webRecorder.mime = mime;
 
   rec.ondataavailable = (/** @type {any} */ e) => {
-    if (e.data && e.data.size > 0) _webRecorder.chunks.push(e.data);
+    if (!(e.data && e.data.size > 0)) return;
+    // Kept as bytes: when iOS ends its storage process every Blob in the page is dead (storage-door.js), and new Blob()
+    // leaves dead pieces out without a word.
+    const own = _webRecorder.chunks, i = own.push(e.data) - 1;
+    e.data.arrayBuffer().then((/** @type {ArrayBuffer} */ b) => { own[i] = b; }, () => {});
   };
   rec.onstop = () => {
     // J3: hand the assembled Blob STRAIGHT to the consumer — no base64 round

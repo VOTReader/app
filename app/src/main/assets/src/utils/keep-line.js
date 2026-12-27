@@ -67,10 +67,9 @@ function putBack({ column, line, keys, off }) {
 /**
  * Run `change` without moving the reader's line. With no column on the page (or nothing in it) it just runs.
  * @param {() => void} change  makes its change to the page before it returns (React state: inside flushSync)
- * @param {Document} [doc]
  */
-export function keepReadersLine(change, doc = document) {
-  const places = [...doc.querySelectorAll('.screen-scroll')].map(placeOf);
+export function keepReadersLine(change) {
+  const places = [...document.querySelectorAll('.screen-scroll')].map(placeOf);
   change();
   for (const p of places) if (p) putBack(p);
 }

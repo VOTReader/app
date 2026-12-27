@@ -28,7 +28,7 @@ const note = (m) => console.log('  ' + m);
 const T0 = Date.now() - 3600000;
 const BOOKMARKS = [
   { id: 'bkm_e2e_1', hlKey: 'bible:john:3:16', label: 'Undo walk one', created: T0, updated: T0 },
-  { id: 'bkm_e2e_2', hlKey: 'bible:john:3:17', label: 'Undo walk two', thought: 'kept with it', created: T0 + 1000, updated: T0 + 2000 },
+  { id: 'bkm_e2e_2', hlKey: 'bible:john:4:17', label: 'Undo walk two', thought: 'kept with it', created: T0 + 1000, updated: T0 + 2000 },
   { id: 'bkm_e2e_3', hlKey: 'bible:genesis:1:1', label: 'Undo walk three', created: T0 + 3000, updated: T0 + 3000 },
 ];
 const ep = (book, title, c, v) => ({ type: 'bible', key: `bible:${book}:${c}:${v}`, bookId: book, chapter: c, verse: v, label: `${title} ${c}:${v}` });

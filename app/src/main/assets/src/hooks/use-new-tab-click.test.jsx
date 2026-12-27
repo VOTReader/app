@@ -5,7 +5,7 @@ import { unlessAside, useNewTabClick } from './use-new-tab-click.js';
 import { _resetToasts } from '../utils/toast.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 
-vi.mock('../utils/tabs.js', () => ({ tabContentKey: (/** @type {any} */ t) => t.screen + '|' + (t.letterId || ''), tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + (t.letterId || t.screen), subtitle: '' }) }));
+vi.mock('../utils/tabs.js', () => ({ tabContentKey: (/** @type {any} */ t) => t.screen + '|' + (t.letterId || '') + (t.plansAt || ''), tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + (t.letterId || t.screen), subtitle: '' }) }));
 
 /** @type {any} */ let now;
 /** @type {string[]} */ let drawn;
@@ -20,6 +20,7 @@ function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }], withL
   return <div>
     <button id="letter" onClick={() => { unlessAside(arm)('vol:x'); go({ screen: 'letter' }); go({ letterId: 'x' }); }}><svg><path /></svg></button>
     <button id="verse" onClick={() => { navHandoff.set('pendingScrollHlKey', 'letter:x:3'); go({ screen: 'letter', letterId: 'x' }); }}>A verse</button>
+    <button id="change" onClick={() => go({ plansAt: 'change' })}>Change plan</button>
     <button id="play" onClick={() => setPlays((n) => n + 1)}>Play</button>
     <button id="next" onClick={() => go({ letterId: 'y', scrollPositions: { y: 0 } })}>Next</button>
     <button id="tab" onClick={() => setTabs((p) => [...p, { id: 'new', screen: 'home' }])}>New tab</button>
@@ -102,6 +103,12 @@ describe('what stays as it was', () => {
     expect(now.tabs).toHaveLength(1);
     mouse('#tab', 'click', { ctrlKey: true });
     expect(now.tabs.map((/** @type {any} */ t) => t.id)).toEqual(['a', 'new']);
+    expect(notice()).toBe('');
+  });
+  it('a page inside Reading plans opens in this tab: which page is up is the screen\'s own, and no second tab holds it', () => {
+    render(<App start={[{ id: 'a', screen: 'reading-plans', plansAt: 'plan' }]} />);
+    mouse('#change', 'click', { ctrlKey: true });
+    expect(now.tabs).toEqual([{ id: 'a', screen: 'reading-plans', plansAt: 'change' }]);
     expect(notice()).toBe('');
   });
   it('a real link, bare words and the right button are the browser\'s', () => {

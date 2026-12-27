@@ -24,15 +24,19 @@ function NoteWords({ text, typed, className, more }) {
     );
   }
   const Exp = typeof JrnExpandable !== 'undefined' ? JrnExpandable : null;
-  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} /> : <span className={className}>{quotesKept(text)}</span>;
+  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} draw={quotesKept} /> : <span className={className}>{quotesKept(text)}</span>;
 }
 
-/** The color a note's words are marked in, null for one saved with "No color" (stored as 'blank'). @param {any} note */
-export const noteColor = (note) => (note.color === 'blank' ? null : ({
+/** The marks' colors as hex (HL_COLORS names; 'cyan' is an old name of teal that saved marks still carry). @type {Record<string, string>} */
+export const _HL_COLOR_HEX = {
   yellow: '#ffd700', green: '#76ff03', pink: '#ff4081', red: '#f44336',
   orange: '#ff9100', blue: '#2196f3', purple: '#ba68c8', teal: '#00bcd4',
   brown: '#8d6e63', gray: '#9e9e9e', cyan: '#00bcd4'
-})[note.color] || '#ffd700');
+};
+export const _hlColorHex = (/** @type {string} */ c) => _HL_COLOR_HEX[c] || '#ffd700';
+
+/** The color a note's words are marked in, null for one saved with "No color" (stored as 'blank'). @param {any} note */
+export const noteColor = (note) => (note.color === 'blank' ? null : _hlColorHex(note.color));
 
 /** The dot in that color, an empty ring for none. @param {{ color: string | null }} props */
 export const NoteDot = ({ color }) => <span className={'note-row-swatch' + (color ? '' : ' is-blank')} style={color ? { background: color } : undefined} />;

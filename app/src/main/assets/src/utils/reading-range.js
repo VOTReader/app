@@ -120,19 +120,25 @@ export function toWholeWords(r) {
   r.setEnd(e, to);
 }
 
+/** A note of the Matthew Study Bible ("study:matthew-5:22-s1"), which stands under its verse (InlineNotes.jsx). @param {Element} el */
+const isNote = (el) => /^study:[^:]+:[^:]+-[sv]\d+$/.test(el.getAttribute('data-hl-key') || '');
+
 /**
  * The reading text `range` covers: the range with an end outside the blocks
  * moved to the near edge of the first or last block it covers, and those
  * blocks in order (see the header). Null when it covers no reading text.
+ * From a verse to a verse, the study notes open between them are left out, as
+ * a heading is: "Matthew 5:22-23" is those two.
  * @param {Range | null | undefined} range
  * @returns {{ range: Range, blocks: Element[] } | null}
  */
 export function readingRange(range) {
   if (!range || range.collapsed) return null;
-  const blocks = readingBlocksIn(range).filter((el) => covers(range, el));
-  if (blocks.length) {
-    const first = blocks[0];
-    const last = blocks[blocks.length - 1];
+  const all = readingBlocksIn(range).filter((el) => covers(range, el));
+  if (all.length) {
+    const first = all[0];
+    const last = all[all.length - 1];
+    const blocks = isNote(first) || isNote(last) ? all : all.filter((el) => !isNote(el));
     const r = range.cloneRange();
     if (!first.contains(range.startContainer)) r.setStart(first, 0);
     if (!last.contains(range.endContainer)) r.setEnd(last, last.childNodes.length);
