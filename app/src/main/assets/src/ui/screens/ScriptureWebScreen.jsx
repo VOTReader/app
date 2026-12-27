@@ -58,6 +58,7 @@ import { usePanelLayout, usePanelCover, coverOf, paintCover } from '../scripture
 import { areaOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { measureLegend } from '../scripture-web/legend-fit.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { Glyph } from '../scripture-web/Glyph.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
@@ -734,7 +735,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         {/* one step back, as the phone's own Back takes it (use-web-keys.js goBack) */}
         <button type="button" className="sw-btn sw-btn-icon" data-sw-goto-back=""
           onClick={goBack} aria-label="Back">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          <Glyph size={20} d="M15 18l-6-6 6-6" />
         </button>
         <div className="sw-title">
           <h1 className="sw-sr-only">{mode === 'personal' ? 'My Web' : 'The Scripture Web'}</h1>
@@ -817,20 +818,15 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           counter); the book rail on the UI canvas and the colour key stay, because
           they are how the web is read, not how it is driven (Corbin, 2026-09-11:
           "keep the web legend (the books at the bottom, etc) but just hide the
-          interactable UI"). Its label flips with its name (the a11y pass, w3): "Hide
-          controls" (a round icon, the words for a screen reader and a tooltip) and, hidden,
-          "Show controls" in words, because then it is the only way back. */}
-      {chromeHidden ? <button type="button" className="sw-btn sw-btn-icon sw-hide-all"
-        aria-label={chromeHidden ? 'Show controls' : 'Hide controls'}
-        title={chromeHidden ? undefined : 'Hide controls'} onClick={toggleChrome}>
+          interactable UI"). "Show controls" in words, because it is the only way back (the menu's
+          "Hide the controls" is what hides them). */}
+      {chromeHidden ? <button type="button" className="sw-btn sw-btn-icon sw-hide-all" onClick={toggleChrome}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          {/* an eye: shut to hide the controls, open to bring them back (the fullscreen brackets
-              read as fullscreen; ideas audit A10.8) */}
+          {/* an eye (the fullscreen brackets read as fullscreen; ideas audit A10.8) */}
           <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
           <circle cx="12" cy="12" r="2.75" />
-          {chromeHidden ? null : <path d="M4 4l16 16" />}
         </svg>
-        <span className="sw-hide-label">{chromeHidden ? 'Show controls' : 'Hide controls'}</span>
+        <span className="sw-hide-label">Show controls</span>
       </button> : null}
       {goTo.box}
       {/* the panel closed: the way back to the reader's path, or to where they left off */}

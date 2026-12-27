@@ -197,7 +197,7 @@ export function loadErrorPanel(message, onRetry, onBack, compact = false) {
   return (
     <div className={'sw-fallback' + (compact ? ' sw-compact' : '')} data-detail={message || undefined}>
       <button type="button" className="sw-btn sw-btn-icon sw-fallback-back" onClick={onBack} aria-label="Back">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        <Glyph size={20} d="M15 18l-6-6 6-6" />
       </button>
       <div className="sw-fallback-title">The Scripture Web couldn’t load.</div>
       <div className="sw-fallback-body">{loadErrorWords(message)}</div>

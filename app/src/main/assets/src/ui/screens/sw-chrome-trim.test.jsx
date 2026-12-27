@@ -262,8 +262,7 @@ describe('the Scripture Web chrome, trimmed', () => {
     expect(container.querySelector('.sw-root.sw-menu-open'), 'the row closes the menu').toBeNull();
     expect(container.querySelectorAll('.sw-hide-all')).toHaveLength(1);
     const btn = container.querySelector('.sw-hide-all');
-    expect(screen.getByLabelText('Show controls')).toBe(btn);
-    expect(btn.getAttribute('aria-label')).toBe('Show controls');
+    expect(screen.getByRole('button', { name: 'Show controls' })).toBe(btn);
     expect(btn.textContent).toBe('Show controls');
     /* The button is the way back, so it must not be inside what it hides. */
     expect(btn.closest('.sw-topbar, .sw-controls, .sw-legend, .sw-credit, .sw-wbot')).toBeNull();
