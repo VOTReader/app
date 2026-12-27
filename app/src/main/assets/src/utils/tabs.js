@@ -12,7 +12,8 @@ import { ANSWERS_GROUP_SHORT, ANSWERS_OTHER_LABEL } from './answers-site.js';
 import { answersRetiredPlace } from './answers-retired.js';
 import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
-import { placesUnder } from './reading-list.js';
+import { placeOfTab, placesUnder } from './reading-list.js';
+import { placeName } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
 import { planStore } from './plan-mode.js';
@@ -270,14 +271,14 @@ export function navOriginLabel(origin) {
 /**
  * A tab's name and collection, as the switcher and its notices say them. The reader's own name for it comes first; then
  * the page's, or, while its text file has not loaded this session, the one remembered from the last visit
- * (useTabTitleMemo), so a tab never falls back to "Reading".
+ * (useTabTitleMemo), or for a tab opened aside the reading order's, so a tab never falls back to "Reading".
  * @param {any} tab
  * @returns {{ title: string, subtitle: string }}
  */
 export function tabLabel(tab) {
   const d = describeTab(tab);
   return {
-    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || d.title)) || 'Read'),
+    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || placeName(placeOfTab(tab)).title || d.title)) || 'Read'),
     subtitle: String((d.resolved ? d.subtitle : (tab.subtitle || d.subtitle)) || ''),
   };
 }

@@ -66,11 +66,11 @@ describe('a place opened in a new tab', () => {
     expect(cancelDwell).toHaveBeenCalledTimes(1);
     expect(notice()).toBe('');
   });
-  it('a pin and a name given to this tab stay with it', () => {
-    render(<App start={[{ id: 'a', screen: 'list', pinned: true, customTitle: 'Mine' }]} />);
+  it('a pin and a name given to this tab stay with it, and so does what its page was called', () => {
+    render(<App start={[{ id: 'a', screen: 'list', pinned: true, customTitle: 'Mine', title: 'A list', subtitle: 'Of letters' }]} />);
     mouse('#letter', 'click', { ctrlKey: true });
-    expect(now.tabs[0]).toMatchObject({ pinned: true, customTitle: 'Mine' });
-    expect(now.tabs[1]).toMatchObject({ screen: 'letter', pinned: false, customTitle: null });
+    expect(now.tabs[0]).toMatchObject({ pinned: true, customTitle: 'Mine', title: 'A list' });
+    expect(now.tabs[1]).toMatchObject({ screen: 'letter', pinned: false, customTitle: null, title: null, subtitle: null });
   });
 });
 
