@@ -44,7 +44,7 @@ export const WALKS = [
   { id: 'tabs', secs: 232, run: 'e2e-tabs-true.mjs --no-upgrade', proves: 'a swipe brings the real next page; the cards are the tabs' },
   { id: 'tabs-upgrade', secs: 173, run: 'e2e-tabs-upgrade.mjs', proves: 'tabs of an older build come along' },
   // what it looks like: nothing cut, nothing on top of anything, everything readable
-  { id: 'dock', secs: 2, run: 'e2e-dock-geometry.mjs', proves: 'floating controls never overlap' },
+  { id: 'dock', secs: 2, run: 'e2e-dock-geometry.mjs', proves: 'floating controls never overlap, nor lie on the way back' },
   { id: 'phone', secs: 37, run: 'e2e-phone-fit.mjs', proves: 'faces, swatches and touch targets on a small phone' },
   { id: 'home-tiles', secs: 8, run: 'e2e-home-tiles.mjs', proves: 'Home cuts no title' },
   ...[412, 360].map((w) => ({ id: `text-${w}`, secs: 90, run: text('android', `--widths ${w} --scales 1,1.3,1.65,1.8`), proves: `no words cut at ${w} px, small text to large` })),
