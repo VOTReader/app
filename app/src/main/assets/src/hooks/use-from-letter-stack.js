@@ -263,11 +263,11 @@ export function useFromLetterStack({
   const [searchOrigin] = tabField('searchOrigin');
   const [navOrigin] = tabField('navOrigin');
   const _detourFrom = (dest) => {
-    if (!dest) return false;
     if (searchOrigin && _matchesAt(dest, searchOrigin)) return true;
-    // A contents page opened from Search, with one of its letters or studies open: Back returns to it.
+    // A contents page opened from Search or by a link (a study's own), with a letter, study or part of it open: Back returns to it.
     const col = COL_BY_LETTER_SC.get(screen);
-    if (col ? col.indexScreen === dest.screen : dest.screen === 'studies-home' && /^bible-study-/.test(screen)) return true;
+    if (col ? col.indexScreen === dest.screen
+      : /^bible-study-/.test(screen) && (dest.screen === 'studies-home' || dest.screen === 'bible-study-index' && dest.studyId === studyId)) return true;
     // An entry being edited: Save and Back both return to it.
     if (screen === 'journal-editor' && dest.screen === 'journal-viewer' && dest.journalEntryId === journalEntryId) return true;
     for (let o = navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) {
@@ -299,13 +299,8 @@ export function useFromLetterStack({
   // the pill goes with the reader's page turns and nowhere else. Legacy entries without a
   // destSnapshot show the pill unconditionally (preserves the existing
   // letter→letter tap-through multi-level back behavior).
-  const _liveTop = fromLetterStack.length > 0 ?
-  (() => {
-    const top = fromLetterStack[fromLetterStack.length - 1];
-    if (top.destSnapshot && !_destMatches(top.destSnapshot)) return null;
-    return top;
-  })() :
-  null;
+  const _top = fromLetterStack[fromLetterStack.length - 1];
+  const _liveTop = _top && (!_top.destSnapshot || _destMatches(_top.destSnapshot)) ? _top : null;
   // A `silent` entry (History pushes them — the owner does NOT want a pill on
   // links tapped there) is still a live back target: back must return to
   // History. So the PILL is suppressed here while backActive stays true, and

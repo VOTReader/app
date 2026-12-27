@@ -521,6 +521,22 @@ describe('useFromLetterStack — prune effect', () => {
     expect(result.current.fromLetterStack, 'a letter of another volume').toHaveLength(0);
   });
 
+  /* A topic of Answers sends him to a study of several parts: he can read nothing of it without opening one, and that lost the way
+     back to the topic ("Back to Studies"). */
+  it('a study a link opened keeps its way back under its parts, one after the other, and not under another study\'s', () => {
+    const contents = { screen: 'bible-study-index', studyId: 's' }, part = (/** @type {string} */ id, studyId = 's') => ({ screen: 'bible-study-chapter', studyId, studyChapterId: id });
+    const { result, rerender } = setup(contents);
+    act(() => { result.current.pushFromLetter(entry({ sourceLetterTitle: 'Regarding The Trinity', destSnapshot: { ...contents, bookId: null, chapterNum: null, letterId: null, studyChapterId: null } })); });
+    for (const at of [part('1'), part('2')]) {
+      rerender(at);
+      expect([result.current.fromLetterStack.length, result.current.backActive], at.studyChapterId).toEqual([1, false]);
+    }
+    rerender(contents);
+    expect(result.current.backHint).toMatchObject({ title: 'Regarding The Trinity' });
+    rerender(part('1', 'another'));
+    expect(result.current.fromLetterStack).toHaveLength(0);
+  });
+
   it('a search opened somewhere else does not hold the entry', () => {
     const { result, rerender } = setup({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 });
     act(() => { result.current.pushFromLetter(entry({ destSnapshot: bibleDest })); });
