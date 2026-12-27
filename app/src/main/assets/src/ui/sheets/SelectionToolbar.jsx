@@ -1117,12 +1117,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (up) computeAndShow();
       else stillTimer = setTimeout(() => showWhenStill(STILL_WAITS), 150);
     };
-    // The tap was the first of two: full screen, and nothing is chosen.
+    // The tap was the first of two: full screen, and nothing is chosen. Nor by the second one, whoever had the first (the voice jumped there, or it stopped a rolling page).
     const onFullscreenGesture = (/** @type {any} */ e) => {
-      const p = pickRef.current;
-      if (performance.now() - (p ? p.at : wordTapAt) > DOUBLE_TAP_MS + 80) return;
-      const d = e.detail || {};
+      const p = pickRef.current, d = e.detail || {};
       spentTap = { until: performance.now() + DOUBLE_TAP_MS, x: Number(d.x) || 0, y: Number(d.y) || 0 };
+      if (performance.now() - (p ? p.at : wordTapAt) > DOUBLE_TAP_MS + 80) return;
       if (!p) return;
       putAway(); visibleRef.current = false; goHome(true);   // at once: the page laid out anew would cut a glide short, and he would stay where the sheet had put him
     };
