@@ -3,6 +3,7 @@
 
 import { isSongId, songIdOfKey } from '../audio-track.js';
 import {
+  areTakes,
   cleanSongSwaps,
   normalizeSongFilter,
   seededShuffle,
@@ -191,9 +192,10 @@ export function setRepeat(mode) {
  * Play another version of the song playing, from its start or from second `at` (the line being sung), IN ITS PLACE: the queue, its place in it (and so the
  * songs already heard), its label, shuffle and repeat all stay (README 3.6; sweep n3-02 - the desk rebuilt the queue
  * as a fresh list, which dropped shuffle, label and history and cut a restored queue to 50). A described queue keeps
- * the choice as a swap its rebuild replays; an explicit list swaps the id. A queue that holds the version already
- * ("Play all") moves to it and keeps the rest. False when nothing songs is playing, `id` is not another version of the
- * same song, or it is not on the phone and there is no signal (said, and what plays goes on).
+ * the choice as a swap its rebuild replays; an explicit list swaps the id. In a queue that holds the version already it
+ * moves to its place while only versions of this song lie between (a letter's songs, "Play all"); farther off the two
+ * change places, so nothing is passed over or heard twice. False when nothing songs is playing, `id` is not another
+ * version of the same song (takesOf), or it is not on the phone and there is no signal (said, and what plays goes on).
  * @param {unknown} id
  * @param {{ at?: number }} [opts]
  * @returns {boolean}
@@ -214,24 +216,28 @@ export function switchSongVersion(id, opts) {
   const curId = songIdOfKey(cur.key);
   const from = songById(curId);
   const to = songById(id);
-  if (!from || !to || curId === id || to.f !== from.f) return false;
+  if (!from || !to || curId === id || !areTakes(from, to)) return false;
   const track = _songTracks([to])[0];
   if (!track) return false;
   if (_offlineRefuses([track])) { _offlineNotice(track); return false; }
-  const held = _state.queue.findIndex((t) => t.key === track.key);
-  if (held >= 0) {
-    _state.qi = held;   // every version of it is queued: this one's own place, and none is dropped or heard twice
+  const queue = _state.queue.slice(), qi = _state.qi, held = queue.findIndex((t) => t.key === track.key);
+  if (held >= 0 && queue.slice(Math.min(qi, held), Math.max(qi, held)).every((t) => areTakes(from, songById(songIdOfKey(t.key))))) {
+    _state.qi = held;
   } else {
     /** @type {any} */
     let desc = src;
-    const queue = _state.queue.slice();
-    queue[_state.qi] = track;
+    queue[qi] = track;
+    if (held >= 0) queue[held] = cur;
     if (!custom && src.one && !Array.isArray(src.ids)) {
       // One take per song ("Shuffle all songs", 900 of them): the descriptor stays small and keeps the choice as a
       // swap, keyed by the catalog's take at this place, which its rebuild replays over the same order.
-      const swaps = { ...(cleanSongSwaps(src.swaps) || {}) };
-      const orig = Object.keys(swaps).find((k) => swaps[k] === curId) || curId;
-      if (orig === id) delete swaps[orig]; else swaps[orig] = /** @type {string} */ (id);
+      /** @type {Record<string, string>} */
+      const swaps = { ...cleanSongSwaps(src.swaps) };
+      const place = (/** @type {string} */ x) => Object.keys(swaps).find((k) => swaps[k] === x) || x;
+      const here = place(curId), there = place(/** @type {string} */ (id));
+      swaps[here] = /** @type {string} */ (id);
+      if (held >= 0) swaps[there] = curId;
+      for (const k of [here, there]) if (swaps[k] === k) delete swaps[k];
       desc = { ...src, swaps: Object.keys(swaps).length ? swaps : null };
     } else if (!custom) {
       // Otherwise the queue as it now stands becomes the explicit list, so a restart rebuilds exactly it (M2).
@@ -272,8 +278,11 @@ export function setShuffle(on) {
     const rest = src.ids.filter((id) => id !== curId);
     desc = { ...src, ids: [curId].concat(want ? _shuffleIds(rest, seed) : rest), seed, shuffle: want, startKey: null };
   } else {
-    // Off, the whole list turns to begin at the song playing: nothing is dropped (sweep n3-01).
-    desc = { ...src, seed, shuffle: want, startKey: cur.key, wrap: true, down: want ? _downNow() : null };
+    // Off, the whole list turns to begin at the song playing: nothing is dropped (sweep n3-01). Two songs that had
+    // changed places stand in their own again; a version chosen from outside the list stays chosen.
+    const own = new Set(songQueue({ ...src, swaps: null }).map((s) => s.id).concat(songIdOfKey(cur.key)));
+    const swaps = Object.fromEntries(Object.entries(cleanSongSwaps(src.swaps) || {}).filter((x) => !own.has(x[1])));
+    desc = { ...src, seed, shuffle: want, startKey: cur.key, wrap: true, down: want ? _downNow() : null, swaps };
   }
   const queue = _songTracks(songQueue(desc));
   if (!queue.length || queue[0].url !== cur.url) return false;

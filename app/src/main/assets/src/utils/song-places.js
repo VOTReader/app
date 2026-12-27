@@ -21,11 +21,11 @@ import { collectionOf } from './collection-pages.js';
 /** @typedef {import('./song-catalog.js').Song} Song */
 /** @typedef {import('./songs-route.js').SongsFrame} SongsFrame */
 /** @typedef {{ v: string, name: string }} SongPlace  a list: its frame's v, and its name */
-/** @typedef {{ id: string, lead: Song, list: Song[], all: Song[], lit: Song[], title: string, line: string, sub: string, others: Song[], people: boolean, label: string }} SongLine
- *   one song in a list. lead: the version that plays (leadNow); list: its versions that belong here; all: every version it
- *   has, those first, so its number is the one its own page says; lit: those that light its row while they play; others: the ones behind its cover; line: who
- *   made it; sub: where its words come from; people: two or more made it, each their own way; label: the heading it stands
- *   under */
+/** @typedef {{ id: string, lead: Song, list: Song[], all: Song[], lit: Song[], title: string, count: string, line: string, sub: string, others: Song[], people: boolean, label: string }} SongLine
+ *   one song in a list. lead: the version that plays (leadNow); list: its versions that belong here; all: the lead's versions
+ *   (SongCatalog.takesOf) that go by its name; count: how many versions its page has, where these are all of them; lit: those
+ *   that light its row while they play; others: the ones behind its cover; line: who made it; sub: where its words come from;
+ *   people: two or more made it, each their own way; label: the heading it stands under */
 /** @typedef {{ way: string, any: string, options: { k: string, name: string, n: number }[] }} SongWay  one way to narrow a list */
 
 export const WORD_ONLY = 'The Lord’s Word only';
@@ -228,15 +228,16 @@ export const bySeveral = (list) => list.length > 1 && songPeople(list).filter((p
  * @returns {SongLine}
  */
 export function songLine(list, { group = '', label = '', one = false, several = false } = {}) {
-  const lead = leadNow(list), fam = SongCatalog.familyById(lead.f);
-  const every = list.concat((fam ? SongCatalog.versionsOf(fam) : []).filter((s) => !list.some((x) => x.id === s.id))), all = one ? list : every;
-  const n = all.length > 1 ? all.length + '\u00a0versions' : '';
+  const lead = leadNow(list), fam = SongCatalog.familyById(lead.f), takes = SongCatalog.takesOf(lead);
+  // Those of them that go by this name. How many there are is said where these are all: others have the letter by names of
+  // their own, in rows of their own, and its page counts every one.
+  const all = one ? list : takes.filter((s) => s.f === lead.f), count = all.length > 1 && all.length === takes.length ? all.length + '\u00a0versions' : '';
   return {
-    id: one ? lead.id : lead.f || lead.id, lead, list, all, lit: all, title: one ? lead.t : SongCatalog.songTitle(lead), label,
-    line: [group === 'person' ? '' : castLine(all), n].filter(Boolean).join(' · '),
+    id: one ? lead.id : lead.f || lead.id, lead, list, all, lit: one ? list : list.concat(fam ? SongCatalog.versionsOf(fam) : []), title: one ? lead.t : SongCatalog.songTitle(lead), label, count,
+    line: [group === 'person' ? '' : castLine(all), count].filter(Boolean).join(' · '),
     // A letter's own songs (group '') all come from it: how each sounds is what tells them apart.
     sub: (group && songFromLine(lead) ? [songFromLine(lead), songTongue(lead)].filter(Boolean).join(' · ') : '') || (group === 'sound' ? '' : versionWord(lead)),
-    others: every.filter((s) => s !== lead).slice(0, 2), people: several && bySeveral(list),
+    others: takes.filter((s) => s !== lead).slice(0, 2), people: several && bySeveral(list),
   };
 }
 
