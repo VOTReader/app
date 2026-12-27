@@ -138,6 +138,8 @@ export const SCROLL_RUN_DISK_MS = 15000;
 const LENT_MS = 1000;
 /** And one the app takes to the line it was opened at (`vot:landing`). A sheet that opens stops it on its way in Safari. */
 const LANDING_MS = 3000;
+/** When the app set out for that line; 0 once his hand is on the page. */
+let setOutAt = 0;
 
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
@@ -201,8 +203,9 @@ function moved(rec, dy) {
   return { ...rec, anchorOff: rec.anchorOff + dy, ...(rec.line ? { line: [...rec.line.slice(0, 2), rec.line[2] - dy, 1] } : {}) };
 }
 
-/** The record to keep, without the key it is kept under. @param {any} live */
-function recordOf({ key: _key, ...rec }) { return rec; }
+/** The record to keep, without the key it is kept under. On its way to the line it was opened at a page is at no place he has
+ *  read to, and the record says so (utils/scroll-key.js landingMade). @param {any} live */
+function recordOf({ key: _key, onWay: _way, ...rec }) { return Date.now() - setOutAt < LANDING_MS ? { ...rec, onWay: true } : rec; }
 
 // anchorContentTop / isFirstContent / the header rule: utils/scroll-place.js (placeTarget), shared with the swipe
 // neighbour so the page that slides in sits where this restore then puts it (TABS2).
@@ -431,8 +434,6 @@ export function useScrollMemory({
   const tabSwitchCount = switchCountRef.current.n;
   // Whether the stash holds scrolling no commit has carried into tab state yet.
   const liveDirtyRef = React.useRef(false);
-  // When the app set out for the line the page was opened at; 0 once his hand is on the page.
-  const setOutRef = React.useRef(0);
   const setTabsRef = useRefMirror(setTabs);
   const openedRef = React.useRef(false);
   const flushRef = React.useRef(/** @type {() => void} */ (() => {}));
@@ -447,7 +448,7 @@ export function useScrollMemory({
     if (liveScrollRef.current && liveScrollRef.current.key === key) liveScrollRef.current = { key, ...rec };
     liveDirtyRef.current = false;
     updateActiveTab((t) => ({
-      scrollPositions: mergeScrollPosition(t.scrollPositions, key, rec)
+      scrollPositions: mergeScrollPosition(t.scrollPositions, key, recordOf(rec))
     }));
   }, [updateActiveTab]);
 
@@ -542,9 +543,16 @@ export function useScrollMemory({
     const onInput = (/** @type {Event} */ e) => {
       if (e.type === 'pointermove' && !(/** @type {PointerEvent} */ (e).buttons)) return;   // a hover is not a drag
       lastInputAt = Date.now();
-      if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutRef.current = 0;
+      if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutAt = 0;
     };
-    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) { setOutRef.current = Date.now(); __landRestore(); } };
+    const onLanding = (/** @type {Event} */ e) => {
+      if (e.target !== __scrollEl) return;
+      setOutAt = Date.now();
+      __landRestore();
+      // Its place is here now, scrolled or not: a line on the first screen left the one of another visit standing.
+      liveScrollRef.current = { key: scrollKeyRef.current, .../** @type {any} */ (liveScrollRecord()) };
+      liveDirtyRef.current = true;
+    };
     const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
     hear('add', INPUTS, onInput);
     hear('add', ['scroll'], onScroll);
@@ -580,7 +588,7 @@ export function useScrollMemory({
       const flush = /** @type {any} */ (window).__flushPersistState;
       if (typeof flush !== 'function') return;
       const key = scrollKeyRef.current;
-      const rec = liveScrollRecord();
+      const live = liveScrollRecord(), rec = live && recordOf(live);
       flush((/** @type {any} */ u) => {
         if (!key || !rec || !u || !Array.isArray(u.tabs)) return u;
         const i = typeof u.activeTabIdx === 'number' ? u.activeTabIdx : 0;
@@ -695,9 +703,8 @@ export function useScrollMemory({
     const left = live || places?.[prevKey];
     const { was, now, top, undone } = wayRef.current;
     if (went && left) {
-      // Not moved yet, or on its way to the line it was opened at: no place he has read to (landingMade).
-      const onWay = !live || Date.now() - setOutRef.current < LANDING_MS;
-      const rec = onWay && typeof left === 'object' ? { ...left, onWay } : left;
+      // Left before the app set out for its line, a page has the place of another visit, and that is no place he has read to either.
+      const rec = live || typeof left !== 'object' ? left : { ...left, onWay: true };
       updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec),
         // A step of the way back keeps the place its page was left at: a link further on may open the same page again, elsewhere.
         ...(now > was ? { fromLetterStack: t.fromLetterStack.map((/** @type {any} */ e) => (e === top ? { ...e, leftAt: [prevKey, rec] } : e)) } : null) }));
@@ -727,7 +734,7 @@ export function useScrollMemory({
     const toLine = !!surpriseAnchor && !surpriseAnchor.landed;
     if (prevKey !== key || switchedRef.current) {
       // Opened at a line, it is on its way there from now on, and where an earlier visit left it is not where he stands.
-      setOutRef.current = toLine ? Date.now() : 0;
+      setOutAt = toLine ? Date.now() : 0;
       if (toLine) liveScrollRef.current = null;
     }
     if (toLine && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
