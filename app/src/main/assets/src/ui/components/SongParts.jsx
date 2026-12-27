@@ -211,7 +211,7 @@ const _lyrics = new Map();
  * A song's lyrics, fetched once per launch and kept in memory (the service
  * worker keeps the file stale-while-revalidate in the PWA). Null when the song
  * has none, or the file cannot be read; a failure is forgotten so the next ask
- * tries again. Lines are validated; times are the publisher's own (no offset).
+ * tries again. Lines are validated; `offset` is by how many seconds they stand early.
  * @param {any} song @returns {Promise<{ synced: boolean, lines: { t: string, s: number, e: number }[] } | null>}
  */
 export function loadSongLyrics(song) {
@@ -227,9 +227,10 @@ export function loadSongLyrics(song) {
       NetStatus.reportOk();
       if (!res.ok) throw new Error('lyrics ' + res.status);
       const raw = await res.json();
+      const early = Number(raw && raw.offset) || 0;
       const lines = (Array.isArray(raw && raw.lines) ? raw.lines : [])
         .filter((l) => l && typeof l.t === 'string' && l.t.trim())
-        .map((l) => ({ t: l.t.trim().slice(0, 400), s: Number(l.s) || 0, e: Number(l.e) || 0 }));
+        .map((l) => ({ t: l.t.trim().slice(0, 400), s: (Number(l.s) || 0) + early, e: (Number(l.e) || 0) + early }));
       if (!lines.length) return null;
       // A line is highlighted by its time ONLY when the dual-leg gate passed (lyr 2 = synced true).
       return { synced: raw.synced === true && song.lyr === 2, lines };
