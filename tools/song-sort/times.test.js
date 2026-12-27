@@ -25,11 +25,16 @@ describe('the lines a song was heard to sing', () => {
 describe('what was not caught', () => {
   const line = (/** @type {number} */ c, /** @type {number} */ s, /** @type {number} */ e) => ({ c, s, e, m: 5, n: 5, k: 0 });
   it('is put between the lines before and after it when there is room to sing it, and is not when there is none', () => {
-    const got = filled([line(0, 10, 13), line(2, 20, 22)], LINES);
+    const sung = heardWords({ segs: [sing('led a sun and leaf', 15)] });
+    const got = filled([line(0, 10, 13), line(2, 20, 22)], LINES, sung);
     expect(got.map((x) => [x.c, !!x.guess])).toEqual([[0, false], [1, true], [2, false]]);
     expect(got[1].s).toBeGreaterThan(13);
     expect(got[1].e).toBeLessThanOrEqual(20);
-    expect(filled([line(0, 10, 13), line(2, 13.6, 16)], LINES).map((x) => x.c)).toEqual([0, 2]);
+    expect(filled([line(0, 10, 13), line(2, 13.6, 16)], LINES, sung).map((x) => x.c)).toEqual([0, 2]);
+  });
+  it('is no line at all where nothing was heard: there the music plays', () => {
+    const before = heardWords({ segs: [sing('who are crippled', 11.4), sing('Come all those faithless', 20)] });
+    expect(filled([line(0, 10, 13), line(2, 20, 22)], LINES, before).map((x) => x.c)).toEqual([0, 2]);
   });
 });
 
