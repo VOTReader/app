@@ -1,6 +1,6 @@
 // @ts-nocheck
-/* The message to the maker (ov3-mail): nothing typed is lost, a message goes once, and nothing of the reader's goes that
-   the page does not show. fake-indexeddb is scoped to this file. */
+/* The message to the maker (ov3-mail): nothing typed is lost, a message goes once, and nothing the reader wrote elsewhere
+   goes with it. fake-indexeddb is scoped to this file. */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import { Blob as NodeBlob, File as NodeFile } from 'node:buffer';
@@ -55,11 +55,16 @@ describe('the draft', () => {
 
   it('what was typed and added is there when the app opens again', async () => {
     Mailbox.edit({ words: 'The page jumps' });
-    Mailbox.edit({ answer: 'me@example.com', off: ['page'] });
     expect(await Mailbox.addPictures([new NodeBlob(['from the camera'])])).toBe('');
     await reopen();
-    expect(Mailbox.draft()).toMatchObject({ words: 'The page jumps', answer: 'me@example.com', off: ['page'] });
+    expect(Mailbox.draft().words).toBe('The page jumps');
     expect(Mailbox.pictures()).toHaveLength(1);
+  });
+
+  it('a draft kept when the page still asked for a way to answer: what was typed there stands under the words', async () => {
+    Mailbox.edit({ words: 'The page jumps', answer: 'me@example.com', off: ['page'] });
+    await reopen();
+    expect(Mailbox.draft()).toEqual({ words: 'The page jumps\n\nme@example.com', from: undefined });
   });
 
   it('words typed before the stored draft was read win over it', async () => {
@@ -159,15 +164,16 @@ describe('sending', () => {
   it('taking one back puts it behind what is in the box, pictures and answer too', async () => {
     status = 0;
     await Mailbox.addPictures([new NodeBlob(['x'])]);
-    Mailbox.edit({ words: 'first', answer: 'me@example.com' });
+    Mailbox.edit({ words: 'first' });
     const item = await Mailbox.send([]);
+    item.answer = 'me@example.com';   // one kept from when the page asked for it
     Mailbox.edit({ words: 'second' });
     await Mailbox.takeBack(item.id);
-    expect(Mailbox.draft()).toMatchObject({ words: 'second\n\nfirst', answer: 'me@example.com' });
+    expect(Mailbox.draft().words).toBe('second\n\nfirst\n\nme@example.com');
     expect(Mailbox.pictures()).toHaveLength(1);
     await reopen();
     expect(Mailbox.out()).toEqual([]);
-    expect(Mailbox.draft().words).toBe('second\n\nfirst');
+    expect(Mailbox.draft().words).toBe('second\n\nfirst\n\nme@example.com');
   });
 });
 
@@ -206,8 +212,10 @@ describe('what goes with it', () => {
 
   it('says what went wrong after a crash, until that message is sent', async () => {
     window.describeTab = () => ({ title: '', subtitle: '', resolved: false });
-    sessionStorage.setItem(MAIL_CRASH_KEY, 'TypeError: x is not a function');
-    expect((await Mailbox.facts(null, {}))[0]).toEqual({ key: 'crash', label: 'What went wrong', value: 'TypeError: x is not a function' });
+    sessionStorage.setItem(MAIL_CRASH_KEY, 'TypeError: x is not a function · bible-ch genesis 5');
+    expect((await Mailbox.facts(null, {}))[0]).toEqual({ key: 'crash', label: 'What went wrong', value: 'TypeError: x is not a function · bible-ch genesis 5' });
+    sessionStorage.setItem(MAIL_CRASH_KEY, 'SyntaxError: "My prayer f"... is not valid JSON');
+    expect((await Mailbox.facts(null, {}))[0].value).not.toContain('prayer');
     Mailbox.edit({ words: 'It broke' });
     await Mailbox.send([]);
     expect((await Mailbox.facts(null, {})).map((f) => f.key)).not.toContain('crash');
@@ -239,15 +247,15 @@ describe('what goes with it', () => {
       expect(log).toContain("couldn't open it, the disk doesn't answer");
     });
 
-    it('as much of it as his channel shows beside the rest: the way to answer always stands', async () => {
+    it('as much of it as his channel shows beside the rest', async () => {
       for (let i = 0; i < 40; i++) DiagnosticLog.error('render', 'TypeError number ' + i + ' ' + 'x'.repeat(i * 9));
-      Mailbox.edit({ answer: 'someone.with.a.long.name@example.com' });
       const helps = [['What went wrong', 'TypeError: ' + 'y'.repeat(180)], ['Page you were on', 'The Read page · last open: Leviticus 1 · KJV'], ['App version', 'v1.0.2-84df57240f · c84'], ['Device type', 'Chrome 159 on Windows · 1920 × 862 · text 110% · dark']];
       expect((await sent(helps)).join('')).toContain('TypeError number 39');
       const { m } = posts[0];
       expect(m.helps.length).toBeLessThanOrEqual(6);
       expect(m.helps.every(([l, v]) => l.length <= 40 && v.length <= 300)).toBe(true);
-      expect(letter({ id: m.id, words: m.words, helps: JSON.stringify(m.helps), answer: m.answer }).content).toContain('Answer to: someone.with.a.long.name@example.com');
+      const last = m.helps[m.helps.length - 1][1];
+      expect(letter({ id: m.id, words: m.words, helps: JSON.stringify(m.helps), answer: m.answer }).content.replace(/\\/g, '')).toContain(last);
     });
   });
 
