@@ -250,13 +250,13 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     };
   }, [engine]);
 
-  // The pages beside, mounted one at a time while nothing moves; their text, two pages ahead.
+  // The pages beside, mounted one at a time while nothing moves (anew when the list has other pages there now); their text, two pages ahead.
   React.useEffect(() => {
     const here = pageAt(w, w.at) || live;
     const next = stepFrom(here.page, 'next'), prev = stepFrom(here.page, 'prev');
     const after = next && stepFrom(next, 'next');
     for (const p of [next, after, prev]) if (p) needText(p.place, deps);
-    const missing = /** @type {[number, Page | null][]} */ ([[w.at + 1, next], [w.at - 1, prev]]).find(([slot, p]) => p && textReady(p.place) && !pageAt(w, slot));
+    const missing = /** @type {[number, Page | null][]} */ ([[w.at + 1, next], [w.at - 1, prev]]).find(([slot, p]) => p && textReady(p.place) && (pageAt(w, slot) || { key: '' }).key !== pageKey(p));
     if (!missing) return undefined;
     return onIdle(() => { engine.add(missing[0], /** @type {Page} */ (missing[1]), false); }, { timeout: 1200, fallbackDelay: 0 });
   }, [w, deps, engine, live]);
