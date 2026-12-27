@@ -1596,13 +1596,16 @@
       }
       .sp-words::-webkit-scrollbar { display: none; }
       .sp-words:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; -webkit-mask-image: none; mask-image: none; }
-      .sp-text { max-width: 34em; margin: 0 auto; padding: 24px 8px 40px; color: var(--text-1); font-size: var(--fs-20); line-height: 1.42; text-align: center; }
+      .sp-text { max-width: 34em; margin: 0 auto; padding: 24px 8px 40px; color: var(--text-2); font-size: var(--fs-20); line-height: 1.42; text-align: center; }
       .sp-text p { margin: 0 0 17px; text-wrap: balance; overflow-wrap: break-word; }
       .sp-text p.is-prose { text-align: start; text-wrap: wrap; }
       .sp-text p.is-title { font-weight: 600; }
       .sp-line { display: block; margin-bottom: 6px; }
-      .sp-text.is-live [data-c] { cursor: pointer; }
-      .sp-text .is-now { color: var(--accent); }
+      /* Bright: this version sings the line, and a tap goes to it. Quiet: it does not, or nobody knows when. */
+      .sp-text .is-sung { color: var(--text-1); }
+      .sp-text .is-sung, .sp-text .is-now { cursor: pointer; }
+      .sp-text .is-now, .sp-text .is-sung:active { color: var(--accent); }
+      @media (hover: hover) { .sp-text .is-sung:hover { color: var(--accent); } }
       .sp-none { margin: 24px 0; color: var(--text-2); font-size: var(--ts-body); text-align: center; }
       .sp-beside { max-width: 34em; margin: 0 auto; padding-bottom: 20px; }
       .sp-beside .is-cover img { transform: scale(1.05); }
