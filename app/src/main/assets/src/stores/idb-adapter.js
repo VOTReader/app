@@ -322,7 +322,7 @@ export const IDBAdapter = (function () {
           }
         }
         // 'new' stays until the health pass has judged this database (utils/data-safety.js), however many starts that takes.
-        if (ev.oldVersion === 0) tx.objectStore('meta').put(Date.now(), 'born').source.put(1, 'new');
+        if (ev.oldVersion === 0) for (const [k, v] of [['born', Date.now()], ['new', 1]]) tx.objectStore('meta').put(v, k);
       };
       req.onsuccess = function (e) {
         const db = /** @type {IDBOpenDBRequest} */ (e.target).result;
