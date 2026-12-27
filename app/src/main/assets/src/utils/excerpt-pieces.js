@@ -27,6 +27,7 @@
 import { segmentsDomPieces } from './segment-dom-text.js';
 import { formatBDomPieces, formatBRefScan } from './format-b-dom-text.js';
 import { blockId } from './hl-keys.js';
+import { prophecyCardsOf } from '../ui/components/ProphecyGroup.jsx';
 
 /** @typedef {{text: string, fn?: boolean, seam?: boolean}} Piece */
 
@@ -50,8 +51,7 @@ export function formatBFootnotesMode(volKey) {
 
 /**
  * A letter block's pieces, following LetterView's own block branches. Only the
- * blocks LetterView marks [data-hl-dom] carry any; a heading, an image or a
- * prophecy group has none.
+ * blocks LetterView marks [data-hl-dom] carry any; an image has none.
  * @param {any} block
  * @returns {Piece[]}
  */
@@ -123,16 +123,31 @@ export function piecesQuote(pieces, start, end) {
 }
 
 /**
- * Every pickable block of an entry. `key` is the block's id (utils/hl-keys.js blockId: its
+ * What one block of a letter or study is on the picker's page. A heading has no key in the reader (no mark, no link), so it
+ * is read and gone to, never chosen (`head`: its level). A prophecy is its names and its cards' paragraphs, by the keys
+ * ProphecyCard gives them.
+ * @param {any} block @param {string} key
+ * @returns {Array<{key: string, pieces: Piece[], head?: number}>}
+ */
+function rowsOf(block, key) {
+  const head = (/** @type {string} */ words, /** @type {number} */ level) => (words ? [{ key: '', head: level, pieces: segmentsDomPieces([{ t: 'text', v: words }]) }] : []);
+  if (block && block.type === 'heading') return head(block.text, block.level || 2);
+  if (!block || block.type !== 'prophecy-group') return [{ key, pieces: letterBlockPieces(block) }];
+  return [...head(block.label, 2), ...prophecyCardsOf(block).flatMap((c) => [...head(c.label || c.tag, 3),
+    ...c.blocks.flatMap((b, i) => rowsOf(b, key + ':' + c.type + ':' + blockId(b, i)))])];
+}
+
+/**
+ * Every block of an entry, in order. `key` is the block's id (utils/hl-keys.js blockId: its
  * index where the data gives none), the one the reader's hl-key ends in (LetterView's letterHlKey, WtlbEntryView's
  * wtlbHlKey); a block with nothing to read is left out.
  * @param {any} entry  a letter or study chapter (blocks) or a Format B entry (paragraphs)
  * @param {boolean} [footnotesMode]  how the entry's route renders its references
- * @returns {Array<{key: string, pieces: Piece[], readText: string}>}
+ * @returns {Array<{key: string, pieces: Piece[], readText: string, head?: number}>}
  */
 export function excerptBlocks(entry, footnotesMode) {
   if (!entry) return [];
-  /** @type {Array<{key: string, pieces: Piece[]}>} */
+  /** @type {ReturnType<typeof rowsOf>} */
   let list = [];
   if (entry.paragraphs) {
     const scan = formatBRefScan(entry.paragraphs, footnotesMode);
@@ -141,7 +156,7 @@ export function excerptBlocks(entry, footnotesMode) {
       pieces: formatBDomPieces((p && p.text) || '', { refs: scan.perParagraph[i], footnotesMode: !!footnotesMode }),
     }));
   } else if (entry.blocks) {
-    list = entry.blocks.map((b, i) => ({ key: String(blockId(b, i)), pieces: letterBlockPieces(b) }));
+    list = entry.blocks.flatMap((b, i) => rowsOf(b, String(blockId(b, i))));
   }
   return list
     .map((b) => ({ ...b, readText: piecesReadText(b.pieces) }))
