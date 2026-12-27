@@ -48,5 +48,6 @@ describe('App() goNavOrigin: a landing is made once', () => {
 
   it('one left before it stood at its verse still opens there', () => {
     expect(backFromSettings({}).surpriseAnchor).toBe(anchor);
+    expect(backFromSettings({ [scrollKeyForTabWith(page, new Map())]: { y: 900, onWay: true } }).surpriseAnchor).toBe(anchor);
   });
 });

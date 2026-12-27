@@ -29,6 +29,7 @@ import { usePersistedState } from './use-persisted-state.js';
 import { StateStore } from '../stores/state-store.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { lendPlace } from '../utils/scroll-place.js';
+import { landingMade } from '../utils/scroll-key.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; } }; });
@@ -1817,6 +1818,28 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     tab.scrollPositions['genesis-3'] = { y: 700 };
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 3, letterId: null, surpriseAnchor: { type: 'verse', landed: true } }) });
     expect(el.scrollTop).toBe(700);
+  });
+
+  // Settings opened a second after a search's result, the page still gliding to its verse: Back stood where the glide had
+  // been, or at the place read to another day.
+  it('a page left on its way to the line it was opened at has no place read to: Back takes it to that line', () => {
+    const page = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    const anchor = { type: 'verse', verses: [16] };
+    const setOut = () => el.dispatchEvent(new Event('vot:landing'));
+    const anchorOnBack = (/** @type {() => void} */ meanwhile) => {
+      tab.scrollPositions = { 'john-3': { y: 1500 } };   // read another day
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ ...page, surpriseAnchor: anchor }) });
+      act(meanwhile);
+      rerender(baseProps({ ...page, screen: 'settings', surpriseAnchor: anchor }));
+      unmount();
+      return landingMade({ ...tab, ...page, surpriseAnchor: anchor }, new Map()).surpriseAnchor;
+    };
+    const made = { ...anchor, landed: true };
+    expect(anchorOnBack(() => {})).toBe(anchor);                                                                  // not set out yet
+    expect(anchorOnBack(() => { setOut(); scrollTo(400); vi.advanceTimersByTime(60); scrollTo(900); })).toBe(anchor);   // on its way
+    expect(anchorOnBack(() => { setOut(); scrollTo(900); vi.advanceTimersByTime(130); })).toEqual(made);          // it stands
+    expect(anchorOnBack(() => { setOut(); scrollTo(400); fingerScroll(450); })).toEqual(made);                    // his hand is on it
+    expect(anchorOnBack(() => { setOut(); for (let i = 0; i < 40; i++) { scrollTo(10 * i); vi.advanceTimersByTime(100); } })).toEqual(made);   // a run that never pauses
   });
 
   it('leaving a tab read on from its landing marks the landing made', () => {
