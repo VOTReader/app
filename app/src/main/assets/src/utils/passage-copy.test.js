@@ -4,7 +4,7 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, pageEdition, sheetReference, quotedPassage, citedLabel, plainText, markedWords, mendedWords } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, pageEdition, sheetReference, quotedPassage, citedLabel, plainText, markedWords, markSource, mendedWords } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 import { resolveVerseText } from '../data/scripture-resolution.js';
 
@@ -468,7 +468,8 @@ describe('labels', () => {
     const named = (/** @type {string[]} */ keys, /** @type {string} */ words) => /** @type {any} */ (passageSourceFor(keys, words.split(' … ').map((w) => w.split(' '))));
     expect(named(['bible:john:3:17'], 'did not send')).toMatchObject({ place: 'John 3:17', translation: '' });
     expect(named(['bible:john:3:17'], 'sent not')).toMatchObject({ place: 'John 3:17', translation: 'KJV' });
-    expect(named(['bible:john:3:16', 'bible:john:3:17'], 'For God so loved the world that He gave … For God did not send')).toMatchObject({ place: 'John 3:16-17', translation: 'KJV' });
+    expect(named(['bible:john:3:16', 'bible:john:3:17'], 'For God so loved the world that He gave … For God sent not')).toMatchObject({ place: 'John 3:16-17', translation: 'KJV' });
+    expect(named(['bible:john:3:16', 'bible:john:3:17'], 'For God so loved the world that He gave … For God did not send'), 'the first verse is alike in both').toMatchObject({ place: 'John 3:16-17', translation: '' });
     expect(named(['bible:john:3:17', 'bible:john:3:17'], 'For God did not send')).toMatchObject({ translation: '' });
   });
 
@@ -487,9 +488,31 @@ describe('labels', () => {
       expect(named('kjv', 'Where their worm dieth not')).toBe('KJV');
       expect(named('bsb', 'Their worm does not die')).toBe('NKJV');
       expect(named('nkjv', 'Their worm does not die')).toBe('NKJV');
-      delete g.__ALL_BOOKS; delete g.BIBLE_KJV;
-      expect(named('kjv', 'where ‘Their worm does not die'), 'no text at hand to hold them against').toBe('KJV');
+      delete g.BIBLE_KJV;
+      expect(named('kjv', 'where ‘Their worm does not die'), 'his Bible is not at hand: these are the NKJV’s words').toBe('NKJV');
+      expect(named('kjv', 'Where their worm dieth not')).toBe('');
+      delete g.__ALL_BOOKS;
+      expect(named('kjv', 'Where their worm dieth not'), 'no text at hand to hold them against').toBe('');
     } finally { delete g.__ALL_BOOKS; delete g.BIBLE_KJV; delete g.BIBLE_BSB; delete g.resolveVerseText; }
+  });
+
+  it('a mark over three verses goes out under a name only when all of its words are that Bible’s', () => {
+    const kjv = ['The LORD is my shepherd; I shall not want.', 'He maketh me to lie down in green pastures.', 'He restoreth my soul.'];
+    const nkjv = ['The LORD is my shepherd; I shall not want.', 'He makes me to lie down in green pastures.', 'He restores my soul.'];
+    const verses = (/** @type {string[]} */ w) => w.map((text, i) => ({ n: i + 1, text })), keys = [1, 2, 3].map((n) => 'bible:psalms:23:' + n);
+    g.__ALL_BOOKS = { psalms: { chapters: [{ num: 23, sections: [{ verses: verses(nkjv) }] }] } };
+    g.BIBLE_KJV = { psalms: { 23: verses(kjv) } };
+    g.resolveVerseText = resolveVerseText;
+    const named = (/** @type {string} */ translation, /** @type {string[]} */ words) => {
+      g.StateStore = { get: () => ({ settings: { translation } }) };
+      return /** @type {any} */ (markSource(keys, words.join(' … '))).translation;
+    };
+    try {
+      expect(named('nkjv', kjv), 'made in the KJV, sent by a reader of the NKJV').toBe('');
+      expect(named('nkjv', nkjv)).toBe('NKJV');
+      expect(named('kjv', kjv)).toBe('KJV');
+      expect(named('kjv', nkjv)).toBe('');
+    } finally { delete g.__ALL_BOOKS; delete g.BIBLE_KJV; delete g.resolveVerseText; }
   });
 
   /* cp1 follow-up: Matthew is "matthew-plain" in the Bible reader, and the old

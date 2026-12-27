@@ -779,12 +779,15 @@ describe('the path: its bar, its list, the way back to it', () => {
       return pathText(g, pathTree(walked([ISA_7_14, 'Isaiah 7:14'], [JOHN_3_16, 'John 3:16', ARC])), translation, 'copy').split('\n').filter((l) => /\(/.test(l));
     };
     globalThis.BIBLE_BSB = { isaiah: { 7: [{ n: 14, text: 'BSB' }] } };   // no John 3:16 in it, say
+    globalThis.BIBLE_KJV = { isaiah: { 7: [{ n: 14, text: 'KJV' }] }, john: { 3: [{ n: 16, text: 'KJV' }] } };
     globalThis._bookTitle = (/** @type {string} */ id) => g.books.find((b) => b.id === id).title;
     globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'bsb', label: 'BSB' }, { id: 'orig', label: 'Hebrew & Greek' }];
     try {
       expect(said('orig')).toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
       expect(said('kjv')).toEqual(['Isaiah 7:14 (KJV)', 'John 3:16 (KJV)']);
       expect(said('bsb'), 'the name once, over the words').toEqual(['Isaiah 7:14 (BSB)', 'John 3:16 (NKJV)']);
+      delete globalThis.BIBLE_KJV;
+      expect(said('kjv'), 'his Bible could not be loaded: the web reads him the NKJV').toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
     } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; delete globalThis.BIBLE_BSB; }
   });
 
