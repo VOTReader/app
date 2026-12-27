@@ -52,15 +52,16 @@ const graph = () => ({
 
 /**
  * The web, as the screen wires it; `api.current` is every hook's latest answer.
- * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, masks?: any, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
+ * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, masks?: any, mode?: string, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
  *   keys: the root's onKeyDown is the web's own (use-web-keys.js), not a spy; frame: the canvas in
  *   device px (default an 800x600 PC frame); web: the graph (default graph()); sheet: the panel's
  *   own docked panel (web-panel.jsx) renders for what is open, as the screen renders it (its focus
  *   hand-back with it); density: the
  *   density box ({ current }) the web reads at each render (default Famous), changed then redrawn
- *   with the returned redraw(); masks: the filters' own, put in force on the graph as web-filters.jsx does
+ *   with the returned redraw(); masks: the filters' own, put in force on the graph as web-filters.jsx does;
+ *   mode: the go-to's own ('personal' is My Web)
  */
-function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false, masks = null,
+function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false, masks = null, mode = 'canonical',
   density: densityBox = { current: 'famous' } } = {}) {
   const g = web || graph();
   if (masks) setFilterMasks(g, masks);
@@ -89,7 +90,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo: camera.flyTo, seekTo: camera.seekTo, isFramed: camera.isFramed, journey, schedule: frames.schedule, setAnnounce,
     });
     const goTo = useGoTo({ graph: g, flyTo: camera.flyTo, seekTo: camera.seekTo, openPanel: sel.openPanel, openRow: sel.openRow, journey, lightThreads: sel.lightThreads, setAnnounce, start,
-      closePanel: sel.closeCards, density, mode: 'canonical', camRef: camera.camRef, viewRef: camera.viewRef,
+      closePanel: sel.closeCards, density, mode, camRef: camera.camRef, viewRef: camera.viewRef,
       focusRef: camera.focusRef, onFrame: frames.onFrame, rootRef });
     const none = React.useRef(null);
     const web = useWebKeys({
@@ -571,6 +572,13 @@ describe('the edge names: where the chosen thread leaves the frame', () => {
     act(() => { get().frames.schedule(); });
     settle();
     expect(container.querySelector('.sw-goto-edge'), 'a verse: its lines are named by its list').toBeNull();
+  });
+
+  it('none on My Web: what is chosen there is a link of the reader\'s, and its number is no thread of the big web', () => {
+    // seen on a phone: the first link of all open, zoomed in on Genesis, and "‹ Genesis 1:4" stood at the edge
+    const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 }, mode: 'personal' });
+    choose(get, 0);
+    expect(container.querySelector('.sw-goto-edge')).toBeNull();
   });
 });
 
