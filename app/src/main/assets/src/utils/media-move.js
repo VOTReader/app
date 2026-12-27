@@ -23,7 +23,9 @@
 
    The mark of such a recording goes with it ('unlinked'), from whichever place has it: only the journal on the disk says
    that an entry holds it now. That is asked at the end, for every one that is marked, for a mark can be left behind (the
-   old place refused while Chrome cleared it, or an older tab saved the entry).
+   old place refused while Chrome cleared it, an older tab saved the entry, or a backup from before it was in one was restored
+   and undone). Where nothing is moved it is asked all the same: with its mark left, a recording whose entry he deletes is offered
+   again.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { JournalMediaStore } from '../stores/journal-media-store.js';
@@ -110,16 +112,18 @@ export async function moveMedia(pause = 150, silent) {
     }
     // Only now, when nothing that was read is still to be written, have the marks of what was deleted done their work. Under the
     // backup lock: an import that is putting its own in the place of all these leaves one that must stand (commitStaged).
+    // (Not at the beginning too: a delete may still be on its way to the old place.)
     await withBackupLockWithin(() => ask(kept, (t) => t.objectStore('gone').clear(), true), 60000);
-    await JournalStore.linkMediaWhenSaved((await JournalMediaStore.list()).filter((r) => r.unlinked).map((r) => r.id));
+    await linkNamed();
   });
 }
+const linkNamed = async () => JournalStore.linkMediaWhenSaved((await JournalMediaStore.list()).filter((r) => r.unlinked).map((r) => r.id));
 
-/** App start, once the page has settled. Where there is no kept place, nothing is asked and nothing runs. */
+/** App start, once the page has settled. Where there is no kept place, no tab is asked and nothing moves. */
 export async function startMediaMove() {
-  if (!NEW_ONES_KEPT || !(/** @type {any} */ (navigator).storageBuckets)) return;
   await rest(8000);
   try {
+    if (!NEW_ONES_KEPT || !(/** @type {any} */ (navigator).storageBuckets)) return void await linkNamed();
     let older;
     for (let asked = 1; (older = await olderTabs()) && (older > 1 || asked < 4); asked++) await rest(60000);
     await navigator.locks.request(LOCK, { ifAvailable: true }, (lock) => lock && moveMedia(150, older));
