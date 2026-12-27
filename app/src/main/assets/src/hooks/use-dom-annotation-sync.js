@@ -71,15 +71,13 @@ import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
 import { clearLanding, landingRange, scrollLandingIntoView, fillsPage, markLanding, markPlace } from '../utils/landing-mark.js';
 import { announceLanding } from '../utils/scroll-place.js';
 import { markedBlock } from '../renderer/mark-keys.js';
+import { hearAll, PAGE_MOVED } from '../utils/reader-hand.js';
 
 /** What a jump has left for the page it opens (utils/nav-handoff.js), and the slot with the key it goes to. */
 const left = () => window.navHandoff;
 const TO = 'pendingScrollHlKey';
 
 /** @typedef {{ key: string, place: string, stop: () => void }} ScrollWait */
-
-/** Gestures that mean the reader is scrolling the page themselves. */
-const READER_SCROLL = ['wheel', 'touchmove'];
 
 /**
  * End a Library jump's wait: clear the slot if it still holds `sk` and stop
@@ -104,10 +102,7 @@ function endScrollWait(sk, missRef) {
  * @returns {() => void} stops watching
  */
 function watchReaderScroll(sk, missRef) {
-  const opts = { capture: true, passive: true };
-  const onScroll = () => endScrollWait(sk, missRef);
-  READER_SCROLL.forEach((t) => window.addEventListener(t, onScroll, opts));
-  return () => READER_SCROLL.forEach((t) => window.removeEventListener(t, onScroll, opts));
+  return hearAll(window, PAGE_MOVED, () => endScrollWait(sk, missRef));
 }
 
 /**

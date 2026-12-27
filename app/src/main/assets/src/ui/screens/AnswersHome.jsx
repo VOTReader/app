@@ -37,6 +37,7 @@ import {
 import { answersFold, answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { ContentsHero } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsIcon, AnsRow, Chev, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
@@ -148,13 +149,11 @@ function useJumpStrip(rootRef, stripRef, attr, first) {
       if (now) setCur(now);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(read); };
-    const unpin = () => { pin.current = null; };
-    const MOVES = ['touchstart', 'wheel', 'pointerdown', 'keydown'];
     scroller.addEventListener('scroll', onScroll, { passive: true });
-    for (const t of MOVES) scroller.addEventListener(t, unpin, { passive: true });
+    const noHand = hearAll(scroller, HAND_DOWN, () => { pin.current = null; }, false);
     return () => {
       scroller.removeEventListener('scroll', onScroll);
-      for (const t of MOVES) scroller.removeEventListener(t, unpin);
+      noHand();
       if (raf) cancelAnimationFrame(raf);
     };
   }, [rootRef, stripRef, attr]);

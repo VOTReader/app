@@ -66,6 +66,7 @@ import { markStopWords } from '../screens/search-model.js';
 import { UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { foldLower } from '../../utils/fold-accents.js';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { openCardOf, turnCard } from '../../utils/landing-mark.js';
 import { focusPlace, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
@@ -640,11 +641,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     let still = 0;
     let settle = /** @type {any} */ (null);
     const scroller = root.closest('.screen-scroll');
-    const handsOn = () => clearInterval(settle);
-    const HANDS = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
     // A landing at the top has no place to bring into view: the page stays at the title. A typed find has no landing to wait for.
     const landing = fromSearch && !anchor.top && (back || !anchor.landed);
-    if (landing) for (const ev of HANDS) document.addEventListener(ev, handsOn, { capture: true, passive: true });
+    const noHand = landing ? hearAll(document, HAND_DOWN, () => clearInterval(settle)) : null;
     if (landing) settle = setInterval(() => {
       tries++;
       const busy = document.body.classList.contains('scroll-restoring') || document.body.classList.contains('autoscroll-running');
@@ -677,7 +676,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     if (mo) mo.observe(root, { childList: true, characterData: true, subtree: true });
     return () => {
       clearInterval(settle);
-      for (const ev of HANDS) document.removeEventListener(ev, handsOn, { capture: true });
+      if (noHand) noHand();
       clearTimeout(timer);
       if (mo) mo.disconnect();
       placesRef.current = [];

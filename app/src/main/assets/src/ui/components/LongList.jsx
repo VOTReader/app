@@ -18,6 +18,8 @@
    hooks/use-autoscroll.js): in a Safari without it, once the column is at rest, by exactly what the room above changes.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { hearAll, FINGER } from '../../utils/reader-hand.js';
+
 /** Up to this many rows, the list is drawn whole. */
 export const PLENTY = 80;
 /** The rows drawn before anything is measured: more than a phone shows. */
@@ -134,10 +136,8 @@ export function LongList({ name, items, keyOf, row, list, reach = null }) {
       const { keys: ks, k: kn } = now.current, i = ks.indexOf(key);
       if (i >= 0) { sc.scrollTop = inColumn(head) + offsets(ks, kn)[i]; placed(); }
     };
-    if (!anchored) {
-      hold(); rest();
-      for (const t of ['touchstart', 'touchend', 'touchcancel']) sc.addEventListener(t, /** @type {any} */ (touched), { passive: true });
-    }
+    if (!anchored) { hold(); rest(); }
+    const noTouch = anchored ? null : hearAll(sc, FINGER, touched, false);
     follow(measure());
     sc.addEventListener('scroll', scrolled, { passive: true });
     sc.addEventListener('vot:placed', placed);
@@ -145,7 +145,7 @@ export function LongList({ name, items, keyOf, row, list, reach = null }) {
     if (ro) { ro.observe(sc); if (head.nextElementSibling) ro.observe(head.nextElementSibling); }
     return () => {
       if (reach) reach.current = null;
-      clearTimeout(timer); for (const t of ['touchstart', 'touchend', 'touchcancel']) sc.removeEventListener(t, /** @type {any} */ (touched));
+      clearTimeout(timer); if (noTouch) noTouch();
       sc.removeEventListener('scroll', scrolled); sc.removeEventListener('vot:placed', placed); if (ro) ro.disconnect();
     };
   }, [long, keys, from, to, name, reach]);
