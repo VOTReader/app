@@ -681,7 +681,7 @@ export function WebPanel(props) {
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
             <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={'Open ' + detail.title}>Open letter</button>
+              aria-label={'Open ' + detail.title}>{detail.letterKey.startsWith('study:') ? 'Open study' : 'Open letter'}</button>
           </div>
         ) : null}
         {ownLinks}
