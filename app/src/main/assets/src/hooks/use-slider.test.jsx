@@ -16,10 +16,10 @@ const drawn = (props) => {
   const { container } = render(<Row onPick={onPick} {...props} />);
   const input = /** @type {HTMLInputElement} */ (container.querySelector('input'));
   /** jsdom has no PointerEvent: a mouse event with the fields the hook reads. */
-  const point = (type, x, y, pointerType = 'touch') => act(() => {
+  const point = (type, x, y, pointerType = 'touch', on = /** @type {HTMLElement} */ (input)) => act(() => {
     const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
     Object.assign(e, { pointerId: 1, pointerType });
-    input.dispatchEvent(e);
+    on.dispatchEvent(e);
   });
   return { onPick, input, point, set: (n) => fireEvent.change(input, { target: { value: String(n) } }), said: () => container.querySelector('output')?.textContent };
 };
@@ -52,6 +52,15 @@ describe('useSlider', () => {
     expect(onPick.mock.calls).toEqual([[4], [8]]);
     point('pointerup', 50, 50, 'mouse');
     expect(onPick).toHaveBeenCalledTimes(2);
+  });
+  it('a mouse is not captured (WebKit would not move the thumb), and let go beside the slider it is heard all the same', () => {
+    const { onPick, input, point, set, said } = drawn({ settle: true });
+    input.setPointerCapture = vi.fn();
+    point('pointerdown', 50, 50, 'mouse'); set(8); point('pointerup', 90, 200, 'mouse', document.body);
+    expect(input.setPointerCapture).not.toHaveBeenCalled();
+    expect(onPick.mock.calls).toEqual([[8]]);
+    point('pointerup', 90, 200, 'mouse', document.body);
+    expect([onPick.mock.calls.length, said()]).toEqual([1, '8 8']);
   });
   it('one that settles shows where it is and sets once, as the hand lifts', () => {
     const { onPick, point, set, said } = drawn({ settle: true });
