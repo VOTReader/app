@@ -468,7 +468,9 @@ async function _run(opts) {
       allBroken = !newest;
       const then = found.snap ? (found.snap.summary || summarize(found.snap.stores)) : null;
       // A progress reset took read marks on purpose: everything else is still judged (W9).
-      if (then && newest && looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary)) {
+      // A database thrown away takes a small library as whole as a big one, and what it held is beside it (5).
+      if (then && newest && (looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary)
+        || (isWiped(summary) && !isWiped(then) && _databaseReset()))) {
         DiagnosticLog.warn('data-health', 'library looks smaller than snapshot ' + newest.name + ': ' + JSON.stringify(then) + ' -> ' + JSON.stringify(summary) + _openNote());
         StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then, now: summary });
         // (5) Nothing at all left: the database was thrown away. Put it back now.

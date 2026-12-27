@@ -767,6 +767,22 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect(localStorage.getItem('vot-restored-note')).toBeNull();
   });
 
+  it.each([
+    ['a highlight and its note', { 'vot-annotations': { 'bible:john:3:16': ANN['bible:john:3:16'] }, 'vot-notes': { a1: NOTES.a1 } }],
+    ['four highlights', { 'vot-annotations': { 'bible:john:3:16': [1, 2, 3, 4].map((i) => ({ id: 'a' + i, groupId: 'a' + i, kind: 'highlight', color: 'gold', start: i, end: i + 1 })) } }],
+    ['places and history only', { 'vot-history': [{ key: 'h1', ts: 1 }] }],
+  ])('a small library comes back on its own too when the database was thrown away: %s', async (_name, small) => {
+    const sink = memorySink();
+    await snapshotYesterday(sink, { 'vot-annotations': {}, 'vot-notes': {}, 'vot-links': [], 'vot-history': [], 'vot-state': { ...SNAP_STATE, readItems: {} }, ...small });
+    await wipe();
+    expect(await DataSafety.run({ sink, reload: vi.fn() }), 'the same database, emptied by the reader').not.toBe('restored');
+    DataSafety._resetForTests();
+    vi.spyOn(IDBAdapter, 'openInfo').mockReturnValue(/** @type {any} */ ({ oldVersion: 0 }));
+    expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('restored');
+    for (const [store, v] of Object.entries(small)) expect(await IDBAdapter.get(store, 'v'), store).toEqual(v);
+    expect(await IDBAdapter.get('vot-state', 'v')).toMatchObject({ theme: 'dark', tabs: SNAP_STATE.tabs });
+  });
+
   it('restores on its own once per snapshot in ten minutes; if the loss comes back at once, the banner asks', async () => {
     const sink = memorySink();
     await snapshotYesterday(sink);
