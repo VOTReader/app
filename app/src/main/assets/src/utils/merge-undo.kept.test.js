@@ -5,7 +5,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { takeMergeUndo, applyMergeUndo } from './merge-undo.js';
 
 const idb = { get: async () => undefined, put: async () => {}, delete: async () => {} };
-const media = (...ids) => ({ ids, allIds: async () => ids.slice(), delete: async (id) => { ids.splice(ids.indexOf(id), 1); } });
+const made = {};
+const media = (...ids) => ({ ids, allIds: async () => ids.slice(), list: async () => ids.map((id) => ({ id, created: made[id] || 1780000000000 })), delete: async (id) => { ids.splice(ids.indexOf(id), 1); } });
 const older = { token: '1790000000000:q3k8', at: 1790000000000, names: [], pre: {}, mediaBefore: ['a'], votes: null };
 
 describe('Undo and the kept photos', () => {
@@ -26,6 +27,15 @@ describe('Undo and the kept photos', () => {
     await applyMergeUndo(copy, { idb, mediaStore: m });
     expect(m.ids).toEqual(['a', 'kept']);
     expect(copy.mediaBefore).toEqual(['a', 'kept']);
+  });
+
+  it('what was made since is no restore\'s: a voice note recorded in another tab stays', async () => {
+    const m = media('a');
+    const copy = await takeMergeUndo([], { idb, mediaStore: m }, 1790000000000);
+    m.ids.push('merged', 'recorded');
+    made.recorded = 1790000000001;
+    await applyMergeUndo(copy, { idb, mediaStore: m });
+    expect(m.ids).toEqual(['a', 'recorded']);
   });
 
   it('in a browser with no such place an older copy works as it always did', async () => {

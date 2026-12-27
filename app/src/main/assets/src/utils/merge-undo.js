@@ -510,7 +510,7 @@ export async function dropMergeUndo() {
  * fences the stores and reloads after, as the automatic snapshot's restore does).
  * @param {MergeUndoCopy} copy
  * @param {{ idb: { get: (s: string, k: string) => Promise<any>, put: (s: string, k: string, v: any) => Promise<any>, delete: (s: string, k: string) => Promise<any> },
- *   mediaStore: { allIds: () => Promise<string[]>, delete: (id: string) => Promise<any> }, onWrite?: () => void,
+ *   mediaStore: { list: () => Promise<any[]>, delete: (id: string) => Promise<any> }, onWrite?: () => void,
  *   join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
  * @returns {Promise<void>}
  */
@@ -535,7 +535,8 @@ export async function applyMergeUndo(copy, env) {
   // A copy without the '+' in its token (takeMergeUndo) is an older build's, which did not see the photos and voice notes in the kept place
   // (journal-media-store.js, TWO PLACES) and would have them deleted: what its restore brought is left to the weekly sweep.
   const sawAll = copy.token.includes('+') || !(/** @type {any} */ (navigator).storageBuckets);
-  const photos = async () => { if (sawAll) for (const id of await env.mediaStore.allIds()) if (!before.has(id)) { await env.mediaStore.delete(id); gone++; wrote(); } };
+  // What was made after the copy is the reader's own (a voice note in another tab), which no restore brought.
+  const photos = async () => { if (sawAll) for (const { id, created } of await env.mediaStore.list()) if (!before.has(id) && !(created > copy.at)) { await env.mediaStore.delete(id); gone++; wrote(); } };
   // The library first: an Undo cut short after it leaves photos nothing points at, never entries without their photos.
   // Only on a phone those photos have filled do they go first, for no other write is let in until they are gone; and
   // then the browser gives their room back late, so the library is tried again for a while.
