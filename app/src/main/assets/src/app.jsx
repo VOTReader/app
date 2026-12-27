@@ -350,7 +350,7 @@ function App() {
     prophecyCardStatesRef, saveProphecyCardStates,
     setLastReadForVol,
     selectMatthewCh, selectBibleCh, selectScriptureBook: handleScriptureSelect,
-    goToLastRead, lastReadPlace, searchLanding, setSearchLanding,
+    goToLastRead, lastReadPlace, searchLanding, setSearchLanding, searchLook,
   } = useReadingPositionNav({
     bookId, screen, chapterNum, letterId, studyId, studyChapterId,
     activeReadKey, lastReadLetterMap, lastReadChapters,
@@ -586,7 +586,7 @@ function App() {
      have to live below the Bible Studies block for the same TDZ reason. */
   useNavHistoryTracking({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: onTour || !!under, aside,
+    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: onTour || !!under, aside: searchLook || aside,
   });
 
   /* ── Ephesians / Hebrews ── */
