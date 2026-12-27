@@ -137,20 +137,16 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
   }, [enabled]);
 
   React.useEffect(() => {
+    const forget = () => { previousTapRef.current = null; pointerDownRef.current = null; };
     if (!active) {
-      previousTapRef.current = null;
-      pointerDownRef.current = null;
+      forget();
       // A pause (GardenView) takes immersive mode over and hands back regular view when it closes.
       if (enabled) androidFullscreenRef.current = false;
       return undefined;
     }
 
     const onPointerDown = (event) => {
-      if (!isFullscreenGestureTarget(event.target)) {
-        previousTapRef.current = null;
-        pointerDownRef.current = null;
-        return;
-      }
+      if (!isFullscreenGestureTarget(event.target)) return forget();
       pointerDownRef.current = {
         pointerId: event.pointerId,
         x: event.clientX,
@@ -160,11 +156,7 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
 
     const onPointerUp = (event) => {
       if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      if (!isFullscreenGestureTarget(event.target)) {
-        previousTapRef.current = null;
-        pointerDownRef.current = null;
-        return;
-      }
+      if (!isFullscreenGestureTarget(event.target)) return forget();
 
       const point = { x: event.clientX, y: event.clientY };
       const down = pointerDownRef.current;
