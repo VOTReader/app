@@ -196,9 +196,14 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
   it('the lead-in line shows exactly when the field falls back to "Search Answers…"', () => {
     const proto = HTMLCanvasElement.prototype;
     const had = proto.getContext;
-    const cw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
-    const run = (room) => {
-      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return room; } });
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+    // a phone of 390 px: the field's own padding and lines; Chrome says an input's clientWidth without its padding, Safari with it
+    const css = document.head.appendChild(document.createElement('style'));
+    css.textContent = '.ans-search-input{padding:0 48px 0 46px;border:1px solid}';
+    const inner = vi.spyOn(Element.prototype, 'clientWidth', 'get');
+    const run = (room, chrome = true) => {
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return room + 96; } });
+      inner.mockImplementation(() => room + (chrome ? 0 : 94));
       const r = render(<AnswersHome {...base} />);
       const out = { ph: field().getAttribute('placeholder'), lead: document.querySelector('.ans-ask-lead') };
       const next = out.lead ? out.lead.nextElementSibling : null;
@@ -217,12 +222,15 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
       const tight = run(100);
       expect(tight.ph).toBe('Search…');
       expect(tight.text).toBe('What does The Lord say about…');
-      const wide = run(600);
-      expect(wide.ph).toBe('What does The Lord say about…');
-      expect(wide.lead).toBeNull();
+      for (const chrome of [true, false]) {
+        const wide = run(254, chrome);
+        expect(wide.ph).toBe('What does The Lord say about…');
+        expect(wide.lead).toBeNull();
+      }
     } finally {
       proto.getContext = had;
-      if (cw) Object.defineProperty(HTMLElement.prototype, 'clientWidth', cw); else delete HTMLElement.prototype.clientWidth;
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', /** @type {PropertyDescriptor} */ (own));
+      inner.mockRestore(); css.remove();
     }
   });
 
