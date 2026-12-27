@@ -234,4 +234,24 @@ describe('refKeyToEndpoint: a bookmark\'s card', () => {
     expect(JournalHelpers.refKeyToEndpoint('bookmark:b2')).toEqual({ type: 'letter', key: 'letter:x' });
     expect(JournalHelpers.refKeyToEndpoint('bookmark:gone')).toBeNull();
   });
+  it('says what stands on that record, not the names and thoughts of the page\'s others too', async () => {
+    const { BookmarkStore } = /** @type {any} */ (await vi.importActual('../stores/bookmark-store.js'));
+    Object.assign(g, await vi.importActual('../utils/bookmark-source.js'), { BookmarkStore });
+    BookmarkStore._resetForTests({ forceLoaded: true });
+    BookmarkStore.replaceAll([
+      { id: 'b1', hlKey: 'letter:the-wide-path:4', label: 'My turning point', thought: 'Read with mother', created: 1, updated: 1 },
+      { id: 'b2', hlKey: 'letter:the-wide-path:9', label: 'Later', created: 2, updated: 2 },
+      { id: 'b3', hlKey: 'letter:the-wide-path:11', label: 'The Wide Path', created: 3, updated: 3 },
+      { id: 'b4', hlKey: 'bible:john:3:16:0-24', label: 'For God so loved the world', text: 'For God so loved the world', created: 4, updated: 4 },
+      { id: 'b5', hlKey: 'bible:john:3:30:0-16', label: 'He must increase', text: 'He must increase', created: 5, updated: 5 },
+    ]);
+    const card = (/** @type {string} */ id) => { const c = JournalHelpers.resolveBookmarkCard(id); return c && [c.title, c.body]; };
+    expect(['b1', 'b2', 'b3', 'b4', 'b5'].map(card)).toEqual([['My turning point', 'Read with mother'], ['Later', ''], ['The Wide Path', ''],
+      ['For God so loved the world', ''], ['He must increase', '']]);   // and made on words without a name, they are told apart
+    BookmarkStore.update('b2', { label: 'For Sunday' });   // a new name is the whole page's
+    expect(card('b1')).toEqual(['For Sunday', 'Read with mother']);
+    BookmarkStore.remove('b1');
+    expect(card('b2')).toBeNull();
+    delete g._bookmarkWords; delete g._bookmarkSourceLabel;
+  });
 });

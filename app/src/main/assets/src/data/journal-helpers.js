@@ -342,10 +342,10 @@ export var JournalHelpers = (function() {
     return { title: chapterName(_bookTitle(bookId), chapter), eyebrow: 'Bible Chapter' };
   }
 
-  /* Resolve a bookmark-card. */
+  /* Resolve a bookmark-card: the record it names (refKeyToEndpoint opens that one), not the page's others too. */
   function resolveBookmarkCard(bookmarkId) {
     if (typeof BookmarkStore === 'undefined') return null;
-    var b = BookmarkStore.get(bookmarkId);
+    var b = BookmarkStore.own(bookmarkId);
     if (!b) return null;
     var label = psalmName(b.label) || 'Bookmark';
     return {

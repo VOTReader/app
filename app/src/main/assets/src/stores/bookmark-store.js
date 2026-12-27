@@ -12,6 +12,7 @@
    were made, and the store shows the ones of a page as one bookmark.
 
      all, count, get, ofPage   the bookmarks, one for each page
+     own                       one record as it is stored, for a journal card
      update, remove            a bookmark: every record of its page
      records                   what is stored, for what carries or moves
                                it (backup, a mark that follows its text);
@@ -121,6 +122,13 @@ export const BookmarkStore = extendStore(
       const b = this._load().find((r) => r && r.id === id);
       return b && b.hlKey ? this.ofPage(b.hlKey) : null;
     },
+
+    /**
+     * One record as it is stored, not the page's others with it: a journal card names one, and reads as it was written.
+     * @param {string} id
+     * @returns {Bookmark | null}
+     */
+    own(id) { return this._load().find((r) => r && r.id === id) || null; },
 
     /**
      * Every bookmark, one for each page, in the order the pages were first marked.
