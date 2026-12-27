@@ -483,6 +483,21 @@ describe('verse mode: John 3:16', () => {
     expect(lit.length).toBe(n);
   });
 
+  // it said "with these filters" to a reader who had set none: 4 verses in 10 have no thread at all
+  it('a verse with no threads says so; filters are named only where the strength leaves some out', () => {
+    const threads = (v, density) => pm.threadsFrom(g, v, v, density).ids.length;
+    const bare = vid('1chronicles', 1, 22);
+    expect(threads(bare, 'famous')).toBe(0);
+    const all = mount({ detail: { kind: 'verse', verse: bare } });
+    expect(all.panel.textContent).toContain('No connections here.');
+    expect(all.panel.textContent).not.toContain('filters');
+    cleanup();
+    let weak = 0;
+    while (!threads(weak, 'famous') || threads(weak, 'essential')) weak++;
+    const cut = mount({ detail: { kind: 'verse', verse: weak }, density: 'essential' });
+    expect(cut.panel.textContent).toContain('No connections here with these filters.');
+  });
+
   it('on My Web a change of density lights nothing (no lit set there)', () => {
     const { props, rerender } = mount({ detail: detail(), mode: 'personal' });
     rerender(<WebPanel {...props} density="essential" />);
