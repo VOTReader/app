@@ -172,6 +172,35 @@ describe('Find in this letter: the field feeds the same pill', () => {
   });
 });
 
+describe('Find in this topic: a folded section', () => {
+  it('is read, and opens for the place in it before the page goes there', () => {
+    const FoldHost = () => {
+      const mainRef = React.useRef(null);
+      return (
+        <div className="screen-scroll">
+          <div ref={mainRef}>
+            <p data-hl-key="wtlb:pride:0">an opening line</p>
+            <div className="ans-fold" style={{ display: 'none' }} ref={(el) => el && el.setAttribute('hidden', 'until-found')}><p data-hl-key="wtlb:pride:1">the flood came</p></div>
+          </div>
+          <FindInUnit anchor={null} unitId="pride" mainRef={mainRef} noun="topic" keyPrefix="wtlb:pride:" />
+        </div>
+      );
+    };
+    render(<FoldHost />);
+    const fold = /** @type {HTMLElement} */ (document.querySelector('.ans-fold'));
+    const asked = vi.fn();
+    fold.addEventListener('beforematch', asked);
+    openFromMenu();
+    typeIn('flood');
+    expect(count()).toBe('1 of 1');
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(Element.prototype.scrollTo).not.toHaveBeenCalled();   // still shut: there is nowhere to go yet
+    fold.removeAttribute('hidden');   // the page opens the section (AnswersTopic toggleSec)
+    act(() => { vi.advanceTimersByTime(50); });
+    expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Find in this letter: it closes, and leaves nothing behind', () => {
   it('× closes it and takes the marks with it', () => {
     render(<Host />);
