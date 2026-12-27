@@ -936,8 +936,13 @@
         border: 0;
       }
       /* W10-lite — honor the OS "reduce motion" setting (vestibular a11y).
-         Near-zero (not 0) keeps animationend/transitionend firing, so JS that
-         awaits a transition (sheet close, toast fade) never hangs.
+         An animation is near-zero (not 0), so animationend still fires. A
+         transition is none: 0.01 ms on `*` made one of every change of every
+         element, and what was measured right after a change was still the page
+         before it. Larger text lost the reader's line (utils/keep-line.js), a
+         page left at its end came back 80 px higher at every reload, and
+         ui/sheets/hold-aim.js never aimed (2026-12-27). Nothing waits for a
+         transition's end (src/styles/app-css.reduced-motion.test.js).
 
          SCOPE (a11y-ux-4, corrected 2026-09-04): `scroll-behavior: auto
          !important` reaches CSS-DRIVEN scrolling ONLY — the
@@ -960,7 +965,7 @@
         *, *::before, *::after {
           animation-duration: 0.01ms !important;
           animation-iteration-count: 1 !important;
-          transition-duration: 0.01ms !important;
+          transition: none !important;
           scroll-behavior: auto !important;
         }
       }
