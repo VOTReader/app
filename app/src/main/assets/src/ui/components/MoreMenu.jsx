@@ -16,17 +16,11 @@
    prop there instead of wrapping another provider).
 
    Behaviour:
-   - a dropdown portaled to <body>, anchored under the button's right edge;
-   - registers with the modal registry while open, so Escape and Android
-     Back close it and never navigate (the W1.5 single-dispatcher contract:
-     this component does NOT listen for Escape itself);
-   - closes on an outside press, the reader scrolling the page (a wheel or
-     a touch drag; never the app's own scrollTop writes, such as read-along's
-     follow glide or a text-size reflow), or an action that leaves the screen
-     (History, Settings); a resize re-anchors it; the theme and text size
-     controls keep it open so the reader sees each change land;
-   - ArrowUp / ArrowDown / Home / End move between items; focus goes to the
-     first item on open and back to ⋯ when the menu is dismissed.
+   - a dropdown portaled to <body>, anchored under the button's right edge; how it opens, closes and takes the
+     keyboard is bar-menu.js, shared with the gear's sheet;
+   - it also closes when the reader scrolls the page (a wheel or a touch drag; never the app's own scrollTop
+     writes, such as read-along's follow glide or a text-size reflow);
+   - the theme and text size controls keep it open so the reader sees each change land.
 
    COPY WEBSITE LINK (cp2, Corbin 2026-09-27). On a reading page the site
    has (a letter, a Words To Live By / Blessed / Holy Days entry, a Letter
@@ -52,7 +46,7 @@ import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { translationName, translationSheetOptions } from '../../data/translations.js';
 import { pageMenu } from '../../utils/page-menu.js';
-import { useUnderButton } from './near.js';
+import { useBarMenu } from './bar-menu.js';
 import { AnnotationHintItem } from './AnnotationHint.jsx';
 import { SheetGrab } from './SheetHandle.jsx';
 import { UiIcon } from './UiIcon.jsx';
@@ -84,8 +78,6 @@ export { stepFontScale };
 /** The ⋯ menu's actions and state (a NavMenuValue, or null outside the provider). */
 export const NavMenuContext = React.createContext(/** @type {NavMenuValue | null} */ (null));
 
-const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
-
 /** "TheVolumesofTruth.com": the site a link goes to, under "Copy website link". @param {string} link */
 function siteName(link) {
   try { return readableHost(new URL(link).host); } catch (_e) { return ''; }
@@ -110,7 +102,7 @@ function TranslationShown({ code }) {
 
 export function MoreMenuBtn() {
   const ctx = React.useContext(NavMenuContext);
-  const [open, setOpen] = React.useState(false);
+  const { open, setOpen, btnRef, menuRef, place, close, onKeyDown, go } = useBarMenu('more-menu');
   // The page on screen's website link, read as the menu opens (cp2).
   const [page, setPage] = React.useState(/** @type {ReturnType<typeof pageOnScreen>} */ (null));
   const [fallback, setFallback] = React.useState(/** @type {string|null} */ (null));
@@ -120,17 +112,6 @@ export function MoreMenuBtn() {
   // Whether this bar's screen is a page that can auto-scroll (the reader, ui/pager/reader-frame.jsx), read as the menu opens: elsewhere the row would switch the setting on and do nothing.
   const [canAutoScroll, setCanAutoScroll] = React.useState(false);
   const closePick = React.useCallback(() => setPickOpen(false), []);
-  const btnRef = React.useRef(/** @type {HTMLButtonElement|null} */ (null));
-  const menuRef = React.useRef(/** @type {HTMLDivElement|null} */ (null));
-  const pos = useUnderButton(btnRef, open);
-
-  const close = React.useCallback((/** @type {boolean} */ refocus) => {
-    setOpen(false);
-    if (refocus && btnRef.current) btnRef.current.focus();
-  }, []);
-
-  // Escape and Android Back reach the menu through the registry, never a listener of its own.
-  useModalRegistry({ id: 'more-menu', dismiss: () => close(true), active: open });
 
   React.useLayoutEffect(() => {
     if (!open || !btnRef.current) return;
@@ -142,68 +123,31 @@ export function MoreMenuBtn() {
     setPageItems(own && own.sort((a, b) => Number(a.key === 'answers-card') - Number(b.key === 'answers-card')));
     const layout = btnRef.current.closest('.screen-layout');
     setCanAutoScroll(!!(layout && layout.classList.contains('reader')));
-  }, [open]);
-
-  // Focus the first item once the menu exists: it mounts one commit after `open`
-  // (it waits for the button's position), so this keys on the position too.
-  const placed = open && pos != null;
-  React.useEffect(() => {
-    if (!placed) return;
-    const first = menuRef.current && menuRef.current.querySelector(ITEM_SELECTOR);
-    if (first) /** @type {HTMLElement} */ (first).focus();
-  }, [placed]);
+  }, [open, btnRef]);
 
   React.useEffect(() => {
     if (!open) return undefined;
-    const onDown = (/** @type {Event} */ e) => {
-      const t = /** @type {Node} */ (e.target);
-      if (menuRef.current && menuRef.current.contains(t)) return;
-      if (btnRef.current && btnRef.current.contains(t)) return;
-      close(false);
-    };
     // The READER's scroll closes it, not a 'scroll' event: the app writes .screen-scroll's
     // scrollTop on its own (read-along's follow glide every frame, a text-size step's
     // reflow re-seat, the autoscroll), and a 'scroll' listener shut the menu on each of
-    // those (sweep v022). A wheel or a touch drag is the reader; a press already closes
-    // it above. A ctrl+wheel zooms, and useUnderButton re-anchors the menu instead.
+    // those (sweep v022). A wheel or a touch drag is the reader. A ctrl+wheel
+    // zooms, and useUnderButton re-anchors the menu instead.
     const onUserScroll = (/** @type {Event} */ e) => {
       if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
       if (e.type === 'wheel' && /** @type {WheelEvent} */ (e).ctrlKey) return;
       close(false);
     };
     const passive = { capture: true, passive: true };
-    document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('wheel', onUserScroll, passive);
     document.addEventListener('touchmove', onUserScroll, passive);
     return () => {
-      document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('wheel', onUserScroll, true);
       document.removeEventListener('touchmove', onUserScroll, true);
     };
-  }, [open, close]);
+  }, [open, close, menuRef]);
 
   if (!ctx || !ctx.enabled) return null;
 
-  const onKeyDown = (/** @type {any} */ e) => {
-    // A step button at its limit is aria-disabled, not disabled: it keeps the focus that just pressed
-    // it, so it stays a stop (as menu items that are unavailable do).
-    const items = menuRef.current
-      ? /** @type {HTMLElement[]} */ ([...menuRef.current.querySelectorAll(ITEM_SELECTOR)])
-          .filter((el) => !(/** @type {HTMLButtonElement} */ (el)).disabled)
-      : [];
-    if (!items.length) return;
-    const at = items.indexOf(/** @type {HTMLElement} */ (document.activeElement));
-    let to = -1;
-    if (e.key === 'ArrowDown') to = at < 0 ? 0 : (at + 1) % items.length;
-    else if (e.key === 'ArrowUp') to = at < 0 ? items.length - 1 : (at - 1 + items.length) % items.length;
-    else if (e.key === 'Home') to = 0;
-    else if (e.key === 'End') to = items.length - 1;
-    else if (e.key === 'Tab') { close(false); return; }
-    if (to >= 0) { e.preventDefault(); items[to].focus(); }
-  };
-
-  /** Leave the screen: close first, then act (the next screen owns focus). */
-  const go = (/** @type {() => void} */ fn) => () => { close(false); if (typeof fn === 'function') fn(); };
   // Copy website link: the reader stays on the page, so focus goes back to ⋯;
   // the toast names what was copied, and a refused clipboard shows the link.
   const copyPageLink = () => {
@@ -246,7 +190,7 @@ export function MoreMenuBtn() {
           <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
         </svg>
       </button>
-      {open && pos ? ReactDOM.createPortal(
+      {place ? ReactDOM.createPortal(
         <>
         {/* r-menu (the UI pass, mock v2 readers): one sheet (under its button in a window with room, near.js) of worded rows in three groups: the page's own
             things (Find, Copy website link, Auto-scroll, Full screen), the look (Text size, Theme), and the doors out
@@ -254,7 +198,7 @@ export function MoreMenuBtn() {
         <div className="rd-menu-scrim" aria-hidden="true" />
         <div
           className="more-menu rd-menu-sheet"
-          style={pos}
+          style={place}
           role="menu"
           aria-label="More"
           ref={menuRef}
