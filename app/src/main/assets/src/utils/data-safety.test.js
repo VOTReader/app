@@ -1240,6 +1240,35 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       } finally { window.JournalMediaStore = was; }
     });
 
+    /* 12-27: one journal entry weighs 3, and under 5 nothing was ever called a loss: after Chrome's clearing the copy stood there and the
+       entry did not come back. */
+    it('a small library comes back too, where the database is new and holds nothing: one note, or a page read', async () => {
+      navigator.storageBuckets = {};
+      try {
+        for (const lib of [{ 'vot-notes': { n1: { id: 'n1', text: 'One' } } }, { 'vot-history': [{ key: 'h1', ts: 1 }] }]) {
+          const sink = memorySink('opfs');
+          await snapshotYesterday(sink, lib);
+          await wipe();
+          const run = () => DataSafety.run({ sink, reload: vi.fn() });
+          expect(await run(), 'the same database, emptied by the reader').not.toBe('restored');
+          DataSafety._resetForTests();
+          vi.mocked(IDBAdapter.openInfo).mockReturnValue(FRESH);
+          localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
+          expect(await run(), 'Delete all my data').not.toBe('restored');
+          localStorage.clear(); DataSafety._resetForTests();
+          const again = memorySink('opfs');
+          vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
+          await snapshotYesterday(again, lib);
+          await wipe();
+          vi.mocked(IDBAdapter.openInfo).mockReturnValue(FRESH);
+          expect(await DataSafety.run({ sink: again, reload: vi.fn() })).toBe('restored');
+          for (const name in lib) expect(await IDBAdapter.get(name, 'v')).toMatchObject(lib[name]);
+          vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
+          localStorage.clear(); DataSafety._resetForTests(); setStoreWriteFence(false); StorageHealth.setDataMissing(null); await wipe();
+        }
+      } finally { delete navigator.storageBuckets; }
+    });
+
     it('a kept place that would not be deleted is told to Delete all my data; the phone app and a browser without one stay as they were', async () => {
       const home = navigator.storage, no = async () => { throw new Error('no'); };
       Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: no } });

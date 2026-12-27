@@ -443,7 +443,8 @@ async function _run(opts) {
   // W9: a database the browser created or reset this boot is a loss, whatever the reader did
   // before it (a wipe can meet an import's reload or follow a progress reset). Only Clear
   // All's token holds: Clear All deletes the database itself. The journal's photos and voice notes may have outlived it.
-  if (skipToken !== SKIP_CLEAR_ALL && _databaseReset()) { skipToken = null; progressReset = false; _keepLostMedia(); }
+  const anew = skipToken !== SKIP_CLEAR_ALL && _databaseReset();
+  if (anew) { skipToken = null; progressReset = false; _keepLostMedia(); }
   const skip = skipToken != null;
   const sink = (opts && opts.sink) || snapshotSink();
   if (!sink) return 'no-sink';
@@ -470,9 +471,11 @@ async function _run(opts) {
       newest = found.entry;
       allBroken = !newest;
       const then = found.snap ? summarize(found.snap.stores) : null;   // counted here: its own `summary` may be an older version's count
+      // Chrome's clearing (snapshot-sink.js dir) spares nobody for having little: in a new database with nothing in it one entry is a loss.
+      const cleared = anew && sink.kind !== 'android' && /** @type {any} */ (navigator).storageBuckets && isWiped(summary);
       // A progress reset took read marks on purpose: everything else is still judged (W9).
       // A database thrown away takes a small library as whole as a big one, and what it held is beside it (5).
-      if (then && newest && (looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary)
+      if (then && newest && (cleared ? !isWiped(then) : looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary)
         || (isWiped(summary) && !isWiped(then) && _databaseReset()))) {
         DiagnosticLog.warn('data-health', 'library looks smaller than snapshot ' + newest.name + ': ' + JSON.stringify(then) + ' -> ' + JSON.stringify(summary) + _openNote());
         StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then, now: summary });
