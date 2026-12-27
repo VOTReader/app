@@ -130,11 +130,13 @@ export function answersSaved(entries, all, noteOf) {
   for (const g of groups.values()) {
     const segs = g.segs.slice().sort((x, y) => (x.index - y.index) || (x.start - y.start));
     const text = segs.map((s) => s.text).join(' ').replace(/\s+/g, ' ').trim();
-    const note = g.kind === 'note' && noteOf ? String(noteOf(g.gid) || '').trim() : '';
+    // a note is a highlight, underline or wavy line with words of his on it: only the oldest have a kind of their own
+    const note = noteOf ? String(noteOf(g.gid) || '').trim() : '';
+    const kind = note ? 'note' : g.kind;
     let t = byTopic.get(g.id);
     if (!t) { t = { entry: byId.get(g.id), items: [] }; byTopic.set(g.id, t); }
-    t.items.push({ gid: g.gid, kind: g.kind, index: g.index, start: g.start, text, note, created: g.created });
-    if (g.kind === 'note') out.notes++; else out.marks++;
+    t.items.push({ gid: g.gid, kind, index: g.index, start: g.start, text, note, created: g.created });
+    if (kind === 'note') out.notes++; else out.marks++;
   }
   out.topics = [...byTopic.values()].sort((a, b) => (pos.get(a.entry.id) || 0) - (pos.get(b.entry.id) || 0));
   for (const t of out.topics) t.items.sort((x, y) => (x.index - y.index) || (x.start - y.start));
