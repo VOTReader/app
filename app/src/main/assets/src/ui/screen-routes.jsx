@@ -1298,7 +1298,10 @@ export function buildScreenRoutes({
         onOpenPlans={goReadingPlans}
         onOpenAnswers={(/** @type {string} */ q) => { openAnswersLandingFromSearch(q); setScreen('answers-home'); }}
         onOpenCite={(/** @type {any} */ endpoint) => _listOpen(endpoint, { sourceLetterTitle: 'Search' })}
-        onOpenJournal={(/** @type {any} */ eid) => goJournalViewer(eid)}
+        onOpenJournal={(/** @type {any} */ eid) => {
+          pushFromLetter({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: 'journal-viewer', journalEntryId: eid } });
+          goJournalViewer(eid);
+        }}
         listenRef={{
           // WA4 (s-ref): a passage card's Listen plays its chapter in the reader's audio edition, the way a
           // plan's Listen does (planPortion); a chapter with no recording gets no button.
