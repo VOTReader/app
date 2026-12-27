@@ -50,6 +50,7 @@ import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/p
 import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
 import { planOfLink } from '../utils/plan-link.js';
 import { readingHost, readingOf } from '../utils/reading-list.js';
+import { readsInPlan } from './components/HeroPlace.jsx';
 import { removeHistoryRow } from '../utils/history-undo.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
@@ -1905,8 +1906,9 @@ export function buildScreenRoutes({
       const ansEntry = actL('answers');
       if (!ansEntry) return _deadLetter('answers');   // navigation-tabs-4
       const ansRead = colReadNavProps('answers');
-      // A topic read to its end is the reading path's new place (the landing's Continue).
-      const onMarkRead = (payload) => { ansRead.onMarkRead(payload); if (_answersPathOn) writeAnswersPath(letterId); };
+      // A topic read to its end is the reading path's new place (the landing's Continue). One read for a plan is not:
+      // a plan leaves the reader's own place where it was (utils/plan-mode.js).
+      const onMarkRead = (payload) => { ansRead.onMarkRead(payload); if (_answersPathOn && !readsInPlan()) writeAnswersPath(letterId); };
       // One cite style on a topic: inline (Book X:Y) only, no footnote bubbles (U6).
       return <WtlbEntryView {...sharedViewProps} {...ansRead} onMarkRead={onMarkRead} entry={ansEntry} partLabel="Answers" onNavToChapter={_navToChapter}
         footnotesMode={false} fontScale={settings.fontScale} answers={_answersTopicNav(ANSWERS, ansEntry.title, ansRead.onNavigate)} />;
