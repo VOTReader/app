@@ -51,14 +51,12 @@ const arcOf = (i) => found({ kind: 'arc', hit: { index: i, from: g.from[i], to: 
 
 let saved;
 beforeEach(() => {
-  saved = { r: globalThis.resolveVerseText, t: globalThis.translateVerse };
+  saved = { r: globalThis.resolveVerseText };
   globalThis.resolveVerseText = (ep) => 'TEXT ' + ep.bookId + ' ' + ep.chapter + ':' + ep.verse;
-  delete globalThis.translateVerse;
 });
 afterEach(() => {
   cleanup();
   globalThis.resolveVerseText = saved.r;
-  globalThis.translateVerse = saved.t;
 });
 
 /** A journey as the panel reads it (use-journey.js): a real trail, every move a spy. */

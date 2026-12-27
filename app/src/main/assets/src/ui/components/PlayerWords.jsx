@@ -202,7 +202,7 @@ export function chapterParas(track, rows) {
     let t = '';
     try {
       t = g.resolveVerseText({ type, bookId, chapter, verse: n }) || '';
-      if (t && edition) t = translateVerse(bookId, chapter, { n, text: t }, edition) || t;
+      if (t && edition) t = translateVerse(bookId, chapter, { n, text: t }, edition);
     } catch (_e) { t = ''; }
     if (!t && n > last) return out;
     if (t) out.push({ kind: '', n, pieces: [{ t: String(t).replace(/\{\{ref:([^}]*)\}\}/g, '$1').replace(/\s+/g, ' ').trim(), row: rowOf.has(n) ? rowOf.get(n) : -1 }] });

@@ -14,8 +14,8 @@
    render and re-renders when a corpus lands (web-panel.jsx). The words
    (plurals, the meta line) come from describe.js.
 
-   Free globals (resolveVerseText, translateVerse) are resolved at call
-   time, the free-global pattern the rest of bundle-d uses.
+   resolveVerseText is a free global, resolved at call time, the pattern
+   the rest of bundle-d uses.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { refOfVerse, threadsTouching, chapterRange } from './pick.js';
@@ -24,11 +24,13 @@ import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
 import { psalmName } from '../chapter-name.js';
+import { gapWords, translateVerse, translationLabel, whoseWords, wordsOf } from '../../data/translations.js';
 
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
  * panel re-renders when it does). The NKJV base comes from the app's resolver; translateVerse
- * swaps in the chosen edition when it is loaded and falls back to that base when it is not.
+ * swaps in the chosen edition when it is loaded and falls back to that base when it is not. '' too
+ * where the words are nobody's (the Septuagint lacks the verse): verseShown says that.
  * @param {{ bookId: string, chapter: number, verse: number }} ref
  * @param {string} [translation]  settings.translation ('nkjv' when absent, and for the Hebrew and Greek)
  * @returns {string}
@@ -39,11 +41,21 @@ export function verseText(ref, translation) {
   try {
     base = resolveVerseText({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse }) || '';
   } catch (_e) { return ''; }
-  if (!base || !translation || translation === 'nkjv' || translation === 'orig' || typeof translateVerse !== 'function') return base;
-  try {
-    return translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base;
-  } catch (_e) { return base; }
+  return !base || translation === 'orig' ? base : translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation);
 }
+
+/** Words as the panels show them: with the name of the Bible they are from, where that is not the reader's: "… (KJV)".
+ *  @param {string} text @param {any} ref @param {number} to  its last verse @param {string} [code] */
+const named = (text, ref, to, code) => {
+  if (!text || !code || code === 'orig') return text;
+  const own = translationLabel(code), name = wordsOf(own, ref.bookId, ref.chapter, ref.verse, to, code);
+  return name === own ? text : text + ' (' + name + ')';
+};
+
+/** A verse as the panels show it: its words, named where they are not his Bible's, or what stands for a verse that has none in it.
+ *  @param {{ bookId: string, chapter: number, verse: number }} ref @param {string} [translation] @returns {string} */
+export const verseShown = (ref, translation = 'nkjv') => (ref && whoseWords(ref.bookId, ref.chapter, ref.verse, translation) === null ? gapWords(ref.bookId, ref.chapter, ref.verse, translation)
+  : named(verseText(ref, translation), ref, ref && ref.verse, translation));
 
 /**
  * A passage in full: a verse's own words, or each verse of a range ("16 For God so loved ... 17 For
@@ -52,13 +64,14 @@ export function verseText(ref, translation) {
  */
 export function passageText(g, verse, verseEnd, translation) {
   const last = Math.min(g.total - 1, Number(verseEnd) > verse ? Number(verseEnd) : verse);
-  if (last === verse) return verseText(refOfVerse(g, verse), translation);
+  const first = refOfVerse(g, verse), end = refOfVerse(g, last);
+  if (last === verse) return verseShown(first, translation);
   const parts = [];
   for (let v = verse; v <= last; v++) {
     const r = refOfVerse(g, v), text = verseText(r, translation);
     if (text) parts.push(r.verse + ' ' + text);
   }
-  return parts.join(' ');
+  return parts.length ? named(parts.join(' '), first, end.chapter === first.chapter && end.bookId === first.bookId ? end.verse : first.verse, translation) : verseShown(first, translation);
 }
 
 /**
@@ -136,7 +149,7 @@ export function chapterName(g, ci) {
  */
 export function verseBlock(g, verse, translation) {
   const ref = refOfVerse(g, verse);
-  return { verse, ref, text: verseText(ref, translation), endpoint: verseEndpoint(ref) };
+  return { verse, ref, text: verseShown(ref, translation), endpoint: verseEndpoint(ref) };
 }
 
 /**

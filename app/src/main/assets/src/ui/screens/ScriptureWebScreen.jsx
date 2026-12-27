@@ -72,7 +72,7 @@ import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '.
 import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
 import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
-import { letterPicture, verseText } from '../../utils/scripture-web/panel-model.js';
+import { letterPicture, verseShown } from '../../utils/scripture-web/panel-model.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
@@ -326,7 +326,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const textOfRef = React.useRef(/** @type {any} */ (null));
   const translation = settings && settings.translation;
   textOfRef.current = React.useMemo(() => (graph
-    ? (/** @type {number} */ v) => verseText(refOfVerse(graph, v), translation)
+    ? (/** @type {number} */ v) => verseShown(refOfVerse(graph, v), translation)
     : null), [graph, translation]);
   const { noWebGL, glLost, glRetry, retryGL, railZoom, elevatorRef, overlayFrameRef } = useWebRenderer({
     graph, mode, density, setLoadError, resumeRef, glRef, uiRef, wrapRef, topbarRef,
@@ -659,7 +659,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse },
           { sourceLetterTitle: 'The Scripture Web' })}
         onRetry={retryGL} onMyWeb={() => switchMode('personal')}
-        onBack={onBack} verseText={(ref) => verseText(ref, translation)} />
+        onBack={onBack} verseText={(ref) => verseShown(ref, translation)} />
     );
   }
   // (noWebGL is only ever set by the renderer effect, which needs the graph,

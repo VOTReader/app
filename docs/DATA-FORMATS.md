@@ -224,6 +224,11 @@ Testament those of the Bible he read before (`settings.bibleBefore`, else the NK
 and the page says `gapWords` there ("Not in the Septuagint", "With verse 17"). A place that shows, names or copies a verse asks it, or
 `whoseWords` / `wordsOf` / `translateVerse`, which do. No NKJV words ever stand under the Septuagint's name.
 
+A chapter draws the 207 by `gapsIn`: a run as one line ("14-26 Not in the Septuagint"), outside `HighlightableText`, so it holds nothing
+to mark, copy or link, while a link to one of its verses still finds it (`#v-16`). A mark made there in another Bible stays where it is
+and shows again in that Bible. A New Testament chapter is wholly the other Bible's page (`bibleFor`), and `elseWhere` is the line over it.
+Compare, the related verses, the Scripture Web's panel and a journal entry's page do the same in their places.
+
 ### What was wrong in a Bible, and stays mended (tools/bible-mends/)
 
 Every verse of every edition was held against its publisher on 2026-12-24, the Geneva word by word against BibleGateway's

@@ -103,6 +103,10 @@ function CreditsBody({ makers }) {
         <p className="ws3-credit-title"><Out href="https://netbible.org">NET Bible®</Out></p>
         <p className="ws3-credit-text">Scripture quoted by permission. Quotations designated (NET) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <Out href="https://netbible.com">netbible.com</Out> All rights reserved.</p>
       </div>
+      <div className="ui-card ws3-credit">
+        <p className="ws3-credit-title">The Septuagint</p>
+        <p className="ws3-credit-text">Sir Lancelot Brenton’s English translation of 1851. Public domain, from <Out href="https://ebible.org">eBible.org</Out>.</p>
+      </div>
       {/* The words under a verse (tools/gen-original-words.py): CC BY 4.0, and Strong's Hebrew dictionary CC BY-SA, as our copy of it is. */}
       <div className="ui-card ws3-credit about-words-credit">
         <p className="ws3-credit-title">Hebrew and Greek</p>

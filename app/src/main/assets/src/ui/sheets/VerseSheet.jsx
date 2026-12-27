@@ -16,7 +16,7 @@ import { CitedByKind } from '../components/CitedByKind.jsx';
 import { EditionCompare, VerseWords } from '../components/EditionCompare.jsx';
 import { ensureVerseRelated, relatedVerses, partLabel } from '../../utils/verse-about.js';
 import { bibleReady, compareText, MAX_VERSES } from '../../utils/edition-compare.js';
-import { isTranslationLoaded, translationLabel } from '../../data/translations.js';
+import { bibleFor, isTranslationLoaded, translationLabel } from '../../data/translations.js';
 import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
@@ -50,9 +50,9 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
     <>
       {rows.map((r) => {
         const to = Math.min(r.verseEnd, r.verse + VERSES_SHOWN - 1);
-        const verses = bibleReady() ? compareText([{ label: r.label, bookId: r.bookId, chapter: r.chapter, from: r.verse, to }], code)[0].verses : [];
+        const its = bibleFor(code, r.bookId), verses = bibleReady() ? compareText([{ label: r.label, bookId: r.bookId, chapter: r.chapter, from: r.verse, to }], its)[0].verses : [];
         return (
-          <ListRow key={r.label} className="verse-sheet-row" title={r.label} meta={verses.length ? <><VerseWords verses={verses} />{to < r.verseEnd ? ' …' : null}</> : null} chevron={false}
+          <ListRow key={r.label} className="verse-sheet-row" title={r.label} meta={verses.length ? <><VerseWords verses={verses} />{to < r.verseEnd ? ' …' : null}{its === code ? null : ' (' + translationLabel(its) + ')'}</> : null} chevron={false}
             onClick={() => onOpen({ type: 'bible', bookId: r.bookId, chapter: r.chapter, verse: r.verse, verseEnd: r.verseEnd })} />
         );
       })}

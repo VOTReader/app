@@ -184,6 +184,11 @@ describe('what goes with it', () => {
     window.describeTab = (o) => ({ title: o.bookId + ' ' + o.chapterNum, subtitle: 'Old Testament', resolved: true });
     const origin = { screen: 'about', returnOrigin: { screen: 'settings', returnOrigin: { screen: 'bible-ch', bookId: 'Genesis', chapterNum: 3 } } };
     expect(await page(origin, { translation: 'kjv' })).toBe('Genesis 3 · KJV');
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'kjv', label: 'KJV' }, { id: 'lxx', label: 'LXX', ot: 'Septuagint' }]);
+    vi.stubGlobal('StateStore', { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'kjv' } }) });
+    const at = (bookId) => page({ screen: 'bible-ch', bookId, chapterNum: 1 }, { translation: 'lxx' });
+    expect([await at('genesis'), await at('john')], 'the Bible he was in').toEqual(['genesis 1 · LXX', 'john 1 · KJV']);
+    vi.unstubAllGlobals();
   });
 
   it('a first page says little by itself: the text opened last goes with it', async () => {

@@ -48,7 +48,7 @@ import {
   connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, endsOf, goToVerseLabel,
 } from '../../utils/scripture-web/describe.js';
 import {
-  verseText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
+  verseShown, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
@@ -499,7 +499,7 @@ export function WebPanel(props) {
     const near = (/** @type {number} */ v) => home >= 0 && g.chapterOfVerse[v] === home;
     const end = near(c.from) && !near(c.to) ? c.b : near(c.to) && !near(c.from) ? c.a : endsOf(c)[1];
     // WA5 (w-pick): the words alone, in italics; the row's title already names both ends
-    return verseText(end, translation) || '';
+    return verseShown(end, translation) || '';
   };
 
   // where lines crowd, the others the tap could have meant are under the one it opened, so no question

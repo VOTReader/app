@@ -188,6 +188,14 @@ describe('useSettings — mutators', () => {
     act(() => result.current.updateSetting('arrowLayout', 'split'));
     expect(result.current.settings.arrowLayout).toBe('split');
   });
+
+  it('a Bible picked after another keeps which one it was, for the Septuagint\u2019s New Testament; the Septuagint and the Greek are no such Bible', () => {
+    const { result } = mount();
+    const pick = (code) => { act(() => result.current.updateSetting('translation', code)); return result.current.settings.bibleBefore; };
+    expect([pick('kjv'), pick('lxx'), pick('orig'), pick('lxx'), pick('bsb'), pick('lxx')]).toEqual(['nkjv', 'kjv', 'kjv', 'kjv', 'kjv', 'bsb']);
+    act(() => result.current.updateSetting('arrowLayout', 'split'));
+    expect(result.current.settings.bibleBefore).toBe('bsb');
+  });
 });
 
 describe('useSettings — body-class mirror', () => {

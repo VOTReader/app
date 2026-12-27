@@ -147,6 +147,35 @@ describe('VersePickerScreen find + selectionchange', () => {
     } finally { delete window.BIBLE_RVR; delete /** @type {any} */ (window).StateStore; }
   });
 
+  // The Septuagint lacks some verses and has no New Testament (Corbin, 2026-12-27: "We also need the septuagint").
+  it('says which verses his Bible has not, on lines that cannot be found or chosen', () => {
+    stubGlobals();
+    const book = (title, num) => ({ title, chapters: [{ num, verses: [13, 14, 15, 16].map((n) => ({ n, text: 'nkjv ' + n })) }] });
+    window._allBooks = () => ({ jeremiah: book('Jeremiah', 33), john: book('John', 3) });
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'lxx', label: 'LXX', ot: 'Septuagint' }]);
+    vi.stubGlobal('BIBLE_LXX', { jeremiah: { 33: [{ n: 13, text: 'lxx 13' }, { n: 16, text: 'lxx 16' }] } });
+    vi.stubGlobal('BIBLE_KJV', { john: { 3: [{ n: 16, text: 'kjv 16' }] } });
+    vi.stubGlobal('StateStore', { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'kjv' } }) });
+    try {
+      const onClose = vi.fn(), at = (bookId, chapter, verse) => ({ item: {}, target: { type: 'bible', bookId, chapter, verse, label: 'x', key: 'bible:' + bookId + ':' + chapter } });
+      const { container, unmount } = render(<VersePickerScreen {...baseProps} refineRequest={at('jeremiah', 33, 15)} returnTargetInsteadOfLink onClose={onClose} />);
+      const lines = () => [...container.querySelectorAll('.picker-verses p')].map((p) => p.textContent);
+      expect(lines()).toEqual(['13 lxx 13', '14-15 Not in the Septuagint', '16 lxx 16']);
+      expect(container.querySelector('[data-gap~="15"]')).toBe(container.querySelectorAll('.picker-verses p')[1]);   // where it opens
+      expect(container.querySelector('.picker-footer-btn').textContent).toBe('Tap a verse first');
+      fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: 'not in' } });
+      expect(lines()).toEqual([]);
+      fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: '' } });
+      container.querySelectorAll('.picker-verse-num').forEach((n) => fireEvent.click(n));
+      fireEvent.click(container.querySelector('.picker-footer-btn'));
+      expect(onClose.mock.calls[0][0]).toMatchObject({ key: 'bible:jeremiah:33:13-16', text: 'lxx 13 lxx 16', begins: [[13, 0], [16, 5]] });
+      unmount();
+      const nt = render(<VersePickerScreen {...baseProps} refineRequest={at('john', 3, 16)} />).container;
+      expect(nt.querySelector('.picker-verses .is-gap').textContent).toBe('KJV text: the Septuagint has no New Testament');
+      expect(nt.querySelector('.is-selected .picker-verse-text').textContent).toBe('kjv 16');
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('finds a verse by the plain apostrophe a phone types', () => {
     stubGlobals();
     window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'And he took his father\u2019s flock.' }, { n: 2, text: 'And he went out.' }] }] } });

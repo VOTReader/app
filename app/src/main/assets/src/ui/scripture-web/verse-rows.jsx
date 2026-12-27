@@ -16,7 +16,7 @@
    are both made of it. */
 
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
-import { verseText } from '../../utils/scripture-web/panel-model.js';
+import { verseShown } from '../../utils/scripture-web/panel-model.js';
 import { connectedWords, goToVerseLabel, openInReaderLabel } from '../../utils/scripture-web/describe.js';
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
@@ -177,7 +177,7 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
           {list.slice(0, upTo).map((r) => {
             const open = r.index === openRow;
             return (
-              <VerseRow key={r.index} thread={r.index} title={r.other.label} text={verseText(r.other, translation)} open={open}
+              <VerseRow key={r.index} thread={r.index} title={r.other.label} text={verseShown(r.other, translation)} open={open}
                 note={[from ? 'from ' + r.here.chapter + ':' + r.here.verse : '', noteOf ? noteOf(r) : ''].filter(Boolean).join(' · ')}
                 lead={from && open ? <FromVerse g={g} verse={r.hereVerse} translation={translation} /> : null}
                 onToggle={() => onRow(open ? -1 : r.index)} onLight={onLight ? (on) => onLight(on ? r.index : -1) : undefined}>
@@ -200,6 +200,6 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
 function FromVerse({ g, verse, translation }) {
   const ref = refOfVerse(g, verse);
   return (
-    <p className="sw-vr-from"><span className="sw-vr-from-ref">{ref.label}</span> {quotesKept(verseText(ref, translation))}</p>
+    <p className="sw-vr-from"><span className="sw-vr-from-ref">{ref.label}</span> {quotesKept(verseShown(ref, translation))}</p>
   );
 }

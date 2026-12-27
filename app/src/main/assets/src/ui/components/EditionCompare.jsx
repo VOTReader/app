@@ -14,7 +14,7 @@
    fetched unasked.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { translationLabel, translationName, translationLang } from '../../data/translations.js';
+import { gapSpan, translationLabel, translationName, translationLang } from '../../data/translations.js';
 import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
@@ -25,15 +25,15 @@ import { bibleReady, compareEditions, compareParts, readCompare } from '../../ut
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
 
 /** Verses one after another, numbered when the passage has more than one.
- *  @param {{ verses: { n: number, text: string | null }[], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
+ *  @param {{ verses: import('../../utils/edition-compare.js').CompareText[0]['verses'], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
 export function VerseWords({ verses, place }) {
   return (
     <>
-      {verses.filter((v) => v.text).map((v, i) => (
+      {verses.filter((v) => v.text || v.gap).map((v, i) => (
         <React.Fragment key={v.n}>
           {i ? ' ' : null}
-          {verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null}
-          {quotesKept(/** @type {string} */ (v.text), place && place + v.n)}
+          {verses.length > 1 ? <sup className="sc-compare-vn">{v.gap ? gapSpan(v.gap) : v.n}</sup> : null}
+          {v.gap ? <span className="sc-compare-none">{v.gap.words}</span> : quotesKept(/** @type {string} */ (v.text), place && place + v.n)}
         </React.Fragment>
       ))}
     </>
@@ -49,7 +49,7 @@ function CompareVerses({ code, text }) {
       {text.map((part) => (
         <p key={part.label} className="sc-compare-text" data-copy-ref={part.label + ' (' + citedLabel(translationLabel(code)) + ')'} dir="auto" lang={translationLang(code, part.verses.map((v) => v.text).join())}>
           {many ? <span className="sc-compare-part">{part.label + ' '}</span> : null}
-          {part.verses.some((v) => v.text) ? <VerseWords verses={part.verses} place={placeOf(part.label)} /> : <span className="sc-compare-none">Not in this translation</span>}
+          {part.verses.some((v) => v.text || v.gap) ? <VerseWords verses={part.verses} place={placeOf(part.label)} /> : <span className="sc-compare-none">Not in this translation</span>}
         </p>
       ))}
     </>
@@ -104,7 +104,7 @@ export function EditionCompare({ cite, nkjv = false }) {
       try { await OfflineEditions.check(); } catch (_e) { /* the store says what it can */ }
       if (!live) return;
       const parts = compareParts(cite);
-      const { shown, missing } = compareEditions(nkjv);
+      const { shown, missing } = compareEditions(nkjv, parts);
       if (!parts.length) { setSeen({ ...NOTHING, cite, phase: 'ready', none: true }); return; }
       setSeen((s) => ({ ...s, phase: 'ready', missing, none: false,
         ...(s.order.length ? {} : { order: [...shown, ...missing], away: shown.length }) }));

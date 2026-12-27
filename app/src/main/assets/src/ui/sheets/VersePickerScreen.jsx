@@ -8,7 +8,7 @@ import { bibleHlKey } from '../../utils/hl-keys.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { verseBegins } from '../../utils/passage-verses.js';
-import { inReadersBible, isTranslationLoaded, readersBible, translationLang } from '../../data/translations.js';
+import { bibleFor, elseWhere, gapSpan, gapsIn, inReadersBible, isTranslationLoaded, readersBible, translationLang } from '../../data/translations.js';
 
 export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
@@ -27,21 +27,24 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   const chapter = book && book.chapters.find(c => c.num === target.chapter) || null;
 
   // Flat verses list — handles both Bible (sections[].verses[]) and study (verses[]) shapes. The Bible's are in the
-  // reader's own Bible, as their page is: what is found and chosen here is found again there.
-  const own = readersBible(), code = isStudy || own === 'orig' ? 'nkjv' : own, landed = isTranslationLoaded(code);
-  const verses = React.useMemo(() => {
+  // reader's own Bible, as their page is: what is found and chosen here is found again there. A row without words is a verse that
+  // Bible has not: its page's line stands there, and it is no verse to find or choose.
+  const own = readersBible(), code = isStudy || own === 'orig' ? 'nkjv' : bibleFor(own, target.bookId), landed = isTranslationLoaded(code);
+  const rows = React.useMemo(() => {
     const all = !chapter ? [] : chapter.verses || (chapter.sections || []).flatMap(s => s.verses);
     if (code === 'nkjv') return all;
     const say = inReadersBible(target.bookId, target.chapter);
     return all.map(v => ({ ...v, text: say(v) }));
   }, [chapter, target, code, landed]);   // eslint-disable-line react-hooks/exhaustive-deps -- landed: say reads the edition itself
+  const verses = React.useMemo(() => rows.filter(v => v.text), [rows]);
+  const gaps = gapsIn(target.bookId, target.chapter, rows.map(v => v.n), code);
 
   // Whole verses, first to last. `whole` marks the rows (.is-selected): with no native selection they would show
   // nothing at all. A drag selection replaces selInfo without this flag, so its own highlight is the mark.
   const wholeVerses = React.useCallback((lo, hi) => {
     const span = verses.filter(v => v.n >= lo && v.n <= hi);
     return span.length ? {
-      verseStart: lo,
+      verseStart: span[0].n,
       verseEnd: span[span.length - 1].n,
       charStart: 0,
       charEnd: (span[span.length - 1].text || '').length,
@@ -51,7 +54,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   }, [verses]);
   const [selInfo, setSelInfo] = React.useState(/** @returns {any} */ () => (target.verse ? wholeVerses(target.verse, target.verseEnd || target.verse) : null));
   React.useLayoutEffect(() => {
-    const row = target.verse && bodyRef.current && bodyRef.current.querySelector('[data-verse="' + Number(target.verse) + '"]');
+    const n = Number(target.verse), row = n && bodyRef.current && bodyRef.current.querySelector('[data-verse="' + n + '"], [data-gap~="' + n + '"]');
     const box = row && row.closest('.picker-body');
     if (box) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * 0.3;
   }, [target]);
@@ -375,7 +378,10 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
           {filterQ && shownVerses.length === 0 && (
             <div className="picker-find-none">No verse in this chapter contains “{verseFilter.trim()}”.</div>
           )}
-          {shownVerses.map(v => {
+          {!isStudy && elseWhere(own, target.bookId) && <p className="picker-gap is-gap">{elseWhere(own, target.bookId)}</p>}
+          {(filterQ ? shownVerses : rows).map(v => {
+            const gap = gaps[v.n];
+            if (gap) return gap.from < v.n ? null : <p key={v.n} className="picker-gap is-gap" data-gap={rows.filter(r => gaps[r.n] === gap).map(r => r.n).join(' ')}>{gapSpan(gap) + ' ' + gap.words}</p>;
             const chosen = !!(selInfo && selInfo.whole && v.n >= selInfo.verseStart && v.n <= selInfo.verseEnd);
             return (
             <p

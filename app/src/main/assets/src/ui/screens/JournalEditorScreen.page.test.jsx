@@ -79,6 +79,22 @@ describe('the page an entry is about, while it is written', () => {
     expect(JSON.stringify(JournalStore.get(entry.id).blocks)).toBe(was);
   });
 
+  it('in the Septuagint: the verses it has not say so, and the New Testament is in the Bible he read before', () => {
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'lxx', label: 'LXX', ot: 'Septuagint' }]);
+    vi.stubGlobal('BIBLE_LXX', { jeremiah: { 33: [{ n: 13, text: 'lxx 13' }] } });
+    globalThis.BIBLE_KJV = { john: { 3: [15, 16, 17].map((n) => ({ n, text: 'kjv ' + n })) } };
+    globalThis.StateStore = { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'kjv' }, tabs: [] }) };
+    books.jeremiah = { id: 'jeremiah', title: 'Jeremiah', chapters: [{ num: 33, sections: [{ verses: [13, 14, 15].map((n) => ({ n, text: 'nkjv ' + n })) }] }] };
+    open(CHAPTER);
+    tap(card());
+    expect(words()).toEqual(['KJV text: the Septuagint has no New Testament', '15kjv 15', '16kjv 16', '17kjv 17']);
+    cleanup();
+    open({ ...CHAPTER, bookId: 'jeremiah', chapter: 33 });
+    tap(card());
+    expect(words()).toEqual(['13lxx 13', '14-15Not in the Septuagint']);
+    vi.unstubAllGlobals();
+  });
+
   it('words copied from it name their verse, as on the page itself, to be put into the entry', () => {
     open(CHAPTER);
     tap(card());

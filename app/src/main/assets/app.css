@@ -2268,6 +2268,10 @@
       }
       /* A verse the edition does not carry says whose words stand there. Drawn, so no mark, copy or search counts it. */
       .is-lent > [data-hl-key]::before { content: 'NKJV'; margin-inline-end: 0.6em; color: var(--label); font-family: var(--font-ui); font-size: max(0.62em, 11px); letter-spacing: var(--track-label); }
+      /* A verse the edition has not: its number and why, quiet, on one line for a run of them. Never words to select. */
+      .is-gap { color: var(--text-2); user-select: none; }
+      .verses-block .verse.is-gap { padding-inline-start: 0; font-family: var(--font-ui); font-size: var(--ts-meta); }
+      .verses-block .is-gap .verse-num { position: static; display: inline-block; min-width: var(--verse-gut); padding-inline-end: 0.5em; box-sizing: border-box; }
       /* rs1: the number ends in a space ("16 ") that must not collapse at the
          end of its gutter box, or Chrome reads "16For" as one word and a
          long-press on a verse's first word takes its number too (S22). */
@@ -5023,6 +5027,7 @@
     .picker-verse-selectable {
       margin: 0 0 14px; padding: 0;
     }
+    .picker-gap { margin: 6px 0 14px; font-family: var(--font-ui); font-size: var(--ts-meta); }
     .picker-verse-num {
       margin-right: 4px; cursor: pointer;
       -webkit-tap-highlight-color: rgba(212,183,114,0.25);

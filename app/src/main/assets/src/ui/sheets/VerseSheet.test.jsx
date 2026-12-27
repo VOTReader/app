@@ -87,6 +87,19 @@ describe('the lists around a verse', () => {
     expect(sheet()).toBeNull();
   });
 
+  it('beside a verse of the Septuagint, one of the New Testament says whose words it is in', () => {
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'x' }, { id: 'kjv', label: 'KJV', desc: 'x' }, { id: 'lxx', label: 'LXX', ot: 'Septuagint', desc: 'x' }]);
+    vi.stubGlobal('StateStore', { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'kjv' } }), subscribe: () => () => {} });
+    vi.stubGlobal('BIBLE_KJV', { john: { 1: [{ n: 1, text: 'kjv 1' }, { n: 2, text: 'kjv 2' }, { n: 3, text: 'kjv 3' }] } });
+    vi.stubGlobal('BIBLE_LXX', { genesis: { 1: [{ n: 1, text: 'lxx 1' }] }, isaiah: { 45: [{ n: 18, text: 'lxx 18' }] } });
+    tapped('bible:genesis:1:1', 'lxx 1');
+    fireEvent.click(tile(/^Related verses$/));
+    const words = (/** @type {RegExp} */ name) => screen.getByRole('button', { name }).textContent;
+    expect(words(/^John 1:1-3/)).toMatch(/kjv 3 \(KJV\)$/);
+    expect(words(/^Isaiah 45:18/)).toMatch(/lxx 18$/);
+    vi.unstubAllGlobals();
+  });
+
   it('Back from it opens the sheet again: the same list, as far down as it was', () => {
     tapped('bible:john:3:16', 'For God so loved the world');
     fireEvent.click(tile(/^Related verses$/));
