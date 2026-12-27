@@ -37,7 +37,7 @@ import { BLOCK_TAGS } from './icon-placement.js';
 import { ANNOTATION_CHROME, chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
-import { alsoKeys, marksAt } from './mark-keys.js';
+import { NOTE_NUMBER, alsoKeys, marksAt } from './mark-keys.js';
 
 /** An offset kept inside a text of `len` letters. @param {number} n @param {number} len */
 const within = (n, len) => Math.max(0, Math.min(n, len));
@@ -107,7 +107,7 @@ export function snapRangeToWords(text, start, end, boundaries) {
      • a <br> — WtlbEntryView turns each "\n" soft break into a <br> and drops the
        newline character, so the two lines abut in textContent.
    A Psalm's title over its verse (.verse-title, VerseLines.jsx) is a third, for chosenWords: "Alef" ends in no stop,
-   and the verse under it is a whole sentence all the same.
+   and the verse under it is a whole sentence all the same. So are the verses a study note is on, before its words.
    Walks children in document order, accumulating the running text offset, and
    records the offset at every such seam. Inline elements (em/strong/mark/span/
    fn-ref/note-icon…) are recursed WITHOUT a boundary — snapping across an inline
@@ -117,7 +117,7 @@ export function snapRangeToWords(text, start, end, boundaries) {
 export function blockBoundaryOffsets(container) {
   const set = new Set();
   if (!container || container.nodeType !== 1) return set;
-  const breaks = (el) => BLOCK_TAGS.test(el.tagName) || el.className === 'verse-title';
+  const breaks = (el) => BLOCK_TAGS.test(el.tagName) || el.matches('.verse-title, ' + NOTE_NUMBER);
   let off = 0;
   const walk = (node) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -140,12 +140,15 @@ export function blockBoundaryOffsets(container) {
    can't drag the highlight onto the next line (the "jumps tracks" bug). `text`
    is the container's flattened textContent (the same coordinate space computeOffset
    and applyDOMHighlights use); a null container (unmounted DOM) degrades to the
-   plain string snap. What is chosen on a page comes here through one door,
+   plain string snap. The verses a study note is on are no part of its mark, as a
+   verse's number is none: "16:18" chosen with the words after it is left out.
+   What is chosen on a page comes here through one door,
    chosenWords (ui/sheets/selection-word.js), which adds a sentence's close by the
    `seams` returned. */
 export function snapSelectionRange(container, text, start, end) {
-  const seams = container ? blockBoundaryOffsets(container) : null;
-  return { ...snapRangeToWords(text, start, end, seams), seams };
+  const seams = container ? blockBoundaryOffsets(container) : null, number = container && container.querySelector(NOTE_NUMBER);
+  const words = number ? number.textContent.length : 0;
+  return { ...snapRangeToWords(text, start < words && words < end ? words : start, end, seams), seams };
 }
 
 /* annVisible (does a mark paint anything?) and annAbove (the newest mark wins an
