@@ -64,11 +64,17 @@
    the ones from before are moved over one at a time (utils/media-move.js,
    bundle-d). Until then, and for good where there is no such place (Safari,
    Firefox, the phone app, no grant), the database is the site's own, as ever.
+     - stores/kept-step.js is the switch of both. While it is off, all of this
+       works but for those two: nothing new goes there and nothing is moved.
+     - A mark in localStorage says that something may stand in the kept place
+       (kept-step.js). Without it that place is not asked, whatever ails it.
      - What is asked for is looked for in both. A place that cannot be read is
        an error, never "there is none": a viewer says "missing" only when both
        have said so, and no list is ever given in part (Undo deletes by it).
+       But what one place has is shown, whatever the other does.
      - The same id in both (a move cut short by a kill, an older build) is one
-       item: the kept copy is read, and it is unlinked only if both say so.
+       item: of a recording the longer one is played, and it is unlinked only
+       if both say so.
      - A delete takes both, the old place first; in the kept one it leaves its
        id in `gone`, so that a move already under way does not bring it back.
        A Replace leaves '*' there. The next run of the mover empties it.
@@ -85,6 +91,7 @@
 import { commitNow, writeQueue } from './idb-chunks.js';
 import { newDoor, onLive } from './storage-door.js';
 import { keptBucket } from '../utils/snapshot-sink.js';
+import { NEW_ONES_KEPT, KEPT_SINCE_KEY, KEPT_AFTER_MS } from './kept-step.js';
 
 /**
  * @typedef {{
@@ -294,7 +301,7 @@ export var JournalMediaStore = (function() {
    */
   function typed(rec) {
     if (rec && rec.blob && !rec.blob.type) rec.blob = new Blob([rec.blob], { type: rec.mime });
-    return rec;
+    return rec || null;
   }
   /**
    * put() itself, at place `p`. A put of a cached id is NEW bytes (lw-data-13: the memo draft's snapshot,
@@ -307,7 +314,7 @@ export var JournalMediaStore = (function() {
    * @returns {Promise<string>}
    */
   function _put(p, record) {
-    return ask(p, function(t) { return t.objectStore(STORE).put(record); }, true).then(function() {
+    return ask(p, (t) => t.objectStore(STORE).put(record), true).then(() => {
       try {
         _cacheUrl(record.id, URL.createObjectURL(record.blob));
       } catch (_e) { /* best-effort; degrade silently if unsupported or quota hit */ }
@@ -319,11 +326,13 @@ export var JournalMediaStore = (function() {
    * One database the media stand in: its connection and its writes, one at a time (the colliding lock is per database).
    * `door` is the way in, asked again each time it opens: a storage-door.js frame's, or the bucket's.
    * @typedef {{ q: (job: () => Promise<any>) => Promise<any>, live: <T>(run: (db: IDBDatabase) => T | Promise<T>) => Promise<T>, all: string[] }} Place
+   * `wait`: how long an opening may take (ms).
    * @param {() => any} door
    * @param {string[]} all  its stores
+   * @param {number} [wait]
    * @returns {Place}
    */
-  function place(door, all) {
+  function place(door, all, wait) {
     /** @type {Promise<IDBDatabase> | null} */
     var opening = null;
     /** The open connection and the way it came in. @type {IDBDatabase | null} */
@@ -344,13 +353,13 @@ export var JournalMediaStore = (function() {
         req.onupgradeneeded = function() {
           var db = req.result;
           if (ended) { /** @type {IDBTransaction} */ (req.transaction).abort(); return; }   // a new, empty one: not the one this page had
-          all.forEach(function(name) {
+          all.forEach((name) => {
             if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
           });
         };
         req.onsuccess = function() {
           var db = open = req.result;
-          db.onclose = function() { onEnded(db); };
+          db.onclose = () => { onEnded(db); };
           db.onversionchange = function() {
             try { db.close(); } catch (_e) { /* best-effort close */ }
             if (opening === p) opening = null;
@@ -363,10 +372,10 @@ export var JournalMediaStore = (function() {
           };
           resolve(db);
         };
-        req.onerror = function(e) { reject(/** @type {IDBOpenDBRequest} */ (e.target).error); };
-        req.onblocked = function() { reject(new Error('Journal media database open blocked')); };
+        req.onerror = (e) => { reject(/** @type {IDBOpenDBRequest} */ (e.target).error); };
+        req.onblocked = () => { reject(new Error('Journal media database open blocked')); };
       }); });
-      p.catch(function() { if (opening === p) opening = null; });
+      p.catch(() => { if (opening === p) opening = null; });
       return (opening = p);
     }
     /**
@@ -381,25 +390,35 @@ export var JournalMediaStore = (function() {
       newDoor(db, from);
       _dropUrls();
     }
-    return { q: writeQueue(), live: (run) => onLive(openDb, onEnded, run), all };
+    return { q: writeQueue(), live: (run) => onLive(() => (wait && !open ? within(wait, openDb()) : openDb()), onEnded, run), all };
   }
+  /** `p`, or a refusal when it takes longer. @template T @param {number} ms @param {Promise<T>} p @returns {Promise<T>} */
+  function within(ms, p) { return Promise.race([p, new Promise((_ok, no) => { setTimeout(no, ms, new Error('no answer')); })]); }
   /** The site's own database: all there was until 2026-12-27, and all there is where nothing is kept. */
   var OLD = place(() => window.indexedDB, [STORE, IMPORT_STORE]);
-  /** The one in the bucket that Chrome leaves alone. */
-  var KEPT = place(() => Promise.resolve(keptBucket()).then((b) => b.indexedDB), [STORE, IMPORT_STORE, GONE]);
+  /** The one in the bucket that Chrome leaves alone. One that does not answer is one that cannot be had. */
+  var KEPT_WAIT = 8000;
+  var KEPT = place(() => Promise.resolve(keptBucket()).then((b) => b.indexedDB), [STORE, IMPORT_STORE, GONE], KEPT_WAIT);
 
-  /** Whether the browser granted the kept place. Yes stays yes; anything else is asked again, for the grant can come at any time, and
-   *  another tab that got it moves the old ones there. @type {Promise<boolean> | null} */
+  /** Since when something may stand in the kept place (kept-step.js); 0: nothing was ever brought there. */
+  function since() { try { return Number(localStorage.getItem(KEPT_SINCE_KEY)) || 0; } catch (_e) { return 0; } }
+  /** Writes that mark down. */
+  function begin() { localStorage.setItem(KEPT_SINCE_KEY, String(Date.now())); }
+
+  /** Whether the browser granted the kept place. Yes stays yes; no is asked again, for the grant can come at any time. One that cannot say,
+   *  or that refused a photo, is left alone for a minute, or each new photo would wait for it. @type {Promise<boolean> | null} */
   var _keeps = null;
   function keeps() {
     if (!_keeps) {
-      _keeps = Promise.resolve().then(keptBucket).then((b) => !!b && b.persisted());
-      _keeps.catch(() => false).then((yes) => { if (!yes) _keeps = null; });
+      _keeps = within(KEPT_WAIT, Promise.resolve().then(keptBucket).then((b) => !!b && b.persisted()));
+      _keeps.then((yes) => { if (!yes) _keeps = null; }, doubt);
     }
     return _keeps;
   }
-  /** `run` at the kept place, null where there is none. Rejects when the browser cannot say. @template T @param {(p: Place) => T | Promise<T>} run @returns {Promise<T | null>} */
-  function inKept(run) { return keeps().then((yes) => (yes ? run(KEPT) : null)); }
+  function doubt() { _keeps = Promise.resolve(false); setTimeout(() => { _keeps = null; }, 60000); }
+  /** `run` at the kept place; null, and it is not asked, where nothing was ever brought there. Rejects when it cannot be had.
+   *  @template T @param {(p: Place) => T | Promise<T>} run @returns {Promise<T | null>} */
+  function inKept(run) { return since() ? Promise.resolve(run(KEPT)) : Promise.resolve(null); }
   /**
    * `run` at both places in the same moment: the page may be gone in the next, and one place that refuses, or never answers (the old one after
    * a clearing), keeps nothing from the other. Rejects afterwards with what was refused.
@@ -412,8 +431,14 @@ export var JournalMediaStore = (function() {
     var miss = (e) => { bad.push(e); };
     return Promise.all([run(OLD).catch(miss), inKept(run).catch(miss)]).then(() => { if (bad.length) throw bad[0]; });
   }
-  /** Where new media go. @returns {Promise<Place>} */
-  function home() { return keeps().then((yes) => (yes ? KEPT : OLD), () => OLD); }
+  /** Where new media go: to the kept place once the second update is out, the browser has granted it, and the mark stands on the disk.
+   *  @returns {Promise<Place>} */
+  function home() {
+    return NEW_ONES_KEPT ? keeps().then((yes) => {
+      if (yes && !since()) begin();
+      return yes && Math.abs(Date.now() - since()) > KEPT_AFTER_MS ? KEPT : OLD;
+    }).catch(() => OLD) : Promise.resolve(OLD);
+  }
 
   /**
    * One transaction at a place; resolves with the result of the request `run` returns, once the transaction is done.
@@ -431,15 +456,15 @@ export var JournalMediaStore = (function() {
    * @returns {Promise<any>}
    */
   function ask(p, run, write) {
-    var go = function() { return p.live(function(db) { return new Promise(function(resolve, reject) {
+    var go = () => p.live((db) => new Promise((resolve, reject) => {
       var t = db.transaction(write ? p.all : STORE, write ? 'readwrite' : 'readonly', p === KEPT ? { durability: 'strict' } : undefined);
       /** @type {any} */ var bad = null;
       var req = run(t);
-      t.addEventListener('error', function(e) { bad = bad || /** @type {IDBRequest} */ (e.target).error; });
-      t.addEventListener('abort', function() { reject(t.error || bad || new Error('media transaction aborted')); });
-      t.addEventListener('complete', function() { resolve(req && req.result); });
+      t.addEventListener('error', (e) => { bad = bad || /** @type {IDBRequest} */ (e.target).error; });
+      t.addEventListener('abort', () => { reject(t.error || bad || new Error('media transaction aborted')); });
+      t.addEventListener('complete', () => { resolve(req && req.result); });
       if (write && req) commitNow(t);
-    }); }); };
+    }));
     return write ? p.q(go) : go();
   }
 
@@ -449,19 +474,29 @@ export var JournalMediaStore = (function() {
   var drop = (p, id, mark) => ask(p, (t) => { if (mark) t.objectStore(GONE).put({ id: id }); return t.objectStore(STORE).delete(id); }, true);
 
   /**
-   * The record of an id and the place it stands in. The kept one first: the other may be gone (a clearing under the open
-   * page). Then the old one, and the kept one once more: it may have been moved between the two questions, and one that
-   * cannot be read says so then.
+   * The record of an id. Both places are asked at once, for either may be gone, refuse or never answer: a photo is shown as soon as one
+   * has it. Of a recording one may have the beginning only, so the other gets a moment, and the longer one is played. Null only when both
+   * have said so, and the kept one once more: it may have been moved between the two questions.
+   * Where nothing was ever brought to the kept place, the old one is asked alone, as ever. Before "missing" is said the other is asked
+   * all the same, should that mark have been lost.
    * @param {string} id
-   * @returns {Promise<{ p: Place, rec: MediaRecord } | null>}
+   * @returns {Promise<MediaRecord | null>}
    */
   function find(id) {
-    /** @param {Place} p */
-    var look = function(p) {
-      return ask(p, function(t) { return t.objectStore(STORE).get(id); }).then(function(rec) { return rec ? { p: p, rec: /** @type {MediaRecord} */ (typed(rec)) } : null; });
-    };
-    return inKept(look).catch(function() { return null; }).then(function(there) {
-      return there || look(OLD).then(function(here) { return here || inKept(look); });
+    /** @param {Place} p @returns {Promise<MediaRecord | null>} */
+    var look = (p) => ask(p, (t) => t.objectStore(STORE).get(id)).then(typed);
+    if (!since()) return look(OLD).then((rec) => rec || look(KEPT).then((there) => { if (there) begin(); return there; }).catch(() => null));
+    return new Promise((ok, no) => {
+      /** @type {MediaRecord | null} */ var best = null;
+      /** @type {any} */ var bad;
+      var left = 2;
+      var end = () => { if (best) ok(best); else if (bad) no(bad); else look(KEPT).then(ok, no); };
+      /** @param {MediaRecord | null} rec */
+      var hear = (rec) => {
+        if (rec && !(best && best.blob.size >= rec.blob.size)) best = rec;
+        if (!--left || (best && best.type === 'image')) end(); else if (best) setTimeout(end, 1500);
+      };
+      [OLD, KEPT].forEach((p) => { look(p).catch((e) => { bad = e; return null; }).then(hear); });
     });
   }
 
@@ -475,10 +510,10 @@ export var JournalMediaStore = (function() {
     /** @type {Map<string, any>} */
     var found = new Map();
     /** @param {Place} p */
-    var read = function(p) {
-      return ask(p, function(t) {
+    var read = (p) => {
+      return ask(p, (t) => {
         var req = t.objectStore(STORE).openCursor();
-        req.onsuccess = function() {
+        req.onsuccess = () => {
           var cursor = req.result;
           if (!cursor) return;
           var row = Object.assign({}, found.get(cursor.value.id), cursor.value);
@@ -488,7 +523,7 @@ export var JournalMediaStore = (function() {
         };
       });
     };
-    return read(OLD).then(function() { return inKept(read); }).then(function() { return Array.from(found.values()); });
+    return read(OLD).then(() => inKept(read)).then(() => Array.from(found.values()));
   }
 
   /**
@@ -518,20 +553,17 @@ export var JournalMediaStore = (function() {
     /** @type {'replace' | 'merge'} */
     var mode;
     var landed = 0;
-    return ask(_staging, function(t) {
+    return ask(_staging, (t) => {
       mode = clearLive ? 'replace' : 'merge';
       landed = 0;
       var live = t.objectStore(STORE);
       var staged = t.objectStore(IMPORT_STORE);
       var countReq = staged.count();
-      countReq.onsuccess = function() {
+      countReq.onsuccess = () => {
         if (typeof expected === 'number' && countReq.result !== expected) mode = 'merge';
-        if (mode === 'replace') {
-          live.clear();
-          if (_staging === KEPT) t.objectStore(GONE).put({ id: '*' });
-        }
+        if (mode === 'replace') replaced(t);
         var cursorReq = staged.openCursor();
-        cursorReq.onsuccess = function() {
+        cursorReq.onsuccess = () => {
           var cursor = cursorReq.result;
           if (!cursor) {
             staged.clear();
@@ -543,11 +575,17 @@ export var JournalMediaStore = (function() {
           cursor.continue();
         };
       };
-    }, true).then(function() {
+    }, true).then(() => {
       _dropUrls();
       // What the other place held is replaced too. The import has landed: what cannot be cleared there is named by no entry and goes with the sweep.
-      return mode === 'replace' && _staging === KEPT ? clearStore(OLD, STORE).catch(function() { /* the sweep */ }) : undefined;
-    }).then(function() { return { mode: mode, landed: landed }; });
+      var there = (p) => ask(p, replaced, true);
+      return mode === 'replace' ? (_staging === KEPT ? there(OLD) : inKept(there)).catch(() => { /* the sweep */ }) : undefined;
+    }).then(() => ({ mode: mode, landed: landed }));
+  }
+  /** All of a place goes, and in the kept one the '*' stays, for a move under way. @param {IDBTransaction} t */
+  function replaced(t) {
+    if (t.objectStoreNames.contains(GONE)) t.objectStore(GONE).put({ id: '*' });
+    return t.objectStore(STORE).clear();
   }
   /** Where the running import is staged and lands. */
   var _staging = OLD;
@@ -559,7 +597,7 @@ export var JournalMediaStore = (function() {
    * @returns {Promise<void>}
    */
   function clearStore(p, name) {
-    return ask(p, function(t) { return t.objectStore(name).clear(); }, true);
+    return ask(p, (t) => t.objectStore(name).clear(), true);
   }
 
   return {
@@ -569,7 +607,7 @@ export var JournalMediaStore = (function() {
      * @returns {Promise<void>}
      */
     beginImportReplace: function() {
-      return home().then(function(p) { return clearStore(_staging = p, IMPORT_STORE); });
+      return home().then((p) => clearStore(_staging = p, IMPORT_STORE));
     },
 
     /**
@@ -582,7 +620,7 @@ export var JournalMediaStore = (function() {
       if (!record || !record.id || !record.blob || !record.type) {
         return Promise.reject(new Error('Invalid staged media record'));
       }
-      return ask(_staging, function(t) { return t.objectStore(IMPORT_STORE).put(record); }, true);
+      return ask(_staging, (t) => t.objectStore(IMPORT_STORE).put(record), true);
     },
 
     /**
@@ -630,15 +668,14 @@ export var JournalMediaStore = (function() {
       if (!rec.created) rec.created = Date.now();
       if (!rec.size && rec.blob.size) rec.size = rec.blob.size;
       if (!rec.mime && rec.blob.type) rec.mime = rec.blob.type;
-      return home().then(function(p) {
-        return _put(p, rec).catch(function(e) {
-          // A full disk is full in both, and Chromium has two names for it (the second where the phone itself has no byte left).
-          if (p === OLD || /^(Quota|Data)/.test(e && e.name)) throw e;
-          // A kept place that cannot be had now: where they went before, and moved over later. A shorter one of this very take that
-          // stands there would be the one that is read.
-          return _put(OLD, rec).then((id) => { drop(p, id).catch(() => { /* it cannot be had: the mover brings the longer one */ }); return id; });
-        });
-      });
+      return home().then((p) => _put(p, rec).catch((e) => {
+        // A full disk is full in both, and Chromium has two names for it (the second where the phone itself has no byte left).
+        if (p === OLD || /^(Quota|Data)/.test(e && e.name)) throw e;
+        // A kept place that cannot be had now: where they went before, and moved over later. A shorter one of this very take that
+        // stands there stays: of the two the longer one is read, and a clearing leaves the other.
+        doubt();
+        return _put(OLD, rec);
+      }));
     },
 
     /**
@@ -649,7 +686,7 @@ export var JournalMediaStore = (function() {
      */
     get: function(id) {
       if (!id) return Promise.resolve(null);
-      return find(id).then(function(there) { return there && there.rec; });
+      return find(id);
     },
 
     /**
@@ -692,11 +729,11 @@ export var JournalMediaStore = (function() {
     unclaimed: function(referencedIds) {
       /** @type {Record<string, boolean>} */
       var set = {};
-      (referencedIds || []).forEach(function(id) { set[id] = true; });
+      (referencedIds || []).forEach((id) => { set[id] = true; });
       // A marked photo is one whose entry has not reached the disk yet; it is never offered back as a recording.
       // lw-data-13: a take kept while it recorded names the entry it was recorded in (draftFor), which offers it back.
-      return rows().then(function(all) {
-        return all.filter(function(v) { return v.unlinked === true && !set[v.id] && v.type !== 'image'; });
+      return rows().then((all) => {
+        return all.filter((v) => v.unlinked === true && !set[v.id] && v.type !== 'image');
       });
     },
 
@@ -721,10 +758,10 @@ export var JournalMediaStore = (function() {
       if (!id) return Promise.resolve();
       // Read and written back in one transaction: a delete between the two would have been undone. The same bytes, so a
       // cached URL stays good, and in the place they stand in: the mover alone moves, and proves what it moved.
-      return both(function(p) {
-        return ask(p, function(t) {
+      return both((p) => {
+        return ask(p, (t) => {
           var req = t.objectStore(STORE).get(id);
-          req.onsuccess = function() {
+          req.onsuccess = () => {
             var rec = req.result;
             if (rec && (rec.unlinked || rec.draftFor !== undefined)) {
               delete rec.unlinked;
@@ -744,8 +781,8 @@ export var JournalMediaStore = (function() {
     sourceNames: function() {
       // MED 4 (lw-engine-21): the served memo names already stored, so a native file whose handshake delete failed is
       // never recovered into a second record (utils/native-memo-recovery.js).
-      return rows().then(function(all) {
-        return all.map(function(v) { return /** @type {string} */ (v.sourceName); }).filter(Boolean);
+      return rows().then((all) => {
+        return all.map((v) => /** @type {string} */ (v.sourceName)).filter((n) => typeof n === 'string' && n);
       });
     },
 
@@ -754,8 +791,8 @@ export var JournalMediaStore = (function() {
      * @returns {Promise<string[]>}
      */
     allIds: function() {
-      return idsAt(OLD).then(function(old) {
-        return inKept(idsAt).then(function(kept) { return Array.from(new Set(old.concat(kept || []))); });
+      return idsAt(OLD).then((old) => {
+        return inKept(idsAt).then((kept) => Array.from(new Set(old.concat(kept || []))));
       });
     },
 
@@ -764,16 +801,16 @@ export var JournalMediaStore = (function() {
      * @returns {Promise<boolean | null>}
      */
     allKept: function() {
-      return inKept(function() { return idsAt(OLD).then(function(left) { return !left.length; }); });
+      return home().then((p) => { return p === KEPT ? idsAt(OLD).then((left) => !left.length) : null; });
     },
 
     /**
-     * For the mover (utils/media-move.js): `run` with both places, null where nothing is kept.
+     * For the mover (utils/media-move.js): `run` with both places, null where new ones do not go to the kept one.
      * @template T
      * @param {(old: Place, kept: Place, asked: typeof ask) => T | Promise<T>} run
      * @returns {Promise<T | null>}
      */
-    places: function(run) { return inKept(function(kept) { return run(OLD, kept, ask); }); },
+    places: function(run) { return home().then((p) => p === KEPT ? run(OLD, KEPT, ask) : null); },
 
     /**
      * Cached object URL for a media id. First call creates + caches the
@@ -832,7 +869,7 @@ export var JournalMediaStore = (function() {
      */
     subscribeUrls: function(fn) {
       _urlSubs.add(fn);
-      return function() { _urlSubs.delete(fn); };
+      return () => { _urlSubs.delete(fn); };
     },
 
     /**
@@ -875,11 +912,11 @@ export var JournalMediaStore = (function() {
     pruneOrphans: function(referencedIds, cutoffMs, moreReferenced, mayDelete) {
       /** @type {Record<string, boolean>} */
       var set = {};
-      (referencedIds || []).forEach(function(id) { set[id] = true; });
+      (referencedIds || []).forEach((id) => { set[id] = true; });
       var cutoff = (typeof cutoffMs === 'number') ? cutoffMs : Infinity;
       var self = this;
-      return rows().then(function(all) {
-        return all.filter(function(rec) {
+      return rows().then((all) => {
+        return all.filter((rec) => {
           var created = (typeof rec.created === 'number') ? rec.created : 0;
           // `rec.unlinked` is the link-never-landed marker (see the header).
           // An unreferenced record carrying it is UNCLAIMED, not orphaned:
@@ -889,20 +926,20 @@ export var JournalMediaStore = (function() {
           // is a week older than the sweep it is an orphan like any other (review 11-26).
           var stalePhoto = rec.unlinked && rec.type === 'image' && created < cutoff - STALE_PHOTO_MS;
           return !set[rec.id] && (!rec.unlinked || stalePhoto) && created < cutoff;
-        }).map(function(rec) { return rec.id; });
-      }).then(function(toRemove) {
+        }).map((rec) => rec.id);
+      }).then((toRemove) => {
         if (typeof moreReferenced !== 'function' || !toRemove.length) return toRemove;
-        return moreReferenced().then(function(more) {
+        return moreReferenced().then((more) => {
           /** @type {Record<string, boolean>} */
           var keep = {};
-          (more || []).forEach(function(id) { keep[id] = true; });
-          return toRemove.filter(function(id) { return !keep[id]; });
+          (more || []).forEach((id) => { keep[id] = true; });
+          return toRemove.filter((id) => !keep[id]);
         });
-      }).then(function(toRemove) {
+      }).then((toRemove) => {
         // data-1: the caller may hold back ids not yet unreferenced long enough (mark-then-sweep).
-        return typeof mayDelete === 'function' ? inKept(idsAt).then(function(kept) { return mayDelete(toRemove, kept) || []; }) : toRemove;
-      }).then(function(toRemove) {
-        return Promise.all(toRemove.map(function(id) { return self.delete(id); })).then(function() { return toRemove.length; });
+        return typeof mayDelete === 'function' ? inKept(idsAt).then((kept) => mayDelete(toRemove, kept) || []) : toRemove;
+      }).then((toRemove) => {
+        return Promise.all(toRemove.map((id) => self.delete(id))).then(() => toRemove.length);
       });
     },
 

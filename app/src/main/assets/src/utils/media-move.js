@@ -30,6 +30,8 @@ import { JournalMediaStore } from '../stores/journal-media-store.js';
 import { commitNow } from '../stores/idb-chunks.js';
 import { withBackupLockWithin } from './backup-lock.js';
 import { olderTabs } from './sw-register.js';
+import { notInHand } from './memo-draft.js';
+import { NEW_ONES_KEPT } from '../stores/kept-step.js';
 
 /** One tab moves at a time. */
 const LOCK = 'vot-media-move';
@@ -57,7 +59,7 @@ async function judge(was, is) {
  * One of them (the three steps above).
  * @param {string} id @param {any} old @param {any} kept @param {any} ask  journal-media-store.js `places`
  * @param {number} room  one this large found no room in this run
- * @param {any} silent  a tab says nothing: no recording that is in no entry
+ * @param {any} silent  a tab says nothing: no recording that is in no entry (one that a tab has in hand is never taken)
  * @returns {Promise<any>} its size when there was no room for it
  */
 async function moveOne(id, old, kept, ask, room, silent) {
@@ -72,7 +74,7 @@ async function moveOne(id, old, kept, ask, room, silent) {
     };
   }, true);
   const was = await at(old);
-  if (!was || !was.blob || size(was) >= room || (silent && was.unlinked)) return;   // deleted meanwhile, or there is no room
+  if (!was || !was.blob || size(was) >= room || (was.unlinked && (silent || !(await notInHand([was])).length))) return;   // deleted meanwhile, or there is no room
   try {
     await ask(kept, (/** @type {IDBTransaction} */ t) => {
       const media = t.objectStore('media'), marks = t.objectStore('gone');
@@ -115,7 +117,7 @@ export async function moveMedia(pause = 150, silent) {
 
 /** App start, once the page has settled. Where there is no kept place, nothing is asked and nothing runs. */
 export async function startMediaMove() {
-  if (!(/** @type {any} */ (navigator).storageBuckets)) return;
+  if (!NEW_ONES_KEPT || !(/** @type {any} */ (navigator).storageBuckets)) return;
   await rest(8000);
   try {
     let older;
