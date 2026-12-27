@@ -138,12 +138,12 @@ export function describeTab(tab) {
   if (s === 'studies-home') return { title: 'Studies', subtitle: 'Bible/Letter Studies · Matthew Study Bible', resolved: true };
   if (s === 'bible-study-index') {
     const _study = _studies().find(st => st.slug === tab.studyId);
-    return { title: _study?.title || 'Study', subtitle: 'Bible/Letter Study', resolved: !!_study };
+    return { title: studyShortTitle(_study?.title) || 'Study', subtitle: 'Bible/Letter Study', resolved: !!_study };
   }
   if (s === 'bible-study-chapter') {
     const _study = _studies().find(st => st.slug === tab.studyId);
     const _ch = _study && _study.chapters && _study.chapters.find(c => c.id === tab.studyChapterId);
-    return { title: _ch?.title || 'Study chapter', subtitle: _study?.title || 'Bible/Letter Study', resolved: !!_ch };
+    return { title: _ch?.title || 'Study chapter', subtitle: studyShortTitle(_study?.title) || 'Bible/Letter Study', resolved: !!_ch };
   }
 
   // Meta
