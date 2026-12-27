@@ -223,6 +223,25 @@ describe('NotesIndexScreen bar and notebooks', () => {
     delete window.HL_COLORS;
   });
 
+  it('New notebook with a name one has already: the sheet stays open and says so, and the old one keeps its color', () => {
+    const add = vi.fn(() => ({ id: 'nb1', name: 'Faith' })), setColor = vi.fn();   // the store gives the old one back
+    window.NotebookStore = { ...window.NotebookStore, add, setColor };
+    window.HL_COLORS = ['yellow', 'green'];
+    const { getByRole, getByText, queryByText } = render(<NotesIndexScreen {...props} />);
+    fireEvent.click(getByRole('button', { name: 'New notebook' }));
+    const field = getByRole('textbox', { name: 'Notebook name' });
+    fireEvent.change(field, { target: { value: ' faith ' } });
+    fireEvent.click(getByRole('radio', { name: 'Green' }));
+    fireEvent.click(getByRole('button', { name: 'Create' }));
+    expect(getByText('You already have a notebook called Faith.')).toBeTruthy();
+    expect(setColor).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: 'Faithful' } });
+    expect(queryByText(/You already have/)).toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Create' }));
+    expect(add).toHaveBeenCalledExactlyOnceWith('Faithful');
+    delete window.HL_COLORS;
+  });
+
   it('the notebook menu renames, and a taken name keeps the sheet open and says so', () => {
     const rename = vi.fn(() => false);
     window.NotebookStore = { ...window.NotebookStore, rename };
