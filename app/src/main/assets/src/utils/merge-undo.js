@@ -532,7 +532,10 @@ export async function applyMergeUndo(copy, env) {
     wrote();
   };
   let gone = 0;
-  const photos = async () => { for (const id of await env.mediaStore.allIds()) if (!before.has(id)) { await env.mediaStore.delete(id); gone++; wrote(); } };
+  // A copy without the '+' in its token (takeMergeUndo) is an older build's, which did not see the photos and voice notes in the kept place
+  // (journal-media-store.js, TWO PLACES) and would have them deleted: what its restore brought is left to the weekly sweep.
+  const sawAll = copy.token.includes('+') || !(/** @type {any} */ (navigator).storageBuckets);
+  const photos = async () => { if (sawAll) for (const id of await env.mediaStore.allIds()) if (!before.has(id)) { await env.mediaStore.delete(id); gone++; wrote(); } };
   // The library first: an Undo cut short after it leaves photos nothing points at, never entries without their photos.
   // Only on a phone those photos have filled do they go first, for no other write is let in until they are gone; and
   // then the browser gives their room back late, so the library is tried again for a while.
@@ -572,7 +575,7 @@ export async function takeMergeUndo(names, env, now, opts = {}) {
   }
   const votes = await env.idb.get('meta', VOTES_META);
   /** @type {MergeUndoCopy} */ const copy = {
-    token: String(now) + ':' + Math.random().toString(36).slice(2),
+    token: now + ':+' + Math.random().toString(36).slice(2),
     at: now, names: names.slice(), pre,
     mediaBefore: (await env.mediaStore.allIds()).slice(),
     votes: votes === undefined ? null : votes,
