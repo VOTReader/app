@@ -16,6 +16,7 @@ import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder,
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 import { psalmName } from '../../utils/chapter-name.js';
+import { verseKeyParts } from '../../utils/hl-keys.js';
 
 export function _linkEndpointCategory(ep) {
   if (!ep) return '';
@@ -171,8 +172,11 @@ export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateT
   );
 }
 
-/** A link's two ends as places. A chapter's end has its book and chapter; its key is the block or verse it was made on. @param {any} lnk */
-function linkKeys(lnk) { return [lnk.source, lnk.target].map(function(ep) { return (ep && ep.key) || ''; }); }
+/** A link's two ends as places. A chapter's end has its book and chapter; its key is the block or verse it was made on; a
+    typed range's is its first verse, and says the last beside it. @param {any} lnk */
+function linkKeys(lnk) {
+  return [lnk.source, lnk.target].map(function(ep) { return !ep || !ep.key ? '' : ep.verseEnd && verseKeyParts(ep.key) ? ep.key + '-' + ep.verseEnd : ep.key; });
+}
 
 /* ── LinksScreen ─────────────────────────────────────────────────── */
 export function LinksScreen(props) {

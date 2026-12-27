@@ -103,9 +103,9 @@ export function placeNamed(typed) {
   return {
     said: foldLower(r.bookTitle) + ' ' + r.chapter + (r.verseStart ? ':' + r.verseStart + (r.verseEnd && r.verseEnd !== r.verseStart ? '-' + r.verseEnd : '') : ''),
     is: (key) => {
-      const m = /^(?:bible|study):([^:]+?)(?:-plain)?[:-](\d+)(?::(\d+))?/.exec(key);
-      const at = m ? +m[2] * 1000 + +(m[3] || 0) : 0;
-      return !!m && m[1] === book && at >= from && at <= to;
+      const m = /^(?:bible|study):([^:]+?)(?:-plain)?[:-](\d+)(?::(\d+)(?:-(\d+))?)?/.exec(key);   // "3:16-18": a link's passage of three verses
+      const at = m ? +m[2] * 1000 + +(m[3] || 0) : 0, end = m && m[4] ? +m[2] * 1000 + +m[4] : at;
+      return !!m && m[1] === book && end >= from && at <= to;
     },
   };
 }
