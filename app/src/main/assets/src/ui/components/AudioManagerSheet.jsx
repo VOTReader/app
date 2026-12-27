@@ -388,7 +388,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const nextRepeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
   const songDock = songId ? (
     <div className="np-dock">
-      <Scrubber state={state} marks={null}>{known ? <SongNext song={song} queue={queue} qi={qi} round={repeat === 'all'} onOpen={() => setSheet('upnext')} /> : null}</Scrubber>
+      <Scrubber state={state} marks={null}>{known ? <SongNext song={song} queue={queue} qi={qi} onOpen={() => setSheet('upnext')} /> : null}</Scrubber>
       <div className="audio-manager-transport np-transport is-song" aria-label="Playback controls">
         <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
         <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label="Previous song"><PrevIcon /></button>

@@ -2,6 +2,7 @@
 /* audio-player/transport — the listener's controls on a live queue: play/pause, next/prev, jump, seek,
    speed, stop, and the pause other parts of the app ask for. */
 
+import { NetStatus } from '../net-status.js';
 import { SongKeep } from '../song-keep.js';
 import { normalizeAudioRate } from '../audio-track.js';
 import {
@@ -48,7 +49,7 @@ import {
   _startAt,
 } from './engine.js';
 import { _clearMediaSession, _setAudioActive, _syncMediaSessionPosition, _syncNative } from './media-session.js';
-import { _holdsOtherForm, _offlineRefuses, _srcFor, _unreachable } from './offline.js';
+import { _downloadedReading, _holdsOtherForm, _isHere, _offlineRefuses, _srcFor, _unreachable } from './offline.js';
 import {
   _applyUndoSnapshot,
   _clearPersist,
@@ -124,6 +125,20 @@ export function toggle() {
 }
 
 /**
+ * Where Next goes in a songs queue, which its page says beforehand ("Next: ..."): the song after this one, with Repeat
+ * all round to this one again. With no signal, as the pages have it (NetStatus), the first of them that is on the phone.
+ * @returns {number} its place in the queue; -1 when none can come
+ */
+export function comesNext() {
+  const { queue, qi } = _state, n = queue.length, last = _repeatMode() === 'all' ? qi + n : n - 1, off = NetStatus.isOffline();
+  for (let i = qi + 1; i <= last; i++) {
+    const t = /** @type {any} */ (queue[i % n]);
+    if (!off || _isHere(t) || _downloadedReading(t)) return i % n;
+  }
+  return -1;
+}
+
+/**
  * Advance one track; extend into the next unit of the site order at the end of the queue, and
  * stop() only at the end of the order. Also the 'ended' handler, which passes `atSeam` true.
  *
@@ -149,9 +164,8 @@ export function next(atSeam) {
   // playing from its buffer and parked a 0:00 bar over Home. With nothing ahead on the phone it is refused before
   // qi moves, and the one playing plays on; with something ahead on it, _start passes over the rest to reach it.
   // A seam has nothing left to keep: it moves on and pauses on what cannot load, with the offline notice (item 8).
-  // Repeat all's wrap is a step too (n366): what lies ahead is the rest, then the top round to the one playing.
-  const ahead = _state.qi + 1 < _state.queue.length ? _state.queue.slice(_state.qi + 1)
-    : _repeatMode() === 'all' ? _state.queue.slice(0, _state.qi + 1) : [];
+  // Repeat all's wrap is a step too (n366): what lies ahead is the rest, then the top as far as the one playing.
+  const round = _repeatMode() === 'all', ahead = _state.queue.slice(_state.qi + 1).concat(round ? _state.queue.slice(0, _state.qi) : []);
   if (atSeam !== true && ahead.length && _offlineRefuses(ahead)) {
     _toast(NEXT_OFFLINE_MSG);
     return;
@@ -165,21 +179,19 @@ export function next(atSeam) {
   // (A second _extendQueue() call lived here until 2026-09-12; verifier-2 measured that nothing
   // exercised it and its comment's reason was false.)
   // …unless a songs queue repeats: 'all' wraps to its top instead of ending.
-  if (_state.qi + 1 >= _state.queue.length) {
-    if (_repeatMode() !== 'all') {
-      // The end says so (player brief 2026-10-22, 3g "Ended" and section 7: the bar just vanished): the bar stays
-      // FINISHED_MS as "Finished · Volume One" with Replay, a plan's portion as "Today's listening is done" (L4).
-      const last = _state.queue[_state.qi];
-      const named = (last && last.sub) || (_source && _source.label) || '';
-      const fin = { queue: _state.queue.slice(), source: _source, label: named, portion: !!(_source && _source.portion), title: (last && last.title) || '' };
-      stop();
-      _setFinished(fin);
-      return;
-    }
-    _state.qi = 0;
-  } else {
-    _state.qi++;
+  if (_state.qi + 1 >= _state.queue.length && !round) {
+    // The end says so (player brief 2026-10-22, 3g "Ended" and section 7: the bar just vanished): the bar stays
+    // FINISHED_MS as "Finished · Volume One" with Replay, a plan's portion as "Today's listening is done" (L4).
+    const last = _state.queue[_state.qi];
+    const named = (last && last.sub) || (_source && _source.label) || '';
+    const fin = { queue: _state.queue.slice(), source: _source, label: named, portion: !!(_source && _source.portion), title: (last && last.title) || '' };
+    stop();
+    _setFinished(fin);
+    return;
   }
+  // The song its page has named comes at once: three seconds of a silent one not on the phone stood before it (12-27).
+  const to = _isSong(_state.queue[_state.qi]) ? comesNext() : -1;
+  _state.qi = to >= 0 ? to : (_state.qi + 1) % _state.queue.length;
   _start();
   _setLastPersistSec(-1);
   _persist();   // track boundary — remember the new position immediately
@@ -201,7 +213,13 @@ export function prev() {
   // In flight too: stepping "back" on the placeholder started it from 0:00 under the rebuild about to resume it.
   if (_pendingRestore || _rebuildInFlight()) { void _rebuildRestoredQueue(); return; }
   if (_el && (_el.currentTime || 0) > PREV_RESTART_SEC) { seek(0); return; }
-  const target = Math.max(0, _state.qi - 1);
+  let target = Math.max(0, _state.qi - 1);
+  // With no signal Previous passes over the songs that are not on the phone, as Next does.
+  if (_isSong(_state.queue[target]) && NetStatus.isOffline()) {
+    let here = target;
+    while (here >= 0 && !_isHere(_state.queue[here])) here--;
+    if (here >= 0) target = here;
+  }
   // Landing on the track already playing: a seek, not a reload — the stream
   // stays open and the position is the only thing that moves.
   if (target === _state.qi && _el) { seek(0); return; }

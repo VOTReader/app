@@ -556,14 +556,14 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
 
 /**
  * What Next will bring, between the two times: by its name, or where that is the one playing, by who made it, or how it sounds
- * and how long it is. With no signal it is the next one on this phone, as the player passes over the rest. A tap shows Up next.
- * @param {{ song: Song | null, queue: any[], qi: number, round: boolean, onOpen: () => void }} props round: after the last comes the first
+ * and how long it is. The player says which (comesNext: with no signal the next one on this phone). A tap shows Up next.
+ * @param {{ song: Song | null, queue: any[], qi: number, onOpen: () => void }} props
  */
-export function SongNext({ song, queue, qi, round, onOpen }) {
-  const online = useSongsOnline();
+export function SongNext({ song, queue, qi, onOpen }) {
+  useSongsOnline();
   useStoreVersion(SongKeep);
-  const t = queue.slice(qi + 1).concat(round ? queue.slice(0, qi) : []).find((x) => online || SongKeep.isKept(songIdOfKey(x.key) || ''));
-  if (!t) return null;
+  const to = AudioPlayer.comesNext(), t = queue[to];
+  if (!t || to === qi) return null;
   const next = SongCatalog.songById(songIdOfKey(t.key) || ''), title = next ? SongCatalog.songTitle(next) : t.title || 'Untitled song';
   const word = !next || !song || plainTitle(title) !== plainTitle(SongCatalog.songTitle(song)) ? title
     : next.cr !== song.cr ? personName({ name: next.cr || '' }) : [versionWord(next), songClock(next.d)].filter(Boolean).join(' · ');

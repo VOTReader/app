@@ -38,7 +38,12 @@ function _heldWhole(url) {
  * @returns {boolean}
  */
 export function _unreachable(track) {
-  return _offline() && !(track && typeof track.url === 'string' && (OfflineAudio.isSaved(track.url) || _songKept(track) || _heldWhole(track.url)));
+  return _offline() && !_isHere(track);
+}
+
+/** @param {Track | null | undefined} track @returns {boolean} on the phone, or loaded ahead whole: it needs no signal */
+export function _isHere(track) {
+  return !!track && typeof track.url === 'string' && (OfflineAudio.isSaved(track.url) || _songKept(track) || _heldWhole(track.url));
 }
 
 /**
