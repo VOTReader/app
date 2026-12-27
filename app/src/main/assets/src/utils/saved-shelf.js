@@ -6,7 +6,7 @@
    one off names it in a toast, with Undo (the new one off, the old one back).
    Every recording star goes through toggleSavedRecording. */
 
-import { showToast, hideToast } from './toast.js';
+import { showUndoToast } from './toast.js';
 
 export const SAVED_CAP_TOAST_ID = 'vot-toast-saved-cap';
 
@@ -22,28 +22,9 @@ export function toggleSavedRecording(library, track) {
   const saved = !!library.toggleSaved(track);
   if (saved && typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation();   // a tab in Safari: after a week away it is gone
   if (saved && pushed) {
-    // Toasts share one spot, and this one carries an action: any other toast up (the KJV switch line from a Listen
-    // a moment before, seen on the S22) steps aside rather than sit under it.
-    if (typeof document !== 'undefined') {
-      document.querySelectorAll('.vot-toast.show').forEach((el) => { if (el.id && el.id !== SAVED_CAP_TOAST_ID) hideToast(el.id); });
-    }
-    // The title is corpus text: it goes in as text, and the Undo button is built, never parsed.
-    showToast({
-      id: SAVED_CAP_TOAST_ID, className: 'vot-toast vot-toast-undo', durationMs: 8000,
-      text: 'Saved. Your saved list keeps ' + (library.maxSaved || 100) + ', so “' + (pushed.title || 'the oldest') + '” came off.',
-    });
-    const el = typeof document !== 'undefined' ? document.getElementById(SAVED_CAP_TOAST_ID) : null;
-    if (el) {
-      const undo = document.createElement('button');
-      undo.type = 'button';
-      undo.className = 'vot-undo-btn';
-      undo.textContent = 'Undo';
-      undo.addEventListener('click', () => {
-        if (typeof library.undoEviction === 'function') library.undoEviction(track, pushed);
-        hideToast(SAVED_CAP_TOAST_ID);
-      }, { once: true });
-      el.appendChild(undo);
-    }
+    showUndoToast(SAVED_CAP_TOAST_ID,
+      'Saved. Your saved list keeps ' + (library.maxSaved || 100) + ', so “' + (pushed.title || 'the oldest') + '” came off.',
+      () => { if (typeof library.undoEviction === 'function') library.undoEviction(track, pushed); }, { durationMs: 8000 });
   }
   return saved;
 }
