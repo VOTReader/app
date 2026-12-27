@@ -32,6 +32,7 @@ import { unitOfKey } from '../components/PlayerWords.jsx';
 import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
 import { jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
+import { isQuotaError } from '../../utils/disk-full.js';
 
 /** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
  *  closed, over the same entry opened again. */
@@ -1392,8 +1393,7 @@ export function JournalEditorScreen(props) {
       // Wave-0: only QUOTA-shaped failures belong to StorageHealth — this
       // catch also covers decode/resize failures, and reporting those flipped
       // the app to READONLY with the misleading "storage may be full" toast.
-      var quota = !!(err && (err.name === 'QuotaExceededError' || /quota/i.test(String(err.message || err))));
-      if (quota && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
+      if (isQuotaError(err) && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
       // Wave-0: was showToast('…') — a bare string; showToast requires opts.id
       // and the call silently no-oped, so the user saw nothing at all.
       showToast({ id: 'vot-toast-journal-image-save', className: 'vot-toast', text: 'Couldn’t save that photo. Try again.', ariaLive: 'assertive' });
