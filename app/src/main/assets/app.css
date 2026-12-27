@@ -4682,7 +4682,8 @@
     .rd-tile:active, .rd-pair-btn:active, .sel-link-choice-btn:active { background: var(--surface-3); }
     :is(.rd-tile, .rd-pair-btn).is-danger, :is(.rd-tile, .rd-pair-btn).is-danger svg { color: var(--tone-danger); }
     :is(.rd-tile, .rd-pair-btn, .sel-link-choice-btn, .sel-link-choice-cancel):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    /* cp2: Share held offers the links and the title and date, two to a row above the tiles. */
+    .rd-tile[aria-expanded="true"] { color: var(--accent); }
+    /* What a tap on Share offers: the links and the title and date, two to a row above the tiles. */
     .sel-link-choice { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
     .sel-link-choice-cancel { flex: 0 0 auto; min-height: var(--tap); padding: 0 14px; border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); cursor: pointer; }
     /* the sheet that asks after Remove: the question over two halves, as every other "Delete this ...?" sheet */

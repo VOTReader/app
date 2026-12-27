@@ -1683,7 +1683,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {/* Sharing (cp3, Corbin 2026-09-27). A copy of a letter ends with its link on thevolumesoftruth.com
             (utils/site-link.js); so does Share, unless the reader picks the app's. WS2 settings (st-share): the choice
             as two rows on the screen, and Open at the words you shared (intuit-fix #43: "highlight" is kept for the
-            reader's own marks). To send the other link once: hold Share. */}
+            reader's own marks). The other one for once: a tap on Share offers both. */}
         <SettingsGroup sub={glance.share} {...groupProps('share')}>
           {/* SHARE1 (Corbin 2026-11-12, "For links, make it controllable ... Share should be a different thing"): what
               Copy and Share add after the words, each set on its own, with what it sends under each. */}

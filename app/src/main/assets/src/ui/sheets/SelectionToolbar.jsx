@@ -4,7 +4,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { annAbove, annVisible, uncoveredLine } from '../../renderer/mark-overlap.js';
-import { copyNow, shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from '../../utils/copy-share.js';
+import { copyNow, shareText, shareLinkSetting } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from './CopyFallbackSheet.jsx';
 import { AnswersCardSheet } from './AnswersCardSheet.jsx';
 import { VerseSheet } from './VerseSheet.jsx';
@@ -51,7 +51,6 @@ function selectionPlace(info) {
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
-import { byHand } from '../../utils/device-word.js';
 import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 
 /** The words chosen on the page are let go. */
@@ -82,6 +81,9 @@ function focusKeepingWords(el) {
   if (sel && was && was.a && was.f && (!sel.rangeCount || sel.isCollapsed)) sel.setBaseAndExtent(was.a, was.ao, was.f, was.fo);
 }
 
+/** The focus to one of the sheet's own buttons; not on an iPhone, where the words and their handles go with it (below). @param {any} el */
+const focusOff = (el) => { if (el && !appleTouch(window)) focusKeepingWords(el); };
+
 /** AOGCG O6: the Answers topic paragraph a selection starts in, or null off Answers.
     @param {any} selInfo
     @returns {{ id: string, index: number } | null} */
@@ -102,7 +104,7 @@ function answersCardOf(selInfo, words) {
   return answersCardFor(entry, item, k.index, words, meta && meta.sections);
 }
 
-/** Where a held Share's "With title and date" says the words are from: the selection's source, with the date an Answers
+/** Where Share's "With title and date" says the words are from: the selection's source, with the date an Answers
     passage's header gives (a letter's own is in its citation already). @param {any} selInfo */
 function datedSource(selInfo) {
   const src = selInfo && selInfo.share ? selInfo.share.source : null;
@@ -226,9 +228,6 @@ const BESIDE_ID = 'audio-manager-sheet';
 const STILL_MS = 100;
 /** ...but never longer than this many waits (1.5 s): it always comes back. */
 const STILL_WAITS = 15;
-/** Holding Share this long offers the website link too (cp2), a little
-    sooner than Android's own long-press (about 500 ms). */
-const SHARE_HOLD_MS = 450;
 
 /** What the toolbar is called: the chosen words, then what it is. In its name, not its description: TalkBack on the S22
     leaves a description out. @param {string} words */
@@ -262,17 +261,22 @@ function PassageSteps({ info, at, words, said, more, onStep }) {
   );
 }
 
-/** What a held Share offers, above the actions: the app's link, the website's (cp2), and the letter's title and date
-    over the website's link. Each is null when this passage has no such choice. Escape and Android Back close it (the
-    registry).
+/** What Share offers, above the actions (Corbin 12-27: "they pop up when you tap share"): the link Settings > Sharing names,
+    the other one, and the letter's title and date over the website's link. A choice this passage does not have is null. The
+    keyboard and the voice go to the first. Escape and Android Back close it (the registry).
     @param {{ onApp: (() => void) | null, onSite: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
 function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
   const id = React.useId();
+  const row = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   useModalRegistry({ id: 'share-link-choice:' + id, dismiss: onCancel });
+  React.useEffect(() => { focusOff(/** @type {HTMLDivElement} */ (row.current).firstElementChild); }, []);
+  const links = [
+    onApp ? <button key="app" type="button" className="sel-link-choice-btn" onClick={onApp}>App link</button> : null,
+    onSite ? <button key="site" type="button" className="sel-link-choice-btn" onClick={onSite}>Website link</button> : null,
+  ];
   return (
-    <div className="sel-toolbar-row sel-link-choice" role="group" aria-label="What to share with">
-      {onApp ? <button type="button" className="sel-link-choice-btn" onClick={onApp}>App link</button> : null}
-      {onSite ? <button type="button" className="sel-link-choice-btn" onClick={onSite}>Website link</button> : null}
+    <div ref={row} className="sel-toolbar-row sel-link-choice" role="group" aria-label="What to share with">
+      {shareLinkSetting() === 'site' ? links.reverse() : links}
       {onCite ? <button type="button" className="sel-link-choice-btn" onClick={onCite}>{citeLabel}</button> : null}
       <button type="button" className="sel-link-choice-cancel" onClick={onCancel} aria-label="Cancel">Cancel</button>
     </div>
@@ -427,21 +431,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const words = React.useMemo(() => (visible && selInfo ? passageWords(selInfo) : ''), [visible, selInfo]);
   React.useEffect(() => { onChosen(words); }, [words, onChosen]);
   const { letters: quoting } = useLettersCiting(visible && verses ? verses.parts : null);
-  // cp2: holding Share (or right-clicking it, or its context-menu key) offers
-  // the website link too; a tap sends the app's.
-  const [choosingLink, setChoosingLink] = React.useState(false);
-  const shareHoldRef = React.useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
-  const shareHeldRef = React.useRef(false);
-  // A new selection drops a pending Share hold too, so its row never opens over the next passage (cl1 review). So does a sheet
-  // that goes: a question before Remove left unanswered stood in the next one for a frame, and on an iPhone it took the words.
-  React.useEffect(() => {
-    setConfirmingRemove(false); setChoosingLink(false);
-    if (shareHoldRef.current) { clearTimeout(shareHoldRef.current); shareHoldRef.current = null; }
-    shareHeldRef.current = false;
-  }, [selInfo, visible]);
-  // The row closing forgets the hold: Android may send no click after a long-press, and a later
-  // keyboard or TalkBack Share (a click with no pointerdown) must not be swallowed (cl1 review).
-  React.useEffect(() => { if (!choosingLink) shareHeldRef.current = false; }, [choosingLink]);
+  const [choosingLink, setChoosingLink] = React.useState(false);   // Share's row of choices is open
+  const shareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
+  // A sheet that goes takes its questions along: one before Remove left unanswered stood in the next sheet for a frame, and on
+  // an iPhone it took the words.
+  React.useEffect(() => { setConfirmingRemove(false); setChoosingLink(false); }, [selInfo, visible]);
 
   // W1.5(a.2) — register with the central modal registry while the toolbar
   // is visible so Escape dismisses the selection (via __hideSelectionToolbar's
@@ -1447,15 +1441,14 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     dropThenMark(noteOnWords);
   }, [selInfo, noteOnWords]);
 
-  const handleShare = React.useCallback((/** @type {'app' | 'site'} */ which, /** @type {boolean} */ offerOther = false, /** @type {any} */ cited = null) => {
+  const handleShare = React.useCallback((/** @type {'app' | 'site'} */ which, /** @type {any} */ cited = null) => {
     if (!selInfo) return;
     // A8: the quote travels with a link that opens the passage
     // (utils/passage-link.js; since 2026-11-11 the link alone, no reference
     // line: "Append only the link itself"); a key that may not travel (the reader's
     // own journal) sends the words alone. A multi-verse selection links to
     // its first verse. cp2: that is the app's link (Corbin: "share just links
-    // to the app"); held and chosen, the website's instead, Copy's own text,
-    // for someone without the app.
+    // to the app"), or the website's, Copy's own text, for someone without the app.
     const share = selInfo.share;
     setChoosingLink(false);
     // SHARE1 (Corbin 2026-11-12): what follows the words is Settings > Sharing > When I share, for Scripture or the
@@ -1466,63 +1459,29 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const source = share && share.source ? share.source
       : key ? passageSourceFor(many && many.length > 1 ? [key, many[many.length - 1].dataset.hlKey] : [key]) : null;
     const words = share && share.body ? share.body : selInfo.shareText || selInfo.text;
-    // cited (held, "With title and date"): its citation over the link, whatever the setting adds.
-    const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(words, cited || source, { action: 'share', target: w, ...(cited ? { choice: 'citation' } : {}) });
-    const text = textFor(which);
-    // FEAT1 (st-share, "Use the other link"): a plain tap on Share, for a passage with both links, is
-    // followed by a note naming the link it carries and offering the other one, when the share sheet was closed
-    // again or there was none (offerOtherLink), so the choice is in sight without a tap in front of the usual share. A choice made by holding Share
-    // needs no note. The other link's text is made now: the selection is gone by the time it is tapped.
-    const other = offerOther && canSwapLink(source, 'share') ? /** @type {'app' | 'site'} */ (which === 'site' ? 'app' : 'site') : null;
-    const otherText = other ? textFor(other) : '';
+    // cited ("With title and date"): its citation over the link, whatever the setting adds.
+    const text = sharedText(words, cited || source, { action: 'share', target: which, ...(cited ? { choice: 'citation' } : {}) });
     dropSelection();
     setVisible(false);
     // 'shared' and 'cancelled' stay quiet: the native sheet was the feedback,
     // and closing it on purpose is not an error.
     shareText(text).then((outcome) => {
       if (outcome === 'failed') { setCopyFallback({ text, verb: 'share' }); return; }
-      if (other && typeof showToast === 'function') {
-        offerOtherLink(which, outcome, () => shareText(otherText).then((again) => {
-          if (again === 'copied-instead') confirmCopied('Copied with the ' + LINK_NAME[other] + ' link. Paste it where you want to share it.');
-          else if (again === 'failed') setCopyFallback({ text: otherText, verb: 'share' });
-        }));
-        return;
-      }
       if (outcome === 'copied-instead') confirmCopied('Copied. Paste it where you want to share it.');
     });
   }, [selInfo, confirmCopied]);
 
-  // cp2: Share's two links. A tap shares with the one Settings › Copy & Share ›
-  // Share Includes names (the app's unless the reader chose the website's, cp3);
-  // a hold (about half a second), a right-click or the context-menu key offers
-  // both, in a row above the actions (the finger stays on Share, so lifting it
-  // never lands on a choice), when the passage has a page there. The click that
-  // ends a hold is not a share; the next press forgets the hold.
-  // The third choice, "With title and date": Settings › Sharing's full citation for this one share, with the website's
-  // link, so a passage sent to others can say where it is from and when it was given.
+  // Share's choices, in a row above the actions as it is tapped (until 12-27 only a hold showed them): the app's link and the
+  // website's, when the passage has both, and "With title and date", Settings > Sharing's full citation for this one share, with
+  // the website's link, so a passage sent to others can say where it is from and when it was given. With nothing to choose the
+  // tap shares.
   const shareSource = selInfo && selInfo.share ? selInfo.share.source : null;
   const canChooseLink = canSwapLink(shareSource, 'share');
   const canChooseCite = canCite(shareSource, 'share');
-  const canHoldShare = canChooseLink || canChooseCite;
-  const onShareTap = () => {
-    if (shareHeldRef.current) { shareHeldRef.current = false; return; }
-    handleShare(shareLinkSetting(), true);
-  };
-  const onShareRelease = () => { if (shareHoldRef.current) { clearTimeout(shareHoldRef.current); shareHoldRef.current = null; } };
-  const onSharePress = () => {
-    shareHeldRef.current = false;
-    onShareRelease();
-    if (!canHoldShare) return;
-    shareHoldRef.current = setTimeout(() => { shareHoldRef.current = null; shareHeldRef.current = true; setChoosingLink(true); }, SHARE_HOLD_MS);
-  };
-  const onShareMenu = (/** @type {any} */ e) => {
-    // Never the document's own contextmenu handler: it would raise the toolbar anew.
-    e.preventDefault();
-    e.stopPropagation();
-    onShareRelease();
-    if (canHoldShare) setChoosingLink(true);
-  };
-  React.useEffect(() => () => onShareRelease(), []);
+  const canChooseShare = canChooseLink || canChooseCite;
+  const onShareTap = () => { if (canChooseShare) setChoosingLink(!choosingLink); else handleShare(shareLinkSetting()); };
+  // Held out of habit: Android sends this and no click. Never the document's own handler, which would raise the sheet anew.
+  const onShareMenu = (/** @type {any} */ e) => { e.preventDefault(); e.stopPropagation(); if (canChooseShare) setChoosingLink(true); };
 
   // The Scripture Web's door: the web opens on the selection (webDoorOf, above); Back returns here.
   const webDoor = webDoorOf(selInfo);
@@ -1629,9 +1588,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       <ShareLinkChoice
         onApp={canChooseLink ? () => handleShare('app') : null}
         onSite={canChooseLink ? () => handleShare('site') : null}
-        onCite={cited ? () => handleShare('site', false, cited) : null}
+        onCite={cited ? () => handleShare('site', cited) : null}
         citeLabel={cited && cited.citation !== cited.place ? 'With title and date' : 'With title'}
-        onCancel={() => setChoosingLink(false)}
+        onCancel={() => { setChoosingLink(false); focusOff(shareRef.current); }}
       />
     );
   };
@@ -1727,7 +1686,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           </div>
         </>
       )}
-      {choosingLink && canHoldShare && shareChoices()}
+      {choosingLink && canChooseShare && shareChoices()}
       {/* Note works for multi-verse / multi-paragraph selections too (handleNote's multiVerse branch). */}
       <Tiles className="sel-toolbar-actions">
         <button className="rd-tile sel-action-btn" onClick={handleNote} title="Note" aria-haspopup="dialog"><UiIcon name="note" /><span>Note</span></button>
@@ -1735,16 +1694,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           <button className="rd-tile sel-action-btn" onClick={handleLink} title="Link" aria-haspopup="dialog"><UiIcon name="link" /><span>Link</span></button>
         )}
         <button className="rd-tile sel-action-btn" onClick={copyText} title="Copy"><UiIcon name="copy" /><span>Copy</span></button>
-        <button
-          className="rd-tile sel-action-btn"
-          onClick={onShareTap}
-          onPointerDown={onSharePress}
-          onPointerUp={onShareRelease}
-          onPointerLeave={onShareRelease}
-          onPointerCancel={onShareRelease}
-          onContextMenu={onShareMenu}
-          title={canHoldShare ? 'Share (' + byHand('press and hold', 'right-click') + ' for more choices)' : 'Share'}
-        ><UiIcon name="share" /><span>Share</span></button>
+        <button ref={shareRef} className="rd-tile sel-action-btn" onClick={onShareTap} onContextMenu={onShareMenu} title="Share"
+          aria-expanded={canChooseShare ? choosingLink : undefined}><UiIcon name="share" /><span>Share</span></button>
         {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile. A whole verse is not
             searched for: its own words would find it; nor a Hebrew or Greek word, since Search reads English. */}
         {window.__searchOff !== true && !(verses && (verses.whole || isOriginal(verses.first))) ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
