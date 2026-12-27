@@ -175,7 +175,7 @@ try {
       }
     }
   }
-  for (const w of [320, 344]) {
+  for (const w of [320, 344, 355]) {
     await blank(w, 640);
     const out = await page.evaluate(() => {
       document.body.innerHTML = '<div class="ascroll-pill"><div class="ascroll-row">' + ['step', 'toggle', 'step', 'step'].map((k) => `<button class="ascroll-btn ascroll-${k}"></button>`).join('')
@@ -209,5 +209,5 @@ try {
 if (!checked) { console.error('e2e-dock-geometry: NOTHING CHECKED'); process.exit(1); }
 for (const f of fails) console.error(f);
 for (const k of Object.keys(DOCK_FIXES)) { const f = fails.find((x) => x.startsWith(k + ' ')); if (f) console.error(fixLine(DOCK_FIXES[k](f.slice(0, 120)))); }
-console.log(`e2e-dock-geometry: ${checked} layouts (${CASES.length} combinations x ${VIEWPORTS.length} viewports x with/without insets, the auto-scroll pill at 320 and 344, the page arrows in three places), ${fails.length} failures`);
+console.log(`e2e-dock-geometry: ${checked} layouts (${CASES.length} combinations x ${VIEWPORTS.length} viewports x with/without insets, the auto-scroll pill at 320, 344 and 355, the page arrows in three places), ${fails.length} failures`);
 process.exit(fails.length ? 1 : 0);
