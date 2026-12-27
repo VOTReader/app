@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-fccaca8572';
+const CACHE_VERSION = 'v1.0.2-ad8ee9e1f1';
 const CORPUS_VERSION = 'c91'; // c90->c91 (2026-12-26): the Bibles mended from their publishers' own text, the Greek after the Received Text, chapter headings over the verses they name. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '599a8b1ee3f2';
+const WORKER_FINGERPRINT = '922df7ef8e6b';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -373,9 +373,9 @@ const ASSET_INTEGRITY = {
   './': '77d0e93725dc32526a34ea7020265628ac46f749ec46ae980c0270df503b68a3',
   './dist/app.min.css': '18aa26aa2089b7c9d057f9ac13962ac31ff393b5a92501360265bd06a14b2984',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '40c1552a872588480601ed10e7edcd2d67987b292f4fe080e55a82a699efb92b',
+  './dist/bundle-b.js': 'a3bda7e93bd3305301fa591e0e61e494f6fe120dfd33db2cbf63bdf5ba3a6526',
   './dist/bundle-c.js': '30bfba5cdeed72ce5c75c51747a6e91480118c1d05ccad398368d6eebbcb7c2f',
-  './dist/bundle-d.js': 'c3ed38685386570d2505441bc0db0693c0293e1e14bcf9301d0da2a8f9c92e36',
+  './dist/bundle-d.js': '56674a84d52d39a98a3e7f8a3c7eceecbdf615edd60446887a85e98107427f0b',
   './dist/bundle-w.js': '9bf0a39316f2d9a90d26bc4cf641f7a602e22606213c23d50a0192e2850056fe',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

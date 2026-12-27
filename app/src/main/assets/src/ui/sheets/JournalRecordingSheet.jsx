@@ -7,8 +7,8 @@
 
    Callback contract (per [[preserve-callback-contracts]] +
    [[callback-flow-unification]]):
-     window.__onMicPermissionResult(granted: boolean)
-       Fires after PlatformBridge.requestMicPermission().
+     window.__onMicPermissionResult(granted: boolean, why?: string)
+       Fires after PlatformBridge.requestMicPermission(). why (web): the browser's name for what went wrong.
      window.__onNativeRecordingComplete(base64: string|null, durMs: number, mime: string, blob?: Blob, url?: string, hasMoreParts?: boolean)
        Fires after PlatformBridge.nativeRecordStop() finalizes the recording.
        Web (J3) passes the Blob directly (4th arg); Android passes a served-file
@@ -61,6 +61,15 @@ export function downsampleWave(arr, buckets) {
     out.push(peak);
   }
   return out;
+}
+
+const NOT_STARTED = 'Couldn’t start recording. Try again.';
+
+/** What a microphone that did not come says. One not there, or held by a call or another app, is not a refused one.
+ *  @param {string} [why] the browser's name for it (NotFoundError, NotReadableError, ...); Android gives none */
+function _noMicText(why) {
+  if (why === 'NotFoundError') return 'No microphone was found. Connect one, then tap Try again.';
+  return !why || why === 'NotAllowedError' || why === 'SecurityError' ? _micDeniedText() : NOT_STARTED;
 }
 
 /** What a denied microphone says: where to allow it, then Try again (id-datasafe 123). */
@@ -612,7 +621,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
               ? 'The microphone wasn’t allowed. Allow it, then try again.'
               : res === 'error:permission'
                 ? _micDeniedText()
-                : 'Couldn’t start recording. Try again.'
+                : NOT_STARTED
         );
         askAgainRef.current = res !== 'error:unsupported-codec';
         setStage('error');
@@ -643,7 +652,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     // Android: native permission flow (Activity launcher). Web: getUserMedia
     // resolution. The bridge stores the resulting MediaStream so that
     // nativeRecordStart can reuse it without re-prompting.
-    window.__onMicPermissionResult = function(granted) {
+    window.__onMicPermissionResult = function(granted, why) {
       if (permDecided || cancelled) return;
       permDecided = true;
       if (permTimer) { clearTimeout(permTimer); permTimer = 0; }
@@ -651,7 +660,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       if (granted) {
         startCapture();
       } else {
-        setError(_micDeniedText());
+        setError(_noMicText(why));
         askAgainRef.current = true;
         setStage('error');
       }

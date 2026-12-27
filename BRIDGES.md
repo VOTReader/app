@@ -225,7 +225,8 @@ callback. The Kotlin side calls `webView.evaluateJavascript("window.__foo(...)")
 ### `__onMicPermissionResult`
 - **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx` — set during permission flow (`src/utils/platform-bridge.js` names it as its callback)
 - **Cleanup:** `delete` on every exit path
-- **Consumer:** `MainActivity.kt`'s `micPermissionLauncher` / `micPrepLauncher` (permission grant result)
+- **Consumer:** `MainActivity.kt`'s `micPermissionLauncher` / `micPrepLauncher` (permission grant result); on the web `platform-bridge.js` itself,
+  with the browser's name for what went wrong as a second argument (`NotAllowedError`, `NotFoundError`, `NotReadableError`)
 
 ---
 
