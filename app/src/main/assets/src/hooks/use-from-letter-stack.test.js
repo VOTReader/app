@@ -508,6 +508,7 @@ describe('useFromLetterStack — prune effect', () => {
   it.each([
     ['a volume’s contents', 'vot-three-index', [{ screen: 'vot-three-letter', letterId: 'a' }]],
     ['the studies', 'studies-home', [{ screen: 'bible-study-index', studyId: 's' }, { screen: 'bible-study-chapter', studyId: 's', studyChapterId: 'c' }]],
+    ['Answers (from a plan)', 'answers-home', [{ screen: 'answers-saved' }, { screen: 'answers-media' }, { screen: 'answers-group', letterId: 'end' }, { screen: 'answers-entry', letterId: 'a' }]],
   ])('%s opened from Search keeps its way back under what is opened there', (_name, contents, inside) => {
     const { result, rerender } = setup({ screen: contents });
     act(() => { result.current.pushFromLetter(entry({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: contents } })); });

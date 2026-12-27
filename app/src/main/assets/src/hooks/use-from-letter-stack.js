@@ -268,6 +268,7 @@ export function useFromLetterStack({
     if (_matchesAt(dest, at.screen === 'journal-editor' ? { ...at, screen: 'journal-viewer' } : at)) return true;
     const col = COL_BY_LETTER_SC.get(at.screen);
     return col ? col.indexScreen === dest.screen
+      : dest.screen === 'answers-home' ? /^answers-/.test(at.screen)   // a group, Saved answers, Charts and videos
       : /^bible-study-/.test(at.screen) && (dest.screen === 'studies-home' || dest.screen === 'bible-study-index' && dest.studyId === at.studyId);
   };
   const _detourFrom = (dest) => {

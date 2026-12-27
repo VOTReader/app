@@ -239,6 +239,8 @@ describe('AnswersTopic — a mark survives Fold', () => {
     } catch (e) { back(); throw e; }
   });
 
+  /** The column has a screen's height, so that the words are not all of it. */
+  const tall = () => Object.defineProperty(document.querySelector('.screen-scroll'), 'clientHeight', { value: 800 });
   const shut = () => { const f = el().closest('.ans-fold'); return !!f && f.hasAttribute('hidden'); };
 
   it('a landing in a folded section opens it: a saved mark, a shared passage', () => {
@@ -254,6 +256,7 @@ describe('AnswersTopic — a mark survives Fold', () => {
   it('so does one that knows it only by its key: a mark from Yours, the other end of a link, a journal excerpt, a shared address', () => {
     localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [] }));
     render(<div className="screen-scroll">{page()}</div>);
+    tall();
     let was;
     el().scrollIntoView = vi.fn(() => { was = shut(); });
     scrollLandingIntoView(el(), null, 'instant');
@@ -265,6 +268,7 @@ describe('AnswersTopic — a mark survives Fold', () => {
     localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [] }));
     const at0 = (meta) => <div className="screen-scroll">{page(-1, meta)}</div>;
     const r = render(at0(null));
+    tall();
     expect(document.querySelectorAll('.ans-fold').length).toBe(0);
     el().scrollIntoView = vi.fn();
     scrollLandingIntoView(el(), null, 'instant');
