@@ -15,3 +15,13 @@ describe('line heights', () => {
     expect(bad).toEqual([]);
   });
 });
+
+/* The Odds Chart's longest figures at 180 % on a phone are wider than their row, which hides what runs out of it:
+   "36,028,797,018,963,968" stood there as "6,028,797,018,963,968". */
+describe("a figure in a study's chart", () => {
+  it('goes on in a second line when it is longer than its row', () => {
+    const rule = /\.is-figure-row \.bold-italic\s*\{([^}]*)\}/.exec(CSS);
+    expect(rule && rule[1]).toMatch(/float:\s*right/);
+    expect(rule && rule[1]).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+});

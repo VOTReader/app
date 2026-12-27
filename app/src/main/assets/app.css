@@ -2449,9 +2449,9 @@
     /* Studies pass 3 (hub, 2026-11-18): a chart the study sets as paragraphs reads as a table. The Odds Chart is 46
        lines "N prophecies = 1 chance in X"; as body paragraphs they ran five screens with a blank line between each.
        A row keeps its own paragraph (its highlight key, its words); the figure floats right, so a long one drops
-       under its words, right-aligned, and nothing is cut. */
+       under its words, right-aligned, and one longer than the row, at large text, goes on in a second line: nothing is cut. */
     .letter-para.is-figure-row { margin:0; padding:9px 0; border-top:1px solid var(--hairline); overflow:hidden; color:var(--text-2); font-size:var(--fs-16); line-height:1.45; }
-    .letter-para.is-figure-row .bold-italic { float:right; margin-left:var(--sp-3); color:var(--text-1); font-style:normal; font-variant-numeric:tabular-nums; }
+    .letter-para.is-figure-row .bold-italic { float:right; margin-left:var(--sp-3); text-align:right; overflow-wrap:anywhere; color:var(--text-1); font-style:normal; font-variant-numeric:tabular-nums; }
     .letter-para.is-figure-row + :not(.is-figure-row) { margin-top:2rem; }
 
     /* ── PROPHECY GROUP (collapsible stacked cards) ── */
