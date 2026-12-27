@@ -1,7 +1,7 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d)
 /* The Studies page: what a row says of its study (its size, whether it can be listened to), and the hero's plain words. */
-import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, fireEvent } from '@testing-library/react';
 import { StudiesHome } from './StudiesHome.jsx';
 import { studyCoverage, studyCoverageDetail } from '../../utils/audio-coverage.js';
 import { studyReadingOrder } from '../../utils/study-titles.js';
@@ -22,9 +22,9 @@ beforeEach(() => {
 afterEach(() => { cleanup(); for (const k of GLOBALS) delete window[k]; });
 
 const noop = () => {};
-const home = () => render(
+const home = (more = {}) => render(
   <StudiesHome studies={STUDIES} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop}
-    onSearch={noop} />,
+    onSearch={noop} {...more} />,
 );
 const metas = () => [...document.querySelectorAll('.sty-row')].map((r) => r.textContent);
 
@@ -47,5 +47,19 @@ describe('StudiesHome -- the hero is its names, in plain words (intuit-fix #65)'
     const { container } = home();
     expect(container.querySelector('.sty-hero p')).toBeNull();
     expect(container.querySelector('.sty-hero').textContent).not.toMatch(/\/|VOT/);
+  });
+});
+
+/* 12-27: after a chapter of the Matthew Study Bible, which this page lists, Continue here was the study read before it, and the
+   Bible's page, which does not list it, offered it in place of the chapter left open in the Bible. */
+describe('StudiesHome -- Continue', () => {
+  it('is the study last read, the Matthew Study Bible too, and opens it', () => {
+    const matthew = { type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5 };
+    const onContinue = vi.fn();
+    home({ history: [{ type: 'chapter', bookId: 'matthew-plain', bookTitle: 'Matthew', chapterNum: 9 }, matthew, { type: 'study-chapter', studyId: 'purity', studyTitle: 'Purity', chapterNum: 1 }], onContinue });
+    const card = document.querySelector('.sty-next');
+    expect([card.querySelector('.ui-row-title').textContent, card.querySelector('.ui-row-meta').textContent]).toEqual(['Matthew 5', 'Matthew Study Bible']);
+    fireEvent.click(card);
+    expect(onContinue).toHaveBeenCalledWith(matthew);
   });
 });
