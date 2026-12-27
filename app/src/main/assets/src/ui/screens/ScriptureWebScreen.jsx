@@ -737,14 +737,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         </div>
       </div>
 
-      <div className="sw-controls" ref={controlsRef}
-        onKeyDown={(e) => {
-          // Escape in the open menu closes the menu, not the panel or the web
-          if (e.key !== 'Escape' || !(collapse && menuOpen)) return;
-          e.stopPropagation();
-          setMenuOpen(false);
-          if (moreBtnRef.current) moreBtnRef.current.focus();
-        }}>
+      <div className="sw-controls" ref={controlsRef}>
         {/* THE MENU (WA4, w-menu): the drop-down the ⋯ opens, the rare things only: the guide, hiding
             the controls, My Web's notes toggle, and where the data comes from */}
         <div className="sw-menu sw-wmenu" id="sw-menu">
