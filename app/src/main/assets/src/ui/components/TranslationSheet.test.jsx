@@ -82,6 +82,30 @@ describe('the translations in the list', () => {
     expect([codes(), lit()]).toEqual([['NKJV', label(MORE[0])], []]);
   });
 
+  it('one that is only an Old Testament goes and comes like any other, and never stands alone', () => {
+    const ot = { id: 'xo', label: 'XO', desc: 'An Old Testament — made up', ot: true, recommended: true };
+    vi.stubGlobal('TRANSLATION_OPTIONS', [...LINES, ot]);
+    start({ translation: 'xo' });
+    const row = (code) => [...document.querySelectorAll('.select-sheet-option')].find((r) => r.querySelector('.select-sheet-option-code').textContent === code), tap = (code) => fireEvent.click(row(code));
+    press('Edit');
+    expect(checked()).toEqual([...ALL, 'XO']);
+    for (const code of ALL) tap(code);
+    expect([checked(), settings.shownTranslations], 'the one he reads, and a whole one').toEqual([['NKJV', 'XO'], ['nkjv', 'xo']]);
+    expect([row('NKJV').getAttribute('aria-disabled'), row('XA').getAttribute('aria-disabled')]).toEqual(['true', null]);
+    tap('XA');
+    expect(row('NKJV').getAttribute('aria-disabled'), 'with another whole one it may go').toBe(null);
+    tap('NKJV');
+    expect(settings.shownTranslations).toEqual(['xa', 'xo']);
+    press('Done');
+    tap('XA');
+    open();
+    press('Edit');
+    tap('XO');
+    expect(checked()).toEqual(['XA']);
+    tap('XO');
+    expect(checked()).toEqual(['XA', 'XO']);
+  });
+
   it('a library that names no translation is read in the NKJV, which stays in the list', () => {
     start({ translation: null, shownTranslations: [MORE[0]] });
     expect(codes()).toEqual(['NKJV', label(MORE[0])]);

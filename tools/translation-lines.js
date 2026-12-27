@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const INDEX = resolve(dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/index.html');
 
 /**
- * @typedef {{ id: string, label: string, desc: string, mb?: number, base?: string, lang?: string, recommended?: boolean,
+ * @typedef {{ id: string, label: string, desc: string, mb?: number, base?: string, ot?: boolean, lang?: string, recommended?: boolean,
  *   credit?: string }} TranslationLine
  */
 
