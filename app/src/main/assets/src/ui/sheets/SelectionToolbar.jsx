@@ -674,7 +674,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const sel = window.getSelection();
     if (visibleRef.current || (sel && !sel.isCollapsed)) return;   // lowered by a press, the words still chosen
     homeRef.current = null;
-    const still = !!h && h.block.isConnected && h.block.getAttribute('data-hl-key') === h.key && liveColumnOf(h.block) === h.col && unmoved(h);
+    const still = !!h && h.top !== h.at && h.block.isConnected && h.block.getAttribute('data-hl-key') === h.key && liveColumnOf(h.block) === h.col && unmoved(h);
     const back = still && !losesVoice(h);
     if (h && still) lendPlace(h.col, back ? h.top : undefined);
     if (h && back) { if (atOnce) h.col.scrollTop = h.top; else glide(h.col, h.top); }
@@ -695,7 +695,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const col = /** @type {HTMLElement | null} */ (liveColumnOf(range.endContainer));
       if (!col) return;
       const words = String(sel), home = homeRef.current, stays = !!home && home.col === col && unmoved(home);
-      if (home && stays && home.words === words) return;   // the page moves once for them
+      if (home && home.words === words) return;   // the page moves once for them: held words sprang back at each lift of a finger that scrolled up the page
       const rect = (pick && pick.on || range).getBoundingClientRect();   // a mark can be screens long: the verse he tapped stays in sight, not its first
       const room = hasRoom(), held = room && pick?.held;
       if (!rect || (!rect.width && !rect.height) || (room && !held && standsClear(rect, h))) return;
@@ -721,6 +721,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       }
       const { scroll, pad } = to, was = col.scrollTop, moved = { col, from: was, at: was + scroll, t: performance.now() };
       if (held) pick.held = moved;
+      if (block) homeRef.current = { ...moved, block, key: block.getAttribute('data-hl-key'), words, top: home && stays ? home.top : was };
       if (!scroll) return;
       if (pad) {
         if (!padRef.current || padRef.current.col !== col) {
@@ -735,7 +736,6 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // On an iPhone a finger may still hold a handle, unheard: there the page is moved at once and the drag told of it.
       if (!whole && appleTouch(window)) { col.scrollTop += scroll; columnShifted(col, col.scrollTop - was); }
       else glide(col, was + scroll);
-      if (block) homeRef.current = { ...moved, block, key: block.getAttribute('data-hl-key'), words, top: home && stays ? home.top : was };
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [findHlContainer, unpad]);
   React.useLayoutEffect(() => {
