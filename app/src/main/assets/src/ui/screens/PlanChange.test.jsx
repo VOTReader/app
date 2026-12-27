@@ -4,10 +4,10 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PlanChange } from './PlanChange.jsx';
 import { startPlan } from '../../data/plan-catalog.js';
-import { dayItems, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
+import { changeWeekdays, dayItems, markDay, missedDates, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
 import { startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
-import { planNow } from '../../utils/plan-now.js';
+import { planDaysView, planNow } from '../../utils/plan-now.js';
 import { unmeteredNow } from '../../utils/auto-download.js';
 
 const NOW = new Date(2026, 11, 22, 9, 30);
@@ -78,5 +78,20 @@ describe('the next week’s audio', () => {
     expect(row().getAttribute('aria-checked')).toBe('true');
     fireEvent.click(row()); rerender(page());
     expect([run.autoAudio, row().getAttribute('aria-checked')]).toEqual([false, 'false']);
+  });
+});
+
+describe('the days of the week', () => {
+  it('the weekend turned on: the ones gone by were off, not missed; a day missed from then on is', () => {
+    const at = (n) => new Date(2026, 11, n, 9, 30);
+    run = changeWeekdays(startPlan('john', at(7)), [false, true, true, true, true, true, false], at(7));
+    for (const n of [7, 8, 9, 10, 11, 14, 15, 16, 17, 18]) run = markDay(run, runStatus(run, at(n)).day, true, at(n));
+    vi.setSystemTime(at(21));   // a Monday, nothing missed
+    const page = () => <PlanChange run={run} now={at(21)} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />, { rerender } = render(page());
+    for (const day of ['Saturday', 'Sunday']) { fireEvent.click(screen.getByRole('switch', { name: day })); rerender(page()); }
+    expect(run.weekdays.every(Boolean)).toBe(true);
+    expect([planNow(run, at(21)).missed, missedDates(run, at(21))]).toEqual([null, []]);
+    expect(planDaysView(run, at(21)).past.rows.filter((r) => r.gap)).toEqual([]);
+    expect(missedDates(run, at(28))).toEqual([21, 22, 23, 24, 25, 26, 27].map((n) => '2026-12-' + n));
   });
 });

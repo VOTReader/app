@@ -4,9 +4,10 @@
 import { SectionLabel, ListGroup, ListRow } from '../components/UiParts.jsx';
 import { PaceCard, WeekDays, WhatCounts } from '../components/PlanParts.jsx';
 import { setCounts } from './PlanPage.jsx';
-import { changePace, changeWeekdays, pauseRun, resumeRun, countsAnywhere, runStatus, dayItems, dayNum, firstRecutDate } from '../../data/plan-engine.js';
+import { changePace, pauseRun, resumeRun, countsAnywhere, runStatus, dayItems, dayNum, firstRecutDate } from '../../data/plan-engine.js';
 import { picksName, picksOfRun } from '../../data/plan-builder.js';
 import { saveRun, changeRun, stopped } from '../../utils/plan-runs.js';
+import { changeDays } from '../../utils/plan-edit.js';
 import { told } from '../../utils/plan-now.js';
 import { supported as canRemind } from '../../utils/plan-reminder.js';
 import { canTell } from '../../utils/download-gate.js';
@@ -41,7 +42,7 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
       <SectionLabel>How much a day</SectionLabel>
       <PaceCard items={left.items} run={/** @type {any} */ ({ ...run, weekdays: days, paused: undefined })} start={start} pace={pace} own={begin.current} now={now} onChange={setPace} />
       <SectionLabel>Days</SectionLabel>
-      <WeekDays value={days} onChange={(next) => changeRun(run, (as, at) => changeWeekdays(as, next, at))} />
+      <WeekDays value={days} onChange={(next) => changeRun(run, (as, at) => changeDays(as, next, at))} />
       <SectionLabel>What counts</SectionLabel>
       <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
       <ListGroup className="pl-rows">

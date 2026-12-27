@@ -14,7 +14,7 @@
    Pure. Bundle-d.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { runStatus, planDays, dayItems, remainingFrom, itemsWords, changePace, finishIfDone } from '../data/plan-engine.js';
+import { runStatus, planDays, dayItems, remainingFrom, itemsWords, changePace, changeWeekdays, todayKey, finishIfDone } from '../data/plan-engine.js';
 import { collectionItems, wholeCollections, testaments } from '../data/plan-catalog.js';
 import { indexOfPlace, placeOfKey } from './reading-order.js';
 
@@ -84,6 +84,14 @@ function repace(run, days, now) {
   const pace = run.pace || { mode: /** @type {'days'} */ ('days'), n: days };
   const by = pace.mode === 'by' ? changePace(run, pace, now) : run;
   return by !== run ? by : changePace(run, pace.mode === 'by' ? { mode: 'days', n: days } : pace, now, days);
+}
+
+/**
+ * Other days of the week to read on. A day gone by stays what it was: with Saturdays on from now, the ones that were off were not missed. The engine
+ * keeps that for a plan with a record of its days off (`rested`), and here every plan gets one. @param {PlanRun} run @param {boolean[]} weekdays @param {Date} now
+ */
+export function changeDays(run, weekdays, now) {
+  return changeWeekdays(run.rested || run.start >= todayKey(now) ? run : { ...run, rested: { until: run.start, ranges: [] } }, weekdays, now);
 }
 
 /**
