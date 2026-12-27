@@ -127,6 +127,16 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect([missedNote(back, at(8)).text, missedDates(back, at(8))]).toEqual(['You missed a day, so it finishes a day later.', [key(7)]]);
   });
 
+  it('a day off stays one though some of the next reading was read before; what is read on it is that day\'s', () => {
+    let run = newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('psalms') }], pace: { mode: 'days', n: 30 }, weekdays: [false, true, true, true, true, true, false] }, at(0));
+    for (const n of [0, 1, 2]) run = read(run, n);   // Tuesday to Thursday; on Friday two of five
+    for (const k of ['psalms:16', 'psalms:17']) run = tickItem(run, k, key(3), 1);
+    const say = (r, n) => { const v = planNow(settle(r, at(n)), at(n)); return [v.state, v.when, v.title].join(' | '); };
+    expect([3, 4, 5].map((n) => say(run, n))).toEqual(['today | Today | Psalms 16-20', 'rest | Monday | Psalms 18-20', 'rest | Tomorrow | Psalms 18-20']);
+    const more = tickItem(run, 'psalms:18', key(4), 1);
+    expect([4, 5, 6].map((n) => say(more, n))).toEqual(['today | Today | Psalms 16-20', 'rest | Tomorrow | Psalms 19-20', 'today | Today | Psalms 16-20']);
+  });
+
   it('a finish date that gives way at the second absence: later than that date, not than one the plan never had', () => {
     let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('john') }], pace: { mode: 'by', date: key(17) } }, at(0));
     for (const n of [0, 1, 9, 10]) run = read(settle(run, at(n)), n);

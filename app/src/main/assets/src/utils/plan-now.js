@@ -288,8 +288,10 @@ export function planNow(run, now) {
 /** @param {PlanRun} run @param {Date} now @returns {PlanNow} */
 function build(run, now) {
   const st = standing(run, now), today = todayKey(now);
+  // On a day off only what he read of it today makes it today's.
+  const begun = st.todayItems.some((it) => run.ticks[it.k] >= today);
   const state = run.status === 'stopped' ? 'stopped' : st.finished ? 'finished' : st.paused ? 'paused' : st.notStarted ? 'soon' : st.doneToday ? 'done'
-    : (st.spreadOn && st.spreadOn > today) || (!st.todayTicked && !isReadingDay(run, /** @type {number} */ (dayNum(today)))) ? 'rest' : 'today';
+    : (st.spreadOn && st.spreadOn > today) || (!begun && !isReadingDay(run, /** @type {number} */ (dayNum(today)))) ? 'rest' : 'today';
   const items = st.todayItems, readings = items.map((it) => readingOf(run, it));
   const left = readings.filter((r) => !r.done), min = (/** @type {Reading[]} */ rs) => (rs.length ? minutesFor(itemsWords(items.filter((it) => rs.some((r) => r.k === it.k)))) : 0);
   const minutes = min(readings), minutesLeft = min(left);
@@ -305,7 +307,7 @@ function build(run, now) {
     : state === 'soon' ? 'Day 1' : state === 'finished' ? 'You finished it' : 'Waiting for you';
   const due = state === 'done' || state === 'rest' || state === 'soon' ? dueOf(run, now, st) : today;
   return { id: run.id, name: runName(run), state, day: cardDay, of: cardDay + 1, total: st.total, line, label, right: time, readings,
-    next: left[0] || null, title: readingsLabel(items), when: due ? dayWord(due, now) : '', minutes, left: minutesLeft,
+    next: left[0] || null, title: readingsLabel(state === 'rest' ? items.filter((it) => !(it.k in run.ticks)) : items), when: due ? dayWord(due, now) : '', minutes, left: minutesLeft,
     missed: state === 'today' ? missedNote(run, now) : null, counts: countsText(run, now), finish: st.finished ? run.finished || '' : st.projected };
 }
 
