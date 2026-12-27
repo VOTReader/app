@@ -1335,7 +1335,10 @@ describe('AudioManagerSheet — Open the reading (owner request 2026-08-09)', ()
     const before = AudioPlayer.getState();
     const loadsBefore = el().loadCalls;
     const srcBefore = el().src;
+    const toVoice = vi.fn();
+    window.addEventListener('vot:to-voice', toVoice, { once: true });
     fireEvent.click(jump);
+    expect(toVoice, 'a page he has open already goes to the voice').toHaveBeenCalledTimes(1);
     expect(opener).toHaveBeenCalledTimes(1);
     expect(opener.mock.calls[0][0].key).toBe('vol1:preface');
     expect(onClose).toHaveBeenCalledTimes(1);

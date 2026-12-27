@@ -759,6 +759,21 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(scroller.scrollTop).toBeCloseTo(1200 - 280, 5);
   });
 
+  it('"Open the reading" in the player, on the page he has open, brings him to the voice', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    handScroll(BELOW);
+    expect(pill()).not.toBeNull();
+    fireEvent(window, new Event('vot:to-voice'));
+    expect(pill()).toBeNull();
+    frame(0);
+    runGlide();
+    expect(scroller.scrollTop).toBeCloseTo(1200 - 280, 5);
+  });
+
   it('scrolling the lit line back into view lets go by itself', () => {
     rectIs(ON);
     mount();
@@ -1043,6 +1058,27 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(scroller.scrollTop, 'the page stays at the words').toBe(0);
     landAt(ON);
     expect(pill(), 'back at the voice, by a link too, it goes on as before').toBeNull();
+  });
+
+  it('Continue goes to the voice again after a link was read while the recording was paused; Pause leaves the page where it is', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    const button = document.createElement('button');
+    button.className = 'hero-play-pill is-playing';
+    scroller.appendChild(button);
+    landAt(ABOVE);
+    fireEvent.click(button);
+    clockTo(4);
+    expect(pill(), 'Pause asks for nothing').not.toBeNull();
+    button.className = 'hero-play-pill';
+    fireEvent.click(button);
+    expect(pill()).toBeNull();
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop).not.toBe(0);
   });
 
   it('so they are on a page opened while its recording plays, before the voice’s line is lit', () => {
