@@ -46,6 +46,12 @@ describe('Saved answers with bookmarked topics and marks', () => {
   });
 });
 
+describe('"Show all" under the Related Topics of a topic', () => {
+  it('stands off the card above it as far as the cards stand off each other', () => {
+    expect(body('.ans-box+.ans-textbtn')).toBe('margin-top:var(--apart)');
+  });
+});
+
 describe('an "Also see:" row of several names', () => {
   it('puts the names under its lead before one of them pushes the page sideways', () => {
     expect(body('.ans-reading .ans-alsosee.is-multi')).toBe('flex-wrap:wrap');
