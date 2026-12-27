@@ -176,30 +176,31 @@ export function rangeFor(segs, a, b) {
 
 /**
  * Where the landing excerpt (search-index text, whitespace squashed) starts in
- * `flat`: its head is looked for at 40, then 24, then 12 characters, the way
- * excerptLanding does, in a squashed copy of flat mapped back. -1 when absent.
+ * `flat`: at the longest head of it that stands there, of 40 characters at most
+ * and 12 at least, in a squashed copy of flat mapped back. -1 when absent. A
+ * sentence's end counts as a space: the index closes a prophecy's name with a
+ * period the page has not, and the head cut off before it, "YahuShua Is a
+ * Descendant", opened the first of the four names that begin so.
  * @param {string} flat
  * @param {string} excerpt
  * @returns {number}
  */
 export function locate(flat, excerpt) {
-  const want = String(excerpt || '').replace(/\s+/g, ' ').trim();
+  const want = String(excerpt || '').replace(/[\s.?!]+/g, ' ').trim();
   if (!want) return -1;
   let sq = '';
   /** @type {number[]} */
   const map = [];
   let space = true;
   for (let i = 0; i < flat.length; i++) {
-    if (/\s/.test(flat[i])) {
+    if (/[\s.?!]/.test(flat[i])) {
       if (!space) { sq += ' '; map.push(i); space = true; }
     } else {
       sq += flat[i]; map.push(i); space = false;
     }
   }
-  for (const len of [40, 24, 12]) {
-    const head = want.slice(0, len);
-    if (!head) break;
-    const at = sq.indexOf(head);
+  for (let len = Math.min(40, want.length); len >= Math.min(12, want.length); len--) {
+    const at = sq.indexOf(want.slice(0, len));
     if (at >= 0) return map[at];
   }
   return -1;
