@@ -7918,7 +7918,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 
 /* Chart viewer: a tall kit sheet; pinch and pan live on the stage only */
 .ans-sheet.is-viewer{display:flex;flex-direction:column}
-.ans-zoom{flex:1;min-height:0;grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden;touch-action:none} /* one cell, the stage's own size: the chart fits it both ways */
+.ans-zoom{position:relative;flex:1;min-height:0;grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden;touch-action:none} /* one cell, the stage's own size: the chart fits it both ways, and ChartViewer measures it from here */
 .ans-zoom img{max-width:100%;max-height:100%;transform-origin:0 0}
 
 /* Foot, end card, False Doctrines index, Charts & videos */

@@ -219,15 +219,16 @@ export function ChartViewer({ chart, onClose }) {
     /** @type {Map<number, { x: number, y: number }>} */
     const pts = new Map();
     let pinch = null, pan = null, lastTap = 0;
+    // one way across: a chart longer than the stage covers it, one that is not stands in its middle, as the whole chart does
+    const hold = (/** @type {number} */ at, /** @type {number} */ size, /** @type {number} */ room, /** @type {number} */ from) =>
+      (size > room ? Math.min(-from, Math.max(room - size - from, at)) : (room - size) / 2 - from);
     const apply = () => {
       const v = view.current;
       const r = stage.getBoundingClientRect();
-      const w = img.offsetWidth * v.s, h = img.offsetHeight * v.s;
-      const bx = img.offsetLeft, by = img.offsetTop;
-      // keep the picture over the stage: no edge pulled inside it while there is more beyond
-      const minX = Math.min(0, r.width - w - bx), maxX = Math.max(0, -bx);
-      const minY = Math.min(0, r.height - h - by), maxY = Math.max(0, -by);
-      if (v.s > 1) { v.x = Math.min(maxX, Math.max(minX, v.x)); v.y = Math.min(maxY, Math.max(minY, v.y)); } else { v.x = 0; v.y = 0; }
+      if (v.s > 1) {
+        v.x = hold(v.x, img.offsetWidth * v.s, r.width, img.offsetLeft);
+        v.y = hold(v.y, img.offsetHeight * v.s, r.height, img.offsetTop);
+      } else { v.x = 0; v.y = 0; }
       img.style.transform = v.s === 1 ? '' : `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
     };
     const local = (p) => { const r = stage.getBoundingClientRect(); return { x: p.x - r.left - img.offsetLeft, y: p.y - r.top - img.offsetTop }; };
