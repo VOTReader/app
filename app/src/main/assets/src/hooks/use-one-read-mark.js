@@ -60,7 +60,7 @@ export function useOneReadMark(own) {
       heard(volKey, id, chapter, planRun);
       const col = COL_BY_KEY.get(volKey);
       if (col) alsoRead(col.readKey, id);
-    }, planRun);
+    }, planRun, volKey === 'bible-tsot-matthew' ? id + ':' + chapter : '');
   }, []);
   const unmark = (/** @type {string} */ key) => { const at = itemRef(key); unmarkRead(at.bid, at.cid); };
   return {
@@ -70,7 +70,7 @@ export function useOneReadMark(own) {
     markRead: (bid, cid, payload) => {
       if (!payload) saidRead(bid + ':' + cid);
       else if (notReadHeld(bid + ':' + cid)) return;   // the read detector's
-      rememberGiven(() => { markRead(bid, cid, payload); alsoRead(bid, cid); });
+      rememberGiven(() => { markRead(bid, cid, payload); alsoRead(bid, cid); }, '', bid + ':' + cid);
     },
     unmarkRead: (bid, cid) => {
       unmarkRead(bid, cid);
