@@ -376,10 +376,10 @@ export function useAndroidBack({
       // book-level search results too (ref-book lands on the -idx screens),
       // but was previously consumed only on chapter screens — a stale flag
       // then teleported a later chapter-level Back into an old search
-      // session. Consume it FIRST on both index branches. The matthew-idx
-      // fallbacks now match bible-idx (genre → scriptures home) instead of
-      // skipping the parent hub straight to Home.
-      if (s === "matthew-idx") {if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");} else if (fromStudiesRef.current) {setFromStudies(false);goStudiesHome();} else if (genreIdRef.current) {setScreen("scripture-genre");} else {goScripturesHome();}return "true";} else
+      // session. Consume it FIRST on both index branches. matthew-idx is
+      // the Study Bible's and backs to Studies, which lists it (the Bible
+      // lists a Matthew of its own).
+      if (s === "matthew-idx") {if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");} else {setFromStudies(false);goStudiesHome();}return "true";} else
       if (s === "bible-study-chapter") {if (fromSurpriseRef.current) {setFromSurprise(false);goHome();return "true";}if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");return "true";}const cur = getStudyByIdRef.current(studyIdRef.current);if (cur && cur.chapters && cur.chapters.length > 1) {setStudyChapterId(null);setScreen("bible-study-index");} else {goStudiesHome();}return "true";} else
       if (s === "bible-ch") {if (fromSurpriseRef.current) {setFromSurprise(false);goHome();return "true";}if (fromWtlbRef.current) {const ret = fromWtlbRef.current;setFromWtlb(null);setScreen(ret);return "true";}if (fromSearchRef.current && fromSearchIndexRef.current) {if (setFromSearchIndex) setFromSearchIndex(false);setChapterNum(null);setScreen("bible-idx");return "true";}if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");} else {const bid = bookIdRef.current;
         /* Q8 lazy: BOOKS lives in bundle-a-bible. If the user is on bible-ch

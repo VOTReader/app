@@ -295,22 +295,16 @@ describe('useAndroidBack — P1-13 fromSearch consumed on index backs', () => {
   });
 });
 
-describe('useAndroidBack — matthew-idx back matches the bible-idx hub pattern', () => {
-  it('plain matthew-idx back goes to Scriptures (its parent hub), not Home', () => {
-    const props = baseProps({ screen: 'matthew-idx' });
+describe('useAndroidBack — a book\'s chapters go back to where the book is listed', () => {
+  // the Study Bible's Matthew: in Studies, however the reader came to it (the Bible lists another)
+  it.each([null, 'gospels'])('plain matthew-idx back goes to Studies, not Home or the Bible (genre %s)', (genreId) => {
+    const props = baseProps({ screen: 'matthew-idx', genreId });
     renderHook(() => useAndroidBack(props));
     const res = window.handleAndroidBack();
     expect(res).toBe('true');
-    expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
-    expect(props.goHome).not.toHaveBeenCalled();
-  });
-
-  it('matthew-idx back with an active genre returns to scripture-genre', () => {
-    const props = baseProps({ screen: 'matthew-idx', genreId: 'gospels' });
-    renderHook(() => useAndroidBack(props));
-    window.handleAndroidBack();
-    expect(props.setScreen).toHaveBeenCalledWith('scripture-genre');
+    expect(props.goStudiesHome).toHaveBeenCalledTimes(1);
     expect(props.goScripturesHome).not.toHaveBeenCalled();
+    expect(props.goHome).not.toHaveBeenCalled();
   });
 
   it('matthew-idx back from a study still goes to Studies (regression guard)', () => {
