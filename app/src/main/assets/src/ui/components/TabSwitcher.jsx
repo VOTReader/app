@@ -450,7 +450,8 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       <div className="top-nav top-nav-utility tab-switcher-bar">
         {utilityNav({ title: 'Tabs', titleId: 'tab-switcher-title', onBack: leave, backLabel: 'Back to ' + here })}
         <TabsNavBtn open onPress={leave} />
-        <BarMenu label="Tab options" onClick={() => setSheet({ kind: 'all' })} />
+        {blank ? <span className="bar-action" aria-hidden="true" style={{ visibility: 'hidden' }} />   /* the tabs button keeps its place */
+          : <BarMenu label="Tab options" onClick={() => setSheet({ kind: 'all' })} />}
       </div>
       <div className="tab-switcher-scroll" ref={scroller}>
         <ul className={'tab-grid' + (lone ? ' is-one' : '')} ref={grid}>
@@ -489,14 +490,15 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       <div className="tab-switcher-foot">
         <UiButton kind="primary" icon="plus" className="tab-switcher-new" onClick={openNew}>New tab</UiButton>
       </div>
-      <Sheets sheet={sheet} setSheet={setSheet} tabs={tabs} actions={actions} twice={twice} loose={loose} close={close} note={note} />
+      <Sheets sheet={sheet} setSheet={setSheet} tabs={tabs} actions={actions} twice={twice} loose={loose} blank={blank} close={close} note={note} />
     </div>
   );
 }
 
 /** What the ⋯ of the bar and a held card offer.
- * @param {{ sheet: any, setSheet: (s: any) => void, tabs: any[], actions: any, twice: number, loose: number, close: (id: string) => void, note: () => void }} props */
-function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
+ * @param {{ sheet: any, setSheet: (s: any) => void, tabs: any[], actions: any, twice: number, loose: number, blank: boolean, close: (id: string) => void, note: () => void }} props
+ *   blank  one tab, on Home, with neither pin nor name: closing it would put the same back */
+function Sheets({ sheet, setSheet, tabs, actions, twice, loose, blank, close, note }) {
   const [name, setName] = React.useState('');
   const i = sheet && sheet.id ? tabs.findIndex((t) => t.id === sheet.id) : -1;
   const t = i >= 0 ? tabs[i] : null;
@@ -518,7 +520,7 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
     i > 0 && { id: 'up', icon: 'back', label: 'Move earlier', keepOpen: true, onSelect: () => shift(-1) },
     i >= 0 && i < tabs.length - 1 && { id: 'down', icon: 'chev', label: 'Move later', keepOpen: true, onSelect: () => shift(1) },
     others > 0 && { id: 'others', icon: 'x', label: others === 1 ? 'Close the other tab' : `Close the ${others} other tabs`, onSelect: () => { note(); actions.closeOtherTabs(i); } },
-    { id: 'close', icon: 'trash', label: 'Close this tab', onSelect: () => close(sheet.id) },
+    !blank && { id: 'close', icon: 'trash', label: 'Close this tab', onSelect: () => close(sheet.id) },
   ].filter(Boolean);
   return (
     <>

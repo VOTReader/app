@@ -21,8 +21,8 @@ let moving = [];
 let frames = [];
 /** @type {any} */ let app = null;
 
-function Tabs({ ids }) {
-  const [tabs, setTabs] = React.useState(() => [...ids].map((id) => ({ id, screen: 'letter', letterId: id })));
+function Tabs({ ids = '', list = [...ids].map((id) => ({ id, screen: 'letter', letterId: id })) }) {
+  const [tabs, setTabs] = React.useState(/** @type {any[]} */ (list));
   const [activeTabIdx, setActiveTabIdx] = React.useState(0);
   const actions = useTabActions({ tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx }, cancelDwell: () => {} });
   app = { tabs: tabs.map((t) => t.id).join(''), on: tabs[activeTabIdx].id };
@@ -132,6 +132,20 @@ it('Undo of a closed tab is still there on the page he goes to, and leaves him o
   expect(undo.textContent).toBe('Undo');
   act(() => undo.click());
   expect(app).toEqual({ tabs: 'abcde', on: 'd' });
+});
+
+it('a lone Home offers nothing to close; with a name of its own, or beside another tab, it does', async () => {
+  const offers = async (/** @type {any[]} */ list) => {
+    const { unmount } = render(<Tabs list={list} />); act(() => setTabsOpen(true)); await settled();
+    const seen = [screen.queryByRole('button', { name: 'Tab options' }), screen.queryByRole('button', { name: 'Close Page h' })].map(Boolean);
+    fireEvent.click(screen.getByRole('button', { name: 'Move, pin or name Page h' }));
+    seen.push(!!screen.queryByText('Close this tab')); expect(screen.getByText('Pin')).toBeTruthy();
+    act(() => setTabsOpen(false)); unmount();
+    return seen;
+  };
+  expect(await offers([{ id: 'h', screen: 'home' }])).toEqual([false, false, false]);
+  expect(await offers([{ id: 'h', screen: 'home', customTitle: 'Mine' }])).toEqual([true, true, true]);
+  expect(await offers([{ id: 'h', screen: 'home' }, { id: 'b', screen: 'letter', letterId: 'b' }])).toEqual([true, true, true]);
 });
 
 describe('quicker than the app draws', () => {
