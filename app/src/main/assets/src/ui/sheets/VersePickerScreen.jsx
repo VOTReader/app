@@ -12,6 +12,7 @@ import { bibleFor, elseWhere, gapSpan, gapsIn, inReadersBible, isTranslationLoad
 import { markLanding, clearLanding } from '../../utils/landing-mark.js';
 import { rangeIn } from '../components/ReadAlongHighlight.jsx';
 import { useChosenByHand } from './chosen-by-hand.js';
+import { chosenWords } from './selection-word.js';
 
 export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
@@ -145,13 +146,11 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       if (prev) { endVerseEl = prev; endAtVerseClose = true; }
     }
     let endVerse = parseInt(endVerseEl.getAttribute('data-verse'), 10);
-    let text = sel.toString();
     // The filter drops non-matching verses from the DOM, so shown verses 3
     // and 10 can sit side by side with 4-9 hidden between them. A drag across
     // that seam is not 3-10: the reader never saw 4-9 (sweep v079). End the
     // selection at the last verse of the unbroken shown run it started in,
-    // at that verse's close: the drag took all of it, so like v6's step-back
-    // it ends whole, unsnapped.
+    // at that verse's close: the drag took all of it.
     if (endVerse > startVerse) {
       const shown = new Set(shownVerses.map(v => v.n));
       let runEnd = startVerse;
@@ -160,37 +159,18 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
         if (v.n > endVerse || !shown.has(v.n)) break;
         runEnd = v.n;
       }
-      const runEndEl = runEnd === endVerse ? null : bodyRef.current.querySelector('[data-verse="' + runEnd + '"]');
-      if (runEndEl) {
-        // Rebuild the text verse by verse, start verse from the selection's
-        // own start, the rest whole, a line apart as a selection reads them.
-        const pieces = [];
-        for (let el = startVerseEl; el; el = el.nextElementSibling) {
-          const r = document.createRange();
-          r.selectNodeContents(el);
-          if (el === startVerseEl) r.setStart(range.startContainer, range.startOffset);
-          pieces.push(r.toString());
-          if (el === runEndEl) break;
-        }
-        text = pieces.join('\n');
-        endVerse = runEnd;
-        endAtVerseClose = true;
-      }
+      if (runEnd !== endVerse) { endVerse = runEnd; endAtVerseClose = true; }
     }
-    // Snap to word boundaries within each verse's text so trailing spaces
-    // and partial words don't sneak into the excerpt.
-    const startVText = (verses.find(v => v.n === startVerse) || {}).text || '';
-    const endVText = (verses.find(v => v.n === endVerse) || {}).text || '';
-    const snappedStart = snapRangeToWords(startVText, charStart, startVText.length).start;
-    // A stepped-back end IS the verse's close: no overshoot to trim, so it
-    // keeps the full length (snapping would drop the closing '.' and turn a
-    // whole verse into a partial link).
-    const snappedEndPos = endAtVerseClose ? endVText.length : snapRangeToWords(endVText, 0, charEnd).end;
-    charStart = Math.max(0, Math.min(snappedStart, startVText.length));
-    charEnd = Math.max(0, Math.min(snappedEndPos, endVText.length));
-    // A selection that began at the very close of a verse and was stepped
-    // back into it holds no word at all: no selection, not an empty link.
-    if (endAtVerseClose && startVerse === endVerse && charStart >= charEnd) return null;
+    // Whole words, and with a sentence its close: what a selection on the page itself keeps (selection-word.js).
+    // A stepped-back end IS the verse's close, and stays there.
+    const said = (/** @type {number} */ n) => (verses.find(v => v.n === n) || {}).text || '';
+    const one = startVerse === endVerse, first = said(startVerse), last = said(endVerse);
+    charEnd = endAtVerseClose ? last.length : chosenWords(endVerseEl.querySelector('.picker-verse-text'), last, one ? charStart : 0, charEnd).end;
+    charStart = chosenWords(startVerseEl.querySelector('.picker-verse-text'), first, charStart, one ? charEnd : first.length).start;
+    // No word at all (a comma, the very close of a verse): no selection, not an empty link.
+    if (one && charStart >= charEnd) return null;
+    const text = verses.filter(v => v.n >= startVerse && v.n <= endVerse)
+      .map(v => (v.text || '').slice(v.n === startVerse ? charStart : 0, v.n === endVerse ? charEnd : undefined)).join('\n');
     return {
       verseStart: startVerse,
       verseEnd: endVerse,

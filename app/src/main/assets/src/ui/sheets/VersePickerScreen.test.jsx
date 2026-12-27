@@ -9,19 +9,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { VersePickerScreen } from './VersePickerScreen.jsx';
-import { snapRangeToWords } from '../../renderer/annotation-engine.jsx';
+import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 
 function stubGlobals() {
   window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'In the beginning God created the heavens and the earth.' }, { n: 2, text: 'And the earth was without form.' }] }] } });
   window._matthew = () => null;
-  window.snapRangeToWords = (t, s, e) => ({ start: s, end: e });
+  window.snapSelectionRange = (_el, _t, s, e) => ({ start: s, end: e });
   window.buildSourceEndpoint = () => ({ key: 's', label: 'src' });
   window.persistLink = vi.fn(() => ({ id: 'lnk1' }));
 }
 
 afterEach(() => {
   cleanup();
-  ['_allBooks', '_matthew', 'snapRangeToWords', 'buildSourceEndpoint', 'persistLink'].forEach(k => delete window[k]);
+  ['_allBooks', '_matthew', 'snapSelectionRange', 'buildSourceEndpoint', 'persistLink'].forEach(k => delete window[k]);
 });
 
 const refineRequest = {
@@ -271,7 +271,7 @@ describe('VersePickerScreen: a selection ending at offset 0 of the next verse', 
 
   function stubGlobalsRealSnap() {
     stubGlobals();
-    window.snapRangeToWords = snapRangeToWords;
+    window.snapSelectionRange = snapSelectionRange;
   }
 
   function selectRange(range) {
@@ -329,6 +329,35 @@ describe('VersePickerScreen: a selection ending at offset 0 of the next verse', 
     expect(target.partial).toBe(true);
     expect([target.charStart, target.charEnd]).toEqual([17, V1.length]);
     expect(target.key).toBe('bible:genesis:1:1:17-' + V1.length);
+  });
+
+  it('words selected from mid-word to mid-word are kept whole, as they are marked', () => {
+    vi.useFakeTimers();
+    stubGlobalsRealSnap();
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: V1 }, { n: 2, text: V2 }] }] } });
+    const { container } = render(<VersePickerScreen {...baseProps} />);
+    const [v1, v2] = container.querySelectorAll('.picker-verse-text');
+    const range = document.createRange();
+    range.setStart(v1.firstChild, 19);   // "Go|d created"
+    range.setEnd(v2.firstChild, 11);     // "And the ear|th"
+    selectRange(range);
+    const target = confirm(container);
+    expect(target.key).toBe('bible:genesis:1:1-2:17-13');
+    expect(target.text).toBe('God created the heavens and the earth.\nAnd the earth');
+  });
+
+  it('a drag over all of a verse, its period too, is the whole verse', () => {
+    vi.useFakeTimers();
+    stubGlobalsRealSnap();
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: V1 }] }] } });
+    const { container } = render(<VersePickerScreen {...baseProps} />);
+    const text = container.querySelector('.picker-verse-text').firstChild, range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, V1.length);
+    selectRange(range);
+    const target = confirm(container);
+    expect(target).toMatchObject({ key: 'bible:genesis:1:1', text: V1 });
+    expect(target.partial).toBeUndefined();
   });
 
   it('words chosen past two closing marks kept on one line (VerseLines.jsx quotesKept) are counted by the verse\'s own characters', () => {
@@ -462,7 +491,7 @@ describe('VersePickerScreen drag across a filtered seam (sweep v079)', () => {
     expect(target.verseEnd).toBe(4);
     expect(target.label).toBe('Genesis 1:3-4');
     expect(target.key).toBe('bible:genesis:1:3-4:2-20');
-    expect(target.text).toBe('lamp shines here.\n4 Also a lamp in four.');
+    expect(target.text, 'the words, without the number beside them').toBe('lamp shines here.\nAlso a lamp in four.');
   });
 
   it('with no filter every verse is shown, so the same drag spans 3-10 as before', () => {
@@ -472,7 +501,7 @@ describe('VersePickerScreen drag across a filtered seam (sweep v079)', () => {
     expect(target.verse).toBe(3);
     expect(target.verseEnd).toBe(10);
     expect(target.label).toBe('Genesis 1:3-10');
-    expect(target.text).toBe('DOM-ADJACENT SELECTION');
+    expect(target.text).toBe('lamp shines here.\nAlso a lamp in four.\nfive\nsix\nseven\neight\nnine\nThe last');
   });
 
   it('a kept 3-10 selection that a later filter splits (hidden 5-9 between shown ends) is dropped, not linked (s29.3)', () => {
@@ -505,7 +534,7 @@ describe('VersePickerScreen drag across a filtered seam (sweep v079)', () => {
   it("with the real word snapper the seam end is the run's last verse whole, as v6's step-back ends", () => {
     vi.useFakeTimers();
     const { container } = renderFiltered('lamp');
-    window.snapRangeToWords = snapRangeToWords;   // the real one trims a closing '.', which would make verse 4 partial
+    window.snapSelectionRange = snapSelectionRange;   // the real one trims a closing '.', which would make verse 4 partial
     const { target } = dragAndConfirm(container, 3, 10);
     expect(target.verseEnd).toBe(4);
     expect(target.key).toBe('bible:genesis:1:3-4:2-20');
