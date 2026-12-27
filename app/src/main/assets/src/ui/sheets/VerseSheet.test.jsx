@@ -342,6 +342,17 @@ describe('the lists around a verse', () => {
     });
   });
 
+  it('a tap on the verse’s number opens its first word', async () => {
+    Object.assign(g, shipped('words-john', 'strongs-greek'));
+    render(<><div className="screen-scroll"><div className="verses-block"><span className="verse" lang="el"><sup className="verse-num">16</sup><span data-hl-key="bible:john:3:16">οὕτως γὰρ ἠγάπησεν ὁ θεὸς τὸν κόσμον</span></span></div></div>
+      <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+    /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: document.querySelector('sup')?.firstChild, offset: 1 });
+    fireEvent.click(document.querySelector('sup'));
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    delete (/** @type {any} */ (document)).caretPositionFromPoint;
+    expect(document.querySelector('.ow-word[aria-checked="true"]')?.textContent).toBe('οὕτως Thus');
+  });
+
   it('words still in English under that setting (the Study Bible, an edition on its way) have the menu', () => {
     g.StateStore = { get: () => ({ settings: { translation: 'orig' } }) };
     tapped('study:matthew-5:3', 'Blessed are the poor in spirit');
