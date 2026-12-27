@@ -49,7 +49,7 @@ describe('Saved answers (O5)', () => {
     };
     const s = answersSaved(A, all, (gid) => (gid === 'n1' ? '  Keep this one.  ' : ''));
     expect(s.topics.map((t) => t.entry.id)).toEqual(['there-is-no-other', 'god-speaks-about-the-sabbath']);
-    expect(s.topics[0].items).toEqual([{ gid: 'g3', kind: 'underline', index: 5, start: 0, text: 'first half second half', note: '', created: 0 }]);
+    expect(s.topics[0].items).toEqual([{ gid: 'g3', kind: 'underline', index: 5, start: 0, text: 'first half second half', words: 'first half', note: '', created: 0 }]);
     expect(s.topics[1].items.map((i) => [i.gid, i.index, i.text, i.note])).toEqual([
       ['g1', 2, 'Thus says', ''], ['n1', 2, 'keep My Sabbaths', 'Keep this one.'], ['g2', 9, 'Remember the Sabbath', ''],
     ]);
@@ -160,7 +160,7 @@ describe('tests-9 item 12 — uncovered branches', () => {
     expect(answersKeyParts(undefined)).toBeNull();
     expect(answersSaved(A, { 'wtlb:there-is-no-other:1': undefined }).topics).toEqual([]);
     const s = answersSaved(A, { 'wtlb:there-is-no-other:3': [{ id: 'solo-0', kind: 'highlight', start: 0 }] });
-    expect(s.topics[0].items).toEqual([{ gid: 'solo-0', kind: 'highlight', index: 3, start: 0, text: '', note: '', created: 0 }]);
+    expect(s.topics[0].items).toEqual([{ gid: 'solo-0', kind: 'highlight', index: 3, start: 0, text: '', words: '', note: '', created: 0 }]);
     expect([s.marks, s.notes]).toEqual([1, 0]);
   });
 
@@ -170,7 +170,7 @@ describe('tests-9 item 12 — uncovered branches', () => {
       'wtlb:there-is-no-other:2': [mark('c', 10, 'late', 'highlight', { created: 300 }), mark('c', 0, 'early', 'highlight', { created: 50 })],
     };
     const s = answersSaved(A, all);
-    expect(s.topics[0].items).toEqual([{ gid: 'c', kind: 'highlight', index: 2, start: 0, text: 'early late first', note: '', created: 50 }]);
+    expect(s.topics[0].items).toEqual([{ gid: 'c', kind: 'highlight', index: 2, start: 0, text: 'early late first', words: 'early', note: '', created: 50 }]);
   });
 
   it('a note with no noteOf keeps no words; a topic first in the site order sorts first', () => {
