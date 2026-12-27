@@ -186,9 +186,8 @@ describe('useBibleStudies — selectStudy', () => {
     expect(setters.setStudyId).toHaveBeenCalledWith('more-than-a-man');
     expect(setters.setStudyChapterId).toHaveBeenCalledWith(null);
     expect(setters.setScreen).toHaveBeenCalledWith('bible-study-index');
-    // No commit-fn for the multi-chapter path (user picks the chapter
-    // on bible-study-index).
-    expect(setters.setActiveReadKey).toHaveBeenCalledWith('bible-study-more-than-a-man');
+    // A contents page, as a volume's or a book's: he reads nothing yet, and the page he was reading stays his last.
+    expect(setters.setActiveReadKey).not.toHaveBeenCalled();
   });
 
   it('is a no-op when study is locked', () => {

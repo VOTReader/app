@@ -51,6 +51,7 @@ import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
 import { planOfLink } from '../utils/plan-link.js';
 import { readingHost, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
+import { openHistoryEntry } from '../utils/open-history-entry.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
 import { setAutoDownloads } from '../utils/auto-download.js';
@@ -1046,69 +1047,10 @@ export function buildScreenRoutes({
     nav: _navTo(goScripturesHome, 'The Bible'),
   });
 
-  /* s17.8: a History letter row opens its own letter. An old row has no
-     volumeScreen: it opens the collection whose letters hold its letterId
-     (loading the letters first when they have not landed), not Volume Two. A
-     letter no collection holds goes to its volume number's letter route, which
-     holds no such id either, so that route shows the dead-letter view. */
-  /** The way back from a History row, or from a Continue on Home, Volumes, the Bible, Studies or Yours: that page, by its own name.
-   *  He comes back to a page he was in, exactly where he left it; the page after one he has finished (next) he opens to read. */
-  const _fromHere = (/** @type {any} */ entry) => ({ sourceLetterTitle: navOriginLabel({ screen }), silent: true, ...(entry.next ? null : { resume: true }) });
-  const _openHistoryLetter = (/** @type {any} */ entry, afterLoad = false) => {
-    let col = entry.volumeScreen ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
-    if (!col && entry.letterId) {
-      const vc = window.__votCorpus;
-      if (!afterLoad && vc && !vc.loaded && window.__loadVotCorpus) {
-        const again = () => _openHistoryLetter(entry, true);
-        Promise.resolve(window.__loadVotCorpus()).then(again, again);
-        return;
-      }
-      for (const c of COL_BY_KEY.values()) {
-        if (c && c.letterScreen && colLetterArr(c).some((/** @type {any} */ x) => x && x.id === entry.letterId)) { col = c; break; }
-      }
-    }
-    if (!col) col = entry.volume === 1 ? COL_BY_KEY.get('one') : COL_BY_KEY.get('two');
-    const hc = col;
-    setGenreId(null);
-    setActiveReadKey('vol:' + hc.volKey, () => setLastReadForVol(hc.volKey, entry.letterId));
-    _listOpen({ screen: hc.letterScreen, letterId: entry.letterId }, _fromHere(entry));
-  };
-
-  /** A History row, or Home's Continue (n131/n352: the newest row, one tap): open it with History's own wiring. */
-  const _openHistoryEntry = (/** @type {any} */ entry) => {
-    // Wave 0 (P1-12): History was the only content entry point that set
-    // nav state directly with NO origin capture, so Back from the entry
-    // never returned to History. Route through navigateToLink — the same
-    // fromLetter-stack origin capture the Library index screens use —
-    // with the page's own name for the arrow; Back (step 3 / 3b in
-    // use-android-back) then unwinds to the history screen. The
-    // setActiveReadKey dwell-gate / last-read bookkeeping stays here:
-    // navigateToLink deliberately doesn't do it.
-    // Wave 0 (sticky genreId): entering content from History is a
-    // non-genre entry — clear genreId so a later index-level Back
-    // can't misroute into a genre visited in an earlier session leg.
-    // `silent: true` — History is the ONE pill-less link surface (agent
-    // design: you already know where you came from). The back-stack
-    // entry is still pushed, so Back from the destination returns to
-    // History; only the visible pill is suppressed.
-    if (entry.type === 'study-chapter') {
-      const study = getStudyById(entry.studyId);
-      // Do not make a saved History row depend on the lazy study corpus
-      // already being resident. navigateToLink can set the destination
-      // state immediately; App's bible-study-chapter route then owns the
-      // idempotent corpus kick + loading surface.
-      const slug = (study && study.slug) || entry.studySlug || entry.studyId;
-      setGenreId(null);
-      setActiveReadKey(studyReadKey(slug), () => setLastReadChapters((prev) => ({ ...prev, [studyReadKey(slug)]: entry.studyChapterId })));
-      _listOpen({ type: 'study-letter', studyId: entry.studyId, studyChapterId: entry.studyChapterId }, _fromHere(entry));
-    } else if (entry.type === 'letter') {
-      _openHistoryLetter(entry);
-    } else {
-      setGenreId(null);
-      setActiveReadKey(entry.bookId, () => setLastReadChapters((prev) => ({ ...prev, [entry.bookId]: entry.chapterNum })));
-      _listOpen({ type: 'bible', bookId: entry.bookId, chapter: entry.chapterNum }, _fromHere(entry));
-    }
-  };
+  /** A History row, or a Continue on Home, Volumes, the Bible, Studies or Yours: its page, with the way back to this one. */
+  const _openHistoryEntry = (/** @type {any} */ entry) => openHistoryEntry({
+    screen, navigateToLink, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey,
+  }, entry);
 
   /**
    * @param {any} jsx     the route's element, or falsy when the letter did not resolve

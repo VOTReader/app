@@ -1,19 +1,18 @@
 /* P7h — useReadingPositionNav tests.
    ────────────────────────────────────
    useReadingPositionNav owns the reading-cursor coordination helpers:
-   setLastReadForVol / selectMatthewCh / selectBibleCh / goToLastRead +
+   setLastReadForVol / selectMatthewCh / selectBibleCh / lastReadPlace +
    the prophecy-card-state persistence (ref + saveProphecyCardStates).
 
    Silent-failure modes worth guarding:
 
-     A) goToLastRead's branch dispatch. Three branches (vol: / bible-study- /
-        bare) based on activeReadKey's prefix. A wrong branch routes the
-        user to the wrong screen — invisible because each branch
-        individually "works" on its own; the prefix discrimination is
-        the load-bearing part.
+     A) lastReadPlace's branches. Three (vol: / bible-study- / bare) by
+        activeReadKey's prefix. A wrong one names the wrong page —
+        invisible because each branch individually "works" on its own;
+        the prefix discrimination is the load-bearing part.
 
-     B) The activeReadKey null/falsy guard. Reading dot button triggers
-        goToLastRead unconditionally; without the early return, a null
+     B) The activeReadKey null/falsy guard. The top bar asks for the
+        page read last on every render; without the early return, a null
         activeReadKey would throw on `.startsWith()`.
 
      C) Prophecy-card lazy-init. The useRef is created with a factory
@@ -71,7 +70,6 @@ const baseProps = () => ({
   activeReadKey: null,
   lastReadLetterMap: {},
   lastReadChapters: {},
-  setLetterId: vi.fn(),
   setBookId: vi.fn(),
   setChapterNum: vi.fn(),
   setScreen: vi.fn(),
@@ -80,8 +78,6 @@ const baseProps = () => ({
   setLastReadLetterMap: vi.fn(),
   setLastReadChapters: vi.fn(),
   getStudyById: vi.fn(() => null),
-  selectStudy: vi.fn(),
-  selectStudyChapter: vi.fn(),
 });
 
 const setup = (overrides = {}) => {
@@ -329,8 +325,8 @@ describe('useReadingPositionNav — selectScriptureBook', () => {
 
 // ── lastReadPlace (mw17 s15.1) ──────────────────────────────────────────
 
-describe('useReadingPositionNav — lastReadPlace names where goToLastRead goes', () => {
-  it('a letter, a study chapter, a Bible chapter, Matthew; null when there is nowhere to go', () => {
+describe('useReadingPositionNav — lastReadPlace, the page read last', () => {
+  it('a letter, a study chapter, a Bible chapter, Matthew (matthew-ch, NOT bible-ch)', () => {
     expect(setup({ activeReadKey: 'vol:two', lastReadLetterMap: { two: 'the-wide-path' } }).result.current.lastReadPlace())
       .toEqual({ screen: 'vot-letter', letterId: 'the-wide-path' });
     expect(setup({ activeReadKey: 'bible-study-purity', lastReadChapters: { 'bible-study-purity': 'p1' } }).result.current.lastReadPlace())
@@ -339,117 +335,16 @@ describe('useReadingPositionNav — lastReadPlace names where goToLastRead goes'
       .toEqual({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 4 });
     expect(setup({ activeReadKey: 'matthew', lastReadChapters: { matthew: 5 } }).result.current.lastReadPlace())
       .toEqual({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5 });
-    expect(setup({ activeReadKey: null }).result.current.lastReadPlace()).toBeNull();
-    expect(setup({ activeReadKey: 'vol:two', lastReadLetterMap: {} }).result.current.lastReadPlace()).toBeNull();
-  });
-});
-
-// ── goToLastRead ────────────────────────────────────────────────────────
-
-describe('useReadingPositionNav — goToLastRead (branch dispatch)', () => {
-  it('null/falsy activeReadKey → no-op (early return guard)', () => {
-    const { result, props } = setup({ activeReadKey: null });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.setLetterId).not.toHaveBeenCalled();
-    expect(props.setScreen).not.toHaveBeenCalled();
-    expect(props.selectStudy).not.toHaveBeenCalled();
   });
 
-  it('vol:<volKey> branch → setLetterId(lid) + setScreen(col.letterScreen)', () => {
-    const { result, props } = setup({
-      activeReadKey: 'vol:two',
-      lastReadLetterMap: { two: 'the-wide-path' },
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.setLetterId).toHaveBeenCalledWith('the-wide-path');
-    expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
-  });
-
-  it('vol: branch is no-op when lastReadLetterMap missing the volKey', () => {
-    const { result, props } = setup({
-      activeReadKey: 'vol:two',
-      lastReadLetterMap: {},
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.setLetterId).not.toHaveBeenCalled();
-  });
-
-  it('vol: branch is no-op when COL_BY_KEY misses (stale volKey defensive)', () => {
-    const { result, props } = setup({
-      activeReadKey: 'vol:nonexistent',
-      lastReadLetterMap: { nonexistent: 'x' },
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.setLetterId).not.toHaveBeenCalled();
-  });
-
-  it('bible-study-<slug> branch with study + chId → delegates to selectStudyChapter', () => {
-    const study = { id: 'purity', slug: 'purity', chapters: [{ id: 'p1' }] };
-    const { result, props } = setup({
-      activeReadKey: 'bible-study-purity',
-      lastReadChapters: { 'bible-study-purity': 'p1' },
-      getStudyById: vi.fn(() => study),
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.getStudyById).toHaveBeenCalledWith('purity');
-    expect(props.selectStudyChapter).toHaveBeenCalledWith('purity', 'p1');
-    expect(props.selectStudy).not.toHaveBeenCalled();
-  });
-
-  it('bible-study- branch with study but NO chId → falls back to selectStudy (open at index)', () => {
-    const study = { id: 'purity', slug: 'purity', chapters: [{ id: 'p1' }] };
-    const { result, props } = setup({
-      activeReadKey: 'bible-study-purity',
-      lastReadChapters: {},  // no chapter cursor yet
-      getStudyById: vi.fn(() => study),
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.selectStudy).toHaveBeenCalledWith('purity');
-    expect(props.selectStudyChapter).not.toHaveBeenCalled();
-  });
-
-  it('bible-study- branch is no-op when getStudyById returns null', () => {
-    const { result, props } = setup({
-      activeReadKey: 'bible-study-unknown',
-      getStudyById: vi.fn(() => null),
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.selectStudy).not.toHaveBeenCalled();
-    expect(props.selectStudyChapter).not.toHaveBeenCalled();
-  });
-
-  it('bare key (e.g. "genesis") → bible-ch with chapter from lastReadChapters', () => {
-    const { result, props } = setup({
-      activeReadKey: 'genesis',
-      lastReadChapters: { genesis: 3 },
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.setBookId).toHaveBeenCalledWith('genesis');
-    expect(props.setChapterNum).toHaveBeenCalledWith(3);
-    expect(props.setScreen).toHaveBeenCalledWith('bible-ch');
-  });
-
-  it('bare key "matthew" → matthew-ch (NOT bible-ch — uses study renderer)', () => {
-    // Crossed-wires regression target: Matthew bookId routes to
-    // matthew-ch (study Bible) NOT bible-ch.
-    const { result, props } = setup({
-      activeReadKey: 'matthew',
-      lastReadChapters: { matthew: 5 },
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.setBookId).toHaveBeenCalledWith('matthew');
-    expect(props.setChapterNum).toHaveBeenCalledWith(5);
-    expect(props.setScreen).toHaveBeenCalledWith('matthew-ch');
-  });
-
-  it('bare-key branch is no-op when lastReadChapters missing the key', () => {
-    const { result, props } = setup({
-      activeReadKey: 'genesis',
-      lastReadChapters: {},
-    });
-    act(() => { result.current.goToLastRead(); });
-    expect(props.setBookId).not.toHaveBeenCalled();
-    expect(props.setScreen).not.toHaveBeenCalled();
+  it('null when nothing was read, or the page of a key is not known', () => {
+    for (const none of [
+      { activeReadKey: null },
+      { activeReadKey: 'vol:two', lastReadLetterMap: {} },
+      { activeReadKey: 'vol:nonexistent', lastReadLetterMap: { nonexistent: 'x' } },   // a stale volKey
+      { activeReadKey: 'bible-study-purity', lastReadChapters: {} },                   // a study, no chapter of it
+      { activeReadKey: 'genesis', lastReadChapters: {} },
+    ]) expect(setup(none).result.current.lastReadPlace(), JSON.stringify(none)).toBeNull();
   });
 });
 

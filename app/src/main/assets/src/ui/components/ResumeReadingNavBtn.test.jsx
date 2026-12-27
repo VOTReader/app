@@ -2,7 +2,7 @@
 /* ResumeReadingNavBtn tests: the Continue button of the top bar (Settings > Reading). The gate of its context, the pages it
    stands on, where it stands in the bar, that no rule hides it, and the tap. React is a test global (vitest.setup.js). */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -78,26 +78,10 @@ describe('ResumeReadingNavBtn — nav-bar resume dot', () => {
 });
 
 describe('ResumeReadingNavBtn — named by where it goes (mw17 s15.1)', () => {
-  beforeEach(() => {
-    /** @type {any} */ (globalThis).BOOKS = { genesis: { id: 'genesis', title: 'Genesis' } };
-    /** @type {any} */ (globalThis).OT_BOOK_IDS = new Set(['genesis']);
-  });
-  afterEach(() => {
-    delete (/** @type {any} */ (globalThis).BOOKS);
-    delete (/** @type {any} */ (globalThis).OT_BOOK_IDS);
-  });
-
   it('says the action and the place, e.g. "Continue reading: Genesis 1"', () => {
-    const place = { screen: 'bible-ch', bookId: 'genesis', chapterNum: 1 };
-    const { container } = renderDot({ screen: 'home', enabled: true, onGo: vi.fn(), place });
+    const { container } = renderDot({ screen: 'home', enabled: true, onGo: vi.fn(), name: 'Genesis 1' });
     const btn = container.querySelector('.reading-dot-nav');
     expect(btn.getAttribute('aria-label')).toBe('Continue reading: Genesis 1');
     expect(btn.getAttribute('title')).toBe('Continue reading Genesis 1');
-  });
-
-  it('falls back to "Continue reading" when the place cannot be named yet (corpus not loaded)', () => {
-    const place = { screen: 'bible-ch', bookId: 'exodus', chapterNum: 3 };
-    const { container } = renderDot({ screen: 'home', enabled: true, onGo: vi.fn(), place });
-    expect(container.querySelector('.reading-dot-nav').getAttribute('aria-label')).toBe('Continue reading');
   });
 });
