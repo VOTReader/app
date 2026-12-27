@@ -410,3 +410,10 @@ describe('the stage guard sets unstaged edits aside per worktree, never in git s
     expect(sh('git stash list')).toBe('');
   }, 60_000);
 });
+
+/* 2026-12-27: pre-commit stood in git without its executable bit. Windows runs it all the same; a Linux machine passes over
+   it with one line of a hint, so commits made in the cloud came without lint, types and data checks, and with old bundles. */
+it('git keeps both hooks executable: Linux passes over one that is not', () => {
+  const kept = execFileSync('git', ['ls-files', '-s', '--', '.githooks/pre-commit', '.githooks/pre-push'], { cwd: root, encoding: 'utf8' });
+  expect(String(kept).trim().split('\n').map((l) => l.slice(0, 6))).toEqual(['100755', '100755']);
+});
