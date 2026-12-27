@@ -41,5 +41,7 @@ describe('the slider of a plan partly read', () => {
     expect(field().value).toBe(planNow(run, NOW).finish);
     fireEvent.change(field(), { target: { value: '2027-01-10' } }); rerender(page());
     expect([field().value, planNow(run, NOW).finish, run.ticks]).toEqual(['2027-01-10', '2027-01-10', ticks]);
+    fireEvent.click(screen.getByRole('switch', { name: 'Saturday' })); rerender(page());
+    expect([field().value, planNow(run, NOW).finish, run.ticks]).toEqual(['2027-01-10', '2027-01-10', ticks]);
   });
 });
