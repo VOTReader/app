@@ -158,7 +158,11 @@ function setWords(run) {
   return Math.max(1, itemsWords(items) / Math.max(1, seg.days));
 }
 
-const leftWords = (/** @type {PlanRun} */ run, /** @type {number} */ day) => { let w = 0; for (let d = day; d < planDays(run).length; d++) w += itemsWords(dayItems(run, d)); return w; };
+/** What is left to read from a day on. @param {PlanRun} run @param {number} day */
+const leftOf = (run, day) => { /** @type {PlanItem[]} */ const out = []; for (let d = day; d < planDays(run).length; d++) out.push(...dayItems(run, d)); return out; };
+const leftWords = (/** @type {PlanRun} */ run, /** @type {number} */ day) => itemsWords(leftOf(run, day));
+/** The days it takes at so many words a day, and no more than there are readings. @param {PlanRun} run @param {number} day @param {number} words */
+const daysAt = (run, day, words) => { const left = leftOf(run, day); return Math.max(1, Math.min(left.length, Math.round(itemsWords(left) / words))); };
 
 /** Whether what is left fits before `date` at no more than twice `words` a day. @param {PlanRun} run @param {string} date @param {number} words @param {Date} now */
 function fits(run, date, words, now) {
@@ -186,7 +190,7 @@ export function settle(run, now) {
   if (st.finished || st.notStarted || st.projected <= pace.date) return out;
   const words = setWords(out);
   if (fits(out, pace.date, words, now)) return changePace(out, { ...pace, words }, now);
-  return changePace(out, { mode: 'minutes', n: minutesFor(words) }, now, Math.max(1, Math.round(leftWords(out, st.day) / words)));
+  return changePace(out, { mode: 'minutes', n: minutesFor(words) }, now, daysAt(out, st.day, words));
 }
 
 /** The date of the last reading made in the plan; '' when none has a date. @param {PlanRun} run */
@@ -213,7 +217,7 @@ export function missedNote(run, now) {
   if (pace && pace.mode === 'by' && pace.date) {
     const min = minutesFor(st.perDay.words), was = minutesFor(setWords(run));
     if (min <= was) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
-    const keep = Math.max(1, Math.round(leftWords(run, st.day) / setWords(run)));
+    const keep = daysAt(run, st.day, setWords(run));
     const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was }, at, keep);
     return { days: n, text: you + '. To finish by ' + date(pace.date) + ' it is ' + count(min, 'minute') + ' a day now.',
       other: { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(runStatus(stay(run, now), now).projected), change: stay } };

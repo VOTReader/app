@@ -15,7 +15,7 @@ import { PLAN_KINDS, planKind, startPlan, countChoice, chapterCount, bookTitle, 
 import { picksName, picksTracks, picksWhole, wholeItems, itemId, pickItems, OLD_TESTAMENT, NEW_TESTAMENT } from '../../data/plan-builder.js';
 import { newRun, resumeAt, startFrom, dayNum, todayKey, itemsWords } from '../../data/plan-engine.js';
 import { readingName, count, lengthText, nearDate, nounOf } from '../../utils/plan-now.js';
-import { paceFacts } from '../../utils/plan-pace.js';
+import { oneADay, paceFacts } from '../../utils/plan-pace.js';
 import { useKept } from '../../utils/plan-nav.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -43,9 +43,9 @@ function contentsOf(d, isRead) {
 /** The draft as a plan that starts today, or null when nothing is chosen. @param {PlanDraft} d @param {Date} now @param {(bid: string, cid: any) => boolean} isRead */
 export function runOfDraft(d, now, isRead) {
   const { kind, tracks, resume } = contentsOf(d, isRead);
-  const n = tracks.reduce((a, t) => a + t.items.length, 0);
-  if (!n) return null;
-  const set = d.pace || (kind ? kind.pace : OWN_PACE), pace = set.mode === 'days' && Number(set.n) > n ? { ...set, n } : set;   // a link can ask for more days than there are readings
+  const items = tracks.flatMap((t) => t.items);
+  if (!items.length) return null;
+  const pace = oneADay(items, d.pace || (kind ? kind.pace : OWN_PACE));   // a link, or ten minutes a day of long readings, can ask for more days than there are readings
   if (kind) return startPlan(kind.id, now, { pace, from: resume && !d.first ? resume.k : undefined, anywhere: d.anywhere });
   const run = newRun({ plan: 'custom', name: picksName(d.picks), tracks, share: d.serial ? 'serial' : 'side', pace }, now);
   return { ...run, whole: picksWhole(d.picks), ...countChoice(d.anywhere, now) };

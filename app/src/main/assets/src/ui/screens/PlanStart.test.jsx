@@ -17,6 +17,11 @@ describe('runOfDraft', () => {
     const days = (n) => totalDays(runOfDraft({ ...newDraft(), kind: 'john', pace: { mode: 'days', n } }, new Date(2026, 11, 22), () => false));
     expect([days(7), days(38)]).toEqual([7, 21]);
   });
+  it('long readings at ten minutes a day: one a day, until the date the start page says', () => {
+    const now = new Date(2026, 11, 28), run = runOfDraft({ ...newDraft(), kind: 'own', picks: [{ t: 's', id: 'more-than-a-man', some: null }] }, now, () => false);
+    expect([totalDays(run), run.target]).toEqual([31, '2027-01-27']);
+    expect(totalDays(runOfDraft({ ...newDraft(), kind: 'john', pace: { mode: 'minutes', n: 1 } }, now, () => false))).toBe(21);
+  });
 });
 
 describe('PlanChoose counts as the pages do', () => {

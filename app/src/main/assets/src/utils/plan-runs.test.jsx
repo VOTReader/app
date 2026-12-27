@@ -10,7 +10,7 @@ import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopp
 import { planNow } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
-import { missedDates, pauseRun, runStatus, tickItem, todayKey } from '../data/plan-engine.js';
+import { missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays } from '../data/plan-engine.js';
 import { startPlan } from '../data/plan-catalog.js';
 import { mergePlanStore } from '../stores/store-merge.js';
 
@@ -173,5 +173,12 @@ describe('a plan that waits goes on', () => {
     expect([next.name, next.start, next.ticks, next.countAnywhere]).toEqual(['Bible in a Year', '2026-12-22', {}, false]);
     expect(startAgain({ ...off, countAnywhere: true }, NOW)).toMatchObject({ countAnywhere: true, countFrom: '2026-12-22' });
     expect(tickItem(next, 'genesis:1', todayKey(NOW), 1).ticks).toEqual({ 'genesis:1': '2026-12-22' });
+  });
+  it('a plan stored with more days than readings, in days or in minutes, starts again with a day for each', () => {
+    const tracks = [{ kind: 'bible', by: 'count', items: [1, 2, 3, 4].map((c) => ({ k: 'ruth:' + c, w: 600 })) }];
+    for (const pace of [{ mode: 'days', n: 14 }, { mode: 'minutes', n: 1 }]) {
+      const old = newRun({ plan: 'custom', tracks, pace }, NOW);
+      expect([totalDays(old) > 4, totalDays(startAgain(old, NOW))]).toEqual([true, 4]);
+    }
   });
 });

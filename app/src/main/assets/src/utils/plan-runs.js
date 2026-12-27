@@ -13,6 +13,7 @@
 import { todayKey, resumeRun, newRun, againPace } from '../data/plan-engine.js';
 import { runName, migrateRp1, isMovedRp1 } from '../data/plan-catalog.js';
 import { planNow, settle, lastRead, readingsLabel } from './plan-now.js';
+import { oneADay } from './plan-pace.js';
 import { withNewLetters } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
 import { openPlanNav } from './plan-nav.js';
@@ -93,7 +94,8 @@ export function goOn(run, now) {
 
 /** The same plan from day 1, as a new one: its readings, pace, days and choices. @param {PlanRun} run @param {Date} now */
 export function startAgain(run, now) {
-  const next = newRun({ plan: run.plan, name: runName(run), tracks: run.tracks, share: run.share, pace: /** @type {any} */ (againPace(run)), weekdays: run.weekdays }, now);
+  const pace = oneADay(run.tracks.flatMap((t) => t.items), /** @type {any} */ (againPace(run)));
+  const next = newRun({ plan: run.plan, name: runName(run), tracks: run.tracks, share: run.share, pace, weekdays: run.weekdays }, now);
   if (run.whole) next.whole = run.whole;
   if (run.autoAudio === false) next.autoAudio = false;
   next.countAnywhere = run.countAnywhere === true;
