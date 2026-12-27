@@ -248,14 +248,18 @@ export function pathPicture(t) {
   return { ids: Int32Array.from(ids), side: Int32Array.from(side), key: ids.join(',') + '/' + side.join(','), stops };
 }
 
-/** The verses the trail has stood at, once per trail. @type {WeakMap<Stop[], Set<number>>} */
+/** The verses of the path the reader is on, its side paths with it, once per trail: an earlier path is
+ * another one, and on none of them there are none. @type {WeakMap<Trail, Set<number>>} */
 const VISITED = new WeakMap();
 /** @param {Trail} t @returns {Set<number>} */
 export function visitedOf(t) {
-  let s = VISITED.get(t.stops);
+  let s = VISITED.get(t);
   if (!s) {
-    s = new Set(t.stops.map((x) => x.verse));
-    VISITED.set(t.stops, s);
+    s = new Set();
+    // from its first stop: a stop's parent always stands before it in the list
+    const own = new Set(chainTo(t, t.at).slice(0, 1).map((x) => x.id));
+    for (const x of t.stops) if (own.has(x.id) || own.has(x.parent)) { own.add(x.id); s.add(x.verse); }
+    VISITED.set(t, s);
   }
   return s;
 }

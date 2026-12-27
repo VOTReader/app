@@ -375,6 +375,17 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(verses(pathOf(back).stops)).toEqual(verses(t.stops));
   });
 
+  it('the verses on the path are its own and its side paths\', never an earlier path\'s', () => {
+    let t = walk(5, 100, 300);
+    t = moveTo(t, stopAt(t, 100).id);
+    t = arrive(t, at(700, { via: { arc: 9 } }), at(100));
+    t = arrive(Object.assign({}, t, { at: -1 }), at(2000, { via: { arc: 6 } }), at(1990));
+    expect([...visitedOf(t)].sort((x, y) => x - y)).toEqual([1990, 2000]);
+    t = moveTo(t, stopAt(t, 5).id);
+    expect([...visitedOf(t)].sort((x, y) => x - y)).toEqual([5, 100, 300, 700]);
+    expect([...visitedOf(Object.assign({}, t, { at: -1 }))], 'on no path').toEqual([]);
+  });
+
   it('ignores what is not a place', () => {
     const t = walk(5, 100);
     expect(arrive(t, /** @type {any} */ (null))).toBe(t);
