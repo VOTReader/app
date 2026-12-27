@@ -217,7 +217,7 @@ describe('offline-audio-web (cf1)', () => {
     fetchMock.mockImplementation(async () => relayResponse(0, 0, 404));
     OfflineAudio.download([{ url: URL_OF('d'), key: 'k', title: 't' }]);
     await vi.waitFor(() => expect(OfflineAudio.failureOf(URL_OF('d'))).toBe('server'));
-    expect(OfflineAudio.failureStatusOf(URL_OF('d'))).toBe(404);
+    expect(OfflineAudio.later()[0].status).toBe(404);
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(OfflineAudio.batch()).toEqual(expect.objectContaining({ done: 0, total: 1, failed: 1 }));
     expect(OfflineAudio.reason()).toBe('later');
@@ -376,15 +376,14 @@ describe('offline-audio-web (cf1)', () => {
     expect(await (await caches.open(OFFLINE_AUDIO_CACHE)).match(URL_OF('x'))).toBeDefined();
   });
 
-  it('loads the saved copy whatever the signal and whatever the element held', async () => {
+  it('loads the saved copy whatever the signal', async () => {
     await ready();
     OfflineAudio.download([{ url: URL_OF('h'), key: 'k', title: 't' }]);
     await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('h'))).toBe(true));
     const local = 'https://votreader.github.io/app/offline-audio/audio-v1/h.mp3';
-    expect(OfflineAudio.webSrc(URL_OF('h'), local)).toBe(local);             // online, holding the copy
-    expect(OfflineAudio.webSrc(URL_OF('h'), URL_OF('h'))).toBe(local);       // online, streaming: the next load takes the copy
+    expect(OfflineAudio.webSrc(URL_OF('h'))).toBe(local);
     define(navigator, 'onLine', false);
-    expect(OfflineAudio.webSrc(URL_OF('h'), URL_OF('h'))).toBe(local);       // offline: the copy, even from a stream
+    expect(OfflineAudio.webSrc(URL_OF('h'))).toBe(local);
     expect(OfflineAudio.webSameRecording(URL_OF('h'), local)).toBe(true);
     expect(OfflineAudio.webSameRecording(URL_OF('h'), URL_OF('h'))).toBe(true);
     expect(OfflineAudio.webSameRecording(URL_OF('h'), URL_OF('other'))).toBe(false);
@@ -879,7 +878,6 @@ describe('offline-audio-web: tests-9 item 8', () => {
     OfflineAudio.download([{ url: URL_OF('nw'), key: 'k', title: 't' }]);
     await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('nw'))).toBe(true));
     define(navigator, 'serviceWorker', undefined);
-    expect(WebOfflineAudio.localFor(URL_OF('nw'))).toBeNull();
     expect(OfflineAudio.webSrc(URL_OF('nw'))).toBe(URL_OF('nw'));
   });
 

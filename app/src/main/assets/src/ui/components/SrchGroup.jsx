@@ -34,18 +34,16 @@ function cardKey(entry, i) {
 
 /* `memo` names the search (SearchScreen): a group the reader opened, and how far
    they paged it, are open and paged again when the screen comes back to it.
-   `view` is the order the screen shows ('relevance' | 'book'): Book order opens every
-   group with a short first `page`, and each order remembers its own open and paged
-   state, so a group opened under Relevance is open again after a trip to Book order (sr12);
-   'book-more' is Book order's second list, the loose matches of a passage search (sr13).
-   `more`: some of the group's results sit in Best Matches above it (a short list shows each
-   result once, search200 B2), so its count is of the rest: "1 more letter".
+   `view` is the order the screen shows ('relevance' | 'book'), and each order remembers its
+   own open and paged state, so a group opened under Relevance is open again after a trip to
+   Book order (sr12); 'book-more' is Book order's second list, the loose matches of a passage
+   search (sr13).
    `stopTyped`: the small words typed, handed to each card (SrchCard). */
-export function SrchGroup({ gkey, items, terms, stopTyped = undefined, onSelect, defaultOpen, capped = false, more = false, memo = '', view = 'relevance', page = SRCH_GROUP_PAGE }) {
+export function SrchGroup({ gkey, items, terms, stopTyped = undefined, onSelect, defaultOpen, capped = false, memo = '', view = 'relevance' }) {
   const slot = 'group|' + gkey + (view === 'relevance' ? '' : '|' + view);
   const was = recall(memo, slot);
   const [open, setOpen] = React.useState(was ? was.open : defaultOpen !== false);
-  const [shown, setShown] = React.useState(was ? was.shown : page);
+  const [shown, setShown] = React.useState(was ? was.shown : SRCH_GROUP_PAGE);
   React.useEffect(() => { remember(memo, slot, { open, shown }); }, [memo, slot, open, shown]);
   const meta = SRCH_GROUP_META[gkey] || { label: gkey };
   const unit = (GROUP_UNIT[gkey] || ['match', 'matches'])[items.length === 1 && !capped ? 0 : 1];
@@ -59,7 +57,7 @@ export function SrchGroup({ gkey, items, terms, stopTyped = undefined, onSelect,
         <button className="srch-group-header" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {/* WA3 (s-sections): the plain name, its count at the right as a value, a chevron down (up when open). */}
           <span className="srch-group-name">{meta.label}</span>
-          <span className="srch-group-count-inline">{items.length.toLocaleString('en-US')}{capped ? '+' : ''} {more ? 'more ' : ''}{unit}</span>
+          <span className="srch-group-count-inline">{items.length.toLocaleString('en-US')}{capped ? '+' : ''} {unit}</span>
           <span className={"srch-group-chevron" + (open ? " open" : "")} aria-hidden="true"><UiIcon name="down" size="sm" /></span>
         </button>
       </h3>

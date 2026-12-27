@@ -295,17 +295,17 @@ describe('BookmarkStore — one bookmark for a page', () => {
   it('two marks in one paragraph are one place, and a name given to all of them names none', () => {
     BookmarkStore.replaceAll([{ id: 'a', hlKey: 'letter:x:4:1-9', label: 'One', created: 1, updated: 1 }, { id: 'b', hlKey: 'letter:x:4', label: 'Two', created: 2, updated: 2 },
       { id: 'c', hlKey: 'letter:x:7', label: 'Three', created: 3, updated: 3 }]);
+    expect(BookmarkStore.get('a').places.map((p) => p.said)).toEqual(['Three', 'Two\nOne']);
     BookmarkStore.update('a', { label: 'Hope' });
     expect(BookmarkStore.get('a').places.map((p) => p.name)).toEqual(['“Hope”', 'place 2']);
   });
 
   it('a new name goes on every record of the page, and keeps its date, its thoughts and its places', () => {
     seed();
-    const seen = () => { const b = BookmarkStore.get('line'); return { ...b, places: b.places.map(({ key, text, name }) => ({ key, text, name })) }; };
-    const before = seen();
+    const before = BookmarkStore.get('line');
     BookmarkStore.update('line', { label: 'The narrow gate' });
-    expect(seen()).toEqual({ ...before, label: 'The narrow gate', updated: 31 });
-    expect(BookmarkStore.get('page')).toEqual(BookmarkStore.get('line'));
+    const but = (/** @type {any} */ b) => ({ ...b, places: b.places.map((/** @type {any} */ p) => ({ ...p, said: '' })) });   // what he says of a place holds the name
+    expect(but(BookmarkStore.get('page'))).toEqual(but({ ...before, label: 'The narrow gate', updated: 31 }));
     expect(stored().filter((b) => b.label === 'The narrow gate').map((b) => [b.id, b.updated])).toEqual([['page', 11], ['line', 21], ['named', 31]]);
     expect(BookmarkStore.ofPage('bible:john:3').label).toBe('Born again');
   });

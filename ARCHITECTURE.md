@@ -992,7 +992,11 @@ before editing — this section is the map, not the contract):
   **READ ⇔ coverage ≥90% by words AND visibility-honest activeMs ≥
   clamp(words×100ms, 8s, 300s).** Segments are the `[data-hl-key]` blocks every
   reading view already stamps (the same attribute the annotation engine §17 and
-  `measureWordsPerLine` trust); credit = 800ms continuous meaningful visibility.
+  `measureWordsPerLine` trust), counted in pieces of about 40 words: a paragraph
+  taller than the screen counts only as far as it was scrolled through (Corbin
+  2026-12-27). Credit = 800ms continuous meaningful visibility. What an earlier
+  sitting read counts too: the visit begins with the item's stored frontier, and
+  only the rest has to be read, and its time spent.
   ┌─ WHY A GEOMETRY SWEEP, NOT IntersectionObserver ─────────────────────┐
   │ IO with practical thresholds structurally cannot credit a block      │
   │ taller than ~2 viewports (long poetry; ALL of Text Size 300%), and   │

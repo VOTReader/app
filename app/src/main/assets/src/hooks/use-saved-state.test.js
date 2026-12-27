@@ -547,16 +547,21 @@ describe('_validateTabState — 13 coercion rules', () => {
       expect(result.current.tabs.map((t) => t.surpriseAnchor)).toEqual([{ ...verse, landed: true }, { ...words, landed: true }, verse]);
     });
 
-    it('so does a verse opened from a plan\'s page: its place is kept under the plan', () => {
+    it('so does a verse opened from a plan\'s page: its place is kept under the plan, and its own when Search opened it there', () => {
       const verse = { type: 'verse', verses: [16] };
-      const side = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, listId: 'plan:r1:6', listAt: 'genesis:16', surpriseAnchor: verse };
+      const day = { sourceScreen: 'reading-plans', destSnapshot: { screen: 'bible-ch', bookId: 'genesis', chapterNum: 16 } };
+      const link = { sourceScreen: 'bible-ch', sourceBookId: 'genesis', sourceChapterNum: 16, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3 } };
+      const look = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, listId: 'plan:r1:6', listAt: 'genesis:16', surpriseAnchor: verse, fromLetterStack: [day] };
+      const side = { ...look, fromLetterStack: [day, link] };
       localStorage.setItem('vot-scrollheal-1', '1');
       StateStore._cache = /** @type {any} */ ({ screen: 'home', tabs: [
         { ...side, scrollPositions: { 'plan:r1:6/side/john-3': { y: 900 } } },
         { ...side, scrollPositions: { 'john-3': { y: 40 } } },
+        { ...look, scrollPositions: { 'john-3': { y: 900 } } },
+        { ...look, scrollPositions: { 'plan:r1:6/genesis-16': { y: 900 } } },
       ] });
       const { result } = renderHook(() => useSavedState());
-      expect(result.current.tabs.map((t) => t.surpriseAnchor)).toEqual([{ ...verse, landed: true }, verse]);
+      expect(result.current.tabs.map((t) => t.surpriseAnchor)).toEqual([{ ...verse, landed: true }, verse, { ...verse, landed: true }, verse]);
     });
 
     // ── One-time scroll-memory heal (2026-06-05) ─────────────────────

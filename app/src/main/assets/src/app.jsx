@@ -30,6 +30,7 @@ import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
 import { putPlanNav } from './utils/plan-nav.js';
 import { landingMade } from './utils/scroll-key.js';
+import { placesUnder } from './utils/reading-list.js';
 import { useTour, touring } from './hooks/use-tour.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
@@ -456,7 +457,7 @@ function App() {
     const o = navOriginRef.current;
     setNavOrigin(o && o.returnOrigin ? o.returnOrigin : null);
     // A page a search, a bookmark or a link opened at its line comes back where it was read to.
-    if (o) updateActiveTab((t) => ({ surpriseAnchor: landingMade({ ...t, ...o }, COL_BY_LETTER_SC).surpriseAnchor }));
+    if (o) updateActiveTab((t) => { const page = { ...t, ...o }; return { surpriseAnchor: landingMade(page, COL_BY_LETTER_SC, placesUnder(page)).surpriseAnchor }; });
     if (o) {setScreen(o.screen);if (o.bookId !== undefined) setBookId(o.bookId);if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);if (o.letterId !== undefined) setLetterId(o.letterId);if (o.studyId !== undefined) setStudyId(o.studyId);if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);if (o.journalEntryId) setJournalEntryId(o.journalEntryId);} else
     goHome();
     // What a friend's link took the place of (screen-routes' __openGarden, __openPlan).

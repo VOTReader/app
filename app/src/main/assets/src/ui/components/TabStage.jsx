@@ -193,7 +193,11 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
     const drawn = () => latest.current.tabs.find((t) => t.id === id);
     const done = (/** @type {any} */ picture) => {
       const t = drawn();   // one with a picture that fits by now (the phone turned back) keeps that
-      if (t && !fits(pictureOf(t), latest.current.look)) { if (picture) keepPicture(t, picture, latest.current.look); if (!picture || !fits(pictureOf(t), latest.current.look)) tried.current.set(id, stamp); }
+      if (t && !fits(pictureOf(t), latest.current.look)) {
+        if (picture) keepPicture(t, picture, latest.current.look);
+        // Given up on until something moves, unless it moved already: a drawing the phone was turned under is drawn anew, now and when it is turned back.
+        if (fits(pictureOf(t), latest.current.look)) tried.current.delete(id); else if (!picture || stamp === stampOf(t, latest.current.look)) tried.current.set(id, stamp);
+      }
       setCur(null);
     };
     const first = drawn();

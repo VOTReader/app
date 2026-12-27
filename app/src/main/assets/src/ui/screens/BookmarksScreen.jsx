@@ -11,7 +11,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkEndpoint } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkEndpoint, bookmarkPlace, saidAt } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
@@ -75,9 +75,6 @@ export function BookmarkRowActionSheet({ bkm, onClose, onNavigate, onRename, onD
 /* The orders the sort sheet offers (C2-C [C10]): the ones of all he made, and by the name he gave it. */
 export var BOOKMARK_SORTS = Object.freeze([...MADE_SORTS, { id: 'label-az', label: 'Name A-Z' }]);
 
-/** What finds a place an older version's bookmark was made on: the words it had there, and its verse. @param {any} p */
-var saidAt = function(p) { return p.said + '\n' + _bookmarkSourceLabel(p.key); };
-
 /* ── BookmarksScreen ─────────────────────────────────────────── */
 export function BookmarksScreen(props) {
   var onBack = props.onBack;
@@ -132,8 +129,7 @@ export function BookmarksScreen(props) {
 
   /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line (found by its words or its verse, there). */
   var navigateToBookmark = function(bkm, place) {
-    var typed = foldLower(searchQuery.trim());
-    var endpoint = bookmarkEndpoint(bkm, place || (typed && (bkm.places || []).find(function(p) { return foldLower(saidAt(p)).includes(typed); })));
+    var endpoint = bookmarkEndpoint(bkm, place || bookmarkPlace(bkm, searchQuery));
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
       onNavigateToSource(endpoint, { sourceLetterTitle: 'Bookmarks' });

@@ -3,9 +3,8 @@
    Cluster F (bundle-d)
    ═══════════════════════════════════════════════════════════════════════
 
-   A connection row: a reference, a one-line preview of the verse text (or a meta line, then the
-   verse as `quote`: "2 more threads here"), and the row's action on
-   the right ([Open] the verse in the reader).
+   A connection row: a reference and a one-line preview of the verse text (or a meta line, then
+   the verse as `quote`: "2 more threads here").
    The docked panel (web-panel.jsx) and the no-WebGL list
    (WebFallbackList.jsx) both draw it (digest B1: "reuse the WFL card so the
    main screen and the fallback share one component"); `skin` picks the
@@ -25,12 +24,10 @@ import { quotesKept } from '../components/VerseLines.jsx';
  * @param {{
  *   title: string, text?: string, quote?: string, skin?: 'panel' | 'fallback',
  *   onMain?: () => void, mainLabel?: string,
- *   onOpen?: () => void, openLabel?: string,
  *   onLight?: (on: boolean) => void, mainClass?: string,
  * }} props
  */
-export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, mainLabel, onOpen, openLabel,
-  onLight, mainClass }) {
+export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, mainLabel, onLight, mainClass }) {
   const fallback = skin === 'fallback';
   // a named row keeps its verse: the name replaces the button's words, so the preview is its
   // description (ideas audit s24.1)
@@ -55,11 +52,6 @@ export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, main
         {text ? <span className={c.text} id={described}>{text}</span> : null}
         {quote ? <span className={c.text + ' sw-row-quote'}>{quotesKept(quote)}</span> : null}
       </button>
-      {onOpen && (
-        <span className="sw-row-actions">
-          <button type="button" className="sw-row-btn sw-row-open" onClick={onOpen} aria-label={openLabel}>Open</button>
-        </span>
-      )}
     </li>
   );
 }

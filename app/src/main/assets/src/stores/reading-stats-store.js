@@ -18,9 +18,11 @@
      - wpmSamples — rolling window (50) of {w, ms} from completed
        reads with sane pace, for the MEASURED words-per-minute the
        display surfaces use instead of a 230-wpm guess.
-     - progress — readKey → { b: blockCount, c: credited segment
-       indices, t: last-touch ts }. The per-item reading FRONTIER for
-       in-progress items. RECORDING-ONLY since 2026-08-04: it does NOT
+     - progress — readKey → { b: how many pieces the text has (about
+       40 words each; whole blocks until 2026-12-27), c: the indices of
+       those read, t: last-touch ts }. The per-item reading FRONTIER for
+       in-progress items; the next visit goes on from it (use-read-tracker).
+       Since 2026-08-04 it does NOT
        move the viewport — the frontier jump was retired by owner call
        and use-scroll-memory's saved position owns reopening. The data
        feeds the reading record and the held per-letter skim indicator
@@ -242,18 +244,12 @@ export var ReadingStatsStore = extendStore(
      * @param {string} key
      * @param {number} blockCount
      * @param {number[]} creditedIdx
-     * `segmentWords` lets display surfaces report word-weighted progress.
-     * Older callers may still pass `ts` as the fourth argument.
-     *
-     * @param {number[] | number} [segmentWords]
-     * @param {number} [ts]
+     * @param {number[]} [segmentWords] each segment's words, for word-weighted progress
      * @returns {void}
      */
-    recordProgress(key, blockCount, creditedIdx, segmentWords, ts) {
-      if (this._shouldDefer('recordProgress', key, blockCount, creditedIdx, segmentWords, ts)) return;
+    recordProgress(key, blockCount, creditedIdx, segmentWords) {
+      if (this._shouldDefer('recordProgress', key, blockCount, creditedIdx, segmentWords)) return;
       if (!key || !blockCount) return;
-      var weights = Array.isArray(segmentWords) ? segmentWords : null;
-      var touchedAt = weights ? ts : /** @type {number | undefined} */ (segmentWords);
       var data = this._load();
       var map = data.progress || (data.progress = {});
       var prev = map[key];
@@ -265,10 +261,10 @@ export var ReadingStatsStore = extendStore(
       for (var i = 0; i < credited.length; i++) set[credited[i]] = true;
       for (var j = 0; j < (creditedIdx || []).length; j++) set[creditedIdx[j]] = true;
       var merged = Object.keys(set).map(Number).sort(function(a, b) { return a - b; });
-      var next = { b: blockCount, c: merged, t: touchedAt || Date.now() };
-      if (weights && weights.length === blockCount) {
-        next.tw = weights.reduce(function(sum, w) { return sum + Math.max(0, Number(w) || 0); }, 0);
-        next.w = merged.reduce(function(sum, idx) { return sum + Math.max(0, Number(/** @type {number[]} */ (weights)[idx]) || 0); }, 0);
+      var next = { b: blockCount, c: merged, t: Date.now() };
+      if (segmentWords && segmentWords.length === blockCount) {
+        next.tw = segmentWords.reduce(function(sum, w) { return sum + Math.max(0, Number(w) || 0); }, 0);
+        next.w = merged.reduce(function(sum, idx) { return sum + Math.max(0, Number(segmentWords[idx]) || 0); }, 0);
       }
       map[key] = next;
 

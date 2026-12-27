@@ -454,7 +454,7 @@ describe('the boot copy written before the merge', () => {
   });
 });
 
-/* STOR5 — navigator.locks unavailable (a sub-floor host below chrome108): the
+/* STOR5 — no navigator.locks (a sub-floor host below chrome108): the
    merge store must DEGRADE to the pre-STORE-1 blind blob write (data still
    persists, last-writer-wins) and trace the degrade exactly ONCE per store via
    DiagnosticLog. The shim (vitest.setup.js) makes every other test take the

@@ -308,7 +308,7 @@ export function useNavigateToLink({
           // Re-check post-load: a real endpoint resolves; a stale/bogus bookId
           // no-ops with a trace rather than opening an empty chapter.
           if (!(typeof BOOKS !== 'undefined' && BOOKS && BOOKS[endpoint.bookId])) {
-            console.warn('navigateToLink: bible book not found after corpus load', endpoint.bookId);
+            console.warn('navigateToLink: no such book', endpoint.bookId);
           } else if (_movesRef.current.count !== movesAtTap || _navLinkTabActions !== tabActionsAtTap) {
             console.info('navigateToLink: the reader moved on while the Bible loaded; jump dropped', endpoint.bookId);
           } else {

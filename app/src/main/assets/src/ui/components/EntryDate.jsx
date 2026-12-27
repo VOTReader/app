@@ -15,12 +15,14 @@ export function EntryDate({ at, onPick, children }) {
   const [now, setNow] = React.useState(at), was = React.useRef(at);
   const today = dayOf(Date.now()), long = JournalHelpers.longDate(now);
   const put = (/** @type {number} */ ts) => { if (ts !== now) { setNow(ts); onPick(ts); } };
-  const field = useDateField(dayOf(now), (day) => {
+  const field = useDateField(dayOf(now), (day, byKey) => {
     if (!day || day < FIRST) return false;
     if (day > today) { put(was.current); return false; }   // the day it was, not one on the way to this
     const p = day.split('-').map(Number), d = new Date(now);
     d.setFullYear(p[0], p[1] - 1, p[2]);
-    put(Math.min(d.getTime(), Date.now()));
+    const ts = Math.min(d.getTime(), Date.now());
+    if (!byKey) was.current = ts;   // picked whole
+    put(ts);
     return true;
   });
   return (

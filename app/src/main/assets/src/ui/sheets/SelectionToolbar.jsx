@@ -1312,9 +1312,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
   }, [computeOffset, findHlContainer, goHome]);
 
-  const applyHighlight = React.useCallback((color) => {
+  const applyHighlight = React.useCallback((color, e) => {
     if (!selInfo) return;
-    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => applyHighlight(color)).shouldBlock) return;
+    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => applyHighlight(color, null)).shouldBlock) return;
+    swallowFollowUpClicks(undefined, undefined, e);   // a second tap would open the mark it made, which may lie under the sheet
     suppressRef.current = true;
     const kind = activeStyle === 'underline' ? 'underline'
       : activeStyle === 'squiggle' ? 'squiggle' : 'highlight';
@@ -1679,7 +1680,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
                   type="button"
                   className={"sel-color-btn sel-color-" + activeStyle + (isCurrent ? ' active' : '')}
                   data-color={c}
-                  onClick={() => applyHighlight(c)}
+                  onClick={(e) => applyHighlight(c, e)}
                   title={c}
                   aria-label={c + ' ' + activeStyle}
                   role="radio"

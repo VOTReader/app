@@ -5,7 +5,7 @@
    moving on all call, and a swipe ends in the same place. The engine (ui/pager/) slides the page in; with no reading
    page on screen, or before the engine is up, the tab just moves there.
 
-   registerPageKind(kind, render) adds a page of its own to the flow: a plan's "day done", the door of the Garden. Its place
+   registerPageKind(kind, render) adds a page of its own to the flow: a plan's "day done". Its place
    is { kind, ... } with a placeKey, its screen is the kind, and render(place, { active }) draws it like any reading page.
 
    Bundled in bundle-d only; the hooks of bundle-b reach it as window.__turnPage and window.__openInPlace (BRIDGES.md).
@@ -32,17 +32,12 @@ export function turnPage(way) {
   return true;
 }
 
-/** @type {Map<string, { render: (place: any, o: { active: boolean }) => any, name?: (place: any) => { title: string, label?: string } }>} */
+/** @type {Map<string, (place: any, o: { active: boolean }) => any>} */
 const _pages = new Map();
-/**
- * @param {string} kind @param {(place: any, o: { active: boolean }) => any} render
- * @param {(place: any) => { title: string, label?: string }} [name] what the card that leads to it says (label: its small line, else "Next")
- */
-export function registerPageKind(kind, render, name) { _pages.set(kind, { render, name }); }
+/** @param {string} kind @param {(place: any, o: { active: boolean }) => any} render */
+export function registerPageKind(kind, render) { _pages.set(kind, render); }
 /** The drawer of a registered kind, or null. @param {string} kind */
-export function pageKind(kind) { const k = _pages.get(kind); return k ? k.render : null; }
-/** The name a registered kind gives its page, or null. @param {any} place */
-export function pageKindName(place) { const k = place ? _pages.get(place.kind) : null; return k && k.name ? k.name(place) : null; }
+export function pageKind(kind) { return _pages.get(kind) || null; }
 
 /** The page of the same list with this placeKey, further along it either way, or null. @param {import('./reading-list.js').Page} page @param {string} key */
 function alongList(page, key) {

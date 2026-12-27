@@ -124,6 +124,13 @@ describe('a missed day: what you set stays, the other gives way', () => {
     const near = settle(run, at(6)), stay = missedNote(near, at(6)).other.change(near, at(6));
     expect(totalDays(stay)).toBe(21);
   });
+  it('fewer chapters than days until its date: days missed ask for no more a day, and it offers no less for an earlier end', () => {
+    let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'by', date: key(40) } }, at(-5));
+    run = read(run, -5);
+    const back = settle(run, at(9));
+    expect(totalDays(back)).toBeGreaterThan(21);
+    expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 12 days. It still finishes ' + nearDate(key(40), at(9)) + '.', other: null });
+  });
 
   it('a weekday plan says the date, since its days are not the calendar\'s', () => {
     const v = view('weekdaysOnly');
