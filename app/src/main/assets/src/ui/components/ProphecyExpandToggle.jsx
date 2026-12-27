@@ -15,7 +15,7 @@ export function ProphecyExpandToggle({ allExpanded, onToggle, lead = null }) {
       {lead}
       <button type="button" className="ui-link prophecy-expand-btn" aria-expanded={allExpanded} onClick={() => onToggle(!allExpanded)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          {allExpanded ? <polyline points="6 15 12 9 18 15" /> : <polyline points="6 9 12 15 18 9" />}
+          <polyline points={allExpanded ? '6 15 12 9 18 15' : '6 9 12 15 18 9'} />
         </svg>
         {allExpanded ? "Collapse all cards" : "Expand all cards"}
       </button>
