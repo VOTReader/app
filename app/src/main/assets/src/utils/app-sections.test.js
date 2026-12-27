@@ -78,11 +78,10 @@ describe('app-sections', () => {
     }
   });
 
-  it('steps aside for the first-run About, the tabs overview, the tour and the keyboard', () => {
+  it('steps aside for the first-run About, the tabs overview and the keyboard', () => {
     expect(barShown({ screen: 'home' })).toBe(true);
     expect(barShown({ screen: 'about' })).toBe(true);
     expect(barShown({ screen: 'about', firstRunAbout: true })).toBe(false);
-    expect(barShown({ screen: 'library', tourOn: true })).toBe(false);
     expect(barShown({ screen: 'search', keyboardUp: true })).toBe(false);
     expect(barShown({ screen: 'bible-ch' })).toBe(false);
   });

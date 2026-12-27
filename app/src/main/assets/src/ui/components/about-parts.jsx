@@ -99,12 +99,6 @@ export function LinkRow({ href, title, meta }) {
   );
 }
 
-/** "About three minutes", the tour's length; no number where there is no tour to ask. */
-export function tourLength() {
-  const t = typeof TourController !== 'undefined' ? TourController : null;
-  return t && typeof t.minutesWord === 'function' ? 'About ' + t.minutesWord() + ' minutes' : 'A short tour of the app';
-}
-
 /** FSET (ab-new): the small "Version 1.0.2" under a sheet's title; nothing until the build is known. */
 export function VersionLine() {
   const [b] = useBuildInfo();

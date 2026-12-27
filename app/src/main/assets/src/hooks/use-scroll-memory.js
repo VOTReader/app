@@ -75,7 +75,7 @@
                        through goTabs (the Undo toast's "Reopen") commits the
                        left tab's unsaved place into THAT tab object with it.
 
-   RETURNS: { flushScrollToActiveTab, withLivePlace }
+   RETURNS: { flushScrollToActiveTab, withLivePlace, forgetLivePlace }
 
    STORAGE:
      None directly. Writes into activeTab.scrollPositions via
@@ -359,7 +359,7 @@ function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
  *   tabs?: any[],
  *   listId?: string | null
  * }} args  listId: the reading list the page is read in (a plan day): its places are kept apart, under the list's id
- * @returns {{ flushScrollToActiveTab: () => void, withLivePlace: (tab: any) => any }}
+ * @returns {{ flushScrollToActiveTab: () => void, withLivePlace: (tab: any) => any, forgetLivePlace: () => void }}
  */
 export function useScrollMemory({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
@@ -750,6 +750,9 @@ export function useScrollMemory({
     return { ...tab, scrollPositions: mergeScrollPosition(tab.scrollPositions, live.key, recordOf(live)) };
   }, []);
 
+  /** Where the page on screen stands was not the reader's doing (the tour's pages, use-tour.js): the page after it commits nothing. */
+  const forgetLivePlace = () => { liveScrollRef.current = null; };
+
   // ── Return ─────────────────────────────────────────────────────────────
-  return { flushScrollToActiveTab, withLivePlace };
+  return { flushScrollToActiveTab, withLivePlace, forgetLivePlace };
 }
