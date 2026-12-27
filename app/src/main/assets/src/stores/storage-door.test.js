@@ -50,14 +50,18 @@ describe('newDoor', () => {
     expect(window.indexedDB).toBe(made[1].indexedDB);
   });
 
-  it('a storage that is broken refuses every way in: a few frames, then no more, until it answers again', async () => {
+  it('a storage that is broken refuses every way in: a few frames, then one a minute, until it answers again', async () => {
     const made = [];
     giveFrames(made);
     for (let i = 0; i < 30; i++) newDoor(conn(), window.indexedDB);
     expect(frames().length).toBe(8);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61000);
+    for (let i = 0; i < 30; i++) newDoor(conn(), window.indexedDB);
+    expect(frames().length).toBe(9);
     await onLive(async () => conn(), () => {}, () => 0);
     newDoor(conn(), window.indexedDB);
-    expect(frames().length).toBe(9);
+    newDoor(conn(), window.indexedDB);
+    expect(frames().length).toBe(11);
   });
 
   it('no frame to be had, or one without a storage: the page keeps its own way, and nothing throws', () => {

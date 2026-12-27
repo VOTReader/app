@@ -177,8 +177,8 @@ export const IDBAdapter = (function () {
   let _db = null;
   /** @type {IDBFactory} */
   let _from;
-  /** @type {number | undefined} */
-  let _born;
+  /** null until it was read once. @type {number | null | undefined} */
+  let _born = null;
   let _ended = false;
 
   /* v04-02 (2026-09-24, the rs23 refutation): Clear All's write fence, at the one door every
@@ -296,7 +296,7 @@ export const IDBAdapter = (function () {
    */
   function open() {
     if (_dbPromise) return _dbPromise;
-    const again = _ended;
+    const again = _ended && _born !== null;                      // ended before its mark was read: nothing is known of it yet, a first open again
     const p = new Promise(function (resolve, reject) {
       if (typeof indexedDB === 'undefined' || !indexedDB) {
         reject(new Error('IndexedDB is not available'));
@@ -623,7 +623,7 @@ export const IDBAdapter = (function () {
    */
   function _resetForTests() {
     _dbPromise = _db = null;
-    _ended = false;
+    _ended = false; _born = null;
     _openInfo = null;
   }
 

@@ -682,6 +682,20 @@ describe('a database the browser created fresh, or closed', () => {
       expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ a: 2 });
     });
 
+    it('it ends before the mark of the first open was read: the page takes the database it finds, and learns its mark then', async () => {
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      IDBAdapter._resetForTests();
+      const get = IDBObjectStore.prototype.get;
+      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(function (...a) { this.transaction.abort(); return get.apply(this, a); });
+      end(await IDBAdapter.open());
+      await IDBAdapter.put('vot-notes', 'v', { a: 2 });
+      expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ a: 2 });
+      expect(told).not.toHaveBeenCalled();
+      end(await IDBAdapter.open());                              // met now: from here on only this one is taken
+      await drop();
+      await expect(IDBAdapter.put('vot-notes', 'v', { a: 3 })).rejects.toBeTruthy();
+    });
+
     it('a database from before the mark is the same database without one', async () => {
       await IDBAdapter.open();
       await IDBAdapter.delete('meta', 'born');
