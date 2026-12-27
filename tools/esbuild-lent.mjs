@@ -48,6 +48,7 @@ export const LENT = [
   'utils/format-bytes.js',
   'utils/hl-keys.js',
   'utils/import-validators.js',
+  'utils/install-offer.js',
   'utils/ipad.js',
   'utils/keep-line.js',
   'utils/kjv-visit.js',
@@ -196,6 +197,24 @@ export const programs = () => ({
   },
 });
 
+/** esbuild's plugin: the journal's styles stand in a script, a rule to a line (styles/journal-styles.js), and no minifier looks into those
+ *  strings either. They go in as one sheet, made small as app.css is, with the prefixes Safari's floor needs (4 KB of bundle-b).
+ *  @returns {import('esbuild').Plugin} */
+export const journalStyles = () => ({
+  name: 'journal-styles',
+  setup(build) {
+    build.onLoad({ filter: /[\\/]styles[\\/]journal-styles\.js$/ }, async (a) => {
+      const code = readFileSync(a.path, 'utf8');
+      let sheet = '';
+      new Function('document', code)({ getElementById: () => null, createElement: () => ({ set textContent(/** @type {string} */ v) { sheet = v; } }), head: { appendChild() {} } });
+      const { code: small } = await build.esbuild.transform(sheet, { loader: 'css', minify: true, target: ['chrome108', 'safari16.4', 'ios16.4'] });
+      const contents = code.replace(/^ *R\(.*$/gm, '').replace("rules.join('\\n')", () => JSON.stringify(small.trim()));
+      if (!sheet || !contents.includes(small.slice(0, 40)) || /^\s*R\(/m.test(contents)) throw new Error('styles/journal-styles.js: a rule is one line, R(\'…\'), and rules.join puts them on the page (tools/esbuild-lent.mjs)');
+      return { loader: 'js', contents };
+    });
+  },
+});
+
 /** What the app takes from React most often. Where ui/jsx-inject.js goes into the bundle, `React.useState` is read as the short name it has there. */
 export const SHORT = ['useState', 'useRef', 'useEffect', 'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'];
 
@@ -208,7 +227,7 @@ const FLAGS = {
 
 /** @param {string[]} argv @returns {any} esbuild's options */
 export function optionsOf(argv) {
-  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info', plugins: [lent(), programs(), settled()] });
+  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info', plugins: [lent(), programs(), journalStyles(), settled()] });
   for (const arg of argv) {
     const m = /^--([a-z-]+)(?:[=:](.+))?$/.exec(arg);
     if (!m) o.entryPoints.push(arg);
