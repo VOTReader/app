@@ -62,6 +62,22 @@ describe('a plan finished meanwhile (its last reading heard to the end, or read 
   });
 });
 
+describe('Pause and Stop, tapped twice by a finger', () => {
+  it.each([
+    ['stopped', /^Stop this plan/, /^Start again from day 1/, 610],
+    ['paused', /^Pause/, /^(Continue|Start reading)/, 540],
+  ])('it is %s, and the second tap is not the button that comes to stand there', async (status, row, there, y) => {
+    render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+    await settle();
+    await press(button(/^Start/)); await press(button('Change plan'));
+    fireEvent.click(button(row), { detail: 1, clientX: 180, clientY: y });
+    await settle();
+    fireEvent.click(button(there), { detail: 1, clientX: 183, clientY: y - 4 });
+    await settle();
+    expect(ReadingPlanStore.all().map((r) => r.status)).toEqual([status]);
+  });
+});
+
 describe('focus follows the reader through Reading plans', () => {
   it('Start lands on the plan it began; a page opened from it, on its heading; Back, on the button that opened it', async () => {
     render(<App />);
