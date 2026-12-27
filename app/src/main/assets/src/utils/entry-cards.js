@@ -6,7 +6,7 @@
    one up. A card says here what it holds, and its link opens it (Settings > Sharing decides, as for any passage). */
 
 import { normalizeExcerptDisplay } from './excerpt-display.js';
-import { passageSourceFor } from './passage-copy.js';
+import { markedWords, passageSourceFor } from './passage-copy.js';
 import { inQuotes, namedPassage } from './share-ending.js';
 
 /** The card's words, or '' (what it stood for is gone, or it is no card of these). @param {any} b @param {'copy' | 'share'} action */
@@ -29,7 +29,7 @@ export function cardText(b, action) {
     const all = note.keys || [];
     keys = all.length > 1 ? [all[0], all[all.length - 1]] : all;
     title = JournalHelpers.resolveNoteCard(b.noteGroupId).title;
-    words = [note.fullText, note.body ? 'My note: ' + note.body.trim() : ''];
+    words = [markedWords(b.noteGroupId, normalizeExcerptDisplay(note.fullText)), note.body ? 'My note: ' + note.body.trim() : ''];
   } else if (b.type === 'bookmark-card') {
     const mark = BookmarkStore.own(b.bookmarkId);
     if (!mark) return '';

@@ -246,6 +246,45 @@ describe('passageCopy — letters and poems', () => {
     expect(markedWords('g2', kept)).toBe(kept);
   });
 
+  /* From Yours, where no page is: "it is the gift of God … not of works" had lost its comma and read as if words were left out. */
+  it('off the page a mark’s words are as their Bible or their letter has them, each verse and each paragraph on its own', () => {
+    const had = g.AnnotationStore;
+    const EPH = { 8: 'For by grace you have been saved through faith, and that not of yourselves; it is the gift of God,', 9: 'not of works, lest anyone should boast.' };
+    /** @type {Record<string, any[]>} */
+    const groups = {
+      whole: [['bible:ephesians:2:8', { whole: 'nkjv', start: 0, end: 97 }], ['bible:ephesians:2:9', { whole: 'nkjv', start: 0, end: 39 }]],
+      part: [['bible:ephesians:2:8', { start: 76, end: 97 }], ['bible:ephesians:2:9', { start: 0, end: 12 }]],
+      one: [['bible:ephesians:2:8', { start: 76, end: 97 }]],
+      kjv: [['bible:ephesians:2:8', { whole: 'kjv', start: 0, end: 27, text: 'For by grace are ye saved' }], ['bible:ephesians:2:9', { whole: 'kjv', start: 0, end: 12, text: 'Not of works' }]],
+      kjvPart: [['bible:ephesians:2:8', { start: 60, end: 80, text: 'it is the gift of God' }], ['bible:ephesians:2:9', { whole: 'kjv', start: 0, end: 12, text: 'Not of works' }]],
+      letter: [['letter:the-wide-path:1', { start: 4, end: 22, text: 'Thus says The Lord' }], ['letter:the-wide-path:2', { start: 1, end: 8, text: 'Hear Me' }]],
+      lost: [['letter:gone:1', { start: 0, end: 18, text: 'Thus says The Lord' }], ['letter:gone:2', { start: 0, end: 7, text: 'Hear Me' }]],
+    };
+    g.AnnotationStore = { getByGroup: (/** @type {string} */ id) => (groups[id] || []).map(([key, ann]) => ({ key, ann: { text: /** @type {any} */ (EPH)[key.slice(-1)]?.slice(ann.start, ann.end), ...ann } })) };
+    g.resolveVerseText = (/** @type {any} */ e) => (e.type === 'bible' && e.bookId === 'ephesians' && e.chapter === 2 && /** @type {any} */ (EPH)[e.verse]) || '';
+    const para = (/** @type {string} */ v) => ({ segments: [{ t: 'text', v }] });
+    g.findEntryContext = (/** @type {string} */ id) => (id === 'the-wide-path' ? { title: 'The Wide Path', entry: { blocks: [para('Beloved'), para('So: Thus says The Lord:'), para('“Hear Me,” says The Lord.')] } } : null);
+    const kept = (/** @type {string} */ id) => g.AnnotationStore.getByGroup(id).map((/** @type {any} */ s) => s.ann.text).join(' … ');
+    try {
+      expect(markedWords('whole', kept('whole'))).toBe('8 ' + EPH[8] + '\n9 ' + EPH[9]);
+      expect(markedWords('part', kept('part'))).toBe('it is the gift of God,\n9 not of works');
+      expect(markedWords('one', kept('one'))).toBe('it is the gift of God');
+      expect(markedWords('kjv', kept('kjv'))).toBe('8 For by grace are ye saved\n9 Not of works');   // that Bible is not at hand
+      expect(markedWords('kjvPart', kept('kjvPart'))).toBe('it is the gift of God\n9 Not of works');   // nor does the NKJV lend it its comma
+      expect(markedWords('letter', kept('letter'))).toBe('Thus says The Lord:\n\n“Hear Me');
+      expect(markedWords('lost', kept('lost'))).toBe('Thus says The Lord\n\nHear Me');
+      expect(markedWords('whole', 'Other words')).toBe('Other words');
+      // Nor do the NKJV's words go out under the name of the Bible he reads now.
+      const named = () => /** @type {any} */ (passageSourceFor(['bible:ephesians:2:8'], [EPH[8].split(' ')])).translation;
+      expect(named()).toBe('');   // NKJV-R, not at hand yet
+      g.StateStore = { get: () => ({ settings: { translation: 'nkjv' } }) };
+      expect(named()).toBe('NKJV');
+      g.StateStore = { get: () => ({ settings: { translation: 'kjv' } }) };
+      /** @type {any} */ (window).BIBLE_KJV = { ephesians: { 2: [{ n: 8, text: 'For by grace are ye saved through faith; and that not of yourselves: it is the gift of God:' }] } };
+      expect(named()).toBe('');
+    } finally { g.AnnotationStore = had; delete g.resolveVerseText; delete /** @type {any} */ (window).BIBLE_KJV; }
+  });
+
   it('a mark on a verse that opens with a quotation mark, which no mark takes in: its number stands with the others', () => {
     const mark = (/** @type {string} */ s) => '<mark data-group-id="g1">' + s + '</mark>';
     bibleChapter([[1, '“' + mark('Let not your heart be troubled;')], [2, mark('In My Father’s house are many mansions;')]], 'john:14');

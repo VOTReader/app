@@ -94,6 +94,16 @@ describe('composeNotesExport', () => {
     expect(doc).toContain('> “The Lord is my shepherd;\n> I shall not want.”');
   });
 
+  it('a note on two verses quotes both as their Bible has them, a line each (passage-copy markedWords)', () => {
+    const g = /** @type {any} */ (globalThis), text = /** @type {any} */ ({ 8: 'it is the gift of God,', 9: 'not of works.' });
+    g.AnnotationStore = { getByGroup: () => [8, 9].map((n) => ({ key: 'bible:ephesians:2:' + n, ann: { whole: 'nkjv', start: 0, text: text[n].replace(',', '') } })) };
+    g.resolveVerseText = (/** @type {any} */ e) => text[e.verse];
+    try {
+      const notes = [{ groupId: 'g1', fullText: 'it is the gift of God … not of works.', updated: NOTE_TS }];
+      expect(composeNotesExport({ title: 'Notes', notes, resolveLabel: label, now: EXPORT_TS })).toContain('> “8 it is the gift of God,\n> 9 not of works.”');
+    } finally { delete g.AnnotationStore; delete g.resolveVerseText; }
+  });
+
   it('normalizes collapsed poetry anchors like the rows do (excerpt-display)', () => {
     const notes = [{ _label: 'L', fullText: 'gird up your loins,And become', updated: NOTE_TS }];
     const doc = composeNotesExport({ title: 'Notes', notes, resolveLabel: label, now: EXPORT_TS });
