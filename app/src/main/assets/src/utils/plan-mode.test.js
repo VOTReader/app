@@ -120,6 +120,17 @@ describe('checking a reading off', () => {
     expect(Object.keys(store().ticks)).toEqual(['genesis:1']);
   });
 
+  it('the last circle of a plan, tapped by mistake, can be taken back: its page has no circles then', () => {
+    plan();
+    const toast = () => /** @type {any} */ (document.querySelector('.vot-toast.show'));
+    for (const n of [1, 2, 3, 4, 5]) toggleCheck('r1', 'genesis:' + n);
+    expect(toast()).toBeNull();
+    toggleCheck('r1', 'genesis:6');
+    expect([store().status, toast().textContent]).toEqual(['finished', 'Genesis finishedUndo']);
+    toast().querySelector('button').click();
+    expect([store().status, store().finished, 'genesis:6' in store().ticks]).toEqual(['running', undefined, false]);
+    expect(host.unmarkRead).toHaveBeenCalledWith('genesis', 6);
+  });
   it('takes back no read mark that was there before', () => {
     plan(); host.isRead.mockReturnValue(true);
     toggleCheck('r1', 'genesis:2'); toggleCheck('r1', 'genesis:2');

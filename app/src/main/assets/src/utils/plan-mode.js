@@ -37,6 +37,7 @@ import { readingHost, readingOf, tabNow, openReadingList, turnPatch } from './re
 import { keepPlanNav, openPlanNav, planNavKept } from './plan-nav.js';
 import { readingName } from './plan-now.js';
 import { runName } from '../data/plan-catalog.js';
+import { showUndoToast } from './toast.js';
 
 /** @typedef {import('./reading-order.js').Place} Place */
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
@@ -132,8 +133,14 @@ export function uncheck(runId, k) {
   saidNotRead(k);
 }
 
-/** @param {string} runId @param {string} k */
-export function toggleCheck(runId, k) { const run = runOf(runId); if (run) { if (k in (run.ticks || {})) uncheck(runId, k); else checkOff(runId, k); } }
+/** A circle tapped. The last one ends the plan, and no page of it has circles then: a wrong tap needs a way back. @param {string} runId @param {string} k */
+export function toggleCheck(runId, k) {
+  const run = runOf(runId);
+  if (!run) return;
+  if (k in (run.ticks || {})) { uncheck(runId, k); return; }
+  checkOff(runId, k);
+  if (/** @type {PlanRun} */ (runOf(runId)).status === 'finished') showUndoToast('vot-toast-plan-finished', runName(run) + ' finished', () => uncheck(runId, k), { durationMs: 8000 });
+}
 
 /**
  * Mark a reading read, and remember the checks the plans get by it. The plan it is read in, or whose own Listen played it,
