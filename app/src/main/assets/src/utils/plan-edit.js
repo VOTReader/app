@@ -14,7 +14,7 @@
    Pure. Bundle-d.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { runStatus, planDays, dayItems, remainingFrom, itemsWords, changePace, tickItem } from '../data/plan-engine.js';
+import { runStatus, planDays, dayItems, remainingFrom, itemsWords, changePace, finishIfDone } from '../data/plan-engine.js';
 import { collectionItems, wholeCollections, testaments } from '../data/plan-catalog.js';
 import { indexOfPlace, placeOfKey } from './reading-order.js';
 
@@ -68,7 +68,7 @@ export function changeContents(run, spec, now) {
   const words = wordsADay(run, st.day), left = itemsWords(tail.flatMap((t) => t.items)), n = tail.reduce((a, t) => a + t.items.length, 0);
   const days = Math.min(Math.max(1, Math.round(left / words)), Math.max(1, n));
   const next = { ...withTail(run, day, tail, days, now), share: spec.share || 'side', plan: 'custom', whole: spec.whole || [], ...(spec.name ? { name: spec.name } : {}) };
-  if (!n) return finish(next, now);
+  if (!n) return finishIfDone(next, run.start);   // every reading left was already read
   return repace(next, days, now);
 }
 
@@ -83,16 +83,6 @@ function repace(run, days, now) {
   const pace = run.pace || { mode: /** @type {'days'} */ ('days'), n: days };
   const by = pace.mode === 'by' ? changePace(run, pace, now) : run;
   return by !== run ? by : changePace(run, pace.mode === 'by' ? { mode: 'days', n: days } : pace, now, days);
-}
-
-/** Every reading left was already read: the plan is finished. @param {PlanRun} run @param {Date} now */
-function finish(run, now) {
-  const last = run.tracks.flatMap((t) => t.items).pop();
-  if (!last) return run;
-  const ticks = { ...run.ticks }, was = ticks[last.k];
-  delete ticks[last.k];
-  const on = was || run.start;
-  return { ...tickItem({ ...run, ticks }, last.k, on, now.getTime()) };
 }
 
 /**
