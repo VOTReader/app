@@ -83,11 +83,38 @@ describe('the words (digest item 22)', () => {
     expect(info.kind).toBe('arc');
     expect(info.prophecy).toBe(true);
     expect(info.prophecyIndex).toBe(k);
-    expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:22');
+    expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:22-23');
     // Isaiah 7:14 → Matthew 1:22 is not an OpenBible pair: no votes to quote, no arc index
     expect(info.index).toBe(-1);
     expect(ds.connectionMeta(info)).toBe('Prophecy fulfilled');
-    expect(ds.summaryOf(info)).toMatch(/a prophecy fulfilled\.$/);
+    expect(ds.summaryOf(info)).toBe('Isaiah 7:14 and Matthew 1:22-23, a prophecy fulfilled.');
+  });
+
+  // The data joins each passage's first verse; the study cites passages. Of 133 prophecies 95 lost an end: Micah 5:2 led
+  // to "Now after Jesus was born in Bethlehem ..." and not on to "But you, Bethlehem ..." (Matthew 2:1-6).
+  it('a prophecy is the passages its study cites, whole: named, read, listed and followed', () => {
+    let longer = 0;
+    g.prophecy.forEach((p, k) => {
+      const info = ds.describeFound({ kind: 'prophecy', prophecy: k }, { g, density: 'famous' });
+      const { ends } = pm.connectionModel(g, info, { corpus });
+      expect(ends.map((e) => [e.verse, e.ref.label]), 'in canon order, named as the title names them')
+        .toEqual(ds.endsOf(info).map((r, i) => [i ? Math.max(p.a, p.b) : Math.min(p.a, p.b), r.label]));
+      for (const e of ends) {
+        const last = e.ref.end || e.verse;
+        expect(e.ref.label).toBe(pm.passageLabel(g, e.verse, last));
+        expect(e.text).toBe(pm.passageText(g, e.verse, last));
+        expect(last - e.verse, e.ref.label).toBeLessThan(60);
+        // each is a passage the study cites, in the prophecy's own part of its chapter
+        const cited = pm.letterPassages(g, letterKeyOf(p));
+        expect(cited.some((c) => c.verse === e.verse && c.verseEnd === last), e.ref.label).toBe(true);
+        if (last > e.verse) longer++;
+      }
+    });
+    expect(longer, 'passages of more than one verse').toBe(131);
+    const row = pm.threadsFrom(g, ISA_7_14, ISA_7_14).rows.find((r) => r.other.label === 'Matthew 1:22-23');
+    expect(row).toMatchObject({ prophecy: true, otherVerse: MATT_1_23 - 1, other: { verse: 22, end: MATT_1_23 }, here: { label: 'Isaiah 7:14' } });
+    // the thread beside it (Matthew 1:23) is no prophecy's own, and names its verse
+    expect(ds.connectionTitle(arcInfo())).toBe('Isaiah 7:14 ↔ Matthew 1:23');
   });
 
   it('a letter opens as its own mode: its title, its collection, the verses it cites', () => {
@@ -203,7 +230,7 @@ describe('group mode', () => {
     const { rows, ids } = pm.threadsFrom(g, lo, hi, 'famous');
     expect(rows).toHaveLength(67);
     expect(rows[0].other.label).toBe('Matthew 1:23');
-    expect(rows.filter((r) => r.prophecy).map((r) => r.other.label).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22']);
+    expect(rows.filter((r) => r.prophecy).map((r) => r.other.label).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22-23']);
     expect(ids.filter((i) => i >= g.count)).toHaveLength(2);
     expect(ds.describeFound({ kind: 'chapter', chapterIndex: ci }, { g, density: 'famous', v: {}, viewFor: () => null }).connections, 'counted as listed').toBe(67);
     expect(pm.chapterName(g, ci)).toBe('Isaiah 7');

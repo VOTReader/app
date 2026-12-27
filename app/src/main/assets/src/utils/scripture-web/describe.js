@@ -23,6 +23,7 @@ import { railUnit } from './personal-graph.js';
 import { endpointFor, collectionName, letterKeyOf, letterCiteSites, COLLECTION_NAMES } from './vot-citations.js';
 import { letterShelf, shelfLinks, describeShelf } from './shelves.js';
 import { chapterEndpoint, endpointLabel, rangeLabel } from './places.js';
+import { endRef } from './panel-model.js';
 import { chapterName, psalmName } from '../chapter-name.js';
 
 /** What the live region says when + does nothing because it can do nothing. */
@@ -211,7 +212,7 @@ export function describeFound(found, { g, personal, density }) {
     };
   }
   if (found.kind === 'arc') {
-    const a = refOfVerse(g, found.hit.from), b = refOfVerse(g, found.hit.to);
+    const a = endRef(g, found.hit.from, found.hit.to), b = endRef(g, found.hit.to, found.hit.from);
     // whether it is a prophecy pair, and which (g.prophecy): GL's pickThreads names it on the hit
     // (a pair that is no OpenBible arc comes with index -1); a hit without the field is looked up
     const prophecyIndex = found.hit.prophecy != null ? (found.hit.prophecy >= 0 ? found.hit.prophecy : -1)
@@ -230,7 +231,7 @@ export function describeFound(found, { g, personal, density }) {
     const p = g.prophecy && g.prophecy[found.prophecy];
     if (!p) return null;
     const arc = arcJoining(g, p.a, p.b);
-    const a = refOfVerse(g, p.a), b = refOfVerse(g, p.b);
+    const a = endRef(g, p.a, p.b), b = endRef(g, p.b, p.a);
     return {
       kind: 'arc', a, b, votes: arc >= 0 ? g.votes[arc] : 0,
       span: Math.abs(p.b - p.a), index: arc, from: p.a, to: p.b,

@@ -39,10 +39,10 @@
 
 import { zoomAbout, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 import {
-  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, threadsKept, refOfVerse,
+  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, threadsKept,
 } from '../../utils/scripture-web/pick.js';
 import {
-  propheciesFrom, letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf,
+  propheciesFrom, letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf, endRef,
 } from '../../utils/scripture-web/panel-model.js';
 import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
 import { noteAt } from '../../utils/scripture-web/shelves.js';
@@ -734,7 +734,7 @@ export function useWebSelection({
 
   /**
    * Arrive at a verse along a thread (2026-11-03, Corbin: "going from link to link to link"): the
-   * verse becomes a stop of the trail, set out from the thread's other end (use-journey.js push:
+   * verse (a prophecy's passage) becomes a stop of the trail, set out from the thread's other end (use-journey.js push:
    * that end is a stop of its own first when the reader stood somewhere else), and its panel opens
    * there in verse mode. The camera shows them both ends of the step (seekTo): the whole web does
    * already; a zoom of the reader's own is let out no more than that takes.
@@ -744,12 +744,13 @@ export function useWebSelection({
    */
   const arriveAt = React.useCallback((verse, fromVerse, via) => {
     const g = graph;
-    const found = g && camRef.current ? describe({ kind: 'verse', verse }) : null;
+    if (!g || !camRef.current) return;
+    const there = endRef(g, verse, fromVerse), from = endRef(g, fromVerse, verse);
+    const found = describe({ kind: 'verse', verse, verseEnd: there.end });
     if (!found) return;
-    const there = refOfVerse(g, verse), from = refOfVerse(g, fromVerse);
     if (journey) {
-      journey.push({ verse, label: there.label, open: { mode: 'verse', verse }, via },
-        { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse } });
+      journey.push({ verse, label: there.label, open: { mode: 'verse', verse, verseEnd: there.end }, via },
+        { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse, verseEnd: from.end } });
     }
     commitFound(found, { frame: false });
     if (typeof seekTo === 'function') seekTo(verse, fromVerse, { ms: FRAME_MS });
