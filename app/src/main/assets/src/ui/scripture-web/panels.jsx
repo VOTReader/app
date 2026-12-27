@@ -37,9 +37,10 @@ export function TipChip({ info, viewport }) {
   const s = info.info;
   const width = viewport && viewport.DPR ? viewport.W / viewport.DPR : 800;
   const height = viewport && viewport.DPR ? viewport.H / viewport.DPR : 600;
+  // under the pointer, and over it in the lower half: there is room for all its lines either way
   const style = {
     left: Math.max(8, Math.min(info.x + 16, width - 308)) + 'px',
-    top: Math.max(8, Math.min(info.y + 16, height - 138)) + 'px',
+    ...(info.y > height / 2 ? { bottom: `calc(100% - ${info.y - 16}px)` } : { top: info.y + 16 + 'px' }),
   };
   const [what, name, other, line] = tipWords(s);
   return (
