@@ -374,19 +374,19 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
   it('a screen-driven endpoint opens that screen with its letterId', () => {
     const p = makeParams();
     const { result } = renderHook(() => useNavigateToLink(p));
-    act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'v2-l7', entryId: 'v2-l7', screen: 'letter' }); });
+    act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'v2-l7', entryId: 'v2-l7', screen: 'vot-letter' }); });
     expect(p.setLetterId).toHaveBeenCalledWith('v2-l7');
-    expect(p.setScreen).toHaveBeenCalledWith('letter');
+    expect(p.setScreen).toHaveBeenCalledWith('vot-letter');
     expect(p.setStudyId).toHaveBeenCalledWith(null);
-    expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toMatchObject({ screen: 'letter', letterId: 'v2-l7' });
+    expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toMatchObject({ screen: 'vot-letter', letterId: 'v2-l7' });
   });
 
   it('a screen-driven endpoint with only an entryId uses it as the letterId', () => {
     const p = makeParams();
     const { result } = renderHook(() => useNavigateToLink(p));
-    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'w-3', screen: 'wtlb-entry' }); });
+    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'w-3', screen: 'wtlb-one-entry' }); });
     expect(p.setLetterId).toHaveBeenCalledWith('w-3');
-    expect(p.setScreen).toHaveBeenCalledWith('wtlb-entry');
+    expect(p.setScreen).toHaveBeenCalledWith('wtlb-one-entry');
     expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toMatchObject({ letterId: 'w-3' });
   });
 
@@ -426,7 +426,7 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     act(() => { result.current.navigateToLink({ type: 'wtlb', screen: 'answers-entry', letterId: 'regarding-pride', surpriseAnchor: null }); });
     expect(p.setSurpriseAnchor).toHaveBeenCalledWith(null);
     p.setSurpriseAnchor.mockClear();
-    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'w-3', screen: 'wtlb-entry' }); });
+    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'w-3', screen: 'wtlb-one-entry' }); });
     expect(p.setSurpriseAnchor).not.toHaveBeenCalled();
   });
 
