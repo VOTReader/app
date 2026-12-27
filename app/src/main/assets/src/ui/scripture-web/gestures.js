@@ -43,6 +43,16 @@ export function isChromeTarget(target) {
   return !!(target && target.closest && target.closest(SW_CHROME_SELECTOR));
 }
 
+/**
+ * The press that closes a box or a menu lying over the web is spent on that: it opened whatever
+ * thread lay under the finger too. One on a control still reaches it.
+ * @param {Event} e
+ * @param {HTMLElement | null} root
+ */
+export function spendPress(e, root) {
+  if (root && root.contains(/** @type {any} */ (e.target)) && !isChromeTarget(e.target)) e.stopPropagation();
+}
+
 /* A1 (w2 digest): how far a pointer may wander, CSS px, and still be a tap. A fingertip is wide
    and trembles; a stylus less; a mouse barely at all. One 3 px rule for every pointer made a
    finger's ordinary tap read as a drag on the phone, so the tap was lost. Until the pointer

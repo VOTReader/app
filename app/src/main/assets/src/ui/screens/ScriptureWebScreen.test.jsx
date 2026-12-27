@@ -2363,6 +2363,25 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(root.classList.contains('sw-menu-open')).toBe(false);
   });
 
+  it('the press on the web that closes the menu is not taken by the web; one on a control still is', async () => {
+    const { container, root } = await mountAt(891, 411);
+    const pressed = vi.fn();
+    root.addEventListener('pointerdown', pressed);
+    const more = screen.getByRole('button', { name: 'More controls' });
+    fireEvent.click(more);
+    fireEvent.pointerDown(container.querySelector('.sw-canvas-gl'));
+    await wait(0);
+    expect(root.classList.contains('sw-menu-open')).toBe(false);
+    expect(pressed, 'the gestures never saw it: no verse opens').not.toHaveBeenCalled();
+    fireEvent.pointerDown(container.querySelector('.sw-canvas-gl'));
+    expect(pressed, 'the next press is the web\'s own').toHaveBeenCalledTimes(1);
+    fireEvent.click(more);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'List' }));
+    await wait(0);
+    expect(root.classList.contains('sw-menu-open')).toBe(false);
+    expect(pressed).toHaveBeenCalledTimes(2);
+  });
+
   it('below 560 px the panel is a bottom sheet of the measured height', async () => {
     const { root } = await mountAt(500, 800);
     expect(root.classList.contains('sw-narrow')).toBe(true);
