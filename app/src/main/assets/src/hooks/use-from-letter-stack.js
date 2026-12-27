@@ -91,7 +91,7 @@ import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
-import { hlDomChanged } from '../utils/hl-dom-changed.js';
+import { markedWordsDrawn } from '../renderer/mark-keys.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
 const LOOK_MS = 180000;
@@ -201,7 +201,7 @@ export function useFromLetterStack({
     if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
       const el = column();
       if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
-      hlDomChanged();
+      markedWordsDrawn();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
   };

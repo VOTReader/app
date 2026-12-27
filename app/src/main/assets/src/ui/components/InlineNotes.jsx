@@ -16,10 +16,11 @@
 import { renderCommentaryCite } from './ModeToggle.jsx';
 import { votNoteParts } from './StudyPanels.jsx';
 import { UiIcon } from './UiIcon.jsx';
+import { noteMarkProps } from './VerseNotes.jsx';
 
-export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase }) {
+export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLetterClick, onStudyOpen = null, hlKeyBase, keysOf = undefined }) {
   if (!scriptures.length && !votNotes.length) return null;
-  const ann = (suffix) => hlKeyBase ? { 'data-hl-key': hlKeyBase + '-' + suffix, 'data-hl-dom': true } : {};
+  const ann = (/** @type {string} */ suffix, /** @type {any} */ n) => hlKeyBase ? noteMarkProps(hlKeyBase + '-' + suffix, keysOf && keysOf(n)) : {};
   return (
     <div className="inline-notes ui-group" data-mark-entry={hlKeyBase && hlKeyBase + '-s'} data-mark-blocks={scriptures.length}>
       {scriptures.map((s, i) => {
@@ -31,7 +32,7 @@ export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLette
             <UiIcon name="chev" size="sm" className="inline-note-chevron" />
           </button>
         ) : (
-          <div key={hlKeyBase ? hlKeyBase + '-s' + i : `s${i}`} className="inline-note-scripture inline-note-plain" {...ann('s' + i)}>
+          <div key={hlKeyBase ? hlKeyBase + '-s' + i : `s${i}`} className="inline-note-scripture inline-note-plain" {...ann('s' + i, s)}>
             <StaticSubtree>
               <span className="inline-note-tag">{s.ref}</span>
               <span className="inline-note-cite">{renderCommentaryCite(s.cite, onScriptureClick ? (cite) => onScriptureClick({ ref: s.ref, cite }) : null, onStudyOpen)}</span>
@@ -52,7 +53,7 @@ export function InlineNotes({ scriptures, votNotes, onScriptureClick, onVotLette
             {inner}
           </button>
         ) : (
-          <div key={hlKeyBase ? hlKeyBase + '-v' + i : `v${i}`} className="inline-vot-note" {...ann('v' + i)}>
+          <div key={hlKeyBase ? hlKeyBase + '-v' + i : `v${i}`} className="inline-vot-note" {...ann('v' + i, n)}>
             <StaticSubtree>{inner}</StaticSubtree>
           </div>
         );

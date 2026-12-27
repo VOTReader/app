@@ -42,9 +42,9 @@ import {
 } from '../../utils/answers-topic.js';
 import { answersFragmentStart } from '../../utils/answers-links.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
+import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
-import { hlDomChanged } from '../../utils/hl-dom-changed.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, ANSWERS_CARD_MAX_WORDS } from '../../utils/answers-extras.js';
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
@@ -439,7 +439,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   React.useEffect(() => {
     if (foldedRef.current === folded) return;
     foldedRef.current = folded;
-    if (!inert && ready) hlDomChanged();
+    if (!inert && ready) markedWordsDrawn();
   }, [folded, inert, ready]);
 
   /* The running head: shown once the hero has gone; its section and bar follow the page. Under the bar it covers a line or
