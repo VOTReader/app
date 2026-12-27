@@ -822,8 +822,7 @@ function listenPartTarget(rows, hlKey, offset, letterId, hlKeyFn, offsetMapFn, m
   return null;
 }
 
-const LISTEN_PART_MSG = 'Couldn’t start the recording here.';
-const LISTEN_TOAST_ID = 'vot-listen-toast';
+const sayNotHere = () => showToast({ id: 'vot-listen-toast', className: 'vot-toast', text: 'Couldn’t start the recording here.' });
 /** How long a Listen from here waits for the unit it started (and its timings) before it is dropped. */
 const LISTEN_WAIT_MS = 20000;
 
@@ -1321,7 +1320,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   /** Land a Listen from here: a seek when the place is in the playing part. In another part of a multi-part letter
    *  (sweep W62) the queue moves to that part (playAt), starting at the place: 'unreachable' when this queue does
    *  not hold the part (a start past it), or a move through the host's Listen already happened and missed;
-   *  'none' when nothing at or after the place is timed. */
+   *  'none' when nothing at or after the place is timed (Romans 16:25 in the WEB, which has it at 14:24). */
   const _land = (/** @type {any} */ c, /** @type {{ hlKey: string, offset: number | null, at: number, hops?: number }} */ p) => {
     if (p.offset != null && p.offset < 0 && !c.part) { AudioPlayer.seek(0); return 'seeked'; }
     const multi = !c.perAsset && !!c.rows && c.rows.some((/** @type {any[]} */ f) => (f[4] || 0) !== c.part);
@@ -1374,11 +1373,9 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
         const c = listenCtx.current;
         if (!play && c.loaded && (c.frags || (c.rows && c.rows.length))) {
           const r = landRef.current(c, { hlKey, offset: off, at: Date.now() });
-          if (r === 'moved') return true;   // the part it moved to plays from the place
-          if (r !== 'unreachable') {
-            if (c.status === 'paused') AudioPlayer.toggle();
-            return true;
-          }
+          if (r === 'none') sayNotHere();
+          if (r === 'seeked' && c.status === 'paused') AudioPlayer.toggle();
+          if (r !== 'unreachable') return true;   // 'moved': the part it moved to plays from the place
           // The part is not in this queue: the host's Listen queues the whole letter, then the landing moves once.
           pendingListen.current = { hlKey, offset: off, at: Date.now(), hops: 1 };
         } else pendingListen.current = { hlKey, offset: off, at: Date.now() };
@@ -1400,8 +1397,9 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const c = listenCtx.current;
     if (!p || !loaded || !(frags || (c.rows && c.rows.length))) return;
     pendingListen.current = null;
-    // A move to another part re-arms the landing (_land); a part it cannot reach says so.
-    if (landRef.current(c, p) === 'unreachable') showToast({ id: LISTEN_TOAST_ID, className: 'vot-toast', text: LISTEN_PART_MSG });
+    // A move to another part re-arms the landing (_land); a place it cannot reach says so.
+    const r = landRef.current(c, p);
+    if (r === 'none' || r === 'unreachable') sayNotHere();
     userScrollAt.current = Date.now();
     // `track`: the host's Listen can start the very part that was playing (same rows, same frags), and the landing
     // still has to run to say it could not reach the place.
