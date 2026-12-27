@@ -464,8 +464,9 @@ export var JournalMediaStore = (function() {
   }
 
   /**
-   * Every record of both places without its blob, each id once. The old place is read first, so that one moved meanwhile
-   * is met in the kept one.
+   * Every record of both places without its blob, each id once: what the kept one says, and the mark of a recording in no
+   * entry if either has it (utils/media-move.js). The old place is read first, so that one moved meanwhile is met in the
+   * kept one.
    * @returns {Promise<MediaMetadata[]>}
    */
   function rows() {
@@ -478,10 +479,8 @@ export var JournalMediaStore = (function() {
         req.onsuccess = function() {
           var cursor = req.result;
           if (!cursor) return;
-          var row = Object.assign({}, cursor.value);
-          var was = found.get(row.id);
+          var row = Object.assign({}, found.get(cursor.value.id), cursor.value);
           delete row.blob;
-          if (was && !was.unlinked) delete row.unlinked;
           found.set(row.id, row);
           cursor.continue();
         };

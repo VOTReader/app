@@ -91,6 +91,7 @@ describe('moving the old ones', () => {
   });
 
   it('the same id in both: the longer take is the one that stays, and what an entry has is no unclaimed recording', async () => {
+    b.named = new Set(['long-old', 'same']);
     await before(b, rec('long-old', 20, { type: 'audio' }), rec('long-new', 9, { type: 'audio', unlinked: true }), rec('same', 9, { type: 'audio' }), rec('other', 9, {}, 7));
     const p = await b.page();
     await p.store.put(rec('long-old', 9, { type: 'audio', unlinked: true, draftFor: 'e' }));
@@ -107,9 +108,10 @@ describe('moving the old ones', () => {
   });
 
   /** Every moment of a run: `act` begins before the k-th of its six transactions (6: before the run), and the mover goes on d turns later. */
-  async function atEveryMoment(recs, act, judge) {
+  async function atEveryMoment(recs, act, judge, named) {
     for (let k = 0; k < 7; k++) for (const d of [0, 1, 2, 3, 5, 8]) {
       const own = browser();
+      own.named = new Set(named);
       await before(own, ...recs());
       const p = await own.page(), q = await own.page();
       let doing = null;
@@ -162,7 +164,36 @@ describe('moving the old ones', () => {
     await atEveryMoment(() => [rec('a', 9, { type: 'audio', unlinked: true })], (_p, q) => q.store.markLinked('a'), async (p, when) => {
       expect(await p.store.allIds(), when).toEqual(['a']);
       expect(await p.store.unclaimed([]), when).toEqual([]);
-    });
+    }, ['a']);
+  });
+
+  it('a recording in no entry keeps its mark, though an older build landed a copy without one: it is offered, not swept', async () => {
+    const p = await b.page();
+    await p.store.put(rec('t', 9, { type: 'audio', unlinked: true, draftFor: 'e' }));
+    await before(b, rec('t', 9, { type: 'audio' }), rec('u', 9, { type: 'audio' }));       // the merge of a backup, back in the older build
+    const q = await b.page();
+    expect((await q.store.unclaimed([])).map((r) => r.id)).toEqual(['t']);
+    await q.move(0);
+    expect((await b.disk('kept')).t).toMatchObject({ unlinked: true, draftFor: 'e' });
+    expect((await q.store.unclaimed([])).map((r) => r.id)).toEqual(['t']);
+  });
+
+  it('a mark left behind goes once the journal on the disk names the recording', async () => {
+    const p = await b.page();
+    await p.store.put(rec('t', 9, { type: 'audio', unlinked: true }));
+    await p.store.put(rec('u', 9, { type: 'audio', unlinked: true }));
+    b.named = new Set(['t']);
+    await p.move(0);
+    expect((await p.store.unclaimed([])).map((r) => r.id)).toEqual(['u']);
+  });
+
+  it('while a tab says nothing, what may be in its hand stays where it can reach it', async () => {
+    await before(b, rec('a', 9), rec('t', 9, { type: 'audio', unlinked: true }));
+    const p = await b.page();
+    await p.move(0, 1);
+    expect(ids(await b.disk('old'))).toEqual(['t']);
+    await p.move(0);
+    expect(ids(await b.disk('old'))).toEqual([]);
   });
 
   it('a delete whose way to the old place is slow is one all the same: the mark outlives the whole run', async () => {
@@ -262,6 +293,10 @@ describe('when it begins', () => {
     expect(places).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(60000);
     expect(places).toHaveBeenCalledTimes(1);
+    const asked = vi.fn(async () => ({ unlinked: true, blob: { size: 1 } })).mockResolvedValueOnce(['t']);
+    places.mock.calls[0][0]({}, {}, asked).catch(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    expect(asked).toHaveBeenCalledTimes(2);                       // the list, and this one looked at and left alone
   });
 });
 
@@ -311,7 +346,7 @@ async function oneLife(seed) {
       if (op < 2) { const nid = 'n' + n++, size = 1 + rnd(40), linked = !!rnd(2); void act(nid, [{ n: size, linked }], () => p.store.put(rec(nid, size, { type: 'audio', ...(linked ? {} : { unlinked: true }) }))); }
       else if (op === 2 && known) { const size = known.n + 1 + rnd(9); await act(id, [{ n: size, linked: known.linked }], () => p.store.put(rec(id, size, { type: 'audio', ...(known.linked ? {} : { unlinked: true }) }))); }
       else if (op === 3 && id) void act(id, [null], () => p.store.delete(id));
-      else if (op === 4 && known) void act(id, [{ n: known.n, linked: true }], () => p.store.markLinked(id));
+      else if (op === 4 && known) { b.named.add(id); void act(id, [{ n: known.n, linked: true }], () => p.store.markLinked(id)); }
       else if (op === 5 || op === 6) void p.moveBy(async () => { for (let i = rnd(6); i; i--) await turn(); }).catch(() => {});
       else if (op === 7) { p.kill(); await tick(1 + rnd(3)); p = await b.page(); }
       else if (op === 8) b.room = rnd(2) ? Infinity : 5 + rnd(40);
@@ -333,7 +368,7 @@ async function oneLife(seed) {
       const now = {};
       for (const [id, { may }] of has) {
         const got = await p.store.get(id), row = listed.find((r) => r.id === id);
-        const is = got && { n: got.blob.size, linked: !row.unlinked };
+        const is = got && { n: got.blob.size, linked: !row.unlinked || b.named.has(id) };   // what the journal names is no recording to offer, marked or not
         now[id] = is;
         const fits = may.some((m) => (m ? is && m.n === is.n && m.linked === is.linked : !is));
         expect(fits, when + ' seed ' + seed + ': ' + id + ' is ' + JSON.stringify(is) + ', may be ' + JSON.stringify(may) + ' ' + log).toBe(true);
