@@ -7,8 +7,8 @@
    reading position, user settings — and neither is worth its own wrapper
    in app.jsx, which is held to a hard 800-line canary.
 
-   Contexts carry CONFIG only. Per-screen wiring (the scroll container, the
-   pager descriptor) reaches AutoScrollControl as props from ScreenLayout,
+   Contexts carry CONFIG only. The page being read (its column, whether it
+   can turn) reaches AutoScrollControl as props from ui/pager/ReaderPager.jsx,
    because that is where it exists.
    ═══════════════════════════════════════════════════════════════════════ */
 

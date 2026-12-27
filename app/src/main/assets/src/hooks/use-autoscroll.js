@@ -2,7 +2,7 @@
    useAutoScroll — hands-free reading transport
    ═══════════════════════════════════════════════════════════════════════
    Bundled into dist/bundle-d.js (imported by
-   AutoScrollControl, which ScreenLayout renders on reading screens only).
+   AutoScrollControl, which the reader renders: ui/pager/ReaderPager.jsx).
 
    WHAT THIS IS: not an animation — a TRANSPORT. It owns the reading
    container's scrollTop over time, competes with the user for that same
@@ -214,14 +214,6 @@ export function lineHeightOf(node) {
 const END_STOP_FRACTION = 2 / 3;
 
 /**
- * scrollTop at which the `.reading-end` sentinel comes to rest at
- * END_STOP_FRACTION down the viewport — i.e. the last body-text line has
- * travelled through the reading zone rather than stopping at the bottom
- * edge. Clamped to the true scroll maximum (a page that cannot scroll that
- * far just bottoms out) and to 0. Falls back to the scroll maximum on
- * screens with no sentinel.
- */
-/**
  * W45: a touchend/touchcancel ends the reader's touch only when no other finger
  * is still down (lifting one of two must not start the resume countdown).
  * @param {any} e
@@ -231,6 +223,14 @@ export function touchLiftEnds(e) {
   return !(e && e.touches && e.touches.length > 0);
 }
 
+/**
+ * scrollTop at which the `.reading-end` sentinel comes to rest at
+ * END_STOP_FRACTION down the viewport — i.e. the last body-text line has
+ * travelled through the reading zone rather than stopping at the bottom
+ * edge. Clamped to the true scroll maximum (a page that cannot scroll that
+ * far just bottoms out) and to 0. Falls back to the scroll maximum on
+ * screens with no sentinel.
+ */
 export function computeEndTarget(el) {
   if (!el) return 0;
   const max = Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0));
@@ -427,7 +427,6 @@ export function createAutoScroll(io) {
    */
   function pause(reason, opts) {
     const instant = !(opts && opts.ramp) || io.reducedMotion();
-    const target = (reason === 'end') ? 'endreached' : 'paused';
     if (state !== 'running') {
       // Not moving, but a dwell countdown or a queued resume may still be
       // armed and would restart motion behind the pause. Kill both, and
@@ -441,11 +440,11 @@ export function createAutoScroll(io) {
     if (instant) {
       gain = 0; gainTarget = 0;
       stopFrames();
-      commitStop(target, reason);
+      commitStop('paused', reason);
       return;
     }
     gainTarget = 0;
-    pendingState = { target, reason };
+    pendingState = { target: 'paused', reason };
     // RAMP WATCHDOG. A ramped stop commits when the ramp reaches zero — which
     // requires frames. If they stop arriving mid-ramp (the tab hides, the
     // engine throttles rAF), the pending stop would never commit and we would
