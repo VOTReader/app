@@ -504,6 +504,51 @@ describe('a double-tap is two taps close together, and it takes back its first t
   });
 });
 
+/* Two quick taps on the hint's × opened the thread that lay under it; on the card's × the menu; on Filters, the List */
+describe('the second tap of a double on a control is no press on what the first one left there', () => {
+  const setup = () => {
+    const { root } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const heard = vi.fn();
+    const button = (name) => { const b = document.createElement('button'); b.className = 'sw-btn ' + name; b.addEventListener('click', () => heard(name)); root.appendChild(b); return b; };
+    /** A finger's tap at 700, 200, `ms` by its clock. */
+    const tap = (on, ms, x = 700) => {
+      on.dispatchEvent(at(ms, 'pointerdown', { clientX: x, clientY: 200 }));
+      on.dispatchEvent(at(ms + 60, 'pointerup', { clientX: x, clientY: 200 }));
+      on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    };
+    return { root, heard, button, tap, ...attach(root) };
+  };
+  it('the web, or another control, under it: nothing; a moment later it is a press again', () => {
+    const { root, heard, button, tap, handlers } = setup();
+    const cross = button('sw-sheet-close'), more = button('sw-more-btn');
+    tap(cross, 1000);
+    tap(root, 1200);
+    tap(more, 1400);
+    expect([heard.mock.calls.flat(), handlers.tap.mock.calls.length]).toEqual([['sw-sheet-close'], 0]);
+    tap(more, 2000);
+    tap(root, 2600);
+    expect([heard.mock.calls.flat(), handlers.tap.mock.calls.length]).toEqual([['sw-sheet-close', 'sw-more-btn'], 1]);
+  });
+  it('the same control twice, the like of it drawn anew (two quick Backs), and one elsewhere are pressed', () => {
+    const { heard, button, tap } = setup();
+    const back = button('sw-path-back');
+    tap(back, 1000);
+    tap(back, 1200);
+    tap(button('sw-path-back'), 1400);
+    tap(button('sw-whole'), 1600, 760);
+    expect(heard.mock.calls.flat()).toEqual(['sw-path-back', 'sw-path-back', 'sw-path-back', 'sw-whole']);
+  });
+  it('the keyboard\'s own press after one that was not taken is heard', () => {
+    const { heard, button, tap } = setup();
+    tap(button('sw-sheet-close'), 1000);
+    const more = button('sw-more-btn');
+    more.dispatchEvent(at(1200, 'pointerdown', { clientX: 700, clientY: 200 }));   // and dragged off it: no click
+    more.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(heard.mock.calls.flat()).toEqual(['sw-sheet-close', 'sw-more-btn']);
+  });
+});
+
 describe('a third finger never steers a pinch (A1)', () => {
   it('a third finger down and moving changes nothing; the two pinching fingers still zoom about their centre', () => {
     const { root } = makeDom();
