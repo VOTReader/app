@@ -402,6 +402,18 @@ export var JournalMediaStore = (function() {
   }
   /** `run` at the kept place, null where there is none. Rejects when the browser cannot say. @template T @param {(p: Place) => T | Promise<T>} run @returns {Promise<T | null>} */
   function inKept(run) { return keeps().then(function(yes) { return yes ? run(KEPT) : null; }); }
+  /**
+   * `run` at both places in the same moment: the page may be gone in the next, and one place that refuses, or never answers (the old one after
+   * a clearing), keeps nothing from the other. Rejects afterwards with what was refused.
+   * @param {(p: Place) => Promise<any>} run
+   * @returns {Promise<void>}
+   */
+  function both(run) {
+    /** @type {any[]} */
+    var bad = [];
+    var miss = function(e) { bad.push(e); };
+    return Promise.all([run(OLD).catch(miss), inKept(run).catch(miss)]).then(function() { if (bad.length) throw bad[0]; });
+  }
   /** Where new media go. @returns {Promise<Place>} */
   function home() { return keeps().then(function(yes) { return yes ? KEPT : OLD; }, function() { return OLD; }); }
 
@@ -598,7 +610,7 @@ export var JournalMediaStore = (function() {
 
     /** Discard a failed/incomplete import without touching live media, wherever it was staged. */
     abortImportReplace: function() {
-      return clearStore(OLD, IMPORT_STORE).then(function() { return inKept(function(p) { return clearStore(p, IMPORT_STORE); }); });
+      return both(function(p) { return clearStore(p, IMPORT_STORE); });
     },
 
     /**
@@ -649,13 +661,12 @@ export var JournalMediaStore = (function() {
         _urlCache.delete(id);
         _notifyDropped([id]);                       // W17: a block still on it shows "missing", not a dead URL
       }
-      /** @type {any} */ var bad = null;
-      // The old place first: a move that has read it there puts it in the kept one in a transaction that asks for GONE.
-      return home().then(function() {
-        return ask(OLD, function(t) { return t.objectStore(STORE).delete(id); }, true);
-      }).catch(function(e) { bad = e; }).then(function() {
-        return inKept(function(p) { return ask(p, function(t) { t.objectStore(GONE).put({ id: id }); return t.objectStore(STORE).delete(id); }, true, [STORE, GONE]); });
-      }).then(function() { if (bad) throw bad; });
+      return both(function(p) {
+        // The mark is for a move that has read it in the old place. With no room left for it there is none for the move either.
+        /** @param {boolean} [mark] */
+        var go = function(mark) { return ask(p, function(t) { if (mark) t.objectStore(GONE).put({ id: id }); return t.objectStore(STORE).delete(id); }, true, mark ? [STORE, GONE] : undefined); };
+        return p === OLD ? go() : go(true).catch(function() { return go(); });
+      });
     },
 
     /**
@@ -711,8 +722,7 @@ export var JournalMediaStore = (function() {
       if (!id) return Promise.resolve();
       // Read and written back in one transaction: a delete between the two would have been undone. The same bytes, so a
       // cached URL stays good, and in the place they stand in: the mover alone moves, and proves what it moved.
-      /** @param {Place} p */
-      var unmark = function(p) {
+      return both(function(p) {
         return ask(p, function(t) {
           var req = t.objectStore(STORE).get(id);
           req.onsuccess = function() {
@@ -725,8 +735,7 @@ export var JournalMediaStore = (function() {
             commitNow(t);
           };
         }, true);
-      };
-      return unmark(OLD).then(function() { return inKept(unmark); }).then(function() {});
+      });
     },
 
     /**
