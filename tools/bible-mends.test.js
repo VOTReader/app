@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Every Bible keeps its publisher's words: the sums, the lists, and a text that drifts is found (tools/bible-mends.mjs). */
 import { describe, it, expect } from 'vitest';
-import { EDITIONS, problems, versesOf, sumsOf, listOf, mendVerse, unmend } from './bible-mends.mjs';
+import { EDITIONS, TAKEN, placesBetween, problems, versesOf, sumsOf, listOf, mendVerse, unmend, wordingsOf } from './bible-mends.mjs';
 import { inTheApp, translationLines } from './translation-lines.js';
 
 /** Those of these that the app has: a test of one translation's words stands down with its line. */
@@ -60,10 +60,30 @@ describe('the Bibles as shipped', () => {
   it('no Bible holds a number where a word was, or a stray space', () => {
     for (const code of EDITIONS.filter((c) => c !== 'orig')) {
       // Young's dash stands free ("rest — !"); everywhere else a space before a mark, or inside a hyphened word, was cut in by a machine.
-      const stray = code === 'ylt' ? /[^—] [,.;:?!]|\] -\p{L}/u : / [,.;:?!)\]]|[([] |\p{L}- \p{Ll}|\p{L} -\p{L}/u;
+      const stray = code === 'ylt' ? /[^—] [,.;:?!]|\] -\p{L}/u : / [,.;:?!)\]]|[([] |\p{L}- (?!or )\p{Ll}|\p{L} -\p{L}/u;
       const wrong = [...versesOf(code)].filter(([, t]) => (code === 'asv' && /\d/.test(t)) || stray.test(t)).map(([k]) => code + ' ' + k);
       expect(wrong, code).toEqual([]);
     }
+  });
+});
+
+describe('the Bibles taken anew', () => {
+  it('the places between two wordings are the words that differ, and lead back to the older one', () => {
+    const was = (a, b) => placesBetween(a, b);
+    expect(was('Listen, Israel: he is one!', 'Hear, O Israel: he is one!')).toEqual([[0, 'Listen', 'Hear, O']]);
+    expect(was('He said to them, Go', 'He said, “Go')).toEqual([[10, 'to them ', '']]);
+    expect(was('a man of war', 'a man at war')).toEqual([[6, 'of', 'at']]);
+    expect(was('he came', 'He came')).toEqual([[0, 'he', 'He']]);
+    expect(was('he came', 'Then he came')).toEqual([[0, '', 'Then ']]);
+    expect(was('land — he', 'land—he.')).toBe(null);      // a mark is found without its commas
+    const words = (s) => s.match(/\p{L}+/gu);
+    for (const [a, b] of [['the man and the ox and the ass', 'the ox, the man and an ass'], ['one two', 'three'], ['x', 'x y z'], ['x y z', 'z']]) expect(words(unmend(b, was(a, b)))).toEqual(words(a));
+  });
+
+  it('carry every wording their readers may have marked: the last, and those before it', () => {
+    const [bsb, ...none] = wordingsOf('bsb');
+    expect(bsb.get('genesis 2:14')).toContain('Hiddekel');
+    expect(none).toEqual([]);
   });
 });
 
@@ -82,7 +102,8 @@ describe('the lists', () => {
     expect(() => mendVerse('a man', [['ox', 'cow']], 'x')).toThrow(/once/);
   });
 
-  it('each names its source', () => {
+  it('each names its source, and an edition taken whole from its publisher has none', () => {
+    for (const code of TAKEN) expect(listOf(code), code).toEqual({});
     for (const code of of('nkjv', 'kjv', 'web', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv', 'orig')) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
   });
 

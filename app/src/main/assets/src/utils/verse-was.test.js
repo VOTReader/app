@@ -8,11 +8,11 @@ import { render, cleanup } from '@testing-library/react';
 import React from 'react';
 import { placeInMended } from './verse-was.js';
 import { resolveAnchor } from '../renderer/anchor-resolve.js';
-import { versesOf, unmend } from '../../../../../../tools/bible-mends.mjs';
+import { TAKEN, versesOf, unmend } from '../../../../../../tools/bible-mends.mjs';
 import { inTheApp, translationLines } from '../../../../../../tools/translation-lines.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../data');
-const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'hnv', 'rvr', 'net', 'gnv', 'orig'].filter((code) => inTheApp(code));
+const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'bsb', 'hnv', 'rvr', 'net', 'gnv', 'orig'].filter((code) => inTheApp(code));
 /** code -> [key 'genesis:4:17', the words before, the words now][] */
 const mended = {};
 
@@ -23,7 +23,7 @@ beforeAll(() => {
     const src = readFileSync(DATA + '/' + (code === 'nkjv' ? 'books.js' : 'bible-' + code + '.js'), 'utf8');
     const was = window[name] = new Function(src + ';return ' + name)();
     const verses = versesOf(code);
-    mended[code] = Object.keys(was).map((key) => { const now = verses.get(key.replace(':', ' ')); return [key, unmend(now, was[key]), now]; });
+    mended[code] = Object.keys(was).filter((key) => !key.endsWith('~')).map((key) => { const now = verses.get(key.replace(':', ' ')); return [key, unmend(now, was[key]), now]; });
   }
 }, 60_000);
 afterAll(() => { delete window.TRANSLATION_OPTIONS; for (const code of CODES) delete window['BIBLE_' + code.toUpperCase() + '_WAS']; });
@@ -45,7 +45,7 @@ describe('marks on a verse whose words were mended', () => {
 
   it('every mark of five words, in each mended verse of every Bible, keeps every word that is still there', () => {
     let marks = 0;
-    const lost = [], other = [];
+    const lost = [], other = [], anew = [];
     const words = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
     for (const code of CODES) {
       for (const [key, before, now] of mended[code]) {
@@ -54,9 +54,9 @@ describe('marks on a verse whose words were mended', () => {
           const start = spots[i][0], end = spots[Math.min(i + 4, spots.length - 1)][1], text = before.slice(start, end);
           if (now.slice(start, end) === text) continue;
           marks++;
-          const at = placeInMended(now, { start, end, text }, 'bible:' + key, code === 'orig' ? code : null);       // the Greek is only ever asked for by its page
+          const at = placeInMended(now, { start, end, text }, 'bible:' + key, code);
           const gone = window['BIBLE_' + code.toUpperCase() + '_WAS'][key].flatMap((w) => words(w[1]));
-          if (!at) { lost.push([code + ' ' + key + ' ' + text, words(text).every((w) => gone.includes(w))]); continue; }
+          if (!at) { if (TAKEN.includes(code)) anew.push(!!resolveAnchor(now, { start, end, text })); else lost.push([code + ' ' + key + ' ' + text, words(text).every((w) => gone.includes(w))]); continue; }
           const here = words(now.slice(at.start, at.end));
           if (words(text).some((w) => !here.includes(w) && !gone.includes(w))) other.push(code + ' ' + key + ' ' + text + ' -> ' + now.slice(at.start, at.end));
         }
@@ -69,7 +69,30 @@ describe('marks on a verse whose words were mended', () => {
     // of the older manuscripts. Nothing stored is lost by it: its note stays on the verse.
     expect(lost.filter(([, left]) => !left)).toEqual([]);
     expect(lost.length).toBeLessThan(60);
+    // A Bible taken anew says much in other words: hardly a mark there has nothing left to stand on.
+    expect(marks).toBeGreaterThan(5000);
+    expect(anew.filter((here) => !here).length).toBeLessThan(120);
   }, 60_000);
+
+  /** A mark on `words` as the verse had them: the words it stands on now. */
+  const nowOn = (code, key, words, before = mended[code].find(([k]) => k === key)[1]) => {
+    const now = versesOf(code).get(key.replace(':', ' ')), start = before.indexOf(words), at = placeInMended(now, { start, end: start + words.length, text: words }, 'bible:' + key, code);
+    expect(start).toBeGreaterThan(-1);
+    return at && now.slice(at.start, at.end);
+  };
+
+  it('stands on the words the publisher has for them now', () => {
+    expect(nowOn('bsb', 'genesis:2:14', 'Hiddekel')).toBe('the Tigris');
+    // no space at its end, where the word after it went out
+    expect(nowOn('bsb', '1samuel:1:6', 'her viciously')).toBe('her');
+  });
+
+  it('a whole verse is a whole verse, also with a word before its first', () => {
+    const [key, before, now] = mended.bsb.find(([k]) => k === 'luke:14:25');
+    expect([before.slice(0, 5), now.slice(0, 3)]).toEqual(['Large', 'Now']);
+    expect(nowOn('bsb', key, before)).toBe(now);
+    expect(nowOn('bsb', key, before.replace(/[.]$/, ''))).toBe(now);
+  });
 
   it('asks the Bible on the page, not every Bible: a mend that only took words out would fit them all', () => {
     // the Restored Name King James is the King James but for the Name

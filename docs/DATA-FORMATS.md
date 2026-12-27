@@ -216,6 +216,21 @@ downloads and their size, the credits on About, the service worker, the tools an
   them). A new line comes to everyone who has all of them; who has chosen his own, or began with the recommended ones, finds it under
   "Edit".
 
+### The WEB, the BSB and the NET, as their publishers have them today
+
+`node tools/regen-bsb-web-net.mjs` writes the three whole, from bereanbible.com, ebible.org and the NET's own service (its
+header has the files, what stays out and how the verses are numbered). When a publisher has a newer text, begin with an empty
+source folder (`--from DIR`) and then, in this order:
+
+1. `node tools/gen-verse-lines.mjs --from DIR bsb web net`: the lines of their poetry, counted in the new words.
+2. `node tools/bible-mends.mjs --sums`, and `npm run check:bibles`.
+3. `npm run validate:data`: every footnote that names one of them has its words.
+4. The line of each in `index.html` `TRANSLATION_OPTIONS`: `mb`, the size of its files, and the length its `desc` names.
+5. `CORPUS_VERSION`, with its line in HISTORY.md.
+6. `node tools/build-kjv-twin.mjs`: search reads the BSB's words of the 6,000 most read verses.
+
+The WEB's recording reads the older words. Its timing is by the verse, so it holds as long as the verses keep their numbers.
+
 ### What was wrong in a Bible, and stays mended (tools/bible-mends/)
 
 Every verse of every edition was held against its publisher on 2026-12-24, the Geneva word by word against BibleGateway's
@@ -224,7 +239,8 @@ and the print of 1599 a day later. What differed by a slip is in
 the verse `*` is a sign the whole text has wrong, such as Young's two hyphens for a dash), and
 `tools/bible-mends.mjs` puts it on a text made anew. `npm run check:bibles` holds each book against its sum in
 `tools/bible-sums.json`: a word that changes unmeant is refused. An edition's file also carries `BIBLE_<CODE>_WAS`, the old
-wording of its mended verses, by which `utils/verse-was.js` finds a mark made on it.
+wording of its changed verses, by which `utils/verse-was.js` finds a mark made on it (a verse changed twice has the wording
+before the last at its key and a `~`).
 
 ## Format D: Bible Studies (bible-studies.js)
 
