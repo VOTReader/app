@@ -22,6 +22,7 @@ export const LENT = [
   'data/canon-books.js',
   'data/scripture-resolution.js',
   'hooks/use-from-letter-stack.js',
+  'hooks/use-history-sync.js',
   'hooks/use-modal-registry.js',
   'hooks/use-ref-mirror.js',
   'hooks/use-store-version.js',

@@ -6,6 +6,7 @@ import { _resetToasts } from '../utils/toast.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { setPageEngine, turnPage } from '../utils/page-turn.js';
 import { setReadingHost } from '../utils/reading-list.js';
+import { _resetHistoryEntries, isHistoryPushSuppressed, noteOwnBack } from './use-history-sync.js';
 
 vi.mock('../utils/tabs.js', () => ({ scrollKeyForTab: (/** @type {any} */ t) => t.letterId, tabContentKey: (/** @type {any} */ t) => t.screen + '|' + (t.letterId || '') + (t.plansAt || ''), tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + (t.letterId || t.screen), subtitle: '' }) }));
 
@@ -27,6 +28,8 @@ function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }], withL
     <button id="play" onClick={() => setPlays((n) => n + 1)}>Play</button>
     <button id="next" onClick={() => go({ letterId: 'y', scrollPositions: { y: 0 } })}>Next</button>
     <button id="turn" onClick={() => turnPage('next')}>Next letter</button>
+    <button id="back" onClick={() => { noteOwnBack(); go({ screen: 'list', letterId: null }); }}>Back to the list</button>
+    <button id="back-inside" onClick={() => { noteOwnBack(); go({ fromLetterStack: [] }); }}>Back to the line</button>
     <button id="tab" onClick={() => setTabs((p) => [...p, { id: 'new', screen: 'home' }])}>New tab</button>
     <p id="words">Words</p><a id="link" href="#x">Site</a>
     <p><a href="#" onClick={(e) => { e.preventDefault(); go({ screen: 'letter', letterId: 'y' }); }}>From <i id="source">a letter</i></a></p>
@@ -41,7 +44,7 @@ const mouse = (/** @type {string} */ sel, /** @type {string} */ type, over = {})
 const notice = () => document.querySelector('.vot-toast.show')?.textContent || '';
 
 beforeEach(() => { vi.useFakeTimers(); drawn = []; arm.mockClear(); cancelDwell.mockClear(); navHandoff._resetForTests(); });
-afterEach(() => { _resetToasts(); setPageEngine(null); setReadingHost(null); vi.useRealTimers(); });
+afterEach(() => { _resetToasts(); setPageEngine(null); setReadingHost(null); _resetHistoryEntries(); vi.useRealTimers(); });
 
 describe('a place opened in a new tab', () => {
   it('by Ctrl, by ⌘ and by the wheel\'s button: this tab stays, and the page under the reader is never drawn as another', () => {
@@ -110,6 +113,16 @@ describe('a place opened in a new tab', () => {
       withLivePlace={(t) => ({ ...t, scrollPositions: { ...t.scrollPositions, x: 2800 } })} />);
     mouse('#next', 'click', { ctrlKey: true });
     expect(now.tabs[1]).toMatchObject({ letterId: 'y', scrollPositions: { y: 0 } });
+  });
+  // The next page he opened here gave the browser no entry: it stepped back instead, and Back left the app a page early.
+  it('the way back opened in a tab of its own is no step back in this one', () => {
+    render(<App start={[{ id: 'a', screen: 'letter', letterId: 'x' }]} />);
+    mouse('#back', 'auxclick', { button: 1 });
+    expect(now.tabs.map((/** @type {any} */ t) => t.screen)).toEqual(['letter', 'list']);
+    expect(isHistoryPushSuppressed()).toBe(false);
+    mouse('#back-inside', 'auxclick', { button: 1 });   // to another line of the page: no tab for that, a step here
+    expect(now.tabs).toHaveLength(2);
+    expect(isHistoryPushSuppressed()).toBe(true);
   });
   it('a pin and a name given to this tab stay with it, and so does what its page was called', () => {
     render(<App start={[{ id: 'a', screen: 'list', pinned: true, customTitle: 'Mine', title: 'A list', subtitle: 'Of letters' }]} />);
