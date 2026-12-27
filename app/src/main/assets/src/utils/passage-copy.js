@@ -378,6 +378,10 @@ export function passageSourceFor(keys, quote) {
   return source;
 }
 
+/** The same for a mark or a note: from its first block to its last, with the words it was made on, as they are kept (' … ' between blocks).
+ *  @param {string[]} keys @param {string} [words] */
+export const markSource = (keys, words) => passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined);
+
 /** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation
     entry's section, an Answers topic's own page; '' where the site has none, as for the Bible), which "Copy website
     link" copies (cp2), and the whole page as something to share: the app's link opens it at its first block. The
