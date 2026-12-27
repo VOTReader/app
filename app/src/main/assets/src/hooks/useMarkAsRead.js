@@ -141,6 +141,11 @@ function notePlans(bid, cid, run) {
   HistoryStore.finish(bid, cid);
 }
 
+/** The read tracker writes no frontier over this page on this visit. Only the page on the screen: what is marked beside it (a plan's day sheet), or a recording of something else ending, took the claim from it. @param {string} key */
+function claimVisit(key) {
+  if (window.__readTrackerMeta && window.__readTrackerMeta.key === key) window.__readClaimed = key;
+}
+
 /** A finished or unmarked item keeps no partial-read frontier. Never throws into the read path. @param {string} key */
 function dropFrontier(key) {
   if (typeof ReadingStatsStore === 'undefined' || !ReadingStatsStore) return;
@@ -227,7 +232,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
       catch (e) { console.warn('reading-streak record failed', e); }
     } else if (!prev) {
       claimedRef.current.add(key);
-      window.__readClaimed = key;   // the read tracker writes no frontier over it on this visit
+      claimVisit(key);
       setReadItems((p) => ({ ...p, [key]: 1 }));
       // A manual "read" claim supersedes any partial-read resume marker.
       // Without this, the index could show both a check and "60% left".
@@ -253,8 +258,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   React.useEffect(() => {
     const credit = (key) => {
       claimedRef.current.delete(key);
-      // Only the page on the screen: a recording of something else ending took the claim from a page marked by hand.
-      if (window.__readTrackerMeta && window.__readTrackerMeta.key === key) window.__readClaimed = key;
+      claimVisit(key);
       setReadItems((p) => ({ ...p, [key]: (Number(p[key]) || 0) + 1 }));
       // A full listen finishes the item, so a partial-read frontier left from an
       // earlier visit is stale: without this the index and History kept
@@ -302,7 +306,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   const unmarkRead = (bid, cid) => {
     const key = getReadKey(bid, cid);
     claimedRef.current.delete(key);
-    window.__readClaimed = null;
+    if (window.__readClaimed === key) window.__readClaimed = null;
     HistoryStore.finish(bid, cid, false);   // and Continue stays on the page
     setReadItems((prev) => { const next = { ...prev }; delete next[key]; return next; });
     // Symmetric with markRead's manual claim, which clears the frontier:

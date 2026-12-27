@@ -217,6 +217,7 @@ describe('useReadProgress — a mark made by hand, or a full listen, tells the r
   it('Mark as read and a full listen claim the key for this visit; Undo gives it back', () => {
     window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
     const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    window.__readTrackerMeta = { key: 'v1:volume-two:the-seventh-day' };
     act(() => result.current.markRead('volume-two', 'the-seventh-day'));
     expect(window.__readClaimed).toBe('v1:volume-two:the-seventh-day');
     act(() => result.current.unmarkRead('volume-two', 'the-seventh-day'));
@@ -234,6 +235,17 @@ describe('useReadProgress — a mark made by hand, or a full listen, tells the r
     act(() => window.__votAudioListened('one', 'the-wide-path'));
     expect(window.__readClaimed).toBe('v1:volume-two:the-seventh-day');
     expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(1);
+  });
+
+  it('so does another reading checked, or its check taken off, in the day\u2019s sheet over that page (\u201c9% read\u201d stood beside it)', () => {
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    window.__readTrackerMeta = { key: 'v1:volume-one:christmas' };
+    act(() => result.current.markRead('volume-one', 'christmas'));
+    act(() => result.current.markRead('volume-one', 'the-wide-path'));
+    expect(window.__readClaimed).toBe('v1:volume-one:christmas');
+    act(() => result.current.unmarkRead('volume-one', 'the-wide-path'));
+    expect(window.__readClaimed).toBe('v1:volume-one:christmas');
   });
 
   it('a read the detector measured claims nothing: its own completion already ends the visit\u2019s frontier', () => {
