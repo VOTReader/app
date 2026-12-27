@@ -679,6 +679,23 @@ describe('a resting mouse over the open panel hovers nothing under it (spec sect
   });
 });
 
+describe('the hover chip names what the pointer is on', () => {
+  // kept for any move under 4 px while it was the same kind of thing: over the whole web a chapter is
+  // about a pixel wide, so the chip said Hosea 9 where a click opened Joel 1
+  it('three pixels on, over the next chapter, it names that one', () => {
+    vi.stubGlobal('requestAnimationFrame', (cb) => { cb(0); return 0; });
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    try {
+      const { get } = mount({ make: () => Object.assign(graph(), { chapters: [[0, 1, 0, 15551], [0, 2, 15551, TOTAL - 15551]], chapterOfVerse: Uint16Array.from({ length: TOTAL }, (_, i) => (i < 15551 ? 0 : 1)) }) });
+      const y = get().cam.viewFor().base + 6, on = (x) => { act(() => { get().sel.handlersRef.current.hover(x, y); }); return get().sel.tip; };
+      const first = on(399);
+      expect(first.info).toMatchObject({ kind: 'chapter', chapter: 1 });
+      expect(on(398), 'the same chapter: the chip stays where it is').toBe(first);
+      expect(on(402).info).toMatchObject({ kind: 'chapter', chapter: 2 });
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
+
 describe('the mouse leaving the web, or resting on the chrome, hovers nothing (gestures.js leave)', () => {
   it('leave drops the chip and the hovered thread, and a second leave is a no-op', () => {
     const queue = [];
