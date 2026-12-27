@@ -18,6 +18,7 @@ import { createBackupFlow } from './backup-flow.js';
 import { MERGE_RESULT_KEY } from './merge-undo.js';
 import { forgetBootRestoreMarker } from './restore-marker.js';
 import { mergeForRestore } from './data-safety.js';
+import { migrateRp1 } from '../data/plan-catalog.js';
 import { useRestoreGuard } from '../hooks/use-restore-guard.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -412,6 +413,16 @@ describe('what was written since a restore stays through its Undo', () => {
     await undoFromSheet('Undo');
     expect(texts()).toEqual(['his own', 'in the other window']);
     expect([...media].sort()).toEqual(['m-mine', 'm-other']);
+  });
+
+  it('a plan of the oldest kind in the backup, made a run of today at the start after it, goes with the Undo; what he read in his own stays', async () => {
+    const run = (start, now) => migrateRp1([{ id: 'bible-year', start }], () => false, [], now)[0];
+    const his = run('2026-01-01', new Date(1000));
+    LIB['vot-reading-plans'] = [his];
+    await replace(A);
+    LIB['vot-reading-plans'] = [{ ...his, ticks: { 'genesis:1': '2026-12-27' }, updated: Date.now() + 1 }, run('2026-02-02', new Date(Date.now() + 1))];
+    await undoFromSheet('Undo');
+    expect(LIB['vot-reading-plans'].map((r) => [r.id, r.ticks])).toEqual([[his.id, { 'genesis:1': '2026-12-27' }]]);
   });
 
   it('an older copy of his own entry came back and he wrote on in that: Undo keeps the words of both', async () => {

@@ -316,10 +316,11 @@ async function _dropWhere(which) {
 const WRITTEN = ['vot-annotations', 'vot-notes', 'vot-bookmarks', 'vot-links', 'vot-notebooks', 'vot-journal', 'vot-journal-notebooks', 'vot-reading-plans'];
 
 /** Of a part as it stands, what was written after `t`, in the part's own shape (a list, or a map of records or lists);
- *  null when nothing was. A restore writes the backup's records with the times they came with.
+ *  null when nothing was. A restore writes the backup's records with the times they came with; only a plan of the oldest
+ *  kind is dated by the start after it, which makes a run of it (plan-catalog.js migrateRp1).
  *  @param {any} v @param {number} t @returns {any} */
 function _since(v, t) {
-  const later = (/** @type {any} */ r) => (r && (+r.updated || +r.created)) > t;
+  const later = (/** @type {any} */ r) => (r && (+r.updated || +r.created)) > t && !(r.from === 'rp1' && r.created > t);
   if (Array.isArray(v)) return v.some(later) ? v.filter(later) : null;
   /** @type {Record<string, any>} */ const out = {};
   for (const [k, r] of Object.entries(v && typeof v === 'object' ? v : {})) {
