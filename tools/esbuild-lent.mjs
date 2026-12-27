@@ -171,14 +171,13 @@ export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', '
 /** The same for them: bundle-d's source asks for the tests' sake whether a store is there (12-25: 6 KB). @param {string} code @param {string[]} names @returns {string} */
 export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + names.join('|').replace(/[$.]/g, '\\$&') + ") ([!=])== '(undefined|function)'", 'g'),
   (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) ? String(sign === '=') : all));
-/** What the app takes from React most often. Where ui/jsx-inject.js goes into the bundle, `React.useState` is read as the short name it has there. */
-export const SHORT = ['useState', 'useRef', 'useEffect', 'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'];
-/** Which of that file's names a file of the app uses. One too many costs nothing; one missing would stand in the bundle as it is written here
- *  (esbuild-lent.test.js looks). @param {string} code @param {boolean} jsx @returns {string[]} */
-export const shortNamesIn = (code, jsx) => {
-  const asks = (/** @type {string} */ name) => new RegExp('\\bReact\\s*\\.\\s*' + name + '\\b').test(code);
-  return [...(jsx ? ['__jsx'] : []), ...((jsx && /<\s*>/.test(code)) || asks('Fragment') ? ['__jsxFrag'] : []), ...SHORT.filter(asks).map((n) => '__' + n)];
-};
+/** What the app takes from React most often, and the name ui/jsx-inject.js gives it: where that file goes into the bundle, `React.useState` is read as that. */
+export const SHORT = /** @type {Record<string, string>} */ ({ createElement: '__jsx', Fragment: '__jsxFrag', ...Object.fromEntries(['useState', 'useRef', 'useEffect',
+  'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'].map((n) => [n, '__' + n])) });
+/** Which of those names a file of the app uses, by hand or in its JSX. One too many costs nothing; one missing would stand in the bundle as it is
+ *  written here (esbuild-lent.test.js looks). @param {string} code @param {boolean} jsx @returns {string[]} */
+export const shortNamesIn = (code, jsx) => Object.keys(SHORT).filter((n) => (jsx && (n === 'createElement' || (n === 'Fragment' && /<\s*>/.test(code))))
+  || new RegExp('\\bReact\\s*\\.\\s*' + n + '\\b').test(code)).map((n) => SHORT[n]);
 
 /** esbuild's plugin for both. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
  *  own files never do (esbuild-lent.test.js).
@@ -255,7 +254,7 @@ export function optionsOf(argv) {
   const short = o.inject.find((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'));
   if (short) {
     o.inject = o.inject.filter((/** @type {string} */ f) => f !== short);
-    o.define = { 'React.Fragment': '__jsxFrag', ...Object.fromEntries(SHORT.map((n) => ['React.' + n, '__' + n])) };
+    o.define = Object.fromEntries(Object.entries(SHORT).map(([theirs, ours]) => ['React.' + theirs, ours]));
   }
   o.plugins = [lent(), programs(), journalStyles(), settled(short)];
   return o;
