@@ -38,6 +38,9 @@ import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'Indexed
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, fireEvent } from '@testing-library/react';
 import { useReadingPositionNav } from './use-reading-position-nav.js';
+import { useNavHistoryTracking } from './use-nav-history-tracking.js';
+import { continueEntry } from '../ui/screens/HomeScreen.jsx';
+import { HistoryStore } from '../stores/history-store.js';
 import { ProphecyCardsStore } from '../stores/prophecy-cards-store.js';
 import { SEARCH_LOOK_MS } from '../utils/search-visit.js';
 
@@ -729,6 +732,35 @@ describe('useReadingPositionNav — the look ends when the reader reads (search2
     act(() => { fireEvent.touchMove(page); fireEvent.scroll(page); });  // the results' own scroll
     expect(props.setActiveReadKey).not.toHaveBeenCalled();
     expect(landing.current, 'kept for the return to the same hit').toBe('vot-letter:grafted-in');
+  });
+
+  /* 2026-12-27: reading Genesis 3, he looked a verse up: three seconds on the hit, and Continue reading was Isaiah 53, at Home and
+     in the Bible. They go by the History, and it was not told that the visit was a look. */
+  it('the History knows a look: Continue stays on the page he was reading until he reads the hit, and that is one visit', async () => {
+    window.COL_BY_KEY = (await vi.importActual('../data/scripture-resolution.js')).COL_BY_KEY;   // Continue asks where a page stands
+    HistoryStore._resetForTests({ forceLoaded: true });
+    window.BOOKS = { genesis: { title: 'Genesis', chapters: [{ num: 3 }] }, isaiah: { title: 'Isaiah', chapters: [{ num: 53 }] } };
+    let landing = /** @type {string | null} */ (null);
+    const genesis = { ...baseProps(), screen: 'bible-ch', bookId: 'genesis', chapterNum: 3, fromSearch: false };
+    const { rerender } = renderHook((p) => {
+      const [, draw] = React.useState(0);
+      const setLanding = (/** @type {any} */ v) => { landing = v; draw((n) => n + 1); };
+      const { searchLook } = useReadingPositionNav({ ...p, tabField: (key) => (key === 'searchLanding' ? [landing, setLanding] : [null, null]) });
+      useNavHistoryTracking({
+        ...p, aside: searchLook || null, _findLetter: () => null, getStudyChapter: () => null,
+        addToHistory: (entry, again) => HistoryStore.add(entry, undefined, again),
+      });
+    }, { initialProps: genesis });
+    const goesOnWith = () => { const e = continueEntry(HistoryStore.list()); return e.bookId + ' ' + e.chapterNum; };
+    expect(goesOnWith()).toBe('genesis 3');
+    landing = 'bible-ch:isaiah:53';
+    rerender({ ...genesis, bookId: 'isaiah', chapterNum: 53, fromSearch: true });
+    expect(HistoryStore.list()[0], 'it has its row like any visit').toMatchObject({ bookId: 'isaiah', aside: true });
+    expect(goesOnWith()).toBe('genesis 3');
+    act(() => { fireEvent.touchMove(page); fireEvent.scroll(page); });
+    expect(goesOnWith()).toBe('isaiah 53');
+    expect(HistoryStore.list().map((e) => [e.bookId, 'aside' in e])).toEqual([['isaiah', false], ['genesis', false]]);
+    delete window.BOOKS;
   });
 
   it('the look ends once: later scrolls on the same place do not arm it again', () => {

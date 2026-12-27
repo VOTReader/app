@@ -114,14 +114,22 @@ export const HistoryStore = extendStore(
      * @param {number} [at] the visit's time; the hook leaves it out (ds5 s10.5:
      *   a visit deferred while the store loads is replayed with the time it
      *   was made, not the time hydration landed, which can be a later day)
+     * @param {boolean} [again] the visit last added, told anew (a look that became
+     *   reading): one row still, with what it said of the page's end
      * @returns {void}
      */
-    add(entry, at) {
+    add(entry, at, again) {
       if (!entry) return;
       const ts = (typeof at === 'number' && isFinite(at)) ? at : Date.now();
-      if (this._shouldDefer('add', entry, ts)) return;
+      if (this._shouldDefer('add', entry, ts, again)) return;
+      /** @type {HistoryEntry} */
       const stamped = { ...entry, key: _historyKey(entry), ts: ts };
-      this._cache = [stamped, ...this._load()].slice(0, 2000);
+      let list = this._load();
+      if (again && list[0] && list[0].key === stamped.key) {
+        if (list[0].done != null) stamped.done = list[0].done;
+        list = list.slice(1);
+      }
+      this._cache = [stamped, ...list].slice(0, 2000);
       this._save();
       this._bump();
     },
