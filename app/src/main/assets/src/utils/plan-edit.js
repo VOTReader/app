@@ -51,7 +51,7 @@ export function withTail(run, day, tail, days, now, keep = () => true) {
 }
 
 /**
- * The plan with other contents from the first unread day on, at the pace it has: a finish date stays, any other pace
+ * The plan with other contents from the first unread day on, at the pace it has: a finish date stays (oneEachDay), any other pace
  * keeps its words a day. What it has read is never asked for again; a check outside the new contents is kept in the run
  * (the reader's record), it just belongs to no day.
  * @param {PlanRun} run @param {{ name?: string, tracks: PlanTrack[], share?: 'side' | 'serial', whole?: string[] }} spec @param {Date} now @returns {PlanRun}
@@ -82,8 +82,19 @@ function wordsADay(run, day) {
 /** The planned finish worked out again: a finish date is kept, any other pace keeps the days it was given. @param {PlanRun} run @param {number} days @param {Date} now */
 function repace(run, days, now) {
   const pace = run.pace || { mode: /** @type {'days'} */ ('days'), n: days };
-  const by = pace.mode === 'by' ? changePace(run, pace, now) : run;
+  const by = pace.mode === 'by' ? oneEachDay(changePace(run, pace, now), now) : run;
   return by !== run ? by : changePace(run, pace.mode === 'by' ? { mode: 'days', n: days } : pace, now, days);
+}
+
+/**
+ * A plan with a finish date further off than one reading a day: one a day, and done before it. The date stays in the plan, which goes by it again
+ * when there is more to read or fewer days to read on. @param {PlanRun} run @param {Date} now
+ */
+function oneEachDay(run, now) {
+  const st = runStatus(run, now);
+  let left = 0;
+  for (let d = st.day; d < st.total; d++) left += dayItems(run, d).length;
+  return run.pace && run.pace.mode === 'by' && left && st.total - st.day > left ? changePace(run, run.pace, now, left) : run;
 }
 
 /**
@@ -91,7 +102,7 @@ function repace(run, days, now) {
  * keeps that for a plan with a record of its days off (`rested`), and here every plan gets one. @param {PlanRun} run @param {boolean[]} weekdays @param {Date} now
  */
 export function changeDays(run, weekdays, now) {
-  return changeWeekdays(run.rested || run.start >= todayKey(now) ? run : { ...run, rested: { until: run.start, ranges: [] } }, weekdays, now);
+  return oneEachDay(changeWeekdays(run.rested || run.start >= todayKey(now) ? run : { ...run, rested: { until: run.start, ranges: [] } }, weekdays, now), now);
 }
 
 /**

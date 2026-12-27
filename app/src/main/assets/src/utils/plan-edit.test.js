@@ -3,8 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { changeContents, withNewLetters, withTail } from './plan-edit.js';
-import { planNow, settle } from './plan-now.js';
-import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, dayNum, dateOf, todayKey, tickItem } from '../data/plan-engine.js';
+import { missedNote, planNow, settle } from './plan-now.js';
+import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, changePace, hasEmptyDays, dayNum, dateOf, todayKey, tickItem } from '../data/plan-engine.js';
 import { bibleItems, collectionItems, startPlan, wholeCollections } from '../data/plan-catalog.js';
 import { picksOfRun, picksTracks, picksWhole, picksName } from '../data/plan-builder.js';
 
@@ -139,6 +139,19 @@ describe('What you read, changed on a running plan', () => {
     const ruth = change(run, () => [{ t: 'b', id: 'ruth', some: null }]);
     expect(keys(ruth, 0, totalDays(ruth))).toEqual([1, 2, 3, 4].map((n) => ['ruth:' + n]));
     expect(ruth.pace).toEqual({ mode: 'by', date });
+  });
+
+  it('a finish date further off than one reading a day: one a day and done before it, and the date stands for what comes later', () => {
+    const picks = (/** @type {string[]} */ ...ids) => () => ids.map((id) => ({ t: 'b', id, some: null })), later = (n) => new Date(NOW.getTime() + n * 86400000);
+    const less = change(changePace(startPlan('psalms', NOW), { mode: 'by', date: '2027-04-30' }, NOW), picks('ruth', 'jude'));
+    expect([totalDays(less), hasEmptyDays(less), runStatus(less, NOW).projected, less.pace.date]).toEqual([5, false, '2026-12-26', '2027-04-30']);
+    expect(settle(less, NOW)).toBe(less);
+    // Two days missed: it finishes two days later, which is before the date still, and asks for no more a day.
+    const read = markDay(less, 0, true, NOW), back = settle(read, later(3));
+    expect(back).toBe(read);
+    expect(missedNote(back, later(3)).text).toBe('You missed 2 days, so it finishes 2 days later.');
+    const more = change(less, picks('ruth', 'jude', 'psalms'));
+    expect([runStatus(more, NOW).projected, planDays(more).every((d) => d.parts.length > 0)]).toEqual(['2027-04-30', true]);
   });
 
   it('is as long from day 1 again as it is now', () => {

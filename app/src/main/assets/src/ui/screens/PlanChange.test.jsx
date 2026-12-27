@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PlanChange } from './PlanChange.jsx';
 import { startPlan } from '../../data/plan-catalog.js';
-import { changeWeekdays, dayItems, hasEmptyDays, markDay, missedDates, newRun, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
+import { changePace, changeWeekdays, dayItems, hasEmptyDays, markDay, missedDates, newRun, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
 import { startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
 import { planDaysView, planNow } from '../../utils/plan-now.js';
@@ -98,6 +98,20 @@ describe('a plan kept with more days than readings, as they were made until now'
 });
 
 describe('the days of the week', () => {
+  it('days turned on under a finish date: a chapter on each of them and done before the date; turned off again, the plan is as it was', () => {
+    const date = '2027-05-16';   // 21 Sundays, 21 chapters
+    run = changePace(changeWeekdays(startPlan('john', NOW), [true, false, false, false, false, false, false], NOW), { mode: 'by', date }, NOW);
+    const page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />, { rerender, container } = render(page());
+    const tap = (day) => { fireEvent.click(screen.getByRole('switch', { name: day })); rerender(page()); }, text = (cls) => container.querySelector(cls).textContent;
+    const says = () => [totalDays(run), hasEmptyDays(run), planNow(run, NOW).finish, screen.getByLabelText(/^Finish date/).value, text('.pl-finish-text'), text('.pl-pace-note')];
+    const was = [21, false, date, date, 'Finish by May 16, 2027', 'Miss a day and the days left get a little longer.'];
+    expect(says()).toEqual(was);
+    tap('Monday');
+    expect(says()).toEqual([21, false, '2027-03-07', '2027-03-07', 'Finishes March 7, 2027', 'Miss a day and it finishes a day later.']);
+    tap('Monday');
+    expect(says()).toEqual(was);
+  });
+
   it('the weekend turned on: the ones gone by were off, not missed; a day missed from then on is', () => {
     const at = (n) => new Date(2026, 11, n, 9, 30);
     run = changeWeekdays(startPlan('john', at(7)), [false, true, true, true, true, true, false], at(7));
