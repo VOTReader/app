@@ -152,6 +152,19 @@ describe('SelectionToolbar — multi-verse actions use the selection the toolbar
     expect(onLinkRequest.mock.calls[0][0]).toMatchObject({ hlKey: 'letter:a:1', start: 5, end: 16, text: 'age of men. Peoples' });
   });
 
+  /* lane marks 12-27: the sheet rises under the finger; the second tap chose yellow there, or closed it with its new mark */
+  it('Note tapped twice: the second tap never reaches the sheet that rises there', () => {
+    selectAndRaise(K15, 5, K17, 7);
+    const at = { bubbles: true, cancelable: true, detail: 1, clientX: 60, clientY: 700 };
+    act(() => { button('Note').dispatchEvent(new MouseEvent('click', at)); });
+    expect(onNoteRequest).toHaveBeenCalledTimes(1);
+    const swatch = document.body.appendChild(document.createElement('button'));
+    const chosen = vi.fn();
+    swatch.addEventListener('click', chosen);
+    swatch.dispatchEvent(new MouseEvent('click', at));
+    expect(chosen).not.toHaveBeenCalled();
+  });
+
   it('Remove: a noted highlight in 3:15 OUTSIDE the selection survives ✕ → Yes, and the confirm does not count its note', () => {
     AnnotationStore.add(K15, { id: 'g_far', groupId: 'g_far', kind: 'highlight', color: 'pink', start: 0, end: 4, text: 'That', created: 900 });
     NoteStore.set('g_far', { color: 'pink', body: 'keep me', fullText: 'That', keys: [K15] });

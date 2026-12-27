@@ -52,6 +52,7 @@ function selectionPlace(info) {
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { byHand } from '../../utils/device-word.js';
+import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 
 /** The words chosen on the page are let go. */
 const dropSelection = () => { window.getSelection().removeAllRanges(); };
@@ -1438,8 +1439,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     onNoteRequest && onNoteRequest(groupId, /*startInEditMode=*/true, /*freshGroup=*/createdGroup);
   }, [selInfo, onNoteRequest]);
 
-  const handleNote = React.useCallback(() => {
+  const handleNote = React.useCallback((/** @type {any} */ e = null) => {
     if (!selInfo) return;
+    swallowFollowUpClicks(undefined, undefined, e);   // a second tap would choose a color on the rising sheet, or close it
     if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleNote()).shouldBlock) return;
     setVisible(false);
     dropThenMark(noteOnWords);
