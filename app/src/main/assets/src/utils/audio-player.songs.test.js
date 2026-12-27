@@ -686,6 +686,42 @@ describe('songs kept on this phone (K1)', () => {
     expect(AudioPlayer.getState().qi).toBe(0);
   });
 
+  // Songs pass 12-27: the song's page says "Next: ..." with the next one on the phone in it. Next stood three seconds
+  // on a silent one that is not there before it went on to the one named.
+  it('offline, Next goes at once to the song it has named: the next one kept, with Repeat all also from the top', async () => {
+    const at = () => AudioPlayer.getState().queue.map((t) => t.key.slice(5))[AudioPlayer.getState().qi];
+    const list = ['aaaaaaaaaaa1', 'aaaaaaaaaaa2', 'bbbbbbbbbbb1', 'ccccccccccc1'];
+    await keptOnWeb(['aaaaaaaaaaa1', 'ccccccccccc1']);
+    AudioPlayer.playSongs({ ids: list, label: 'Four' });
+    el().dispatchEvent(new Event('playing'));
+    expect(AudioPlayer.comesNext()).toBe(1);
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
+    expect(AudioPlayer.comesNext()).toBe(3);
+    AudioPlayer.next();
+    expect([at(), AudioPlayer.getState().status, el().src]).toEqual(['ccccccccccc1', 'loading', 'blob:kept-1']);
+    expect(AudioPlayer.comesNext()).toBe(-1);
+    AudioPlayer.setRepeat('all');
+    expect(AudioPlayer.comesNext()).toBe(0);
+    AudioPlayer.prev();                                  // back over the two that are not there, as Next came
+    expect(at()).toBe('aaaaaaaaaaa1');
+    el().dispatchEvent(new Event('playing'));
+    el().dispatchEvent(new Event('ended'));              // by itself too
+    expect([at(), AudioPlayer.getState().status]).toEqual(['ccccccccccc1', 'loading']);
+  });
+
+  it('offline, Repeat all with only the song playing kept: Next says so, and at its end it comes round again', async () => {
+    await keptOnWeb(['aaaaaaaaaaa2']);
+    AudioPlayer.playSongs({ ids: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2', 'bbbbbbbbbbb1'], startId: 'aaaaaaaaaaa2', label: 'Three' });
+    AudioPlayer.setRepeat('all');
+    el().dispatchEvent(new Event('playing'));
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
+    const { qi } = AudioPlayer.getState();
+    AudioPlayer.next();
+    expect([AudioPlayer.getState().qi, AudioPlayer.getState().status]).toEqual([qi, 'playing']);
+    el().dispatchEvent(new Event('ended'));
+    expect([AudioPlayer.getState().qi, AudioPlayer.getState().status]).toEqual([qi, 'loading']);
+  });
+
   it('offline with nothing kept, a songs queue is refused with the offline notice', async () => {
     await keptOnWeb([]);
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });

@@ -98,6 +98,7 @@ import { liveLetter, sectionLetterKeyAt, sectionMarks, sectionOpeningKey, _watch
 import { _sleepOnVisible, clearSleepTimer, getSleepRemainingSeconds, setSleepAtQueueEnd, setSleepAtTrackEnd, setSleepTimer } from './audio-player/sleep.js';
 import { holdSong, playSongs, setRepeat, setShuffle, switchSongVersion } from './audio-player/songs.js';
 import {
+  comesNext,
   dismissFinished,
   finished,
   next,
@@ -249,6 +250,7 @@ export const AudioPlayer = {
   sectionMarks,
   playTrack,
   toggle,
+  comesNext,
   next,
   prev,
   seek,
