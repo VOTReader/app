@@ -205,6 +205,14 @@ function screenContentPart(tab, screen) {
   return '';
 }
 
+// The fixed fields a screen shows; a letter's screen shows its letterId, every other one none of them.
+const CHAPTER = ['bookId', 'chapterNum'];
+/** @type {Record<string, string[]>} */
+const SHOWS = {
+  'bible-ch': CHAPTER, 'matthew-ch': CHAPTER, 'bible-idx': ['bookId'], 'matthew-idx': ['bookId'], 'scripture-genre': ['genreId'],
+  'bible-study-index': ['studyId'], 'bible-study-chapter': ['studyId', 'studyChapterId'], 'answers-group': ['letterId'], 'answers-subject': ['letterId'], 'garden-view': ['gardenPage'],
+};
+
 /**
  * Build the dedup key for a tab — used by `deduplicateTabs` to fold tabs
  * whose visible content matches into a single entry, by the tab switcher's
@@ -212,14 +220,18 @@ function screenContentPart(tab, screen) {
  * Pipe-separated field concatenation; unset numerics serialize as empty
  * (`?? ''`), so chapter=0 ('0') and an unset chapter ('') stay distinct
  * (chapters are 1-indexed anyway). A screen whose content lives elsewhere appends it as a last
- * segment (screenContentPart), newlines folded to spaces.
+ * segment (screenContentPart), newlines folded to spaces. A field the screen does not show was left by the page
+ * before it (Home keeps the letter it was reached from) and stays out: two tabs on Home are the same page. Every tab
+ * has a Garden page from its start, the first; elsewhere the key goes on saying that one, so stored pictures match.
  *
  * @param {TabState} tab
  * @returns {string}
  */
 export function tabContentKey(tab) {
   const screen = tab.screen || 'home';
-  const base = `${screen}|${tab.bookId || ''}|${tab.chapterNum ?? ''}|${tab.letterId || ''}|${tab.studyId || ''}|${tab.studyChapterId || ''}|${tab.genreId || ''}|${tab.gardenPage ?? ''}`;
+  const shows = SHOWS[screen] || (typeof COL_BY_LETTER_SC !== 'undefined' && COL_BY_LETTER_SC.has(screen) ? ['letterId'] : []);
+  const of = (/** @type {string} */ f) => (shows.includes(f) ? /** @type {any} */ (tab)[f] ?? '' : f === 'gardenPage' && tab.gardenPage ? 1 : '');
+  const base = [screen, ...['bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'genreId', 'gardenPage'].map(of)].join('|');
   const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '');
   return part ? `${base}|${part}` : base;
 }
