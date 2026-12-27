@@ -763,7 +763,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!rh || !el) return undefined;
     const fitName = () => {
       const box = /** @type {HTMLElement} */ (el.closest('.ans-runhead-s') || el);   // the block that wraps (the name span is inline)
-      const over = () => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
+      // (a line's letters reach below its 17 px: by 1 px in Chrome, 2 in Safari, where every long name was cut to 'The…')
+      const over = () => box.scrollHeight > box.clientHeight + 6 || box.scrollWidth > box.clientWidth + 1;
       rh.classList.remove('is-two', 'is-small');
       el.textContent = runName;
       if (!over()) return;
