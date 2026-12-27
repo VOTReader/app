@@ -69,9 +69,9 @@ import { focusState } from '../../utils/scripture-web/focus-state.js';
 import { attachWebGestures, spendPress } from '../scripture-web/gestures.js';
 import { WebFallbackList } from '../scripture-web/WebFallbackList.jsx';
 import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '../scripture-web/panels.jsx';
-import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
+import { useWebFilters, linesShown, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
-import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
+import { densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
 import { letterPicture, verseText, passageText } from '../../utils/scripture-web/panel-model.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
@@ -254,7 +254,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   /** The density, chosen in the Filters sheet's Strength row: kept as the setting, its line said. @param {Density} next */
   const chooseDensity = React.useCallback((next) => {
     setDensity(next);
-    if (graph) flashHint(densityLine(next, graphStats(graph, next).shown));
+    if (graph) flashHint(densityLine(next, linesShown(graph, next)));
     if (typeof updateSetting === 'function') updateSetting('webDensity', next);
   }, [graph, flashHint, updateSetting]);
   const [showUnderlay, setShowUnderlay] = React.useState(true);
@@ -686,7 +686,6 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // and the graph is never cleared once loaded: the list above is the one
   // no-WebGL face.)
 
-  const stats = graph ? graphStats(graph, density) : null;
   /** WA4: + and − press the web's own zoom keys on its root. @param {string} key */
   const zoomKey = (key) => {
     const el = wrapRef.current;
@@ -853,8 +852,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           <div className="sw-legend-line">{legendFor(mode, graph && graph.attribution, web.canon && graph ? legendChips({ web }) : null)
             .filter((/** @type {any} */ el) => !(el && el.key === 'credit'))}</div>
           {/* WA5: the count its own span, so a card open can let it go and keep the credit (app.css WA5 web) */}
-          <div className="sw-legend-sub">{mode !== 'personal' && stats ? (
-            <span className="sw-legend-count">{(web.on ? web.shown.toLocaleString() + ' shown' : stats.shown.toLocaleString() + ' connections') + '\u00a0· '}</span>
+          <div className="sw-legend-sub">{mode !== 'personal' && graph ? (
+            <span className="sw-legend-count">{web.shown.toLocaleString() + (web.on ? ' shown' : ' connections') + '\u00a0· '}</span>
           ) : null}{mode === 'personal' && graph && !(personalCount + skippedCount) ? (
             <span className="sw-legend-count">No links of yours yet&nbsp;· </span>
           ) : null}<span className="sw-credit">{creditLine((graph && graph.attribution) || '', sideOpen)}</span></div>
@@ -895,7 +894,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {/* Filters shares the panel's place: after it here, so opened over a card it is the one seen
           (and the first Back closes it); a card or the list opening puts it away (the effect above) */}
       {web.canon && graph && web.sheetOpen ? (
-        <FilterSheet web={web} graph={graph} density={density} chooseDensity={chooseDensity} total={stats ? stats.shown : 0} />
+        <FilterSheet web={web} graph={graph} density={density} chooseDensity={chooseDensity} />
       ) : null}
       <div className="sw-live" role="status" aria-live="polite">{announce}</div>
       <div id="sw-a11y-help" className="sw-sr-only">{mode === 'personal' ? MY_WEB_KEYS_HELP : WEB_KEYS_HELP}</div>

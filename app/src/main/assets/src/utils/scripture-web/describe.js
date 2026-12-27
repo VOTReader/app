@@ -135,15 +135,6 @@ export function backToLabel(label) {
   return 'Back to ' + label;
 }
 
-/** How many threads the canon web draws at this density (the topbar's count). */
-export function graphStats(graph, density) {
-  let shown = 0;
-  for (const b of graph.buckets) {
-    shown += density === 'essential' ? b.off20 : b.off10;
-  }
-  return { shown };
-}
-
 /** A passage's threads as its card counts them: what the filters leave (`connections`) of all it has (`of`).
  * @param {any} g @param {number} lo @param {number} hi @param {any} density */
 function connectionsAt(g, lo, hi, density) {
