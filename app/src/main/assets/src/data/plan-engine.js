@@ -486,17 +486,15 @@ export function runStatus(run, now) {
   const finished = day >= total;
   const todayItems = finished ? [] : dayItems(run, day);
   const todayTicked = todayItems.filter((it) => it.k in ticks).length;
-  // A day finished today: the last tick of the last day with readings before `day` is dated today. A spread-out plan
-  // (d682e8ed7) has empty days between its readings; an empty day is never "read", so the check looks past them.
+  // A spread-out plan (d682e8ed7) has empty days between its readings; an empty day is never "read".
   let last = day - 1;
   while (last >= 0 && !dayItems(run, last).length) last--;
   const gap = day - 1 - last;   // empty days between the last day with readings and the portion
-  let doneToday = false;
+  // A day finished today: one before `day` holds a tick dated today, or tomorrow after a flight west over the date line. Not always
+  // the last one: a day read ahead, earlier, may stand behind it.
   // A finished plan whose last days are empty is not "done today" (as on 03d0ea090): the day just read is not its last.
-  if (last >= 0 && !(finished && last < day - 1)) {
-    const prev = dayItems(run, last);
-    doneToday = prev.some((it) => ticks[it.k] === dateOf(today)) && todayTicked === 0;
-  }
+  let doneToday = false;
+  if (!todayTicked && !(finished && gap)) for (let d = last; d >= 0 && !doneToday; d--) doneToday = dayItems(run, d).some((it) => ticks[it.k] >= dateOf(today));
   const paused = run.status === 'paused' || !!run.paused;
   const startN = dayNum(run.start);
   const notStarted = !finished && startN != null && today < startN;
