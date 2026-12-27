@@ -111,6 +111,15 @@ describe('the rows, live as you type', () => {
     const rows = goToRows(g, 'John 3:16');
     expect(rows[0]).toMatchObject({ label: 'John 3:16', text: 'For God so loved the world', sub: '' });
   });
+  it("in the reader's own translation, typed or offered, as the panel it opens has it", () => {
+    globalThis.resolveVerseText = (ep) => 'NKJV ' + ep.chapter + ':' + ep.verse;
+    globalThis.translateVerse = (_book, ch, v, tr) => (tr === 'rvr' ? 'RVR ' + ch + ':' + v.n : null);
+    try {
+      expect(goToRows(g, 'John 3:16', { translation: 'rvr' })[0].text).toBe('RVR 3:16');
+      expect(restRows(g, { translation: 'rvr' }).map((r) => r.text.slice(0, 4))).toEqual(['RVR ', 'RVR ', 'RVR ']);
+      expect(goToRows(g, 'John 3:16')[0].text, 'none chosen: the base').toBe('NKJV 3:16');
+    } finally { delete globalThis.translateVerse; }
+  });
 });
 
 describe('where the camera frames a place', () => {

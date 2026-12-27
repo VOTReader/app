@@ -23,7 +23,7 @@
 import { parseReference } from '../../search/ref-parser.js';
 import { searchData } from '../../search/search-data.js';
 import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
-import { verseTextFor } from './places.js';
+import { verseText } from './panel-model.js';
 import { chapterName } from '../chapter-name.js';
 
 /**
@@ -181,14 +181,15 @@ function countsIn(g, lo, hi, density) {
   return n;
 }
 
-/** A row for a place: its label, whether it is a whole chapter or book, the verse's words. */
-export function rowOf(g, place) {
+/** A row for a place: its label, whether it is a whole chapter or book, the verse's words in the
+ * reader's translation, as the panel it opens has them. */
+export function rowOf(g, place, translation) {
   let sub = '', text = '';
   if (place.kind === 'chapter') sub = 'whole chapter';
   else if (place.kind === 'book') sub = 'whole book';
   else {
     const r = refOfVerse(g, place.lo);
-    text = verseTextFor({ bookId: r.bookId, chapter: r.chapter, verse: r.verse });
+    text = verseText(r, translation);
   }
   return { key: place.kind + ':' + place.lo + '-' + place.hi, label: place.label, sub, text, place };
 }
@@ -200,7 +201,7 @@ export function rowOf(g, place) {
  * for a book, its most connected chapters; for a book name not finished, the books it begins.
  * @param {any} g
  * @param {string} query
- * @param {{ density?: any, limit?: number }} [opts]  limit: 5 on PC, 3 on the phone
+ * @param {{ density?: any, limit?: number, translation?: string }} [opts]  limit: 5 on PC, 3 on the phone
  * @returns {GoToRow[]}
  */
 export function goToRows(g, query, opts) {
@@ -212,7 +213,7 @@ export function goToRows(g, query, opts) {
   const seen = new Set();
   const add = (place) => {
     if (!place || rows.length >= limit) return;
-    const row = rowOf(g, place);
+    const row = rowOf(g, place, opts && opts.translation);
     if (seen.has(row.key)) return;
     seen.add(row.key);
     rows.push(row);
@@ -280,7 +281,7 @@ function mostThreads(g, density, n) {
  * first), then the verses with the most threads, a way in for a reader with nowhere in mind. The
  * first row of each group carries the group's `head`.
  * @param {any} g
- * @param {{ been?: string[], density?: any, limit?: number }} [opts]  been: the stops' labels, newest first;
+ * @param {{ been?: string[], density?: any, limit?: number, translation?: string }} [opts]  been: the stops' labels, newest first;
  *   limit: rows a group
  * @returns {GoToRow[]}
  */
@@ -293,7 +294,7 @@ export function restRows(g, opts) {
     const rows = [];
     for (const place of places) {
       if (!place || rows.length >= limit) continue;
-      const row = rowOf(g, place);
+      const row = rowOf(g, place, opts && opts.translation);
       if (seen.has(row.key)) continue;
       seen.add(row.key);
       rows.push(rows.length ? row : Object.assign(row, { head }));
