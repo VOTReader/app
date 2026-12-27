@@ -174,6 +174,14 @@ describe('What you read, changed on a running plan', () => {
     expect([totalDays(back), back.pace]).toEqual([totalDays(run), { mode: 'minutes', n: 8 }]);
   });
 
+  it('a short book put in and taken out again leaves the finish where it was, at so many minutes a day too', () => {
+    for (const n of [6, 8, 12]) {
+      const john = newRun({ plan: 'john', name: 'John', tracks: picksTracks([{ t: 'b', id: 'john', some: null }]), share: 'side', pace: { mode: 'minutes', n } }, NOW);
+      const run = markDay(john, 0, true, NOW), back = change(change(run, (p) => p.concat({ t: 'b', id: 'jonah', some: null })), (p) => p.filter((x) => x.id !== 'jonah'));
+      expect(runStatus(back, NOW).projected, n + ' minutes').toBe(runStatus(run, NOW).projected);
+    }
+  });
+
   it('is as long from day 1 again as it is now', () => {
     const john = markDay(startPlan('john', NOW), 0, true, NOW), again = (run) => totalDays(newRun({ plan: run.plan, tracks: run.tracks, pace: againPace(run) }, NOW));
     const more = change(john, (p) => p.concat({ t: 'b', id: 'genesis', some: null }));
