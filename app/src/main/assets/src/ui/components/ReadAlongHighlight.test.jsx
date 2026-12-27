@@ -31,7 +31,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 
 import { AudioPlayer, trackUrl } from '../../utils/audio-player.js';
 import { letterHlKey } from '../../utils/hl-keys.js';
-import { ReadAlongHighlight, fragmentAt, rangeIn, offsetIn, fragmentAtPoint } from './ReadAlongHighlight.jsx';
+import { ReadAlongHighlight, fragmentAt, rangeIn, offsetIn, fragmentAtPoint, toTheVoice } from './ReadAlongHighlight.jsx';
 import { formatBOffsetMap, formatBDomText } from '../../utils/format-b-dom-text.js';
 import { resetSyncLoadersForTests } from '../../utils/sync-loaders.js';
 
@@ -965,6 +965,38 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     runGlide();
     expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
     expect(pill() && pill().getAttribute('aria-label')).toMatch(/below$/);
+  });
+
+  /** Ahead of the voice he looks something up (a related verse, a footnote's passage): this page goes, and Back brings it again. */
+  const lookUpAndBack = (/** @type {() => void} */ meanwhile = () => {}) => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    const page = mount();
+    play();
+    clockTo(2);
+    handScroll(BELOW);
+    page.unmount();
+    nowSpy.mockReturnValue(t0 + 9000);
+    meanwhile();
+    mount();
+    clockTo(6);
+    runGlide();
+  };
+
+  it('back from something looked up while he read ahead: the page stays where he had it, and the pill stands', () => {
+    lookUpAndBack();
+    expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
+    expect(pill() && pill().getAttribute('aria-label')).toMatch(/below$/);
+  });
+
+  it('but the reading opened from the player, or begun anew meanwhile, goes to the voice', () => {
+    lookUpAndBack(toTheVoice);
+    expect(scroller.scrollTop).toBeCloseTo(1200 - 280, 5);
+    cleanup();
+    lookUpAndBack(play);
+    expect(scroller.scrollTop).toBeCloseTo(1200 - 280, 5);
+    expect(pill()).toBeNull();
   });
 
   it('the voice brought onto the screen by a tap lets go at once, not after the hand window', () => {

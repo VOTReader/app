@@ -34,6 +34,7 @@ import { hasTextDestination, PlayIcon, PauseIcon, SpinnerIcon } from './AudioShe
 import { useStillLoading } from './AudioPlayButton.jsx';
 import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet, placeWord, upNextLeft, useWholeQueue } from './PlayerSheets.jsx';
 import { PlayerWords } from './PlayerWords.jsx';
+import { toTheVoice } from './ReadAlongHighlight.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
@@ -339,7 +340,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
     reader || null,   // readerLabel says it whole: 'Read by Benjamin', 'Text-to-speech'
   ].filter(Boolean).join(' · ');
   const canRead = hasTextDestination(current) && typeof window !== 'undefined' && typeof window.__openAudioText === 'function';
-  const openReading = () => { window.__openAudioText(current); onClose(); };
+  const openReading = () => { toTheVoice(); window.__openAudioText(current); onClose(); };
   // A queue the listener made (source mode 'custom': reordered, pruned, a lone saved recording, a plan's portion)
   // switches voice IN PLACE and keeps its shape (switchVoiceInPlace); only when that cannot be done does the rebuild,
   // which would drop it, ask first (owner directive 2026-08-10). Plain queues rebuild to themselves.
