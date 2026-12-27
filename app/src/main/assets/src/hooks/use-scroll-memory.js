@@ -260,6 +260,7 @@ function startRestore(saved, onRead) {
   // late: the one below put him back on his old verse after the link had landed, and held him there (12-27).
   __landRestore = function () { landed = true; release(); };
   function settle() {
+    hear('remove', MOVES, onHand);
     raf = requestAnimationFrame(function () {
       if (__scrollEl && !landed) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
       raf2 = requestAnimationFrame(function () { document.body.classList.remove('scroll-restoring'); });
@@ -312,7 +313,7 @@ function startRestore(saved, onRead) {
   var over = function () { hear('remove', MOVES, onHand); document.body.classList.remove('scroll-restoring'); };
   hear('add', MOVES, onHand);
   var land = function () {
-    if (landed) { hear('remove', MOVES, onHand); settle(); return; }
+    if (landed) { settle(); return; }
     tries += 1;
     var deadline = tries >= MAX_TRIES;
     if (hand || (deadline && !__scrollEl)) { over(); return; }
@@ -327,7 +328,7 @@ function startRestore(saved, onRead) {
       var tallEnough = (__scrollEl.scrollHeight - __scrollEl.clientHeight) >= t.y - 2;
       // A list that has been drawn a while without the row he left at: the row is gone (a note deleted, a bookmark moved).
       var rowGone = tries > ROW_TRIES && !!__scrollEl.querySelector('[data-place]');
-      if (t.anchored || ((!anchorKey || rowGone) && tallEnough) || deadline) { hear('remove', MOVES, onHand); settle(); return; }
+      if (t.anchored || ((!anchorKey || rowGone) && tallEnough) || deadline) { settle(); return; }
     }
     raf = requestAnimationFrame(land);
   };
