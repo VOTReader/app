@@ -53,7 +53,7 @@ export function clickEndedSelection(el) {
  */
 export function swallowFollowUpClicks(ms = FOLLOW_UP_MS, doc = typeof document === 'undefined' ? null : document, at = null) {
   if (!doc) return;
-  const until = Date.now() + ms;
+  let until = Infinity;
   const types = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick'];   // a finger's tap on a mark is read as it lifts
   /** @param {Event} ev */
   const eat = (ev) => {
@@ -63,7 +63,8 @@ export function swallowFollowUpClicks(ms = FOLLOW_UP_MS, doc = typeof document =
   };
   const off = () => types.forEach((t) => doc.removeEventListener(t, eat, true));
   types.forEach((t) => doc.addEventListener(t, eat, true));
-  setTimeout(off, ms);
+  // Counted from when what the press opened stands: drawing it may keep a slow phone busy, and a tap made meanwhile is told only then.
+  setTimeout(() => { until = Date.now() + ms; setTimeout(off, ms); });
 }
 
 /**

@@ -2,7 +2,7 @@
    and summary are words AND controls. A double-click on a heading hid every
    heading with its first click and selected a word of the verse that slid up
    with its second; a drag over a heading's words hid them. */
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { clickEndedSelection, swallowFollowUpClicks, tapToggle } from './tap-guard.js';
 
 const origGetSelection = window.getSelection;
@@ -58,6 +58,10 @@ describe('clickEndedSelection', () => {
 });
 
 describe('swallowFollowUpClicks', () => {
+  // One page for them all: each guard is run out before the next test.
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.runAllTimers(); });
+
   it('eats the rest of a double-click wherever it lands, and lets single presses through', () => {
     const verse = document.createElement('span');
     verse.textContent = 'He who believes';
@@ -86,6 +90,22 @@ describe('swallowFollowUpClicks', () => {
     tap(64, 690);
     expect(seen).not.toHaveBeenCalled();
     tap(200, 700);
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it('eats a second tap told late, because the page the first one opened kept the phone busy', () => {
+    vi.useFakeTimers();
+    const listen = document.createElement('button');
+    document.body.appendChild(listen);
+    const seen = vi.fn();
+    listen.addEventListener('click', seen);
+    const tap = () => listen.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 180, clientY: 282 }));
+    swallowFollowUpClicks(500, document, new MouseEvent('click', { detail: 1, clientX: 180, clientY: 282 }));
+    vi.setSystemTime(Date.now() + 700);   // no timer has run: the page is still being drawn
+    tap();
+    expect(seen).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(501);
+    tap();
     expect(seen).toHaveBeenCalledTimes(1);
   });
 
