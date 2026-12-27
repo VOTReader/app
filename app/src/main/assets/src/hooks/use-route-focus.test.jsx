@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url';
 import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener, routeUnit, openRouteFresh, placeOnGlass } from './use-route-focus.js';
 import { announceUpdateIfAny, markUpdateReload } from '../utils/update-toast.js';
 import { RouteSlot } from '../components/RouteSlot.jsx';
-import { pageHeading } from '../utils/focus-return.js';
+import { focusHeading, pageHeading } from '../utils/focus-return.js';
 import { sharedState } from '../utils/shared-state.js';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { utilityNav, rootNavStart } from '../ui/components/RootNav.jsx';
@@ -101,6 +101,9 @@ const ROUTES = {
       <button type="button" onClick={() => api.go('chapter', curUnit === 'gen:1' ? 'gen:2' : 'gen:1')}>Next chapter</button>
     </Layout>
   ),
+  /* The reader's own way (ui/pager): the layout stays, the pages change inside it, and the ones beside are inert. */
+  reader: () => <ReaderLike />,
+  readerTwo: () => <ReaderLike />,
   hit: () => (
     <Layout nav={utilityNav({ title: 'A hit', onBack: () => api.go('results'), backLabel: 'Back to results' })}>
       <p>The letter the hit opened</p>
@@ -123,6 +126,32 @@ function ResultsLike() {
     </Layout>
   );
 }
+
+/* A verse's link opens its sheet, the sheet opens the place it leads to and closes in the same moment: the focus trap gives
+   the focus back to the icon, which has gone with its page, so to the title that stands there now (focus-return.js). */
+function ReaderLike() {
+  const [open, setOpen] = React.useState(null);
+  const was = React.useRef(open);
+  React.useLayoutEffect(() => { if (was.current && !open) focusHeading(pageHeading()); was.current = open; }, [open]);
+  const page = (u, live) => (
+    <div key={u} className={'pager-page' + (live ? ' is-active' : '')} ref={(el) => { if (el && !live) el.setAttribute('inert', ''); }}>
+      {live ? <h1>{'Page ' + u}</h1> : null}
+      <p>Words of {u} <span role="button" tabIndex={0} aria-label="Open link" data-of={u + ' 1'} onClick={() => setOpen('next')} /></p>
+      <p>More of {u} <span role="button" tabIndex={0} aria-label="Open link" data-of={u + ' 2'} onClick={() => setOpen('next')} /></p>
+      <a href="#x" onClick={(e) => { e.preventDefault(); api.go(curScreen, 'psalms:23'); }}>See the psalm</a>
+    </div>
+  );
+  return (
+    <div className="screen-layout reader">
+      <nav className="top-nav"><button type="button" onClick={() => api.go(curScreen, 'john:15')}>Contents</button></nav>
+      {drawnBefore ? page('genesis:1', false) : null}
+      {page(curUnit.replace(/~\d$/, ''), true)}
+      <button type="button" className="back-hint-pill" key={'pill ' + curUnit} onClick={() => api.go('reader', 'john:15')}>Back to John 15</button>
+      {open ? <div role="dialog" aria-modal="true"><button type="button" onClick={() => { setOpen(null); api.go(...goesTo); }}>Open</button></div> : null}
+    </div>
+  );
+}
+let goesTo = ['reader', 'psalms:23']; let drawnBefore = false;
 
 /* A list that shows more, a row that goes, a question that closes with its own press. */
 function ListsLike() {
@@ -148,21 +177,21 @@ function Anchored() {
     </Layout>
   );
 }
-let curUnit = null;
+let curUnit = null; let curScreen = 'home';
 function Harness({ drawn = null }) {
   const [screen, setScreen] = React.useState('home');
   const [unit, setUnit] = React.useState(null);
-  curUnit = unit;
+  curUnit = unit; curScreen = screen;
   const [tab, setTab] = React.useState('0');
   const [overlay, setOverlay] = React.useState(false);
   const [sheet, setSheet] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
   api = { go: (s, u) => { setScreen(s); if (u !== undefined) setUnit(u); }, tab: setTab, overlay: setOverlay, sheet: setSheet, menu: setMenu };
-  const routeFocus = useRouteFocus({ screen, tab, overlayOpen: overlay, unit: screen === 'chapter' ? unit : null });
+  const routeFocus = useRouteFocus({ screen, tab, overlayOpen: overlay, unit: screen === 'chapter' || /^reader/.test(screen) ? unit : null });
   return (
     <>
       {drawn ? <div className="tab-bg-draw" aria-hidden="true" inert=""><RouteSlot route={ROUTES[drawn]} /></div> : null}
-      <RouteFocusContext.Provider value={routeFocus}><ErrorBoundary key={screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary></RouteFocusContext.Provider>
+      <RouteFocusContext.Provider value={routeFocus}><ErrorBoundary key={/^reader/.test(screen) ? 'reader' : screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary></RouteFocusContext.Provider>
       <nav className="tab-bar"><button type="button" onClick={() => setScreen('home')}>Read</button></nav>
       {sheet ? <div role="dialog" aria-modal="true"><button type="button">Sheet button</button></div> : null}
       {menu ? <div role="menu" aria-label="Quick settings"><button type="button" role="menuitem">Settings row</button></div> : null}
@@ -520,7 +549,7 @@ describe('wired once, at the route level', () => {
   it('app.jsx: one manager, the provider around the live screen only', () => {
     const app = src('app.jsx');
     const scope = app.slice(app.indexOf('<RouteFocusScope '), app.indexOf('</RouteFocusScope>'));
-    expect(scope).toMatch(/screen=\{screen\} tab=\{activeTab\.id\} unit=\{routeUnit\(\{ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId \}\)\}/);
+    expect(scope).toMatch(/screen=\{screen\} tab=\{activeTab\.id\} unit=\{routeUnit\(\{ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId, inPage \}\)\}/);
     expect(scope.match(/<RouteSlot |<ReaderPager /g), 'the reader, or a keyed screen, and nothing else').toEqual(['<ReaderPager ', '<RouteSlot ']);
     expect(app.match(/<RouteFocusScope /g), 'one scope, one manager').toHaveLength(1);
     expect(src('ui/components/TabStage.jsx')).not.toMatch(/RouteFocus/);
@@ -612,6 +641,22 @@ describe('a reading is its screen and its unit: a result in another chapter is a
     expect(desc(active())).toBe('BUTTON:Result in John');
   });
 
+  it('results > John 4 > on to another chapter by a link or Go to > Back to results: that result, and never the box', async () => {
+    await boot();
+    press(named(/^Search$/)[0] || named(/^Volumes$/)[0]);
+    act(() => { api.go('results'); });
+    await frames();
+    press(named(/^Result in John$/)[0]);
+    await frames(200);
+    act(() => { active().blur(); api.go('chapter', 'psalms:23'); });
+    await frames(200);
+    focusSpy.mockClear();
+    press(named(/^Back to results$/)[0]);
+    await frames(200);
+    expect(desc(active())).toBe('BUTTON:Result in John');
+    expect(focusSpy.mock.contexts.some((e) => e.matches('input')), 'the box would bring up a phone’s keyboard').toBe(false);
+  });
+
   it('a chapter turn on the same screen moves no focus, and Back from Search lands on the bar\'s Search of the chapter now shown', async () => {
     await boot();
     act(() => { api.go('chapter', 'gen:1'); });
@@ -629,6 +674,115 @@ describe('a reading is its screen and its unit: a result in another chapter is a
   });
 });
 
+/* 2026-12-27: the reader keeps one layout for all its pages, so the title of the page a link opened was taken for the control
+   that had opened it, and a link from one Bible chapter to another (one screen id) for a page turn: Back gave the focus to the
+   page's title, screens above the verse, or to nothing. */
+describe('Back from a link in the reader gives the focus to the link', () => {
+  const icon = (of) => document.querySelector('[data-of="' + of + '"]');
+  afterEach(() => { goesTo = ['reader', 'psalms:23']; drawnBefore = false; });
+  /** Opens John 15 and follows its second link, by the sheet. */
+  async function follow() {
+    await boot();
+    act(() => { api.go('reader', 'john:15'); });
+    await frames();
+    press(icon('john:15 2'));
+    await frames();
+    press([...document.querySelectorAll('[role="dialog"] button')][0]);
+    await frames(200);
+    expect(desc(active()), 'there: the title').toBe('H1:Page ' + goesTo[1]);
+  }
+
+  it.each([['another page of the same screen', 'reader'], ['a page of another screen', 'readerTwo']])('to %s', async (_n, screen) => {
+    goesTo = [screen, 'psalms:23'];
+    await follow();
+    press(document.querySelector('.back-hint-pill'));
+    await frames(200);
+    expect(active()).toBe(icon('john:15 2'));
+  });
+
+  it('one after another, each Back to its own link', async () => {
+    await follow();
+    const second = icon('psalms:23 1');
+    goesTo = ['readerTwo', 'acts:2'];
+    press(second);
+    await frames();
+    press(document.querySelector('[role="dialog"] button'));
+    await frames(200);
+    act(() => { active().blur(); api.go('reader', 'psalms:23'); });   // Escape, the phone's Back: a bare change of page
+    await frames(200);
+    expect(active()).toBe(icon('psalms:23 1'));
+    act(() => { api.go('reader', 'john:15'); });
+    await frames(200);
+    expect(active()).toBe(icon('john:15 2'));
+  });
+
+  it('the page beside, drawn when he left and not yet when he is back, does not count', async () => {
+    drawnBefore = true;
+    await follow();
+    drawnBefore = false;
+    press(document.querySelector('.back-hint-pill'));
+    await frames(200);
+    expect(active()).toBe(icon('john:15 2'));
+  });
+
+  it('to another place of the same page: Back finds the link, from the place it led to and from the pill', async () => {
+    for (const from of ['place', 'pill']) {
+      await boot();
+      act(() => { api.go('reader', 'john:15'); });
+      await frames();
+      press(icon('john:15 2'));
+      goesTo = ['reader', 'john:15~1'];
+      await frames();
+      press(document.querySelector('[role="dialog"] button'));
+      await frames(200);
+      const place = document.querySelector('.is-active p');
+      place.tabIndex = -1; place.focus();   // the landing (utils/landing-mark.js)
+      await frames();
+      if (from === 'pill') press(document.querySelector('.back-hint-pill')); else act(() => { api.go('reader', 'john:15'); });
+      await frames(200);
+      expect(active(), from).toBe(icon('john:15 2'));
+      cleanup();
+    }
+  });
+
+  it('pressed in the frame the title took the focus: Back finds the link all the same', async () => {
+    await boot();
+    act(() => { api.go('reader', 'john:15'); });
+    await frames();
+    act(() => { focusHeading(pageHeading()); press(icon('john:15 2')); });
+    await frames();
+    press(document.querySelector('[role="dialog"] button'));
+    await frames(200);
+    press(document.querySelector('.back-hint-pill'));
+    await frames(200);
+    expect(active()).toBe(icon('john:15 2'));
+  });
+
+  it('a page a sheet opened keeps the focus on its title, also one he had left by a link', async () => {
+    await follow();
+    goesTo = ['reader', 'john:15'];
+    press(icon('psalms:23 1'));
+    await frames();
+    press(document.querySelector('[role="dialog"] button'));
+    await frames(200);
+    expect(desc(active())).toBe('H1:Page john:15');
+  });
+
+  it('a link in the words, with no sheet, gives it to the title; what still has it keeps it', async () => {
+    await boot();
+    act(() => { api.go('reader', 'john:15'); });
+    await frames();
+    press([...document.querySelectorAll('.is-active a')][0]);
+    await frames(200);
+    expect(desc(active())).toBe('H1:Page psalms:23');
+    const contents = named(/^Contents$/)[0];
+    contents.focus();
+    act(() => { api.go('reader', 'acts:2'); });
+    await frames(200);
+    expect(active()).toBe(contents);
+  });
+});
+
 describe('routeUnit: only the fields the screen reads', () => {
   it('a chapter, a letter, a study chapter; none for a screen without a reading', () => {
     const tab = { bookId: 'john', chapterNum: 4, letterId: 'v1-l5', studyId: 'mt', studyChapterId: 'c3' };
@@ -638,6 +792,8 @@ describe('routeUnit: only the fields the screen reads', () => {
     expect(routeUnit({ screen: 'vot-one-letter', isLetterScreen: true, ...tab })).toBe('v1-l5');
     expect(routeUnit({ screen: 'search', ...tab })).toBe(null);
     expect(routeUnit({ screen: 'history', ...tab })).toBe(null);
+    expect(routeUnit({ screen: 'bible-ch', ...tab, inPage: 0 })).toBe('john:4');
+    expect(routeUnit({ screen: 'bible-ch', ...tab, inPage: 1 }), 'followed to another place of it').not.toBe('john:4');
   });
 });
 
