@@ -231,7 +231,7 @@ const ENTRIES = [
 function journalGlobals(entries = ENTRIES) {
   put('JournalStore', mkStore({
     get: (id) => entries.find((e) => e.id === id) || null, all: () => entries.slice(),
-    togglePin: vi.fn(), remove: vi.fn(), associatedDataSummary: () => null, collectAllMediaIds: () => [], isReady: () => true,
+    togglePin: vi.fn(), remove: vi.fn(), associatedDataSummary: () => null, collectAllMediaIds: () => [], mediaIdsOnDisk: () => Promise.resolve([]), isReady: () => true,
   }));
   put('JournalHelpers', { ...RealJournalHelpers, resolveChapterCard: () => ({ eyebrow: 'Bible', title: 'Psalms 23' }), resolveNotebookCard: () => ({ eyebrow: 'Notebook', title: 'Faith' }) });
   put('JournalCardMenu', JournalCardMenu);
