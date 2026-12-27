@@ -4800,38 +4800,29 @@
     /* Side-scroll cue — fade the right edge of the color strips so it's clear
        the palette continues off-screen (the colors overflow horizontally on
        a phone). Applied to all three color rows for consistency. */
-    /* ── LINK ICON (next to verse) ───────────────────────────────── */
-    .verse-link-icon {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; margin-left: 4px;
-      vertical-align: middle; cursor: pointer;
-      opacity: 0.5; transition: opacity 0.15s;
+    /* ── LINK ICONS (after a verse; in a letter, where the linked words end) ── */
+    /* The icon keeps to its word: as a box of its own it could stand alone on the next line (one linked verse in ten), since a
+       line may break before any such box, joiner or not. So it is room in the line, a joiner and padding, and the glyph hangs
+       in it; the glyph's padding is the tap area, the size of its line (#10 below; a child element, as Safari wants it).
+       user-select is left alone: Android's drag-selection passes over the icon. */
+    .verse-link-icon, .inline-link-icon {
+      position: relative; padding-inline-start: 19px; white-space: nowrap;
+      cursor: pointer; opacity: 0.85; transition: opacity 0.15s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .verse-link-icon:active, .verse-link-icon:hover { opacity: 1; }
-    .verse-link-icon svg { width: 16px; height: 16px; stroke: var(--gold-dim); fill: none; stroke-width: 1.8; }
-    /* Inline link icon — injected by applyDOMLinks() at (or as close as possible to)
-       the end of each linked text range. user-select is intentionally NOT set to
-       'none' here — the span has no selectable text content (only an SVG, which
-       browsers treat as non-selectable by default), and leaving user-select at
-       its inherited 'auto' lets Android's drag-selection pass across the icon
-       without the hard boundary that 'none' would create. */
-    .inline-link-icon {
-      display: inline-block;
-      width: 16px; height: 16px; margin: 0 1px 0 2px;
-      vertical-align: -2px; cursor: pointer;
-      opacity: 0.85; transition: opacity 0.15s ease, transform 0.15s ease;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      background: transparent !important;
-    }
-    .inline-link-icon:active { opacity: 1; transform: scale(1.12); }
-    @media (hover: hover) { .inline-link-icon:hover { opacity: 1; transform: scale(1.12); } }
-    .inline-link-icon svg {
-      width: 100%; height: 100%;
+    .verse-link-icon { padding-inline-start: 26px; opacity: 0.5; }
+    .verse-link-icon::before, .inline-link-icon::before { content: "\2060"; }
+    .verse-link-icon svg, .inline-link-icon svg {
+      position: absolute; z-index: 1; top: calc(50% - 15px); inset-inline-start: -8px;
+      box-sizing: content-box; width: 16px; height: 16px; padding: 8px 10px;
+      touch-action: manipulation; transition: transform 0.15s ease;
       stroke: var(--gold-dim); fill: none;
       stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
     }
+    .verse-link-icon svg { top: calc(50% - 14px); inset-inline-start: -3px; }
+    .verse-link-icon:active, .verse-link-icon:hover, .inline-link-icon:active { opacity: 1; }
+    .inline-link-icon:active svg { transform: scale(1.12); }
+    @media (hover: hover) { .inline-link-icon:hover { opacity: 1; } .inline-link-icon:hover svg { transform: scale(1.12); } }
     /* Source icons (container is where the user originated the link) render
        at the brighter gold weight — "primary annotation, I made this."
        Target icons (container is a destination pointed to by another passage)
@@ -5425,12 +5416,12 @@
     /* #10 (idea sweep 2026-10-22): the note and link markers are 14-16 px glyphs, hard to hit on a
        phone. An invisible box the size of the line around each takes a tap near it; it stops short of the lines
        above and below, whose words keep their own taps (tap-to-seek, a long-press to select). The glyph stays on
-       top, so of two markers side by side each keeps its own. */
-    .hl-note-icon, .inline-link-icon { position: relative; }
-    .hl-note-icon::before, .inline-link-icon::before {
+       top, so of two markers side by side each keeps its own. (A link's icon has its own way: LINK ICONS above.) */
+    .hl-note-icon { position: relative; }
+    .hl-note-icon::before {
       content: ''; position: absolute; inset: -8px -10px;
     }
-    .hl-note-icon svg, .inline-link-icon svg { position: relative; z-index: 1; }
+    .hl-note-icon svg { position: relative; z-index: 1; }
     /* ── W2e readers (mock v2 r-bm): the bookmark sheet. A grab, the title, where it is, the name field on
        surface-2 with a clear, one line on where it is kept, then Cancel | Save at the foot. ── */
     /* FIXC: no --inset-bottom here. Every form sheet sits in an overlay that already pads its foot by
@@ -6051,7 +6042,7 @@
 
     /* Stacked note icon — when 2+ note groups end at the same boundary,
        a single icon renders with a count badge. */
-    .hl-note-icon-badge, .inline-link-icon-badge {
+    .hl-note-icon-badge {
       position: relative;
       display: inline-block;
     }
@@ -6072,6 +6063,7 @@
       box-shadow: 0 0 0 1.5px var(--bg);
       z-index: 2;   /* above the glyph (#10) */
     }
+    .inline-link-icon-badge::after { top: calc(50% - 18px); right: -6px; }   /* over the glyph's corner: the box is the line's */
     body.light .hl-note-icon-badge::after, body.light .inline-link-icon-badge::after { box-shadow: 0 0 0 1.5px var(--bg3); }
 
     /* ── LIB-UX pass 2026-07-12 ── */
