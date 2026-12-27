@@ -130,25 +130,13 @@ export const OfflineEditions = {
     if (_running) return _running;
     _running = (async () => {
       if (!_supported()) { _set({ phase: 'unsupported' }); return _state.phase; }
-      const { have, missing } = await _read();
-      const todo = missing.slice();
-      _set({ phase: todo.length ? 'downloading' : 'complete', have, missing, done: 0, total: todo.length });
-      for (const code of todo) {
-        if (!editionCodes().includes(code)) continue;   // put away meanwhile
-        if (!(await _bring(code))) {
-          const now = await _read();
-          _set({ phase: 'stopped', have: now.have, missing: now.missing });
-          return _state.phase;
-        }
-        _set({
-          have: _state.have.concat(code),
-          missing: _state.missing.filter((c) => c !== code),
-          done: _state.done + 1,
-        });
+      for (const came = /** @type {string[]} */ ([]); ;) {   // his list may change while it runs
+        const { have, missing } = await _read(), code = missing.find((c) => !came.includes(c)), done = came.length;
+        _set({ phase: code ? 'downloading' : missing.length ? 'stopped' : 'complete', have, missing, done, total: done + missing.length });
+        if (!code) return _state.phase;
+        if (await _bring(code)) came.push(code);
+        else if (editionCodes().includes(code)) { await OfflineEditions.check(); _set({ phase: 'stopped' }); return _state.phase; }
       }
-      const now = await _read();
-      _set({ phase: now.missing.length ? 'stopped' : 'complete', have: now.have, missing: now.missing });
-      return _state.phase;
     })().finally(() => { _running = null; });
     return _running;
   },
