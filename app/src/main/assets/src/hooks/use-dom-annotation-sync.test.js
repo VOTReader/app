@@ -404,6 +404,23 @@ describe('useDomAnnotationSync — apply pass', () => {
       expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);  // the stale jump is dropped, not left armed
     });
 
+    it('words that mount while a look is planned are the ones it waits for: a shared answer opened at its title', () => {
+      window.AnnotationStore = makeMutableStore();
+      const ann = /** @type {any} */ (window.AnnotationStore);
+      navHandoff.set('pendingScrollHlKey', 'wtlb:pride:226');
+      renderHook(() => useDomAnnotationSync(baseProps({ screen: 'answers-entry', placeKey: 'answers-entry|||pride' })));
+      act(() => { vi.advanceTimersByTime(70); });               // the topic waits for its details: nothing there yet
+      act(() => { ann.bump(); });                                // his marks come from storage: one more look is planned
+      act(() => { vi.advanceTimersByTime(60); });
+      const el = mountMark('wtlb:pride:226');                    // the words come, and that look is taken before their own
+      const v = window.__hlDomV;
+      act(() => { window.__hlDomV = (v || 0) + 1; window.dispatchEvent(new Event('vot-hl-dom')); });
+      act(() => { vi.advanceTimersByTime(200); });
+      window.__hlDomV = v;
+      expect(el.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);
+    });
+
     it('scrolls a study chapter opened cold once the studies finish loading', () => {
       // bible-studies.js is not a lazy corpus: App's studiesLoading flag is the
       // signal, and its flip re-runs the pass as the chapter's blocks mount.
