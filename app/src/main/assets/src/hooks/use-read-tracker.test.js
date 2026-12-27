@@ -443,6 +443,30 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     expect(s.activeMs).toBeGreaterThan(25000);   // FINAL time, not the ~9s completion instant
   });
 
+  /* A short entry is read, for the marks, as soon as its words could have been: 90 of them in nine seconds. "Time spent
+     reading" counted those nine, so five entries read in four minutes came to less than one (2026-12-27). */
+  it('the time spent reading is the time on the page, within what a slow reader needs, and of pages that count', () => {
+    /** Seconds counted of a visit; `counts`: Mark as read is on; `half`: its second half comes on the screen after that long. */
+    const spent = (/** @type {number} */ ms, counts = true, half = 0) => {
+      realStats._resetForTests({ forceLoaded: true });
+      /** @type {any} */ (globalThis).ReadingStatsStore = realStats;
+      window.__onReadingComplete = (/** @type {any} */ p) => { if (counts) realStats.recordCompletion({ key: 'v1:test:item', ...p }); };
+      root = buildContent(2, 45);
+      if (half) hide(paras(root)[1]);
+      const h = mount(root);
+      vi.advanceTimersByTime(half);
+      show(paras(root)[1]);
+      vi.advanceTimersByTime(ms - half);
+      h.unmount();
+      root.remove();
+      return Math.round(realStats.get().totalActiveMs / 1000);
+    };
+    expect(spent(41000)).toBe(40);            // the first second is the page settling
+    expect(spent(3600000)).toBe(84);          // left open: 90 words at 100 a minute, and half a minute
+    expect(spent(3600000, true, 3500000)).toBe(84);   // left open in the middle of it
+    expect(spent(41000, false)).toBe(0);      // Mark as read is off
+  });
+
   it('NEVER moves the viewport — the saved scroll position owns resume (frontier jump retired)', () => {
     /** @type {any} */ (globalThis).ReadingStatsStore = {
       recordProgress: vi.fn(),

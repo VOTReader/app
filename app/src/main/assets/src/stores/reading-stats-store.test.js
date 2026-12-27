@@ -129,6 +129,28 @@ describe('pace samples (recordPaceSample) + measuredWpm', () => {
   });
 });
 
+describe('the rest of a visit (recordPaceSample moreMs)', () => {
+  const read = (/** @type {string} */ key) => ReadingStatsStore.recordCompletion({ key, words: 94, activeMs: 9400 });
+  const left = (/** @type {string} */ key, /** @type {number} */ moreMs) => ReadingStatsStore.recordPaceSample({ key, words: 94, activeMs: 9400 + moreMs, requiredMs: 9400, moreMs });
+  const spent = () => ReadingStatsStore.get().totalActiveMs;
+
+  it('is time spent reading too, once, and only of the page that was just counted', () => {
+    read('a');
+    left('a', 41000);
+    expect(spent()).toBe(50400);
+    left('a', 5000);                       // this visit counted no reading
+    left('b', 5000);
+    expect(spent()).toBe(50400);
+  });
+
+  it('counts at a pace that is no evidence, too', () => {
+    read('a');
+    left('a', 400);                        // left almost at once
+    expect(spent()).toBe(9800);
+    expect(ReadingStatsStore.get().wpmSamples).toHaveLength(0);
+  });
+});
+
 describe('replaceAll (backup restore path)', () => {
   it('fills defaults from a partial payload so old backups cannot break readers', () => {
     ReadingStatsStore.replaceAll({ totalWordsRead: 1234 });
