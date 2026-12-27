@@ -8,7 +8,7 @@ import { render, cleanup } from '@testing-library/react';
 import React from 'react';
 import { placeInMended } from './verse-was.js';
 import { resolveAnchor } from '../renderer/anchor-resolve.js';
-import { TAKEN, versesOf, unmend } from '../../../../../../tools/bible-mends.mjs';
+import { TAKEN, versesOf, unmend, wordingsOf } from '../../../../../../tools/bible-mends.mjs';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../data');
 const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'bsb', 'hnv', 'rvr', 'net', 'gnv', 'orig'];
@@ -66,8 +66,8 @@ describe('marks on a verse whose words were mended', () => {
     // of the older manuscripts. Nothing stored is lost by it: its note stays on the verse.
     expect(lost.filter(([, left]) => !left)).toEqual([]);
     expect(lost.length).toBeLessThan(60);
-    // A Bible taken anew says much in other words: hardly a mark there has nothing left to stand on.
-    expect(marks).toBeGreaterThan(5000);
+    // The Bibles taken anew say much in other words: of these many marks there, one in 600 has nothing left to stand on.
+    expect(marks).toBeGreaterThan(50_000);
     expect(anew.filter((here) => !here).length).toBeLessThan(120);
   }, 60_000);
 
@@ -84,11 +84,22 @@ describe('marks on a verse whose words were mended', () => {
     expect(nowOn('bsb', '1samuel:1:6', 'her viciously')).toBe('her');
   });
 
+  it('goes with a phrase that stands elsewhere in its verse now, and not on what took its place', () => {
+    expect(nowOn('web', 'genesis:25:6', 'Abraham gave')).toBe('Abraham gave');
+  });
+
   it('a whole verse is a whole verse, also with a word before its first', () => {
     const [key, before, now] = mended.bsb.find(([k]) => k === 'luke:14:25');
     expect([before.slice(0, 5), now.slice(0, 3)]).toEqual(['Large', 'Now']);
     expect(nowOn('bsb', key, before)).toBe(now);
     expect(nowOn('bsb', key, before.replace(/[.]$/, ''))).toBe(now);
+  });
+
+  it('finds a mark made on the wording before the last one too', () => {
+    const [, older] = wordingsOf('web'), key = '1thessalonians:5:20', first = older.get('1thessalonians 5:20');
+    expect(first).toContain('prophesies');
+    expect(mended.web.find(([k]) => k === key)?.[1] || versesOf('web').get('1thessalonians 5:20')).toContain('prophecies');
+    expect(nowOn('web', key, 'prophesies', first)).toBe('prophecies');
   });
 
   it('asks the Bible on the page, not every Bible: a mend that only took words out would fit them all', () => {
