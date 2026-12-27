@@ -17,6 +17,7 @@
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeAudioPositionsStore } from './store-merge.js';
 import { isVotAudioUrl } from '../utils/audio-track.js';
+import { timestamp } from './audio-library-store.js';
 
 /** Recordings remembered at once. The LRU drops the least recently touched. */
 export const MAX_AUDIO_POSITIONS = 200;
@@ -38,13 +39,6 @@ const MAX_POSITION_SECONDS = 360000;
 /** @returns {AudioPositionsData} */
 function _empty() {
   return { v: 1, positions: {} };
-}
-
-/** @param {unknown} value @returns {number} */
-function _timestamp(value) {
-  const stamp = Math.floor(Number(value) || 0);
-  // Keep malformed imported dates from sorting above a real present-day entry.
-  return stamp > 0 && stamp < 8640000000000000 ? stamp : 0;
 }
 
 /**
@@ -120,7 +114,7 @@ export function normalizeAudioPositions(value) {
     const t = _seconds(fields.t);
     // A position of zero is indistinguishable from having no memory at all.
     if (t <= 0) continue;
-    rows.push({ url, record: { t, d: _seconds(fields.d), at: _timestamp(fields.at) } });
+    rows.push({ url, record: { t, d: _seconds(fields.d), at: timestamp(fields.at) } });
   }
   rows.sort((a, b) => a.record.at - b.record.at);
   const overflow = Math.max(0, rows.length - MAX_AUDIO_POSITIONS);
