@@ -132,6 +132,12 @@ describe('a note in a list that leaves the app', () => {
   });
 });
 
+it('a bookmark in a study goes by the study’s short name, as a note in it does: one had four lines under its name (12-27)', () => {
+  const parts = texts.filter(([c]) => c.study), said = parts.map(([, e]) => _bookmarkSourcePlace('letter:' + e.id));
+  expect(said).toEqual(parts.map(([c]) => g.studyShortTitle(c.study.title)));
+  expect(said).toContain('YAHUSHUA More Than a Man');
+});
+
 describe('three Introductions, one id (words-3)', () => {
   it('a copy names its own book and gives that book’s address, on the website and in the app', () => {
     for (const [id, book, , , site] of INTROS) {
