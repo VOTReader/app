@@ -121,7 +121,7 @@ describe('How to read this web: four short points about controls that exist', ()
     const card = guide({ about: true });
     expect(card.querySelector('[role="document"] .sw-guide-title').textContent).toBe('About the data');
     // the prophecies are the studies' own pairs, and three gold marks in five stand on a study alone
-    expect(card.textContent).toMatch(/The prophecies, the gold marks and the Volumes\u2019 citations come from the letters, the studies and the study notes\./);
+    expect(card.textContent).toMatch(/The rest comes from the letters, the studies and the study notes\./);
     expect(card.textContent).toMatch(/OpenBible\.info/);
     expect(card.textContent).toMatch(/CC-BY/);
     expect(card.querySelector('.sw-guide-close').textContent).toBe('Done');

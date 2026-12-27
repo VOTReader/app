@@ -1403,7 +1403,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {hasGoogleBar() && (
               <SettingsRow
                 label="Google’s search bar"
-                desc="Comes when you press and hold a word"
+                desc={'Comes when you ' + byHand('press and hold', 'double-click') + ' a word'}
                 find="touch to search tap see results chrome bottom popup hide covers highlight select"
                 checked={settings.googleBar !== false}
                 onToggle={() => onSetting("googleBar", settings.googleBar === false)}

@@ -152,7 +152,8 @@ describe('a note in a list that leaves the app', () => {
 
 it('a bookmark in a study goes by the study’s short name, as a note in it does: one had four lines under its name (12-27)', () => {
   const parts = texts.filter(([c]) => c.study), said = parts.map(([, e]) => _bookmarkSourcePlace('letter:' + e.id));
-  expect(said).toEqual(parts.map(([c]) => g.studyShortTitle(c.study.title)));
+  // one that is a single page is named by the row's first line: here it says where it stands
+  expect(said).toEqual(parts.map(([c, e]) => (c.study.title === e.title ? 'Studies' : g.studyShortTitle(c.study.title))));
   expect(said).toContain('YAHUSHUA More Than a Man');
 });
 
