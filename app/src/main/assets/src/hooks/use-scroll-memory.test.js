@@ -768,6 +768,27 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     return a;
   }
 
+  // 2026-12-27, Chrome on a computer: the app opened again on a letter left in the middle with the wheel turning lost the
+  // place in 16 of 29 openings. The move came between the words being drawn and the frame that would have put them there.
+  it.each([['named by its words', { anchorKey: 'v', anchorOff: 10 }], ['kept by its depth alone', { anchorKey: null, anchorOff: 0 }]])('a hand already moving when the page is drawn does not lose a place %s', (_how, by) => {
+    stubContainerRect(0);
+    let top = 0, room = 0;   // nothing drawn yet: nothing to scroll
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set(v) { top = Math.min(v, room); } });
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => el.clientHeight + room });
+    tab.scrollPositions['letter-beta'] = { y: 510, pct: 0.3, ...by };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    const move = () => { el.dispatchEvent(new Event('wheel', { bubbles: true })); };
+    act(() => { move(); vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(0);
+    act(() => { room = 1400; addAnchor('v', 500); move(); vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(510);
+    act(() => { move(); scrollTo(570); vi.advanceTimersByTime(300); });   // and from there it is his
+    expect(el.scrollTop).toBe(570);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
+
   it('restores to the content ANCHOR, not the drifted pixel y, when the element is present', () => {
     stubContainerRect(0);
     addAnchor('v', 500);
