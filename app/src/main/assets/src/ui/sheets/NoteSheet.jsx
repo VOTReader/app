@@ -146,11 +146,12 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   else if (!foundRef.current && segs[0]) foundRef.current = { kind: segs[0].ann.kind, color, next: typeof NoteDefaultStore !== 'undefined' ? NoteDefaultStore.get() : null };
   const putLookBack = () => {
     const was = foundRef.current;
-    if (!was || (was.kind === segs[0]?.ann.kind && was.color === color)) return;
+    if (!was) return;
+    if (was.next) NoteDefaultStore.set(was.next.style, was.next.color);
+    if (was.kind === segs[0]?.ann.kind && was.color === color) return;
     AnnotationStore.recolorGroup(groupId, was.color);
     AnnotationStore.convertGroup(groupId, was.kind);
     NoteStore.update(groupId, { color: was.color });
-    if (was.next) NoteDefaultStore.set(was.next.style, was.next.color);
   };
 
   /** @param {'cancel' | 'close'} intent */

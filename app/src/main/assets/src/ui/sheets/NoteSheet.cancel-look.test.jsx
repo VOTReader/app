@@ -49,6 +49,17 @@ describe('NoteSheet: Cancel puts back the look he found', () => {
     expect(NoteStore.get('g')).toMatchObject({ body: 'My words', color: 'yellow' });
   });
 
+  it('a color tried and taken back by hand, then Cancel: the next note is as it was too', () => {
+    note('My words');
+    render(<NoteSheet groupId="g" startInEditMode={false} onClose={() => {}} />);
+    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('radio', { name: /green/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /yellow/i }));
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(look()).toBe('highlight yellow');
+    expect(NoteDefaultStore.get()).toEqual({ style: 'highlight', color: 'blank' });
+  });
+
   it('Save keeps what he chose, and so does a tap beside the sheet with nothing typed', () => {
     note('My words');
     const { container } = render(<NoteSheet groupId="g" startInEditMode={false} onClose={() => {}} />);
