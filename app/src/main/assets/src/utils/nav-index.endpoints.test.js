@@ -123,6 +123,12 @@ describe('navItemPreview — the row subtitle', () => {
       .toBe('And the earth was without form');
   });
 
+  // kept with the link: what its card quotes while the Bible has not been read into the page
+  it('shows all of the words of a range', () => {
+    expect(navItemPreview({ kind: 'bible-chapter', bookId: 'genesis', chapter: 1, verse: 1, verseEnd: 2 }))
+      .toBe('In the beginning And the earth was without form');
+  });
+
   it('falls back to the first section heading for a whole chapter', () => {
     expect(navItemPreview({ kind: 'bible-chapter', bookId: 'genesis', chapter: 1 }))
       .toBe('The Beginning');

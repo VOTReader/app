@@ -467,11 +467,16 @@ describe('lookupVersesFromBooks', () => {
 
 /* ── resolveVerseText ─────────────────────────────────────────── */
 describe('resolveVerseText', () => {
+  // The card of a link to "John 3:16-18" quoted verse 16 alone under that name.
+  it('gives every verse of a range, no more', () => {
+    expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 16, verseEnd: 17 })).toBe('For God so loved the world For God did not send His Son to condemn');
+  });
   it('reads a bible endpoint from BOOKS', () => {
     expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 16 })).toBe('For God so loved the world');
   });
   it('falls back to preview when the bible verse is missing', () => {
     expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 99, preview: 'PV' })).toBe('PV');
+    expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 98, verseEnd: 99, preview: 'PV' })).toBe('PV');
     expect(resolveVerseText({ type: 'bible', bookId: 'nope', preview: 'PV' })).toBe('PV');
   });
   it('reads a study endpoint verse from MATTHEW', () => {

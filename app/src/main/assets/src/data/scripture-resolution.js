@@ -344,28 +344,27 @@ export function findBook(rawName) {
 
 /**
  * Resolve verse text for a saved link endpoint, reading from the BOOKS /
- * MATTHEW corpora and falling back to the endpoint's saved preview/text.
- * @param {{ type?: string, bookId?: string, chapter?: number, verse?: number, preview?: string, text?: string }} endpoint
+ * MATTHEW corpora and falling back to the endpoint's saved preview/text. A
+ * range ("Romans 8:1-4": verse 1, verseEnd 4) gives all of its verses.
+ * @param {{ type?: string, bookId?: string, chapter?: number, verse?: number, verseEnd?: number, preview?: string, text?: string }} endpoint
  * @returns {string}
  */
 export function resolveVerseText(endpoint) {
+  const { verse, verseEnd } = endpoint, words = (/** @type {any[]} */ verses) => (verses || [])
+    .filter((v) => v.n === verse || (v.n > Number(verse) && v.n <= Number(verseEnd))).map((v) => v.text).join(' ');
   if (endpoint.type === 'bible') {
     const book = endpoint.bookId ? _allBooks()[endpoint.bookId] : null;
     if (!book) return endpoint.preview || '';
     const ch = book.chapters && book.chapters.find(c => c.num === endpoint.chapter);
     if (!ch) return endpoint.preview || '';
-    const v = ch.sections && ch.sections.flatMap(s => s.verses).find(v => v.n === endpoint.verse);
-    return v ? v.text : endpoint.preview || '';
+    return words(ch.sections && ch.sections.flatMap(s => s.verses)) || endpoint.preview || '';
   }
   if (endpoint.type === 'study') {
     const M = _matthew();
     if (!M) return endpoint.preview || '';
     const ch = M.chapters && M.chapters.find(c => c.num === endpoint.chapter);
     if (!ch) return endpoint.preview || '';
-    if (endpoint.verse) {
-      const v = ch.verses && ch.verses.find(v => v.n === endpoint.verse);
-      return v ? v.text : endpoint.preview || '';
-    }
+    if (verse) return words(ch.verses) || endpoint.preview || '';
     return ch.title || endpoint.preview || '';
   }
   // Letter/WTLB/Blessed/Holy-Days endpoint — preview already carries excerpt
