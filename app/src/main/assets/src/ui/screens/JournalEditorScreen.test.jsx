@@ -776,10 +776,31 @@ describe('JournalEditorScreen — an update waits for a photo', () => {
     fireEvent.click(photo());
     fireEvent(input(), new Event('cancel'));
     expect(updateHolds()).toEqual([]);
+    const there = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
     fireEvent.click(photo());                                          // a browser that says nothing about it
+    fireEvent.pointerDown(document.body);                              // the picker was slow to come, and stands over the page now
+    await act(() => vi.advanceTimersByTimeAsync(60000));
     expect(updateHolds()).toEqual(['photo']);
+    there.mockReturnValue(true);
     fireEvent.pointerDown(document.body);
+    await act(() => vi.advanceTimersByTimeAsync(9000));
+    expect(updateHolds(), 'they may still be on their way').toEqual(['photo']);
+    await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(updateHolds()).toEqual([]);
+    there.mockRestore();
+  });
+
+  it('a touch of the page between the tap on Photo and the photos does not let it go', async () => {
+    globalThis.JournalMediaStore.compressImage.mockImplementation(() => Promise.resolve({ blob: new Blob(['y']), width: 1, height: 1 }));
+    globalThis.JournalMediaStore.put.mockImplementation(() => Promise.resolve('m_1'));
+    fireEvent.click(photo());
+    fireEvent.pointerDown(document.body);
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(updateHolds()).toEqual(['photo']);
+    fireEvent.change(input(), { target: { files: [new File(['x'], '1.jpg')] } });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(updateHolds()).toEqual([]);
+    expect(JournalStore.all()[0].blocks.filter((b) => b.type === 'image').length).toBe(1);
   });
 });
 
