@@ -183,9 +183,9 @@ describe('the search looks through all an entry shows', () => {
       expect(JournalHelpers.searchText({ ...entry, title: 'Tonight' })).not.toContain(name.toLowerCase());
     }
   });
-  it('a title, a caption and a tag as they were typed', () => {
-    const entry = { title: 'Songs_for_May_1', blocks: [{ type: 'image', caption: 'lake_2_dawn' }], tags: ['prayer_list', 'new_year'] };
-    for (const typed of ['songs_for_may_1', 'lake_2_dawn', 'prayer_list']) expect(JournalHelpers.searchText(entry)).toContain(typed);
+  it('a title, a caption, a cite and a tag as they were typed', () => {
+    const entry = { title: 'Songs_for_May_1', blocks: [{ type: 'image', caption: 'lake_2_dawn' }, { type: 'quote', text: 'Be still', cite: 'old_2_friend' }], tags: ['prayer_list', 'new_year'] };
+    for (const typed of ['songs_for_may_1', 'lake_2_dawn', 'old_2_friend', 'prayer_list']) expect(JournalHelpers.searchText(entry)).toContain(typed);
   });
 
   /* A letter's and a chapter's card were known by name, his own things not: an entry with his note on John 3:17 in it, or
@@ -198,9 +198,10 @@ describe('the search looks through all an entry shows', () => {
       BookmarkStore._resetForTests({ forceLoaded: true });
       NotebookStore._resetForTests({ forceLoaded: true });
       BookmarkStore.add({ id: 'b1', hlKey: 'bible:psalms:23', label: 'Psalms 23', thought: 'for the hard days' });
+      BookmarkStore.add({ id: 'b2', hlKey: 'bible:john:3', label: 'plan_2_read' });
       notebook = /** @type {any} */ (NotebookStore.add('Wednesday group')).id;
       const notes = /** @type {any} */ ({
-        n1: { groupId: 'n1', body: 'Mercy before judgment, always.', fullText: 'For God did not send His Son', keys: ['bible:john:3:17'] },
+        n1: { groupId: 'n1', body: 'Mercy before\njudgment, always.', fullText: 'For God did not send His Son', keys: ['bible:john:3:17'] },
         n2: { groupId: 'n2', body: '', fullText: 'He must increase, but I must decrease.', keys: ['bible:john:3:30'] },
       });
       const entries = /** @type {any} */ ({
@@ -218,9 +219,10 @@ describe('the search looks through all an entry shows', () => {
 
     it.each(/** @type {[string, any, string][]} */ ([
       ['a note by its place', { type: 'note-card', noteGroupId: 'n1' }, 'John 3:17'],
-      ['a note by his words', { type: 'note-card', noteGroupId: 'n1' }, 'before judgment'],
+      ['a note by his words, over two lines', { type: 'note-card', noteGroupId: 'n1' }, 'before judgment'],
       ['a note without words by the passage it stands on', { type: 'note-card', noteGroupId: 'n2' }, 'must increase'],
       ['a bookmark by its name', { type: 'bookmark-card', bookmarkId: 'b1' }, 'Psalm 23'],
+      ['a bookmark by a name as it was typed', { type: 'bookmark-card', bookmarkId: 'b2' }, 'plan_2_read'],
       ['a bookmark by his words on it', { type: 'bookmark-card', bookmarkId: 'b1' }, 'hard days'],
       ['a notebook', { type: 'notebook-card', notebookId: '' }, 'Wednesday'],
       ['another entry by its title, as it was typed', { type: 'journal-card', entryId: 'j1' }, 'to_my_grandson'],
