@@ -32,7 +32,7 @@ describe('the shipped KJV wording (search-kjv-twin.json)', () => {
   });
 
   it('reads its verses as kjvEncode reads them, Matthew by the plain chapter’s name', () => {
-    expect(verse('genesis:1:3')).toEqual(kjvEncode('And God said, Let there be light: and there was light.').concat(MODERN ? [TWIN_GAP, ...kjvEncode('And God said, “Let there be light,” and there was light.')] : []));
+    expect(verse('genesis:1:3')).toEqual(kjvEncode('And God said, Let there be light: and there was light.').concat(MODERN ? [...TWIN_GAP, ...kjvEncode('And God said, “Let there be light,” and there was light.')] : []));
     expect(verse('genesis:10:3')).toEqual(kjvEncode('And the sons of Gomer; Ashkenaz, and Riphath, and Togarmah.'));
     expect(verse('matthew-plain:1:2')).toContain('begat');
     expect(T.chapters.has('matthew:1')).toBe(false);
