@@ -650,6 +650,29 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
       });
 
+      it('nor one that took up the old path while another walked on from it; alone, the place it moved to is kept', async () => {
+        await gone();
+        cleanup();
+        const own = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        expect([own.at, own.stops.map((s) => s.verse)], 'PRECONDITION: the reader is at the second').toEqual([1, [15551, 20100]]);
+        const alone = await mount({}, threaded);
+        fireEvent.click(screen.getByRole('button', { name: /^Where you left off/ }));
+        await until(() => alone.container.querySelector('.sw-panel'));
+        fireEvent.click(alone.container.querySelector('.sw-stops .sw-vr-head'));
+        fireEvent.click(screen.getByRole('button', { name: 'Go back here: Genesis 2:552' }));
+        await until(() => title(alone.container) === 'Genesis 2:552');
+        cleanup();
+        const moved = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        expect([moved.at, moved.stops.length], 'back along its own path').toEqual([0, 2]);
+        const older = await mount({}, threaded);
+        fireEvent.click(screen.getByRole('button', { name: /^Where you left off/ }));
+        await until(() => title(older.container) === 'Genesis 2:552');
+        const further = { ...moved, stops: [...moved.stops, { id: 2, verse: 300, label: 'Genesis 1:301', parent: 0, last: -1, open: { mode: 'verse', verse: 300 } }], at: 2 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail: further }));   // the other window walked on
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
+      });
+
       it('"Clear every path" is kept as well: nothing comes back the next time', async () => {
         await gone();
         fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));

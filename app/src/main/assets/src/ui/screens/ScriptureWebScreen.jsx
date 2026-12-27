@@ -395,23 +395,27 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // the saved spot: the filters and the paths as the reader leaves (the screen goes, or the app
   // is put away, which on a phone may be the last the page hears), from My Web too. Filters nobody touched since
   // the last time are not written over those he had: a door at a verse opens without any. Nor is a path nobody walked
-  // on: another window may have, since.
+  // on: another window may have, since. A move along the path is kept unless the stored one is another's by now.
   const spotRef = React.useRef(/** @type {any} */ (web.filters));
   const setHereRef = React.useRef(false);
   if (spotRef.current !== web.filters) setHereRef.current = true;
   spotRef.current = web.filters;
   const trailWasRef = React.useRef(journey.trail);
-  const walkedRef = React.useRef(false);
+  const walkedRef = React.useRef(false), grewRef = React.useRef(false);
   if (trailWasRef.current !== journey.trail) walkedRef.current = true;
+  if (trailWasRef.current.stops.length !== journey.trail.stops.length) grewRef.current = true;
   trailWasRef.current = journey.trail;
+  const seenRef = React.useRef(JSON.stringify((keptRef.current || {}).trail || null));
   const snapRef = React.useRef(journey.snapshot);
   snapRef.current = journey.snapshot;
   React.useEffect(() => {
     const keep = () => {
       if (!graph) return;
       const was = readSavedSpot() || { filters: null, trail: null };
-      saveSpot(setHereRef.current ? spotRef.current : was.filters, walkedRef.current ? snapRef.current() : was.trail);
-      setHereRef.current = walkedRef.current = false;
+      const trail = grewRef.current || (walkedRef.current && JSON.stringify(was.trail) === seenRef.current) ? snapRef.current() : was.trail;
+      saveSpot(setHereRef.current ? spotRef.current : was.filters, trail);
+      seenRef.current = JSON.stringify(trail);
+      setHereRef.current = walkedRef.current = grewRef.current = false;
     };
     const hidden = () => { if (document.visibilityState === 'hidden') keep(); };
     document.addEventListener('visibilitychange', hidden);
