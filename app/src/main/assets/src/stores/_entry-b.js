@@ -118,11 +118,8 @@ import { useTabTitleMemo } from '../hooks/use-tab-title-memo.js';
 import { useLazyBundles } from '../hooks/use-lazy-bundles.js';
 import { useSharedPassageLink } from '../hooks/use-shared-passage-link.js';
 import { useSharedSongsLink } from '../hooks/use-shared-songs-link.js';
-import { useStorageInfo } from '../hooks/use-storage-info.js';
-import { formatBytes } from '../utils/format-bytes.js';
 import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 import { StorageHealth } from '../utils/storage-health.js';
-import { measureUserData, recordUserDataSample } from '../utils/user-data-size.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { marksWholeVerse } from '../utils/whole-verse.js';
 import { registerServiceWorker } from '../utils/sw-register.js';
@@ -242,12 +239,9 @@ Object.assign(window, {
   useLazyBundles,
   useSharedPassageLink,
   useSharedSongsLink,
-  useStorageInfo,
-  formatBytes,
   // The recording sheet (bundle-d) asks for the same recovery the boot runs.
   recoverNativeMemos,
   StorageHealth,
-  measureUserData, recordUserDataSample,
   DiagnosticLog,
   marksWholeVerse,
   // Data

@@ -64,6 +64,10 @@
     "songClock": "read as a free global by AudioSongsScreen.jsx; its tests stub the global",
     "getRecentSearches": "read as a free global by SearchScreen.jsx; its tests stub the global",
     "addRecentSearch": "read as a free global by SearchScreen.jsx; its tests stub the global",
+    "useStorageInfo": "read as a free global by SettingsScreen.jsx; its tests stub the global",
+    "measureUserData": "read as a free global by SettingsScreen.jsx; its tests stub the global",
+    "recordUserDataSample": "read as a free global by SettingsScreen.jsx; its tests stub the global",
+    "formatBytes": "read as a free global by SettingsScreen.jsx, StorageHealthBanner.jsx; its tests stub the global",
     "loadTranslation": "read as a free global by engine.js: what stands on window is _entry-d.js's own, which loads the lines beside the text too, and the search worker has none; its tests stub the global"
   },
   "stores/_entry-b.js": {
