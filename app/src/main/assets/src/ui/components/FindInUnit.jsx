@@ -432,7 +432,7 @@ function inView(root, place) {
  * @param {string} [props.keyPrefix]  the unit's block keys ('letter:<id>:'): only those blocks are read
  */
 export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter', keyPrefix = '' }) {
-  const searchFind = (anchor && anchor.type === 'excerpt' && anchor.find && Array.isArray(anchor.find.terms) && anchor.find.terms.length
+  const searchFind = (anchor && anchor.type === 'excerpt' && !anchor.found && anchor.find && Array.isArray(anchor.find.terms) && anchor.find.terms.length
     && (!anchor.letterId || anchor.letterId === unitId)) ? anchor.find : null;
   const [closed, setClosed] = React.useState(false);
   const [count, setCount] = React.useState(0);
@@ -502,7 +502,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       if (!(block && focusPlace(block))) focusHeading(pageHeading());
     }, 0);
   };
-  const closeAsk = () => { landFocus(); setAsking(false); setQ(''); setTyped(null); setClosed(true); };
+  // Done with the words he searched for: kept on the landing itself, so that Back from a link opened since does not bring them again.
+  const done = () => { landFocus(); if (anchor) anchor.found = true; setClosed(true); };
+  const closeAsk = () => { done(); setAsking(false); setQ(''); setTyped(null); };
 
   // The ⋯ menu's "Find in this letter", while this unit is the one on screen.
   const menuItems = React.useMemo(() => [{ key: 'find-in-unit', label: 'Find in this ' + noun, icon: /** @type {'find'} */ ('find'), onSelect: () => openAskRef.current() }], [noun]);
@@ -693,7 +695,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       </div>
       <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={count < 2 && cur >= 0} onClick={() => go(-1)}><UiIcon name="up" /></button>
       <button type="button" className="find-pill-btn" aria-label="Next place" disabled={count < 2 && cur >= 0} onClick={() => go(1)}><UiIcon name="down" /></button>
-      <button type="button" className="find-pill-done" onClick={() => { landFocus(); setClosed(true); }}>Done</button>
+      <button type="button" className="find-pill-done" onClick={done}>Done</button>
     </div>,
     document.body
   );

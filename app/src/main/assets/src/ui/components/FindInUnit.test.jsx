@@ -137,6 +137,19 @@ describe('FindInUnit', () => {
     expect(marked('vot-find')).toEqual(['flood', 'flood', 'flood']);
   });
 
+  it('Done holds when the page comes back: a link followed from it, then Back', () => {
+    const a = anchor('flooding rain, a great deluge.');
+    const { unmount } = render(<Host anchor={a} />);
+    fireEvent.click([...pill().querySelectorAll('button')].find((b) => b.textContent === 'Done'));
+    expect(pill()).toBe(null);
+    unmount();
+    render(<Host anchor={{ ...a, landed: true }} />);   // as the page's scroll memory keeps it
+    expect(pill()).toBe(null);
+    cleanup();
+    render(<Host anchor={anchor('flooding rain, a great deluge.')} />);   // the result tapped again
+    expect(pill().textContent).toBe('flood1 of 3Done');
+  });
+
   it('a landing on a later place starts there', () => {
     render(<Host anchor={anchor('flood of water which covers, But a flood of judgment')} />);
     expect(pill().textContent).toContain('3 of 3');
