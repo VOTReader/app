@@ -14,6 +14,8 @@ import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
 import { placesUnder } from './reading-list.js';
 import { chapterName } from './chapter-name.js';
+import { planPageOf } from './plan-nav.js';
+import { planStore } from './plan-mode.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -203,9 +205,10 @@ function screenContentPart(tab, screen) {
     return top.k === 'hub' && !top.q && !top.st ? '' : JSON.stringify(top);
   }
   if (screen === 'journal-viewer' || screen === 'journal-editor') return tab.journalEntryId || '';
-  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the bottom page adds nothing
-    const at = tab.plansAt && tab.plansAt.stack; const top = Array.isArray(at) ? at[at.length - 1] : null;
-    return top && top.v !== 'home' ? JSON.stringify(top) : '';
+  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the start page adds nothing
+    const at = tab.plansAt && tab.plansAt.stack, plans = planStore();
+    const top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' }, plans ? plans.active() : []);
+    return top.v === 'start' ? '' : JSON.stringify(top);
   }
   return '';
 }
