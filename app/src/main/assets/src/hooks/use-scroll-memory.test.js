@@ -1481,6 +1481,31 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     expect(go({ letterId: 'beta' }), 'Back').toBe(100);
   });
 
+  it('each step of the way back knows where its page was left, one that a link further on opened again too', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    const go = (/** @type {string} */ letterId, /** @type {any[]} */ way) => {
+      tab.fromLetterStack = way;
+      rerender(baseProps({ letterId })); settleRestoreRaf();
+      rerender(baseProps({ letterId }));   // the tab's new record drawn, as App does
+      return el.scrollTop;
+    };
+    const from = (/** @type {string} */ id) => ({ sourceScreen: 'test-letter', sourceLetterId: id });
+    const back = () => tab.fromLetterStack.slice(0, -1);
+    scrollTo(1200);                                       // at the letter's end, its related topics
+    go('beta', [from('alpha')]);
+    scrollTo(300);
+    go('alpha', [...tab.fromLetterStack, from('beta')]);  // the topic quotes the letter
+    scrollTo(80);
+    tab = tabsArr[0] = JSON.parse(JSON.stringify(tab));   // (kept with the tab, whatever a reload brings back)
+    rerender(baseProps({ letterId: 'alpha' }));
+    expect(go('beta', back())).toBe(300);
+    expect(go('alpha', back())).toBe(1200);
+    go('beta', [from('alpha')]);
+    go('gamma', []);                                      // by another door: nothing is undone
+    expect(go('alpha', [])).toBe(1200);
+  });
+
   it('a page left without a scroll keeps its place, marked as where he has just been', () => {
     tab.scrollPositions['letter-alpha'] = { y: 700, pct: 0.5, anchorKey: null, anchorOff: 0, at: 5 };
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
