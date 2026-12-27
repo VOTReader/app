@@ -44,13 +44,13 @@ import { offsetIn } from '../components/ReadAlongHighlight.jsx';
 function selectionPlace(info) {
   if (!info || typeof document === 'undefined') return null;
   const c = info.hlKey
-    ? document.querySelector('[data-hl-key="' + String(info.hlKey).replace(/"/g, '\\"') + '"]')
+    ? keyedBlock(document, info.hlKey)
     : (info.multiContainers && info.multiContainers[0]) || null;
   return c ? /** @type {HTMLElement} */ (c.closest('.verse') || c) : null;
 }
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
-import { alsoKeys } from '../../renderer/mark-keys.js';
+import { alsoKeys, keyedBlock } from '../../renderer/mark-keys.js';
 import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 
 /** The words chosen on the page are let go. */
@@ -125,7 +125,7 @@ function versesOf(selInfo) {
   const verses = spans.filter((/** @type {any} */ s) => isVerseKey(s.key));
   if (!verses.length) return null;
   const a = verses[0], b = verses[verses.length - 1];
-  const box = b.container || document.querySelector('[data-hl-key="' + CSS.escape(b.key) + '"]');
+  const box = b.container || keyedBlock(document, b.key);
   const whole = verses.length === spans.length && a.start === 0 && !!box && !(box.textContent || '').slice(b.end).trim();
   return { label: passageLabel(a.key, b.key), first: a.key, parts: partsOf(verses.map((/** @type {any} */ s) => s.key)), whole };
 }
@@ -341,7 +341,7 @@ const wordsChosen = (container, all, start, end) => {
     (sweep v32), never the live selection. None for a block where no word is. @param {any} selInfo */
 function marksFor(selInfo) {
   const spans = selInfo.multiVerse ? selInfo.multiSpans || []
-    : [{ ...selInfo, key: selInfo.hlKey, container: document.querySelector('[data-hl-key="' + selInfo.hlKey.replace(/"/g, '\\"') + '"]') }];
+    : [{ ...selInfo, key: selInfo.hlKey, container: keyedBlock(document, selInfo.hlKey) }];
   return spans.map((/** @type {any} */ { container, key, start, end }) => {
     const all = container ? container.textContent : selInfo.text, r = wordsChosen(container, all, start, end);
     return { key, container, ...r, text: hlDisplayText(container, all, r.start, r.end) };
