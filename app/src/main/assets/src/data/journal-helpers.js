@@ -293,7 +293,7 @@ export var JournalHelpers = (function() {
     var e = ctx.entry, place = col ? col.label : typeof studyShortTitle === 'function' ? studyShortTitle(ctx.collection) : ctx.collection;
     if (excerpt && typeof excerpt === 'string' && excerpt.trim().length) {
       // Don't truncate here — the viewer renderer handles collapse/expand
-      // for long bodies via JrnExpandable.
+      // for long bodies via ExpandableText.
       return {
         title: e.title || ctx.title || letterId,
         eyebrow: place,

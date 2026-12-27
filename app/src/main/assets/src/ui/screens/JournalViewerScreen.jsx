@@ -9,6 +9,8 @@ import { versePieces } from '../../utils/passage-verses.js';
 import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
 import { VerseWithNumbers } from '../components/VerseWithNumbers.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { ExpandableText } from '../../components/ExpandableText.jsx';
+import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { pressAt, isSliding } from '../../hooks/use-slider.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -167,7 +169,7 @@ function Source({ name, onOpen }) {
 function Passage({ text, draw, name, onOpen }) {
   return (
     <div className="jrn-passage">
-      <JrnExpandable text={text} threshold={LONG_PASSAGE} className="jrn-passage-text" renderText={draw || function(t) { return t; }} />
+      <ExpandableText text={text} threshold={LONG_PASSAGE} className="jrn-passage-text" renderText={draw || function(t) { return t; }} />
       <Source name={name} onOpen={onOpen} />
     </div>
   );
@@ -298,7 +300,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
     if (!rc) return <LinkCard title={isNote ? 'This note was deleted' : 'This bookmark was deleted'} gone />;
     return (
       <LinkCard title={rc.title} meta={rc.eyebrow === rc.title ? '' : rc.eyebrow} onOpen={openRc}>
-        {rc.body ? <JrnExpandable text={rc.body} threshold={LONG_PASSAGE} className="jrn-emb-body" renderText={function(t) { return t; }} /> : null}
+        {rc.body ? <ExpandableText text={rc.body} threshold={LONG_PASSAGE} className="jrn-emb-body" renderText={function(t) { return t; }} /> : null}
       </LinkCard>
     );
   }

@@ -1,8 +1,8 @@
 /* A quote block over 240 characters drew raw markup and lost its marks (sweep v047).
    ─────────────────────────────────────────────────────────────────
    A short quote renders through jrnRenderInline inside its annotation
-   container (data-hl-key / data-hl-dom). A long one went to JrnExpandable
-   with neither, and ExpandableText printed the raw string: **bold** and
+   container (data-hl-key / data-hl-dom). A long one went to ExpandableText
+   with neither, and it printed the raw string: **bold** and
    {{ref:John 3:16}} showed as literal markers, the ref chip could not be
    tapped, and with no data-hl-key a highlight or note on the quote never
    painted (or one made while it was short vanished once it grew).
