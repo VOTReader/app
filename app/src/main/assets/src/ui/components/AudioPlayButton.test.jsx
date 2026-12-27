@@ -1,6 +1,8 @@
 // @ts-nocheck -- a fake player: HeroListen only subscribes to it.
 /* HeroListen, the Bible screens' ▶ Listen (ra4, Corbin 2026-10-14): "Continue · N min left" when the screen's
    resume question says a Listen tap would pick the chapter up part-way; the tap itself is unchanged. */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -47,6 +49,12 @@ describe('HeroListen: RESUME · N MIN LEFT (ra4)', () => {
     cleanup();
     render(<HeroListen onClick={() => {}} canPlay={() => true} resume={() => ({ at: 85, left: 155 })} name="John" />);
     expect(screen.queryByRole('button', { name: 'Listen to John' })).toBeNull();
+  });
+
+  // 2026-12-27: on a tablet and a computer the pill stood at the left edge of the page and the line far to its right.
+  it('a chapter\'s row holds the pill and its line one under the other, at any width', () => {
+    const css = readFileSync(resolve(import.meta.dirname, '../../../app.css'), 'utf8');
+    expect(css.slice(css.indexOf('    .rd-hero-row {')).split('}')[0]).toContain('flex-direction: column');
   });
 
   // D4b (pictures 15, 21): the pill itself says Not on this phone, never a resume it cannot make.
