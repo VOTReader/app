@@ -54,7 +54,7 @@ import { alsoKeys, keyedBlock } from '../../renderer/mark-keys.js';
 import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 
 /** The words chosen on the page are let go. */
-const dropSelection = () => { window.getSelection().removeAllRanges(); };
+const dropSelection = () => { const s = window.getSelection(); if (s) s.removeAllRanges(); };
 
 /** The words are let go, then their marks change. Verses drawn anew before the page has shown the choice gone stay gray in
  *  Safari on a Mac, as if still chosen: there the marks change a moment later (0 and 30 ms were too soon). Never with a
@@ -376,6 +376,7 @@ export function SelectionToolbar(props) {
  *  @param {{ onLinkRequest: any, onNoteRequest: any, onNavigate?: (endpoint: any, meta: any) => void, onChosen: (words: string) => void }} props */
 function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const [visible, setVisible] = React.useState(false);
+  const closeSheet = React.useCallback(() => { dropSelection(); setVisible(false); }, []);
   // cp1 sweep: true while a RAISED toolbar's selection is being changed — the
   // toolbar fades out of the way until the selection settles (SETTLE_MS).
   const [adjusting, setAdjusting] = React.useState(false);
@@ -451,10 +452,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // so the registration is gated on `visible` state instead.
   useModalRegistry({
     id: 'selection-toolbar',
-    dismiss: () => {
-      setVisible(false);
-      try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
-    },
+    dismiss: closeSheet,
     active: visible,
   });
   const toolbarRef = React.useRef(null);
@@ -640,12 +638,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // always-mounted toolbar would persist with a stale selInfo anchored
   // to a hlKey that no longer exists.
   React.useEffect(() => {
-    window.__hideSelectionToolbar = () => {
-      setVisible(false);
-      try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
-    };
+    window.__hideSelectionToolbar = closeSheet;
     return () => { window.__hideSelectionToolbar = null; };
-  }, []);
+  }, [closeSheet]);
 
   // FIXC: the docked sheet keeps the chosen words in sight. As it rises (and again after each settled handle drag, which
   // hands it a new selInfo), the reading column scrolls them clear of its top; at a chapter's foot the column first gets
@@ -1095,8 +1090,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const choosing = () => visibleRef.current && !!pickRef.current;
     const putAway = () => {
       pickRef.current = null;
-      setVisible(false);
-      try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (_e) { /* nothing chosen */ }
+      closeSheet();
     };
     const openIds = () => (typeof modalRegistry !== 'undefined' ? modalRegistry.openIds() : []);
     const otherSheetOpen = () => openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
@@ -1330,7 +1324,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (selChangeTimerRef.current) { clearTimeout(selChangeTimerRef.current); selChangeTimerRef.current = null; }
       window.__nativeTapAnnotation = null;
     };
-  }, [computeOffset, findHlContainer, goHome]);
+  }, [computeOffset, findHlContainer, goHome, closeSheet]);
 
   const applyHighlight = React.useCallback((color) => {
     if (!selInfo) return;
@@ -1379,19 +1373,17 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // The copy starts inside the tap, while the passage is still selected (utils/copy-share.js copyNow): a browser
     // whose async clipboard never answers used to leave this tap with no "Copied" and no retry sheet.
     const copying = copyNow(text);
-    dropSelection();
-    setVisible(false);
+    closeSheet();
     copying.then((outcome) => {
       if (outcome === 'copied') confirmCopied('Copied');
       else setCopyFallback({ text, verb: 'copy' });
     });
-  }, [selInfo, confirmCopied]);
+  }, [selInfo, confirmCopied, closeSheet]);
 
   const handleLink = React.useCallback(() => {
     if (!selInfo) return;
     offerFocusReturn(selectionPlace(selInfo));
-    dropSelection();
-    setVisible(false);
+    closeSheet();
     // Several verses are one passage, "John 3:16-18", keyed as the verse picker keys one. Several paragraphs have no
     // key of their own: the link stands where they begin, and keeps their words with a space between two of them.
     const spans = (selInfo.multiVerse && selInfo.multiSpans || []).filter((s) => s.start < s.end);
@@ -1402,7 +1394,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         text: spans.map((s) => hlDisplayText(s.container, s.container.textContent, s.start, s.end).trim()).join(' ') };
     }
     onLinkRequest && onLinkRequest(linkInfo);
-  }, [selInfo, onLinkRequest]);
+  }, [selInfo, onLinkRequest, closeSheet]);
 
   const noteOnWords = React.useCallback(() => {
     // New notes use the last-used note default (style + color); the cold-start
@@ -1477,15 +1469,14 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const words = share && share.body ? share.body : selInfo.shareText || selInfo.text;
     // cited ("With title and date"): its citation over the link, whatever the setting adds.
     const text = sharedText(words, cited || source, { action: 'share', target: which, ...(cited ? { choice: 'citation' } : {}) });
-    dropSelection();
-    setVisible(false);
+    closeSheet();
     // 'shared' and 'cancelled' stay quiet: the native sheet was the feedback,
     // and closing it on purpose is not an error.
     shareText(text).then((outcome) => {
       if (outcome === 'failed') { setCopyFallback({ text, verb: 'share' }); return; }
       if (outcome === 'copied-instead') confirmCopied('Copied. Paste it where you want to share it.');
     });
-  }, [selInfo, confirmCopied]);
+  }, [selInfo, confirmCopied, closeSheet]);
 
   // Share's choices, in a row above the actions as it is tapped (until 12-27 only a hold showed them): the app's link and the
   // website's, when the passage has both, and "With title and date", Settings > Sharing's full citation for this one share, with
@@ -1502,12 +1493,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // The Scripture Web's door: the web opens on the selection (webDoorOf, above); Back returns here.
   const webDoor = webDoorOf(selInfo);
   const handleWeb = () => {
-    dropSelection();
-    setVisible(false);
+    closeSheet();
     /** @type {any} */ (window).__openScriptureWeb(webDoor && webDoor.start);
   };
 
-  const closeSheet = () => { dropSelection(); setVisible(false); };
   const openAbout = (/** @type {string} */ tab) => {
     if (!verses) return;
     offerFocusReturn(selectionPlace(selInfo));
@@ -1522,20 +1511,18 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const handleCard = React.useCallback(() => {
     const made = selInfo ? answersCardOf(selInfo, (selInfo.share && selInfo.share.body) || selInfo.text) : null;
     if (!made) return;
-    dropSelection();
-    setVisible(false);
+    closeSheet();
     setCard(made);
-  }, [selInfo]);
+  }, [selInfo, closeSheet]);
 
   const handleSearch = React.useCallback(() => {
     if (!selInfo) return;
     const text = selInfo.text;
-    dropSelection();
-    setVisible(false);
+    closeSheet();
     // Stash query & route to search screen via global bridge
     window.navHandoff.set('pendingSearchQuery', text);
     if (window.__goSearch) window.__goSearch();
-  }, [selInfo]);
+  }, [selInfo, closeSheet]);
 
   // LISTEN FROM HERE: start the recording at the clause the selection starts
   // in. The target was taken when the toolbar was raised, so the press does
@@ -1545,10 +1532,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const target = selInfo.listen;
     if (homeRef.current) lendPlace(homeRef.current.col);   // the page goes with the voice from here
     homeRef.current = null;
-    dropSelection();
-    setVisible(false);
+    closeSheet();
     startListenFrom(target);
-  }, [selInfo]);
+  }, [selInfo, closeSheet]);
 
 
   // feat-audit 1 (hub ruling 11-28): no Bookmark here. A bookmark is the whole page, made from the top bar; marking a
