@@ -654,6 +654,13 @@ describe('bottom dock stack (cz1)', () => {
     expect(at).toBeLessThan(bare.indexOf('body:has(.tour-card.is-high) { --dock-toast-bottom'));
     expect(at).toBeLessThan(bare.indexOf('body:has(.sel-toolbar) { --dock-toast-bottom'));
   });
+  // The only plan deleted, "Psalms deleted · Undo" lay on Start for its eight seconds (360 px: over a third of the button; 180 %: over its upper half).
+  it('a toast goes under the top bar while a plan\'s foot holds the bottom, a sheet over it still first', () => {
+    const sel = 'body:has(:where(.pl-foot)) {';
+    expect(decl(sel, '--dock-toast-bottom')).toBe('auto');
+    expect(decl(sel, '--dock-toast-top')).toBe('var(--dock-under-nav)');
+    expect(bare.indexOf(sel)).toBeLessThan(bare.indexOf('body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen))) {'));
+  });
   it('the root-exit toast and the journal FAB ride the same stack', () => {
     const exit = readFileSync(join(SRC_ROOT, 'utils', 'root-exit-toast.js'), 'utf8');
     expect(exit).toContain("'bottom:var(--dock-toast-bottom, calc(env(safe-area-inset-bottom, 0px) + 2rem))'");
