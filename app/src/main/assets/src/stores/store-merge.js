@@ -268,8 +268,8 @@ export function unionStrings(ours, theirs) {
    to `_cache`. */
 
 /* Reading plan runs (vot-reading-plans, mw18). */
-/** What reading alone changes in a run: its reads by date, and those made outside it (reading-plan-store.js noteRead). */
-const READ_FIELDS = new Set(['ticks', 'own', 'updated']);
+/** What reading alone changes in a run: its reads by date, those made outside it (reading-plan-store.js noteRead), those taken back. */
+const READ_FIELDS = new Set(['ticks', 'own', 'held', 'updated']);
 /** Nothing but reading happened to this copy since the base. @param {any} base @param {any} run */
 const onlyRead = (base, run) => Object.keys({ ...base, ...run }).every((k) => READ_FIELDS.has(k) || JSON.stringify(base[k]) === JSON.stringify(run[k]));
 /** The readings either copy knows of outside the plan, the later date of each; one a side took out since the base (it counts now) stays out. */
