@@ -13,8 +13,8 @@
      the fiddliest interaction here; discrete taps buy the same
      never-leave-the-page property at a fraction of the risk.)
    - IDLE FADE. After ~3s of uninterrupted motion the pill drops to a
-     whisper; any touch restores it. Reading text is the product, and
-     chrome that stays bright competes with it.
+     whisper; any touch or key restores it for as long again. Reading text
+     is the product, and chrome that stays bright competes with it.
    - MOTION HONESTY. The page never moves without a visible reason: text
      stops, the countdown appears, then the page changes. An unannounced
      jump is the single thing most likely to make this feel broken.
@@ -118,16 +118,17 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   // ── Idle fade ────────────────────────────────────────────────────────
   const [dim, setDim] = React.useState(false);
   React.useEffect(() => {
-    if (!running) { setDim(false); return undefined; }
     setDim(false);
-    const t = setTimeout(() => setDim(true), DIM_AFTER_MS);
-    const wake = () => { setDim(false); clearTimeout(t); };
-    document.addEventListener('touchstart', wake, { capture: true, passive: true });
-    document.addEventListener('pointerdown', wake, { capture: true, passive: true });
+    if (!running) return undefined;
+    /** @type {any} */ let t = 0;
+    const wake = () => { setDim(false); clearTimeout(t); t = setTimeout(() => setDim(true), DIM_AFTER_MS); };
+    wake();
+    document.addEventListener('pointerdown', wake, true);
+    document.addEventListener('keydown', wake, true);
     return () => {
       clearTimeout(t);
-      document.removeEventListener('touchstart', wake, true);
       document.removeEventListener('pointerdown', wake, true);
+      document.removeEventListener('keydown', wake, true);
     };
   }, [running, state]);
 
@@ -154,19 +155,26 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   }, [state, advanceAt]);
 
   // ── Measured words/line ──────────────────────────────────────────────
-  // ONCE per page, after paint, off the frame path. requestIdleCallback also
-  // keeps the forced layout clear of the post-advance scroll restore, which
-  // runs its own frame loop for up to ~1.5s.
+  // Once per page, and again when its lines break anew (the phone turned,
+  // another text size or font), after paint, off the frame path.
+  // requestIdleCallback also keeps the forced layout clear of the post-advance
+  // scroll restore, which runs its own frame loop for up to ~1.5s.
   const [wordsPerLine, setWordsPerLine] = React.useState(0);
+  const type = cfg && cfg.type;
   React.useEffect(() => {
-    setWordsPerLine(0);
     const el = scrollRef && scrollRef.current;
-    if (!el) return undefined;
-    const read = () => setWordsPerLine(measureWordsPerLine(el));
-    // onIdle, not a bare requestIdleCallback: WebKit has never shipped that
-    // API, so every iOS reader takes the timer path. utils/on-idle.js.
-    return onIdle(read, { timeout: 1500, fallbackDelay: 0 });
-  }, [scrollRef, placeKey]);
+    if (!enabled || !el) return undefined;
+    let off = () => {};
+    const read = () => {
+      off();
+      // onIdle, not a bare requestIdleCallback: WebKit has never shipped that
+      // API, so every iOS reader takes the timer path. utils/on-idle.js.
+      off = onIdle(() => setWordsPerLine(measureWordsPerLine(el)), { timeout: 1500, fallbackDelay: 0 });
+    };
+    read();
+    window.addEventListener('resize', read);
+    return () => { off(); window.removeEventListener('resize', read); };
+  }, [scrollRef, placeKey, type, enabled]);
 
   // ── Dwell row ────────────────────────────────────────────────────────
   const [dwellOpen, setDwellOpen] = React.useState(false);
@@ -181,7 +189,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
 
   // MEASURED words/min. lines/min × words-per-line, both real numbers; shown
   // only when the page yielded a measurement.
-  const wpm = wordsPerLine > 0 ? Math.round(wordsPerLine * speed) : 0;
+  const wpm = Math.round(wordsPerLine * speed);
 
   // The dwell knob only exists when there is a dwell: with auto-continue off
   // nothing ever waits, so the button would open a row that controls nothing.
