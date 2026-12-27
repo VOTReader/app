@@ -62,6 +62,7 @@ export const LENT = [
   'utils/on-idle.js',
   'utils/opening.js',
   'utils/passage-link.js',
+  'utils/passage-verses.js',
   'utils/phone-text-scale.js',
   'utils/platform-bridge.js',
   'utils/scroll-key.js',
