@@ -12,12 +12,14 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { arcsTouching, nearbyThreads, chapterRange, refOfVerse, nearbyChapter } from './pick.js';
+import { threadEnds } from './focus-state.js';
+import { endRef } from './panel-model.js';
 
 /**
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {number} chapterIndex
  * @returns {{ total:number, groups:Array<{ verse:ReturnType<typeof refOfVerse>,
- *   rows:Array<{ index:number, other:ReturnType<typeof refOfVerse>, tier:'essential'|'famous' }> }> }}
+ *   rows:Array<{ index:number, other:ReturnType<typeof endRef>, tier:'essential'|'famous' }> }> }}
  */
 export function chapterConnections(g, chapterIndex) {
   if (!g || !g.chapters || !g.chapters[chapterIndex]) return { total: 0, groups: [] };
@@ -26,12 +28,12 @@ export function chapterConnections(g, chapterIndex) {
   /** @type {Map<number, any[]>} */
   const byVerse = new Map();
   let total = 0;
-  for (const i of nearbyThreads(g, lo, hi, 'famous', 0)) {
-    const a = g.from[i], b = g.to[i];
+  for (const i of nearbyThreads(g, lo, hi, 'famous', null)) {
+    const [a, b] = threadEnds(g, i);
     const here = a >= lo && a <= hi ? a : b;
     const there = here === a ? b : a;
     if (!byVerse.has(here)) byVerse.set(here, []);
-    /** @type {any[]} */ (byVerse.get(here)).push({ index: i, other: refOfVerse(g, there), tier: essential.has(i) ? 'essential' : 'famous' });
+    /** @type {any[]} */ (byVerse.get(here)).push({ index: i, other: endRef(g, there, here), tier: essential.has(i) ? 'essential' : 'famous' });
     total++;
   }
   const groups = [...byVerse.keys()].sort((x, y) => x - y)

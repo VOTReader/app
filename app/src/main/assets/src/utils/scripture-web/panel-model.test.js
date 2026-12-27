@@ -17,6 +17,7 @@ import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
+import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
 import * as pm from './panel-model.js';
 import * as ds from './describe.js';
@@ -236,6 +237,22 @@ describe('group mode', () => {
     expect(pm.chapterName(g, ci)).toBe('Isaiah 7');
     const f = pm.chapterFrame(g, ci);
     expect((hi + 1 - lo) / (f.x1 - f.x0)).toBeCloseTo(0.7, 6);
+  });
+
+  // The List read the OpenBible threads alone: Genesis 3 said 178 where its card says 179, and in 115 chapters the
+  // prophecies that are no such thread were missing, gold on the web beside it.
+  it('the List of a chapter holds what its card counts, prophecies and all, at either strength', () => {
+    const sorted = (/** @type {number[]} */ ids) => [...ids].sort((a, b) => a - b);
+    let more = 0;
+    for (let ci = 0; ci < g.chapters.length; ci += 1) {
+      const [lo, hi] = chapterRange(g, ci);
+      if (!g.prophecy.some((p) => [p.a, p.b].some((v) => v >= lo && v <= hi))) continue;
+      const all = threadsTouching(g, lo, hi, 'famous');
+      expect(sorted(nearbyThreads(g, lo, hi, 'famous')), pm.chapterName(g, ci)).toEqual(sorted(all));
+      expect(sorted(nearbyThreads(g, lo, hi, 'essential')), pm.chapterName(g, ci)).toEqual(sorted(threadsKept(g, all, 'essential')));
+      more += Number(all.some((i) => i >= g.count));
+    }
+    expect(more).toBe(115);
   });
 
 });
