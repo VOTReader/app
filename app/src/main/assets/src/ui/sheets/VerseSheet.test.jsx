@@ -128,6 +128,20 @@ describe('the lists around a verse', () => {
     expect(/** @type {HTMLButtonElement} */ (tile(/^No letters$/)).disabled).toBe(true);
   });
 
+  it('the letters did not come: it says so and asks again, instead of "Loading…" for good', async () => {
+    delete g.VERSE_CITES;
+    render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} />);
+    act(() => { window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: { tab: 'letters', label: 'John 3:16', parts: [{ bookId: 'john', chapter: 3, verse: 16, verseEnd: 16 }] } })); });
+    const list = /** @type {HTMLElement} */ (document.querySelector('.verse-sheet-list'));
+    const script = () => /** @type {HTMLElement} */ ([...document.querySelectorAll('script[src*="verse-cites"]')].pop());
+    await act(async () => { script().dispatchEvent(new Event('error')); });
+    expect(list.textContent).toContain('Couldn’t load the letters');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(list.textContent).toBe('Loading…');
+    await act(async () => { script().dispatchEvent(new Event('error')); });
+    expect(list.textContent, 'and says it again').toContain('Couldn’t load the letters');
+  });
+
   it('Back to them after the app was opened again, the file still on its way: as far down as it was once they come', async () => {
     delete g.VERSE_CITES;
     render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} />);
@@ -136,7 +150,7 @@ describe('the lists around a verse', () => {
     expect(list.textContent).toBe('Loading…');
     list.scrollTop = 0;   // where a browser keeps a list with one line in it
     g.VERSE_CITES = CITES;
-    await act(async () => { /** @type {HTMLElement} */ (document.querySelector('script[src*="verse-cites"]')).dispatchEvent(new Event('load')); });
+    await act(async () => { /** @type {HTMLElement} */ ([...document.querySelectorAll('script[src*="verse-cites"]')].pop()).dispatchEvent(new Event('load')); });
     expect(list.querySelectorAll('.verse-sheet-row').length).toBeGreaterThan(20);
     expect(list.scrollTop).toBe(4000);
     expect(screen.getByRole('dialog', { name: 'Letters and studies for Matthew 24' }), 'the Study Bible’s choice for a verse is no quote of it').toBeTruthy();
