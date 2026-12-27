@@ -103,7 +103,7 @@ describe('swallowFollowUpClicks', () => {
     const page = /** @type {any} */ ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
     swallowFollowUpClicks(300, page);
     vi.advanceTimersByTime(400);
-    expect(page.addEventListener).toHaveBeenCalledTimes(4);
+    expect(page.addEventListener).toHaveBeenCalledTimes(6);
     expect(page.removeEventListener.mock.calls).toEqual(page.addEventListener.mock.calls);
   });
 });

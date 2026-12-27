@@ -129,6 +129,18 @@ describe('AnnotationActionChip style switcher', () => {
     expect(chosen).not.toHaveBeenCalled();
   });
 
+  it.each([['color', 'green', 200], ['style', 'Underline', 300]])('another %s tapped twice: the second tap never reaches the words under the sheet', (_what, name, clientX) => {
+    setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'hi' });
+    const onClose = vi.fn(), opened = vi.fn(), at = { detail: 1, clientX, clientY: 500 };
+    render(<><AnnotationActionChip chip={chipProps} onClose={onClose} onNoteRequest={() => {}} /><p>the words</p></>);
+    fireEvent.click(screen.getByRole('radio', { name }), at);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const words = screen.getByText('the words'), tap = ['pointerdown', 'pointerup', 'click'];
+    tap.forEach((type) => words.addEventListener(type, opened));
+    tap.forEach((type) => words.dispatchEvent(new MouseEvent(type, { ...at, bubbles: true, cancelable: true, detail: type === 'click' ? 1 : 0 })));
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   it('Remove still confirm-gates: tapping it swaps to the ConfirmStrip, not an instant delete', () => {
     setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'hi' });
     render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);

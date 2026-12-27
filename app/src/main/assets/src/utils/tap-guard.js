@@ -2,7 +2,8 @@
    tap-guard — tap-to-hide text that is also text
    ═══════════════════════════════════════════════════════════════════════
    Bundled into bundle-d (BibleChapterView, ChapterView; the two doors to the
-   note sheet, which rises under the finger). The reading
+   note sheet, which rises under the finger; a mark's color and style, whose
+   sheet goes from under it). The reading
    screens' section headings, chapter title and study summary hide on a tap:
    they are readable words AND controls. Two ways that went wrong (cp1
    sweep, 2026-09-26, measured on John 7 in desktop Chrome):
@@ -53,7 +54,7 @@ export function clickEndedSelection(el) {
 export function swallowFollowUpClicks(ms = FOLLOW_UP_MS, doc = typeof document === 'undefined' ? null : document, at = null) {
   if (!doc) return;
   const until = Date.now() + ms;
-  const types = ['mousedown', 'mouseup', 'click', 'dblclick'];
+  const types = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick'];   // a finger's tap on a mark is read as it lifts
   /** @param {Event} ev */
   const eat = (ev) => {
     if (Date.now() > until) { off(); return; }
