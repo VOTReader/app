@@ -2433,7 +2433,7 @@ describe('audio-player — load errors', () => {
   it('a pause across losing signal resumes a saved recording from its saved copy where it was', async () => {
     const { OfflineAudio } = await import('./offline-audio.js');
     const LOCAL = 'https://app.test/app/offline-audio/audio-v1/idC.mp3';
-    vi.spyOn(OfflineAudio, 'webSrc').mockImplementation((url, held) => (held === LOCAL || navigator.onLine === false ? LOCAL : url));
+    vi.spyOn(OfflineAudio, 'webSrc').mockImplementation((url) => (el().src === LOCAL || navigator.onLine === false ? LOCAL : url));
     vi.spyOn(OfflineAudio, 'webSameRecording').mockImplementation((url, src) => src === url || src === LOCAL);
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     expect(el().src).toBe(URL_OF('idC'));          // online: streamed from GitHub, as always

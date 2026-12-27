@@ -171,7 +171,7 @@ describe('download-tree: readings', () => {
     expect(heldReaders(off, xmas)).toEqual(['B']);
     // Choosing Timothy adds nothing and removes nothing for it.
     const units = tim().units;
-    const p = planOf(off, units, initialWanted(off, units), undefined, 'T');
+    const p = planOf(off, units, initialWanted(off, units), 'T');
     expect(p.add).toHaveLength(0);
     expect(p.remove).toHaveLength(0);
   });
@@ -181,12 +181,12 @@ describe('download-tree: readings', () => {
     const xmas = units[1];
     let wanted = initialWanted(off, units);
     wanted = toggleReading(xmas, 'T', wanted);
-    let p = planOf(off, units, wanted, undefined, 'T');
+    let p = planOf(off, units, wanted, 'T');
     expect(p.add.map((u) => [u.id, u.reader])).toEqual([['v1:christmas', 'T']]);
     expect(p.addBytes).toBe(4e6);
     expect(p.remove).toHaveLength(0);
     wanted = toggleReading(xmas, 'B', wanted);   // Benjamin's off, Timothy's on: only Benjamin's goes
-    p = planOf(off, units, wanted, undefined, 'T');
+    p = planOf(off, units, wanted, 'T');
     expect(p.remove.map((u) => [u.id, u.reader])).toEqual([['v1:christmas', 'B']]);
     expect(p.removeBytes).toBe(11e6);
     expect(wanted.has('v1:christmas')).toBe(true);
@@ -198,12 +198,12 @@ describe('download-tree: readings', () => {
     const xmas = units[1];
     const ticked = new Set(['v1:christmas']);   // fetches Timothy's
     const both = toggleReading(xmas, 'B', ticked);
-    expect(planOf(fakeStore({}), units, both, undefined, 'T').add.map((u) => u.reader)).toEqual(['B', 'T']);
+    expect(planOf(fakeStore({}), units, both, 'T').add.map((u) => u.reader)).toEqual(['B', 'T']);
     expect(toggleReading(xmas, 'T', ticked).has('v1:christmas')).toBe(false);
   });
   it('a ticked letter with no reading ticked fetches the chosen voice, or its default where the voice has none', () => {
     const units = tim().units;
-    const p = planOf(fakeStore({}), units, new Set(['v1:christmas', 'v1:chosen']), undefined, 'T');
+    const p = planOf(fakeStore({}), units, new Set(['v1:christmas', 'v1:chosen']), 'T');
     expect(p.add.map((u) => [u.id, u.reader, u.fallback])).toEqual([['v1:christmas', 'T', false], ['v1:chosen', 'B', true]]);
   });
   it('unticking a letter takes every reading of it away', () => {
@@ -235,22 +235,19 @@ describe('download-tree: the plan', () => {
     'v1/warning.mp3': ['saved', 3e6], 'v1/xmas-1.mp3': ['saved', 5e6], 'v1/xmas-2.mp3': ['none', 6e6],
     'v1/chosen.mp3': ['saved', 10e6], 'v2/one.mp3': ['none', 7e6],
   });
-  const secs = (/** @type {string} */ u) => ({ 'v1/xmas-1.mp3': 400, 'v1/xmas-2.mp3': 440, 'v2/one.mp3': 300 })[u] ?? null;
   it('adds the ticked units not on the phone (only their missing parts cost bytes) and removes the unticked ones', () => {
     const units = tvot().units;
     const wanted = new Set(['v1:warning', 'v1:christmas', 'v2:one']);
-    const p = planOf(off, units, wanted, secs);
+    const p = planOf(off, units, wanted);
     expect(p.add.map((u) => u.id)).toEqual(['v1:christmas', 'v2:one']);
     expect(p.addBytes).toBe(13e6);
-    expect(p.addSeconds).toBe(1140);
     expect(p.remove.map((u) => u.id)).toEqual(['v1:chosen']);
     expect(p.removeBytes).toBe(10e6);
   });
-  it('an unknown size leaves the total open; an untimed one leaves the length out', () => {
-    const p = planOf(fakeStore({}), tvot().units, new Set(['v2:one']), () => null);
+  it('an unknown size leaves the total open', () => {
+    const p = planOf(fakeStore({}), tvot().units, new Set(['v2:one']));
     expect(p.addBytes).toBeNull();
     expect(p.addKnown).toBe(0);
-    expect(p.addSeconds).toBeNull();
   });
   it('nothing changed adds and removes nothing', () => {
     const units = tvot().units;

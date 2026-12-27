@@ -118,7 +118,7 @@ describe('offline-audio, the saved queue\'s words (dl-d2)', () => {
       expect(Math.round(/** @type {number} */ (o.secondsLeft))).toBe(60);
       expect(OfflineAudio.statusOf(url(9))).toBe('failed');
       expect(OfflineAudio.failureOf(url(9))).toBe('server');
-      expect(OfflineAudio.failureStatusOf(url(9))).toBe(503);
+      expect(OfflineAudio.later()[0].status).toBe(503);
       expect(OfflineAudio.pending().failed.map((t) => t.title)).toEqual(['Chapter 9']);
       expect(OfflineAudio.runsClosed()).toBe(true);
     } finally {

@@ -1142,14 +1142,11 @@ export const WebOfflineAudio = {
    * this browser keeps it and a worker controls the page, signal or none; else its own URL (streamed from GitHub).
    * Saved first (downloads brief 2026-10-23, section 7 item 2): it was used only when navigator.onLine said false,
    * so on a weak signal a saved recording streamed, failed and said "No signal" with the file on the phone.
-   * @param {string} url @param {string} [_held] the src the element holds now (kept for the player's call)
-   * @returns {string}
+   * @param {string} url @returns {string}
    */
-  srcFor(url, _held) {
+  srcFor(url) {
     return _localFor(url) || url;
   },
-  /** The service worker's address for a saved recording, whatever the signal, or null. @param {string} url */
-  localFor: (url) => _localFor(url),
   /**
    * `src` is `url`'s saved-copy address, saved now or not: a Remove does not change what the element holds, and a
    * paused element holding the copy must still resume where it was (the refuter of dl-d0 batch A).
