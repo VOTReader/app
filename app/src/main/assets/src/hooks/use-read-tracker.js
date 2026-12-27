@@ -284,8 +284,9 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         var b = cands[i];
         var from = b.el === root ? 0 : at;   // the page as one segment stands still while its content scrolls
         if (measure) {
-          // In a closed section of an Answers topic (hidden="until-found") it has a box as if it were open, and stands nowhere (NaN).
-          var r = b.el.closest('[hidden]') ? /** @type {any} */ ({}) : b.el.getBoundingClientRect();
+          // In a closed section of an Answers topic (hidden="until-found") it has a box as if it were open. It stands nowhere (NaN),
+          // and is still to be read: it has a height.
+          var r = b.el.closest('[hidden]') ? /** @type {any} */ ({ height: 1 }) : b.el.getBoundingClientRect();
           b.top = r.top - rootRect.top + from;
           b.bottom = r.bottom - rootRect.top + from;
         }
