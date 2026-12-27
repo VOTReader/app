@@ -118,8 +118,8 @@ export const LINK_KIND_NAMES = MY_WEB_LINK_KINDS.map((k) => k.name);
 export function rampGLSL() {
   const n = DISTANCE_RAMP.length;
   const vec3 = (c) => `vec3(${c.map((v) => v.toFixed(4)).join(',')})`;
-  const stops = DISTANCE_RAMP.map(vec3).join(',\n    ');
-  const at = DISTANCE_RAMP_AT.map((v) => v.toFixed(4)).join(', ');
+  const stops = DISTANCE_RAMP.map(vec3).join(',');
+  const at = DISTANCE_RAMP_AT.map((v) => v.toFixed(4)).join(',');
   return `
 const vec3 RAMP[${n}] = vec3[${n}](
     ${stops});
