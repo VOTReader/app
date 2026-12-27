@@ -178,6 +178,7 @@ describe('JournalViewerScreen — inline {{ref:}} links actually navigate (dead-
     delete window.findBook;
     delete window.__loadBibleCorpus;
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('tapping the ref navigates to the verse endpoint when the corpus is resolvable', () => {
@@ -192,6 +193,23 @@ describe('JournalViewerScreen — inline {{ref:}} links actually navigate (dead-
     expect(onNavigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'psalms', chapter: 23, verse: 1 },
       expect.anything()
+    );
+  });
+
+  it('a part of a letter opens at its words and shows them, of words said twice the ones he quoted', () => {
+    const part = { id: 'b1', type: 'letter-card', volKey: 'two', letterId: 'the-wide-path', excerpt: 'Woe to you', blockKey: '3', start: 40, end: 50 };
+    setupGlobals({ entries: [{ ...ENTRY, blocks: [part] }] });
+    Object.assign(window.JournalHelpers, {
+      resolveLetterCard: () => ({ title: 'The Wide Path', eyebrow: 'Volume Two', body: part.excerpt, isExcerpt: true }),
+      refKeyToEndpoint: () => ({ type: 'letter', letterId: 'the-wide-path', screen: 'vot-two-letter' }),
+    });
+    vi.stubGlobal('JrnExpandable', ({ text }) => <p>{text}</p>);
+    const onNavigateToLink = vi.fn();
+    render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} onNavigateToLink={onNavigateToLink} />);
+    fireEvent.click(screen.getByRole('button', { name: /The Wide Path/ }));
+    expect(onNavigateToLink).toHaveBeenCalledWith(
+      expect.objectContaining({ letterId: 'the-wide-path', key: expect.stringMatching(/:3$/), text: 'Woe to you', start: 40 }),
+      expect.objectContaining({ lit: true, sourceLetterTitle: expect.stringContaining('Morning Reflection') })
     );
   });
 

@@ -758,12 +758,13 @@ export function JournalViewerScreen(props) {
 
   var callbacks = {
     onLetterCard: function(volKey, letterId, part) {
-      var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId);
-      // A part of a letter opens the letter where those words stand.
+      var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId), meta = sourceMeta;
+      // A part of a letter opens the letter where those words stand, and shows them as a link does.
       if (ep && part && part.excerpt && part.blockKey != null) {
-        ep = Object.assign({}, ep, { key: letterKeys(volKey, letterId) + part.blockKey, text: part.excerpt });
+        ep = Object.assign({}, ep, { key: letterKeys(volKey, letterId) + part.blockKey, text: part.excerpt, start: part.start });
+        meta = Object.assign({ lit: true }, sourceMeta);
       }
-      if (ep && onNavigateToLink) onNavigateToLink(ep, sourceMeta);
+      if (ep && onNavigateToLink) onNavigateToLink(ep, meta);
     },
     onChapterCard: function(bookId, chapter, isStudy, verse, verseEnd) {
       var endpoint = { type: isStudy ? 'study' : 'bible', bookId: bookId, chapter: chapter };
