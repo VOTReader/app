@@ -171,9 +171,10 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 
 ### `__readTrackerMeta`
 - **Setter:** `src/hooks/useMarkAsRead.js:77` — set alongside `__onReadingComplete`
-  to `{ key: readTrackKey }` (the SAME `v1:<bid>:<cid>` key `markRead` writes, so
+  to `{ key: readTrackKey, read }` (the SAME `v1:<bid>:<cid>` key `markRead` writes, so
   a completion's ReadingStatsStore record clears exactly the frontier this visit
-  accumulated); nulled with the bridge at `:78`.
+  accumulated; `read`: he has read the page before, so its end standing on the screen
+  begins no new reading); nulled with the bridge at `:78`.
 - **Cleanup:** `window.__readTrackerMeta = null`
 - **Consumers:** `src/hooks/use-read-tracker.js:163,215` — snapshotted into a
   local on first armed sweep (cleanup ordering: the view's effect cleanup may
