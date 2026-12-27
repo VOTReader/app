@@ -2,7 +2,8 @@
    SrchCard — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { editionBookId, translationLabel, wordsOf, translateVerse, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
+import { editionBookId, translationLabel, wordsOf, translateVerse } from '../../data/translations.js';
+import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { kjvVisitEdition } from '../../utils/kjv-visit.js';
 import { chapterName, psalmName } from '../../utils/chapter-name.js';
 import { chapterHeading } from '../../utils/chapter-heading.js';
@@ -179,15 +180,7 @@ function whyText(doc) {
 function useKjvWording(entry) {
   const doc = entry && entry.doc;
   const edition = doc && doc.kind === 'verse' && entry.kjvWording && doc.bookId !== 'matthew' ? kjvVisitEdition(doc.translation) : null;
-  const [, setTick] = React.useState(0);
-  React.useEffect(() => {
-    if (!edition) return undefined;
-    let live = true;
-    const letGo = holdTranslation(edition);
-    if (!isTranslationLoaded(edition)) loadTranslation(edition).then(() => { if (live) setTick((t) => t + 1); });
-    return () => { live = false; letGo(); };
-  }, [edition]);
-  if (!edition || !isTranslationLoaded(edition)) return null;
+  if (!useHeldEdition(edition) || !edition) return null;
   const text = translateVerse(doc.bookId, doc.chapterNum, { n: doc.verseNum, text: doc.text }, edition);
   return text && text !== doc.text ? { edition, text } : null;
 }

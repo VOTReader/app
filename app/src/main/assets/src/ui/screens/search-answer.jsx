@@ -14,7 +14,8 @@ import { EmptyState, SectionLabel } from '../components/UiParts.jsx';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { recall, remember, docKey } from '../components/srch-memory.js';
-import { translationLabel, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
+import { translationLabel } from '../../data/translations.js';
+import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { pageSides } from '../../search/page-order.js';
 import { passageKey } from '../../search/ref-parser.js';
@@ -83,15 +84,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
      wording found does (utils/kjv-visit.js). */
   const typedIn = React.useMemo(() => (named && named.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [named, answered]);
   const visit = (typedIn && typedIn.id !== translation && typedIn.id) || '';
-  const [, loaded] = React.useState(0);
-  React.useEffect(() => {
-    if (!visit) return undefined;
-    let live = true;
-    const letGo = holdTranslation(visit);
-    if (!isTranslationLoaded(visit)) loadTranslation(visit).then(() => { if (live) loaded((n) => n + 1); });
-    return () => { live = false; letGo(); };
-  }, [visit]);
-  const shown = visit && isTranslationLoaded(visit) ? visit : translation || 'nkjv';
+  const shown = useHeldEdition(visit) ? visit : translation || 'nkjv';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the Bible loads with the index.
   const lacking = React.useMemo(() => (side === 'volumes' || refQuote(named, shown) ? null : placeMissing(named)), [named, side, shown, buildInfo.ready]);
   const directEntries = React.useMemo(() => {
