@@ -20,6 +20,7 @@ import { countChoice } from '../../data/plan-catalog.js';
 import { useKept } from '../../utils/plan-nav.js';
 import { planLink } from '../../utils/plan-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
+import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
@@ -69,6 +70,8 @@ export function PlanPage({ run, now, onAll, onStarted, onDeleted }) {
   // The day the card's button reads: the one shown, or after a day done the next one.
   const readDay = v.state === 'done' ? (days.nextDay ?? v.day) : v.day;
   const go = (/** @type {PlanRun} */ next) => { saveRun(next); if (v.next) openReading(run.id, v.day, v.next.k); };
+  // A button that opens a reading: that page's "Listen" comes to stand where the finger is.
+  const once = (/** @type {() => void} */ act) => (/** @type {any} */ e = null) => { swallowFollowUpClicks(undefined, undefined, e); act(); };
   const waits = v.state === 'paused' || v.state === 'stopped';
   const list = v.state === 'today' || waits;
   const ahead = allOpen ? days.ahead : days.ahead.slice(0, 6);
@@ -106,9 +109,9 @@ export function PlanPage({ run, now, onAll, onStarted, onDeleted }) {
         {facts ? <><p className="pl-big">{facts.amount}</p><p className="pl-today-facts"><span>{facts.dates}</span></p></> : null}
         {list ? <DayReadings key={v.day} readings={v.readings} now={now} onOpen={(r) => open(r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
           : !facts && v.title ? <><p className="pl-today-facts is-when"><span>{v.when}</span><span>{v.right}</span></p><p className="pl-big">{whole(v.title)}</p></> : null}
-        {v.state === 'today' && v.next ? <button type="button" className="ui-btn is-primary is-go" onClick={() => open(/** @type {any} */ (v.next).k)}>{goText('Read', v.next, v.readings.some((r) => r.done))}<UiIcon name="go" /></button> : null}
-        {waits ? <button type="button" className="ui-btn is-primary is-go" onClick={() => go(goOn(run, new Date()))}>{goText('Continue', v.next)}<UiIcon name="go" /></button> : null}
-        {(v.state === 'done' || v.state === 'rest') && v.next ? <UiButton wide onClick={() => open(/** @type {any} */ (v.next).k)}>{v.state === 'done' ? 'Keep reading' : 'Read it now'}</UiButton> : null}
+        {v.state === 'today' && v.next ? <button type="button" className="ui-btn is-primary is-go" onClick={once(() => open(/** @type {any} */ (v.next).k))}>{goText('Read', v.next, v.readings.some((r) => r.done))}<UiIcon name="go" /></button> : null}
+        {waits ? <button type="button" className="ui-btn is-primary is-go" onClick={once(() => go(goOn(run, new Date())))}>{goText('Continue', v.next)}<UiIcon name="go" /></button> : null}
+        {(v.state === 'done' || v.state === 'rest') && v.next ? <UiButton wide onClick={once(() => open(/** @type {any} */ (v.next).k))}>{v.state === 'done' ? 'Keep reading' : 'Read it now'}</UiButton> : null}
         {v.state === 'soon' ? <UiButton kind="primary" wide onClick={() => saveRun(startToday(run, new Date()))}>Start today</UiButton> : null}
         {v.missed && v.missed.other ? <button type="button" className="ui-link pl-other" onClick={() => saveRun(/** @type {any} */ (v.missed).other.change(run, new Date()))}>{v.missed.other.text}</button> : null}
         {v.state === 'stopped' || facts ? <button type="button" className="ui-link pl-other" onClick={again}>Start again from day 1</button> : null}

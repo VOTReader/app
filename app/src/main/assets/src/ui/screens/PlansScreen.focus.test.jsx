@@ -116,6 +116,21 @@ describe('Pause and Stop, tapped twice by a finger', () => {
   });
 });
 
+describe('"Read" on a plan\'s page, tapped twice by a finger', () => {
+  it('the second tap is not the "Listen" of the reading, which comes to stand there', async () => {
+    const listen = vi.fn();
+    render(<><PlansScreen isRead={() => false} onBack={() => {}} /><button type="button" onClick={listen}>Listen</button></>);
+    await settle();
+    await press(button(/^Start/));
+    fireEvent.click(button(/^(Read |Start reading)/), { detail: 1, clientX: 180, clientY: 420 });
+    fireEvent.click(button('Listen'), { detail: 1, clientX: 182, clientY: 417 });
+    expect(listen).not.toHaveBeenCalled();
+    await act(async () => { await new Promise((r) => setTimeout(r, 520)); });
+    fireEvent.click(button('Listen'), { detail: 1, clientX: 182, clientY: 417 });
+    expect(listen).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('focus follows the reader through Reading plans', () => {
   it('Start lands on the plan it began; a page opened from it, on its heading; Back, on the button that opened it', async () => {
     render(<App />);
