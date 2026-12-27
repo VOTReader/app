@@ -46,7 +46,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { clampCamera, fitPPV, xToVerse, zoomAbout } from '../../utils/scripture-web/geometry.js';
-import { lensRange, refOfVerse } from '../../utils/scripture-web/pick.js';
+import { lensRange } from '../../utils/scripture-web/pick.js';
 import { DENSITY_STEPS } from '../scripture-web/web-renderer.js';
 import { useWebCamera } from '../scripture-web/use-web-camera.js';
 import { useFrameScheduler } from '../scripture-web/use-frame-scheduler.js';
@@ -72,7 +72,7 @@ import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '.
 import { useWebFilters, linesShown, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
 import { densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
-import { letterPassages, letterPicture, verseText, passageText } from '../../utils/scripture-web/panel-model.js';
+import { letterPassages, letterPicture, passageText } from '../../utils/scripture-web/panel-model.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
@@ -334,7 +334,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const textOfRef = React.useRef(/** @type {any} */ (null));
   const translation = settings && settings.translation;
   textOfRef.current = React.useMemo(() => (graph
-    ? (/** @type {number} */ v) => verseText(refOfVerse(graph, v), translation)
+    ? (/** @type {number} */ v) => passageText(graph, v, undefined, translation)
     : null), [graph, translation]);
   const { noWebGL, glLost, glRetry, retryGL, railZoom, elevatorRef, overlayFrameRef } = useWebRenderer({
     graph, mode, density, setLoadError, resumeRef, glRef, uiRef, wrapRef, topbarRef,

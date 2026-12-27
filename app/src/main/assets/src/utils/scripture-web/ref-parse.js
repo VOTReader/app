@@ -23,7 +23,7 @@
 import { parseReference } from '../../search/ref-parser.js';
 import { searchData } from '../../search/search-data.js';
 import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
-import { verseText } from './panel-model.js';
+import { passageText } from './panel-model.js';
 import { rangeLabel } from './places.js';
 import { chapterName } from '../chapter-name.js';
 
@@ -186,10 +186,7 @@ export function rowOf(g, place, translation) {
   let sub = '', text = '';
   if (place.kind === 'chapter') sub = 'whole chapter';
   else if (place.kind === 'book') sub = 'whole book';
-  else {
-    const r = refOfVerse(g, place.lo);
-    text = verseText(r, translation);
-  }
+  else text = passageText(g, place.lo, undefined, translation);
   return { key: place.kind + ':' + place.lo + '-' + place.hi, label: place.label, sub, text, place };
 }
 
