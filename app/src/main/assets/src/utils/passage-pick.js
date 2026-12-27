@@ -32,14 +32,24 @@ function blocksOf(root) {
   return readingBlocksIn(r).filter((el) => (el.textContent || '').trim() !== '' && isShown(/** @type {HTMLElement} */ (el), document.body));
 }
 
-/** The first block that begins on the glass, under the bar; else the one that runs through it.
- *  @param {Element[]} blocks @param {Element} col */
+/** A block off the glass, or partly, comes to the middle (a paragraph longer than the glass, to its top). @param {Element} el */
+function toGlass(el) {
+  const col = el.closest('.screen-scroll'), c = col && col.getBoundingClientRect(), b = el.getBoundingClientRect();
+  if (c && el.scrollIntoView && (b.top < c.top || b.bottom > c.bottom)) el.scrollIntoView({ block: b.height > c.height * 0.6 ? 'start' : 'center' });
+}
+
+/** The first block that begins on the glass, under the bar; else the one that runs through it; else, at the foot of a
+ *  letter, among its footnotes, the last one above, which comes back to it. @param {Element[]} blocks @param {Element} col */
 function firstOnGlass(blocks, col) {
   const layout = col.closest('.screen-layout');
   const bar = layout && layout.querySelector('.top-nav');
   const top = Math.max(col.getBoundingClientRect().top, bar ? bar.getBoundingClientRect().bottom : 0);
   const seen = blocks.filter((el) => { const b = el.getBoundingClientRect(); return b.bottom > top + 1 && b.top < window.innerHeight; });
-  return seen.find((el) => el.getBoundingClientRect().top >= top - 1) || seen[0] || blocks[0];
+  const on = seen.find((el) => el.getBoundingClientRect().top >= top - 1) || seen[0];
+  if (on) return on;
+  const near = blocks.filter((el) => el.getBoundingClientRect().bottom < top).pop() || blocks[0];
+  toGlass(near);
+  return near;
 }
 
 /** @param {Element} first @param {Element} last */
@@ -137,10 +147,7 @@ export function stepPassage(step, info, show = true) {
   const to = step === 'more' ? nextToAdd(at) : step === 'less' ? lastToKeep(at) : step === 'whole' ? at.to : from;
   if (from < 0 || to < 0 || to >= at.all.length) return false;
   if (!choose(at.all[from], at.all[to])) return false;
-  const el = at.all[step === 'more' || step === 'less' ? to : from], b = el.getBoundingClientRect();
-  const col = el.closest('.screen-scroll'), c = col && col.getBoundingClientRect();
-  // Off the glass, or partly: it comes to the middle (a paragraph longer than the glass, to its top).
-  if (show && c && el.scrollIntoView && (b.top < c.top || b.bottom > c.bottom)) el.scrollIntoView({ block: b.height > c.height * 0.6 ? 'start' : 'center' });
+  if (show) toGlass(at.all[step === 'more' || step === 'less' ? to : from]);
   return true;
 }
 
