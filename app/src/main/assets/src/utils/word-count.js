@@ -55,9 +55,8 @@ function segWords(seg) {
  *
  * Does NOT descend into `prophecy-group` blocks — prophecy cards are
  * supplemental reference, not canonical reading content (~129k words across
- * 132 collapsible groups). The read detector agrees by never keying them;
- * see the contract note atop ui/components/ProphecyCard.jsx. The two sides
- * must be changed together or not at all.
+ * 132 collapsible groups). The read detector counts those that stand open;
+ * see the contract note atop ui/components/ProphecyCard.jsx.
  */
 function blockWords(block) {
   if (!block || typeof block !== 'object') return 0;
