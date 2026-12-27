@@ -631,6 +631,24 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(trail);
       });
 
+      it('nor does one that walked, was put away, and is only looked at again', async () => {
+        await gone();
+        const put = () => {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+          try { document.dispatchEvent(new Event('visibilitychange')); } finally { delete document.visibilityState; }
+        };
+        put();
+        const own = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        expect(own.stops.map((s) => s.verse), 'its own walk is kept').toEqual([15551, 20100]);
+        const further = { ...own, stops: [...own.stops, { id: 2, verse: 300, label: 'Genesis 1:301', parent: 1, last: -1, open: { mode: 'verse', verse: 300 } }], at: 2 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail: further }));   // another window walked on
+        fireEvent.click(screen.getByRole('button', { name: 'List' }));   // looked at: the screen draws again
+        await wait(40);
+        put();
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
+      });
+
       it('"Clear every path" is kept as well: nothing comes back the next time', async () => {
         await gone();
         fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
