@@ -18,6 +18,7 @@
 
 import { countMarks } from '../../utils/mark-kinds.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
 import { DoorCard, ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useOpenList } from '../components/LibraryList.jsx';
@@ -120,9 +121,9 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
     [annVer],
   );
 
-  // The newest of each, walked once per change to any store (the letter files landing names a letter's title).
-  const votVer = useStoreVersionByName('__votCorpus');
-  const madeKey = storeVersions.join('|') + '|' + votVer;
+  // The newest of each, walked once per change to any store (the letters or the studies landing names a title).
+  const corpora = useMarkedCorpora();
+  const madeKey = storeVersions.join('|') + '|' + corpora;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the stores' versions
   const latest = React.useMemo(() => latestMade(), [madeKey]);
   /** The newest and its day; "Newest:" is only said aloud: before each name it took a long title to a third line. @param {{ name: string, ts: number } | null} it */

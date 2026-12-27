@@ -17,7 +17,7 @@ import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder,
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { opensAtLine } from '../components/bookmark-place.js';
 import { dotLine } from '../../utils/dot-line.js';
-import { useCorporaVersion } from '../../hooks/use-store-version.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 import { psalmName } from '../../utils/chapter-name.js';
@@ -130,12 +130,12 @@ export function BookmarksScreen(props) {
      label again (a corpus or journal lookup). */
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live array
   var allBookmarks = useMemo(function() { return BookmarkStore.all().slice(); }, [bkmVer]);
-  var corpora = useCorporaVersion();
+  var corpora = useMarkedCorpora();
   var sourceOf = useMemo(function() {
     var m = new Map();
     allBookmarks.forEach(function(bkm) { var t = srcLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
     return m;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters or the studies land (corpora)
   }, [allBookmarks, corpora]);
 
   // Fix list #17: Name sorts by the name the row shows (a bookmark with no label shows its place's name), numbers as numbers.
