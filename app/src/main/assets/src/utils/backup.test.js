@@ -1271,6 +1271,16 @@ describe('applyV3', () => {
     expect(Array.from(new Uint8Array(await media.puts[1].blob.arrayBuffer()))).toEqual(Array.from(aud));
   });
 
+  it('a photo goes in as its own bytes, not as the slice of the picked file it is read from (Safari stores the whole file behind a slice)', async () => {
+    const file = new Blob([new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])]), slice = file.slice(3, 6), media = destMedia();
+    const m = { id: 'm1', type: 'image', mime: 'image/png', size: 3 };
+    const res = await applyV3(manifest({}, [m]), [{ id: 'm1', meta: m, blob: slice }], { storesMap: {}, flagMap: {}, mediaStore: media, validateStorePayload: okValidate });
+    expect(res.importFailures).toBe(0);
+    expect(media.puts[0].blob).not.toBe(slice);
+    expect(media.puts[0].blob.type).toBe('image/png');
+    expect(Array.from(new Uint8Array(await media.puts[0].blob.arrayBuffer()))).toEqual([3, 4, 5]);
+  });
+
   it('an invalid store is SKIPPED and demotes media to a no-delete merge', async () => {
     // The kept-old store may reference existing blobs, so a replace (which
     // prunes) is forbidden; the merge leaves every current attachment intact.

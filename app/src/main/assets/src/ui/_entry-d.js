@@ -184,6 +184,7 @@ import { JournalInsertSheet } from './sheets/JournalInsertSheet.jsx';
 import { JournalRecordingSheet } from './sheets/JournalRecordingSheet.jsx';
 import { StudiesHome } from './screens/StudiesHome.jsx';
 import { Mailbox } from '../utils/mailbox.js';
+import { startMediaHeal } from '../utils/media-heal.js';
 import { BibleStudyIndex } from './screens/BibleStudyIndex.jsx';
 import { BibleStudyChapterView } from './screens/BibleStudyChapterView.jsx';
 import { MatthewChapterView } from './screens/MatthewChapterView.jsx';
@@ -316,6 +317,8 @@ Object.assign(window, {
 Mailbox.start();
 // Marks of three Introductions that shared a key go each to its own book as the letters land.
 moveIntroductionMarks();
+// Photos and voice notes that a restore broke in Safari before 2026-12-26.
+startMediaHeal();
 
 // The three journal screens, spread whole: the wildcard keeps every export,
 // including the internal helpers the other two screens reach by bare name.
