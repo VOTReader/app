@@ -124,7 +124,10 @@ export function TourOverlay() {
           stood = rings[0].top;
         }
       }
-      const at = placeTourCard({ vw, vh, ring: rings.length ? hull(rings) : null, w, h });
+      const [one, two] = rings, both = one ? hull(rings) : null;
+      // So near that their lines would cross: one line around both.
+      if (both && two && both.height < one.height + two.height && both.width < one.width + two.width) rings = [both];
+      const at = placeTourCard({ vw, vh, ring: both, w, h });
       const words = step.text || there.map((p) => p.part.words).join(' ') || step.parts.map((p) => p.words).join(' ');
       const next = { index, rings, left: Math.round(at.left), top: Math.round(at.top), words };
       const key = JSON.stringify(next);
