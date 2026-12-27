@@ -526,17 +526,14 @@ export function useScrollMemory({
     const onInput = (/** @type {Event} */ e) => {
       if (e.type === 'pointermove' && !(/** @type {PointerEvent} */ (e).buttons)) return;   // a hover is not a drag
       lastInputAt = Date.now();
-      if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutRef.current = 0;
+      if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutRef.current = e.type === 'vot:landing' ? lastInputAt : 0;
     };
-    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) setOutRef.current = Date.now(); };
-    const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
+    const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove', 'vot:landing'];   // the last is the app's own, on its way to a line
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('vot:lent', onLent, true);
-    document.addEventListener('vot:landing', onLanding, true);
     return () => {
-      document.removeEventListener('vot:landing', onLanding, true);
       document.removeEventListener('vot:lent', onLent, true);
       clearTimeout(lentTimer);
       window.removeEventListener('resize', onResize);
