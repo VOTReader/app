@@ -90,7 +90,9 @@ import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
+import { PlatformBridge } from '../utils/platform-bridge.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
+import { pushHistoryEntry } from './use-history-sync.js';
 import { markedWordsDrawn } from '../renderer/mark-keys.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
@@ -201,6 +203,7 @@ export function useFromLetterStack({
     if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
       const el = column();
       if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+      if (!PlatformBridge.isAndroid) pushHistoryEntry();   // a step like any other for the browser's Back
       markedWordsDrawn();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });

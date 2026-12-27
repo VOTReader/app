@@ -330,4 +330,12 @@ export function useHistorySync({
     // (handleAndroidBack still routes via the in-app back affordances).
     pushHistoryEntry();
   }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, genreId, gardenPage, journalEntryId]);
+
+  // A Back that moved the app but no page (a link inside one page undone): the effect above did not run, and the flag
+  // would wait for the next page he opens and take its entry.
+  React.useEffect(() => {
+    if (!_suppressNextPush) return;
+    _suppressNextPush = false;
+    keepBackEntry(screen);
+  });
 }

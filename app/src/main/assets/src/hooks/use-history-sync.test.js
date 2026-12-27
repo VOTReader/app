@@ -243,29 +243,18 @@ describe('useHistorySync — suppressNextHistoryPush', () => {
     expect(_pushCalls.length).toBe(1);
   });
 
-  it('suppress survives across renders that DID change nav-key but were no-op for the effect', () => {
-    // Edge case: suppress called while no nav change is pending. The
-    // flag should persist until the NEXT real nav change consumes it.
-    suppressNextHistoryPush();
-
+  // It used to wait for the next page, whenever that came, and that one had no entry.
+  it('a Back that moved the app but no page does not take the next page\'s entry', () => {
     const { rerender } = renderHook(({ k }) => useHistorySync(k), {
-      initialProps: { k: nav({ screen: 'library' }) },
+      initialProps: { k: nav({ screen: 'home' }) },
     });
-    // Initial mount records the key and pushes only the W38 boot seed
-    // (library is not Home) — and CRITICALLY shouldn't consume the
-    // suppress flag (the flag is meant for future back-induced navs,
-    // not initial mount).
-    expect(_pushCalls.length).toBe(1);
-
-    rerender({ k: nav({ screen: 'home' }) });
-    // Hmm — what's the right behavior here? The suppress was called
-    // BEFORE the hook mounted. The first dep-change push should
-    // consume it. This is a defensible design choice; the test pins
-    // the behavior so future changes are deliberate.
-    expect(_pushCalls.length).toBe(1); // suppress consumed
-
     rerender({ k: nav({ screen: 'library' }) });
-    expect(_pushCalls.length).toBe(2); // resumed
+    expect(_pushCalls.length).toBe(1);
+    suppressNextHistoryPush();
+    rerender({ k: nav({ screen: 'library' }) });
+    expect(_pushCalls.length).toBe(1);
+    rerender({ k: nav({ screen: 'settings' }) });
+    expect(_pushCalls.length).toBe(2);
   });
 });
 

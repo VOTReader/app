@@ -560,7 +560,6 @@ export function buildScreenRoutes({
   const _searchBack = searchBackActive({
     screen, fromSearch, fromSurprise, fromWtlb,
     fromMatthewCh: fromMatthewChRef ? fromMatthewChRef.current : null,
-    stackLength: fromLetterRef && Array.isArray(fromLetterRef.current) ? fromLetterRef.current.length : 0,
     backActive, fromSearchIndex: _fromSearchIndex,
   });
   const _backToResults = () => { setFromSearch(false); setSurpriseAnchor(null); setScreen('search'); };

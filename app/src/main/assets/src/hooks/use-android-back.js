@@ -12,23 +12,16 @@
    ┌─ ROUTING TABLE — what back does, in priority order ───────────────────┐
    │  1. an open sheet (modal registry, 1a)    → close the topmost        │
    │  2. the Tabs Overview overlay             → close it                  │
-   │  3. a LETTER_SCREEN_SET screen with a     → pop the tap-through stack, │
-   │     non-empty fromLetter stack              restore the source        │
-   │  3b. bible-ch / matthew-ch while a live    → pop the tap-through stack │
-   │     back target exists (backActive)         (tapThroughBack), so      │
-   │     — these are NOT in LETTER_SCREEN_SET     hardware-back matches the │
-   │                                             pill on Library/deep-link  │
-   │                                             tap-throughs into chapters │
-   │     (backActive, not backHint: a History-                              │
-   │      pushed entry is `silent` — no pill,                               │
-   │      but back must still return there)                                 │
+   │  3. a page a link opened (a letter, a      → tapThroughBack: what its  │
+   │     chapter, a study's index, a list, a      pill does (backActive, not │
+   │     journal entry), its way back live        backHint: a History entry  │
+   │                                             is `silent`, no pill, but   │
+   │                                             back must return there)     │
    │  4. settings / history / about            → goNavOrigin (about also   │
    │                                             marks vot-about-seen)     │
    │  5. notes/links/bookmarks/highlights-index → library                  │
    │     · journal-home                        → library                  │
-   │     · journal-viewer                      → backActive →              │
-   │                                             tapThroughBack, else      │
-   │                                             journal-home, as its pill │
+   │     · journal-viewer                      → journal-home              │
    │     · journal-editor                      → goJournalViewer           │
    │  6. library                               → goHome                   │
    │  7. search                                → goSearchOrigin            │
@@ -81,8 +74,8 @@
        params. This is why useAndroidBack has a deliberately WIDE param
        surface — it is the most-coupled handler in the app; a tidy
        narrow signature would be a lie.
-     - cancelDwell (useReadingDwell), fromLetterRef + setFromLetterStack
-       (useFromLetterStack), the nav setters (useTabs) — all params.
+     - cancelDwell (useReadingDwell), tapThroughBack (useFromLetterStack),
+       the nav setters (useTabs) — all params.
      - LETTER_SCREEN_SET / COL_BY_LETTER_SC / COL_BY_INDEX_SC / BOOKS —
        module globals, used by bare name. getStudyById is an App()-local
        param, mirrored (W37: the first render's copy saw no studies).
@@ -114,23 +107,18 @@
                                         opened and returns the screen it came from
      journalEntryId                   — App()-local useState; mirrored (the
                                         journalEntryIdRef fix — see above).
-     fromLetterRef                    — useFromLetterStack (already a ref).
      tapThroughBack, backActive       — useFromLetterStack. backActive is true
                                         when a live back target sits on top of
                                         the stack (pill shown, OR suppressed
                                         because the entry is `silent`);
                                         tapThroughBack is the pill's own pop
-                                        handler. Both mirrored so steps 3b/5
-                                        read them call-time fresh. Hardware-back
+                                        handler. Both mirrored so step 3
+                                        reads them call-time fresh. Hardware-back
                                         defers to the SAME handler the pill tap
                                         uses.
-     setScreen, setBookId, setChapterNum, setLetterId, setStudyId,
-       setStudyChapterId, setFromSearch, setFromStudies, setFromWtlb,
+     setScreen, setChapterNum, setStudyChapterId, setFromSearch,
+       setFromStudies, setFromWtlb,
        setFromMatthewCh               — useTabs via tabField setters.
-     setJournalEntryId                — App()-local useState setter; step 3's
-                                        source-restore needs it now that
-                                        journalEntryId is a tracked field.
-     setFromLetterStack               — useFromLetterStack.
      cancelDwell                      — useReadingDwell.
      goNavOrigin, goHome, goSearchOrigin, goScripturesHome, goStudiesHome,
        goVolumesHome, goJournalViewer — App()-local nav-helper glue.
@@ -142,13 +130,9 @@
    WINDOW:
      handleAndroidBack — the Kotlin-callable back router; wired in a
        []-deps effect, cleanup `delete window.handleAndroidBack`.
-     Reads but does NOT own: the navHandoff 'pendingHighlight'
-       slot (clears it — a one-shot data slot, not a handler bridge).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
-import { reopenFrom } from './use-from-letter-stack.js';
-import { anchorAfterBack } from '../utils/scroll-key.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import {
   arm as _rootExitArm,
@@ -228,9 +212,9 @@ const BACK_BY_SCREEN = {
 export function useAndroidBack({
   screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
   fromSearchIndex = false, setFromSearchIndex = undefined,
-  journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab = null,
-  setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
-  setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
+  journalEntryId, tapThroughBack, backActive, leaveNewTab = null,
+  setScreen, setChapterNum, setStudyChapterId,
+  setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
   setSurpriseAnchor,
   cancelDwell, goNavOrigin, goHome, goSearchOrigin, goScripturesHome,
   goStudiesHome, goVolumesHome, goJournalViewer,
@@ -306,38 +290,14 @@ export function useAndroidBack({
       // parent screen. Returns true when it consumed the press. Cross-bundle,
       // so it's a window slot, like handleAndroidBack.
       if (typeof window.__screenBack === 'function' && window.__screenBack()) { clearSuppressNextHistoryPush(); return "true"; }
-      const stack = fromLetterRef.current;
+      // A page a link opened shows a "Back to …" pill (backHint), or has a silent way back: Back does exactly what
+      // tapping the pill does (tapThroughBack), ahead of the fromSurprise / fromSearch routes below, so a visible pill wins.
       // Only a live top is Back's to pop (backActive): an entry the F5 detour rule keeps while the reader is away
       // stays for when they return (PR #70 review, found 1: Continue reading > Search > a hit > Back went Home).
-      if (LETTER_SCREEN_SET.has(s) && stack && stack.length > 0 && backActiveRef.current) {
-        const fl = stack[stack.length - 1];
-        setFromLetterStack((prev) => prev.slice(0, -1));
-        window.navHandoff.clear('pendingHighlight');
-        if (setSurpriseAnchor) setSurpriseAnchor((/** @type {any} */ a) => anchorAfterBack(a, fl));
-        if (fl.sourceBookId !== undefined) setBookId(fl.sourceBookId);
-        if (fl.sourceChapterNum !== undefined) setChapterNum(fl.sourceChapterNum);
-        if (fl.sourceLetterId !== undefined) setLetterId(fl.sourceLetterId);
-        if (fl.sourceStudyId !== undefined) setStudyId(fl.sourceStudyId);
-        if (fl.sourceStudyChapterId !== undefined) setStudyChapterId(fl.sourceStudyChapterId);
-        if (fl.sourceJournalEntryId !== undefined) setJournalEntryId(fl.sourceJournalEntryId);
-        reopenFrom(fl);
-        setScreen(fl.sourceScreen);
-        return "true";
-      }
-      // Library / deep-link tap-throughs that land on a Bible or Matthew
-      // chapter render the SAME "Back to …" pill (backHint) as letter
-      // tap-throughs — but bible-ch / matthew-ch are NOT in LETTER_SCREEN_SET,
-      // so the step above skips them and hardware-back would fall through to the
-      // chapter-index routing below while the back target points at the Library
-      // origin. When one is live, hardware-back must MATCH it: pop the
-      // tap-through stack and restore the source — exactly what tapping the pill
-      // does (tapThroughBack). Must precede the fromSurprise/fromSearch chapter
-      // routing below so a visible pill wins.
-      // A study index opened from the Listening Library's Studies screen
-      // (item 4b, 2026-09-24) shows the same pill: back matches it too.
-      // A plan day's last page (ui/components/PlanMode.jsx) leaves the plan the same way, and so do the two lists
-      // the Matthew study's Further study opens (utils/study-links.js), and a list of letters opened by name in Search.
-      if ((s === "bible-ch" || s === "matthew-ch" || s === "bible-study-index" || s === "studies-home" || s === "plan-end" || COL_BY_INDEX_SC.has(s)) && backActiveRef.current) {
+      // Not the reading pages alone: a study index opened from the Listening Library's Studies screen (item 4b,
+      // 2026-09-24), a plan day's last page (ui/components/PlanMode.jsx), the two lists the Matthew study's Further
+      // study opens (utils/study-links.js), a list of letters opened by name in Search, a journal entry.
+      if ((LETTER_SCREEN_SET.has(s) || s === "bible-ch" || s === "matthew-ch" || s === "journal-viewer" || s === "bible-study-index" || s === "studies-home" || s === "plan-end" || COL_BY_INDEX_SC.has(s)) && backActiveRef.current) {
         tapThroughBackRef.current();
         return "true";
       }
@@ -356,17 +316,8 @@ export function useAndroidBack({
       // Songs of the Letters: Back pops the Songs stack (audioColKey) first, then leaves by the origin (screen-routes owns both).
       // W38: a popped frame keeps the screen (no nav-key change), so it clears the flag like the other in-place backs.
       if (s === "audio-library-songs") {if (typeof window.__songsBack === "function") {if (window.__songsBack()) clearSuppressNextHistoryPush();} else goNavOrigin();return "true";} else
-      // journal-viewer: where its pill goes, else the journal hub. An entry opened from a card in another entry goes
-      // back to that one with no nav-key change (journalEntryId is not in it; see navigation-tabs-2 above).
-      if (s === "journal-viewer") {
-        if (backActiveRef.current) {
-          const from = fromLetterRef.current[fromLetterRef.current.length - 1];
-          tapThroughBackRef.current();
-          if (from && from.sourceScreen === s) clearSuppressNextHistoryPush();
-          return "true";
-        }
-        setScreen("journal-home");return "true";
-      } else
+      // journal-viewer: where its pill goes (above), else the journal hub.
+      if (s === "journal-viewer") {setScreen("journal-home");return "true";} else
       // POL4: the editor's own Back (screen-routes owns it): a plan note returns to its plan, a new entry to the list.
       if (s === "journal-editor") {if (typeof window.__journalEditorBack === "function") window.__journalEditorBack(); else goJournalViewer(journalEntryIdRef.current);return "true";} else
       // Track D: a chapter picked from the index a book-level hit opened (fromSearchIndex) backs

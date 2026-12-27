@@ -575,9 +575,9 @@ function App() {
      after every nav helper it threads (goStudiesHome is the last one). */
   useAndroidBack({
     screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
-    journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab: tabActions.leaveNewTab,
-    setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
-    setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
+    journalEntryId, tapThroughBack, backActive, leaveNewTab: tabActions.leaveNewTab,
+    setScreen, setChapterNum, setStudyChapterId,
+    setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
     setSurpriseAnchor, fromSearchIndex, setFromSearchIndex, // Track D: a chapter picked from a hit's index backs to it
     cancelDwell, goNavOrigin, goHome, goSearchOrigin, goScripturesHome,
     goStudiesHome, goVolumesHome, goJournalViewer, goGardenBack,
