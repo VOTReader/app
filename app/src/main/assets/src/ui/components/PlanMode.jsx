@@ -45,7 +45,7 @@ import { minutesFor, itemsWords, dayItems, dayDoneOn, totalDays } from '../../da
 /** @typedef {import('../../utils/reading-order.js').Place} Place */
 
 /** What the bookmark of a page is kept under, the reader views' own keys. @param {Place} place */
-function bookmarkOf(place) {
+export function bookmarkOf(place) {
   const name = placeName(place), title = name.title || name.collection;
   if (place.kind === 'bible') return { hlKey: 'bible:' + place.bookId + ':' + place.chapter, label: title };
   if (place.kind === 'study') return place.studyId === MATTHEW_STUDY ? { hlKey: 'study:matthew-' + place.chapterId, label: title + ' (Study)' } : { hlKey: 'letter:' + place.chapterId, label: title };
