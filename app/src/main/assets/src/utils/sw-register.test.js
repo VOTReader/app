@@ -15,7 +15,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { registerServiceWorker, warmMeaningSearch, warmMeaningFiles } from './sw-register.js';
+import { registerServiceWorker, warmMeaningSearch, warmMeaningFiles, olderTabs } from './sw-register.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { _resetToasts } from './toast.js';
 import { UPDATE_RELOAD_FLAG } from './update-toast.js';
@@ -698,6 +698,13 @@ describe('registerServiceWorker — auto-update (no toast)', () => {
       release();
       expect(answers).toEqual([false, false]);
     });
+
+    it('and it says that it finds photos and voice notes where they are moved to (2026-12-27)', async () => {
+      await open();
+      const port = { postMessage: vi.fn() };
+      deliver({ data: { type: 'BUSY' }, ports: [port] });
+      expect(port.postMessage).toHaveBeenCalledWith({ busy: false, kept: 1 });
+    });
   });
 
   it('does not post SKIP_WAITING when there is no waiting worker', async () => {
@@ -1263,5 +1270,26 @@ describe('warmMeaningSearch / warmMeaningFiles', () => {
     setSW({ controller: {} });
     globalThis.fetch = vi.fn(async () => { throw new Error('offline'); });
     await expect(warmMeaningFiles()).resolves.toBeUndefined();
+  });
+});
+
+describe('olderTabs: what the worker says of the app’s tabs', () => {
+  const setSW = (value) => Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value });
+  const answers = (n) => ({ postMessage: vi.fn((m, [port]) => { if (m.type === 'OLDER_TABS') port.postMessage(n); }) });
+  it('passes on what it says, asks the active worker of a page that has no controller, and is 0 with no worker', async () => {
+    setSW({ controller: answers(2) });
+    expect(await olderTabs()).toBe(2);
+    setSW({ controller: null, getRegistration: async () => ({ active: answers(1) }) });
+    expect(await olderTabs()).toBe(1);
+    setSW({ controller: null, getRegistration: async () => undefined });
+    expect(await olderTabs()).toBe(0);
+  });
+  it('a worker that says nothing (an older one) counts as a tab that does not answer', async () => {
+    vi.useFakeTimers();
+    setSW({ controller: { postMessage() {} } });
+    const said = olderTabs();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await said).toBe(1);
+    vi.useRealTimers();
   });
 });

@@ -191,6 +191,8 @@ function _register() {
   // the SW console is unreachable on a phone.
   // BUSY: a worker installed by a build from the up1 weeks (10-23 to 11-20) asks this of the other windows before
   // it takes over, and waits on a yes. Nothing makes an update wait now, so the answer is always no.
+  // Since 2026-12-27 the worker asks it for the mover of photos and voice notes (utils/media-move.js), and `kept` says that this page
+  // finds them where they are moved to: a page of an older build answers without it.
   // ANOTHER_BUILD: this page asked for something its build cannot give it (W27: another build's code or timings
   // on the network); the waiting build is what it needs (onAnotherBuild, set once the registration is known).
   /** @type {() => void} */ let onAnotherBuild = () => { anotherBuildSeen = true; };
@@ -199,7 +201,7 @@ function _register() {
     const d = event && event.data;
     if (d && d.type === 'BUSY') {
       const port = event.ports && event.ports[0];
-      if (port) { try { port.postMessage({ busy: false }); } catch (_e) { /* the worker gave up */ } }
+      if (port) { try { port.postMessage({ busy: false, kept: 1 }); } catch (_e) { /* the worker gave up */ } }
       return;
     }
     // The worker has search's files on the line: what he listens to comes first (service-worker.js, fetchBehind).
@@ -283,6 +285,22 @@ function _register() {
   }).catch((err) => {
     console.warn('SW registration failed', err);
     DiagnosticLog.warn('sw', 'registration failed: ' + ((err && err.message) || err));
+  });
+}
+
+/**
+ * What the worker says of the app's tabs, for the mover of photos and voice notes (media-move.js): 2 one runs an older build, 1 one
+ * does not answer (nor does the worker), 0 neither, or there is no worker to ask.
+ * @returns {Promise<number>}
+ */
+export async function olderTabs() {
+  const sw = navigator.serviceWorker;
+  const worker = sw && (sw.controller || (await sw.getRegistration() || {}).active);   // a page reloaded past its worker has no controller
+  return !worker ? 0 : new Promise((says) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = (e) => says(e.data);
+    setTimeout(says, 5000, 1);
+    worker.postMessage({ type: 'OLDER_TABS' }, [port2]);
   });
 }
 
