@@ -24,7 +24,7 @@ import { chapterName } from './chapter-name.js';
 import { placeName } from './reading-order.js';
 import { pageKeyOf, sharedIdOf } from './hl-keys.js';
 import { foldLower } from './fold-accents.js';
-import { findInList } from './list-find.js';
+import { findInList, typedWords } from './list-find.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
@@ -154,7 +154,8 @@ export function _bookmarkWords(recs, hlKey) {
  */
 export function bookmarkPlace(bkm, typed) {
   const places = /** @type {any[]} */ (bkm.places || []);
-  return findInList(places, typed, (p) => foldLower(saidAt(p)))[0] || places[0];
+  const said = /\d\s*$/.test(typed) ? { words: () => '', said: typedWords(typed) } : undefined;   // "john 3:3" is not John 3:36
+  return findInList(places, typed, (p) => foldLower(saidAt(p)), said)[0] || places[0];
 }
 
 /** What finds a place an older version's bookmark was made on: what was said of it, the words it had there, and its verse. @param {any} p */

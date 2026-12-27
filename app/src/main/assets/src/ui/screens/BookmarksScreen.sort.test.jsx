@@ -329,6 +329,19 @@ describe('BookmarksScreen — search matches thoughts', () => {
     expect(opened).toEqual(['bible:john:3:16:0-26', 'bible:john:3:16:0-26', 'bible:john:3:30', 'bible:john:3:30']);
   });
 
+  it('opens verse 3 for "john 3:3", not the newer verse 36 or 30 that begins with it', () => {
+    const places = [36, 30, 3].map((v) => ({ key: 'bible:john:3:' + v, text: '', name: 'verse ' + v, said: '' }));
+    globalThis.BookmarkStore = { ...globalThis.BookmarkStore, all: () => [{ id: 'b4', hlKey: 'bible:john:3', label: 'John 3', thought: '', created: 1, updated: 1, places }] };
+    const opened = [];
+    render(<BookmarksScreen onBack={() => {}} onSearch={() => {}} onHistory={() => {}} onNavigateToSource={(to) => opened.push(to.key)} theme="dark" onThemeChange={() => {}} />);
+    for (const typed of ['john 3:3', '3:3', 'john 3:30', 'john 3']) {
+      fireEvent.change(box(), { target: { value: typed } });
+      const row = rowsOf()[0];
+      fireEvent.click(row.closest('.ui-row-press') || row.querySelector('.ui-row-press, button'));
+    }
+    expect(opened).toEqual(['bible:john:3:3', 'bible:john:3:3', 'bible:john:3:30', 'bible:john:3:36']);
+  });
+
   it('a bookmark with no thought still matches on label and source', () => {
     show();
     fireEvent.change(box(), { target: { value: 'alpha' } });
