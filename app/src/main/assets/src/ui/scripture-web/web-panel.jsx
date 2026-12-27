@@ -426,7 +426,7 @@ export function WebPanel(props) {
     const opts = { translation, corpus: corpusNow() };
     if (mode === 'connection') return connectionModel(g, detail, opts);
     if (mode === 'verse') return verseModel(g, detail.verse, Object.assign(opts, { verseEnd: detail.verseEnd }));
-    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi) };
+    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi), cited: chapterCited(g, detail, opts.corpus) };
     if (mode === 'letter') return { rows: letterRows(g, detail.letterKey, translation) };
     if (mode === 'myweb') return myThreadModel(g, detail, opts);
     if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
@@ -648,7 +648,7 @@ export function WebPanel(props) {
       </React.Fragment>
     );
   } else if (mode === 'group' && model) {
-    // a chapter reads as a verse does: its name, the ways on, and every verse connected to it
+    // a chapter reads as a verse does: its name, the ways on, the Volumes on it in one line, and every verse connected to it
     const title = psalmName(detail.book.title + ' ' + detail.chapter);
     body = (
       <React.Fragment>
@@ -663,6 +663,7 @@ export function WebPanel(props) {
             )}
           </div>
         </div>
+        <CitedSection g={g} cited={cited} showCites={() => true} startOpen={false} onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
         {connected(true)}
       </React.Fragment>
     );
