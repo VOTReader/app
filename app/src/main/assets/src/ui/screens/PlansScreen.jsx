@@ -79,23 +79,27 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   React.useEffect(() => { if (draft !== asked.draft || picks !== asked.picks) keepDraft({ draft, picks }); }, [draft, picks, asked]);
   const store = planStore();
   const shown = (/** @type {any} */ x) => planPageOf(x, running.concat(earlier));
-  let view = /** @type {any} */ (shown(stack[stack.length - 1]));
+  // What a page is by now: a plan removed meanwhile (another tab, a restore) is the list; one finished or stopped meanwhile (its last
+  // reading heard to the end, another tab) has nothing left to change, and is its own page.
+  const seen = (/** @type {any} */ x) => {
+    const s = shown(x), r = s.id && store ? store.get(s.id) : null;
+    return s.id && !r ? { v: 'list' } : r && (s.v === 'change' || s.v === 'contents') && !['running', 'paused'].includes(r.status) ? { v: 'plan', id: r.id } : s;
+  };
+  const view = /** @type {any} */ (seen(stack[stack.length - 1]));
   const run = /** @type {PlanRun | null} */ (view.id && store ? store.get(view.id) : null);
-  if (view.id && !run) view = { v: 'list' };   // a plan removed meanwhile (another tab, a restore)
-  // Finished or stopped meanwhile (its last reading heard to the end, another tab): nothing is left to change.
-  if (run && !['running', 'paused'].includes(run.status) && (view.v === 'change' || view.v === 'contents')) view = { v: 'plan', id: run.id };
-  // The start page over a bottom page that is the start page (no plan yet) is the bottom page.
-  const under = stack.length === 2 ? shown(stack[0]) : null;
-  const inner = stack.length > 1 && !(under && under.v === view.v && under.id === view.id);
-  const back = () => { setPicks(null); if (!inner || !popPlanView()) onBack(); };
+  // The pages right under it that are this same page (the start page with no plan yet, one that ended here) are one with it: Back passes them all.
+  let same = 1;
+  while (same < stack.length) { const u = seen(stack[stack.length - 1 - same]); if (u.v !== view.v || u.id !== view.id) break; same++; }
+  const inner = same < stack.length;
+  const back = () => { setPicks(null); if (!inner || !popPlanView(same)) onBack(); };
   // The phone's Back goes back one page here, as the bar's does (hooks/use-android-back.js).
   // A link's plan over the pages he was on (`over`): Back is those pages, and the screen stays.
   React.useEffect(() => {
     if (!inner && !over) return undefined;
-    const fn = () => { setPicks(null); if (inner) return popPlanView(); onBack(); return true; };
+    const fn = () => { setPicks(null); if (inner) return popPlanView(same); onBack(); return true; };
     window.__screenBack = fn;
     return () => { if (window.__screenBack === fn) window.__screenBack = null; };
-  }, [inner, over, onBack]);
+  }, [inner, same, over, onBack]);
   const at = view.v + ':' + (view.id || ''), kept = keptHere(at);
   useRouteSubpage(at);   // each page is a page to the reader's focus: its heading as it opens (a plan just started), its row again on Back
   // Each page's own place (utils/plan-nav.js), set before the first paint: the app's one place for the screen is not for these.

@@ -69,6 +69,34 @@ describe('a plan finished meanwhile (its last reading heard to the end, or read 
   });
 });
 
+describe('Back, when the pages under this one have become the same page', () => {
+  const day = todayKey(new Date());
+  const end = (id) => act(async () => { const run = ReadingPlanStore.get(id); ReadingPlanStore.put({ ...run, ticks: Object.fromEntries(run.tracks.flatMap((t) => t.items).map((it) => [it.k, day])), status: 'finished', finished: day }); });
+  const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+  it.each([['the bar\'s', () => press(button(/^Back/))], ['the phone\'s', () => act(async () => { if (!window.__screenBack || !window.__screenBack()) screen.getByRole('button', { name: /^Back/ }).click(); })]])('%s: a plan finished over "How much a day" is left at the first press', async (_whose, back) => {
+    const onBack = vi.fn();
+    render(<PlansScreen isRead={() => false} onBack={onBack} />); await settle();
+    await start(); await press(button(/^How much a day/));
+    await end(ReadingPlanStore.active()[0].id); await settle();
+    expect(title()).toBe('The Bible');
+    await back();
+    expect([title(), onBack.mock.calls.length]).toEqual(['Reading plans', 0]);
+    await back();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('from "What you read" too', async () => {
+    ReadingPlanStore.put({ ...startPlan('psalms', new Date()), id: 'p' }); ReadingPlanStore.put({ ...startPlan('john', new Date()), id: 'j' });
+    const onBack = vi.fn();
+    render(<PlansScreen isRead={() => false} onBack={onBack} />); await settle();
+    await press(button(/^John/)); await press(button(/^What you read/));
+    await end('j'); await settle();
+    expect(title()).toBe('John');
+    await press(button('Back'));
+    expect([title(), onBack.mock.calls.length]).toEqual(['Reading plans', 0]);
+  });
+});
+
 describe('the last reading of the only plan, checked off by its circle', () => {
   it('the page stays the plan\'s and says that it is finished; Back is the list, where it stands under Ended', async () => {
     ReadingPlanStore.put(newRun({ id: 'jude', plan: 'custom', name: 'Jude', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'jude:1', w: 600 }] }], pace: { mode: 'days', n: 1 } }, new Date()));
