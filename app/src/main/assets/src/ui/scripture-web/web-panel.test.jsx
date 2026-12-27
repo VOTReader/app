@@ -20,7 +20,6 @@ import { NO_FILTERS, filterMasks, newTestamentStart } from '../../utils/scriptur
 import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 import { WebPanel, cardOnWay, modeOfDetail, subjectKey, CITED_SHOWN } from './web-panel.jsx';
 import { PathPill, pathBarOver, pathText } from './path-view.jsx';
-import { translateVerse } from '../../data/translations.js';
 import { ORDER_FROM, ROWS_SHOWN } from './verse-rows.jsx';
 import { arrive, moveTo, stopOf, chainTo, pathTree, EMPTY_TRAIL } from './use-journey.js';
 
