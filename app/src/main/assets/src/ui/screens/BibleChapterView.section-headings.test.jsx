@@ -12,7 +12,7 @@ import { BibleChapterView } from './BibleChapterView.jsx';
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry', 'OT_BOOK_IDS', 'HighlightableText', 'bibleHlKey',
-  'LinkIcon', 'BookmarkIcon', 'TRANSLATION_OPTIONS',
+  'LinkIcon', 'TRANSLATION_OPTIONS',
 ];
 let priorIO;
 class FakeIO { observe() {} unobserve() {} disconnect() {} }
@@ -30,7 +30,6 @@ beforeEach(() => {
   globalThis.HighlightableText = ({ text }) => <span>{text}</span>;
   globalThis.bibleHlKey = (bid, ch, n) => `bible:${bid}:${ch}:${n}`;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV', desc: 'x' }];
   priorIO = Object.getOwnPropertyDescriptor(globalThis, 'IntersectionObserver');
   globalThis.IntersectionObserver = FakeIO;

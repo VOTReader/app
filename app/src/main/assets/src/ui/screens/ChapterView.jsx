@@ -177,7 +177,6 @@ export function ChapterView(props) {
                     <HighlightableText text={v.text} hlKey={vHlKey} />
                     {atEnd && count > 0 && <VerseNotesMark verse={v.n} count={count} open={notesOpen} onToggle={() => toggleNotes(v.n)} />}
                     <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
-                    <BookmarkIcon hlKey={vHlKey} />
                     {' '}
                   </span>
                   {notesOpen && <InlineNotes scriptures={here.scriptures} votNotes={here.votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} onStudyOpen={onNavigateToLink ? openStudy : null} hlKeyBase={vHlKey} />}

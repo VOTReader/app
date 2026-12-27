@@ -265,19 +265,18 @@ export function AppShellSheets({
       )}
       {bookmarkPopoverPayload && (
         <BookmarkPopover
-          bkmIds={bookmarkPopoverPayload.bkmIds}
-          here={bookmarkPopoverPayload.here || null}
+          id={bookmarkPopoverPayload}
           onClose={() => setBookmarkPopoverPayload(null)}
         />
       )}
       {/* BookmarkCreateSheet — a bookmark's name, from Edit (window.__bookmarkEdit). Saving commits to
-          BookmarkStore; the inline icon re-applies via the store subscription in useDomAnnotationSync. */}
+          BookmarkStore. */}
       {bookmarkCreatePending && (
         <BookmarkCreateSheet
           pending={bookmarkCreatePending}
           onCancel={() => setBookmarkCreatePending(null)}
           onConfirm={(bkm) => {
-            BookmarkStore.update(bkm.editId, { label: bkm.label, thought: bkm.thought });
+            BookmarkStore.update(bkm.editId, { label: bkm.label });
             setBookmarkCreatePending(null);
           }}
           onDelete={(editId) => {

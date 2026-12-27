@@ -79,7 +79,6 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   const host = planHost(), reading = !sideTrip && !!pos && !!place && place.kind !== 'plan-end';
   const audible = !drawn && reading && canListenInPlan();
   const press = React.useRef(/** @type {any} */ (null)); press.current = mark && mark.press;
-  const bar = React.useRef(/** @type {HTMLElement | null} */ (null));
   // The status bar is part of the frame. Not from a tab's picture.
   const framed = !drawn && !!run && !!parts;
   React.useLayoutEffect(() => {
@@ -88,7 +87,7 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
     return () => PlatformBridge.setStatusBarTint(null);
   }, [framed]);
   usePageMenu(React.useMemo(() => drawn ? null : /** @type {any[]} */ ([
-    mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current(bar.current && bar.current.querySelector('.nav-more-btn')) } : null,
+    mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark', icon: 'mark', onSelect: () => press.current() } : null,
     audible ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { if (!startListenFrom({ hlKey: null, offset: null }, listenInPlan)) listenInPlan(); } } : null,
     host && host.search ? { key: 'plan-search', label: 'Search', icon: 'search', onSelect: () => { const h = planHost(); if (h && h.search) h.search(); } } : null,
   ].filter(Boolean)), [drawn, place && placeKey(place), mark && mark.isBookmarked, audible, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
@@ -97,7 +96,7 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   const left = parts.readings.filter((r) => !r.done), words = itemsWords(dayItems(run, day).filter((it) => left.some((r) => r.k === it.k)));
   return (
     <>
-      <nav className="top-nav pm-bar" aria-label="Reading plan" ref={bar}>
+      <nav className="top-nav pm-bar" aria-label="Reading plan">
         {sideTrip ? (
           <button type="button" className="pm-back" onClick={onReturn}><UiIcon name="back" /><span>{homeName ? 'Back to ' + homeName : 'Back to the plan'}</span></button>
         ) : (<>

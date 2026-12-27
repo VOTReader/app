@@ -332,15 +332,8 @@ export var JournalStore = extendStore(
           if (on.length === keys.length) noteG[gid] = 1;
           else noteTrims.push({ groupId: gid, keys: keys.filter(function(k) { return !mine(k); }) });
         });
-        if (blockKey !== null) {
-          (BookmarkStore.all() || []).forEach(function(b) { if (b && b.hlKey && mine(b.hlKey)) bkmIds.push(b.id); });
-        } else {
-          // getForKeyPrefix appends its own ':' (matches k.indexOf(prefix+':')),
-          // so pass the entry prefix WITHOUT the trailing colon. The extra ':'
-          // it adds also prevents substring-id false matches
-          // (journal:j_1_ab vs journal:j_1_abc).
-          (BookmarkStore.getForKeyPrefix('journal:' + id) || []).forEach(function(b) { bkmIds.push(b.id); });
-        }
+        // An entry's bookmark is the whole entry's: a block of it goes without it (one was made on a block until 2026-11-28).
+        if (blockKey === null) { var bkm = BookmarkStore.ofPage('journal:' + id); if (bkm) bkmIds.push(bkm.id); }
         (LinkStore.all() || []).forEach(function(ln) {
           /** @type {Partial<import('./link-store.js').LinkEndpoint>} */
           var s = ln.source || {};
@@ -423,7 +416,7 @@ export var JournalStore = extendStore(
         var next = rekeyJournalMarks(this._load().list || [], {
           annotations: AnnotationStore.all(),
           notes: NoteStore.all(),
-          bookmarks: BookmarkStore.all(),
+          bookmarks: BookmarkStore.records(),
           links: LinkStore.all(),
           noPosition: stamped
         });

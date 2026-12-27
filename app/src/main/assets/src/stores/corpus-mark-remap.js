@@ -240,7 +240,7 @@ export function remapCorpusMarks(root) {
   var next = remapCorpusMarkData(entries, {
     annotations: g.AnnotationStore.all(),
     notes: g.NoteStore.all(),
-    bookmarks: g.BookmarkStore.all(),
+    bookmarks: g.BookmarkStore.records(),
     links: g.LinkStore.all()
   });
   if (next.annotations) g.AnnotationStore.replaceAll(next.annotations);

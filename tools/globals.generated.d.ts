@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 480 distinct identifiers.
+// Total: 479 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -88,7 +88,6 @@ declare const BibleChapterView: any;
 declare const BibleStudyChapterView: any;
 declare const BibleStudyIndex: any;
 declare const BookmarkCreateSheet: any;
-declare const BookmarkIcon: any;
 declare const BookmarkPopover: any;
 declare const BookmarksScreen: any;
 declare const COLLECTIONS: any;
@@ -296,6 +295,7 @@ declare const _allBooks: any;
 declare const _bookTitle: any;
 declare const _bookmarkSourceEndpoint: any;
 declare const _bookmarkSourceLabel: any;
+declare const _bookmarkWords: any;
 declare const _extends: any;
 declare const _matthew: any;
 declare const _studies: any;
@@ -303,7 +303,6 @@ declare const addEventListener: any;
 declare const addRecentSearch: any;
 declare const announceLibraryChange: any;
 declare const applyActiveNoteState: any;
-declare const applyDOMBookmarks: any;
 declare const applyDOMHighlights: any;
 declare const applyDOMLinks: any;
 declare const applyImportPayload: any;
@@ -527,7 +526,6 @@ interface Window {
   BibleStudyChapterView: any;
   BibleStudyIndex: any;
   BookmarkCreateSheet: any;
-  BookmarkIcon: any;
   BookmarkPopover: any;
   BookmarkStore: any;
   BookmarksScreen: any;
@@ -816,6 +814,7 @@ interface Window {
   _bookTitle: any;
   _bookmarkSourceEndpoint: any;
   _bookmarkSourceLabel: any;
+  _bookmarkWords: any;
   _cache: any;
   _exactNextSave: any;
   _extends: any;
@@ -831,7 +830,6 @@ interface Window {
   addRecentSearch: any;
   announceLibraryChange: any;
   applyActiveNoteState: any;
-  applyDOMBookmarks: any;
   applyDOMHighlights: any;
   applyDOMLinks: any;
   applyImportPayload: any;

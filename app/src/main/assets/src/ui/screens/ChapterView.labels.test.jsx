@@ -20,7 +20,7 @@ import { ChapterView } from './ChapterView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 
 const GLOBALS = ['ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HomeBtn', 'NavButtons',
-  'ChapterBookmarkBtn', 'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'InlineEcho',
+  'ChapterBookmarkBtn', 'HighlightableText', 'LinkIcon', 'InlineEcho',
   'InlineNotes', 'StudyPanels', 'studyHlKey', 'useMarkAsRead',
   'useModalRegistry'];
 
@@ -37,7 +37,6 @@ beforeEach(() => {
   globalThis.NavButtons = ({ chapterBookmark }) => { bookmarkProps = chapterBookmark; return null; };
   globalThis.HighlightableText = ({ text }) => <span>{text}</span>;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
   globalThis.StudyPanels = () => null;

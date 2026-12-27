@@ -37,7 +37,7 @@ const emit = (type) => act(() => { el().dispatchEvent(new Event(type)); });
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry', 'OT_BOOK_IDS', 'HighlightableText', 'bibleHlKey',
-  'LinkIcon', 'BookmarkIcon', 'TRANSLATION_OPTIONS', 'Audio', 'BIBLE_AUDIO_MANIFEST', 'BIBLE_AUDIO_BOOKS',
+  'LinkIcon', 'TRANSLATION_OPTIONS', 'Audio', 'BIBLE_AUDIO_MANIFEST', 'BIBLE_AUDIO_BOOKS',
 ];
 let priorScrollIntoView;
 
@@ -54,7 +54,6 @@ beforeEach(() => {
   globalThis.HighlightableText = ({ text }) => <span>{text}</span>;
   globalThis.bibleHlKey = (bid, ch, n) => `bible:${bid}:${ch}:${n}`;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV', desc: 'x' }];
   globalThis.Audio = FakeAudio;
   globalThis.BIBLE_AUDIO_MANIFEST = {

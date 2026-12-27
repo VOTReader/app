@@ -186,6 +186,29 @@ export function entryHlBase(type, entryId, volKey) {
   return (type === 'holy-days' && HOLY_DAYS_LETTER_IDS.has(entryId) ? 'letter:' : 'wtlb:') + keyIdOf(entryId, volKey);
 }
 
+/**
+ * The page a key is on, by its own key: the chapter of a verse, the letter or entry of a paragraph, the journal entry of
+ * a block. A page's own key is itself. The Bible's 'matthew' is the study's, as use-navigate-to-link.js opens it.
+ *
+ * @param {string} key
+ * @returns {string}
+ */
+export function pageKeyOf(key) {
+  const [kind, id, n] = String(key || '').split(':');
+  if (kind === 'bible' && n) return id === 'matthew' ? 'study:matthew-' + n : kind + ':' + id + ':' + n;
+  return id ? kind + ':' + id : kind;
+}
+
+/**
+ * The pages a list of stored bookmarks marks: a bookmark is a whole page, and an older version could keep several on one
+ * (stores/bookmark-store.js). A malformed record marks none.
+ * @param {any} list
+ * @returns {Set<string>}
+ */
+export function pagesMarked(list) {
+  return new Set((Array.isArray(list) ? list : []).filter((b) => b && b.id && b.hlKey && typeof b.hlKey === 'string').map((b) => pageKeyOf(b.hlKey)));
+}
+
 /** A verse key's chapter part and verse number ("bible:john:3:16" -> ["bible:john:3", 16]); null for any other key. @param {string} key */
 export function verseKeyParts(key) {
   const m = /^((?:bible|study):[^:]+:\d+|study:[^:]+):(\d+)$/.exec(String(key || ''));

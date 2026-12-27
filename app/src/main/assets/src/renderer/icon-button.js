@@ -1,15 +1,14 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   icon-button — the inline note, bookmark and link icons as real buttons
+   icon-button — the inline note and link icons as real buttons
    ═══════════════════════════════════════════════════════════════════════
    W65 (sweep 2026-10-13): the icons in the reading text were bare spans
    with a click listener: no Tab stop, no role, no name, no Enter. A
-   keyboard or screen-reader reader could never open a note, bookmark or
-   link from the text. Each is now a named button the way
+   keyboard or screen-reader reader could never open a note or a link
+   from the text. Each is now a named button the way
    FootnoteListSection's number is (role=button, tabIndex 0, Enter and
    Space run the click's own path), and its svg is out of the
    accessibility tree. Two shapes: the DOM-built icons (dom-links,
-   dom-bookmarks, applyNoteIcons) and the React ones (renderNoteIcon,
-   BookmarkIcon, LinkIcon).
+   applyNoteIcons) and the React ones (renderNoteIcon, LinkIcon).
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** @param {KeyboardEvent | { key: string }} e */

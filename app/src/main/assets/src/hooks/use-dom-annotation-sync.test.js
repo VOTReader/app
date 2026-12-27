@@ -15,11 +15,11 @@ vi.mock('../stores/bookmark-store.js', async (importOriginal) => { const real = 
 vi.mock('../stores/corpus-mark-remap.js', () => ({ remapCorpusMarks: vi.fn() }));
 const remapCorpusMarks = vi.mocked(remapReal);
 
-const APPLY = ['applyDOMHighlights', 'applyDOMLinks', 'applyDOMBookmarks', 'applyNoteIcons', 'applyActiveNoteState'];
-// The four that only run inside the deferred setTimeout(0) pass. The fifth,
+const APPLY = ['applyDOMHighlights', 'applyDOMLinks', 'applyNoteIcons', 'applyActiveNoteState'];
+// The three that only run inside the deferred setTimeout(0) pass. The fourth,
 // applyActiveNoteState, is ALSO called synchronously by the active-note
 // effect on mount, so it's excluded from "not yet called" assertions.
-const DEFERRED_ONLY = ['applyDOMHighlights', 'applyDOMLinks', 'applyDOMBookmarks', 'applyNoteIcons'];
+const DEFERRED_ONLY = ['applyDOMHighlights', 'applyDOMLinks', 'applyNoteIcons'];
 
 const baseProps = (over) => ({
   screen: 'home', letterId: null, placeKey: 'home',
@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe('useDomAnnotationSync — apply pass', () => {
-  it('defers the apply* passes to a 0ms tick, then runs all five', () => {
+  it('defers the apply* passes to a 0ms tick, then runs all four', () => {
     renderHook(() => useDomAnnotationSync(baseProps()));
     DEFERRED_ONLY.forEach((n) => expect(window[n]).not.toHaveBeenCalled());
     act(() => { vi.advanceTimersByTime(0); });
@@ -93,7 +93,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderHook(() => useDomAnnotationSync(baseProps()));
     act(() => { vi.advanceTimersByTime(0); });
-    expect(window.applyDOMBookmarks).toHaveBeenCalledTimes(1);
     expect(window.applyNoteIcons).toHaveBeenCalledTimes(1);
     expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
@@ -197,7 +196,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     rerender({ ...props, placeKey: 'matthew-ch|matthew|2|||' });
     act(() => { vi.advanceTimersByTime(0); });
     expect(window.applyDOMHighlights).toHaveBeenCalledTimes(2);
-    expect(window.applyDOMBookmarks).toHaveBeenCalledTimes(2);
     expect(window.applyNoteIcons).toHaveBeenCalledTimes(2);
   });
 

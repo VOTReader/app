@@ -807,7 +807,7 @@
       body.no-history .nav-search-btn[title="History"] { display: none; }
       /* Bookmark button: hidden in the top nav when "Bookmark Button in Top
          Nav" is off. Saved bookmarks stay reachable from Library; this only
-         hides the per-chapter quick-bookmark icon. */
+         hides the page's own button. */
       body.no-bookmark-nav .nav-bookmark-btn { display: none; }
 
       .nav-theme-btn { background: none; border: none; cursor: pointer; color: var(--gold); display: flex; align-items: center; justify-content: center; border-radius: var(--radius); transition: color 0.2s; min-width: 44px; min-height: 44px; flex-shrink: 0; }
@@ -5237,7 +5237,7 @@
     .hlx-mark { padding: 1px 3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration-thickness: 2px; text-underline-offset: 4px; }
     .hlx-meta { margin-top: 6px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     /* Bookmarks (mock v2 l-book): rows are ListRows; the reader's thought is read in the bookmark's sheet. */
-    .bkm-thought { margin: 0 2px var(--sp-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
+    .bkm-thought { margin: 0 2px var(--sp-3); white-space: pre-line; color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
     /* Links (mock v2 l-links): one card per link, From and To halves (each opens its end) on a hairline with the
        link mark, a foot with when, See in My Web and the menu. */
     .link-row { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
@@ -5416,39 +5416,15 @@
        no gold edge, the title in the serif. The bookmark sheet's head reads Cancel | title | Save in words (rule 9). */
     .link-picker-sheet { background: var(--sheet); border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
 
-    /* ── Bookmark inline icons ── */
-    /* Small flag icon injected at the end of a bookmarked range in
-       [data-hl-dom] containers. Styled gold-dim so it reads as a
-       soft affordance, not competing with link icons (gold) or note
-       icons (gold). touch-action: manipulation prevents Android long-
-       press text selection from firing on the icon. */
-    .inline-bookmark-icon {
-      display: inline-block; vertical-align: -2px;
-      width: 14px; height: 14px;
-      margin: 0 2px; cursor: pointer;
-      color: var(--gold-dim);
-      touch-action: manipulation;
-      user-select: none; -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      transition: color 0.15s, transform 0.15s;
-    }
-    .inline-bookmark-icon:active { color: var(--gold); transform: scale(1.12); }
-    @media (hover: hover) { .inline-bookmark-icon:hover { color: var(--gold); transform: scale(1.12); } }
-    .inline-bookmark-icon svg {
-      width: 100%; height: 100%;
-      stroke: currentColor; fill: currentColor;
-      stroke-width: 1.6;
-    }
-    .inline-bookmark-icon-multi { color: var(--gold); }
-    /* #10 (idea sweep 2026-10-22): the note, link and bookmark markers are 14-16 px glyphs, hard to hit on a
+    /* #10 (idea sweep 2026-10-22): the note and link markers are 14-16 px glyphs, hard to hit on a
        phone. An invisible box the size of the line around each takes a tap near it; it stops short of the lines
        above and below, whose words keep their own taps (tap-to-seek, a long-press to select). The glyph stays on
        top, so of two markers side by side each keeps its own. */
-    .hl-note-icon, .inline-link-icon, .inline-bookmark-icon { position: relative; }
-    .hl-note-icon::before, .inline-link-icon::before, .inline-bookmark-icon::before {
+    .hl-note-icon, .inline-link-icon { position: relative; }
+    .hl-note-icon::before, .inline-link-icon::before {
       content: ''; position: absolute; inset: -8px -10px;
     }
-    .hl-note-icon svg, .inline-link-icon svg, .inline-bookmark-icon svg { position: relative; z-index: 1; }
+    .hl-note-icon svg, .inline-link-icon svg { position: relative; z-index: 1; }
     /* ── W2e readers (mock v2 r-bm): the bookmark sheet. A grab, the title, where it is, the name field on
        surface-2 with a clear, one line on where it is kept, then Cancel | Save at the foot. ── */
     /* FIXC: no --inset-bottom here. Every form sheet sits in an overlay that already pads its foot by
@@ -6021,32 +5997,11 @@
     @media (hover: hover) { .nav-bookmark-btn:hover { color: var(--gold); transform: scale(1.08); } }
     .nav-bookmark-btn-active { color: var(--gold); }
     .nav-bookmark-btn svg { width: 18px; height: 18px; display: block; }
-    /* Creation-pulse: when a bookmark was just added (within ~3s), the
-       freshly-injected icon plays a brief glow + scale animation so the user
-       gets unambiguous "it worked" feedback at the spot of action. The
-       class is added by applyDOMBookmarks() based on the bookmark's created
-       timestamp and auto-strips when the animation completes. */
-    .inline-bookmark-icon.just-created {
-      animation: bookmark-pulse 2.4s ease-out 1;
-    }
-    @keyframes bookmark-pulse {
-      0%   { color: var(--gold-bright); transform: scale(0.6); filter: drop-shadow(0 0 0 var(--gold)); }
-      18%  { color: var(--gold-bright); transform: scale(1.6); filter: drop-shadow(0 0 8px var(--gold)); }
-      45%  { color: var(--gold-bright); transform: scale(1.15); filter: drop-shadow(0 0 4px var(--gold)); }
-      80%  { color: var(--gold);        transform: scale(1.05); filter: drop-shadow(0 0 1px var(--gold-dim)); }
-      100% { color: var(--gold-dim);    transform: scale(1);    filter: none; }
-    }
-
-    /* feat-audit 2: where a bookmark below a page's top opens, under its name (rename sheet, list row). */
-    .bkm-create-opens { overflow-wrap: break-word; }
     /* 12-22: a bookmark says its whole name and place at every size ('The Parable of The Great L…', 'Letters from Timothy · Le…'):
        a list of what a reader kept is read to find one of them. */
     .bkm-row .ui-row-title, .bkm-row .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
-
-    /* Wrap the "Opens at" preview at every text size so it stays whole on phone widths instead of clipping below large text. */
-    .bkm-row-opens { display: block; min-width: 0; white-space: normal; overflow-wrap: break-word; }
     /* what he wrote on it, under its name */
-    .bkm-row-thought { display: block; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
+    .bkm-row-thought { display: block; white-space: pre-line; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
     /* Invisible word-joiner injected at mark boundaries that fall MID-WORD
        so the browser cannot break a word across the mark/text seam. The
        pseudo-content is not part of any text node, so TreeWalker and
@@ -8764,7 +8719,7 @@ body.light .install-ask-go { color: #fff; }
         position: static !important; display: block !important; width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important;
         margin: 0 !important; padding: 0 !important; overflow: visible !important; contain: none !important; transform: none !important; background: none !important;
       }
-      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .inline-bookmark-icon, .verse-notes-mark, .rd-study-switch,
+      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .verse-notes-mark, .rd-study-switch,
       .reading-end ~ :not(.footnote-list), .bottom-nav, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ui-inline-chev) { display: none !important; }
       /* a chapter says which Bible it is from (on the screen its menu does), a topic whose it is, not the shelf it stands on */
       [data-on-paper]::after { content: " · " attr(data-on-paper); }

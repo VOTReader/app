@@ -17,6 +17,7 @@ import { validateStorePayload, isKnownBackupPart } from './import-validators.js'
 import { storesSkippedWith, isSkippedWithSource } from './backup-related.js';
 import { deviceCopy } from './device-word.js';
 import { countMarks } from './mark-kinds.js';
+import { pagesMarked } from './hl-keys.js';
 
 /**
  * Summarize a backup manifest (v3) or whole payload (legacy v1/v2 — same
@@ -254,7 +255,8 @@ export function summarizeBackupManifest(manifest) {
     highlights,
     annotatedPassages: stores ? 0 : pick('vot-annotations'),
     journal: pick('vot-journal'),
-    bookmarks: pick('vot-bookmarks'),
+    // As the Bookmarks list counts them: one for a page, however many an older version kept on it.
+    bookmarks: stores && writes('vot-bookmarks') ? pagesMarked(stores['vot-bookmarks']).size : pick('vot-bookmarks'),
     // data-7: a backup of plans, links and progress read as four zeros.
     links: pick('vot-links'),
     plans: pick('vot-reading-plans'),

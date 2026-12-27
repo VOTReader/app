@@ -5,6 +5,7 @@
    second device makes), not hand-picked. */
 import { describe, it, expect } from 'vitest';
 import { mergeBackup, backupStoresOf, MERGE_PHONE_ONLY } from './backup-merge.js';
+import { pagesMarked } from './hl-keys.js';
 
 /* ── a seeded generator ───────────────────────────────────────────────── */
 /** @param {number} seed */
@@ -236,7 +237,18 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     const res = mergeBackup(A, B);
     expect(res.stores['vot-bookmarks'].map((/** @type {any} */ b) => b.id)).toEqual(['b1', 'b3']);   // b3 carries words b1 lacks
     expect('vot-links' in res.stores).toBe(false);
-    expect(res.counts.twins).toBe(2);
+    expect(res.counts.added.bookmarks).toBe(0);   // the chapter had its bookmark: one is shown, with b3's words
+    expect(res.counts.twins).toBe(1);             // the link
+  });
+
+  it('bookmarks are counted by the page, and a name typed on the other device is kept', () => {
+    const bk = (/** @type {string} */ id, /** @type {string} */ hlKey, /** @type {string} */ label, updated = T0) => ({ id, hlKey, label, created: T0, updated });
+    const phone = [bk('p1', 'letter:x:2', 'X'), bk('p2', 'bible:ruth:1', 'Ruth 1')];
+    // the other device: the same letter under a name of its own, Ruth 1 renamed later, John 3 on two verses (an older version)
+    const file = [bk('f1', 'letter:x:2', 'For Anna'), bk('p2', 'bible:ruth:1', 'Where you go', T0 + 5), bk('f3', 'bible:john:3:3', 'Born again'), bk('f4', 'bible:john:3:16', 'Love')];
+    const res = mergeBackup({ 'vot-bookmarks': phone }, { 'vot-bookmarks': file });
+    expect(res.stores['vot-bookmarks'].map((/** @type {any} */ b) => [b.id, b.label])).toEqual([['p1', 'X'], ['p2', 'Where you go'], ['f1', 'For Anna'], ['f3', 'Born again'], ['f4', 'Love']]);
+    expect(res.counts).toMatchObject({ added: { bookmarks: 1 }, newer: 1, already: 1 });
   });
 
   it('plan ticks and read marks only ever grow; a plan both sides run is one, with the ticks of both', () => {
@@ -299,7 +311,7 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     B['vot-journal'].list.push({ id: 'new-j', title: 't', blocks: [{ id: 'i', type: 'image', mediaId: 'gone' }], mood: null, tags: [], notebookIds: [], pinned: false, created: T0, updated: T0 });
     const res = mergeBackup(A, B, { phoneMediaIds: [], fileMediaIds: [] });
     expect(res.counts.added).toMatchObject({ notes: 1, highlights: 1, bookmarks: 1, journal: 1 });
-    const already = Object.keys(A['vot-notes']).length + groupIds(A['vot-annotations']).size + A['vot-bookmarks'].length + A['vot-links'].length
+    const already = Object.keys(A['vot-notes']).length + groupIds(A['vot-annotations']).size + pagesMarked(A['vot-bookmarks']).size + A['vot-links'].length
       + A['vot-journal'].list.length + A['vot-notebooks'].list.length + A['vot-journal-notebooks'].list.length + A['vot-reading-plans'].length;
     expect(res.counts.already).toBe(already);
     expect(res.missingMedia).toEqual(['gone']);

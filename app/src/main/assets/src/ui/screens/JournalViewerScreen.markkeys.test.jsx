@@ -54,7 +54,7 @@ describe('journal marks are keyed by block id, not position', () => {
   it("the re-key reads a paragraph's words exactly as the view draws them, inline links included", () => {
     const G = /** @type {any} */ (globalThis);
     const saved = ['BookmarkStore', 'JournalStore', 'JournalHelpers', 'findEntryContext'].map((k) => [k, G[k]]);
-    G.BookmarkStore = { get: (id) => (id === 'bk_1' ? { id, label: 'My place' } : null) };
+    G.BookmarkStore = { records: () => [{ id: 'bk_1', label: 'My place' }] };
     G.JournalStore = { get: (id) => (id === 'j_9' ? { id, title: 'Morning' } : null) };
     G.JournalHelpers = { entryDisplayTitle: (e) => e.title };
     G.findEntryContext = (id, kind) => (id === 'the-wide-path' && kind === 'letter' ? { title: 'The Wide Path' } : null);

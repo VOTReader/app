@@ -431,8 +431,8 @@ async function walkMore(page, { scale, setScale, stop, key }) {
     await settle(1200); await tap('^note$'); await settle(); await must('textarea', 'the note sheet'); await stop('note-sheet');
     await ev(() => { const t = document.querySelector('textarea'); if (t) t.focus(); }); await page.keyboard.type('Be steadfast. He strengthens the weak.', { delay: 5 });
     await tap('^save$'); await unselect();
-    await tap('^bookmark this place'); await settle();
-    const opened = await ev(() => { const B = window.BookmarkStore; const all = B && B.all ? B.all() : []; const b = all[all.length - 1]; if (!b || !window.__openBookmarkPopover) return false; window.__openBookmarkPopover([b.id], 200, 300, b.hlKey, null); return true; });
+    await tap('^bookmark$'); await settle();
+    const opened = await ev(() => { const B = window.BookmarkStore; const all = B && B.all ? B.all() : []; const b = all[all.length - 1]; if (!b || !window.__openBookmarkPopover) return false; window.__openBookmarkPopover(b.id); return true; });
     if (!opened) throw new Error('no bookmark saved, or no __openBookmarkPopover');
     await settle(); await stop('bookmark'); await esc();
     await noToast(); await tap('^open tabs'); await stop('tabs-sheet'); await esc();

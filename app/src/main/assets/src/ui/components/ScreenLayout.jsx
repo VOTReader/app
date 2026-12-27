@@ -124,7 +124,7 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, placeKey = ''
   // finger moves >8 px vertically (and more vertically than horizontally, so
   // horizontal swipes aren't mistaken) we know it was a scroll, not a tap.
   // The renderer attaches native `touchend` listeners directly on elements
-  // (dom-bookmarks, dom-links, annotation-engine) — those fire BEFORE any
+  // (dom-links, annotation-engine) — those fire BEFORE any
   // bubble-phase listener on this container. So we use capture-phase on all
   // three events: capture fires top-down, reaching us BEFORE the element's
   // own handlers. On a scroll-end over an interactive element we stopPropagation
@@ -145,7 +145,7 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, placeKey = ''
     };
 
     const INTERACTIVE_SEL = 'button, a, .fn-ref, .inline-scrip-ref, .letter-link-ref, '
-      + '.tap-ref, .inline-bookmark-icon, .verse-link-icon, .inline-link-icon, .hl-note-icon';
+      + '.tap-ref, .verse-link-icon, .inline-link-icon, .hl-note-icon';
 
     const onStart = (e) => {
       if (!e.touches || !e.touches[0]) return;

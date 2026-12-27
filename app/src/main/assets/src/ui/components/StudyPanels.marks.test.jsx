@@ -25,7 +25,7 @@ beforeEach(() => {
   g.StaticSubtree = ({ children }) => children;
   g.AnnotationStore = store(() => ann, (d) => { ann = d; });
   g.NoteStore = store(() => ({}), () => {});
-  g.BookmarkStore = store(() => [], () => {});
+  g.BookmarkStore = { ...store(() => [], () => {}), records: () => [] };
   g.LinkStore = store(() => [], () => {});
 });
 afterEach(() => {

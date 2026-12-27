@@ -468,7 +468,7 @@ describe('what a tap already does stays as it was', () => {
 
   it.each([
     ['a footnote’s number', 'fn-ref', true], ['a note’s icon', 'hl-note-icon', true], ['a cite', 'inline-scrip-ref', true],
-    ['a link’s icon', 'verse-link-icon', false], ['a bookmark’s icon', 'inline-bookmark-icon', false],
+    ['a link’s icon', 'verse-link-icon', false],
   ])('a hold that began on %s keeps the word it chose when the finger lifts, other words chosen before it or none', (_what, cls, inBlock) => {
     const icon = <span className={cls} role="button" tabIndex={0} aria-label="It" />;
     render(<><Reader /><div className="screen-scroll"><span className="verse"><span data-hl-key="letter:a:1">Hold fast{inBlock ? icon : null}</span>{inBlock ? null : icon}</span></div></>);
