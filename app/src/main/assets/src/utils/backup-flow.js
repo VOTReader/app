@@ -26,16 +26,10 @@ import { storesHoldNothing } from './phone-empty.js';
 import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
+import { dayKey } from './day-words.js';
 import { deviceCopy } from './device-word.js';
 import { pagesMarked } from './hl-keys.js';
 import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
-
-/** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
- *  is UTC, so an evening export in the Americas was named for tomorrow (lw1).
- *  @param {Date} d @returns {string} */
-export function _localStamp(d) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
 
 // Set immediately before an import applies; removed only when the apply
 // completes (or provably never started). A crash mid-restore leaves it behind,
@@ -167,7 +161,7 @@ const SHARE_MAX_BYTES = 50 * 1024 * 1024;
 
 /** A backup as a file other apps accept. Chrome shares only the kinds of file it knows and refuses .votbak, .zip and
  *  .json (Galaxy S22, 2026-12-23), so the name ends in .txt; what is in it is the same. @param {BlobPart[]} parts */
-const _shareFile = (parts) => new File(parts, `votreader-backup-${_localStamp(new Date())}.votbak.txt`, { type: 'text/plain' });
+const _shareFile = (parts) => new File(parts, `votreader-backup-${dayKey(new Date())}.votbak.txt`, { type: 'text/plain' });
 
 /** Can a backup go straight to another app from here? The Android app saves to Google Drive from its own picker. */
 export function canSendBackup() {
@@ -520,7 +514,7 @@ export function createBackupFlow(ctx) {
     try {
       const built = await _prepareV3Export();
       if (!built) return;
-      const stamp = _localStamp(new Date());
+      const stamp = dayKey(new Date());
       const filename = `votreader-backup-${stamp}.votbak`;
       // The destination picker takes over the screen; drop the "Preparing…" toast.
       hideToast(_TOAST_ID);
@@ -610,7 +604,7 @@ export function createBackupFlow(ctx) {
     try {
       const built = await _prepareV3Export();
       if (!built) return;
-      const stamp = _localStamp(new Date());
+      const stamp = dayKey(new Date());
       const filename = `votreader-backup-${stamp}.votbak`;
       // The destination picker takes over the screen; drop the "Preparing…" toast.
       hideToast(_TOAST_ID);

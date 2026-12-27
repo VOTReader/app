@@ -2,12 +2,10 @@
    written on Monday. The day moves and the time of day stays; `onPick` gets the new time stamp. Never a day to come. */
 
 import { useDateField } from '../../hooks/use-date-field.js';
+import { dayKey } from '../../utils/day-words.js';
 
 /** @param {number} ts */
-const dayOf = (ts) => {
-  const d = new Date(ts);
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-};
+const dayOf = (ts) => dayKey(new Date(ts));
 const FIRST = '1900-01-01';
 
 /** `children`: the small arrow, drawn by the caller. @param {{ at: number, onPick: (ts: number) => void, children?: any }} props */

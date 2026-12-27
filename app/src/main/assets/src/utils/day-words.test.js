@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { MONTHS, dateWords } from './day-words.js';
+import { MONTHS, dateWords, dayKey } from './day-words.js';
 import { JournalHelpers } from '../data/journal-helpers.js';
+import { todayKey } from '../data/plan-engine.js';
+import { _jrnDateStr } from '../stores/journal-stats-store.js';
 
 const year = new Date().getFullYear();
 
@@ -21,5 +23,22 @@ describe('a day in words', () => {
     expect(JournalHelpers.shortDate(at(4, year - 1))).toBe(`May 14, ${year - 1}`);
     expect(JournalHelpers.longDate(at(4))).toBe(`May 14, ${year}`);
     expect(JournalHelpers.shortDate(0) + JournalHelpers.longDate(0)).toBe('');
+  });
+});
+
+describe("a day's key", () => {
+  it('is the reader\'s own calendar day from its first minute to its last, two digits each', () => {
+    for (const [h, m] of [[0, 0], [12, 0], [23, 59]]) expect(dayKey(new Date(2026, 0, 5, h, m))).toBe('2026-01-05');
+    expect(dayKey(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+    expect(dayKey(new Date(2028, 1, 29))).toBe('2028-02-29');
+  });
+
+  it('is the same day for a plan, for the streaks and for a file name', () => {
+    for (let i = 0; i < 800; i++) {
+      const d = new Date(2026, 0, 1 + i, i % 24, i % 60), key = dayKey(d);
+      expect([todayKey(d), _jrnDateStr(d.getTime())]).toEqual([key, key]);
+      const [y, m, day] = key.split('-').map(Number);
+      expect([y, m, day]).toEqual([d.getFullYear(), d.getMonth() + 1, d.getDate()]);
+    }
   });
 });

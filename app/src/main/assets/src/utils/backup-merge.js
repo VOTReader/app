@@ -39,6 +39,7 @@
    is left out, named in `skipped`. Total: odd input merges as empty and never throws.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { dayKey } from './day-words.js';
 import { pagesMarked } from './hl-keys.js';
 
 /** Parts a merge never writes: the phone's own setup (rule 9). */
@@ -381,8 +382,8 @@ function mergeAudioLibrary(phone, file, full) {
 }
 
 /* ── journal stats, recomputed (rule 11) ─────────────────────────────── */
-/** A local YYYY-MM-DD (journal-stats-store.js _jrnDateStr). @param {number} t */
-function day(t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+/** A day's key, as journal-stats-store.js writes it. @param {number} t */
+const day = (t) => dayKey(new Date(t));
 /** @param {string} a @param {string} b whole days from a to b */
 const daysApart = (a, b) => Math.round((new Date(b + 'T00:00:00').getTime() - new Date(a + 'T00:00:00').getTime()) / 86400000);
 /** @param {any[]} entries @param {any} phone @param {any} file */
