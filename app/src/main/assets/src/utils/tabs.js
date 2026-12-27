@@ -13,7 +13,7 @@ import { answersRetiredPlace } from './answers-retired.js';
 import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
 import { placeOfTab, placesUnder } from './reading-list.js';
-import { placeName } from './reading-order.js';
+import { placeName, placeOfNav } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
 import { planStore } from './plan-mode.js';
@@ -258,13 +258,14 @@ export function scrollKeyForTab(/** @type {TabState} */ tab) { const under = pla
 
 /**
  * The name a Back button speaks for a captured nav origin (n177): "Back to Psalm 23" rather
- * than a bare "Back". No origin means Back goes Home (goNavOrigin's fallback).
+ * than a bare "Back". No origin means Back goes Home (goNavOrigin's fallback). A page whose text is not here yet, the
+ * app just opened again on Settings, has its name from the reading index: a study's text never comes there.
  * @param {TabState | null | undefined} origin
  * @returns {string}
  */
 export function navOriginLabel(origin) {
   if (!origin || !origin.screen) return 'Read';
-  try { return describeTab(origin).title || 'Read'; } catch (_e) { return 'Read'; }
+  try { const d = describeTab(origin); return (!d.resolved && placeName(placeOfNav(/** @type {any} */ (origin))).title) || d.title || 'Read'; } catch (_e) { return 'Read'; }
 }
 
 /**

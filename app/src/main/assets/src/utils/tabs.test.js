@@ -458,5 +458,16 @@ describe('tabContentKey / scrollKeyForTab fallbacks (tests-7 item 8)', () => {
     g.colLetterArr = () => { throw new Error('no letters'); };
     expect(navOriginLabel({ screen: 'vot-letter', letterId: 'x' })).toBe('Read');
   });
+
+  it('navOriginLabel names the page he came from before its text has loaded', () => {
+    const g = /** @type {any} */ (globalThis), was = g._studies;
+    g._studies = () => [];
+    try {
+      expect(navOriginLabel({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'purity-ch1' })).toBe('Purity is Important to God');
+      expect(navOriginLabel({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 })).toBe('John 3');
+      expect(navOriginLabel({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5 })).toBe('Matthew 5');
+      expect(navOriginLabel({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'gone' })).toBe('Study chapter');
+    } finally { g._studies = was; }
+  });
 });
 
