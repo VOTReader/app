@@ -40,6 +40,7 @@ import {
   answersNoteRange, answersNoteLabel,
 } from '../../utils/answers-topic.js';
 import { answersFragmentStart } from '../../utils/answers-links.js';
+import { keepReadersLine } from '../../utils/keep-line.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
@@ -522,7 +523,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mainRef is a stable ref; the body's shape (meta, fold) re-observes
   }, [entry.id, ready, inert, meta, folded, openSecs]);
 
-  const setFold = (/** @type {boolean} */ on) => { const now = on ? new Set() : null; writeFold(entry.id, now); putFold(now); };
+  const setFold = (/** @type {boolean} */ on) => {
+    const now = on ? new Set() : null;
+    writeFold(entry.id, now);
+    keepReadersLine(() => ReactDOM.flushSync(() => putFold(now)));   // unfolded, the page stood screens away from the line he was at
+  };
   const toggleSec = (/** @type {number} */ k, /** @type {boolean} */ on) => putFold((was) => {
     const now = new Set(was);
     if (on) now.add(k); else now.delete(k);

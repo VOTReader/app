@@ -196,6 +196,29 @@ describe('AnswersTopic — a mark survives Fold', () => {
     expect(shut()).toBe(false);
   });
 
+  it('Fold off leaves him at the paragraph he reads: the sections before it open above it', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [1] }));   // his own section is open
+    render(<div className="screen-scroll">{page()}</div>);
+    const col = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
+    // 100 px a paragraph; what is closed takes no room, but its paragraphs have boxes where the next open one stands
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      if (this === col) return { top: 0, bottom: 800, height: 800 };
+      if (!this.matches('[data-hl-key]')) return { top: 0, bottom: 0, height: 0 };
+      let y = -col.scrollTop;
+      for (const p of col.querySelectorAll('[data-hl-key]')) { if (p === this) break; if (!p.closest('[hidden]')) y += 100; }
+      return { top: y, bottom: y + 100, height: 100 };
+    });
+    try {
+      const switchOf = () => document.querySelector('.ans-rail input[role="switch"]');
+      expect(shut()).toBe(false);
+      expect(document.querySelectorAll('.ans-fold[hidden]').length).toBeGreaterThan(1);
+      col.scrollTop += el().getBoundingClientRect().top + 30;   // 30 px into it
+      fireEvent.click(switchOf());
+      expect(document.querySelectorAll('.ans-fold').length).toBe(0);
+      expect(el().getBoundingClientRect().top).toBe(-30);
+    } finally { box.mockRestore(); }
+  });
+
   it('a section he opened is open when he comes back, one he closed is not; Fold off keeps nothing', () => {
     localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: 1, other: 1 }));
     const button = (words) => [...document.querySelectorAll('.ans-reading button[aria-expanded]')].filter((x) => x.textContent.startsWith(words));
