@@ -167,6 +167,13 @@ describe('What you read, changed on a running plan', () => {
     }
   });
 
+  it('so many minutes a day are so many still: long readings put in and taken out again leave the plan as it was', () => {
+    const mark = newRun({ plan: 'mark', name: 'Mark', tracks: picksTracks([{ t: 'b', id: 'mark', some: null }]), share: 'side', pace: { mode: 'minutes', n: 8 } }, NOW);
+    const run = markDay(mark, 0, true, NOW), more = change(run, (p) => p.concat({ t: 'l', id: 'answers', some: null })), back = change(more, (p) => p.slice(0, 1));
+    expect(totalDays(more)).toBeGreaterThan(100);
+    expect([totalDays(back), back.pace]).toEqual([totalDays(run), { mode: 'minutes', n: 8 }]);
+  });
+
   it('is as long from day 1 again as it is now', () => {
     const john = markDay(startPlan('john', NOW), 0, true, NOW), again = (run) => totalDays(newRun({ plan: run.plan, tracks: run.tracks, pace: againPace(run) }, NOW));
     const more = change(john, (p) => p.concat({ t: 'b', id: 'genesis', some: null }));

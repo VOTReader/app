@@ -14,7 +14,7 @@
    Pure. Bundle-d.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { runStatus, planDays, dayItems, totalDays, remainingFrom, itemsWords, changePace, changeWeekdays, todayKey, finishIfDone } from '../data/plan-engine.js';
+import { WORDS_PER_MIN, runStatus, planDays, dayItems, totalDays, remainingFrom, itemsWords, changePace, changeWeekdays, todayKey, finishIfDone } from '../data/plan-engine.js';
 import { collectionItems, wholeCollections, testaments } from '../data/plan-catalog.js';
 import { indexOfPlace, placeOfKey } from './reading-order.js';
 
@@ -66,8 +66,10 @@ export function changeContents(run, spec, now) {
   if (spec.share === 'serial' && tail.length > 1) tail = [{ kind: 'mixed', by: 'words', items: tail.flatMap((t) => t.items) }];
   if (tail.length > 1 && tail.some((t) => !t.items.length)) tail = tail.filter((t) => t.items.length);
   if (!tail.length) tail = [{ kind: 'mixed', by: 'words', items: [] }];
+  // So many minutes a day are what he set, whatever the days come to now (one long reading is a day of its own).
+  const set = run.pace && run.pace.mode === 'minutes' ? Number(run.pace.n) * WORDS_PER_MIN : 0;
   const left = itemsWords(tail.flatMap((t) => t.items)), n = tail.reduce((a, t) => a + t.items.length, 0);
-  const days = Math.min(Math.max(1, Math.round(left / wordsADay(run, st.day))), Math.max(1, n));
+  const days = Math.min(Math.max(1, set ? Math.ceil(left / set) : Math.round(left / wordsADay(run, st.day))), Math.max(1, n));
   const next = { ...withTail(run, day, tail, days, now), share: spec.share || 'side', plan: 'custom', whole: spec.whole || [], ...(spec.name ? { name: spec.name } : {}) };
   if (!n) return finishIfDone(next, run.start);   // every reading left was already read
   // Today's readings that are read already may be a day by themselves: it is behind him, and no day of what is left.
