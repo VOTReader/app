@@ -773,6 +773,7 @@ interface Window {
   __openScriptureWeb: any;
   __openSongs: any;
   __persistPatches: any;
+  __readClaimed: any;
   __readTrackerMeta: any;
   __screenBack: any;
   __scrollEl: any;
