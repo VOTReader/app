@@ -190,7 +190,7 @@ export function noteHistoryPop(state) {
  * @returns {void}
  */
 export function keepBackEntry(screen) {
-  if (!screen || screen === 'home' || _ownEntries > 0) return;
+  if (PlatformBridge.isAndroid || !screen || screen === 'home' || _ownEntries > 0) return;
   pushHistoryEntry();
 }
 
