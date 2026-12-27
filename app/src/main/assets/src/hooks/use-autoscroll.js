@@ -789,13 +789,8 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     };
     const ctrl = createAutoScroll({
       getScrollEl: () => scrollRef.current,
-      requestFrame: (cb) => (typeof requestAnimationFrame === 'function'
-        ? requestAnimationFrame(cb)
-        : setTimeout(() => cb(Date.now()), 16)),
-      cancelFrame: (tok) => {
-        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(tok);
-        clearTimeout(tok);
-      },
+      requestFrame: (cb) => requestAnimationFrame(cb),
+      cancelFrame: (tok) => cancelAnimationFrame(tok),
       schedule: (fn, ms) => setTimeout(fn, ms),
       cancelScheduled: (tok) => clearTimeout(tok),
       now: () => Date.now(),

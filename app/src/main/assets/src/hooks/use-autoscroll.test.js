@@ -1671,9 +1671,9 @@ describe('useAutoScroll hook', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    // Deterministic frame source: the setTimeout fallback, never jsdom's rAF.
-    vi.stubGlobal('requestAnimationFrame', undefined);
-    vi.stubGlobal('cancelAnimationFrame', undefined);
+    // Deterministic frame source: a timer, never jsdom's rAF.
+    vi.stubGlobal('requestAnimationFrame', (/** @type {any} */ cb) => setTimeout(() => cb(Date.now()), 16));
+    vi.stubGlobal('cancelAnimationFrame', (/** @type {any} */ tok) => clearTimeout(tok));
   });
 
   afterEach(() => {
@@ -1943,17 +1943,20 @@ describe('useAutoScroll hook', () => {
     hook.unmount();
   });
 
-  it('uses requestAnimationFrame when the platform provides it', () => {
-    const raf = vi.fn((cb) => setTimeout(() => cb(Date.now()), 16));
-    const cancel = vi.fn((tok) => clearTimeout(tok));
-    vi.stubGlobal('requestAnimationFrame', raf);
-    vi.stubGlobal('cancelAnimationFrame', cancel);
+  it('standing still ends its own frame, not the timer that happens to have the same number', () => {
     const el = makeScrollEl();
     const { hook } = mountHook(el, baseOpts());
+    const rang = vi.fn();
+    const timer = setTimeout(rang, 5000);
+    const cancel = vi.fn();
+    vi.stubGlobal('requestAnimationFrame', () => timer);
+    vi.stubGlobal('cancelAnimationFrame', cancel);
     act(() => { hook.result.current.start(); });
-    expect(raf).toHaveBeenCalled();
+    act(() => { el.dispatchEvent(new Event('touchstart')); });
+    expect(cancel).toHaveBeenCalledWith(timer);
+    timers(5000);
+    expect(rang).toHaveBeenCalled();
     hook.unmount();
-    expect(cancel).toHaveBeenCalled();
   });
 
   // The page inside its reader, the bar over it, the player and a sheet: with the app's own registry of what is open.
