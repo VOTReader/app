@@ -6,7 +6,7 @@
      (collectRefs, defaultBlocks).
 
    Data model — vot-journal:
-     { list: Array<JournalEntry> }
+     { list: Array<JournalEntry>, gone?: { [id]: ms } }   gone: deleted here, and when (remove)
 
    JournalEntry:
      id              string  'j_<ts>_<rand>'
@@ -30,6 +30,7 @@
      JournalStore.add(seed?)            → newly-created entry
      JournalStore.update(id, patch, opts?) → bumps `updated` (1 ms with { keepDate: true }), rebuilds index
      JournalStore.remove(id)            → cascades index + stats
+     JournalStore.deletedAt(id)         → when it was deleted, or 0
      JournalStore.setPinned(id, bool)   → keeps the entry's date (a pin is not an edit)
      JournalStore.togglePin(id)         → keeps the entry's date
      JournalStore.toggleNotebook(id, nbId)
@@ -97,7 +98,7 @@ function withBlockIds(blocks) {
  */
 
 /**
- * @typedef {{ list: JournalEntry[] }} JournalStoreData
+ * @typedef {{ list: JournalEntry[], gone?: Record<string, number> }} JournalStoreData
  */
 
 /**
@@ -569,6 +570,8 @@ export var JournalStore = extendStore(
       if (!this._applyingPending && !(opts && opts.keepMarks)) this._purgeAssociated(id);
       var data = this._load();
       data.list = (data.list || []).filter(function(e) { return e.id !== id; });
+      // Said in the same write: the draft of its words may stand in a localStorage the phone died with (deletedAt).
+      data.gone = Object.assign({}, data.gone, { [id]: Date.now() });
       this._save();
       this._bump();
       if (!this._applyingPending) {
@@ -576,6 +579,14 @@ export var JournalStore = extendStore(
         if (!(opts && opts.skipStats)) JournalStatsStore.recordDeletion();
       }
     },
+
+    /**
+     * When this entry was deleted, or 0. Chrome writes localStorage to the disk seconds after the page did, so a phone
+     * that dies just after a deletion still holds a draft of the entry's words, and nothing in it says they are gone.
+     * @param {string} id
+     * @returns {number}
+     */
+    deletedAt(id) { return (this._load().gone || {})[id] || 0; },
 
     /**
      * The marks a remove(id, { keepMarks: true }) left behind (W16): purge
