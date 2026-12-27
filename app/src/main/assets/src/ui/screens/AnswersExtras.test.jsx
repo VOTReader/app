@@ -64,8 +64,8 @@ describe('Saved answers (O5)', () => {
     expect(NB(hits[1].querySelector('.ans-hit-src:last-child').textContent)).toBe('“You Shall Not Desecrate the Sabbath” · Volume 3 · 3/29/06');
     expect(document.body.textContent).not.toContain('a letter, not Answers');
     fireEvent.click(hits[1]);
-    const sabbath = ANSWERS.find((e) => e.id === 'god-speaks-about-the-sabbath');
-    expect(onOpenTopic).toHaveBeenCalledWith('god-speaks-about-the-sabbath', sabbath.paragraphs[2].text, 'Saved answers', null, null, 2);
+    // the marked words themselves: a paragraph can be taller than the screen, and the mark is what he came for
+    expect(onOpenTopic).toHaveBeenCalledWith('god-speaks-about-the-sabbath', '“Thus says The Lord', 'Saved answers', null, null, 2);
     // WA2 (a-saved): each row has a menu that opens the same place
     fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[2]);
     fireEvent.click(screen.getByText('Open in the answer'));
@@ -99,7 +99,7 @@ describe('Saved answers (O5)', () => {
     expect(hits.map((h) => h.querySelector('.ans-hit-snip').textContent))
       .toEqual(['“the first kept words”', '“there is no other”', '“an older paragraph”', '“words of a paragraph since cut”']);
     fireEvent.click(hits[1]);
-    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', real.paragraphs[5].text, 'Saved answers', null, null, 6);
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'there is no other', 'Saved answers', null, null, 6);
     fireEvent.click(hits[2]);
     expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', null, 'Saved answers', null, null, expect.any(Number));
     fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[3]);
