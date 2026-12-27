@@ -26,6 +26,7 @@ import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 import { takeInHand } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
+import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { JournalPageSheet } from '../sheets/JournalPageSheet.jsx';
 import { unitOfKey } from '../components/PlayerWords.jsx';
 import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
@@ -444,21 +445,8 @@ export function JournalEditorScreen(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only teardown: commitSave reads always-fresh refs (titleRef/blocksRef/entryIdRef), so the unmount flush is never stale; re-running per commitSave identity would re-bind every render for zero gain.
   }, []);
 
-  // Tap anywhere outside the ConfirmStrip fully cancels it. Capture phase
-  // so the gesture is seen even if a child stops propagation; taps inside
-  // .jrn-block-confirm (the strip itself) are ignored here. The opening
-  // tap has finished propagating by the time this effect attaches, so it
-  // never self-cancels.
-  useEffect(function() {
-    if (confirmDelIdx === null) return;
-    function onDocDown(e) {
-      var t = e.target;
-      if (t && t.closest && t.closest('.jrn-block-confirm')) return;
-      setConfirmDelIdx(null);
-    }
-    document.addEventListener('pointerdown', onDocDown, true);
-    return function() { document.removeEventListener('pointerdown', onDocDown, true); };
-  }, [confirmDelIdx]);
+  // Tap anywhere outside the ConfirmStrip fully cancels it.
+  usePressOutside(confirmDelIdx !== null, ['.jrn-block-confirm'], function() { setConfirmDelIdx(null); });
 
   var fileInputRef = useRef(null);
   // activeTextareaRef tracks { idx, el, caret } so insertion knows where to

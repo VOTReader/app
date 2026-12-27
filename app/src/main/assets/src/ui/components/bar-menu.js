@@ -11,6 +11,7 @@
      the first item on open and back to the button when it is dismissed.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { useUnderButton } from './near.js';
 
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
@@ -45,17 +46,7 @@ export function useBarMenu(id) {
     if (first) /** @type {HTMLElement} */ (first).focus();
   }, [placed]);
 
-  React.useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (/** @type {Event} */ e) => {
-      const t = /** @type {Node} */ (e.target);
-      if (menuRef.current && menuRef.current.contains(t)) return;
-      if (btnRef.current && btnRef.current.contains(t)) return;
-      close(false);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [open, close]);
+  usePressOutside(open, [menuRef, btnRef], () => close(false));
 
   const onKeyDown = (/** @type {any} */ e) => {
     // A step button at its limit is aria-disabled, not disabled: it keeps the focus that just pressed it, so it stays
