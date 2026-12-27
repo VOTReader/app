@@ -20,9 +20,8 @@
        The caller also pushState's a REPLACEMENT entry so the browser
        stack stays one-deep (so the next back has something to consume).
      - Within 2 seconds, second back: the popstate handler checks
-       isArmed(), sees true, does NOT push the replacement entry; the
-       previously-consumed-by-popstate state means the next gesture
-       exits the PWA naturally. Caller also calls disarm() to clean up.
+       isArmed(), sees true, does NOT push the replacement entry, and
+       leaves (use-history-sync leaveApp). Caller also calls disarm().
      - After 2 seconds with no second back: timer fires, disarm() runs,
        toast fades. Next first-back at root gets a fresh toast.
 
