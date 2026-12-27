@@ -381,25 +381,25 @@ export var JournalMediaStore = (function() {
       newDoor(db, from);
       _dropUrls();
     }
-    return { q: writeQueue(), live: function(run) { return onLive(openDb, onEnded, run); }, all: all };
+    return { q: writeQueue(), live: (run) => onLive(openDb, onEnded, run), all };
   }
   /** The site's own database: all there was until 2026-12-27, and all there is where nothing is kept. */
-  var OLD = place(function() { return window.indexedDB; }, [STORE, IMPORT_STORE]);
+  var OLD = place(() => window.indexedDB, [STORE, IMPORT_STORE]);
   /** The one in the bucket that Chrome leaves alone. */
-  var KEPT = place(function() { return Promise.resolve(keptBucket()).then(function(b) { return b.indexedDB; }); }, [STORE, IMPORT_STORE, GONE]);
+  var KEPT = place(() => Promise.resolve(keptBucket()).then((b) => b.indexedDB), [STORE, IMPORT_STORE, GONE]);
 
   /** Whether the browser granted the kept place. Yes stays yes; anything else is asked again, for the grant can come at any time, and
    *  another tab that got it moves the old ones there. @type {Promise<boolean> | null} */
   var _keeps = null;
   function keeps() {
     if (!_keeps) {
-      _keeps = Promise.resolve().then(keptBucket).then(function(b) { return !!b && b.persisted(); });
-      _keeps.catch(function() { return false; }).then(function(yes) { if (!yes) _keeps = null; });
+      _keeps = Promise.resolve().then(keptBucket).then((b) => !!b && b.persisted());
+      _keeps.catch(() => false).then((yes) => { if (!yes) _keeps = null; });
     }
     return _keeps;
   }
   /** `run` at the kept place, null where there is none. Rejects when the browser cannot say. @template T @param {(p: Place) => T | Promise<T>} run @returns {Promise<T | null>} */
-  function inKept(run) { return keeps().then(function(yes) { return yes ? run(KEPT) : null; }); }
+  function inKept(run) { return keeps().then((yes) => (yes ? run(KEPT) : null)); }
   /**
    * `run` at both places in the same moment: the page may be gone in the next, and one place that refuses, or never answers (the old one after
    * a clearing), keeps nothing from the other. Rejects afterwards with what was refused.
@@ -409,11 +409,11 @@ export var JournalMediaStore = (function() {
   function both(run) {
     /** @type {any[]} */
     var bad = [];
-    var miss = function(e) { bad.push(e); };
-    return Promise.all([run(OLD).catch(miss), inKept(run).catch(miss)]).then(function() { if (bad.length) throw bad[0]; });
+    var miss = (e) => { bad.push(e); };
+    return Promise.all([run(OLD).catch(miss), inKept(run).catch(miss)]).then(() => { if (bad.length) throw bad[0]; });
   }
   /** Where new media go. @returns {Promise<Place>} */
-  function home() { return keeps().then(function(yes) { return yes ? KEPT : OLD; }, function() { return OLD; }); }
+  function home() { return keeps().then((yes) => (yes ? KEPT : OLD), () => OLD); }
 
   /**
    * One transaction at a place; resolves with the result of the request `run` returns, once the transaction is done.
@@ -444,7 +444,9 @@ export var JournalMediaStore = (function() {
   }
 
   /** @param {Place} p @returns {Promise<string[]>} */
-  function idsAt(p) { return ask(p, function(t) { return t.objectStore(STORE).getAllKeys(); }); }
+  var idsAt = (p) => ask(p, (t) => t.objectStore(STORE).getAllKeys());
+  /** Deletes at one place. `mark`: for a move that has read it in the old place. @param {Place} p @param {string} id @param {boolean} [mark] */
+  var drop = (p, id, mark) => ask(p, (t) => { if (mark) t.objectStore(GONE).put({ id: id }); return t.objectStore(STORE).delete(id); }, true);
 
   /**
    * The record of an id and the place it stands in. The kept one first: the other may be gone (a clearing under the open
@@ -609,7 +611,7 @@ export var JournalMediaStore = (function() {
 
     /** Discard a failed/incomplete import without touching live media, wherever it was staged. */
     abortImportReplace: function() {
-      return both(function(p) { return clearStore(p, IMPORT_STORE); });
+      return both((p) => clearStore(p, IMPORT_STORE));
     },
 
     /**
@@ -630,9 +632,11 @@ export var JournalMediaStore = (function() {
       if (!rec.mime && rec.blob.type) rec.mime = rec.blob.type;
       return home().then(function(p) {
         return _put(p, rec).catch(function(e) {
-          // A kept place that cannot be had now (a full disk is full in both): where they went before, and moved over later.
-          if (p === OLD || (e && e.name === 'QuotaExceededError')) throw e;
-          return _put(OLD, rec);
+          // A full disk is full in both, and Chromium has two names for it (the second where the phone itself has no byte left).
+          if (p === OLD || /^(Quota|Data)/.test(e && e.name)) throw e;
+          // A kept place that cannot be had now: where they went before, and moved over later. A shorter one of this very take that
+          // stands there would be the one that is read.
+          return _put(OLD, rec).then((id) => { drop(p, id).catch(() => { /* it cannot be had: the mover brings the longer one */ }); return id; });
         });
       });
     },
@@ -660,12 +664,8 @@ export var JournalMediaStore = (function() {
         _urlCache.delete(id);
         _notifyDropped([id]);                       // W17: a block still on it shows "missing", not a dead URL
       }
-      return both(function(p) {
-        // The mark is for a move that has read it in the old place. With no room left for it there is none for the move either.
-        /** @param {boolean} [mark] */
-        var go = function(mark) { return ask(p, function(t) { if (mark) t.objectStore(GONE).put({ id: id }); return t.objectStore(STORE).delete(id); }, true); };
-        return p === OLD ? go() : go(true).catch(function() { return go(); });
-      });
+      // With no room left for the mark there is none for a move either.
+      return both((p) => (p === OLD ? drop(p, id) : drop(p, id, true).catch(() => drop(p, id))));
     },
 
     /**
