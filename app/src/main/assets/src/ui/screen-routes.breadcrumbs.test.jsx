@@ -90,6 +90,24 @@ describe('a letter picked from a volume index starts a new trail (v01-05, v01-04
   });
 });
 
+// Study Bible, Matthew 5 -> a card's letter -> its volume's contents -> another letter -> the phone's Back went to
+// Matthew 5 while the page's own arrow said the volume (2026-12-27). With only the Studies flag left (Studies -> the
+// Matthew study's contents -> Yours -> a letter -> its contents -> another), Back said "This study is no longer available."
+describe('the way back to Matthew or to a study ends when a letter is picked from a volume', () => {
+  it('clears fromStudies and fromMatthewCh', () => {
+    const { routes, props } = makeRoutes({ setFromStudies: vi.fn(), setFromMatthewCh: vi.fn() });
+    find(routes['vot-index'](), G.VolumeLetterIndex).props.onSelect('the-last-trump');
+    expect(props.setFromStudies).toHaveBeenCalledWith(false);
+    expect(props.setFromMatthewCh).toHaveBeenCalledWith(null);
+  });
+
+  it('the Matthew study opened from Studies is still remembered as opened there', () => {
+    const { routes, props } = makeRoutes({ UNIFIED_CHAIN: [], setFromStudies: vi.fn(), setBookId: vi.fn(), setChapterNum: vi.fn() });
+    find(routes['studies-home'](), G.StudiesHome).props.onSelectStudy('matthew-study');
+    expect(props.setFromStudies.mock.calls.at(-1)).toEqual([true]);
+  });
+});
+
 describe('a volume opened from the Volumes screen starts a new trail (v01-05, v01-04)', () => {
   it('clears both flags, then opens the volume', () => {
     const { routes, props } = makeRoutes();
