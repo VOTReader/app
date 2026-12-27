@@ -306,7 +306,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
   const g = /** @type {any} */ (globalThis);
   afterEach(() => {
     delete g.BOOKS; delete g.OT_BOOK_IDS; delete g.MATTHEW_PLAIN;
-    delete g.SCRIPTURE_GENRES; delete g._studies;
+    delete g.SCRIPTURE_GENRES; delete g._studies; delete g.studyShortTitle;
   });
 
   it('a tab with no screen at all is Home', () => {
@@ -370,7 +370,12 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     g._studies = () => [
       { slug: 'purity', title: 'Purity', chapters: [{ id: 'ch1', title: 'Chapter One' }] },
       { slug: 'bare', title: 'Bare Study' },
+      { slug: 'more', title: 'More Than a Man: The Fulfillment of All Prophecy (Extensive Bible/Letter Study)', chapters: [{ id: 'c2', title: 'Section Two' }] },
     ];
+    g.studyShortTitle = (t) => (t || '').split(':')[0];   // index.html's, in short
+    // 2026-12-27: its whole title took eight lines under the picture of its tab, and five more under each part's
+    expect(describeTab({ screen: 'bible-study-index', studyId: 'more' }).title).toBe('More Than a Man');
+    expect(describeTab({ screen: 'bible-study-chapter', studyId: 'more', studyChapterId: 'c2' }).subtitle).toBe('More Than a Man');
     expect(describeTab({ screen: 'bible-study-index', studyId: 'purity' }))
       .toEqual({ title: 'Purity', subtitle: 'Bible/Letter Study', resolved: true });
     expect(describeTab({ screen: 'bible-study-index', studyId: 'gone' }))
