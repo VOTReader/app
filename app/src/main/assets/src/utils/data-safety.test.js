@@ -1230,6 +1230,20 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       expect(StorageHealth.getReport().dataMissing).toBeNull();
     });
 
+    it('a kept place that would not be deleted is told to Delete all my data; the phone app and a browser without one stay as they were', async () => {
+      const home = navigator.storage, no = async () => { throw new Error('no'); };
+      Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: no } });
+      globalThis.FileSystemFileHandle = class { createWritable() {} };
+      try {
+        expect(await DataSafety.clearSnapshots()).toBe(true);
+        navigator.storageBuckets = { delete: no };
+        expect(await DataSafety.clearSnapshots()).toBe(false);
+      } finally {
+        delete navigator.storageBuckets; delete globalThis.FileSystemFileHandle;
+        Object.defineProperty(navigator, 'storage', { configurable: true, value: home });
+      }
+    });
+
     it('a newest snapshot cut short (a power cut) is walked past: the library is judged against the newest that reads', async () => {
       const sink = memorySink();
       await snapshotYesterday(sink, { ...LIBRARY, 'vot-annotations': SIX });
