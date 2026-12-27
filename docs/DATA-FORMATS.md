@@ -201,7 +201,8 @@ the generator again, or that verse's lines may begin at the wrong word. No CORPU
 The app's translations are one list, `TRANSLATION_OPTIONS` in `index.html`, a line each. The sheet "Bible translation", Compare, the
 downloads and their size, the credits on About, the service worker, the tools and the tests all read it.
 
-- **One less:** delete its line, then `npx vitest run tools/translation-lines.test.js`. The test names every file that is left of it.
+- **One less:** delete its line, then `npx vitest run tools/translation-lines.test.js`. The test names every file that is left of it, and
+  what was made from its words.
 - **One more:** put its text in `src/data/bible-<id>.js`, in the shape of the others and with the KJV's verse numbers, and add its line.
   The same test names what is still missing, each with the command that makes it.
 - **Both:** then `npm run build`. Nobody downloads anything again: a text that only came or went leaves CORPUS_VERSION as it is.
@@ -211,7 +212,8 @@ downloads and their size, the credits on About, the service worker, the tools an
   About says of it, where `[words](https://…)` is a link (the NET's is what netbible.com/copyright asks for, word for word).
 - The NKJV and the KJV stay: the letters quote the one; the other is read aloud, and the KJV-R and search are built on it.
 - Which of them a reader has in his lists is his own choice (`settings.shownTranslations`: a list of ids; `'all'`, or nothing, is all of
-  them). A new line comes to everyone who has all of them; who has chosen his own finds it under "Edit".
+  them). A new line comes to everyone who has all of them; who has chosen his own, or began with the recommended ones, finds it under
+  "Edit".
 
 ### What was wrong in a Bible, and stays mended (tools/bible-mends/)
 
