@@ -406,13 +406,15 @@ export function useGoTo(web) {
     return !!to;
   }, [journey, live, mode, say]);
 
-  /** One frame's reading: which end of the chosen thread is off the frame, and at which side. */
+  /** One frame's reading: which end of the chosen thread is off the frame, and at which side. Not on
+   * My Web, where what is chosen is numbered in another list (focus-state.js): the reader's first
+   * link was named by the big web's first thread. */
   const nameEdges = React.useCallback(() => {
     const cam = camRef && camRef.current, v = viewRef && viewRef.current;
     if (!graph || !cam || !v || !v.W || !focusRef) return;
     const f = focusRef.current;
     let left = null, right = null;
-    const i = f.prophecy ? -1 : f.arc;
+    const i = f.prophecy || mode === 'personal' ? -1 : f.arc;
     if (i >= 0 && i < graph.count) {
       const vl = xToVerse(cam, v.W, 0), vr = xToVerse(cam, v.W, v.W);
       const a = graph.from[i], b = graph.to[i];
@@ -427,7 +429,7 @@ export function useGoTo(web) {
     edgeKeyRef.current = key;
     const named = (e) => (e ? { arc: e.arc, verse: e.verse, label: refOfVerse(graph, e.verse).label } : null);
     setEdges({ left: named(left), right: named(right) });
-  }, [graph, camRef, viewRef, focusRef]);
+  }, [graph, camRef, viewRef, focusRef, mode]);
 
   /** The start prop, once: as soon as the camera exists. */
   const tryStart = React.useCallback(() => {
