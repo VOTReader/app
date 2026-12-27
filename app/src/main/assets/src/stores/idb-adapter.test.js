@@ -588,6 +588,26 @@ describe('a database the browser created fresh, or closed', () => {
       expect(await IDBAdapter.get('vot-notes', 'v')).toEqual({ i: 3 });
     });
 
+    /** The page's first open, refused with `name` and `message` by its own way in; a frame's way in is whole. */
+    const refusedFirst = async (name, message) => {
+      await IDBAdapter.put('vot-notes', 'v', { a: 1 });
+      IDBAdapter._resetForTests();
+      const whole = indexedDB, dead = { open: vi.fn(() => { const r = {}; setTimeout(() => r.onerror({ target: { error: new DOMException(message, name) } }), 0); return r; }) };
+      vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockImplementation(() => /** @type {any} */ ({ indexedDB: whole }));
+      Object.defineProperty(window, 'indexedDB', { value: dead, configurable: true, writable: true });
+      const got = await IDBAdapter.get('vot-notes', 'v').catch((e) => e.name);
+      Object.defineProperty(window, 'indexedDB', { value: whole, configurable: true, writable: true });
+      return { got, asked: dead.open.mock.calls.length, frames: document.querySelectorAll('iframe').length };
+    };
+
+    it('it ends while the very first open is unanswered (opened and put away at once): the library loads all the same', async () => {
+      expect(await refusedFirst('UnknownError', 'An internal error was encountered in the Indexed Database server')).toEqual({ got: { a: 1 }, asked: 1, frames: 1 });
+    });
+
+    it('a browser that keeps no database for this page (a private window) is asked twice, and gets no frame', async () => {
+      expect(await refusedFirst('InvalidStateError', 'A mutation operation was attempted on a database that did not allow mutations.')).toEqual({ got: 'InvalidStateError', asked: 2, frames: 0 });
+    });
+
     it('it ends again while it is being opened: the page takes another way in, and the save lands', async () => {
       await IDBAdapter.put('vot-notes', 'v', { a: 1 });
       const lost = () => new DOMException('Connection to Indexed Database server lost. Refresh the page to try again', 'UnknownError');

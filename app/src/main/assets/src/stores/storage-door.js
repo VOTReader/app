@@ -9,8 +9,13 @@
    before is dead too, and its address: 'vot-new-door' tells whoever holds one to read it again.
    Driven by ending the process under a page, in Safari's engine of 16.4 and of 27. */
 
-/** Whether an error says that the storage behind a connection, or behind the way in, has ended. @param {any} err */
-export const isEnded = (err) => !!err && (err.name === 'InvalidStateError' || /server lost/i.test(err.message));
+/** Whether an error says that the storage behind a connection, or behind the way in, has ended. Safari has two sentences for it: "Connection
+ *  to Indexed Database server lost", and for what was still unanswered "An internal error was encountered in the Indexed Database server".
+ *  @param {any} err */
+export const isEnded = (err) => !!err && (err.name === 'InvalidStateError' || /Indexed Database server/i.test(err.message));
+
+/** Ways in made since the storage last answered. One that is broken refuses them all, so there are never more than a few. */
+let _made = 0;
 
 /**
  * A new way in, once a connection opened through `from` has ended (or never came: null). Databases end together: the first
@@ -21,7 +26,8 @@ export const isEnded = (err) => !!err && (err.name === 'InvalidStateError' || /s
 export function newDoor(db, from) {
   try {
     if (db) db.close();
-    if (from !== indexedDB) return;
+    if (from !== indexedDB || _made > 7) return;
+    _made++;
     const f = document.createElement('iframe');
     f.hidden = true;
     document.body.appendChild(f);
@@ -41,6 +47,6 @@ export function newDoor(db, from) {
  * @returns {Promise<T>}
  */
 export function onLive(open, ended, run) {
-  const go = () => open().then((db) => new Promise((res) => { res(run(db)); }).catch((err) => { if (isEnded(err)) ended(db); throw err; }));
+  const go = () => open().then((db) => new Promise((res) => { res(run(db)); }).catch((err) => { if (isEnded(err)) ended(db); throw err; })).then((v) => { _made = 0; return v; });
   return go().catch((err) => { if (isEnded(err)) return go(); throw err; });
 }

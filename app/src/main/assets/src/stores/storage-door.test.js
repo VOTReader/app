@@ -17,7 +17,8 @@ const giveFrames = (made) => {
   });
 };
 
-afterEach(() => {
+afterEach(async () => {
+  await onLive(async () => conn(), () => {}, () => 0);           // the storage answers: the count of frames begins anew
   vi.restoreAllMocks();
   Object.defineProperty(window, 'indexedDB', { value: own, configurable: true, writable: true });
   if (ownCaches) Object.defineProperty(window, 'caches', ownCaches); else delete window.caches;
@@ -47,6 +48,16 @@ describe('newDoor', () => {
     newDoor(conn(), made[0].indexedDB);                          // the storage process ended a second time
     expect(frames().length).toBe(2);
     expect(window.indexedDB).toBe(made[1].indexedDB);
+  });
+
+  it('a storage that is broken refuses every way in: a few frames, then no more, until it answers again', async () => {
+    const made = [];
+    giveFrames(made);
+    for (let i = 0; i < 30; i++) newDoor(conn(), window.indexedDB);
+    expect(frames().length).toBe(8);
+    await onLive(async () => conn(), () => {}, () => 0);
+    newDoor(conn(), window.indexedDB);
+    expect(frames().length).toBe(9);
   });
 
   it('no frame to be had, or one without a storage: the page keeps its own way, and nothing throws', () => {

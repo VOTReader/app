@@ -352,8 +352,9 @@ export const IDBAdapter = (function () {
     // (e.g. after a transient private-mode block clears). The identity
     // guard avoids clobbering a newer promise if open() was already
     // re-called between rejection and this microtask running.
-    // Refused because the storage ended again meanwhile: this way in is dead too.
-    p.catch(function (err) { if (_dbPromise === p) _dbPromise = null; if (again && isEnded(err)) newDoor(null, _from); });
+    // Refused because the storage ended meanwhile: this way in is dead too, at the first open as at a later one. (InvalidStateError at
+    // the first is a browser that keeps no database for this page.)
+    p.catch(function (err) { if (_dbPromise === p) _dbPromise = null; if (isEnded(err) && (again || err.name !== 'InvalidStateError')) newDoor(null, _from); });
     _dbPromise = p;
     return p;
   }
@@ -382,7 +383,7 @@ export const IDBAdapter = (function () {
    * @returns {Promise<T>}
    */
   function _live(run) {
-    return onLive(open, _onEnded, run).then(function (v) { return _ended && v ? structuredClone(v) : v; });
+    return onLive(open, _onEnded, run).then(function (v) { return v && !(_from instanceof IDBFactory) ? structuredClone(v) : v; });
   }
 
   /**
