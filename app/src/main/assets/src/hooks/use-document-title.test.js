@@ -43,6 +43,21 @@ describe('useDocumentTitle', () => {
     expect(document.title).toBe('Volume One: Preface — VOTReader');
   });
 
+  it('is said again after a Back that only closed something: the browser shows the name of the entry it went back to', () => {
+    vi.useFakeTimers();
+    try {
+      window.describeTab = vi.fn((t) => ({ title: t.name }));
+      const { rerender, unmount } = renderHook((/** @type {any} */ activeTab) => useDocumentTitle({ activeTab }), { initialProps: { name: 'Exodus 4' } });
+      const back = () => { document.title = 'Exodus — VOTReader'; window.dispatchEvent(new PopStateEvent('popstate')); };
+      back(); vi.advanceTimersByTime(200);
+      expect(document.title).toBe('Exodus 4 — VOTReader');
+      back(); rerender({ name: 'Exodus' }); vi.advanceTimersByTime(200);   // one that moved the page
+      expect(document.title).toBe('Exodus — VOTReader');
+      back(); unmount(); document.title = 'initial'; vi.advanceTimersByTime(200);
+      expect(document.title).toBe('initial');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('falls back to the app name when describeTab throws (lazy globals)', () => {
     window.describeTab = vi.fn(() => { throw new Error('corpus not ready'); });
     renderHook(() => useDocumentTitle({ activeTab: { screen: 'bible-ch' } }));
