@@ -26,6 +26,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { keepReadersLine } from '../../utils/keep-line.js';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { nowrap } from './UiParts.jsx';
 
 /** An edition's file: a restored-name one reads its own Bible's, the Hebrew and Greek have none. @param {string} edition */
@@ -96,7 +97,6 @@ function chapterLines(edition, bookId, chapter) {
 
 /** So long after a chapter was drawn, a reader who has touched nothing has not begun to read (ms). */
 const UNREAD = 1500;
-const TOUCHES = ['pointerdown', 'wheel', 'keydown'];
 const keepLine = (/** @type {() => void} */ change) => keepReadersLine(change);
 
 /**
@@ -118,7 +118,6 @@ export function useChapterLines(edition, bookId, chapter, active = true, lay = k
     if (drawn.current.lines || !fileOf(edition)) return undefined;
     const from = performance.now();
     let read = false, live = true;
-    const touched = () => { read = true; };
     const late = () => {
       const lines = live && !drawn.current.lines && chapterLines(edition, bookId, chapter);
       if (!lines || (active && !document.hidden && (read || performance.now() - from > UNREAD))) return;
@@ -126,12 +125,12 @@ export function useChapterLines(edition, bookId, chapter, active = true, lay = k
     };
     const ask = () => { wantLines(edition).then(late); };
     ask();
-    for (const t of TOUCHES) window.addEventListener(t, touched, { capture: true, passive: true });
+    const noHand = hearAll(window, HAND_DOWN, () => { read = true; });
     document.addEventListener('visibilitychange', ask);
     window.addEventListener('online', ask);
     return () => {
       live = false;
-      for (const t of TOUCHES) window.removeEventListener(t, touched, { capture: true });
+      noHand();
       document.removeEventListener('visibilitychange', ask);
       window.removeEventListener('online', ask);
     };

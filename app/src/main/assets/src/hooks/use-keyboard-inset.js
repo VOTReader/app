@@ -29,6 +29,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { pageToTop } from '../utils/page-top.js';
+import { hearAll, FINGER } from '../utils/reader-hand.js';
 
 /** Past this much bottom inset (px) the APK is reporting a keyboard: a nav bar or taskbar is at most ~56. */
 const IME_INSET_PX = 120;
@@ -110,8 +111,7 @@ export function useKeyboardInset() {
     };
     const settle = () => pageToTop();
     const onTouch = (/** @type {TouchEvent} */ e) => { finger = !!e.touches && e.touches.length > 0; if (!finger && open && slid() > 1) update(); };
-    const TOUCHES = ['touchstart', 'touchend', 'touchcancel'];
-    TOUCHES.forEach((t) => document.addEventListener(t, onTouch, { passive: true, capture: true }));
+    const noTouch = hearAll(document, FINGER, onTouch);
     const onScroll = (/** @type {Event} */ e) => { if (e.target === document) pageToTop(); };
     // The APK writes --inset-bottom onto the root's style whenever the insets change (JsBridge.setCssProperties).
     const watch = typeof MutationObserver === 'function' ? new MutationObserver(mark) : null;
@@ -126,7 +126,7 @@ export function useKeyboardInset() {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
       document.removeEventListener('scroll', onScroll);
-      TOUCHES.forEach((t) => document.removeEventListener(t, onTouch, { capture: true }));
+      noTouch();
       window.removeEventListener('resize', settle);
       window.removeEventListener('pageshow', settle);
       if (watch) watch.disconnect();

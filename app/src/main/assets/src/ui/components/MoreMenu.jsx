@@ -46,6 +46,7 @@ import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { translationName, translationSheetOptions } from '../../data/translations.js';
 import { pageMenu } from '../../utils/page-menu.js';
+import { hearAll, PAGE_MOVED } from '../../utils/reader-hand.js';
 import { useBarMenu } from './bar-menu.js';
 import { AnnotationHintItem } from './AnnotationHint.jsx';
 import { SheetGrab } from './SheetHandle.jsx';
@@ -137,13 +138,7 @@ export function MoreMenuBtn() {
       if (e.type === 'wheel' && /** @type {WheelEvent} */ (e).ctrlKey) return;
       close(false);
     };
-    const passive = { capture: true, passive: true };
-    document.addEventListener('wheel', onUserScroll, passive);
-    document.addEventListener('touchmove', onUserScroll, passive);
-    return () => {
-      document.removeEventListener('wheel', onUserScroll, true);
-      document.removeEventListener('touchmove', onUserScroll, true);
-    };
+    return hearAll(document, PAGE_MOVED, onUserScroll);
   }, [open, close, menuRef]);
 
   if (!ctx || !ctx.enabled) return null;

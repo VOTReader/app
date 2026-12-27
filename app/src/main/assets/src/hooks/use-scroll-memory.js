@@ -100,6 +100,7 @@
 import { useRefMirror } from './use-ref-mirror.js';
 import { anchorContentTop, captureAnchor, placeTarget, atTextEnd, announcePlaced } from '../utils/scroll-place.js';
 import { lineToKeep } from '../utils/page-line.js';
+import { hearAll, HAND_DOWN, PAGE_MOVED } from '../utils/reader-hand.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { pageToTop } from '../utils/page-top.js';
 import { scrollKeyOf, landingMade, listenPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
@@ -224,9 +225,6 @@ function recordOf({ key: _key, ...rec }) { return rec; }
 // across animation frames until the anchor element appears (or, for the pixel
 // fallback, the container is tall enough), or a bounded deadline passes.
 var HOLD_MS = 6000;
-var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'], MOVES = ['touchmove', 'wheel'];
-/** On the document, as they pass it. @param {'add' | 'remove'} way @param {string[]} types @param {() => void} fn */
-function hear(way, types, fn) { types.forEach(function (t) { document[/** @type {'addEventListener'} */ (way + 'EventListener')](t, fn, /** @type {any} */ ({ capture: true, passive: true })); }); }
 /** @param {any} saved @param {(() => void) | null} [onRead]  given for a page opened anew: one he had read to its end then opens at
  *  its top, and this is told so. */
 function startRestore(saved, onRead) {
@@ -256,7 +254,7 @@ function startRestore(saved, onRead) {
   // late: the one below put him back on his old verse after the link had landed, and held him there (12-27).
   function onLanding(/** @type {Event} */ e) { if (e.target === __scrollEl) { landed = true; release(); } }
   function settle() {
-    hear('remove', MOVES, onHand);
+    notMoved();
     raf = requestAnimationFrame(function () {
       if (__scrollEl && !landed) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
       raf2 = requestAnimationFrame(function () { document.body.classList.remove('scroll-restoring'); });
@@ -270,14 +268,14 @@ function startRestore(saved, onRead) {
   // page by a few px as its font came in, which looked like someone else's scroll. Anyone else's scroll ends it.
   /** @type {ResizeObserver | null} */ var late = null;
   /** @type {MutationObserver | null} */ var moved = null;
-  /** @type {any} */ var lateTimer = null, held = null;
+  /** @type {any} */ var lateTimer = null, held = null, letGo = null;
   function release() {
     if (!late) return;
     late.disconnect(); late = null;
     if (moved) { moved.disconnect(); moved = null; }
     held.style.overflowAnchor = '';
     clearTimeout(lateTimer);
-    hear('remove', HANDS, release);
+    letGo();
   }
   function hold() {
     var el = __scrollEl;
@@ -299,16 +297,15 @@ function startRestore(saved, onRead) {
     for (var i = 0; i < el.children.length; i++) late.observe(el.children[i]);
     moved = new MutationObserver(keep);
     moved.observe(el, { childList: true, subtree: true });
-    hear('add', HANDS, release);
+    letGo = hearAll(document, HAND_DOWN, release);
     lateTimer = setTimeout(release, HOLD_MS);
   }
   // A page shorter now than the place is deep (an entry read, not written) is held at its end while more may still be drawn.
   // His finger ends that once the page has been put as deep as it goes: it did not move under it for a second and a half.
   // Not before: a finger already moving when the words came was heard first, and the page stood at its top.
   var hand = false, put = false;
-  var onHand = function () { hand = put; };
-  var over = function () { hear('remove', MOVES, onHand); document.body.classList.remove('scroll-restoring'); };
-  hear('add', MOVES, onHand);
+  var notMoved = hearAll(document, PAGE_MOVED, function () { hand = put; });
+  var over = function () { notMoved(); document.body.classList.remove('scroll-restoring'); };
   var land = function () {
     if (landed) { settle(); return; }
     tries += 1;
@@ -538,8 +535,7 @@ export function useScrollMemory({
       if (e.type === 'pointermove' && !(/** @type {PointerEvent} */ (e).buttons)) return;   // a hover is not a drag
       lastInputAt = Date.now();
     };
-    const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
-    for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
+    const noInput = hearAll(document, [...HAND_DOWN, 'touchmove', 'pointermove'], onInput);
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('vot:lent', onLent, true);
@@ -548,7 +544,7 @@ export function useScrollMemory({
       clearTimeout(lentTimer);
       window.removeEventListener('resize', onResize);
       document.removeEventListener("scroll", onScroll, { capture: true });
-      for (const t of INPUTS) document.removeEventListener(t, onInput, { capture: true });
+      noInput();
       clearTimeout(timeout);clearTimeout(diskTimer);
     };
     // liveScrollRef and scrollKeyRef are plain refs, read at call time. Deps stay [flushScrollToActiveTab] so the listener re-attaches only when the flush identity changes.
