@@ -99,9 +99,6 @@ export function ReadWithMusic({ state }) {
   };
   return (
     <>
-      <header className="songs-hero songs-list-hero">
-        <p className="songs-intro">The words light up as they are read.</p>
-      </header>
       <section className="songs-section reading-list" aria-label="Letters read with music">
         {rows.length ? rows.map((row) => {
           const here = !!(cur && cur.key === row.key && cur.readerCode === 'M');

@@ -1617,7 +1617,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onChange={(v) => onSetting("autoScrollEndMs", v)}
             />
           </SettingsSection>
-          <p className="ws1-note">It stops by itself when nobody has touched the screen for a long while.</p>
         </SettingsGroup>
 
         {/* WS2 settings (st-tools): the old Top bar group and Search, Tabs & History in one screen, a section each. */}
@@ -1968,8 +1967,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <div className="settings-card">
             <SettingsRow
               label="Mark as read"
-              desc="Chapters and letters get a check mark once you have read them"
-              find="scroll end progress read unread marks checked tick"
+              find="scroll end progress read unread marks checked tick check mark chapters letters"
               checked={settings.markAsRead}
               onToggle={() => onToggle("markAsRead")}
             />
