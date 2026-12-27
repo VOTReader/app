@@ -36,6 +36,7 @@ import { phoneTextScale, seedTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { byHand, deviceCopy, deviceWord } from '../../utils/device-word.js';
+import { hasGoogleBar } from '../sheets/google-bar.js';
 import { openWrite } from '../../utils/write-door.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct, groupBooks, tallyGroup } from '../../utils/progress-stats.js';
@@ -1399,6 +1400,15 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.tapVerse !== false}
               onToggle={() => onToggle("tapVerse")}
             />
+            {hasGoogleBar() && (
+              <SettingsRow
+                label="Google’s search bar"
+                desc="Comes when you press and hold a word"
+                find="touch to search tap see results chrome bottom popup hide covers highlight select"
+                checked={settings.googleBar !== false}
+                onToggle={() => onSetting("googleBar", settings.googleBar === false)}
+              />
+            )}
             {canFullScreen() && <SettingsRow
               label="Double-tap for full screen"
               desc="On an empty part of the page"

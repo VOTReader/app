@@ -597,11 +597,17 @@ describe('bottom dock stack (cz1)', () => {
     return m ? ws(m[1].trim()) : null;
   };
   it('the rows live on :root, and body states fill them', () => {
-    expect(decl(':root {\n        --dock-sys', '--dock-sys')).toBe('max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px))');
+    // the phone's own inset, and Google's search bar while it lies over the foot (google-bar.js sets --google-bar; elsewhere 0)
+    expect(decl(':root {\n        --dock-sys', '--dock-sys')).toBe('calc(max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)) + var(--google-bar, 0px))');
     expect(bare).toMatch(/--dock-floor:\s*max\(1\.4rem, calc\(var\(--dock-sys\) \+ 0\.4rem\)\)/);
     expect(decl('body.audio-bar-open {', '--dock-player')).toBe('var(--audio-bar-h, 65px)');   // the bar's measured height (AudioPlayerBar)
     expect(decl('body.autoscroll-on {', '--dock-transport')).toBe('60px');
     expect(decl('body:has(.jrn-fab) {', '--dock-context')).toBe('72px');
+  });
+  it('Google’s search bar has its own foot on the sheet of the chosen words, and none where nothing sets it', () => {
+    expect(decl('\n    .sel-toolbar {', 'border-bottom')).toBe('var(--google-sheet, 0px) solid transparent');
+    // that much higher too, as far as the screen goes
+    expect(bare).toMatch(/\.sel-toolbar, \.vot-large-text \.sel-toolbar\.rd-sheet \{ max-height: calc\(60vh \+ min\(var\(--google-sheet, 0px\), max\(0px, 100dvh - 60vh - var\(--dock-nav-bottom\) - 72px\)\)\); \}/);
   });
   it('each control stands on the rows under it', () => {
     expect(decl('\n    .ascroll-pill {', 'bottom')).toBe('calc(var(--dock-floor) + var(--dock-player))');

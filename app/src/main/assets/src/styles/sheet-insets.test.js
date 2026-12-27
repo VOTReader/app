@@ -84,7 +84,7 @@ describe('the tab bar does not grow with the keyboard', () => {
   it('its height and foot padding take the system inset only up to the size of a nav bar', () => {
     const [b] = blocks('.tabbar');
     expect(b).toBeTruthy();
-    expect(decl(b, 'height')).toBe('calc(var(--tabbar-h) + min(var(--dock-sys), 64px))');
-    expect(decl(b, 'padding')).toMatch(/ min\(var\(--dock-sys\), 64px\)$/);
+    expect(decl(b, 'height')).toBe('calc(var(--tabbar-h) + min(var(--dock-sys), 64px + var(--google-bar, 0px)))');   // and Google's search bar on top (google-bar.js)
+    expect(decl(b, 'padding')).toMatch(/ min\(var\(--dock-sys\), 64px \+ var\(--google-bar, 0px\)\)$/);
   });
 });

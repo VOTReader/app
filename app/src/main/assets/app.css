@@ -626,7 +626,7 @@
          rows are set on body (the classes live there), so every rule below resolves them per state.
          The find pill stacks on the transport; the hint and the tour prompt sit in the message lane. */
       :root {
-        --dock-sys: max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px));
+        --dock-sys: calc(max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)) + var(--google-bar, 0px));   /* and Google's search bar over chosen words with no sheet (google-bar.js) */
         --dock-floor: max(1.4rem, calc(var(--dock-sys) + 0.4rem));
         --dock-player: 0px; --dock-transport: 0px; --dock-context: 0px; --dock-find: 0px;
         --dock-tabbar: 0px;
@@ -2606,6 +2606,10 @@
     .note-card.open { transform:none; animation:note-up 0.3s cubic-bezier(0.32,0.72,0,1); }
     @keyframes note-up { from { transform:translateY(var(--away)); } }
     body.audio-bar-open .note-card { box-shadow:var(--shadow-float), 0 8px 0 0 var(--bg); }
+    /* out of the way of Google's search bar, and back (google-bar.js); each still leaves in its own time */
+    :where(:root[style*="--google-bar"]) .note-card { transition:transform 0.26s cubic-bezier(0.32,0.72,0,1), bottom 0.2s ease; }
+    :where(:root[style*="--google-bar"]) .audio-bar { transition:transform 0.18s ease, opacity 0.18s ease, bottom 0.2s ease; }
+    :where(:root[style*="--google-bar"]) .tabbar { transition:height 0.2s ease, padding 0.2s ease; }
     .note-card:has(.sc-compare) { max-height:calc(72vh - var(--dock-player)); }
     .note-card-head { display:flex; flex:none; align-items:flex-start; gap:10px; padding:4px 4px 0 18px; touch-action:none; }
     .note-card-num, .note-card-title { padding:11px 0 7px; font-size:var(--ts-headline); line-height:1.35; }
@@ -3087,8 +3091,8 @@
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
       /* Its own inset stops at a nav bar's size (64px): on the APK --inset-bottom also climbs with the keyboard, frame
          by frame, and the bar grew tall under it until kb-up hid it at 120px. */
-      height: calc(var(--tabbar-h) + min(var(--dock-sys), 64px)); box-sizing: border-box;
-      padding: 0 max(0px, calc((100vw - 36rem) / 2)) min(var(--dock-sys), 64px);
+      height: calc(var(--tabbar-h) + min(var(--dock-sys), 64px + var(--google-bar, 0px))); box-sizing: border-box;
+      padding: 0 max(0px, calc((100vw - 36rem) / 2)) min(var(--dock-sys), 64px + var(--google-bar, 0px));
       background: var(--tabbar-bg); border-top: 1px solid var(--hairline);
     }
     /* The page's own black (or parchment) over a hairline; the lit tab is gold, its icon solid; the others are muted lines. */
@@ -4679,7 +4683,9 @@
     .sel-verse-tiles { margin-top: 8px; }
     .sel-verse-tiles > .rd-tile:disabled { color: var(--text-2); cursor: default; }
     .sel-verse-tiles > .rd-tile:disabled svg { opacity: 0.45; }
-    .sel-toolbar, .vot-large-text .sel-toolbar.rd-sheet { max-height: 60vh; }   /* the words it is for stay in sight above it; the rest scrolls */
+    /* the words it is for stay in sight above it; the rest scrolls. Its foot under Google's search bar (google-bar.js) comes on top, as far as the screen goes */
+    .sel-toolbar { border-bottom: var(--google-sheet, 0px) solid transparent; }
+    .sel-toolbar, .vot-large-text .sel-toolbar.rd-sheet { max-height: calc(60vh + min(var(--google-sheet, 0px), max(0px, 100dvh - 60vh - var(--dock-nav-bottom) - 72px))); }
     .rd-tile, .rd-pair-btn, .sel-link-choice-btn {
       display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-field);
       background: var(--surface-2); color: var(--text-1); font-family: var(--font-ui); font-weight: 500;

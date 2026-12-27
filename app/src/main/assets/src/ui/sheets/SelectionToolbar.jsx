@@ -30,6 +30,7 @@ import { lendPlace } from '../../utils/scroll-place.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
 import { startHoldAim } from './hold-aim.js';
+import { barRoom, keptAway, makeRoom, scrolled, wordsHeld } from './google-bar.js';
 import { allWords, marksDrawn, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
@@ -501,7 +502,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     takeFocusRef.current = '';
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
     if (!visible) { setSaid(''); return; }
-    if (!how || !el || (how === 'sheet' && appleTouch(window))) return;
+    if (!how || !el || (how === 'sheet' && (appleTouch(window) || keptAway()))) return;
     const to = /** @type {HTMLElement} */ ((how === 'steps' && el.querySelector('.sel-steps [data-step="next"]:not([aria-disabled])')) || el);
     focusKeepingWords(to);
   }, [visible]);
@@ -553,7 +554,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const set = () => { document.body.style.setProperty('--sel-sheet-h', Math.max(0, Math.round(window.innerHeight - el.getBoundingClientRect().top)) + 'px'); };
     set();
     const ro = new ResizeObserver(set);
-    ro.observe(el);
+    ro.observe(el, { box: 'border-box' });
     return () => { ro.disconnect(); document.body.style.removeProperty('--sel-sheet-h'); };
   });
   // "Highlighted · Undo" speaks of the words before these. It would stand right above this sheet, which is where the words
@@ -704,7 +705,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const rect = (pick && pick.on || range).getBoundingClientRect();   // a mark can be screens long: the verse he tapped stays in sight, not its first
       const room = hasRoom(), held = room && pick?.held;
       if (!rect || (!rect.width && !rect.height) || (room && !held && standsClear(rect, h))) return;
-      const vh = window.innerHeight;
+      const vh = window.innerHeight - (room ? barRoom() : 0);
       const block = findHlContainer(range.endContainer);
       const lh = block ? parseFloat(getComputedStyle(block).lineHeight) : NaN;
       const whole = !!pick || words === steppedRef.current;
@@ -744,7 +745,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [findHlContainer, unpad]);
   React.useLayoutEffect(() => {
-    if (!visible || !selInfo) { if (!visible) goHome(); else unpad(); return undefined; }
+    if (!visible || !selInfo) { if (!visible) { makeRoom(false); goHome(); } else unpad(); return undefined; }
     clearTimeout(homeTimerRef.current);
     const pick = pickRef.current, left = pick ? DOUBLE_TAP_MS - (performance.now() - pick.at) : 0;
     /** @type {any} */ let t;
@@ -771,7 +772,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
     const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(cut) : null;
     const pulled = new MutationObserver(cut);   // down by its bar: the page is there again where the sheet was
-    const follow = () => { if (gone) return; cut(); if (sized) sized.observe(el); pulled.observe(el, { attributeFilter: ['style'] }); };
+    const follow = () => { if (gone) return; cut(); if (sized) sized.observe(el, { box: 'border-box' }); pulled.observe(el, { attributeFilter: ['style'] }); };
     const rising = el.getAnimations ? el.getAnimations() : [];
     if (rising.length) Promise.allSettled(rising.map((a) => a.finished)).then(follow); else follow();
     return () => { gone = true; if (sized) sized.disconnect(); pulled.disconnect(); cut(); };
@@ -803,8 +804,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   React.useEffect(() => startHoldAim(), []);
 
   React.useEffect(() => {
-    // Compute and show the toolbar from the current selection
-    const computeAndShow = () => {
+    // Compute and show the toolbar from the current selection. `held`: Chrome has just made it for a finger (google-bar.js).
+    const computeAndShow = (held = false) => {
       if (suppressRef.current) return;
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
@@ -939,6 +940,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (chosen.existingHl && pickRef.current && !visibleRef.current) setActiveStyle(chosen.existingHl.kind || 'highlight');   // the mark's own style is the one lit
       setSelInfo({ ...chosen, text, copyText: selCopyText, shareText: selShareText, share: selShare, listen });
       shownRangeRef.current = live.cloneRange();
+      if (held) wordsHeld(/** @type {HTMLElement | null} */ (liveColumnOf(live.startContainer)), hasRoom());
       if (!visibleRef.current && !takeFocusRef.current && handRef.current === 'touch') takeFocusRef.current = 'sheet';
       setAdjusting(false);
       setVisible(true);
@@ -958,7 +960,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // flying text (scroll-follow) across the screen and off it. Scroll events
     // do not bubble, so the page's movement is heard in the capture phase.
     let lastScroll = { at: 0, el: /** @type {any} */ (null) };
-    const onAnyScroll = (e) => { lastScroll = { at: Date.now(), el: e.target }; };
+    const onAnyScroll = (e) => { lastScroll = { at: Date.now(), el: e.target }; scrolled(pressedAtRef.current, e.target); };
     // Only the page the selection is on counts: another scroller moving (a
     // sheet, a strip of chips) says nothing about the words the toolbar is for.
     const selectionMoving = () => {
@@ -989,6 +991,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         // The browser lets the words go at a touch that is no tap as well: the verse stays chosen, its sheet up.
         if (sel && r && choosing() && refused()) { sel.removeAllRanges(); sel.addRange(r.cloneRange()); if (!sel.isCollapsed) return; }
         if (selChangeTimerRef.current) { clearTimeout(selChangeTimerRef.current); selChangeTimerRef.current = null; }
+        if (!visibleRef.current) makeRoom(false);
         // Tiny delay so toolbar tap can fire before hiding
         setTimeout(() => {
           if (!suppressRef.current) {
@@ -1257,17 +1260,18 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // long-press with nothing selected (collapsed selection), or a selection
     // outside reading text, is left alone — no toolbar, native menu intact.
     const onContextMenu = (e) => {
-      const had = window.getSelection();
-      if (handRef.current === 'touch' && (!had || had.isCollapsed)) holdBetweenLines(e.target, e.clientX, e.clientY);
+      const had = window.getSelection(), none = !had || had.isCollapsed;
+      const held = !none && handRef.current !== 'mouse' && hasWordChar(String(had));   // words Chrome chose for a finger
+      if (handRef.current === 'touch' && none) holdBetweenLines(e.target, e.clientX, e.clientY);
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
       // Any reading text in it raises the toolbar, whichever ends sit on verse
       // numbers (rs1: one end in a block was asked, so both ends on numbers,
       // or a long-press on a number alone, raised the browser's own menu).
-      if (!readingRange(sel.getRangeAt(0))) return;
+      if (!readingRange(sel.getRangeAt(0))) { if (held) wordsHeld(null); return; }
       e.preventDefault();
       if (selChangeTimerRef.current) { clearTimeout(selChangeTimerRef.current); selChangeTimerRef.current = null; }
-      computeAndShow();
+      computeAndShow(held);
     };
     // Android single-tap bridge (see onSingleTapUp in MainActivity.kt). Coords
     // are CSS pixels. elementFromPoint hit-tests the tap: an icon already fires
@@ -1649,6 +1653,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         document.addEventListener('pointerup', end, true);
         document.addEventListener('pointercancel', end, true);
       }}
+      onClick={(e) => { if (window.innerHeight - e.clientY < barRoom()) makeRoom(false); /* a tap there reached the page: no bar lies over it */ }}
     >
       <SheetGrab onClose={closeSheet} />
       {/* While confirming a remove, the whole sheet collapses to the
