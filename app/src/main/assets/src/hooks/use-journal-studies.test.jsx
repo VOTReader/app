@@ -3,12 +3,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 
-const { studies } = vi.hoisted(() => ({ studies: vi.fn() }));
-vi.mock('../data/translations.js', () => ({ loadBibleStudies: studies }));
 import { useMarkedCorpora } from './use-journal-studies.js';
 
 const g = /** @type {any} */ (globalThis);
-const NAMES = ['AnnotationStore', 'BookmarkStore', 'findEntryContext', '__votCorpus', 'BIBLE_STUDIES'];
+const studies = vi.fn();
+const NAMES = ['AnnotationStore', 'BookmarkStore', 'findEntryContext', '__votCorpus', 'BIBLE_STUDIES', 'loadBibleStudies'];
 /** @type {Record<string, any>} */ let had = {};
 /** @type {any} */ let marks, bookmarks, votChanged;
 const vot = { loaded: false, v: 0, getVersion: () => vot.v, subscribe: (/** @type {any} */ f) => { votChanged = f; return () => {}; } };
@@ -19,7 +18,7 @@ const lettersLand = () => act(async () => { vot.loaded = true; vot.v++; votChang
 beforeEach(() => {
   for (const n of NAMES) had[n] = g[n];
   marks = {}; bookmarks = []; vot.loaded = false; vot.v = 0;
-  g.AnnotationStore = { all: () => marks }; g.BookmarkStore = { all: () => bookmarks }; g.__votCorpus = vot; delete g.BIBLE_STUDIES;
+  g.AnnotationStore = { all: () => marks }; g.BookmarkStore = { all: () => bookmarks }; g.__votCorpus = vot; g.loadBibleStudies = studies; delete g.BIBLE_STUDIES;
   g.findEntryContext = (/** @type {string} */ id) => (id === 'the-wide-path' || g.BIBLE_STUDIES ? { title: id } : null);
   studies.mockReset().mockImplementation(async () => { g.BIBLE_STUDIES = []; return true; });
 });

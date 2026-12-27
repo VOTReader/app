@@ -34,17 +34,20 @@ export function useLazyCorpus(name, wanted = true) {
 
 /**
  * The studies, a lazy file of their own.
- * @param {boolean} [wanted]
- * @returns {number} moves as they land
+ * @param {unknown} [wanted] another truthy value asks again where the load failed
+ * @returns {{ here: boolean, failed: boolean, retry: () => void }} `here`: the key for what is made of them. (Not a count
+ *   of the times they landed: a redraw between their landing and this hook's own would have lost it.)
  */
 export function useStudies(wanted = true) {
-  const [landed, setLanded] = React.useState(0);
+  const here = typeof BIBLE_STUDIES !== 'undefined';
+  const [{ failed, tries }, set] = React.useState({ failed: false, tries: 0 });
   React.useEffect(() => {
     const load = /** @type {any} */ (window).loadBibleStudies;
-    if (!wanted || typeof load !== 'function') return undefined;
+    if (!wanted || here || typeof load !== 'function') return undefined;
     let live = true;
-    Promise.resolve(load()).then(() => { if (live) setLanded((n) => n + 1); }, () => {});
+    const said = (/** @type {any} */ ok) => { if (live) set({ failed: ok === false, tries }); };
+    Promise.resolve(load()).then(said, () => said(false));
     return () => { live = false; };
-  }, [wanted]);
-  return landed;
+  }, [wanted, here, tries]);
+  return { here, failed, retry: () => set({ failed: false, tries: tries + 1 }) };
 }

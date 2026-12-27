@@ -53,6 +53,7 @@ import {
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
 import { useCutText } from '../../hooks/use-cut-text.js';
+import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
@@ -420,12 +421,7 @@ export function WebPanel(props) {
 
   const bibleV = useCorpusVersion('__bibleCorpus');
   const votV = useCorpusVersion('__votCorpus');
-  // the Bible Studies, loaded when a study citation is on show without them (its excerpt reads them)
-  const [studiesV, setStudiesV] = React.useState(0);
-  // the load failed (loadBibleStudies resolves false, or threw): the cited section says so and
-  // offers Try again, as the Studies screen does (n6-09), not quotes missing for good (s27.2)
-  const [studiesFailed, setStudiesFailed] = React.useState(false);
-  const [studiesTry, setStudiesTry] = React.useState(0);
+  const studiesHere = typeof BIBLE_STUDIES !== 'undefined';
 
   // the mode's model, read at render; read again when a corpus or the Studies land (one shape per
   // mode, so typed loosely here; panel-model.js types each)
@@ -440,21 +436,14 @@ export function WebPanel(props) {
     if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
-  }, [g, detail, mode, translation, bibleV, votV, studiesV]));
+  }, [g, detail, mode, translation, bibleV, votV, studiesHere]));
   const cited = model && model.cited ? model.cited : [];
+  // the Bible Studies, loaded when a study citation is on show without them (its excerpt reads them). Where they
+  // did not load the cited section says so and offers Try again, as the Studies screen does (n6-09), not quotes
+  // missing for good (s27.2)
   const wantStudies = cited.some((c) => c.collection === 'studies' && !c.excerpt);
-  React.useEffect(() => {
-    if (!wantStudies || typeof BIBLE_STUDIES !== 'undefined' || typeof loadBibleStudies !== 'function') return undefined;
-    let live = true;
-    Promise.resolve(loadBibleStudies()).then((ok) => {
-      if (!live) return;
-      setStudiesFailed(ok === false);
-      setStudiesV((n) => n + 1);
-    }, () => { if (live) setStudiesFailed(true); });
-    return () => { live = false; };
-  }, [wantStudies, studiesTry]);
-  const retryStudies = studiesFailed && wantStudies
-    ? () => { setStudiesFailed(false); setStudiesTry((n) => n + 1); } : null;
+  const { failed: studiesFailed, retry } = useStudies(wantStudies);
+  const retryStudies = studiesFailed && wantStudies ? retry : null;
 
   // of a verse's or a chapter's threads, those the filters leave, and always the one the reader came along;
   // "Show all" lists the rest with them, until the filters change

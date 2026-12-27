@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, act, cleanup } from '@testing-library/react';
+import { render, act, cleanup, fireEvent } from '@testing-library/react';
 import { useLazyCorpus, useStudies } from './use-lazy-corpus.js';
 
 const w = /** @type {any} */ (window);
@@ -16,7 +16,7 @@ function corpus() {
   };
 }
 
-afterEach(() => { cleanup(); ['__votCorpus', '__loadVotCorpus', 'loadBibleStudies'].forEach((k) => { delete w[k]; }); });
+afterEach(() => { cleanup(); ['__votCorpus', '__loadVotCorpus', 'loadBibleStudies', 'BIBLE_STUDIES'].forEach((k) => { delete w[k]; }); });
 
 describe('useLazyCorpus', () => {
   const Letters = (/** @type {{ wanted?: boolean }} */ { wanted }) => <p>{useLazyCorpus('vot', wanted)}</p>;
@@ -52,25 +52,53 @@ describe('useLazyCorpus', () => {
 });
 
 describe('useStudies', () => {
-  const Studies = (/** @type {{ wanted?: boolean }} */ { wanted }) => <p>{useStudies(wanted)}</p>;
+  const Studies = (/** @type {{ wanted?: any }} */ { wanted }) => {
+    const { here, failed, retry } = useStudies(wanted);
+    const made = React.useMemo(() => (w.BIBLE_STUDIES || []).length, [here]);   // eslint-disable-line react-hooks/exhaustive-deps -- as the screens keep what they make of them
+    return <p>{here ? made + ' here' : failed ? <button onClick={retry}>Try again</button> : 'none'}</p>;
+  };
+  const land = (/** @type {any} */ ok) => { w.BIBLE_STUDIES = [{}, {}]; return ok; };
 
-  it('draws again when the studies land, and not after the screen has gone', async () => {
-    let land = () => {};
-    w.loadBibleStudies = vi.fn(() => new Promise((r) => { land = () => r(true); }));
-    const { container, unmount } = render(<Studies />);
-    expect(container.textContent).toBe('0');
-    land();
+  it('draws again when the studies land, and asks for them only where they are wanted and not here', async () => {
+    let come = () => {};
+    w.loadBibleStudies = vi.fn(() => new Promise((r) => { come = () => r(land(true)); }));
+    const { container, rerender, unmount } = render(<Studies wanted={false} />);
+    expect(w.loadBibleStudies).not.toHaveBeenCalled();
+    rerender(<Studies />);
+    expect(container.textContent).toBe('none');
+    come();
     await settle();
-    expect(container.textContent).toBe('1');
+    expect(container.textContent).toBe('2 here');
     unmount();
-    render(<Studies wanted={false} />);
+    render(<Studies />);
     expect(w.loadBibleStudies).toHaveBeenCalledTimes(1);
   });
 
-  it('a load that throws leaves the screen standing', async () => {
-    w.loadBibleStudies = () => Promise.reject(new Error('offline'));
-    const { container } = render(<Studies />);
+  it('a redraw between their landing and the answer loses nothing', async () => {
+    let answer = () => {};
+    w.loadBibleStudies = () => new Promise((r) => { answer = () => r(true); });
+    const { container, rerender } = render(<Studies />);
+    land(true);
+    rerender(<Studies />);   // another store's news
+    expect(container.textContent).toBe('2 here');
+    answer();
     await settle();
-    expect(container.textContent).toBe('0');
+    expect(container.textContent).toBe('2 here');
+  });
+
+  it.each([['says false', () => Promise.resolve(false)], ['throws', () => Promise.reject(new Error('offline'))]])('a load that %s: failed, asked again only by retry or for a new want', async (_name, fail) => {
+    w.loadBibleStudies = vi.fn(fail);
+    const { container, rerender } = render(<Studies wanted="1.0" />);
+    await settle();
+    rerender(<Studies wanted="1.0" />);
+    expect([container.textContent, w.loadBibleStudies.mock.calls.length]).toEqual(['Try again', 1]);
+    rerender(<Studies wanted="1.1" />);
+    await settle();
+    expect(w.loadBibleStudies).toHaveBeenCalledTimes(2);
+    w.loadBibleStudies.mockImplementation(async () => land(true));
+    fireEvent.click(/** @type {Element} */ (container.querySelector('button')));
+    expect(container.textContent).toBe('none');
+    await settle();
+    expect(container.textContent).toBe('2 here');
   });
 });

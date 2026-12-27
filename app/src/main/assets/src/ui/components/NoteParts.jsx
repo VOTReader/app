@@ -14,6 +14,7 @@ import { ensureVerseCites, lettersOf, citedBy } from '../../utils/scripture-web/
 import { itemNoun } from '../../utils/item-noun.js';
 import { readingHost, placeOfTab } from '../../utils/reading-list.js';
 import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
+import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { EditionCompare } from './EditionCompare.jsx';
 import { FootnoteNoteText, emphasized } from './FootnoteNoteText.jsx';
 import { VerseWithNumbers } from './VerseWithNumbers.jsx';
@@ -76,8 +77,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
   }, [ref, open]);
 
   // A study not on the page yet: once it is, the card says which part of it the note names.
-  const waits = open && !!face.link && face.link.study && typeof BIBLE_STUDIES === 'undefined' && typeof loadBibleStudies === 'function';
-  React.useEffect(() => { if (waits) loadBibleStudies().then(reread); }, [waits]);
+  useStudies(open && !!face.link && face.link.study);
 
   // On the card, the other letters that quote it: what is known as it opens, so no button comes under the finger later.
   const others = React.useMemo(() => {
