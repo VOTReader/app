@@ -76,9 +76,10 @@ import { chapterName } from '../../utils/chapter-name.js';
  * @typedef {{ kind: 'book', book: number }
  *   | { kind: 'chapter', book: number, chapter: number }
  *   | { kind: 'stop', id: number }
+ *   | { kind: 'shelf', book?: number, segment?: number }
  *   | { kind: 'thread', index: number }} OverlayHit
  *   book: an index into g.books; chapter: its number (1-based); stop: a numbered stop of the
- *   reader's path (use-journey.js)
+ *   reader's path (use-journey.js); shelf: a name on one of My Web's shelves, a book or a collection
  */
 /** @typedef {{ x0:number, y0:number, x1:number, y1:number, hit: OverlayHit, core?: Box }} OverlayBox
  *   device px: the tap target, at least TAP_MIN CSS px each way; `core` is what is drawn there */
@@ -669,14 +670,18 @@ export function paintCanonOverlay(ctx, fs) {
  * the web, not a control (Corbin, 2026-09-11).
  * @param {CanvasRenderingContext2D|null} ctx
  * @param {{personal:any, rail:any, g:any, cam:any, view:any, v:{W:number, H:number, DPR:number, fullW?:number, fullH?:number}, chrome:any}} fs
+ * @returns {OverlayBox[]} the shelves' names as drawn, for hitOverlay
  */
 export function paintMyWebOverlay(ctx, fs) {
-  if (!ctx) return;
+  /** @type {OverlayBox[]} */
+  const hits = [];
+  if (!ctx) return hits;
   const { personal: p, v } = fs;
   ctx.clearRect(0, 0, v.fullW || v.W, v.fullH || v.H);
   ensureWebFont();
-  drawPersonalWeb(ctx, p && p.graph, p && p.underlay, fs.rail);
-  drawRulerOnly(ctx, fs.g, fs.cam, fs.view, v);
+  drawPersonalWeb(ctx, p && p.graph, p && p.underlay, Object.assign(fs.rail, { hits }));
+  drawRulerOnly(ctx, fs.g, fs.cam, fs.view, v, hits);
+  return hits;
 }
 
 /* ── the ground: scrim, wash, baseline, the cited strip ────────────────── */
@@ -981,7 +986,7 @@ function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
     setFont(ctx, n.font, sp);
     ctx.fillStyle = css(n.major ? 'bookLabelMajor' : 'bookLabel');
     ctx.fillText(n.label, n.left, b.y1);
-    if (hits) hits.push(tapTarget(b, { x0: b.x0 - 3 * s, y0: b.y0 - 5 * s, x1: b.x1 + 3 * s, y1: b.y1 + 5 * s }, { kind: 'book', book: n.bi }, L));
+    if (hits) hits.push(tapTarget(b, { x0: b.x0 - 3 * s, y0: b.y0 - 5 * s, x1: b.x1 + 3 * s, y1: b.y1 + 5 * s }, { kind: tag === 'rail' ? 'shelf' : 'book', book: n.bi }, L));
   });
   setFont(ctx, fontN, 0);
 }
@@ -2312,11 +2317,11 @@ export function publishRails(ro, p, g, cam, camV, v, root) {
  * @param {any} ctx @param {any} g @param {any} cam @param {any} view
  * @param {{W:number, H:number, DPR:number}} v
  */
-function drawRulerOnly(ctx, g, cam, view, v) {
+function drawRulerOnly(ctx, g, cam, view, v, hits) {
   if (!g || !g.chapters || !g.chapters.length) return;
   const s = v.DPR || 1;
-  const L = { s, W: v.W, zones: chromeBoxes(ctx, v).zones.slice() };
+  const L = { s, W: v.W, H: v.H, base: view.base, zones: chromeBoxes(ctx, v).zones.slice() };
   const capH = fontPx(12, s) * CAP;
   const rows = [{ top: view.base + 36 * s, h: capH }];
-  drawBookLabels(ctx, g, cam, L, rows, 12, null, 'rail');
+  drawBookLabels(ctx, g, cam, L, rows, 12, hits, 'rail');
 }

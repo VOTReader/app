@@ -165,11 +165,11 @@ function nameFrame(opts) {
 /** A band as the names' placement sees it: its forms longest first, the family it steps
  * with, and the one name that family may take over all its bands (personal-build.js LESS), upper-cased.
  * @typedef {{x0:number, x1:number, labelX:number, room:number}} BandSpan
- * @typedef {{span:BandSpan, forms:string[], group:string, join:string, family:boolean, at:number, joined?:boolean}} RailBand */
+ * @typedef {{seg:any, span:BandSpan, forms:string[], group:string, join:string, family:boolean, at:number, joined?:boolean}} RailBand */
 function railBand(seg, span, at) {
   const up = (t) => (t ? String(t).toUpperCase() : '');
   return /** @type {RailBand} */ ({
-    span, at, forms: [seg.short || seg.label, ...(seg.less || [])].map(up).filter(Boolean),
+    seg, span, at, forms: [seg.short || seg.label, ...(seg.less || [])].map(up).filter(Boolean),
     group: seg.group || seg.volKey, join: up(seg.join), family: !!seg.group && seg.group !== seg.volKey,
   });
 }
@@ -202,11 +202,11 @@ function railBand(seg, span, at) {
  * @param {CanvasRenderingContext2D} ctx  its font and tracking set
  * @param {RailBand[]} bands
  * @param {{width:number, pad:number, inset:number, rows:number}} o
- * @returns {Array<{label:string, x:number, row:number}>}
+ * @returns {Array<{label:string, x:number, w:number, row:number, b:RailBand}>}
  */
 function placeRailNames(ctx, bands, o) {
   const most = Math.max(1, o.rows | 0);
-  let got = { out: /** @type {Array<{label:string, x:number, row:number}>} */ ([]), named: false };
+  let got = { out: /** @type {Array<{label:string, x:number, w:number, row:number, b:RailBand}>} */ ([]), named: false };
   for (let rows = 1; rows <= most; rows++) {
     got = placeRailNamesOn(ctx, bands, Object.assign({}, o, { rows }));
     if (got.named) break;
@@ -227,7 +227,7 @@ function joinedBand(family) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {RailBand[]} bands
  * @param {{width:number, pad:number, inset:number, rows:number}} o
- * @returns {{out: Array<{label:string, x:number, row:number}>, named: boolean}}
+ * @returns {{out: Array<{label:string, x:number, w:number, row:number, b:RailBand}>, named: boolean}}
  */
 function placeRailNamesOn(ctx, bands, o) {
   const step = new Map();
@@ -317,7 +317,7 @@ function placeRailNamesOn(ctx, bands, o) {
   }
   // a numeral says nothing without the word its family leads with
   const led = (b) => !atNumerals(b) || leads.has(b) || ![...leads].some((x) => x.group === b.group && !list.some((nm) => nm.b === x && kept.has(nm)));
-  const out = list.map((nm, i) => ({ label: nm.label, x: at[i].x, row: at[i].row, b: nm.b })).filter((nm) => nm.row >= 0 && led(nm.b));
+  const out = list.map((nm, i) => ({ label: nm.label, x: at[i].x, w: nm.w, row: at[i].row, b: nm.b })).filter((nm) => nm.row >= 0 && led(nm.b));
   return { out, named: wholes.every((b) => out.some((nm) => nm.b === b)) };
 }
 
@@ -1058,7 +1058,15 @@ function drawRails(ctx, opts, rails) {
   // and a landscape phone (r2-05's one row). A name no row can take in any form
   // keeps its tick and shows on a zoom.
   const placed = placeRailNames(ctx, bands, { width, pad, inset, rows: nf.rows.length })
-    .map((nm) => ({ label: nm.label, x: nm.x, y: rails.topY - nf.rows[nm.row] * DPR }));
+    .map((nm) => ({ label: nm.label, x: nm.x, w: nm.w, b: nm.b, y: rails.topY - nf.rows[nm.row] * DPR }));
+  // a name moved along by its neighbour stands over part of the next band: a press on it means it
+  // (pickShelf). The rows are 12 px apart. The studies' one name is each of theirs, so there the
+  // band under the press tells
+  if (opts.hits) {
+    for (const { x, y, w, b } of placed) {
+      if (!b.joined) opts.hits.push({ x0: x - w / 2, x1: x + w / 2, y0: y - 11 * DPR, y1: y + DPR, hit: { kind: 'shelf', segment: votRail.segments.indexOf(b.seg) } });
+    }
+  }
   setTracking(ctx, 0);
   return { names: placed, size, overline: nf.overline };
 }
@@ -1327,19 +1335,22 @@ export const FINGER_W = 14;
  * describeShelf). Null between them, where the lines are.
  * @param {any} g @param {any} personal @param {any} opts  railOpts
  * @param {number} px @param {number} py @param {number} depth  how far under the Bible's line it reaches
+ * @param {any} [named]  the name drawn at the point (hitOverlay): where it stands over a neighbour's band, it is what is meant
  * @returns {{ kind: string, letterKey?: string, segment?: number, book?: number, chapterIndex?: number } | null}
  */
-export function pickShelf(g, personal, opts, px, py, depth) {
+export function pickShelf(g, personal, opts, px, py, depth, named) {
   const { DPR, votRail } = opts;
   const rails = railFrame({ H: opts.height, DPR, inset: opts.inset }, opts.base), off = 3 * DPR;
   if (py > rails.bottomY + off && py < rails.bottomY + depth) {
     const ci = g.chapters.findIndex((/** @type {any} */ c) => px >= opts.verseX(c[2]) && px < opts.verseX(c[2] + c[3]));
+    if (named && (ci < 0 || g.chapters[ci][0] !== named.book)) return named;
     if (ci < 0) return null;
     const c = g.chapters[ci], wide = opts.verseX(c[2] + c[3]) - opts.verseX(c[2]) >= FINGER_W * DPR;
     return wide ? { kind: 'shelf', chapterIndex: ci } : { kind: 'shelf', book: c[0] };
   }
   if (py < rails.topY - off && votRail) {
     const segment = votRail.segments.findIndex((/** @type {any} */ s) => s.count > 0 && px >= votRailX(s.start, opts) && px < votRailX(s.start + s.count, opts));
+    if (named && segment !== named.segment) return named;
     if (segment < 0) return null;
     const seg = votRail.segments[segment], x0 = votRailX(seg.start, opts), pitch = (votRailX(seg.start + seg.count, opts) - x0) / seg.count;
     const letterKey = pitch >= FINGER_W * DPR ? letterKeys(personal && personal.underlay).get(seg.start + Math.floor((px - x0) / pitch)) : '';
