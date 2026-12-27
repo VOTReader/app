@@ -395,10 +395,10 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
 
 /**
  * @param {{ entries: any[] | null, site?: any, isRead?: (id: string) => boolean, pathOn?: boolean, pathLast?: string | null,
- *   fontScale?: any, onBack: () => void, onSearch?: any, onOpenTopic: Function, onOpenMedia?: () => void,
+ *   fontScale?: any, onBack: () => void, backTo?: string, onSearch?: any, onOpenTopic: Function, onOpenMedia?: () => void,
  *   onOpenSaved?: () => void, onSearchLibrary?: (q: string) => void, onGoToRef?: (ref: string) => void }} props
  */
-export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, pathLast = null, fontScale, onBack, onSearch,
+export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, pathLast = null, fontScale, onBack, backTo, onSearch,
   onOpenTopic, onOpenMedia, onOpenSaved, onSearchLibrary, onGoToRef }) {
   const meta = useAnswersMeta();
   const loaded = Array.isArray(entries) && entries.length > 0;
@@ -571,7 +571,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
 
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, true)}
-      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears || azBack ? 'Answers' : carried !== null ? 'Search' : 'Read',
+      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears || azBack ? 'Answers' : carried !== null ? 'Search' : backTo || 'Read',
         field: asking ? field : null,
         actions: [onSearch && !asking ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className={'ans-page ans-landing' + (isQuery || recentMode ? ' is-query' : '') + (asking ? ' is-asking' : '')} ref={pageRef}>
