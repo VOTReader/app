@@ -142,6 +142,42 @@ describe('the kept place', () => {
     expect(await store.allIds()).toEqual([]);
   });
 
+  it('a delete and a mark taken off reach the kept place though the old one never answers: Chrome’s count of the space after a clearing', async () => {
+    const p = await b.page({ late: true });
+    await p.store.put(rec('a', 9));
+    await p.store.put(rec('t', 9, { type: 'audio', unlinked: true, draftFor: 'e' }));
+    const both = [p.store.delete('a'), p.store.markLinked('t')];
+    await new Promise((r) => setTimeout(r, 30));
+    const kept = await b.disk('kept');
+    expect(ids(kept)).toEqual(['t']);
+    expect(kept.t.unlinked).toBeUndefined();
+    p.letIn();
+    await Promise.all(both);
+  });
+
+  it('nor does it matter that the old one refuses: the delete says so, and the kept copy is gone', async () => {
+    const p = await b.page();
+    await p.store.put(rec('a', 9));
+    await p.store.put(rec('t', 9, { type: 'audio', unlinked: true }));
+    b.clear();
+    await expect(p.store.markLinked('t')).rejects.toBeTruthy();  // it does not make an empty database again where one was lost
+    await expect(p.store.delete('a')).rejects.toBeTruthy();
+    expect(await (await b.page()).store.unclaimed([])).toEqual([]);
+    expect(ids(await b.disk('kept'))).toEqual(['t']);
+  });
+
+  it('with no room for anything a delete still deletes', async () => {
+    const p = await b.page();
+    await p.store.put(rec('a', 9));
+    for (const says of ['QuotaExceededError', 'DataError']) {
+      b.full = {};
+      await p.store.put(rec('a', 9));
+      b.full = { kept: says };
+      await p.store.delete('a');
+      expect(ids(await b.disk('kept'))).toEqual([]);
+    }
+  });
+
   it('an import that replaces everything replaces both places, one that adds leaves both, and what was staged goes from both', async () => {
     await before(b, rec('a', 9), rec('x', 3));
     const { store } = await b.page();

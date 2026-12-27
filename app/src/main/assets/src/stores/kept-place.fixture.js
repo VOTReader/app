@@ -14,11 +14,12 @@ const DB = 'vot-journal-media';
 /** Runs a request to its end. */
 const done = (req) => new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
 
-// A disk with no room: the whole transaction is gone.
+// A disk with no room: the whole transaction is gone. `full`: this place refuses everything but a delete, with this error.
 const put = IDBObjectStore.prototype.put;
 IDBObjectStore.prototype.put = function(v, ...k) {
-  const req = put.call(this, v, ...k), tx = this.transaction;
-  if (v && v.blob && tx.db.disk && v.blob.size > tx.db.disk.room) queueMicrotask(() => { if (tx._state !== 'finished') tx._abort('QuotaExceededError'); });
+  const req = put.call(this, v, ...k), tx = this.transaction, disk = tx.db.disk;
+  const no = !disk ? '' : disk.full[tx.db.place] || (v && v.blob && v.blob.size > disk.room ? 'QuotaExceededError' : '');
+  if (no) queueMicrotask(() => { if (tx._state !== 'finished') tx._abort(no); });
   return req;
 };
 
@@ -27,6 +28,10 @@ export function browser({ granted = true } = {}) {
     granted, old: new IDBFactory(), kept: new IDBFactory(), pages: [],
     /** Records larger than this find no room (a full disk). */
     room: Infinity,
+    /** A place on a disk that is really full: { kept: 'DataError' }, as Chromium says it then. */
+    full: {},
+    /** The ids that the journal on the disk names (JournalStore). */
+    named: new Set(),
     /** Opening the bucket fails with this. */
     refuse: null,
     /** Chrome clears a nearly full phone: the site's own storage goes, under every open page; the bucket stays. */
@@ -56,7 +61,7 @@ export function browser({ granted = true } = {}) {
         req.addEventListener('success', () => {
           const db = req.result, make = db.transaction.bind(db);
           p.dbs[place].push(db);
-          db.disk = b;
+          db.disk = b; db.place = place;
           db.transaction = (...t) => {
             if (p.dead) throw new Error('killed');
             const tx = make(...t);
@@ -97,6 +102,10 @@ export function browser({ granted = true } = {}) {
       return p;
     },
   };
+  globalThis.JournalStore = { linkMediaWhenSaved: async (ids) => {
+    const p = b.pages.filter((x) => !x.dead).at(-1);
+    await Promise.all(ids.filter((id) => b.named.has(id)).map((id) => p.store.markLinked(id)));
+  } };
   b.end = () => { for (const p of b.pages) if (!p.dead) p.kill(); vi.doUnmock('../utils/snapshot-sink.js'); };
   return b;
 }

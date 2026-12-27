@@ -96,18 +96,15 @@ async function moveOne(id, old, kept, ask, room) {
  */
 export async function moveMedia(pause = 150) {
   return JournalMediaStore.places(async (old, kept, ask) => {
-    /** @type {string[]} */ let ids = [];
-    // Under the backup lock: an import that is putting its own in the place of these leaves a mark that must stand (commitStaged).
-    await withBackupLockWithin(async () => {
-      ids = await ask(old, (t) => t.objectStore('media').getAllKeys());
-      await ask(kept, (t) => t.objectStore('gone').clear(), true, ['gone']);
-    }, 60000);
     let room = Infinity;
-    for (const id of ids.reverse()) {
+    for (const id of (await ask(old, (t) => t.objectStore('media').getAllKeys())).reverse()) {
       try { room = await moveOne(id, old, kept, ask, room) || room; }
       catch (e) { console.warn('A photo or voice note stays where it was for now', e); }
       await rest(pause);
     }
+    // Only now, when nothing that was read is still to be written, have the marks of what was deleted done their work. Under the
+    // backup lock: an import that is putting its own in the place of all these leaves one that must stand (commitStaged).
+    await withBackupLockWithin(() => ask(kept, (t) => t.objectStore('gone').clear(), true, ['gone']), 60000);
   });
 }
 
