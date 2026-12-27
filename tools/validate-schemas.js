@@ -33,7 +33,8 @@ import { deltaRuns } from './scripture-web-lib.mjs';
 // The SAME counting module the app ships (word-count.js) — the baseline gate
 // and every in-app display derive from one definition, so they cannot drift.
 import { countItemWords, countTextWords } from '../app/src/main/assets/src/utils/word-count.js';
-import { booksOf, translationLines } from './translation-lines.js';
+import { booksOf } from './translation-books.js';
+import { translationLines } from './translation-lines.js';
 
 // Consume Format B inline markup the SAME way WtlbEntryView.renderLine does
 // (same splitter → no drift), returning the VISIBLE text. A leftover `_` or `**`
