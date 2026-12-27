@@ -7,6 +7,7 @@ import * as ReactDOM from 'react-dom';
 import { ScripturesHome, forgetTestament } from './ScripturesHome.jsx';
 import { setReadingHost } from '../../utils/reading-list.js';
 import { _forgetViewsForTests } from '../../utils/tab-view.js';
+import { OfflineEditions } from '../../utils/offline-editions.js';
 
 const GENRES = {
   ot: [{ id: 'law', label: 'The Law', books: [{ id: 'genesis', title: 'Genesis' }, { id: 'exodus', title: 'Exodus' }] }],
@@ -111,6 +112,21 @@ describe('ScripturesHome — the translation pill (mw17 A02.1, r-bindex)', () =>
     act(() => { fireEvent.click(rvr); });
     expect(onTranslation).toHaveBeenCalledWith('rvr');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('says whose words the Bible shows while the picked translation is not on this phone', async () => {
+    const sw = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
+    Object.defineProperty(navigator, 'serviceWorker', { value: { controller: {} }, configurable: true });
+    vi.stubGlobal('caches', { match: async () => undefined });
+    try {
+      const { getByRole } = renderAt({ onTranslation: () => {}, translation: 'rvr' });
+      await act(async () => { await OfflineEditions.check(); });
+      const pill = getByRole('button', { name: 'Bible translation: Reina-Valera 1960 (Español) · NKJV until it downloads. Change' });
+      expect(pill.querySelector('.rd-trans-name').textContent).toMatch(/^Reina-Valera.* · NKJV until it downloads$/);
+    } finally {
+      vi.unstubAllGlobals(); OfflineEditions._reset();
+      if (sw) Object.defineProperty(navigator, 'serviceWorker', sw); else delete /** @type {any} */ (navigator).serviceWorker;
+    }
   });
 
   it('stays plain text without a writer', () => {
