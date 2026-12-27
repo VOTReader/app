@@ -392,8 +392,8 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       h.unmount();
     };
 
-    it('counts as read when the rest of it is read another day, and only that day\'s words say how fast', () => {
-      const kept = store(null);
+    it('counts as read when the rest of it is read another day', () => {
+      store(null);
       root = buildContent(10, 100);
       sit(0, 6, 61000);
       expect(complete).not.toHaveBeenCalled();
@@ -402,7 +402,6 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       sit(8, 10, 45000);
       expect(complete).toHaveBeenCalledTimes(1);
       expect(complete.mock.calls[0][0].words).toBe(1000);
-      expect(kept.recordPaceSample.mock.calls[0][0].words).toBeLessThan(400);
     });
 
     it('a record made of whole blocks (kept until 2026-12-27) goes on counting; one of other words does not', () => {
@@ -547,6 +546,15 @@ describe('useReadTracker — a page read in two goes (2026-12-27)', () => {
     expect(realStats.getProgress(KEY)).toBeNull();
     visit([5], 60);                        // back on its last lines
     expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('it says nothing of the pace, nobody knows how much of what was read before was read again; in one go it does', () => {
+    visit([0, 1, 2], 20);
+    visit([0, 1, 2, 3, 4, 5], 120);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(realStats.get().wpmSamples).toHaveLength(0);
+    visit([0, 1, 2, 3, 4, 5], 120);
+    expect(realStats.get().wpmSamples).toEqual([{ w: 300, ms: 120000 }]);
   });
 
   /* Until 25 December all that stood on the screen was kept, however short the look: such a letter was marked as read eight
