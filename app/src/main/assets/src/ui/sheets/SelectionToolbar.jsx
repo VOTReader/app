@@ -117,7 +117,7 @@ function versesOf(selInfo) {
 }
 
 /** The Scripture Web's door for a selection (the navigation stream, w3; the digest's A2): a Bible
-    verse opens the web on the selection's first verse (at the foot of its related verses, VerseSheet), a letter,
+    verse opens the web on the selection's verses (at the foot of its related verses, VerseSheet), a letter,
     entry or study chapter opens its scriptures (letter mode). The routes
     say whether the page has one (window.__openScriptureWeb's check, screen-routes.jsx); null when
     it has none, or nothing registered the bridge.
@@ -127,9 +127,8 @@ function webDoorOf(selInfo) {
   const open = typeof window !== 'undefined' ? /** @type {any} */ (window).__openScriptureWeb : null;
   if (!selInfo || typeof open !== 'function') return null;
   const key = selInfo.hlKey || (selInfo.multiSpans && selInfo.multiSpans[0] ? selInfo.multiSpans[0].key : '') || '';
-  const m = /^bible:([^:]+):(\d+):(\d+)$/.exec(key);
-  if (m) {
-    const start = { verse: { bookId: m[1], chapter: Number(m[2]), verse: Number(m[3]) } };
+  if (/^bible:[^:]+:\d+:\d+$/.test(key)) {
+    const start = { verse: /** @type {any} */ (versesOf(selInfo)).parts[0] };
     return open(start, { check: true }) ? { start, label: '' } : null;
   }
   if (/^(letter|wtlb):/.test(key)) {
@@ -1513,13 +1512,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
 
   // The Scripture Web's door: the web opens on the selection (webDoorOf, above); Back returns here.
   const webDoor = webDoorOf(selInfo);
-  const handleWeb = React.useCallback(() => {
-    const d = webDoorOf(selInfo);
-    if (!d) return;
+  const handleWeb = () => {
     dropSelection();
     setVisible(false);
-    /** @type {any} */ (window).__openScriptureWeb(d.start);
-  }, [selInfo]);
+    /** @type {any} */ (window).__openScriptureWeb(webDoor && webDoor.start);
+  };
 
   const closeSheet = () => { dropSelection(); setVisible(false); };
   const openAbout = (/** @type {string} */ tab) => {

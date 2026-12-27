@@ -17,6 +17,7 @@ import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
+import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
 import * as pm from './panel-model.js';
 import * as ds from './describe.js';
@@ -83,11 +84,39 @@ describe('the words (digest item 22)', () => {
     expect(info.kind).toBe('arc');
     expect(info.prophecy).toBe(true);
     expect(info.prophecyIndex).toBe(k);
-    expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:22');
+    expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:22-23');
     // Isaiah 7:14 → Matthew 1:22 is not an OpenBible pair: no votes to quote, no arc index
     expect(info.index).toBe(-1);
     expect(ds.connectionMeta(info)).toBe('Prophecy fulfilled');
-    expect(ds.summaryOf(info)).toMatch(/a prophecy fulfilled\.$/);
+    expect(ds.summaryOf(info)).toBe('Isaiah 7:14 and Matthew 1:22-23, a prophecy fulfilled.');
+  });
+
+  // The data joins each passage's first verse; the study cites passages. Of 133 prophecies 95 lost an end: Micah 5:2 led
+  // to "Now after Jesus was born in Bethlehem ..." and not on to "But you, Bethlehem ..." (Matthew 2:1-6).
+  it('a prophecy is the passages its study cites, whole: named, read, listed and followed', () => {
+    let longer = 0;
+    g.prophecy.forEach((p, k) => {
+      const info = ds.describeFound({ kind: 'prophecy', prophecy: k }, { g, density: 'famous' });
+      const { ends } = pm.connectionModel(g, info, { corpus });
+      expect(ends.map((e) => [e.verse, e.ref.label]), 'in canon order, named as the title names them')
+        .toEqual(ds.endsOf(info).map((r, i) => [i ? Math.max(p.a, p.b) : Math.min(p.a, p.b), r.label]));
+      for (const e of ends) {
+        const last = e.ref.end || e.verse;
+        expect(e.ref.label).toBe(pm.passageLabel(g, e.verse, last));
+        expect(e.text).toBe(pm.passageText(g, e.verse, last));
+        expect(last - e.verse, e.ref.label).toBeLessThan(60);
+        expect(e.endpoint.verseEnd, 'and opened whole in the reader').toBe(last > e.verse ? e.endpoint.verse + last - e.verse : undefined);
+        // each is a passage the study cites, in the prophecy's own part of its chapter
+        const cited = pm.letterPassages(g, letterKeyOf(p));
+        expect(cited.some((c) => c.verse === e.verse && c.verseEnd === last), e.ref.label).toBe(true);
+        if (last > e.verse) longer++;
+      }
+    });
+    expect(longer, 'passages of more than one verse').toBe(131);
+    const row = pm.threadsFrom(g, ISA_7_14, ISA_7_14).rows.find((r) => r.other.label === 'Matthew 1:22-23');
+    expect(row).toMatchObject({ prophecy: true, otherVerse: MATT_1_23 - 1, other: { verse: 22, end: MATT_1_23 }, here: { label: 'Isaiah 7:14' } });
+    // the thread beside it (Matthew 1:23) is no prophecy's own, and names its verse
+    expect(ds.connectionTitle(arcInfo())).toBe('Isaiah 7:14 ↔ Matthew 1:23');
   });
 
   it('a letter opens as its own mode: its title, its collection, the verses it cites', () => {
@@ -203,12 +232,28 @@ describe('group mode', () => {
     const { rows, ids } = pm.threadsFrom(g, lo, hi, 'famous');
     expect(rows).toHaveLength(67);
     expect(rows[0].other.label).toBe('Matthew 1:23');
-    expect(rows.filter((r) => r.prophecy).map((r) => r.other.label).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22']);
+    expect(rows.filter((r) => r.prophecy).map((r) => r.other.label).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22-23']);
     expect(ids.filter((i) => i >= g.count)).toHaveLength(2);
     expect(ds.describeFound({ kind: 'chapter', chapterIndex: ci }, { g, density: 'famous', v: {}, viewFor: () => null }).connections, 'counted as listed').toBe(67);
     expect(pm.chapterName(g, ci)).toBe('Isaiah 7');
     const f = pm.chapterFrame(g, ci);
     expect((hi + 1 - lo) / (f.x1 - f.x0)).toBeCloseTo(0.7, 6);
+  });
+
+  // The List read the OpenBible threads alone: Genesis 3 said 178 where its card says 179, and in 115 chapters the
+  // prophecies that are no such thread were missing, gold on the web beside it.
+  it('the List of a chapter holds what its card counts, prophecies and all, at either strength', () => {
+    const sorted = (/** @type {number[]} */ ids) => [...ids].sort((a, b) => a - b);
+    let more = 0;
+    for (let ci = 0; ci < g.chapters.length; ci += 1) {
+      const [lo, hi] = chapterRange(g, ci);
+      if (!g.prophecy.some((p) => [p.a, p.b].some((v) => v >= lo && v <= hi))) continue;
+      const all = threadsTouching(g, lo, hi, 'famous');
+      expect(sorted(nearbyThreads(g, lo, hi, 'famous')), pm.chapterName(g, ci)).toEqual(sorted(all));
+      expect(sorted(nearbyThreads(g, lo, hi, 'essential')), pm.chapterName(g, ci)).toEqual(sorted(threadsKept(g, all, 'essential')));
+      more += Number(all.some((i) => i >= g.count));
+    }
+    expect(more).toBe(115);
   });
 
 });
@@ -222,6 +267,7 @@ describe('letter mode', () => {
       // a run of verses is read whole, each with its number
       expect(r.text).toMatch(r.verseEnd > r.verse ? /^\d+ TEXT .* \d+ TEXT / : /^TEXT /);
       expect(r.endpoint.type).toBe('bible');
+      expect(r.endpoint.verseEnd).toBe(r.verseEnd > r.verse ? r.endpoint.verse + r.verseEnd - r.verse : undefined);
       expect(r.label).not.toMatch(/[–—]/);
     }
   });

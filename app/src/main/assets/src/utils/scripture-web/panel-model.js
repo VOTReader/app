@@ -20,9 +20,8 @@
 
 import { refOfVerse, threadsTouching, chapterRange } from './pick.js';
 import { threadEnds, strengthOf, prophecyIndexOf } from './focus-state.js';
-import { prophecySet } from './frame-set.js';
 import { clampCamera, fitPPV, verseToX } from './geometry.js';
-import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
+import { citationsForVerse, letterCiteSites, letterKeyOf, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
 import { psalmName } from '../chapter-name.js';
 
@@ -73,6 +72,18 @@ export function passageLabel(g, v, ve) {
 }
 
 /**
+ * One end of a thread as it is named and read: its verse, and in a prophecy the whole passage its study cites there
+ * ("Matthew 1:22-23", `end` its last verse), for the data joins the passages' first verses alone.
+ * @param {any} g @param {number} verse @param {number} other  the thread's other end
+ * @returns {ReturnType<typeof refOfVerse> & { end?: number }}
+ */
+export function endRef(g, verse, other) {
+  const ref = refOfVerse(g, verse), k = prophecyIndexOf(g, verse, other), p = k < 0 ? null : g.prophecy[k];
+  const at = p && letterCiteSites(g, letterKeyOf(p)).find((s) => s.verse === verse && s.paragraph === p.p && s.sub);
+  return at && at.verseEnd > verse ? { ...ref, label: passageLabel(g, verse, at.verseEnd), end: at.verseEnd } : ref;
+}
+
+/**
  * The Volumes' citations of these verses, the first verse's first, one per (letter, paragraph)
  * and one per (letter, excerpt):
  * each with the passage it cites, the excerpt read from the corpus NOW ('' before it lands) and
@@ -101,8 +112,8 @@ export function citedRows(g, verses, corpus) {
 }
 
 /**
- * @typedef {{ index: number, here: ReturnType<typeof refOfVerse>, hereVerse: number,
- *   other: ReturnType<typeof refOfVerse>, otherVerse: number, votes: number, prophecy: boolean }} ThreadRow
+ * @typedef {{ index: number, here: ReturnType<typeof endRef>, hereVerse: number,
+ *   other: ReturnType<typeof endRef>, otherVerse: number, votes: number, prophecy: boolean }} ThreadRow
  */
 
 /**
@@ -118,21 +129,11 @@ export function threadsFrom(g, lo, hi, density = 'famous') {
   const rows = ids.map((i) => {
     const [a, b] = threadEnds(g, i), aIn = a >= lo && a <= hi;
     const here = aIn && (!(b >= lo && b <= hi) || a <= b) ? a : b, other = here === a ? b : a;
-    return { index: i, here: refOfVerse(g, here), hereVerse: here, other: refOfVerse(g, other), otherVerse: other, votes: strengthOf(g, i), prophecy: prophecyIndexOf(g, a, b) >= 0 };
+    return { index: i, here: endRef(g, here, other), hereVerse: here, other: endRef(g, other, here), otherVerse: other, votes: strengthOf(g, i), prophecy: prophecyIndexOf(g, a, b) >= 0 };
   });
   const span = (/** @type {ThreadRow} */ r) => Math.abs(r.otherVerse - r.hereVerse);
   rows.sort((x, y) => y.votes - x.votes || span(x) - span(y) || x.otherVerse - y.otherVerse);
   return { rows, ids };
-}
-
-/** The prophecies [lo, hi] touches that a set of masks keeps, each once, strongest first: what the
- * List reads where the filters leave no other thread. @param {any} g @param {number} lo
- * @param {number} hi @param {{ pairs: Uint8Array }} masks @returns {number[]} indices into g.prophecy */
-export function propheciesFrom(g, lo, hi, masks) {
-  const ps = prophecySet(g), at = (/** @type {number} */ v) => v >= lo && v <= hi;
-  const votes = (/** @type {number} */ k) => strengthOf(g, ps.arcOf[k] >= 0 ? ps.arcOf[k] : g.count + k);
-  return Array.from(ps.twin).filter((t, k) => t === k && masks.pairs[k] === 1 && (at(ps.from[k]) || at(ps.to[k])))
-    .sort((j, k) => votes(k) - votes(j) || j - k);
 }
 
 /** A chapter's name for the zoom row: "Isaiah 7". @param {any} g @param {number} ci */
@@ -143,11 +144,11 @@ export function chapterName(g, ci) {
 
 /**
  * One verse as the panel shows it: its reference, its full text now, and its reader endpoint.
- * @param {any} g @param {number} verse @param {string} [translation]
+ * @param {any} g @param {number} verse @param {string} [translation] @param {number} [other]  a thread's other end: this one as endRef has it
  */
-export function verseBlock(g, verse, translation) {
-  const ref = refOfVerse(g, verse);
-  return { verse, ref, text: verseText(ref, translation), endpoint: verseEndpoint(ref) };
+export function verseBlock(g, verse, translation, other = -1) {
+  const ref = endRef(g, verse, other);
+  return { verse, ref, text: passageText(g, verse, ref.end, translation), endpoint: verseEndpoint(ref, ref.end - verse) };
 }
 
 /**
@@ -159,11 +160,8 @@ export function verseBlock(g, verse, translation) {
  */
 export function connectionModel(g, info, { translation, corpus }) {
   const lo = Math.min(info.from, info.to), hi = Math.max(info.from, info.to);
-  const ends = [verseBlock(g, lo, translation), verseBlock(g, hi, translation)];
-  return {
-    ends,
-    cited: citedRows(g, [lo, hi], corpus),
-  };
+  const ends = [verseBlock(g, lo, translation, hi), verseBlock(g, hi, translation, lo)];
+  return { ends, cited: citedRows(g, ends.flatMap((e) => versesOf({ lo: e.verse, hi: e.ref.end || e.verse })), corpus) };
 }
 
 /**
@@ -203,11 +201,11 @@ export const chapterCited = (g, shelf, corpus) => citedRows(g, versesOf(shelf), 
 export function verseModel(g, verse, { translation, corpus, verseEnd }) {
   // a range (the go-to's "John 3:16-18"): the range's text, its citations and its threads
   const end = verseEnd > verse && verseEnd < g.total ? verseEnd : verse;
-  const block = Object.assign(verseBlock(g, verse, translation), end > verse ? { text: passageText(g, verse, end, translation) } : null);
+  const ref = refOfVerse(g, verse), endpoint = verseEndpoint(ref, end - verse), text = passageText(g, verse, end, translation);
   const verses = [];
   for (let v = verse; v <= end; v++) verses.push(v);
   const threads = threadsFrom(g, verse, end);
-  return Object.assign(block, { cited: citedRows(g, verses, corpus), threads });
+  return { verse, ref, text, endpoint, cited: citedRows(g, verses, corpus), threads };
 }
 
 /**
@@ -233,7 +231,7 @@ export function letterPassages(g, letterKey) {
 export function letterRows(g, letterKey, translation) {
   return letterPassages(g, letterKey).map(({ verse, verseEnd, note }) => ({ verse, verseEnd, note,
     label: passageLabel(g, verse, verseEnd), text: passageText(g, verse, verseEnd, translation),
-    endpoint: verseEndpoint(refOfVerse(g, verse)) }));
+    endpoint: verseEndpoint(refOfVerse(g, verse), verseEnd - verse) }));
 }
 
 /** And as the web marks them while the letter is open: a bead where each stands, no thread of its own

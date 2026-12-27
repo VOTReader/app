@@ -228,6 +228,17 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     expect(props.onOpen.mock.calls[0][0]).toBeTruthy();
   });
 
+  // On the card of John 3:16-18 a letter that cites verse 16 alone said nothing, and the one that cites all three said so
+  it('on a passage a letter says what it cites, unless it is that very passage', () => {
+    const { panel } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16, verseEnd: JOHN_3_16 + 2 }) });
+    fireEvent.click(panel.querySelector('.sw-sec-cited .sw-sec-toggle'));
+    const more = panel.querySelector('.sw-sec-cited .sw-more');
+    if (more) fireEvent.click(more);
+    const cites = pm.verseModel(g, JOHN_3_16, { verseEnd: JOHN_3_16 + 2 }).cited.map((c) => c.cites);
+    expect(cites).toContain('John 3:16');
+    expect([...panel.querySelectorAll('.sw-cite-source')].map((x) => (/cites (.*)$/.exec(x.textContent) || ['', 'John 3:16-18'])[1])).toEqual(cites);
+  });
+
   // matthew-10: the Matthew study sets letters beside a verse they do not cite, and the panel said "cites" of them
   it('a letter the study set beside the verse is its study note, never "cites"', () => {
     const { panel } = mount({ detail: found({ kind: 'verse', verse: vid('matthew-plain', 24, 30) }) });
@@ -569,7 +580,7 @@ describe('verse mode: John 3:16', () => {
     it('a prophecy that is a thread too is listed under "Prophecy fulfilled", which keeps no thread', () => {
       const { panel } = mount({ detail: found({ kind: 'verse', verse: ISA_7_14 }), masks: masksOf({ prophecy: true }) });
       // Isaiah 7:14's three prophecies: two are no thread, John 1:14 is one
-      expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22']);
+      expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22-23']);
     });
   });
 
@@ -736,6 +747,20 @@ describe('the path: its bar, its list, the way back to it', () => {
     expect(pathText(g, pathTree(t), 'nkjv', 'share').split('\n\n')[0]).toBe('Isaiah 7:14-15\n' + whole);
   });
 
+  // The web reads the Hebrew and Greek's readers the NKJV (panel-model.js verseText): a path came out as "John 3:16 (Greek)" over English
+  it('a path is sent under the name of the words it holds', () => {
+    const said = (/** @type {string} */ translation) => {
+      globalThis.StateStore = { get: () => ({ settings: { copyScripture: 'translation', shareScripture: 'translation', translation } }) };
+      return pathText(g, pathTree(walked([ISA_7_14, 'Isaiah 7:14'], [JOHN_3_16, 'John 3:16', ARC])), translation, 'copy').split('\n').filter((l) => /\(/.test(l));
+    };
+    globalThis._bookTitle = (/** @type {string} */ id) => g.books.find((b) => b.id === id).title;
+    globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'orig', label: 'Hebrew & Greek' }];
+    try {
+      expect(said('orig')).toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
+      expect(said('kjv')).toEqual(['Isaiah 7:14 (KJV)', 'John 3:16 (KJV)']);
+    } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; }
+  });
+
   it('a path kept by an earlier version, a book and the whole web among its stops, is listed as it was', () => {
     let t = arrive(EMPTY_TRAIL, { verse: 0, label: 'Romans', open: null, span: [0, 100] }, { verse: 15551, label: 'the whole web', open: null, span: [0, g.total] });
     t = arrive(t, { verse: ISA_7_14, label: 'Isaiah 7:14', open: { mode: 'verse', verse: ISA_7_14 } });
@@ -790,6 +815,27 @@ describe('a study citation whose Bible Studies fail to load', () => {
     await act(async () => { fireEvent.click(retry[0]); });
     expect(load).toHaveBeenCalledTimes(2);
     expect(panel.querySelector('.sw-cite-failed')).toBeNull();
+  });
+});
+
+describe('"Open in reader" on a passage', () => {
+  /* It named and marked the first verse alone: from the card of John 3:16-18 the reader lit verse 16. */
+  it('opens the whole of it: from its card, a prophecy among the rows, a stop of the path', () => {
+    const all = (/** @type {number} */ chapter, /** @type {number} */ verse, /** @type {number} */ verseEnd) => expect.objectContaining({ type: 'bible', chapter, verse, verseEnd });
+    const card = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16, verseEnd: JOHN_3_16 + 2 }) });
+    fireEvent.click(card.byLabel(/^Open in reader: John 3:16-18$/)[0]);
+    expect(card.props.onOpen).toHaveBeenCalledWith(all(3, 16, 18));
+    cleanup();
+    const birth = pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').rows.find((r) => r.other.label === 'Matthew 1:22-23');
+    const row = mount({ detail: found({ kind: 'verse', verse: ISA_7_14 }), row: birth.index });
+    fireEvent.click(row.byLabel(/^Open in reader: Matthew 1:22-23$/)[0]);
+    expect(row.props.onOpen).toHaveBeenCalledWith(all(1, 22, 23));
+    cleanup();
+    const matt = { verse: g.to[ARC], label: 'Matthew 1:23', open: { mode: 'verse', verse: g.to[ARC] }, via: { arc: ARC } };
+    const t = arrive(arrive(EMPTY_TRAIL, { verse: ISA_7_14, label: 'Isaiah 7:14-15', open: { mode: 'verse', verse: ISA_7_14, verseEnd: ISA_7_14 + 1 } }), matt);
+    const path = mount({ detail: { kind: 'path' }, journey: journeyOf(t), pathStop: pathTree(t).rows[0].stop.id });
+    fireEvent.click(path.byLabel(/^Open in reader: Isaiah 7:14-15$/)[0]);
+    expect(path.props.onOpen).toHaveBeenCalledWith(all(7, 14, 15));
   });
 });
 
@@ -883,6 +929,9 @@ describe("My Web's cards: a shelf, one of Timothy's threads, the reader's own li
     expect(byText(/^Go to this verse$/)).toHaveLength(1);
     fireEvent.click(byLabel(/^Open in reader: The Lord Comes Nigh$/)[0]);
     expect(props.onOpen).toHaveBeenCalledWith(link().target);
+    cleanup();
+    const psalm = mount({ detail: { ...link(), source: end('psalms', 23, 1, 'Psalms 23:1') }, mode: 'personal' });
+    expect(psalm.panel.querySelector('.sw-verse-ref').textContent, 'one of the Psalms, as everywhere').toBe('Psalm 23:1');
   });
 
   it('the threads as near the tap are listed under the one it opened', () => {
@@ -933,6 +982,12 @@ describe('letter mode', () => {
     expect(props.openPanel).toHaveBeenCalledWith({ mode: 'verse', verse: expect.any(Number), verseEnd: expect.any(Number) }, { back: true });
     fireEvent.click(byLabel(/^Open in reader: Matthew 1:23$/)[0]);
     expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ bookId: 'matthew-plain', chapter: 1, verse: 23 }));
+  });
+
+  it('a chapter of a Bible Study is opened as a study, as it is where it is cited', () => {
+    const study = g.votEdges.find((e) => e.studyId).key;
+    const open = (/** @type {string} */ letterKey) => { cleanup(); return mount({ detail: found({ kind: 'letter', letterKey }) }).panel.querySelector('.sw-verses .sw-act').textContent; };
+    expect([open(study), open('two/the-lord-comes-nigh')]).toEqual(['Open study', 'Open letter']);
   });
 
   it('a card opened from another offers the way back to it, without moving the camera', () => {

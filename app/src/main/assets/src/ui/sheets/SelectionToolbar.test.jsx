@@ -1963,6 +1963,18 @@ describe('SelectionToolbar — the Scripture Web door', () => {
     expect(door(await raise(c, 0, 10))).toBeNull();
   });
 
+  it('several verses are asked for whole: it opened on the first of them', () => {
+    const open = /** @type {any} */ (window).__openScriptureWeb = vi.fn(() => true);
+    const vs = ['bible:john:3:16', 'bible:john:3:17', 'bible:john:3:18'].map((k) => readingContainer(k, 'For God so loved the world'));
+    mount();
+    const r = document.createRange();
+    r.setStart(/** @type {any} */ (vs[0].firstChild), 3);
+    r.setEnd(/** @type {any} */ (vs[2].firstChild), 10);
+    stubSelection(r);
+    act(() => { fire(vs[0], 'contextmenu', { clientX: 5, clientY: 5 }); });
+    expect(open).toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } }, { check: true });
+  });
+
   it('a letter: "Scriptures it cites", for the page\'s own letter (intuit-fix #47)', async () => {
     const open = vi.fn(() => true);
     /** @type {any} */ (window).__openScriptureWeb = open;
@@ -1972,6 +1984,16 @@ describe('SelectionToolbar — the Scripture Web door', () => {
     expect(btn.textContent.trim()).toBe('Scriptures it quotes');
     act(() => { btn.click(); });
     expect(open).toHaveBeenCalledWith('this-letter');
+  });
+
+  it('a door that is shown is asked, though the page has since been found to have nothing there: the routes say so', async () => {
+    const open = /** @type {any} */ (window).__openScriptureWeb = vi.fn(() => true);
+    const c = readingContainer('wtlb:crowning-glory:0', 'A crown upon your head');
+    mount();
+    const btn = door(await raise(c, 0, 9));
+    open.mockImplementation(() => false);
+    act(() => { btn.click(); });
+    expect(open.mock.calls.filter((/** @type {any[]} */ c) => c.length === 1), 'the others only asked').toEqual([['this-letter']]);
   });
 
   it('the pair row under the six actions, which stay two rows of three', async () => {

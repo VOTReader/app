@@ -38,6 +38,7 @@ import { bucketDrawCount, fansOf } from './decode.js';
 import { walkDrawnRuns } from './chunk-walk.js';
 import { prophecySet, frameSet, inFrame } from './frame-set.js';
 import { kept, pairKept, filterMasksOf } from './filters.js';
+import { strengthOf } from './focus-state.js';
 import { chapterName } from '../chapter-name.js';
 
 /** The most threads one pick returns: one past the eight a tap lists, so it can tell eight
@@ -584,21 +585,17 @@ export function viewSpan(g, cam, width) {
 }
 
 /**
- * The threads of a verse range for a list a reader walks: every thread
- * touching [lo, hi] (arcsTouching, nothing hidden), the strongest first
- * (votes descending), the shorter first among equals, cut to `limit`.
- * @param {import('./decode.js').ScriptureGraph} g
- * @param {number} lo @param {number} hi
+ * The threads of a verse range for a list a reader walks: what its card counts (threadsKept), the
+ * strongest first, the shorter first among equals; prophecies that are no arc keep their studies' order.
+ * @param {any} g @param {number} lo @param {number} hi
  * @param {import('./decode.js').Density} density
- * @param {number} limit
- * @returns {number[]} instance indices
+ * @param {import('./filters.js').FilterMasks | null} [masks]
+ * @returns {number[]} thread ids (focus-state.threadEnds)
  */
-export function nearbyThreads(g, lo, hi, density, limit) {
-  const all = arcsTouching(g, lo, hi, density, 0);
-  all.sort((i, j) => (g.votes[j] - g.votes[i])
-    || (Math.abs(g.to[i] - g.from[i]) - Math.abs(g.to[j] - g.from[j]))
-    || (i - j));
-  return limit > 0 ? all.slice(0, limit) : all;
+export function nearbyThreads(g, lo, hi, density, masks) {
+  const span = (/** @type {number} */ i) => (i < g.count ? Math.abs(g.to[i] - g.from[i]) : 0);
+  return threadsKept(g, threadsTouching(g, lo, hi, density), density, masks)
+    .sort((i, j) => strengthOf(g, j) - strengthOf(g, i) || span(i) - span(j) || i - j);
 }
 
 /**

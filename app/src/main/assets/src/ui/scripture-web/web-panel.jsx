@@ -45,10 +45,10 @@
 
 import { ConnectionRow } from './connection-row.jsx';
 import {
-  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, endsOf, goToVerseLabel,
+  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, goToVerseLabel,
 } from '../../utils/scripture-web/describe.js';
 import {
-  verseText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
+  passageText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
@@ -530,9 +530,9 @@ export function WebPanel(props) {
   const quoteOf = (/** @type {any} */ c, /** @type {number} */ home) => {
     if (c.kind !== 'arc') return '';
     const near = (/** @type {number} */ v) => home >= 0 && g.chapterOfVerse[v] === home;
-    const end = near(c.from) && !near(c.to) ? c.b : near(c.to) && !near(c.from) ? c.a : endsOf(c)[1];
+    const far = near(c.from) && !near(c.to) ? c.to : near(c.to) && !near(c.from) ? c.from : Math.max(c.from, c.to);
     // WA5 (w-pick): the words alone, in italics; the row's title already names both ends
-    return verseText(end, translation) || '';
+    return passageText(g, far, (far === c.to ? c.b : c.a).end, translation);
   };
 
   // where lines crowd, the others the tap could have meant are under the one it opened, so no question
@@ -659,10 +659,10 @@ export function WebPanel(props) {
           <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')}>{model.text || 'The verse is still loading.'}</p>
           <div className="sw-vr-acts">
             <button type="button" className="sw-act" onClick={() => onOpen(model.endpoint)}
-              aria-label={openInReaderLabel(model.ref.label)}>Open in reader</button>
+              aria-label={openInReaderLabel(detail.label || model.ref.label)}>Open in reader</button>
           </div>
         </div>
-        <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== model.ref.label} startOpen={false}
+        <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== (detail.label || model.ref.label)} startOpen={false}
           onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
         {connected(detail.verseEnd > detail.verse)}
       </React.Fragment>
@@ -694,7 +694,7 @@ export function WebPanel(props) {
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
             <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={'Open ' + detail.title}>Open letter</button>
+              aria-label={'Open ' + detail.title}>{detail.letterKey.startsWith('study:') ? 'Open study' : 'Open letter'}</button>
           </div>
         ) : null}
         {ownLinks}

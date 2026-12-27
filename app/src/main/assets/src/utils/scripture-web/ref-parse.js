@@ -24,6 +24,7 @@ import { parseReference } from '../../search/ref-parser.js';
 import { searchData } from '../../search/search-data.js';
 import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
 import { verseText } from './panel-model.js';
+import { rangeLabel } from './places.js';
 import { chapterName } from '../chapter-name.js';
 
 /**
@@ -128,16 +129,14 @@ export function placeOfRef(g, r) {
     const lo = vs ? Math.min(chi, clo + vs - 1) : clo;
     const hi = ve ? Math.min(ehi, elo + ve - 1) : ehi;
     const label = r.kind === 'named-passage' ? passageLabel(title, r)
-      : chapterName(title, r.chapter + (vs ? ':' + vs : '') + '-' + r.chapterEnd + (ve ? ':' + ve : ''));
+      : chapterName(title, r.chapter + (vs ? ':' + (lo - clo + 1) : '') + '-' + r.chapterEnd + (ve ? ':' + (hi - elo + 1) : ''));
     return { kind: 'range', lo, hi, chapterIndex: ci, label };
   }
   if (vs) {
     const v = clo + vs - 1;
     if (v > chi) return null;
-    if (ve && ve > vs) {
-      return { kind: 'range', lo: v, hi: Math.min(chi, clo + ve - 1), chapterIndex: ci,
-        label: chapterName(title, r.chapter + ':' + vs + '-' + Math.min(ve, chi - clo + 1)) };
-    }
+    const hi = Math.min(chi, clo + ve - 1);
+    if (hi > v) return { kind: 'range', lo: v, hi, chapterIndex: ci, label: chapterName(title, r.chapter + ':' + vs + '-' + (hi - clo + 1)) };
     return versePlace(g, v);
   }
   return chapterPlace(g, ci);
@@ -336,7 +335,8 @@ export function frameOf(g, place) {
  * The place a `start` prop names (CONTRACTS.md section 8), or a letter to open; null when the
  * web holds no such place.
  * @param {any} g
- * @param {any} start  { verse: { bookId, chapter, verse } } | { book, chapter? } | { letterKey }
+ * @param {any} start  { verse: { bookId, chapter, verse, verseEnd? } } | { book, chapter? } | { letterKey }. verseEnd: a
+ *   passage's last verse, counted on past the chapter's own last (John 3:35 to 4:2 is 35 to 38)
  * @returns {Place | { kind: 'letter', letterKey: string } | null}
  */
 export function startPlace(g, start) {
@@ -348,7 +348,9 @@ export function startPlace(g, start) {
     if (ci < 0) return null;
     const [lo, hi] = chapterRange(g, ci);
     const v = lo + Math.max(1, Number(s.verse) || 1) - 1;
-    return v <= hi ? versePlace(g, v) : chapterPlace(g, ci);
+    if (v > hi) return chapterPlace(g, ci);
+    const end = Math.min(v + (s.verseEnd || 0) - s.verse, g.total - 1);
+    return end > v ? { kind: 'range', lo: v, hi: end, chapterIndex: ci, label: rangeLabel(refOfVerse(g, v), refOfVerse(g, end)) } : versePlace(g, v);
   }
   if (start.book) {
     const bi = bookIndexOf(g, start.book);
@@ -365,9 +367,9 @@ export function startPlace(g, start) {
 /**
  * A reader's reference as the web's start (the doors in: a footnote's "Isaiah 13:11", a sheet's
  * cite), read by the app's own parser: its first passage (a compound's tail and a translation tag
- * read past), as a verse, or a chapter, or a book. Null when it names no Bible place.
+ * read past), as a verse, a passage within a chapter, a chapter, or a book. Null when it names no Bible place.
  * @param {string | null | undefined} refStr
- * @returns {{ verse: { bookId: string, chapter: number, verse: number } } | { book: string, chapter?: number } | null}
+ * @returns {{ verse: { bookId: string, chapter: number, verse: number, verseEnd?: number } } | { book: string, chapter?: number } | null}
  */
 export function webStartOfRef(refStr) {
   // Permanent Rule 1: a range's dash is a hyphen before anything parses it
@@ -379,6 +381,6 @@ export function webStartOfRef(refStr) {
   if (r.kind === 'ref-book') return { book: r.bookId };
   if (r.kind !== 'ref-bible' || !r.chapter) return null;
   return r.verseStart
-    ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart } }
+    ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart, verseEnd: r.chapterEnd ? undefined : r.verseEnd } }
     : { book: r.bookId, chapter: r.chapter };
 }

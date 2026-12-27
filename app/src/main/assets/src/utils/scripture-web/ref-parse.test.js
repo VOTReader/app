@@ -50,6 +50,12 @@ describe('a reference, on the graph', () => {
     expect(bookIndexOf(g, 'matthew-plain')).toBe(bookIndexOf(g, 'matthew'));
     expect(place('Matt 5:3')).toMatchObject({ kind: 'verse', label: 'Matthew 5:3' });
   });
+  it('a run past the end of a chapter is named by the verses there are', () => {
+    expect(place('John 3:34-99')).toMatchObject({ kind: 'range', label: 'John 3:34-36' });
+    expect(place('Psalm 150:6-7'), 'one verse, by its own name').toMatchObject({ kind: 'verse', label: 'Psalm 150:6' });
+    expect(place('John 3:16-4:99')).toMatchObject({ kind: 'range', label: 'John 3:16-4:54' });
+    expect(place('John 3:16-4:2')).toMatchObject({ kind: 'range', label: 'John 3:16-4:2' });
+  });
   it('what the web does not hold is nothing: words, a chapter past the end, a verse past the end', () => {
     expect(place('love one another')).toBeNull();
     expect(place('John 99')).toBeNull();
@@ -142,6 +148,9 @@ describe('the start prop (CONTRACTS.md section 8)', () => {
   it('a verse, a book and chapter, a book, a letter', () => {
     expect(startPlace(g, { verse: { bookId: 'matthew', chapter: 5, verse: 3 } })).toMatchObject({ kind: 'verse', label: 'Matthew 5:3' });
     expect(startPlace(g, { verse: { bookId: 'matthew-plain', chapter: 5, verse: 3 } })).toMatchObject({ label: 'Matthew 5:3' });
+    expect(startPlace(g, { verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } }), 'a shared passage').toEqual(place('John 3:16-18'));
+    expect(startPlace(g, { verse: { bookId: 'john', chapter: 3, verse: 35, verseEnd: 37 } })).toMatchObject({ kind: 'range', label: 'John 3:35-4:1' });
+    expect(startPlace(g, { verse: { bookId: 'revelation', chapter: 22, verse: 20, verseEnd: 9999 } })).toMatchObject({ kind: 'range', label: 'Revelation 22:20-21', hi: g.total - 1 });
     expect(startPlace(g, { book: 'romans', chapter: 8 })).toMatchObject({ kind: 'chapter', label: 'Romans 8' });
     expect(startPlace(g, { book: 'romans' })).toMatchObject({ kind: 'book', lo: bookSpan(g, bookIndexOf(g, 'romans'))[0] });
     expect(startPlace(g, { letterKey: 'v2:5' })).toEqual({ kind: 'letter', letterKey: 'v2:5' });
@@ -154,11 +163,13 @@ describe('the start prop (CONTRACTS.md section 8)', () => {
 });
 
 describe("a reader's reference as the web's start (the doors in)", () => {
-  it('a verse, a chapter; a translation tag and a compound tail read past; words are nothing', () => {
+  it('a verse, a passage, a chapter; a translation tag and a compound tail read past; words are nothing', () => {
     expect(webStartOfRef('Isaiah 13:11')).toEqual({ verse: { bookId: 'isaiah', chapter: 13, verse: 11 } });
     expect(webStartOfRef('1 Kings 22')).toEqual({ book: '1kings', chapter: 22 });
     expect(webStartOfRef('John 14:6 (CJB); Acts 4:12')).toEqual({ verse: { bookId: 'john', chapter: 14, verse: 6 } });
-    expect(webStartOfRef('Exodus 12:18\u201320')).toEqual({ verse: { bookId: 'exodus', chapter: 12, verse: 18 } });
+    expect(webStartOfRef('Exodus 12:18\u201320')).toEqual({ verse: { bookId: 'exodus', chapter: 12, verse: 18, verseEnd: 20 } });
+    expect(startPlace(g, webStartOfRef('Exodus 12:18-20'))).toEqual(place('Exodus 12:18-20'));
+    expect(startPlace(g, webStartOfRef('Matthew 5:3-7:9')), 'over a chapter\'s end: its first verse').toMatchObject({ kind: 'verse', label: 'Matthew 5:3' });
     expect(webStartOfRef('Romans')).toEqual({ book: 'romans' });
     expect(webStartOfRef('love one another')).toBeNull();
     expect(webStartOfRef('')).toBeNull();
