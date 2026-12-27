@@ -687,6 +687,7 @@ describe('screen-routes — a plan portion queues its Bible chapters by book', (
     G.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:genesis': [['g', '']] };
     const hadHub = 'PlansHub' in G;
     if (!hadHub) G.PlansHub = () => null;
+    delete G.COL_BY_KEY;   // this file's own few: the reading order wants them all
     try {
       makeRoutes({ settings: { bibleAudio: 'brm-kjv' } });
       expect(planHost().listen([{ bid: 'genesis', cid: 1 }], 'Day 1', 'r1')).toBe(true);

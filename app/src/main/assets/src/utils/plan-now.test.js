@@ -132,11 +132,11 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect(totalDays(stay)).toBe(21);
   });
   it('fewer chapters than days until its date: days missed ask for no more a day, and it offers no less for an earlier end', () => {
-    let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'by', date: key(40) } }, at(-5));
-    run = read(run, -5);
-    const back = settle(run, at(9));
-    expect(totalDays(back)).toBeGreaterThan(21);
-    expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 12 days. It still finishes ' + nearDate(key(40), at(9)) + '.', other: null });
+    // As a plan was cut until 12-27, over more days than it has chapters. What is left of it is read one a day then, and done before its date.
+    const made = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'days', n: 46 } }, at(-5));
+    const run = read({ ...made, pace: { mode: 'by', date: key(40) } }, -5), back = settle(run, at(9));
+    expect([totalDays(run), totalDays(back)]).toEqual([46, 23]);
+    expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 12 days. It finishes ' + nearDate(key(28), at(9)) + '.', other: null });
   });
 
   it('a day off is not a missed day once its weekday is read on again; a day missed after that is', () => {
