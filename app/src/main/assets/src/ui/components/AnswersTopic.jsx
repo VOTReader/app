@@ -446,6 +446,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!inert && ready) markedWordsDrawn();
   }, [folded, inert, ready]);
 
+  // The running head hangs over the page from its layout, as soon as the text is there: a landing measures the page by it (Safari: a link landed first, behind it).
+  React.useLayoutEffect(() => {
+    if (!inert && ready && mainRef.current) setLayoutEl(mainRef.current.closest('.screen-layout'));
+  }, [entry.id, ready, inert, mainRef]);
+
   /* The running head: shown once the hero has gone; its section and bar follow the page. Under the bar it covers a line or
      two of the page, so there it steps aside while the page is read down, as the letters' own band does (MiniTitleBand). */
   React.useEffect(() => {
@@ -453,7 +458,6 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     const root = mainRef.current;
     const sc = root && root.closest('.screen-scroll');
     if (!sc) return undefined;
-    setLayoutEl(sc.closest('.screen-layout'));
     let heroVis = true, raf = 0;
     let at = sc.scrollTop, tall = sc.scrollHeight, down = 0, back = 0, reading = false;   // how far the page has moved each way, as MiniTitleBand counts it
     const head = () => setShown(!heroVis && !(reading && underRef.current));
