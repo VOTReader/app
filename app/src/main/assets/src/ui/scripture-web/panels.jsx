@@ -115,7 +115,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
             (guide-sky-direction.test.js reads them there). `about` (the ⋯ menu's About the data): whose data it is. */}
         <ul className="sw-guide-list">
           {about ? (
-            <Point icon="info">The threads come from <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The gold marks and the Volumes&rsquo; citations come from the letters themselves.</Point>
+            <Point icon="info">The threads come from <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The prophecies, the gold marks and the Volumes&rsquo; citations come from the letters, the studies and the study notes.</Point>
           ) : mode === 'personal' ? <>
             <Point icon="book"><b>The Volumes</b> run along the top, the Bible along the bottom. Drag or pinch either one.</Point>
             <Point icon="link"><b>Gold is {words.yours}</b>: select words anywhere in the app and tap Link. The rest are {words.timothy}.</Point>
