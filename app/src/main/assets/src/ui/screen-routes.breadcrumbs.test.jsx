@@ -214,3 +214,12 @@ describe('a chapter picked from a Bible or Matthew index leaves the Surprise and
     expect(props.selectMatthewCh).toHaveBeenCalledWith(5);
   });
 });
+
+// The Study Bible's own chapters keep their bookmarks under 'study:matthew-5' (ChapterView's chapterBookmark); its list
+// asked for 'bible:matthew:5', and no chapter in it ever showed the bookmark's mark.
+it('the Matthew index asks for the bookmarks of the study\'s own chapters, a Bible book\'s for the Bible\'s', () => {
+  const study = find(makeRoutes({ lastReadChapters: {} }).routes['matthew-idx'](), G.ChapterIndex);
+  expect(study.props.bookmarkKeyFor(5)).toBe('study:matthew-5');
+  const mark = find(makeRoutes({ bookId: 'mark', book: { id: 'mark', chapters: [] }, lastReadChapters: {} }).routes['bible-idx'](), G.ChapterIndex);
+  expect(mark.props.bookmarkKeyFor(5)).toBe('bible:mark:5');
+});
