@@ -102,7 +102,8 @@ function answersCardOf(selInfo, words) {
   const entry = ANSWERS.find((/** @type {any} */ e) => e.id === k.id);
   const item = answersIndexOf(ANSWERS).find((t) => t.entry === entry);
   const meta = typeof ANSWERS_META !== 'undefined' && ANSWERS_META ? ANSWERS_META[k.id] : null;
-  return answersCardFor(entry, item, k.index, words, meta && meta.sections);
+  const end = answersIsTopicKey(ANSWERS, ((selInfo.multiSpans || []).slice(-1)[0] || {}).key || '');
+  return answersCardFor(entry, item, k.index, words, meta && meta.sections, end ? end.index : k.index);
 }
 
 /** Where Share's "With title and date" says the words are from: the selection's source, with the date an Answers

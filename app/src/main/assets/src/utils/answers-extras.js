@@ -207,16 +207,18 @@ export function answersCardWords(passage) {
 /**
  * The card for a passage of a topic: its citation is the source line that closes the passage
  * (“Title” · Volume N; the line's own words where it names no letter of the app's, "From: Poured Out"), else the section and
- * the topic, else the topic; the date its header carries.
+ * the topic, else the topic; the date its header carries. Words that run on past that line are of two letters: the topic.
  * @param {any} entry
  * @param {any} item the topic's buildAnswersIndex entry
  * @param {number} index the passage's first paragraph
  * @param {string} passage the words, verbatim
  * @param {any[] | null} [sections]
+ * @param {number} [last] the last paragraph the words are from
  * @returns {AnswersCard}
  */
-export function answersCardFor(entry, item, index, passage, sections) {
-  const at = answersParaSource(item, index, sections);
+export function answersCardFor(entry, item, index, passage, sections, last = index) {
+  let at = answersParaSource(item, index, sections);
+  if (at.src >= 0 && last > at.src) at = { index, src: -1, date: '', sec: '' };
   const p = at.src >= 0 && entry && entry.paragraphs ? entry.paragraphs[at.src] : null;
   const sp = answersSourceNamed(p);
   const title = entry ? entry.title : '';
