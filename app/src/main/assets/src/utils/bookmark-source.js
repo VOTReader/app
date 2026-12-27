@@ -24,6 +24,7 @@ import { placeName } from './reading-order.js';
 import { pageKeyOf, sharedIdOf } from './hl-keys.js';
 import { foldLower } from './fold-accents.js';
 import { findInList, typedWords } from './list-find.js';
+import { placeNamed } from './made-place.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
@@ -152,12 +153,15 @@ export function _bookmarkWords(recs, hlKey) {
 }
 
 /**
- * Which of a page's older bookmarks was searched for: the one called what was typed, else the first that says it (the lists' rule).
- * @template T @param {T[]} rows newest first @param {string} typed @param {(row: T) => string} said @returns {T | undefined}
+ * Which of a page's older bookmarks was searched for: the one called what was typed, else the one made there ("john 3:30"),
+ * else the first that says it (the lists' rule).
+ * @param {any[]} rows newest first @param {string} typed @param {(row: any) => string} said @param {(row: any) => string} keyOf
  */
-export function bookmarkSought(rows, typed, said) {
-  const q = typedWords(typed);
-  return q ? rows.find((r) => said(r).split('\n').some((s) => typedWords(s) === q)) || findInList(rows, typed, (r) => foldLower(said(r)))[0] : undefined;
+export function bookmarkSought(rows, typed, said, keyOf) {
+  const q = typedWords(typed), place = q ? placeNamed(typed) : null;
+  if (!q) return undefined;
+  return rows.find((r) => said(r).split('\n').some((s) => typedWords(s) === q)) || (place && rows.find((r) => place.is(keyOf(r))))
+    || findInList(rows, typed, (r) => foldLower(said(r)))[0];
 }
 
 /**
@@ -167,7 +171,7 @@ export function bookmarkSought(rows, typed, said) {
  */
 export function bookmarkPlace(bkm, typed) {
   const places = /** @type {any[]} */ (bkm.places || []);
-  return bookmarkSought([...places, { key: bkm.hlKey, text: '', said: bkm.whole || '' }], typed, (p) => p.said || '') || places[0];
+  return bookmarkSought([...places, { key: bkm.hlKey, text: '', said: bkm.whole || '' }], typed, (p) => p.said || '', (p) => p.key) || places[0];
 }
 
 /* ── Where a bookmark (or any hlKey) is, beyond its own name ─────────

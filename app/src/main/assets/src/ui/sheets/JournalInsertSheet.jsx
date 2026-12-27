@@ -74,7 +74,7 @@ export function JournalInsertSheet(props) {
     // called by (it shows two spaces as one), and of those the one the list opens at.
     const recs = (b.ids || []).map((id) => BookmarkStore.own(id)).filter(Boolean).sort(newestFirst);
     const called = recs.filter((r) => String(r.label).replace(/\s+/g, ' ').trim() === b.label);
-    const first = bookmarkSought(recs, query, bookmarkSaid) || (b.places || []).map((p) => called.find((r) => r.hlKey === p.key)).find(Boolean) || called.find((r) => r.id === b.id) || called[0] || b;
+    const first = bookmarkSought(recs, query, bookmarkSaid, (r) => r.hlKey) || (b.places || []).map((p) => called.find((r) => r.hlKey === p.key)).find(Boolean) || called.find((r) => r.id === b.id) || called[0] || b;
     emitBlock(JournalHelpers.newBlock('bookmark-card', { bookmarkId: first.id }));
   }
   function chooseNote(n) {
@@ -179,7 +179,7 @@ export function JournalInsertSheet(props) {
     // A copy: all() is the store's live cache, and its next save would persist this order.
     var bms = BookmarkStore.all().slice().sort(newestFirst);
     return found(filterByText(bms, function(b) {
-      return (b.label || '') + ' ' + (b.thought || '') + ' ' + _bookmarkSourceLabel(b.hlKey);
+      return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey)].concat((b.places || []).map(function(p) { return _bookmarkSourceLabel(p.key); })).join(' ');
     }).map(function(b) {
       return pick(b.id, psalmName(b.label) || 'Bookmark', _bookmarkSourceLabel(b.hlKey), function() { chooseBookmark(b); });
     }), bms.length, 'No bookmarks yet.');
