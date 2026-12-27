@@ -261,23 +261,25 @@ describe('moving the old ones', () => {
 
 describe('when it begins', () => {
   const place = Object.getOwnPropertyDescriptor(navigator, 'storageBuckets');
-  let says, places, ask;
+  let says, places, ask, linked;
   beforeEach(async () => {
     vi.useFakeTimers();
     vi.resetModules();
     says = []; places = vi.fn(async () => null); ask = vi.fn(async () => says.shift() || 0);
     vi.doMock('./sw-register.js', () => ({ olderTabs: ask }));
-    vi.doMock('../stores/journal-media-store.js', () => ({ JournalMediaStore: { places } }));
+    vi.doMock('../stores/journal-media-store.js', () => ({ JournalMediaStore: { places, list: async () => [{ id: 'said', unlinked: true }, { id: 'b' }] } }));
+    linked = vi.fn(async () => []);
+    vi.stubGlobal('JournalStore', { linkMediaWhenSaved: linked });
     vi.doMock('../stores/kept-step.js', () => ({ NEW_ONES_KEPT: true }));
     Object.defineProperty(navigator, 'storageBuckets', { configurable: true, value: {} });
   });
   afterEach(() => {
-    vi.useRealTimers(); vi.doUnmock('./sw-register.js'); vi.doUnmock('../stores/journal-media-store.js'); vi.doUnmock('../stores/kept-step.js');
+    vi.unstubAllGlobals(); vi.useRealTimers(); vi.doUnmock('./sw-register.js'); vi.doUnmock('../stores/journal-media-store.js'); vi.doUnmock('../stores/kept-step.js');
     if (place) Object.defineProperty(navigator, 'storageBuckets', place); else delete navigator.storageBuckets;
   });
   const start = async () => { void (await import('./media-move.js')).startMediaMove(); };
 
-  it('some seconds after the start, and nothing at all in a browser with no storage buckets', async () => {
+  it('some seconds after the start, and nothing moves in a browser with no storage buckets', async () => {
     await start();
     await vi.advanceTimersByTimeAsync(7000);
     expect(ask).not.toHaveBeenCalled();
@@ -289,12 +291,15 @@ describe('when it begins', () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it('not at all in the first of the two updates', async () => {
+  // A backup made while a recording stood in no entry, restored, and undone after he had put it in one: the mark came with the backup and
+  // stayed, and when he deleted that entry the recording was offered again.
+  it('not at all in the first of the two updates; a mark left behind goes there all the same, and without a kept place', async () => {
     vi.doMock('../stores/kept-step.js', () => ({ NEW_ONES_KEPT: false }));
     await start();
     await vi.advanceTimersByTimeAsync(600000);
     expect(ask).not.toHaveBeenCalled();
     expect(places).not.toHaveBeenCalled();
+    expect(linked.mock.calls).toEqual([[['said']]]);
   });
 
   it('not while a tab of an older build is open, however long that is', async () => {
