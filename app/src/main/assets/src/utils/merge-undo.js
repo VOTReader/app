@@ -22,6 +22,7 @@ import { readLsKeys, writeLsKeys } from './ls-keys-copy.js';
 import { writeValue, foldRows, commitNow, PIECES_PER_TX } from '../stores/idb-chunks.js';
 import { RESTORE_INFLIGHT_KEY, parseRestoreMarker } from './restore-marker.js';
 import { withBackupLockIfFree } from './backup-lock.js';
+import { journalDraftsSince, readJournalDrafts, storeJournalDrafts } from './journal-drafts.js';
 
 export const MERGE_UNDO_DB = 'vot-merge-undo';
 const STORE = 'v';
@@ -545,7 +546,11 @@ export async function applyMergeUndo(copy, env) {
   }
   if (stuck) throw stuck;
   await photos();
-  if (copy.ls && typeof copy.ls === 'object') writeLsKeys(copy.ls);
+  if (copy.ls && typeof copy.ls === 'object') {
+    const since = journalDraftsSince(/** @type {any} */ (copy).seq || copy.at);
+    writeLsKeys(copy.ls);
+    if (Object.keys(since).length) try { storeJournalDrafts({ ...readJournalDrafts(), ...since }); } catch (_e) { /* no room: the ones put back alone */ }
+  }
 }
 
 /**
