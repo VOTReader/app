@@ -61,7 +61,7 @@ export function openSharedPassage(win, navigateToLink, final = true) {
     else if (openingUp(win, 'p')) { settleAddress(win); notFound(win); }   // a link cut short on its way
     return parked;
   }
-  _web = /[?&]web=(verse|chapter)(?:s:(\d+))?(?:&|$)/.exec(win.location.search) || [];
+  _web = /^(verse|chapter)(?:s:(\d+))?$/.exec(new URLSearchParams(win.location.search).get('web') || '') || [];
   settleAddress(win);
   _parkedSharedKey = key;
   openKey(win, key, navigateToLink, final);
