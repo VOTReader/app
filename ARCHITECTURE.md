@@ -624,7 +624,7 @@ function CachedStore(storageKey, defaultVal) {
   return { _cache: null, _load() {...}, _save() {...}, raw() {...} };
 }
 const HighlightStore = Object.assign(CachedStore('vot-highlights', {}), { get, all, add, update, remove, removeAllForKey });
-const LinkStore = Object.assign(CachedStore('vot-links', []), { getForKey, getForKeyPrefix, all, add, remove });
+const LinkStore = Object.assign(CachedStore('vot-links', []), { getForKeyPrefix, all, add, remove });
 const RecentNavStore = Object.assign(CachedStore('vot-recent-nav', []), { list, add });
 ```
 
