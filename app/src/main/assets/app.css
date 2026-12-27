@@ -6118,7 +6118,7 @@
       transition: opacity 260ms ease;
     }
     /* BACK TO THE VOICE (player brief 3d, picture 17): the reader scrolled the lit line away; one tap glides back.
-       It stands above the auto-scroll pill and Find's row. */
+       It stands on the auto-scroll pill and on the find row (they shared the spot: audit-listen Z3). */
     .voice-pill {
       position: fixed; left: 50%; transform: translateX(-50%);
       bottom: calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + 12px);
