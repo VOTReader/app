@@ -104,15 +104,19 @@ export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark
   );
 }
 
+/** The door to the reader. @param {{ label: string, onOpen: () => void }} p  label: the place it opens */
+export const OpenInReader = ({ label, onOpen }) => <button type="button" className="sw-act" onClick={onOpen} aria-label={openInReaderLabel(label)}>Open in reader</button>;
+
 /** The two things to do with a verse that is open: go there on the web, or read on in the reader.
- * @param {{ label: string, words?: string, onGo?: (() => void) | null, onOpen?: (() => void) | null }} p
- *   words: the way there in words ("Go to this verse") */
-export function VerseActs({ label, words = 'Go to this verse', onGo = null, onOpen = null }) {
+ * @param {{ label: string, words?: string, onGo?: (() => void) | null, onOpen?: (() => void) | null, children?: any }} p
+ *   words: the way there in words ("Go to this verse"); children: what else its card can do */
+export function VerseActs({ label, words = 'Go to this verse', onGo = null, onOpen = null, children = null }) {
   if (!onGo && !onOpen) return null;
   return (
     <div className="sw-vr-acts">
       {onGo ? <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel(words, label)}>{words}</button> : null}
-      {onOpen ? <button type="button" className="sw-act" onClick={onOpen} aria-label={openInReaderLabel(label)}>Open in reader</button> : null}
+      {onOpen ? <OpenInReader label={label} onOpen={onOpen} /> : null}
+      {children}
     </div>
   );
 }

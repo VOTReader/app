@@ -45,7 +45,7 @@
 
 import { ConnectionRow } from './connection-row.jsx';
 import {
-  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, goToVerseLabel,
+  connectionTitle, connectionMeta, sheetEyebrow, plural,
 } from '../../utils/scripture-web/describe.js';
 import {
   passageText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
@@ -59,7 +59,7 @@ import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
+import { CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 
@@ -231,11 +231,7 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
       {named ? <h3 className="sw-verse-ref">{block.ref.label}</h3> : null}
       {block.from ? <div className="sw-cite-source">{block.from}</div> : null}
       {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
-      <div className="sw-vr-acts">
-        {inVolumes ? null : <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel('Go to this verse', block.ref.label)}>Go to this verse</button>}
-        <button type="button" className="sw-act" onClick={() => onOpen(block.endpoint)}
-          aria-label={openInReaderLabel(block.ref.label)}>Open in reader</button>
-      </div>
+      <VerseActs label={block.ref.label} onGo={inVolumes ? null : onGo} onOpen={() => onOpen(block.endpoint)} />
     </div>
   );
 }
@@ -618,10 +614,7 @@ export function WebPanel(props) {
         <PanelHead over={null} title={detail.label || model.ref.label} meta={null} />
         <div className="sw-sec sw-verses">
           <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')}>{model.text || 'The verse is still loading.'}</p>
-          <div className="sw-vr-acts">
-            <button type="button" className="sw-act" onClick={() => onOpen(model.endpoint)}
-              aria-label={openInReaderLabel(detail.label || model.ref.label)}>Open in reader</button>
-          </div>
+          <VerseActs label={detail.label || model.ref.label} onOpen={() => onOpen(model.endpoint)} />
         </div>
         <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== (detail.label || model.ref.label)} startOpen={false}
           onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
@@ -635,14 +628,12 @@ export function WebPanel(props) {
       <React.Fragment>
         <PanelHead over={null} title={title} meta={null} />
         <div className="sw-sec sw-verses">
-          <div className="sw-vr-acts">
-            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={openInReaderLabel(title)}>Open in reader</button>
+          <VerseActs label={title} onOpen={() => onOpen(detail.endpoint)}>
             {lensOn ? null : (
               <button type="button" className="sw-act" onClick={() => zoomTo(detail.chapterIndex)}
                 aria-label={'Zoom in on ' + title}>Zoom in</button>
             )}
-          </div>
+          </VerseActs>
         </div>
         {connected(true)}
       </React.Fragment>
@@ -685,8 +676,7 @@ export function WebPanel(props) {
         <PanelHead over={null} title={psalmName(detail.title)} meta={null} />
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
-            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={openInReaderLabel(detail.title)}>Open in reader</button>
+            <OpenInReader label={detail.title} onOpen={() => onOpen(detail.endpoint)} />
           </div>
         ) : null}
         {ownLinks}
