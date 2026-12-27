@@ -66,6 +66,7 @@
              and lightThreads, the selection's isAt (does the panel show
              this stop?)
      snapshot()  the trail as plain data for the resume point (trailForStorage)
+     hold()      the trail as it stands: the function returned puts it back
 
    State, not a ref (the panel renders the trail), and a ref beside it so a
    push and a back in the same event see each other. The panel's Back calls
@@ -93,7 +94,7 @@
  * @typedef {{ trail: Trail, tree: PathTree, here: Stop | null, left: Stop | null, stack: Stop[],
  *   push: (entry: JourneyEntry, origin?: JourneyEntry | null) => void,
  *   back: () => Stop | null, forward: () => Stop | null, go: (id: number, open?: any) => Stop | null, leave: () => void, clear: () => void,
- *   connect: (panel: JourneyPanel | null) => void, snapshot: () => any }} Journey
+ *   connect: (panel: JourneyPanel | null) => void, snapshot: () => any, hold: () => () => void }} Journey
  */
 
 /** The most stops a trail keeps: past it, the oldest branch ends go first (never the way to where
@@ -596,6 +597,12 @@ export function useJourney(deps) {
     return travel(t, moveTo(t, id), open);
   }, [travel, showing]);
 
+  /** The paths as they stand, to put back: the first tap of a double opened a verse, and the reader only zooms. */
+  const hold = React.useCallback(() => {
+    const t = trailRef.current, l = leftRef.current;
+    return () => { set(t); setLeft(l); };
+  }, [set]);
+
   // on no path, the kept trail still says where the reader was
   const snapshot = React.useCallback(() => {
     const t = trailRef.current;
@@ -604,6 +611,6 @@ export function useJourney(deps) {
 
   return React.useMemo(() => ({
     trail, tree: pathTree(trail), here: stopOf(trail, trail.at), left: stopOf(trail, left), stack: chainTo(trail, trail.at),
-    push, back, forward, go, leave, clear, connect, snapshot,
-  }), [trail, left, push, back, forward, go, leave, clear, connect, snapshot]);
+    push, back, forward, go, leave, clear, connect, snapshot, hold,
+  }), [trail, left, push, back, forward, go, leave, clear, connect, snapshot, hold]);
 }

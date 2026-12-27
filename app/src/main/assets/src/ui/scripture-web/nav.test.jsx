@@ -60,6 +60,7 @@ function mount({ loop = false } = {}) {
       graph: g, mode: 'canonical', density: 'famous', showUnderlay: false, resumeRef,
       camRef: cam.camRef, viewRef: cam.viewRef, focusRef: cam.focusRef, viewFor: cam.viewFor, yFrameFor: cam.yFrameFor,
       personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo: cam.flyTo, seekTo: cam.seekTo, isFramed: cam.isFramed, journey, schedule, setAnnounce,
+      holdView: cam.hold,
     });
     return { cam, sel, journey, frames };
   });
@@ -92,6 +93,41 @@ describe('the double-tap takes back its first tap (A1): the selection keeps a wa
     act(() => { undo(); });
     expect(get().sel.detail).toBeNull();
     expect(setAnnounce).toHaveBeenLastCalledWith('');
+  });
+
+  /* The first tap on a verse of the ruler opened it and put it on the path; the double took back the card, not the
+     stop: "Your path" had gone on to a verse the reader only zoomed in on, and where they had left off was gone. */
+  it('the path is as it was before the tap: the verse it opened is no stop, and where they left off is still there', () => {
+    const { get } = mount();
+    act(() => { get().journey.push({ verse: 300, label: 'b' }, { verse: 5, label: 'a' }); get().journey.leave(); });
+    const undo = get().sel.handlersRef.current.snapshot();
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
+    expect(get().journey.here.verse, 'PRECONDITION: the tap made it a stop').toBe(100);
+    act(() => { undo(); });
+    expect(get().journey.here).toBeNull();
+    expect(get().journey.left.verse).toBe(300);
+    expect(get().journey.trail.stops.map((s) => s.verse)).toEqual([5, 300]);
+  });
+
+  /* The first tap framed its line and made room for its card, and the double zoomed from there: three to thirty times,
+     about a verse the finger was nowhere near. */
+  it('the double zooms where the finger is: the web stands as it stood before its first tap, the panel\'s room given back', () => {
+    const { get } = mount({ loop: true });
+    const { cam, sel } = get();
+    const c = cam.camRef.current, at = 600;
+    const under = () => c.x + (at - cam.viewRef.current.W / 2) / c.ppv;
+    Object.assign(c, { x: 12000, ppv: 0.05 });
+    const was = { ...c }, verse = under();
+    const undo = sel.handlersRef.current.snapshot();
+    act(() => { get().sel.openPanel({ mode: 'connection', arc: 0 }); cam.coverTo({ right: 320, bottom: 0 }); });
+    for (let i = 0; i < 9; i++) act(() => { tick(); });
+    expect(c.ppv, 'PRECONDITION: the first tap moved the web').not.toBeCloseTo(was.ppv, 4);
+    act(() => { undo(); });
+    expect(cam.viewRef.current.W).toBe(800);
+    expect(c).toEqual(was);
+    act(() => { get().sel.handlersRef.current.doubleTap(at, 100); settle(); });
+    expect(c.ppv / was.ppv).toBeCloseTo(2.5, 6);
+    expect(under(), 'the verse under the finger').toBeCloseTo(verse, 3);
   });
 
   it('a first tap on empty sky with nothing open: the way back is nothing open', () => {
