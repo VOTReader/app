@@ -368,6 +368,41 @@ describe('a tab that starts while another one changes the library', () => {
     expect(StorageHealth.getReport().libraryElsewhere).toBe('changed');
   });
 
+  /** This tab starts while tab A holds the lock, its marker set; `ops`: what A answers. */
+  const startBeside = async (ops) => {
+    watchOtherTabs()();
+    const locks = lockOf('tab-a');
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('undo'));
+    tabA(ops);
+    vi.useFakeTimers();
+    watchOtherTabs();
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
+    return locks;
+  };
+
+  it('saves again once that one says it changed nothing (an Undo a full phone refused)', async () => {
+    const locks = await startBeside(['undo']);
+    other.postMessage({ kind: 'unchanged', from: 'tab-a', op: 'undo' });
+    await vi.advanceTimersByTimeAsync(50);
+    locks.free();
+    await vi.advanceTimersByTimeAsync(10000);
+    vi.useRealTimers();
+    expect(StorageHealth.getReport().libraryElsewhere).toBeFalsy();
+    tabBSaves('h3');
+    await history.whenSaved();
+    expect(ids(await onDisk('vot-history'))).toEqual(['h1', 'h2', 'h3']);
+  });
+
+  it('stays held by one that sleeps, though a third tab tried an import meanwhile and was refused', async () => {
+    await startBeside([]);
+    other.postMessage({ kind: 'changing', from: 'tab-c', op: 'import' });
+    other.postMessage({ kind: 'unchanged', from: 'tab-c', op: 'import' });
+    await vi.advanceTimersByTimeAsync(1500);
+    vi.useRealTimers();
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
+  });
+
   it('is not held by a tab that starts with it and tidies up after that dead restore for a moment', async () => {
     watchOtherTabs()();
     const locks = lockOf('tab-a');
