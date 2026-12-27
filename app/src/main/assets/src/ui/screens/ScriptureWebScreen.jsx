@@ -723,7 +723,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       role="application"
       aria-label="The Scripture Web, a map of how the verses connect"
       aria-describedby="sw-a11y-help">
-      <canvas className="sw-canvas sw-canvas-gl" ref={glRef} aria-hidden="true" />
+      {/* its own click listener, for Chrome on Android: without one a tap on GEN went to the Go to button beside it */}
+      <canvas className="sw-canvas sw-canvas-gl" ref={glRef} aria-hidden="true" onClick={() => {}} />
       <canvas className="sw-canvas sw-canvas-ui" ref={uiRef} aria-hidden="true" />
 
       {!graph && <div className="sw-loading">Loading the web…</div>}

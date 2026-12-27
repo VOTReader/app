@@ -2481,6 +2481,13 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(root.classList.contains('sw-menu-open')).toBe(false);
   });
 
+  /* Chrome on Android gives a tap to a button a few px away when what it lands on listens for no click: the web's
+     listeners are the root's, so a finger on GEN, NUM or REV opened Go to, Filters or zoomed (tools/e2e-sw-legend.mjs L4). */
+  it('the web itself listens for a click: a tap on a name beside a button is the name\'s', async () => {
+    const { container } = await mountAt(891, 411);
+    expect(container.querySelector('.sw-canvas-gl').onclick).toBeTypeOf('function');
+  });
+
   it('the press on the web that closes the menu is not taken by the web; one on a control still is', async () => {
     const { container, root } = await mountAt(891, 411);
     const pressed = vi.fn();

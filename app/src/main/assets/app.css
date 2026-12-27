@@ -7255,7 +7255,7 @@
       background: transparent; color: inherit; font: inherit; line-height: inherit; cursor: pointer;
       transition: var(--transition);
     }
-    .sw-chip::after { content: ''; position: absolute; left: -2px; right: -2px; top: -6px; bottom: -6px; }
+    .sw-chip::after { content: ''; position: absolute; left: -6px; right: -6px; top: -6px; bottom: -16px; }
     .sw-chip:hover { color: var(--sw-text); }
     .sw-chip:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 1px; }
     .sw-chip.is-on { color: var(--sw-gold); border-color: var(--sw-active-border); background: var(--sw-active-fill); }

@@ -79,6 +79,8 @@ describe('the panel\'s ink: app.css --sw-* tokens are sw-ink.js TABLE rows', () 
   it('the legend\'s prophecy arc is the canvas\'s prophecy gold, at a weight its 1.5 px stroke reads by', () => {
     expect(INK.prophecyKey.hex).toBe(INK.prophecy.hex);
     expect(INK.prophecyKey.alpha).toBeGreaterThanOrEqual(0.85);
+    // a finger's room round a 14 px cue: over the credit line under it, no nearer to the book names above
+    expect(rule('.sw-chip::after')).toMatch(/left: -6px; right: -6px; top: -6px; bottom: -16px;/);
     expect(rule('.sw-key-arc')).toMatch(/border:\s*1\.5px solid var\(--sw-prophecy\)/);
   });
 
