@@ -20,7 +20,6 @@ import { decodeGraph } from './decode.js';
 import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
 import { rowOf } from './ref-parse.js';
-import { translateVerse } from '../../data/translations.js';
 import * as pm from './panel-model.js';
 import { translateVerse } from '../../data/translations.js';
 import * as ds from './describe.js';
