@@ -470,7 +470,7 @@ export function WebPanel(props) {
     ? () => { setStudiesFailed(false); setStudiesTry((n) => n + 1); } : null;
 
   // of a verse's or a chapter's threads, those the filters leave, and always the one the reader came along;
-  // "Show all" lists the rest with them, until the filters change
+  // "Show all" lists the rest with them, until the filters change (place.listed: `all` is the citations' own, CitedSection)
   const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
   const cameFrom = before ? before.verse : -1;
   const under = density + (masks ? masks.serial : '');
@@ -482,7 +482,7 @@ export function WebPanel(props) {
     const rows = threads.rows.filter((/** @type {any} */ r) => ids.has(r.index) || r.otherVerse === cameFrom);
     return rows.length < threads.rows.length ? { rows, ids: rows.map((/** @type {any} */ r) => r.index) } : threads;
   }, [g, threads, density, masks, cameFrom]);
-  const shows = place.all === under ? threads : kept;
+  const shows = place.listed === under ? threads : kept;
   // the lit set this mode keeps: every thread it lists, so what is written beside the web is what is
   // gold on it. A prophecy's is its own line's id, for the thread between its verses may be filtered out
   const lineOf = (/** @type {any} */ r) => (r.prophecyIndex >= 0 ? g.count + r.prophecyIndex : r.index);
@@ -522,7 +522,7 @@ export function WebPanel(props) {
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={shows.rows} of={threads.rows.length} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
       onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
-      onAll={kept === threads ? null : () => { place.all = place.all === under ? '' : under; redraw((n) => n + 1); }} />
+      onAll={kept === threads ? null : () => { place.listed = place.listed === under ? '' : under; redraw((n) => n + 1); }} />
   );
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
