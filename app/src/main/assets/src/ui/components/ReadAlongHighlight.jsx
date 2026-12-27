@@ -1068,6 +1068,13 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     // reader listens to never paints.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, part, perAsset, corpusVersion]);
+  // Back to the voice (the pill's tap, and what else asks for the voice): let go, and the next frame repaints the lit
+  // line and glides to it.
+  const backToVoice = React.useCallback(() => {
+    _holdRelease(hold.current);
+    userScrollAt.current = 0;
+    lastFrag.current = -1;
+  }, []);
   // USER INTENT REVOKES THE LEASE (header rule 2). Capture + passive, matching
   // use-autoscroll's own yield listeners so it cannot be starved by the pager's
   // or the tap-suppressor's handlers, and never needs to cancel.
@@ -1075,20 +1082,23 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const el = _scrollerOf(mainRef);
     if (!el) return undefined;
     const mark = () => { userScrollAt.current = Date.now(); owed.current = false; _cancelGlide(glide); };
-    // Listen and Continue ask for the voice: that press is no scroll, nor is the way up to the button.
-    const press = (/** @type {any} */ e) => { if (e.target.closest('.hero-play-pill')) userScrollAt.current = 0; };
+    // Listen and Continue ask for the voice: that press is no scroll, nor is the way up to the button, and it ends a hold
+    // (a link's words read while the voice was paused). So does "Open the reading" in the player, over this very page.
+    const press = (/** @type {any} */ e) => { if (e.target.closest('.hero-play-pill:not(.is-playing)')) backToVoice(); };
     const opts = { capture: true, passive: true };
     el.addEventListener('click', press, opts);
     el.addEventListener('wheel', mark, opts);
     el.addEventListener('touchmove', mark, opts);
     el.addEventListener('pointerdown', mark, opts);
+    window.addEventListener('vot:to-voice', backToVoice);
     return () => {
       el.removeEventListener('click', press, true);
       el.removeEventListener('wheel', mark, true);
       el.removeEventListener('touchmove', mark, true);
       el.removeEventListener('pointerdown', mark, true);
+      window.removeEventListener('vot:to-voice', backToVoice);
     };
-  }, [mainRef, key]);
+  }, [mainRef, key, backToVoice]);
   // BACK TO THE VOICE: a scroll by the reader's hand (one inside the hand's window, or any while held) that leaves the
   // lit line off screen holds the follow and raises the pill; one that brings it back lets go. Only while this pane
   // plays and follows, and never under auto-scroll, whose pill owns the spot and whose scrolling is the reader's choice.
@@ -1131,12 +1141,6 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   }, [mainRef, key, holding]);
   // A hold kept through a pause ends when this page's recording leaves the bar (closed, another one started).
   React.useEffect(() => { if (!loaded) _holdRelease(hold.current); }, [loaded]);
-  // The pill's tap: let go, and the next frame repaints the lit line and glides to it.
-  const backToVoice = React.useCallback(() => {
-    _holdRelease(hold.current);
-    userScrollAt.current = 0;
-    lastFrag.current = -1;
-  }, []);
 
   // THE FRAME LOOP (header: THE CLOCK). Refs only — no state is written here,
   // so a frame costs one binary search and, on a sentence boundary, one paint.

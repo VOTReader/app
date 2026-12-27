@@ -355,7 +355,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
     reader || null,   // readerLabel says it whole: 'Read by Benjamin', 'Text-to-speech'
   ].filter(Boolean).join(' · ');
   const canRead = hasTextDestination(current) && typeof window !== 'undefined' && typeof window.__openAudioText === 'function';
-  const openReading = () => { window.__openAudioText(current); onClose(); };
+  const openReading = () => { window.__openAudioText(current); window.dispatchEvent(new Event('vot:to-voice')); onClose(); };
   // A queue the listener made (source mode 'custom': reordered, pruned, a lone saved recording, a plan's portion)
   // switches voice IN PLACE and keeps its shape (switchVoiceInPlace); only when that cannot be done does the rebuild,
   // which would drop it, ask first (owner directive 2026-08-10). Plain queues rebuild to themselves.
