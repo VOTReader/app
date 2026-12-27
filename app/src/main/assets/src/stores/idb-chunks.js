@@ -28,8 +28,9 @@
      2. no transaction carries more than PIECES_PER_TX pieces (~512 KB at
         worst, half the 1 MiB flush line): a bigger value is written in
         several transactions under a NEW generation, then one small final
-        transaction points the key at it and deletes every older generation,
-        so a reader always sees one whole value, old or new;
+        transaction points the key at it, so a reader always sees one whole
+        value, old or new; the older generations go after that, in
+        transactions of their own (sweep says why);
      3. every readwrite transaction is committed explicitly (tx.commit()), so
         a page frozen in the background cannot leave one hanging;
      4. idb-adapter.js runs one write at a time per database.
@@ -226,6 +227,43 @@ function runTx(db, stores, body) {
   });
 }
 
+/** Keys (database/store/key) where this page looked for pieces, found none, and has written none since. */
+const _bare = new Set();
+
+/**
+ * The value stands: the pieces of those before it go. Never in the transaction that writes it: when a page goes away in the middle of a
+ * committed write, Safari's storage can carry out the deletes and drop the puts, and then neither the old value nor the new one is there
+ * (WebKit 26.6, a save begun as the page is loaded anew: 33 of 33 lost; 2026-12-26). By name and in batches, so no transaction passes the
+ * line (header, 2). When the key points at another value than the one just written (another tab's), nothing goes: that write sweeps for
+ * itself. A sweep that fails is no failed save: the next write sweeps again.
+ * @param {IDBDatabase} db @param {string} storeName @param {string} k @param {string | null} gen  null: the value lies whole at its key
+ * @returns {Promise<void>}
+ */
+async function sweep(db, storeName, k, gen) {
+  const id = db.name + '/' + storeName + '/' + k;
+  if (gen !== null) _bare.delete(id);
+  else if (_bare.has(id)) return;
+  try {
+    const old = await new Promise((/** @type {(keys: string[]) => void} */ resolve, reject) => {
+      const tx = db.transaction([storeName], 'readonly'), rq = tx.objectStore(storeName).getAllKeys(allPieces(k));
+      rq.onsuccess = () => resolve(/** @type {string[]} */ (rq.result).filter((key) => chunkGen(key) !== gen));
+      tx.onabort = () => reject(tx.error || abortError());
+    });
+    if (gen === null && !old.length) _bare.add(id);
+    for (let i = 0; i < old.length; i += PIECES_PER_TX) {
+      await runTx(db, [storeName], (tx) => {
+        const os = tx.objectStore(storeName), rq = os.get(k);
+        rq.onsuccess = () => {
+          const v = rq.result;
+          if ((isManifest(v) ? v.gen : null) === gen) for (const key of old.slice(i, i + PIECES_PER_TX)) os.delete(key);
+          commitNow(tx);
+        };
+        return true;
+      });
+    }
+  } catch (_e) { /* the value stands; what is left over is never read */ }
+}
+
 /**
  * Store `value` under `key` (header). `opts.extraStores` and `opts.inFinal`
  * add writes to the transaction that makes the value current (the schema
@@ -245,11 +283,10 @@ export async function writeValue(db, storeName, key, value, opts) {
   }
   if (text === null) {
     await runTx(db, stores, (tx) => {
-      const os = tx.objectStore(storeName);
-      if (typeof key === 'string') os.delete(allPieces(key));
-      os.put(value, key);
+      tx.objectStore(storeName).put(value, key);
       inFinal(tx);
     });
+    if (typeof key === 'string') await sweep(db, storeName, key, null);
     return;
   }
   const k = /** @type {string} */ (key);
@@ -267,11 +304,9 @@ export async function writeValue(db, storeName, key, value, opts) {
       });
     }
     const last = i;
-    /** This generation's last pieces, the other generations gone, the key pointed at it. @param {IDBObjectStore} os @param {IDBTransaction} tx */
+    /** This generation's last pieces, the key pointed at it. @param {IDBObjectStore} os @param {IDBTransaction} tx */
     const finish = (os, tx) => {
       for (let j = last; j < n; j++) os.put(piece(j), chunkKey(k, gen, j));
-      os.delete(IDBKeyRange.bound(k + SEP, k + SEP + gen + ':', false, true));
-      os.delete(IDBKeyRange.bound(k + SEP + gen + ':￿', k + SEP + '￿', true, false));
       os.put({ [MARK]: 1, gen, n, len: text.length }, k);
       inFinal(tx);
     };
@@ -294,6 +329,7 @@ export async function writeValue(db, storeName, key, value, opts) {
     if (i > 0) await runTx(db, [storeName], (tx) => { tx.objectStore(storeName).delete(genPieces(k, gen)); }).catch(() => {});
     throw err;
   }
+  await sweep(db, storeName, k, gen);
 }
 
 /**
