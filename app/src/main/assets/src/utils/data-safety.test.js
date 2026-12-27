@@ -999,6 +999,87 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       await vi.waitFor(() => expect(sink.save.mock.calls.length).toBe(before + 1));
       expect(Object.keys(JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-notes'])).toContain('a4');
     });
+
+    // Chrome throws a whole site's storage away on a nearly full phone, under the open page (2026-12-26). What the page holds in
+    // memory goes into one last copy, and the next document puts that back.
+    describe('the storage is gone under the open page (web)', () => {
+      const note = (id) => ({ groupId: id, body: id, created: 5, updated: 5 });
+      const notes = () => Object.keys(JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-notes']);
+      let sink;
+      let n;
+      beforeEach(async () => {
+        localStorage.setItem('vot-ls-cleanup-done', '1');
+        sink = memorySink('opfs');
+        sink.save.mockImplementation(async (json) => { const name = snapshotName(Date.now() + 1000 * (sink.files.size + 1)); sink.files.set(name, json); return name; });
+      });
+      const gone = async () => {
+        n = sink.save.mock.calls.length;
+        const db = await IDBAdapter.open();
+        db.close();
+        await new Promise((res) => { indexedDB.deleteDatabase(IDBAdapter.DB_NAME).onsuccess = res; });
+        db.onclose();
+      };
+      const saved = () => vi.waitFor(() => expect(sink.save.mock.calls.length).toBe(n + 1));
+
+      it('the Liked Songs, which no store holds, are in it', async () => {
+        const votes = { 'song-votes': { ASLJwIIL: { v: 1, at: 5 } } };
+        await IDBAdapter.put('meta', 'song-votes', votes['song-votes']);
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { ...NOTES, a4: note('a4') };
+        vi.stubGlobal('SongVotes', { all: () => ({ Zj7pQ2xK: { v: 1, at: 9 } }) });   // liked a minute ago
+        try {
+          await gone();
+          await saved();
+        } finally { vi.unstubAllGlobals(); }
+        expect(JSON.parse(sink.save.mock.calls.at(-1)[0]).meta).toEqual({ 'song-votes': { ...votes['song-votes'], Zj7pQ2xK: { v: 1, at: 9 } } });
+      });
+
+      it('what another tab saved meanwhile is in it, and what this page deleted since its own copy is not', async () => {
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { a1: NOTES.a1, mine: note('mine') };
+        await gone();
+        await saved();
+        expect(notes()).toEqual(['a1', 'mine']);
+        const theirs = { ...JSON.parse(sink.save.mock.calls[0][0]) };
+        theirs.stores = { ...theirs.stores, 'vot-notes': { ...NOTES, theirs: note('theirs') } };
+        await sink.save(JSON.stringify(theirs));
+        expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+        byName('vot-notes')._cache = { mine: note('mine') };   // deleted here since: gone from the next one, but for what the other copy has
+        await DataSafety.saveLatest({ sink });
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+      });
+
+      it("another tab's note that came into this page's own copy from the database stays, though its memory never saw it", async () => {
+        await healthyBoot(sink);
+        await IDBAdapter.put('vot-notes', 'v', { ...NOTES, theirs: note('theirs') });
+        expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+        byName('vot-notes')._cache = { ...NOTES, mine: note('mine') };
+        await gone();
+        await saved();
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+      });
+
+      it('the reader cleared the site himself (localStorage went too): nothing is kept, now or later', async () => {
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { ...NOTES, a4: note('a4') };
+        localStorage.clear();
+        await gone();
+        expect(await DataSafety.saveLatest({ sink })).toBe('off');
+        localStorage.setItem('vot-ls-cleanup-done', '1');      // whatever is written there after it
+        expect(await DataSafety.saveLatest({ sink })).toBe('off');
+        expect(sink.save.mock.calls.length).toBe(n);
+      });
+
+      it('a page behind another one leaves it to that one: its copy was made as it went there', async () => {
+        await healthyBoot(sink);
+        vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        byName('vot-notes')._cache = {};                       // stale: opened long ago
+        await gone();
+        await new Promise((r) => setTimeout(r, 20));
+        expect(sink.save.mock.calls.length).toBe(n);
+      });
+    });
   });
 
   // W9 (sweep 2026-10-13): one book's progress reset switched the whole check off for the next

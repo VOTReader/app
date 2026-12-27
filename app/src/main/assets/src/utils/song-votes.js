@@ -397,6 +397,8 @@ export const SongVotes = {
   tap: tapSongVote,
   downVotedIds,
   likedIds: likedSongIds,
+  /** Every vote, as it is stored (data-safety's copy when the database is gone). @returns {Record<string, VoteEntry>} */
+  all() { return Object.fromEntries(_votes); },
   flush: flushSongVotes,
   pending: pendingSongVotes,
 };

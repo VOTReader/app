@@ -1544,7 +1544,7 @@ const LS_MIGRATION_FLAG_KEY = 'migrated-v1';
 /** The same flag in localStorage (2026-10-11): the meta flag goes with a database the
  *  WebView throws away, and the cleanup it then re-ran deleted live keys (the reader's
  *  weekly-copy choice, hint and tour flags). localStorage survives that wipe. */
-const LS_CLEANUP_DONE_KEY = 'vot-ls-cleanup-done';
+export const LS_CLEANUP_DONE_KEY = 'vot-ls-cleanup-done';
 
 function _markLsCleanupDone() {
   try { localStorage.setItem(LS_CLEANUP_DONE_KEY, '1'); } catch (_e) { /* the meta flag still guards */ }
