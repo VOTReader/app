@@ -178,6 +178,31 @@ describe('a translation the reader put away', () => {
     expect([...w.cached]).toEqual([]);
   });
 
+  it('put away while the meaning of its words is still coming, the Hebrew and Greek leave with all of it, and come whole again when he takes them back', async () => {
+    const w = stubWorld({ held: ['orig'] });
+    bucketOf(w);
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV' }, { id: 'orig', label: 'HEB/GK' }]);
+    vi.mocked(globalThis.fetch).mockImplementation(async (url) => {
+      if (/words-exodus/.test(url)) { tellShown(['nkjv']); void OfflineEditions.tidy(); await new Promise((r) => setTimeout(r)); }
+      w.cached.add(url); return /** @type {any} */ ({ ok: true });
+    });
+    await OfflineEditions.bringWords();
+    await OfflineEditions.tidy();
+    expect([...w.cached]).toEqual([]);
+    expect(globalThis.fetch, 'and no more of it is fetched').toHaveBeenCalledTimes(4);
+    vi.mocked(globalThis.fetch).mockImplementation(async (url) => { w.cached.add(url); return /** @type {any} */ ({ ok: true }); });
+    tellShown(['nkjv', 'orig']);
+    w.cached.add(ORIG);
+    await OfflineEditions.bringWords();
+    expect(w.cached.size).toBe(69);
+    tellShown(['nkjv']);
+    await OfflineEditions.tidy();
+    tellShown(['nkjv', 'orig']);
+    w.cached.add(ORIG);
+    await OfflineEditions.bringWords();
+    expect(w.cached.size, 'nor do they stay away when all of it had come before').toBe(69);
+  });
+
   it('touches nothing where no worker keeps anything', async () => {
     const w = stubWorld({ held: ['web'], controller: false });
     bucketOf(w);
