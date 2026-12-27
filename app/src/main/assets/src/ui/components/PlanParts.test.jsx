@@ -43,7 +43,8 @@ describe('PaceCard', () => {
     const { container } = render(<PaceCard items={items} run={{ weekdays: Array(7).fill(true) }} start={dayNum('2026-11-10')} pace={{ mode: 'days', n: 30 }} now={now} onChange={onChange} />);
     const field = container.querySelector('input[type="date"]');
     expect(field.value).toBe('2026-12-09');
-    for (const value of ['2026-02-09', '2026-02-15', '0002-02-15', '0202-02-15']) { fireEvent.change(field, { target: { value } }); expect(field.value).toBe(value); }
+    // '' is a field half typed over: Chrome gives none while the month reads "0".
+    for (const value of ['', '2026-02-09', '2026-02-15', '0002-02-15', '0202-02-15']) { fireEvent.change(field, { target: { value } }); expect(field.value).toBe(value); }
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(field, { target: { value: '2027-02-15' } });
     expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-02-15' }]]);
