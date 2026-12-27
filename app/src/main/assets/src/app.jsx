@@ -161,8 +161,6 @@ function App() {
   // input-owning overlays lift above the IME. Mount-only → extracted to
   // src/hooks/use-keyboard-inset.js (P11).
   useKeyboardInset();
-  // Keep the tab/window title in sync with the active screen (W4.6).
-  useDocumentTitle({ activeTab });
   // Remember the active tab's resolved card label so the Tabs overview never
   // reverts a viewed tab to a generic "Reading"/"Entry" when its lazy corpus
   // isn't loaded this session.
@@ -431,6 +429,8 @@ function App() {
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     genreId, gardenPage, journalEntryId, inPage,
   });
+  // The window's title is the page's name (W4.6). After its entry: the one he leaves keeps its own in the browser's list.
+  useDocumentTitle({ activeTab });
 
   /* useBibleStudies() call → moved UP to right after useReadingDwell
      (P7h) so its returns are in scope for useReadingPositionNav. */
