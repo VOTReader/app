@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-b04328fefc';
+const CACHE_VERSION = 'v1.0.2-3e759c4d23';
 const CORPUS_VERSION = 'c92'; // c91->c92 (2026-12-27): the Septuagint joins; the BSB, the World English Bible Classic and the NET are whole from their publishers' present text. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '0373ba0d5344';
+const WORKER_FINGERPRINT = '23694fecebbb';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -374,11 +374,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': 'daef97f61ebd5e639460bda0174b545b58279c8342be70009733499f9ecc10cf',
-  './dist/app.min.css': '61e7ce2f8b6adba0f8adeb444e2be6a464d86e906cb3a9e6f3b1fd53145ae0b0',
+  './dist/app.min.css': '66b75f7d5fa5d7ac34aaa6cf498e3751eb3bc3231c56a2843c0aac6baf266594',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'd354f0e25644c186806b589008d55a7f2396b578e85d771db8e2d6375927426a',
   './dist/bundle-c.js': 'a5692187dc391ede344b61651450e3038d40cd31595f598b9000c48b637e0d0e',
-  './dist/bundle-d.js': 'e25e92f3b91b823a4d98c7760c435e409b24f9283137533f22373d63acdc1195',
+  './dist/bundle-d.js': '263cf90d211c700050df4c7ca249c3a6eb3b6f72422f19c6d769270d01d87397',
   './dist/bundle-w.js': '4ded94c3e020dafd57ac90bc4585d4ef219e374f2707049e07e1b717f90b3130',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -499,7 +499,7 @@ const ASSET_REVISIONS = {
   './icons/icon-512.png': 'c1a735e2d7a9d211d711288cd60a90f5a8fe7de5db63dc4a86c371673130ed15',
   './src/data/answers-meta.js': '9b605f86a0cc4c90b468d7c5f9caf19018f89d0cc9300fc7ea3e9122c059dbcb',
   './src/data/answers.js': 'b8c39a706612eac858b0d0388ab25c65174d6d48eda1aedc5b029e53bf4d4af5',
-  './src/data/audio-lengths.js': 'b121ebc0c581b12ac4c695edc41a35f8847387db1cd4175c6f734926bb26ba1a',
+  './src/data/audio-lengths.js': '747c34fbb80395f3a1ffacbefd1514c1558e84383d9079c601238b7035d128c1',
   './src/data/audio-sync-sections.js': 'af78a66ede124760b6312ca6211d3a89d1d98445ebda0375b68a60937323ad19',
   './src/data/audio-sync.js': '918f4ba86b05346750cce8b048f2df4261a89aa2a9e5795647be21fd006dd2fc',
   './src/data/bible-asv.js': 'cc7a4c8b406e752787f29af20b145f78f58d5576b3e0ac2f5c52f093d6c987be',
