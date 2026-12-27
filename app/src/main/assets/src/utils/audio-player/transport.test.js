@@ -117,6 +117,7 @@ vi.mock('./engine.js', () => ({
 
 vi.mock('./media-session.js', () => ({
   _clearMediaSession: h.clearMediaSession,
+  _pauseOtherDomAudio: () => {},
   _setAudioActive: h.setAudioActive,
   _syncMediaSessionPosition: h.syncMediaSessionPosition,
   _syncNative: h.syncNative,

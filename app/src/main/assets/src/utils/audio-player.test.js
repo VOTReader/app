@@ -686,6 +686,26 @@ describe('audio-player — listening controls + arbitration', () => {
       memo.remove();
     }
   });
+
+  // 2026-12-27: a voice note was played while the letter stood paused; Play on the bar left the two sounding together
+  it('Play after a pause stops the voice note that is sounding, as a start does', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    el().readyState = 4;
+    el().dispatchEvent(new Event('playing'));
+    AudioPlayer.toggle();
+    expect(AudioPlayer.getState().status).toBe('paused');
+    const memo = document.createElement('audio');
+    Object.defineProperty(memo, 'paused', { value: false, configurable: true });
+    const pause = vi.spyOn(memo, 'pause').mockImplementation(() => {});
+    document.body.appendChild(memo);
+    try {
+      AudioPlayer.toggle();
+      expect(el().paused).toBe(false);
+      expect(pause).toHaveBeenCalledTimes(1);
+    } finally {
+      memo.remove();
+    }
+  });
 });
 
 /* The fourth sleep option. A minute countdown cannot express "stop at the end
