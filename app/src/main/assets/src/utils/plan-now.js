@@ -216,7 +216,8 @@ export function missedNote(run, now) {
   const pace = run.pace;
   if (pace && pace.mode === 'by' && pace.date) {
     const min = minutesFor(st.perDay.words), was = minutesFor(setWords(run));
-    if (min <= was) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
+    // With a day or more for each reading left, no day asks for more than it did.
+    if (min <= was || leftOf(run, st.day).length <= st.total - st.day) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
     const keep = daysAt(run, st.day, setWords(run));
     const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was }, at, keep);
     return { days: n, text: you + '. To finish by ' + date(pace.date) + ' it is ' + count(min, 'minute') + ' a day now.',
