@@ -27,10 +27,10 @@ const FULLSCREEN_HINT_LIMIT = 3;
 const INTERACTIVE_SELECTOR = [
   'a', 'button', 'input', 'select', 'textarea', 'summary', 'label', 'option',
   'video', 'audio', 'iframe', '[contenteditable]', '[aria-haspopup="true"]',
-  '[role="button"]', '[role="link"]', '[role="checkbox"]', '[role="switch"]',
+  '[role="button"]:not([data-ow])', '[role="link"]', '[role="checkbox"]', '[role="switch"]',
   '[role="tab"]', '[role="menuitem"]', '[role="option"]', '[role="slider"]',
   '[role="textbox"]', '[role="combobox"]', '[role="dialog"]', '[role="alertdialog"]',
-  '[tabindex]:not([tabindex="-1"], .verse)', '[data-fullscreen-gesture-ignore]',   // a Hebrew or Greek verse takes the keyboard, and is text
+  '[tabindex]:not([tabindex="-1"], .verse, [data-ow])', '[data-fullscreen-gesture-ignore]',   // Hebrew and Greek take the keyboard, and are text
   '[class*="-btn"]', '[class*="-button"]', '[class*="-toggle"]', '[class*="-control"]',
   '[class*="-input"]', '[class*="-slider"]', '[class*="-nav"]', '[class*="-card"]',
   '[class*="-row"]', '[class*="-sheet"]', '[class*="-modal"]', '[class*="-overlay"]',

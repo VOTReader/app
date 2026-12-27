@@ -452,10 +452,12 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // Hebrew or Greek wherever else it stands (VerseLines.jsx quotesKept), and with Enter in its chapter: the same card, over what is there.
   // First of all listeners: a row or a card under the word keeps its own tap for the rest of it.
   React.useEffect(() => {
-    let held = -Infinity;   // when a finger last came down with words chosen: its tap lets them go
+    let held = -Infinity;   // when a finger last came down with words chosen (its tap lets them go), or a double tap went full screen
+    let later = /** @type {any} */ (0);
     const chosen = () => { const s = window.getSelection(); return !!s && !s.isCollapsed; };
     let sheet = /** @type {Element | null} */ (null);   // the open sheet the press began in
-    const onDown = (/** @type {any} */ e) => { held = chosen() ? performance.now() : -Infinity; sheet = e.target.closest?.('[aria-modal]'); };
+    const spend = () => { held = performance.now(); };
+    const onDown = (/** @type {any} */ e) => { clearTimeout(later); held = chosen() ? performance.now() : -Infinity; sheet = e.target.closest?.('[aria-modal]'); };
     const onWord = (/** @type {any} */ e) => {
       const el = e.target instanceof Element ? e.target : null, tap = e.type === 'click';
       // Words of a note chosen with a drag that ends beside its sheet: the browser's click is on what holds both, and was
@@ -467,15 +469,19 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (!word || !word.parts.length) return;
       e.preventDefault();
       e.stopPropagation();
-      setAbout((a) => (a ? { ...a, tab: 'words', run: word.run, offset: word.offset } : word));
+      const show = () => setAbout((a) => (a ? { ...a, tab: 'words', run: word.run, offset: word.offset } : word));
+      // On a page, not in a sheet over it, once no second tap (full screen) has come, as in its chapter.
+      if (tap && el.closest('.screen-scroll')) later = setTimeout(show, 250); else show();
     };
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('click', onWord, true);
     document.addEventListener('keydown', onWord, true);
+    document.addEventListener(FULLSCREEN_GESTURE_EVENT, spend);
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('click', onWord, true);
       document.removeEventListener('keydown', onWord, true);
+      document.removeEventListener(FULLSCREEN_GESTURE_EVENT, spend);
     };
   }, []);
   const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
