@@ -71,10 +71,10 @@ describe('a passage is credited to what its page names', () => {
       if (!t.startsWith('**') || !isAttribution(t)) return;
       n++;
       const said = bare(t).split(':').slice(1).join(':').trim();
-      const first = item(e.id).passages.find((p) => p.src === i).paras[0].index;
-      expect(answersCardFor(e, item(e.id), first, 'x', m.sections).cite, e.id + ':' + i).toContain(said.slice(0, 20));
+      const own = item(e.id).passages.find((p) => p.src === i).paras.at(-1).index;   // the last: an "Also see" line of the passage before may stand first
+      expect(answersCardFor(e, item(e.id), own, 'x', m.sections).cite, e.id + ':' + i).toContain(said.slice(0, 20));
       expect(answersHitSource(e, { src: i, date: '' }, answersPlainText), e.id + ':' + i).toContain(said.slice(0, 20));
-      expect(passageSource(e.paragraphs, first, first), e.id + ':' + i).toBeNull();   // no letter of the app's by that line: the copy names the topic
+      expect(passageSource(e.paragraphs, own, own), e.id + ':' + i).toBeNull();   // no letter of the app's by that line: the copy names the topic
       expect(answersTocRows(e, m).some((r) => r.ex.some((x) => x.at === i && said.startsWith(x.title.slice(0, 20)))), e.id + ':' + i).toBe(true);
     });
     expect(n).toBeGreaterThanOrEqual(15);
