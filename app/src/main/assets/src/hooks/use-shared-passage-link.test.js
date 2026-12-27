@@ -173,6 +173,22 @@ describe('openSharedPassage', () => {
     expect(toasts[1]).toMatch(/^Couldn’t load these words\./);
   });
 
+  it('and so when it is the studies that did not come: the link may well be whole, and Try again opens it', async () => {
+    const nav = vi.fn(), o = cover();
+    let comes = false;
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (comes && id === 'lamb-of-god-ch1'
+      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'The Lamb of God', title: 'One', studyId: 'lamb-of-god', studyChapterId: id } : null);
+    const { win } = winOf('?p=letter%3Alamb-of-god-ch1%3A3', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: () => Promise.resolve(comes) });
+    openSharedPassage(win, nav);
+    await flush();
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Try again');
+    comes = true;
+    o.el.querySelector('button').click();
+    await flush();
+    expect(nav).toHaveBeenCalledTimes(1);
+    expect(nav.mock.calls[0][0]).toMatchObject({ screen: 'bible-study-chapter', key: 'letter:lamb-of-god-ch1:3' });
+  });
+
   /* The page index.html lays over the app for a link (utils/opening.js). */
   const cover = () => { const o = { kind: 'p', after: [], el: document.createElement('div'), words: null, moved: 0, say: (t, b, fn) => { const d = document.createElement('div'); d.append(t); const btn = document.createElement('button'); btn.textContent = b; btn.onclick = fn; d.append(btn); o.el.replaceChildren(d); }, close: () => { o.el = null; o.after.splice(0).forEach((f) => f()); } }; return o; };
   const winOf = (search, load, extra) => ({ ...fakeWin(search, { __loadBibleCorpus: load, document, setTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), ...extra }) });
