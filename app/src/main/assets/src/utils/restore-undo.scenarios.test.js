@@ -232,12 +232,10 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     }
   });
 
-  it('an Undo the phone dies in is offered again at the next boot, though nothing it put in localStorage reached the disk', async () => {
-    await replace(fileA);
+  /** Undo tapped, and the page dies between two parts: the write never returns, and the browser lets go of the lock with the tab. */
+  async function undoThatDies() {
     await boot();
     const undo = await screen.findByRole('button', { name: 'Undo' }, { timeout: 2000 });
-    // The page dies between two parts: the write never returns, the browser lets go of the lock with the tab, and
-    // Chrome, which writes localStorage seconds late, had neither the result nor the marker on the disk.
     const put0 = G.IDBAdapter.put, locks = navigator.locks;
     const alone = { request: async (_n, o, fn) => (fn || o)({}), query: async () => ({ held: [], pending: [] }) };
     Object.defineProperty(navigator, 'locks', { configurable: true, value: alone });
@@ -245,10 +243,52 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     await act(async () => { fireEvent.click(undo); await new Promise((r) => setTimeout(r, 120)); });
     Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
     G.IDBAdapter.put = put0;
-    localStorage.clear();
     expect(LIB).not.toEqual(ORIGINAL);          // half of each library
+  }
+  const sheet = () => (document.querySelector('.merge-result') || { textContent: '' }).textContent;
+
+  it('an Undo the phone dies in is offered again at every boot until it is answered, though nothing it put in localStorage reached the disk', async () => {
+    await replace(fileA);
+    await undoThatDies();
+    for (let boots = 2; boots--;) {
+      localStorage.clear();   // Chrome writes it seconds late: neither the result nor the marker was on the disk
+      await boot();
+      expect(sheet()).toContain('Undo didn’t finish');
+    }
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('an Undo cut short, then "Keep it as it is": the next restore, of the same file or another, goes back to the library he kept and went on with', async () => {
+    for (const next of [fileA, fileB]) {
+      LIB = clone(ORIGINAL);
+      await replace(fileA);
+      await undoThatDies();
+      await boot();
+      await tap('Keep it as it is');
+      delete LIB['vot-notes']['n-A'];                                          // he deletes one
+      LIB['vot-notes']['n-later'] = { text: 'later', updated: Date.now() };    // and writes one
+      const kept = clone(LIB);
+      await replace(next);
+      await undoFromSheet('Undo');
+      expect(LIB).toEqual(kept);
+      await boot();
+      expect(sheet()).toBe('');                                                // nothing older is offered after it
+    }
+  });
+
+  it('a restore that landed, its last word to the copy refused by a full disk, is still one that landed', async () => {
+    for (const close of ['Done', 'Undo']) {
+      LIB = clone(ORIGINAL);
+      await replace(fileA);
+      const { readUndoRecords, endRestoreUndo } = await import('./merge-undo.js');
+      await endRestoreUndo((await readUndoRecords())[0].id, 'running');
+      if (close === 'Undo') { await undoFromSheet('Undo'); expect(LIB).toEqual(ORIGINAL); continue; }
+      await boot();
+      expect(sheet()).toContain('This phone now has the backup from July 1, 2026');
+      await tap('Done');
+      expect(await vi.waitFor(async () => { const n = (await readUndoRecords()).length; expect(n).toBe(0); return n; })).toBe(0);
+    }
   });
 
   it('an Undo refused before it wrote anything stays on offer, now and at the next boot', async () => {
