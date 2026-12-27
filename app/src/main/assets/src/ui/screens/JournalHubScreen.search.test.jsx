@@ -13,6 +13,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
+import { loadBibleStudies } from '../../data/translations.js';
 import { BookmarkStore } from '../../stores/bookmark-store.js';
 import { NotebookStore } from '../../stores/notebook-store.js';
 import { NoteStore } from '../../stores/note-store.js';
@@ -118,7 +119,7 @@ describe('JournalHubScreen search reads the whole entry (W36)', () => {
    words without its letter's name, and stayed so until an entry was changed or the app started again. */
 describe('JournalHubScreen while the letters are still on their way', () => {
   const g = /** @type {any} */ (globalThis);
-  afterEach(() => { letters.find = null; delete g.__votCorpus; });
+  afterEach(() => { letters.find = null; delete g.__votCorpus; delete g.BIBLE_STUDIES; delete g.loadBibleStudies; });
   it('an entry is found by the name on its letter’s card as soon as they have come', () => {
     let come = 0;
     const told = new Set();
@@ -131,6 +132,19 @@ describe('JournalHubScreen while the letters are still on their way', () => {
     expect(titles(container)).toEqual([]);
     act(() => { come = 1; told.forEach((cb) => cb()); });
     expect(titles(container)).toEqual(['The Wide Path']);
+  });
+
+  it('and by the name of a Bible study’s chapter as soon as the studies have', async () => {
+    g.loadBibleStudies = loadBibleStudies;
+    letters.find = (/** @type {string} */ id) => (g.BIBLE_STUDIES && id === 'purity-ch1' ? { title: 'Purity', entry: { id, title: 'Purity, Part One' } } : null);
+    window.JournalStore.all = () => [{ id: 'e4', title: 'Tonight', created: 1720000200000, updated: 1720000200000, tags: [], blocks: [{ id: 'c1', type: 'letter-card', volKey: 'study', letterId: 'purity-ch1' }] }];
+    const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
+    type(container, 'part one');
+    expect(titles(container)).toEqual([]);
+    const file = /** @type {HTMLScriptElement} */ (document.querySelector('script[src*="bible-studies"]'));   // the list has asked for them
+    g.BIBLE_STUDIES = [];
+    await act(async () => { file.dispatchEvent(new Event('load')); });
+    expect(titles(container)).toEqual(['Tonight']);
   });
 });
 
