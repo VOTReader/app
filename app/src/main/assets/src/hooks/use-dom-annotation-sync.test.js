@@ -88,6 +88,50 @@ describe('useDomAnnotationSync — apply pass', () => {
     APPLY.forEach((n) => expect(window[n]).toHaveBeenCalled());
   });
 
+  // Another text loads a few seconds after the page is up. Its pass drew the icons anew under words he was choosing, and in
+  // Safari only those before the icon stayed chosen.
+  describe('with words chosen', () => {
+    const p = document.body.appendChild(document.createElement('p'));
+    p.textContent = 'why do you beseech The Lord';
+    const sel = () => /** @type {Selection} */ (window.getSelection());
+    const tick = () => act(() => { vi.advanceTimersByTime(0); });
+    const load = () => { act(() => { window.__matthewCorpus.bump(); }); tick(); };
+    /** @param {any} [over] */
+    const page = (over) => {
+      const h = renderHook((props) => useDomAnnotationSync(props), { initialProps: baseProps(over) });
+      tick();
+      sel().selectAllChildren(p);
+      expect(window.applyDOMLinks).toHaveBeenCalledTimes(1);
+      return h;
+    };
+    afterEach(() => { sel().removeAllRanges(); });
+
+    it('the pass for a text that has loaded waits until they are let go', () => {
+      page();
+      load();
+      expect(window.applyDOMLinks).toHaveBeenCalledTimes(1);
+      act(() => { sel().removeAllRanges(); document.dispatchEvent(new Event('selectionchange')); });
+      expect(window.applyDOMLinks).toHaveBeenCalledTimes(2);
+      act(() => { document.dispatchEvent(new Event('selectionchange')); });
+      expect(window.applyDOMLinks).toHaveBeenCalledTimes(2);
+    });
+
+    it('a mark he makes, another page and a jump under way are drawn at once', () => {
+      window.LinkStore = makeMutableStore();
+      const h = page();
+      load();
+      act(() => { window.LinkStore.bump(); });
+      tick();
+      expect(window.applyDOMLinks).toHaveBeenCalledTimes(2);
+      h.rerender(baseProps({ placeKey: 'letter|two' }));
+      tick();
+      expect(window.applyDOMLinks).toHaveBeenCalledTimes(3);
+      navHandoff.set('pendingScrollHlKey', 'letter:two:1');
+      load();
+      expect(window.applyDOMLinks).toHaveBeenCalledTimes(4);
+    });
+  });
+
   it('isolates a failing layer so the others still run (guarded)', () => {
     window.applyDOMLinks = vi.fn(() => { throw new Error('boom'); });
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
