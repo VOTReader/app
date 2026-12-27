@@ -856,11 +856,13 @@ export function firstRecutDate(run, now) {
 
 /**
  * The pace a finished run runs again with: a "Finish by" date is behind it now, so it runs again over as many days
- * as it had (FIXB: the old date gave the new run one day holding every item).
+ * as it had (FIXB: the old date gave the new run one day holding every item). A number of days too is the number it has
+ * now: another choice of what it reads, or of its pace, made it longer or shorter than the one it began with.
  * @param {PlanRun} run @returns {PlanPace | undefined}
  */
 export function againPace(run) {
-  return run.pace && run.pace.mode === 'by' ? { mode: 'days', n: Math.max(1, totalDays(run)) } : run.pace;
+  const n = totalDays(run);
+  return run.pace && (run.pace.mode === 'by' || (run.pace.mode === 'days' && n)) ? { mode: 'days', n: Math.max(1, n) } : run.pace;
 }
 
 /**
