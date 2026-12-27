@@ -124,7 +124,6 @@ import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 import { StorageHealth } from '../utils/storage-health.js';
 import { measureUserData, recordUserDataSample } from '../utils/user-data-size.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
-import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from '../utils/import-validators.js';
 import { marksWholeVerse } from '../utils/whole-verse.js';
 import { registerServiceWorker } from '../utils/sw-register.js';
 import { attachInstallCapture } from '../utils/install-offer.js';
@@ -251,7 +250,6 @@ Object.assign(window, {
   measureUserData, recordUserDataSample,
   DiagnosticLog,
   marksWholeVerse,
-  validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup,
   // Data
   JournalHelpers,
   COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC,
