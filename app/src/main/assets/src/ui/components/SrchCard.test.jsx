@@ -87,6 +87,20 @@ describe('SrchCard translation badge (W0: registry label, never a raw id)', () =
     expect(container.textContent).toContain('NKJV');
   });
 
+  it('a story names whose words it quotes: a verse the translation leaves out is the NKJV’s', () => {
+    /** @type {any} */ (globalThis).TRANSLATION_OPTIONS.push({ id: 'bsb', label: 'BSB', desc: 'Berean Standard Bible' });
+    /** @type {any} */ (globalThis).BIBLE_BSB = { 'matthew-plain': { 18: [10, 12, 13, 14].map((n) => ({ n, text: 'BSB 18:' + n })) } };
+    const loc = (/** @type {number} */ quotedTo) => {
+      const doc = { kind: 'passage', ref: 'Matthew 18:10-14', bookId: 'matthew-plain', chapterNum: 18, verseNum: 10, chapterEnd: 18, verseEnd: 14, quotedTo, heading: 'The Lost Sheep', text: 'See that you do not look down.', translation: 'bsb' };
+      const { container, unmount } = render(<SrchCard entry={{ score: 1, doc }} terms={[]} onSelect={() => {}} isDirect={false} />);
+      const said = container.querySelector('.srch-card-loc').textContent;
+      unmount();
+      return said;
+    };
+    expect([loc(12), loc(10)]).toEqual(['BSB; 11 NKJV · The Lost Sheep', 'BSB · The Lost Sheep']);
+    delete /** @type {any} */ (globalThis).BIBLE_BSB;
+  });
+
   it('renders no translation badge for nkjv (default translation, existing behavior)', () => {
     const e = { score: 1, doc: { kind: 'verse', ref: 'John 1:1', text: VERSE, translation: 'nkjv' } };
     const { container } = render(<SrchCard entry={e} terms={[]} onSelect={() => {}} isDirect={false} />);
