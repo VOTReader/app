@@ -2078,7 +2078,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     } finally { delete /** @type {any} */ (window).__openScriptureWeb; }
   });
 
-  it('a selection across two passages is cited by the passage it starts in', async () => {
+  it('a selection across two passages is signed with the topic, as its copy is: its words are of two letters', async () => {
     const w = /** @type {any} */ (window);
     w.ANSWERS = [{ id: 'there-is-no-other', title: 'THERE IS NO OTHER', paragraphs: [
       { text: 'For I am a Great King! Says The Lord.' }, { text: '~ [From “The Alarm of War” ~ Volume 7]' },
@@ -2096,8 +2096,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     act(() => { /** @type {HTMLElement} */ (door(/** @type {HTMLElement} */ (document.querySelector('.sel-toolbar')))).click(); });
     const label = document.querySelector('[role="dialog"][aria-label="Share as a card"] canvas').getAttribute('aria-label');
     expect(label.startsWith('I am a Great King!')).toBe(true);
-    expect(label.endsWith('“The Alarm of War” · Volume 7')).toBe(true);
-    expect(label).not.toContain('A Second Letter');
+    expect(label).toMatch(/\n\nBe still\W*THERE IS NO OTHER$/);
   });
 
   it('not on a selection with no words in it (nothing to set on a card)', async () => {
