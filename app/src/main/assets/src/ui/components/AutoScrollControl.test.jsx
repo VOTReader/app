@@ -388,4 +388,25 @@ describe('accessibility', () => {
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
     expect(readout.getAttribute('aria-live')).toBe('off');      // running: the countdown, not announced
   });
+
+  it('a change of speed says the new pace also while the page runs, then the time left again', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender, scrollRef } = mount(makeCfg({ autoNext: true }));
+      const readout = document.querySelector('.ascroll-readout');
+      fireEvent.click(screen.getByLabelText('Start auto-scroll'));
+      expect(readout.textContent).not.toMatch(/a minute/);
+      fireEvent.click(screen.getByLabelText('Faster'));
+      rerender(
+        <AutoScrollContext.Provider value={makeCfg({ autoNext: true, speedLpm: 18 })}>
+          <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-23" />
+        </AutoScrollContext.Provider>
+      );
+      expect(readout.textContent).toBe('18 lines a minute');
+      expect(readout.getAttribute('aria-live')).toBe('polite');
+      act(() => { vi.advanceTimersByTime(2100); });
+      expect(readout.textContent).not.toMatch(/a minute/);
+      expect(readout.getAttribute('aria-live')).toBe('off');
+    } finally { vi.useRealTimers(); }
+  });
 });
