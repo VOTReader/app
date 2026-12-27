@@ -7798,6 +7798,7 @@ span.ans-metarow{display:block} /* the header of a paragraph that holds its pass
 /* Rows */
 .ans-row{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;padding:10px 0;border-bottom:1px solid var(--border);color:var(--cream)}
 .ans-row.is-2{min-height:76px}
+label.ans-row{border-bottom:0} /* "Fold sections": its line lay on the edge of the first card under it */
 .ans-row-body{flex:1;min-width:0}
 .ans-row-title{display:block;overflow-wrap:break-word}
 .ans-row-sub{display:block;margin-top:2px}
