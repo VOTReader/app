@@ -147,7 +147,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
 
     // Current candidates in document order, excluding [inert] subtrees
     // (portaled peek clones must never contribute). Falls back to the
-    // whole container as one segment for any future view shape.
+    // whole container as one segment for any future view shape, but not
+    // while all of it is inert: under the start's cover nothing is read.
     //
     // TWO attributes, because reading content and ANNOTATABLE content are
     // not the same set. data-hl-key is the annotation anchor; prose that
@@ -172,7 +173,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         // with an annotation key (which is what the frontier records under).
         out.push({ el, key: el.dataset.hlKey ?? 'seg:' + el.dataset.readSeg, top: 0, bottom: 0 });
       }
-      if (out.length === 0 && countTextWords(root.textContent) > 0) {
+      if (out.length === 0 && !root.closest('[inert]') && countTextWords(root.textContent) > 0) {
         out.push({ el: root, key: '__root', top: 0, bottom: 0 });
       }
       return out;
