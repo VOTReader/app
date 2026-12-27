@@ -95,12 +95,17 @@ function focusLanding(el, range) {
  * Words in a prophecy card the reader has folded (ProphecyCard.jsx) are not drawn, so they can be neither scrolled to
  * nor seen: the card opens for them, as by a tap on its name.
  * @param {Element | null | undefined} at
+ * @returns {Element | false} the card's words, where it was folded
  */
 export function openCardOf(at) {
   const shut = at && at.closest('.prophecy-card-body.collapsed');
-  if (!shut) return;
-  shut.classList.remove('collapsed');   // now: who asks measures it next, and React draws a moment later
-  /** @type {HTMLElement} */ (shut.previousElementSibling).click();
+  return !!shut && turnCard(shut);
+}
+/** Fold a card, or open it. @param {Element} words */
+export function turnCard(words) {
+  words.classList.toggle('collapsed');   // now: who asks measures it next, and React draws a moment later
+  /** @type {HTMLElement} */ (words.previousElementSibling).click();
+  return words;
 }
 
 /**
