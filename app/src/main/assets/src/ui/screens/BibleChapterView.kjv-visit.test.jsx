@@ -154,4 +154,25 @@ describe('BibleChapterView — a translation picked during the visit shows at on
     act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); });
     expect(verse(13)).toContain('You shall not murder.');
   });
+
+  // Settings and Back draw the chapter anew, and it was in the KJV again.
+  it('left for the reader’s own edition, by the row or by the menu, it stays left; found again, it opens in the KJV', () => {
+    const byRow = () => fireEvent.click(row().querySelector('button'));
+    const byMenu = () => act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); });
+    for (const leave of [byRow, byMenu]) {
+      const anchor = { type: 'verse', verses: [13], edition: 'kjv' };
+      render(at(20, anchor)).unmount();
+      const page = render(at(20, { ...anchor, landed: true }));
+      expect(verse(13), 'only looked away').toContain('Thou shalt not kill.');
+      leave();
+      page.unmount();
+      const again = render(at(20, { ...anchor, landed: true }));
+      expect(row()).toBeNull();
+      expect(verse(13)).toContain('You shall not murder.');
+      again.unmount();
+      const found = render(at(20, { type: 'verse', verses: [13], edition: 'kjv', landed: true }));
+      expect(verse(13)).toContain('Thou shalt not kill.');
+      found.unmount();
+    }
+  });
 });
