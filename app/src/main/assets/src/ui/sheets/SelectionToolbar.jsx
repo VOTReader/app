@@ -13,7 +13,7 @@ import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils/answers-extras.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
-import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf, plainText } from '../../utils/passage-copy.js';
+import { isVerseKey, passageCopy, passageLabel, passageSourceFor, pageEdition, plainText } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
@@ -1522,7 +1522,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const openAbout = (/** @type {string} */ tab) => {
     if (!verses) return;
     offerFocusReturn(selectionPlace(selInfo));
-    setAbout({ tab, label: verses.label, parts: verses.parts, edition: editionOf(verses.first), web: webDoor && webDoor.start });
+    setAbout({ tab, label: verses.label, parts: verses.parts, edition: pageEdition(verses.first), web: webDoor && webDoor.start });
     closeSheet();
   };
 
