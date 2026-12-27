@@ -63,11 +63,12 @@ export function oneADay(items, pace) {
 }
 
 /**
- * What a pace comes to for some readings: the days, the minutes on each of them, and the date it finishes.
+ * What a pace comes to for some readings: the days, the minutes on each of them, and the date it finishes. A number of days is taken as it is: a plan kept
+ * from before 12-27 can have more of them than readings.
  * @param {PlanItem[]} items @param {PlanPace} pace @param {{ weekdays: boolean[] }} run @param {number} start the first day (a day number)
  */
 export function paceFacts(items, pace, run, start) {
-  const days = Math.min(Math.max(1, items.length), paceDays(items, pace, run, start));
+  const asked = paceDays(items, pace, run, start), days = pace.mode === 'days' ? asked : Math.min(Math.max(1, items.length), asked);
   return { days, minutes: minutesFor(itemsWords(items) / days), finish: pace.mode === 'by' && pace.date ? pace.date : finishOf(run, start, days) };
 }
 

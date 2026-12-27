@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PlanChange } from './PlanChange.jsx';
 import { startPlan } from '../../data/plan-catalog.js';
-import { dayItems, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
+import { dayItems, hasEmptyDays, newRun, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
 import { pausePlan, startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
 import { planNow, longDate } from '../../utils/plan-now.js';
@@ -60,5 +60,20 @@ describe('a plan read in another window meanwhile', () => {
     expect(checks()).toEqual(there);
     pausePlan(drawn);
     expect([run.status, checks()]).toEqual(['paused', there]);
+  });
+});
+
+describe('a plan kept with more days than readings, as they were made until now', () => {
+  const made = () => newRun({ plan: 'john', name: 'John', tracks: startPlan('john', NOW).tracks, pace: { mode: 'days', n: 75 } }, NOW);
+  it('is told here as on its own page: its finish, how often it reads, its own stop on the slider', () => {
+    for (const plan of [made(), { ...made(), pace: { mode: 'by', date: '2027-03-06' } }]) {
+      run = plan;
+      const { container, unmount } = render(<PlanChange run={run} now={NOW} />);
+      expect(hasEmptyDays(run)).toBe(true);
+      expect('finishes ' + longDate(screen.getByLabelText(/^Finish date/).value, NOW)).toBe(planNow(run, NOW).line.split(' · ')[1]);
+      expect(container.querySelector('.pl-pace-each').textContent).toBe('a chapter every ' + Math.round(totalDays(run) / 21) + ' days');
+      expect(screen.getByRole('slider').value).toBe('0');
+      unmount();
+    }
   });
 });
