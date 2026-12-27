@@ -5,7 +5,7 @@
 
 import { bookTitle } from '../data/plan-catalog.js';
 import { itemNoun } from './item-noun.js';
-import { basisOf, isSpokenSong, isVerbatimSong, songMixLabel, songSound } from './song-catalog.js';
+import { basisOf, isSpokenSong, isVerbatimSong, songMixLabel, songSound, songTitle } from './song-catalog.js';
 import { collectionOf, lettersOfKey, pageIn } from './collection-pages.js';
 
 /** @typedef {import('./song-catalog.js').Song} Song */
@@ -29,6 +29,29 @@ export function songPeople(versions) {
   return [...by].map(([name, songs]) => ({ name, songs }));
 }
 
+/** @type {Map<string, string>} */
+const _plain = new Map();
+/** A title as it is compared; a song's page asks for every title there is, so each is worked out once. @param {string} t @returns {string} */
+export function plainTitle(t) {
+  let p = _plain.get(t);
+  if (p === undefined) _plain.set(t, p = t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, ''));
+  return p;
+}
+
+/**
+ * The takes a card shows, a cover each: a person's own stand together, but one by another name than the card's has its own.
+ * @param {Song[]} versions @param {string} title the card's @returns {(SongPerson & { key: string, title: string })[]} title: '' where it is the card's
+ */
+export function songFaces(versions, title) {
+  /** @type {Map<string, SongPerson & { key: string, title: string }>} */
+  const by = new Map();
+  for (const s of versions) {
+    const own = songTitle(s), t = plainTitle(own) === plainTitle(title) ? '' : own, key = (s.cr || '') + '|' + plainTitle(t), face = by.get(key);
+    if (face) face.songs.push(s); else by.set(key, { key, name: s.cr || '', title: t, songs: [s] });
+  }
+  return [...by.values()];
+}
+
 /** The language of a song that is not in English, '' for one that is. @param {Song} s */
 export const songTongue = (s) => (s.lang === 'es' ? 'Spanish' : s.lang === 'fr' ? 'French' : '');
 
@@ -46,9 +69,9 @@ export function songUnit(s) {
 /** "Part of the letter", where it is measured that a version leaves some of it out; '' for the whole of it. @param {Song} s */
 export const songPart = (s) => (s.pt ? 'Part of the ' + songUnit(s) : '');
 
-/** The line under a person's name: how many they made, or what the one is. @param {SongPerson} person @returns {string} */
-export function personWord(person) {
-  return person.songs.length > 1 ? person.songs.length + ' versions' : versionWord(person.songs[0]);
+/** The line under a person's name: how many they made, or what the one is. @param {SongPerson} person @param {(s: Song) => string} [word] @returns {string} */
+export function personWord(person, word = versionWord) {
+  return person.songs.length > 1 ? person.songs.length + ' versions' : word(person.songs[0]);
 }
 
 /**
