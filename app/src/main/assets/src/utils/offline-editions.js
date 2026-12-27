@@ -105,6 +105,11 @@ async function _bring(code) {
 /** The Hebrew and Greek's words are here, or on their way: whether all came. @type {Promise<boolean> | null} */
 let _asked = null;
 
+/** The settings, once the library has been read. */
+const _settings = () => (typeof StateStore !== 'undefined' && StateStore.getState?.() === 'loaded' ? StateStore.get().settings : null);
+/** The translation his voice reads: each listening would fetch it again. @param {any} s */
+const _spoken = (s) => /** @type {any} */ (bibleAudioEdition(s && s.bibleAudio))?.translation;
+
 export const OfflineEditions = {
   /** @param {() => void} cb */
   subscribe(cb) { _listeners.add(cb); return () => { _listeners.delete(cb); }; },
@@ -144,7 +149,7 @@ export const OfflineEditions = {
 
   /**
    * What the reader put away leaves the phone: its files go out of every bucket the worker keeps (an older corpus's too, or its
-   * repair would bring them back), but none that one in his list needs. The meaning of the Hebrew and Greek's words without
+   * repair would bring them back), but none that one in his list needs, or the voice he picked reads. The meaning of the Hebrew and Greek's words without
    * their text is the verse sheet's, and stays. After what is on its way: that might be one of them.
    * @param {string[]} [keep] more that he needs, though they are in no list of his
    */
@@ -152,6 +157,8 @@ export const OfflineEditions = {
     await _running;
     await _asked;
     if (!_supported()) return;
+    const s = _settings(), voice = _spoken(s);
+    if (voice && (voice !== 'kjv' || s.touched?.bibleAudio)) keep = keep.concat(voice);   // the KJV's is the one everyone begins with
     const needed = new Set(shownTranslations().concat(keep).flatMap(editionFiles));
     const gone = translationOptions().map((o) => o.id).filter((id) => id !== 'nkjv' && !needed.has(editionUrl(id)));
     if (gone.includes('orig')) _asked = null;
@@ -169,8 +176,8 @@ export const OfflineEditions = {
    *  as each listening would fetch it again (the KJV), and so does what he put away since the start, whose Undo may still be
    *  there. Nothing goes on the word of a library that could not be read. @param {any} was his list as the app opened */
   tidyAtStart(was) {
-    const s = typeof StateStore !== 'undefined' && StateStore.getState?.() === 'loaded' && StateStore.get().settings, now = s && s.shownTranslations;
-    if (Array.isArray(was) && Array.isArray(now)) void OfflineEditions.tidy([...was, ...now, s.translation, /** @type {any} */ (bibleAudioEdition(s.bibleAudio))?.translation]);
+    const s = _settings(), now = s && s.shownTranslations;
+    if (Array.isArray(was) && Array.isArray(now)) void OfflineEditions.tidy([...was, ...now, s.translation, _spoken(s)]);
   },
 
   /** The rest of the Hebrew and Greek for a reader who is in them: Settings says a pick downloads, and the pick brings
