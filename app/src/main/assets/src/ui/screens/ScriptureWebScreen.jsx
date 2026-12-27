@@ -96,15 +96,16 @@ const TURN_LINE_MS = 6000;
 /* Where the reader was when they opened a verse from the web (sw1 B3, 2026-10-05). The screen
    unmounts while the reader is up, and its camera, focus and card live in refs, so "Back to The
    Scripture Web" used to land at fit with nothing chosen. In memory only, never stored, and
-   one-shot: the next mount takes it, the way WebFallbackList keeps its chapter. */
-let resumeWeb = null;
+   one-shot: the next mount takes it, the way WebFallbackList keeps its chapter. One for each of the
+   app's tabs, by its id: the web opened in a second tab took the first one's place from under its Back. */
+let resumeWeb = /** @type {Record<string, any>} */ ({});
 /** Tests only: forget the resume point between cases. */
 export function _resetWebPlace() {
-  resumeWeb = null;
+  resumeWeb = {};
   try { localStorage.removeItem('vot-sw-spot'); } catch (_e) { /* no storage */ }
 }
 /** Tests only: stand a resume point, as leaving for the reader does. @param {any} place */
-export function _setWebPlace(place) { resumeWeb = place; }
+export function _setWebPlace(place) { resumeWeb[''] = place; }
 /* THE SAVED SPOT (2026-10-23, the deep dive's third add): the filters the reader had on and their
    paths through the web, kept on this device for the next visit. localStorage, this device's alone
    (never in a backup, never counted); a door in (start) and a resume point win over it.
@@ -143,8 +144,9 @@ function readChromeHidden() {
  *   (the camera on it, the panel in verse mode), at a book or one of its
  *   chapters, or on a letter's citations (vot-citations' key). A start wins
  *   over the resume point. The go-to (goto.jsx) takes it; the stub ignores it.
+ * @param {string} [props.tab]  the app's tab it is in: the resume point is that tab's
  */
-export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSetting, start }) {
+export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSetting, start, tab = '' }) {
   // No audio on the Scripture Web (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
   // Taken once per mount (a ref survives StrictMode's second render; the module slot does not).
@@ -157,8 +159,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const keptRef = React.useRef(/** @type {any} */ (undefined));
   if (resumeRef.current === undefined) {
     keptRef.current = readSavedSpot();
-    resumeRef.current = start ? null : resumeWeb;
-    resumeWeb = null;
+    resumeRef.current = (!start && resumeWeb[tab]) || null;
+    delete resumeWeb[tab];
   }
   // A door straight into My Web (the Library's Links: "See in My Web", "Open My Web"; W2 2026-11-11): navHandoff
   // 'webMine', taken once. It starts fresh in My Web, as a start does on the canon.
@@ -625,11 +627,11 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     // and the hook snapshots the current screen as the return target — so a
     // jump from here comes back HERE.
     const at = (/** @type {any} */ cam) => cam && Object.assign({}, cam, { view: viewRef.current });
-    resumeWeb = camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: webCamsRef.current,
+    resumeWeb[tab] = camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: webCamsRef.current,
       focus: Object.assign({}, focusRef.current), detail, row, pathStop, way: wayRef.current,
       filters: web.filters, trail: journey.snapshot(), off: !journey.here, putAway } : null;
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web' });
-  }, [navigateToLink, camRef, camVRef, viewRef, focusRef, modeRef, detail, row, pathStop, web.filters, journey, putAway]);
+  }, [navigateToLink, camRef, camVRef, viewRef, focusRef, modeRef, detail, row, pathStop, web.filters, journey, putAway, tab]);
 
   // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of
   // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where

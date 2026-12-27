@@ -605,7 +605,7 @@ function App() {
   // they're only used by ROUTES entries; the factory's destructure
   // already captures every primitive they need.
   /** @type {import('./ui/screen-routes.jsx').ScreenRouteDeps} */ const _routeDeps = { // [14] typed assignment (not a cast) so a missing/renamed/extra prop is a tsc error
-    screen, setScreen,
+    screen, setScreen, tabId: activeTab.id,
     bookId, setBookId, chapterNum, setChapterNum,
     letterId, setLetterId,
     studyId, setStudyId, studyChapterId, setStudyChapterId,

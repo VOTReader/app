@@ -87,7 +87,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
     'setHeadingsFocusHidden', 'setLastReadChapters', 'setLastReadForVol', 'setLetterId', 'setMode', 'setNavOrigin',
     'setNoteSheetTarget', 'setNotebookPickerTarget', 'setScreen', 'setSearchQuery', 'setSearchScope', 'setShowStudy',
     'setStudyChapterId', 'setStudyId', 'setSurpriseAnchor', 'setTheme', 'setTitleFocusHidden', 'settings', 'showStudy',
-    'studiesError', 'studiesLoading', 'studyChapterId', 'studyId', 'surpriseAnchor', 'tapThroughBack', 'theme',
+    'studiesError', 'studiesLoading', 'studyChapterId', 'studyId', 'surpriseAnchor', 'tabId', 'tapThroughBack', 'theme',
     'titleFocusHidden', 'toggleSetting', 'unmarkRead', 'updateSetting',
   ]);
   it('every dep of App is classified as a reader or not; a new one fails here until someone decides', () => {

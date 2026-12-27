@@ -783,6 +783,18 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(container.querySelector('.sw-panel-body').scrollTop).toBe(90);
     });
 
+    it('the app\'s tabs keep their own: the web opened in another is a new one, and Back in the first is the first\'s', async () => {
+      const first = await mount({ tab: 'one' }, threaded);
+      for (let i = 0; i < 40; i++) await pressFrame('+');
+      await pickNearby();
+      const other = await trip(first, 'Open in reader: Genesis 2:552', { tab: 'two' });
+      expect(zoomText()).toBe('Overview');
+      expect(title(other.container)).toBeNull();
+      other.unmount();
+      const { container } = await mount({ tab: 'one' }, threaded);
+      expect(title(container)).toBe('Two connected verses');
+    });
+
     it('a reader on no path yet is on none when they come back, and what they put away stays away', async () => {
       await gone();
       cleanup();
