@@ -23,6 +23,7 @@ import { setTabsOpen } from '../../utils/tab-switcher-state.js';
 import { AppShellOverlays } from '../components/AppShellOverlays.jsx';
 import { TourOverlay } from '../components/TourOverlay.jsx';
 import { createPressDrag } from '../../utils/press-drag.js';
+import { copyNoteDrafts } from '../../utils/note-draft.js';
 import { TourController } from '../../utils/tour-controller.js';
 import { TourDoneFlagStore } from '../../stores/app-flag-stores.js';
 import { _resetToasts } from '../../utils/toast.js';
@@ -81,7 +82,9 @@ describe('leaks — note and annotation sheets', () => {
   });
   it('NoteSheet in edit mode, typed into', async () => {
     noteStores('');
-    await leakFree('NoteSheet edit', () => render(<NoteSheet groupId="g1" startInEditMode onClose={noop} onOpenNotebookPicker={noop} />),
+    // The wait until the words' copy in IndexedDB follows them is note-draft.js's, one for the whole app, not the sheet's.
+    const open = () => { const r = render(<NoteSheet groupId="g1" startInEditMode onClose={noop} onOpenNotebookPicker={noop} />); return { unmount: () => { r.unmount(); void copyNoteDrafts(); } }; };
+    await leakFree('NoteSheet edit', open,
       () => { fireEvent.change(screen.getByRole('textbox', { name: 'Note text' }), { target: { value: 'More' } }); });
   });
   it('MultiNotePopover', async () => {
