@@ -770,22 +770,35 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeNull();
   });
 
-  it('never under auto-scroll, and never for the follow’s own scrolling', () => {
+  it('never while auto-scroll runs, and never for the follow’s own scrolling', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
     rectIs(ON);
     mount();
     play();
     clockTo(2);
-    document.body.classList.add('autoscroll-on');
+    document.body.classList.add('autoscroll-on', 'autoscroll-running');
     handScroll(BELOW);
     expect(pill()).toBeNull();
-    document.body.classList.remove('autoscroll-on');
+    document.body.classList.remove('autoscroll-on', 'autoscroll-running');
     nowSpy.mockReturnValue(t0 + 9000);   // long after the hand: a scroll now is not the reader's
     rectIs(BELOW);
     fireEvent(scroller, new Event('scroll'));
     frame(0);
     expect(pill()).toBeNull();
+  });
+
+  // Its pill stands there as long as the setting is on, run or no run: a listener who looked elsewhere was pulled back.
+  it('auto-scroll switched on and at rest leaves the reader where he scrolled to, with the way back', () => {
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    document.body.classList.add('autoscroll-on');
+    handScroll(BELOW);
+    const shown = pill();
+    document.body.classList.remove('autoscroll-on');
+    expect(shown).toBeTruthy();
   });
 
   // Find in the page went to its word, and at the next sentence the page was back at the voice, the word gone.
