@@ -53,6 +53,7 @@ describe('what the scanner reads', () => {
     expect(isKeywordList('storage total app your data space quota used full free room memory read')).toBe(true);
     expect(isKeywordList(LONG)).toBe(false);
     expect(isProse('.a { color: red; }')).toBe(false);
+    expect(found(`const TABLE = '${'AJA_K__9 BdSx_P '.repeat(10)}';`)).toEqual([]);   // song-times-table.js
     expect(found(`const a = 'Couldn’t load the Bible. Check your connection, then try again.';`)).toEqual([]);
   });
 });
