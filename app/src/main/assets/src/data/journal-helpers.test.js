@@ -72,7 +72,7 @@ describe('resolveNoteCard — titles by annotation source', () => {
   it('the card title names the annotation source, not a generic "Note"', () => {
     const nc = JournalHelpers.resolveNoteCard('n1');
     expect(nc.title).toBe('Genesis 1:1');
-    expect(nc.eyebrow).toBe('My Note');
+    expect(nc.eyebrow).toBe('Note');   // no "My" (docs/WORDS.md)
     expect(nc.body).toBe('my reflection');
   });
 
