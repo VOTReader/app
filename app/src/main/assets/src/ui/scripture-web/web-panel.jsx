@@ -289,6 +289,8 @@ function Quote({ text, title, children }) {
 const isNote = (/** @type {any} */ c) => c.kinds.every((/** @type {string} */ k) => k === 'votNote');
 /** What a letter's verses are called: "Verses it cites" only where it cites them all. @param {{ note: boolean }[]} rows */
 const versesTitle = (rows) => (rows.some((r) => r.note) ? 'Its verses' : 'Verses it cites');
+/** What opens it says; its spoken name begins with the same (describe.js openInReaderLabel). @param {string} key */
+const openWords = (key) => (key.startsWith('study:') ? 'Open study' : 'Open letter');
 
 /** CITED IN THE VOLUMES · n (omitted at 0): each citing passage with its letter, collection, quote and
  * "Open letter ›" at the citing paragraph (B4). `showCites` names the passage each one cites;
@@ -305,19 +307,19 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
       label={words + ' · ' + cited.length} collapsible startOpen={startOpen} className="sw-sec-cited sw-sec-books">
       <ul className="sw-cites">
         {shown.map((c) => {
-          const note = isNote(c), on = showCites(c), rows = letterPassages(g, c.letterKey);
+          const note = isNote(c), on = showCites(c), rows = letterPassages(g, c.letterKey), open = openWords(c.letterKey);
           const links = (
             <React.Fragment>
               {c.endpoint ? (
                 <button type="button" className="sw-act" onClick={() => onOpen(c.endpoint)}
-                  aria-label={'Open ' + c.title + (note ? ' for ' : ' where it cites ') + c.cites}>
-                  {c.collection === 'studies' ? <StudyIcon /> : <BookIcon />}{c.collection === 'studies' ? 'Open study' : 'Open letter'}
+                  aria-label={open + ': ' + c.title + (note ? ' for ' : ' where it cites ') + c.cites}>
+                  {c.collection === 'studies' ? <StudyIcon /> : <BookIcon />}{open}
                 </button>
               ) : null}
               {rows.length ? (
                 <button type="button" className="sw-act"
                   onClick={() => openPanel({ mode: 'letter', letterKey: c.letterKey }, { back: true })}
-                  aria-label={'The verses of ' + c.title}><ListIcon />{versesTitle(rows)}</button>
+                  aria-label={versesTitle(rows) + ': ' + c.title}><ListIcon />{versesTitle(rows)}</button>
               ) : null}
             </React.Fragment>
           );
@@ -688,7 +690,7 @@ export function WebPanel(props) {
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
             <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={'Open ' + detail.title}>{detail.letterKey.startsWith('study:') ? 'Open study' : 'Open letter'}</button>
+              aria-label={openWords(detail.letterKey) + ': ' + detail.title}>{openWords(detail.letterKey)}</button>
           </div>
         ) : null}
         {ownLinks}

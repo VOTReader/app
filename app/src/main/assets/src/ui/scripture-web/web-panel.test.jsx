@@ -229,6 +229,18 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     expect(props.onOpen.mock.calls[0][0]).toBeTruthy();
   });
 
+  // they were named "Open <title> where it cites …" and "The verses of <title>": "tap Open letter" found nothing for a voice
+  it('each button of a letter is named beginning with the words it shows', () => {
+    const { panel, rerender, props } = mount({ detail: detail() });
+    const check = () => [...panel.querySelectorAll('.sw-act[aria-label]')].map((b) => {
+      expect(b.getAttribute('aria-label').startsWith(b.textContent), b.getAttribute('aria-label') + ' / ' + b.textContent).toBe(true);
+      return b.textContent;
+    });
+    expect(new Set(check())).toEqual(new Set(['Open in reader', 'Go to this verse', 'Open letter', 'Open study', 'Verses it cites', 'Its verses']));
+    rerender(<WebPanel {...props} detail={found({ kind: 'letter', letterKey: 'two/the-lord-comes-nigh' })} />);
+    expect(check()).toContain('Open letter');
+  });
+
   // On the card of John 3:16-18 a letter that cites verse 16 alone said nothing, and the one that cites all three said so
   it('on a passage a letter says what it cites, unless it is that very passage', () => {
     const { panel } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16, verseEnd: JOHN_3_16 + 2 }) });
