@@ -189,21 +189,38 @@ export const SHORT = /** @type {Record<string, string>} */ ({ createElement: '__
 export const shortNamesIn = (code, jsx) => Object.keys(SHORT).filter((n) => (jsx && (n === 'createElement' || (n === 'Fragment' && /<\s*>/.test(code))))
   || new RegExp('\\bReact\\s*\\.\\s*' + n + '\\b').test(code)).map((n) => SHORT[n]);
 
+/** What one of bundle-b's names is called in bundle-d's code while it is built. @param {string} n @returns {string} */
+export const readOnce = (n) => 'b__' + n;
+/** Which of `names` a file has the word of: it gets an import of each, and one it only speaks of, or has itself, leaves nothing in the bundle.
+ *  @param {string} code @param {string[]} names @returns {string[]} */
+const wordsOf = (code, names) => { const words = new Set(code.match(/[\w$]+/g)); return names.filter((n) => words.has(n)); };
+
 /** esbuild's plugin for both. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
  *  own files never do (esbuild-lent.test.js).
  *  The short names go in as each file's own import, not by esbuild's inject: that puts all eleven into every file, and the minifier counts it as a
  *  use of each. useId, asked for 13 times, so took one of the 54 names of one letter from something named 600 times (12-27: 3 KB of bundle-d).
+ *  What bundle-b put on the page, bundle-d reads off it once, as it starts. The source has those names bare (the tests put their own there), and
+ *  each stood in full at every use, 1,000 times in all (7 KB). `define` gives a bare one, never a parameter or an import of that name, the name
+ *  each file then imports from a module of its own, which goes in only where it is used.
  *  @param {string} [short] ui/jsx-inject.js, where it goes into the bundle @returns {import('esbuild').Plugin} */
 export const settled = (short) => ({
   name: 'settled',
   setup(build) {
-    const entry = slashes(resolve(String(/** @type {any} */ (build.initialOptions.entryPoints)[0])));
+    const o = build.initialOptions, entry = slashes(resolve(String(/** @type {any} */ (o.entryPoints)[0])));
     const ours = entry === BORROWER ? [...handedOver(), ...ownNames(), ...OF_THE_PAGE] : entry === LENDER ? handedOver() : null;
+    const once = entry === BORROWER ? handedOver() : [];
+    if (once.length) {
+      o.define = { ...o.define, ...Object.fromEntries(once.map((n) => [n, readOnce(n)])) };
+      build.onResolve({ filter: /^handed-over(?:\/|$)/ }, (a) => ({ path: a.path, namespace: 'handed-over', sideEffects: false }));
+      build.onLoad({ filter: /.*/, namespace: 'handed-over' }, ({ path }) => ({ loader: 'js', contents: path === 'handed-over' ? 'export const page = window;'
+        : "import { page } from 'handed-over';\nexport const " + readOnce(path.slice(12)) + ' = page.' + path.slice(12) + ';' }));
+    }
     if (short) build.onResolve({ filter: /^short-names$/ }, () => ({ path: resolve(short) }));
     build.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => {
       if (/[\\/]vendor[\\/]|[\\/]jsx-inject\.js$/.test(a.path)) return undefined;
       const code = readFileSync(a.path, 'utf8'), jsx = a.path.endsWith('x'), names = short ? shortNamesIn(code, jsx) : [];
-      const said = (ours ? settleOurs(settle(code), ours) : settle(code)) + (names.length ? '\nimport { ' + names.join(', ') + " } from 'short-names';\n" : '');
+      const said = (ours ? settleOurs(settle(code), ours) : settle(code)) + (names.length ? '\nimport { ' + names.join(', ') + " } from 'short-names';\n" : '')
+        + wordsOf(code, once).map((n) => '\nimport { ' + readOnce(n) + " } from 'handed-over/" + n + "';").join('');
       return said === code ? undefined : { loader: jsx ? 'jsx' : 'js', contents: said };
     });
   },
