@@ -90,6 +90,9 @@ export function applyDOMLinks() {
     // (source side) — icon renders at full gold. False means container is
     // only ever a destination (target side) — renders dimmer (gold-dim).
     var byEndPos = {};
+    // Links to the block as a whole, no words of it named (a letter picked by its
+    // title, a link from before the :start-end suffix): one icon at the end of the block.
+    var whole = [];
     links.forEach(function(link) {
       // s06.9: one malformed link is skipped; it never aborts the icons
       // for the rest of the page.
@@ -99,10 +102,11 @@ export function applyDOMLinks() {
       var srcKey = link.source && typeof link.source.key === 'string' ? link.source.key : null;
       var isSourceHere = srcKey && (srcKey === hlKey || srcKey.indexOf(keyPrefix) === 0);
 
-      var at = null;
+      var at = null, here = false;
       [link.source, link.target].forEach(function(ep) {
         if (!ep || typeof ep.key !== 'string' || !ep.key) return;
         if (ep.key !== hlKey && ep.key.indexOf(keyPrefix) !== 0) return;
+        here = true;
         var startPos = null, endPos = null;
         var m = ep.key.match(/:(\d+)-(\d+)$/);
         if (m) {
@@ -129,19 +133,10 @@ export function applyDOMLinks() {
           anySource: prev.anySource || !!isSourceHere
         };
       });
+      if (here && at === null) whole.push(isSourceHere);
       } catch (_e) { /* malformed link: skip it */ }
     });
-    if (Object.keys(byEndPos).length === 0) {
-      // Legacy link (no :start-end suffix) — fall back to one icon at
-      // end of block, same as the prior end-of-paragraph behavior.
-      // For the legacy path, check if any link is sourced from this container.
-      var legacyAnySource = links.some(function(l) {
-        var k = l && l.source && l.source.key;
-        return typeof k === 'string' && (k === hlKey || k.indexOf(keyPrefix) === 0);
-      });
-      container.appendChild(_buildLinkIcon(hlKey, links.length, legacyAnySource));
-      return;
-    }
+    if (whole.length) container.appendChild(_buildLinkIcon(hlKey, whole.length, whole.some(Boolean)));
 
     // Process highest position first so each insertion doesn't shift the
     // character offsets of earlier (lower-offset) insertions still pending.
