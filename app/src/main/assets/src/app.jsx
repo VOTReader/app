@@ -373,7 +373,7 @@ function App() {
      Called here, after useReadingDwell, so cancelDwell is in scope as a
      plain param. See src/hooks/use-tab-actions.js. */
   const tabActions = useTabActions({ tabState, cancelDwell, withLivePlace });
-  useNewTabClick({ tabState, switchToTab: tabActions.switchToTab, cancelDwell, max: tabActions.MAX_TABS, on: !!settings.tabsEnabled });   // Ctrl-click, the wheel's button
+  useNewTabClick({ tabState, switchToTab: tabActions.switchToTab, cancelDwell, withLivePlace, max: tabActions.MAX_TABS, on: !!settings.tabsEnabled });   // Ctrl-click, the wheel's button
 
   /* vot-state persistence sink → src/hooks/use-persisted-state.js (P6k+1).
      8 params: tabs/activeTabIdx (useTabs), activeReadKey (useReadingDwell),
