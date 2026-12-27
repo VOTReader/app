@@ -30,7 +30,7 @@ afterEach(() => { cleanup(); delete globalThis.StaticSubtree; });
 
 const page = (landedPara) => (
   <AnswersTopic entry={E} entries={A} meta={M[E.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={landedPara}
-    mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+    mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
 );
 
 describe('AnswersTopic — a landing re-renders one paragraph', () => {

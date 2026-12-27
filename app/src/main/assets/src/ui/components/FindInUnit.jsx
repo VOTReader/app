@@ -67,7 +67,7 @@ import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
-import { openCardOf, turnCard } from '../../utils/landing-mark.js';
+import { turnCard } from '../../utils/landing-mark.js';
 import { focusPlace, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
 const HL_ALL = 'vot-find';
@@ -80,10 +80,8 @@ const HL_PASSAGE = 'vot-find-passage';
 const SKIP = '.fn-ref, sup, button, svg, [aria-hidden="true"], script, style';
 /** A study's headings and its cards' names: words of the unit, though no highlight can be put on them. */
 const NAMES = '.study-heading, .prophecy-group-label, .prophecy-card-sublabel';
-/** A folded section of an Answers topic. */
-const FOLD = '[hidden="until-found"]';
-/** What the reader has folded, a prophecy card too: its words are the page's, and a step to them opens it (reveal). */
-const FOLDED = '.prophecy-card-body.collapsed, ' + FOLD;
+/** What the reader has folded, a study's card or a topic's section: its words are the page's, and a step to them opens it (reveal). */
+const FOLDED = '.prophecy-card-body.collapsed, .ans-fold[hidden]';
 const PLACE_LEN = 120;
 const LETTER = /\p{L}/u;
 
@@ -430,27 +428,28 @@ function viewOf(root, sc) {
   return { sr, top, bottom: Math.max(top, bottom) };
 }
 
-/** The folded card opened for the place before: folded again when the find goes on from it ("beth" on the way to "bethlehem"),
- *  so the reader's folds stay as he left them but for the card he ends at. */
+/** The folded card or section opened for the place before: folded again when the find goes on from it ("beth" on the way to
+ *  "bethlehem"), so the reader's folds stay as he left them but for the one he ends at. */
 let lent = /** @type {Element | false} */ (false);
+/** Open it, or fold it: now, since it is measured next, and by the button before it, for the page to know. @param {Element} words */
+function turn(words) {
+  if (!words.matches('.ans-fold')) return turnCard(words);
+  words.toggleAttribute('hidden');
+  /** @type {HTMLElement} */ (words.previousElementSibling).click();
+  return words;
+}
 
 /**
  * Scroll a place 40% down the reading view (one reader-initiated write).
  * @param {Element} root
  * @param {{ ranges: Range[] }} place  none: the words typed are not here
  * @param {boolean} [far]  only when it is out of the comfortable view
- * @param {number} [tries]  the frames a topic's folded section has to open in
  */
-function reveal(root, place, far, tries = 30) {
+function reveal(root, place, far) {
   const sc = root.closest('.screen-scroll'), el = place && place.ranges.length ? place.ranges[0].startContainer.parentElement : null;
-  if (lent && !lent.contains(el)) { if (!lent.classList.contains('collapsed')) turnCard(lent); lent = false; }
-  lent = openCardOf(el) || lent;
-  const fold = el && el.closest(FOLD);
-  if (fold && tries) {   // it opens as it does for the browser's own find, and the page goes there once it stands open
-    if (tries === 30) fold.dispatchEvent(new Event('beforematch'));
-    requestAnimationFrame(() => reveal(root, place, far, tries - 1));
-    return;
-  }
+  if (lent && !lent.contains(el)) { if (lent.isConnected && !lent.matches(FOLDED)) turn(lent); lent = false; }
+  const shut = el && el.closest(FOLDED);
+  if (shut) lent = turn(shut);
   if (!sc || !el || (far && inView(root, place))) return;
   const r = rectOf(place.ranges[0]);
   if (!r || (r.top === 0 && r.bottom === 0)) return;
