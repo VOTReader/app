@@ -26,7 +26,7 @@ import { readingHost } from '../../utils/reading-list.js';
 import { placeTarget } from '../../utils/scroll-place.js';
 import { recall, remember, docKey } from '../components/srch-memory.js';
 import { SelectSheet } from '../components/SelectField.jsx';
-import { translationLabel, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
+import { translationLabel, loadTranslation, holdTranslation, isTranslationLoaded, pageRef } from '../../data/translations.js';
 import { formsToMark } from '../../utils/marked-forms.js';
 import { stepResult } from '../../utils/result-keys.js';
 import { deviceWord } from '../../utils/device-word.js';
@@ -539,11 +539,12 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const bookOrder = sortMode === 'canonical' && tab !== 'all';
 
   // Build "direct" fake entries from parsed ref/passage/book (shown at top before results).
-  const named = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
+  const typedRef = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
   /* A REFERENCE TYPED WITH ITS TRANSLATION (2026-12-23): "rev 22:12 kjv" quotes the KJV and opens in it for the visit, as a verse its KJV
      wording found does (utils/kjv-visit.js). */
-  const typedIn = React.useMemo(() => (named && named.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [named, answered]);
+  const typedIn = React.useMemo(() => (typedRef && typedRef.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [typedRef, answered]);
   const visit = (typedIn && typedIn.id !== translation && typedIn.id) || '';
+  const named = React.useMemo(() => pageRef(typedRef, visit || translation), [typedRef, visit, translation]);
   const [, loaded] = React.useState(0);
   React.useEffect(() => {
     if (!visit) return undefined;

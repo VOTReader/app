@@ -314,6 +314,18 @@ export function readersBible() {
  */
 export function editionBookId(bookId) { return bookId === 'matthew' ? 'matthew-plain' : bookId; }
 
+/**
+ * A typed reference by the page's own numbers: "Romans 14:24" of the WEB is 16:25 there (_VERSIFICATION_ALIAS). Any other is as it came.
+ * @param {any} ref  a ref-bible parse (search/ref-parser.js) @param {string} [code]
+ */
+export function pageRef(ref, code) {
+  for (const key in ref && !ref.chapterEnd ? _VERSIFICATION_ALIAS : {}) {
+    const [of, book, ch] = key.split('|'), own = _VERSIFICATION_ALIAS[key];
+    if (of === code && book === ref.bookId) for (const n in own) if (+own[n][0] === ref.chapter && own[n][1] === ref.verseStart) return { ...ref, chapter: +ch, verseStart: +n, verseEnd: ref.verseEnd && +n + ref.verseEnd - ref.verseStart };
+  }
+  return ref;
+}
+
 /** A chapter as an edition divides it, under its own numbers: undefined until it is in memory.
  *  @param {string} bookId @param {number} chNum @param {string} code @returns {{ n: number, text: string }[] | undefined} */
 export const editionChapter = (bookId, chNum, code) => /** @type {any} */ (window)['BIBLE_' + code.toUpperCase()]?.[bookId]?.[chNum];

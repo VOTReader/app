@@ -26,6 +26,7 @@ import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
 import { passageText } from './panel-model.js';
 import { rangeLabel } from './places.js';
 import { chapterName } from '../chapter-name.js';
+import { pageRef } from '../../data/translations.js';
 
 /**
  * @typedef {{ kind: 'verse'|'range'|'chapter'|'book', lo: number, hi: number, label: string,
@@ -214,7 +215,7 @@ export function goToRows(g, query, opts) {
     seen.add(row.key);
     rows.push(row);
   };
-  const r = parseReference(q, { corpus: 'scriptures' });
+  const r = pageRef(parseReference(q, { corpus: 'scriptures' }), opts && opts.translation);
   const place = placeOfRef(g, r);
   if (!place) {
     for (const bi of booksStarting(g, q)) add(bookPlace(g, bi));
