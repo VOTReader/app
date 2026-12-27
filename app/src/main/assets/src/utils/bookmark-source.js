@@ -73,9 +73,7 @@ export function _bookmarkSourceLabel(hlKey) {
     if (!vs) return m ? chapterName(bookName, chapNum) : bookName;
     // n6-11: a study note's key carries a suffix ("12-s0", "panel-s0");
     // the label names the verse (or the chapter) and says what it is.
-    var vm = vs.match(/^(\d+)(.*)$/);
-    if (vm) return bookName + ' ' + chapNum + ':' + vm[1] + (vm[2] ? ' (study note)' : '');
-    return bookName + ' ' + chapNum + ' (study notes)';
+    return chapterName(bookName, chapNum + ':' + vs);
   }
 
   if (isTextKind(kind)) {

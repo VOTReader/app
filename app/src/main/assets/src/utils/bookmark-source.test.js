@@ -9,8 +9,9 @@ import { buildSourceEndpoint } from './nav-index.js';
 const G = /** @type {any} */ (globalThis);
 
 describe('_bookmarkSourceLabel: Matthew Study Bible keys', () => {
-  it('a verse keeps its plain reference', () => {
+  it('a verse keeps its plain reference, and so do several', () => {
     expect(_bookmarkSourceLabel('study:matthew-5:12')).toBe('Matthew 5:12');
+    expect(_bookmarkSourceLabel('study:matthew-5:3-5')).toBe('Matthew 5:3-5');   // a link made on three verses
   });
 
   it('(n6-11) a verse note names its verse and says it is a study note, never the raw suffix', () => {
