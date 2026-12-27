@@ -12,6 +12,7 @@ import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { shareAndSay } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
+import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { gardenLetterAt, gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
 
@@ -403,6 +404,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const top = typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen() ? modalRegistry.peek() : null;
     if (top) top.dismiss('back'); else if (bare) setBare(false); else onBack();
   });
+  // Every other Back, and Escape, went out from under the hidden bars: they bring them back first too.
+  useInnerBack(bare ? () => setBare(false) : null);
 
   // A turned page is said ("Page 8 of 209, I AM GOD": the letter its words are from is all of it a voice can tell), a beat
   // after the press, when the voice has done with the button, and gone again so it is no stop of its own. Not while the

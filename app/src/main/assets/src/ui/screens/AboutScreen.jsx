@@ -38,6 +38,7 @@ import { InstallRow } from '../components/InstallCard.jsx';
 import { TOUR_LENGTH, TOUR_TASKS } from '../../utils/tour-steps.js';
 import { openWhatsNew } from '../../utils/whats-new.js';
 import { markFirstRunSession } from '../../utils/unasked.js';
+import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { keepView, useTabView } from '../../utils/tab-view.js';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -110,17 +111,6 @@ function CreditsBody({ makers }) {
       </div>
     </>
   );
-}
-
-/** The phone's Back pops an inner page before it leaves the screen (window.__screenBack, read by
-    hooks/use-android-back.js; a sheet on top is the modal registry's and closes first). @param {null | (() => void)} up */
-function useInnerBack(up) {
-  React.useEffect(() => {
-    if (!up) return undefined;
-    const fn = () => { up(); return true; };
-    window.__screenBack = fn;
-    return () => { if (window.__screenBack === fn) window.__screenBack = null; };
-  });
 }
 
 /* WS3 settings (ab-about, ab-credits): About reached from Settings is a page of rows, with Credits and privacy and

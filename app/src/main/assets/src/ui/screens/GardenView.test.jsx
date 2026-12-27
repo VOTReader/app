@@ -638,6 +638,29 @@ describe('GardenView — the phone\'s Back, which Chrome spends on leaving full 
   });
 });
 
+/* 2026-12-27: Escape on a computer, and the browser's Back, went from a picture without its bars straight to Home: they ask
+   the page first (hooks/use-android-back.js, window.__screenBack), and the Garden said nothing. */
+describe('GardenView: Back and Escape with the bars put away', () => {
+  it('bring the bars back and stay; with the bars there they leave', () => {
+    setupGardenGlobals(mkPos());
+    render(<GardenView page={5} onPageChange={() => {}} onBack={() => {}} tier="1600" />);
+    expect(window.__screenBack).toBeFalsy();
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    let stays = false;
+    act(() => { stays = window.__screenBack(); });
+    expect(stays).toBe(true);
+    expect(screen.getByRole('button', { name: 'Full screen' })).toBeTruthy();
+    expect(window.__screenBack).toBeFalsy();
+  });
+  it('a Garden left with its bars away answers no other page\'s Back', () => {
+    setupGardenGlobals(mkPos());
+    const { unmount } = render(<GardenView page={5} onPageChange={() => {}} onBack={() => {}} tier="1600" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    unmount();
+    expect(window.__screenBack).toBeFalsy();
+  });
+});
+
 describe('GardenView — pinch must not leak into the swipe test (gap-garden-viewer-and-image-cache-5)', () => {
   // g.tapStartX/Y is written only by onTouchStart's single-finger branch and
   // was never invalidated once a second finger arrives and the gesture
