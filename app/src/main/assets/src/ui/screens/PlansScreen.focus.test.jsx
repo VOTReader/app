@@ -120,6 +120,26 @@ describe('Pause and Stop, tapped twice by a finger', () => {
   });
 });
 
+describe('a page of the plan he comes back to', () => {
+  it('stands where he left it: the room for the bar at the foot, which comes a frame on, is counted', async () => {
+    const at = new WeakMap(), own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    let longest = 562;
+    Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true,
+      get() { return at.get(this) || 0; },
+      set(y) { at.set(this, Math.min(y, longest)); } });
+    try {
+      render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+      await press(button(/^Start/));
+      at.set(__scrollEl, 600); fireEvent.scroll(__scrollEl);
+      await press(button('Change plan'));
+      expect(__scrollEl.scrollTop).toBe(0);
+      requestAnimationFrame(() => { longest = 642; });
+      await press(button('Back'));
+      expect(__scrollEl.scrollTop).toBe(600);
+    } finally { Object.defineProperty(Element.prototype, 'scrollTop', own); }
+  });
+});
+
 describe('focus follows the reader through Reading plans', () => {
   it('Start lands on the plan it began; a page opened from it, on its heading; Back, on the button that opened it', async () => {
     render(<App />);
