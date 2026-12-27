@@ -1192,6 +1192,7 @@ describe('JournalRecordingSheet W15: honest stages, copy and scrubber', () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     const slider = screen.getByRole('slider', { name: 'Place in the recording' });
+    expect(slider.querySelectorAll('.bar.is-played')).toHaveLength(0);   // not begun: the whole wave stands
     expect(slider.getAttribute('tabindex')).toBe('0');
     expect(slider.getAttribute('aria-valuemin')).toBe('0');
     expect(slider.getAttribute('aria-valuemax')).toBe('65');
