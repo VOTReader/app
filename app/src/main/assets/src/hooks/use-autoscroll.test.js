@@ -25,8 +25,8 @@ vi.mock('../utils/page-turn.js', () => ({ turnPage: () => { if (!turner.go) retu
 
 // ── Harness ────────────────────────────────────────────────────────────
 /** A block of the page's text: what a getComputedStyle stub reads its line height off. */
-const block = (lh, textContent = 'words') => ({ textContent, __lh: lh });
-function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHeight = 24 } = {}) {
+const block = (lh, textContent = 'words', top = 100) => ({ textContent, __lh: lh, getBoundingClientRect: () => ({ top, height: lh }) });
+function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHeight = 24, blocks = [block(lineHeight)] } = {}) {
   const el = {
     scrollTop: 0,
     scrollHeight,
@@ -36,7 +36,7 @@ function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHe
      *  the body text it measures the line height from. */
     querySelector: (sel) => (sel === '.reading-end' && endTop != null
       ? { getBoundingClientRect: () => ({ top: endTop - el.scrollTop }), __lh: 0 } : null),
-    querySelectorAll: () => [block(lineHeight)],
+    querySelectorAll: () => blocks,
   };
   return el;
 }
@@ -421,21 +421,102 @@ describe('end of page', () => {
   });
 
   it('an UNSCROLLABLE page cannot chain-advance at timer speed', () => {
-    // A run of short WTLB entries reaches "the end" instantly. Without the
-    // minimum time-on-page floor this walks the collection in milliseconds.
+    // A run of pages with next to nothing on them reaches "the end" instantly. Without the
+    // least time a page stands this walks the collection in milliseconds.
     const { io, state } = makeIo();
     state.autoNext = true;
     state.endDwell = 0;
     state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
     const ctrl = createAutoScroll(io);
     ctrl.start();
-    runFrames(state, 5);
+    runFrames(state, 78, 50);
+    expect(ctrl.getState().state).toBe('running');
+    runFrames(state, 10, 50);                 // 4 s are over
     expect(ctrl.getState().state).toBe('enddwell');
-    runTimers(state, 1000); // well past the configured 0ms dwell
-    expect(state.advanced).toBe(0); // floored by MIN_PAGE_MS
-    runTimers(state, 3500);
+    runTimers(state);
     expect(state.advanced).toBe(1);
     ctrl.destroy();
+  });
+
+  describe('a page that fits the screen', () => {
+    // On a tablet held upright a poem of fifty words was turned after four seconds.
+    const poem = (words) => makeEl({ scrollHeight: 800, clientHeight: 800, endTop: 500, blocks: [block(24, 'word '.repeat(words))] });
+    function begun(words, more = {}) {
+      const { io, state } = makeIo();
+      Object.assign(state, { lpm: 16, autoNext: true, endDwell: 0, el: poem(words) }, more);
+      const ctrl = createAutoScroll(io);
+      ctrl.start();
+      return { state, ctrl, is: () => ctrl.getState().state };
+    }
+
+    it('stands until its words can be read, and says for how long', () => {
+      const { state, ctrl, is } = begun(56);                          // 4 full lines at 16 a minute: 15 s
+      expect(ctrl.getProgress().remainingMs).toBeCloseTo(15000, -2);
+      runFrames(state, 290, 50);
+      expect(is()).toBe('running');
+      expect(state.el.scrollTop).toBe(0);
+      expect(state.keepScreenOn).toEqual([true]);                     // the phone does not go dark over the poem
+      runFrames(state, 20, 50);
+      expect(is()).toBe('enddwell');
+      ctrl.destroy();
+    });
+
+    it('goes by the speed he sets meanwhile', () => {
+      const { state, ctrl, is } = begun(56);
+      runFrames(state, 151, 50);                                      // half of it is read
+      state.lpm = 32;
+      runFrames(state, 60, 50);
+      expect(is()).toBe('running');
+      runFrames(state, 30, 50);                                       // 3.75 s, not 7.5
+      expect(is()).toBe('enddwell');
+      ctrl.destroy();
+    });
+
+    it('a note read in between takes none of that time, and gives none back', () => {
+      const { state, ctrl, is } = begun(56);
+      runFrames(state, 201, 50);                                      // 10 of the 15 s
+      ctrl.pointerDown(); ctrl.pointerUp();
+      state.modal = true;
+      runTimers(state, 60000);
+      state.modal = false;
+      ctrl.look();
+      runTimers(state, 1300);
+      expect(is()).toBe('running');
+      runFrames(state, 80, 50);
+      expect(is()).toBe('running');
+      runFrames(state, 30, 50);
+      expect(is()).toBe('enddwell');
+      ctrl.destroy();
+    });
+
+    it('another page begins anew; where none follows by itself it ends at once', () => {
+      const { state, ctrl, is } = begun(56);
+      runFrames(state, 310, 50);
+      expect(is()).toBe('enddwell');
+      ctrl.externalNav();
+      state.el = poem(56);
+      ctrl.start();
+      runFrames(state, 200, 50);
+      expect(is()).toBe('running');
+      ctrl.destroy();
+      const alone = begun(56, { autoNext: false });
+      runFrames(alone.state, 10, 50);
+      expect(alone.is()).toBe('ended');
+      alone.ctrl.destroy();
+    });
+
+    it('words under the foot of the screen, and a page begun further down, ask for no more', () => {
+      const long = begun(1, { el: makeEl({ scrollHeight: 800, clientHeight: 800, endTop: 500, blocks: [block(24), block(24, 'word '.repeat(900), 801)] }) });
+      runFrames(long.state, 90, 50);
+      expect(long.is()).toBe('enddwell');
+      long.ctrl.destroy();
+      const el = poem(56);
+      Object.assign(el, { scrollHeight: 900, scrollTop: 100 });
+      const down = begun(56, { el });
+      runFrames(down.state, 90, 50);
+      expect(down.is()).toBe('enddwell');
+      down.ctrl.destroy();
+    });
   });
 
   it('re-arms a RUNNING countdown when the reader changes the dwell', () => {
@@ -463,44 +544,6 @@ describe('end of page', () => {
     expect(state.advanced).toBe(0);
     runTimers(state, 2100);
     expect(state.advanced).toBe(1);
-    ctrl.destroy();
-  });
-
-  it('a re-arm still cannot undercut the minimum time-on-page', () => {
-    // Dropping the dwell to zero mid-countdown must not let a short entry
-    // flick past — the 4s floor is the whole reason it exists.
-    const { io, state } = makeIo();
-    state.autoNext = true;
-    state.endDwell = 10000;
-    state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
-    const ctrl = createAutoScroll(io);
-    ctrl.start();
-    runFrames(state, 5);
-    expect(ctrl.getState().state).toBe('enddwell');
-    const pageStart = 0; // start() ran at t=0
-    state.endDwell = 0;
-    ctrl.rearmDwell();
-    expect(ctrl.getState().advanceAt).toBe(pageStart + 4000); // MIN_PAGE_MS
-    ctrl.destroy();
-  });
-
-  it('applies the minimum time-on-page to the FIRST page too (clock not at zero)', () => {
-    /* start() runs through beginRunning(), which used to leave pageStartedAt
-       at its 0 initializer while resetForPage() stamped it for every
-       auto-advanced page. armDwell() then measured the floor's remainder from
-       epoch zero — hugely negative — so page ONE skipped MIN_PAGE_MS entirely
-       and a short/unscrollable first page chained onward instantly at dwell 0.
-       Every other test starts the fake clock at 0, which hides it. */
-    const { io, state } = makeIo();
-    state.t = 5000;                 // a real session's clock is never at zero
-    state.autoNext = true;
-    state.endDwell = 0;             // no dwell — only the 4s floor can hold it
-    state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
-    const ctrl = createAutoScroll(io);
-    ctrl.start();
-    runFrames(state, 5);
-    expect(ctrl.getState().state).toBe('enddwell');
-    expect(ctrl.getState().advanceAt).toBe(5000 + 4000);
     ctrl.destroy();
   });
 
@@ -618,7 +661,7 @@ describe('side effects', () => {
     state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
     const ctrl = createAutoScroll(io);
     ctrl.start();
-    runFrames(state, 5);
+    runFrames(state, 90, 50);
     runTimers(state, 6000);
     expect(ctrl.getState().state).toBe('ended');
     expect(state.traces.join(' ')).toMatch(/advance threw/);
@@ -682,7 +725,7 @@ describe('runaway guard', () => {
     const ctrl = createAutoScroll(io);
     ctrl.start();
     for (let i = 0; i < 40; i += 1) {
-      runFrames(state, 4);
+      runFrames(state, 90, 50);
       runTimers(state, 5000);
     }
     expect(state.advanced).toBeLessThanOrEqual(20);
@@ -697,7 +740,7 @@ describe('runaway guard', () => {
     state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
     const ctrl = createAutoScroll(io);
     ctrl.start();
-    runFrames(state, 4);
+    runFrames(state, 90, 50);
     runTimers(state, 6000);
     expect(state.advanced).toBe(1);
     ctrl.pointerDown(); // reader is present
@@ -1539,7 +1582,7 @@ describe('useAutoScroll hook', () => {
   function driveToDwell(hook) {
     act(() => { hook.result.current.start(); });
     expect(hook.result.current.state).toBe('running');
-    timers(100);
+    timers(4400);                        // the least a page stands
     expect(hook.result.current.state).toBe('enddwell');
     expect(hook.result.current.advanceAt).toBeGreaterThan(0);
   }
@@ -2183,7 +2226,7 @@ describe('useAutoScroll hook', () => {
     const el = makeScrollEl();
     const { hook } = mountHook(el, baseOpts({ autoNext: true }));
     act(() => { hook.result.current.start(); });
-    timers(100);
+    timers(4400);
     expect(hook.result.current.state).toBe('ended');
     expect(hook.result.current.pauseReason).toBe('boundary');
     hook.unmount();
@@ -2192,7 +2235,7 @@ describe('useAutoScroll hook', () => {
   it('advances at the end of the page, and a dwell edit mid-countdown re-arms', () => {
     const onNext = vi.fn();
     const el = makeScrollEl();
-    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
+    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
     driveToDwell(hook);
     const firstAdvanceAt = hook.result.current.advanceAt;
     act(() => {
@@ -2211,12 +2254,12 @@ describe('useAutoScroll hook', () => {
   it('an advance with no page left at fire time turns nothing', () => {
     const onNext = vi.fn();
     const el = makeScrollEl();
-    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
+    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
     driveToDwell(hook);
     act(() => {
       hook.rerender({ r: ref, o: baseOpts({ autoNext: true }) });
     });
-    timers(4100);
+    timers(6000);
     expect(onNext).not.toHaveBeenCalled();
     // The no-op advance still settles and runs again — and with no page
     // after it the second end is a boundary, not another dwell.
@@ -2230,7 +2273,7 @@ describe('useAutoScroll hook', () => {
     vi.stubGlobal('DiagnosticLog', { error });
     const onNext = vi.fn(() => { throw new Error('boom'); });
     const el = makeScrollEl();
-    const { hook } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
+    const { hook } = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
     driveToDwell(hook);
     timers(4100);
     expect(hook.result.current.state).toBe('ended');
@@ -2240,7 +2283,7 @@ describe('useAutoScroll hook', () => {
 
     // No error sink at all: the same failure still lands cleanly.
     vi.stubGlobal('DiagnosticLog', {});
-    const second = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
+    const second = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
     driveToDwell(second.hook);
     timers(4100);
     expect(second.hook.result.current.state).toBe('ended');
@@ -2249,7 +2292,7 @@ describe('useAutoScroll hook', () => {
 
     // A throwing sink is swallowed too.
     vi.stubGlobal('DiagnosticLog', { error: () => { throw new Error('log boom'); } });
-    const third = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
+    const third = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
     driveToDwell(third.hook);
     timers(4100);
     expect(third.hook.result.current.state).toBe('ended');
