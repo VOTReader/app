@@ -299,9 +299,10 @@ function startRestore(saved, onRead) {
     lateTimer = setTimeout(release, HOLD_MS);
   }
   // A page shorter now than the place is deep (an entry read, not written) is held at its end while more may still be drawn.
-  // His finger on what is there ends that: the page did not move under it for a second and a half.
-  var hand = false;
-  var onHand = function () { hand = !!__scrollEl && (!anchorKey || anchorContentTop(__scrollEl, anchorKey) != null); };
+  // His finger ends that once the page has been put as deep as it goes: it did not move under it for a second and a half.
+  // Not before: a finger already moving when the words came was heard first, and the page stood at its top.
+  var hand = false, put = false;
+  var onHand = function () { hand = put; };
   var over = function () { hear('remove', MOVES, onHand); document.body.classList.remove('scroll-restoring'); };
   hear('add', MOVES, onHand);
   var land = function () {
@@ -313,6 +314,7 @@ function startRestore(saved, onRead) {
       var t = best();
       __scrollEl.scrollTop = t.y;
       announcePlaced(__scrollEl);
+      put = anchorKey ? anchorContentTop(__scrollEl, anchorKey) != null : __scrollEl.scrollHeight > __scrollEl.clientHeight;
       // Ready when the anchor resolved (precise), OR — no anchor wanted/found —
       // the container is tall enough for the pixel fallback. While an anchor IS
       // wanted but its element hasn't rendered yet (cold boot), keep retrying.
