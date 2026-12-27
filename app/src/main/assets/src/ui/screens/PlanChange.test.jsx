@@ -47,6 +47,24 @@ describe('the slider of a plan partly read', () => {
   });
 });
 
+describe('a plan read in another window meanwhile', () => {
+  it('keeps those checks, whatever is changed here before the page has drawn them', () => {
+    run = startPlan('john', NOW);
+    render(<PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />);
+    const there = [...dayItems(run, 0), ...dayItems(run, 1)].map((it) => it.k), checks = () => Object.keys(run.ticks);
+    const read = () => { for (const k of there) run = tickItem(run, k, todayKey(NOW), NOW.getTime()); };
+    read();
+    fireEvent.change(screen.getByRole('slider'), { target: { value: String(Number(screen.getByRole('slider').value) + 1) } });
+    expect(checks()).toEqual(there);
+    // What is left begins after what was read there.
+    expect(dayItems(run, 2)[0].k).toBe('john:' + (there.length + 1));
+    fireEvent.click(screen.getByRole('switch', { name: 'Saturday' }));
+    expect(checks()).toEqual(there);
+    fireEvent.click(screen.getByRole('button', { name: /^Pause/ }));
+    expect([run.status, checks()]).toEqual(['paused', there]);
+  });
+});
+
 describe('the next week’s audio', () => {
   const connection = (value) => Object.defineProperty(window.navigator, 'connection', { configurable: true, value });
   afterEach(() => connection(undefined));
