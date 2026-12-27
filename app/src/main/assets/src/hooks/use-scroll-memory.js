@@ -398,8 +398,8 @@ export function useScrollMemory({
   const prevTabRef = React.useRef(activeTab);
   const prevTabsRef = React.useRef(/** @type {any[] | null} */ (Array.isArray(tabs) ? tabs : null));
   const switchedRef = React.useRef(false);
-  // How many pages the way back holds, at the last commit and at this one: a link makes it longer, Back shorter.
-  const wayRef = React.useRef({ was: 0, now: 0 });
+  // The way back at the last commit and at this one: a link makes it longer, Back shorter.
+  const wayRef = React.useRef({ was: /** @type {any[]} */ ([]), now: /** @type {any[]} */ ([]) });
   // lw-check-fix-11 (review 12-06 MED 1): the restore below must follow the TAB, not only its key and index. Closing
   // the shown tab slides the next one into the same index, and Undo's Reopen puts one back there; with both tabs on
   // the same chapter or letter neither the key nor the index changes, so the restore did not run and the tab that
@@ -624,7 +624,7 @@ export function useScrollMemory({
     const now = Array.isArray(tabs) ? tabs : null;
     const switched = tabSwitched(left, prevTabsRef.current, prevTabIdxRef.current, activeTab, tabs, activeTabIdx);
     switchedRef.current = switched;
-    wayRef.current = { was: wayRef.current.now, now: ((activeTab && activeTab.fromLetterStack) || []).length };
+    wayRef.current = { was: wayRef.current.now, now: (activeTab && activeTab.fromLetterStack) || [] };
     const live = liveScrollRef.current;
     if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
       const prevKey = live.key;
@@ -668,8 +668,11 @@ export function useScrollMemory({
     // A page left without a scroll keeps its place, and is a page he has just been on.
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
     const left = live || (activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
+    const { was, now } = wayRef.current;
     if (!switchedRef.current && prevKey !== key && left) {
-      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left) }));
+      // A page has one place, and a link may lead back into it: the way back keeps where he left it for itself (leftAt).
+      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left),
+        ...(now.length > was.length ? { fromLetterStack: t.fromLetterStack.map((/** @type {any} */ e, /** @type {number} */ i) => (i === now.length - 1 ? { ...e, leftAt: [prevKey, left] } : e)) } : null) }));
       if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
@@ -715,9 +718,9 @@ export function useScrollMemory({
     const own = sameEntry && live && live.key === prevKey ? recordOf(live) : places && places[sameEntry ? prevKey : key];
     // Back, another tab and the app opened again find the page as this tab had it. Opened any other way, a page that is
     // read opens where he was in it last, in whichever tab (utils/tab-places.js).
-    const { was, now } = wayRef.current;
-    const goesTo = !opening && !switchedRef.current && prevKey !== key && now >= was;
-    const saved = anew ? null : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
+    const goesTo = !opening && !switchedRef.current && prevKey !== key && now.length >= was.length;
+    const back = !switchedRef.current && was[now.length] && was[now.length].leftAt;
+    const saved = anew ? null : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : back && back[0] === key ? back[1] : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
     if (anew) atTop();
@@ -725,9 +728,8 @@ export function useScrollMemory({
     // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
     // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
     // Back, another tab, the app opened again, Continue reading and the lists of what he has read return to a page: exactly there.
-    const stack = (activeTab && activeTab.fromLetterStack) || [];
     const picked = goesTo && (
-      now > was ? !RETURNS.has(stack[now - 1].sourceScreen)
+      now.length > was.length ? !RETURNS.has(now[now.length - 1].sourceScreen)
         : CONTENTS.test(prevKey) || COL_BY_INDEX_SC.has(prevKey) || prevKey === 'search' && isSearchLook({ ...activeTab, screen, bookId, chapterNum, letterId, studyId, studyChapterId }));
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
