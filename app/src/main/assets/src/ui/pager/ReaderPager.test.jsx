@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, render, cleanup } from '@testing-library/react';
 import ReactDOM from 'react-dom';
 import { registerReadingList, setReadingHost } from '../../utils/reading-list.js';
-import { turnPage } from '../../utils/page-turn.js';
+import { turnPage, registerPageKind } from '../../utils/page-turn.js';
 import { placeOfKey, nextPlace, prevPlace } from '../../utils/reading-order.js';
 import { PageContext } from './page-context.js';
 import { pageEnds } from './page-ends.js';
@@ -15,7 +15,8 @@ import { ReaderPager } from './ReaderPager.jsx';
 vi.mock('./beside.js', () => ({ besideDeps: (deps, tab, page, act) => ({ ...deps, place: page.place, openLink: act('openLink') }), needText: () => {}, textReady: () => true }));
 vi.mock('./use-page-end.js', () => ({ usePageEnd: () => () => {} }));
 vi.mock('../components/TopBar.jsx', () => ({ TopBar: () => <nav className="top-nav"><button>Search</button></nav> }));
-vi.mock('../components/AutoScrollControl.jsx', () => ({ AutoScrollControl: () => null }));
+const told = vi.hoisted(() => ({ auto: null }));   // what the pager tells auto-scroll
+vi.mock('../components/AutoScrollControl.jsx', () => ({ AutoScrollControl: (props) => { told.auto = props; return null; } }));
 
 const G = globalThis;
 const kept = {};
@@ -169,6 +170,20 @@ describe('ReaderPager', () => {
     expect(page('genesis:4')).toBeNull();   // the list begins here
     act(() => { turnPage('next'); }); await quiet();
     expect(document.querySelector('.trial-bar')).toBe(bar); expect(bar.textContent).toBe('2 of 3'); expect(tab.listAt).toBe('genesis:6');
+  });
+
+  // It turned on from "Day 1 is done" by itself, into tomorrow's reading and the one after, and each was checked off as read (12-27).
+  it('auto-scroll turns to the page that ends a plan\u2019s day and stops there, as the voice does; the reader himself goes on', async () => {
+    const day1 = placeOfKey('genesis:5'), end = placeOfKey('plan-end:r:0'), day2 = placeOfKey('genesis:6');
+    registerPageKind('plan-end', () => <div className="screen-scroll"><h1>Day 1 is done</h1></div>);
+    const after = (p) => (p.kind === 'plan-end' ? day2 : p.chapter === 5 ? end : null);
+    registerReadingList('trial', () => ({ id: 'trial:1', next: after, prev: (p) => (p.kind === 'plan-end' ? day1 : p.chapter === 6 ? end : null), position: () => ({ at: 1, of: 2 }), Bar: () => <nav /> }));
+    await open({ ...TAB, listId: 'trial:1', listAt: 'genesis:5' });
+    expect(told.auto.canTurn).toBe(true);
+    act(() => { turnPage('next'); }); await quiet();
+    expect(live().querySelector('h1').textContent).toBe('Day 1 is done'); expect(told.auto.canTurn).toBe(false);
+    act(() => { turnPage('next'); }); await quiet();
+    expect(live().querySelector('h1').textContent).toBe('genesis 6'); expect(told.auto.canTurn).toBe(false);   // nothing comes after it in this list
   });
 });
 
