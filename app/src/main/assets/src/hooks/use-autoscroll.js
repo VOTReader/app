@@ -594,9 +594,10 @@ export function createAutoScroll(io) {
       return;
     }
 
-    // READ-FIRST drift absorb (never a pause — see the module header).
+    // READ-FIRST drift absorb (never a pause — see the module header). Measured anew at once: the phone was turned, say, and
+    // the page put back at its line in the longer layout. Past the end of the old one it is not at the end of this.
     const actual = el.scrollTop || 0;
-    if (Math.abs(actual - lastWritten) > DRIFT_PX) pos = actual;
+    if (Math.abs(actual - lastWritten) > DRIFT_PX) { pos = actual; metricsAt = 0; }
 
     refreshMetrics(el, false);
 
