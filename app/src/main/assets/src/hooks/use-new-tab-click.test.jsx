@@ -24,6 +24,7 @@ function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }] }) {
     <button id="play" onClick={() => setPlays((n) => n + 1)}>Play</button>
     <button id="tab" onClick={() => setTabs((p) => [...p, { id: 'new', screen: 'home' }])}>New tab</button>
     <p id="words">Words</p><a id="link" href="#x">Site</a>
+    <p><a href="#" onClick={(e) => { e.preventDefault(); go({ screen: 'letter', letterId: 'y' }); }}>From <i id="source">a letter</i></a></p>
   </div>;
 }
 const mouse = (/** @type {string} */ sel, /** @type {string} */ type, over = {}) => {
@@ -49,6 +50,13 @@ describe('a place opened in a new tab', () => {
     expect(now.activeTabIdx).toBe(0);
     expect(new Set(drawn)).toEqual(new Set(['list']));
     expect(arm).not.toHaveBeenCalled();   // a page nobody has seen is no resume place
+  });
+  it('a link in the text that opens a page of the app is no different: the source of an answer, a letter named in a letter', () => {
+    render(<App />);
+    expect(mouse('#source', 'click', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(mouse('#source', 'auxclick', { button: 1 }).defaultPrevented).toBe(true);
+    expect(now.tabs.map((/** @type {any} */ t) => t.screen + (t.letterId || ''))).toEqual(['list', 'lettery', 'lettery']);
+    expect(now.activeTabIdx).toBe(0);
   });
   it('the notice names it and goes there', () => {
     render(<App />);
