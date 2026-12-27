@@ -10,6 +10,7 @@
    call time, and a store that is not there yet gives a null web.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { setQuotes } from '../study-titles.js';
 import { buildVotRail, buildPersonalGraph, buildCuratedUnderlay } from './personal-graph.js';
 
 /**
@@ -82,10 +83,10 @@ export function buildPersonal(graph) {
       if (!st || !st.chapters) continue;
       const key = st.slug || st.id;
       collections.push({
-        volKey: 'study-' + key, label: st.title,
+        volKey: 'study-' + key, label: setQuotes(st.title),   // named as its own pages set it, its chapters too
         short: SHORT_STUDY[st.id] || SHORT_STUDY[key] || 'Study',
         group: 'studies', join: STUDIES_NAME,
-        items: st.chapters.map((c) => ({ id: c.id, title: c.title || st.title })),
+        items: st.chapters.map((c) => ({ id: c.id, title: setQuotes(c.title || st.title) })),
       });
     }
   }
