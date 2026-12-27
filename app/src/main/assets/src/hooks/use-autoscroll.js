@@ -667,12 +667,12 @@ export function createAutoScroll(io) {
     /**
      * A finger landed on the reader. Yield instantly — latency here is felt
      * directly — and remember that a soft resume is owed.
-     * @param {string} [what] what is down from now on
+     * @param {string} [what] what is down from now on; '' for a wheel or a key, gone as it came
      * @param {boolean} [opens] whether it may open something
      */
     pointerDown(what = 'finger', opens = true) {
       if (destroyed) return;
-      down = what;
+      if (what) down = what;
       if (opens) beside = false;
       // Any real interaction clears the runaway chain: the reader is present.
       chain = 0;
@@ -683,8 +683,8 @@ export function createAutoScroll(io) {
       if (state === 'running' || state === 'enddwell' || state === 'advancing') owe();
     },
     /** Finger lifted — resume after stillness. */
-    pointerUp() {
-      down = '';
+    pointerUp(what = down) {
+      if (what === down) down = '';
       this.look();
     },
     /** Something opened or closed, or other words are chosen: a run that waits for them goes on once they are gone. */
@@ -857,15 +857,16 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       .forEach((type) => on.addEventListener(type, fn, { capture: true, passive: true, signal: off.signal }));
     hear(el, 'touchstart mousedown', onDown);
     hear(document, 'touchend touchcancel mouseup dragend', onUp);   // chosen words dragged with the mouse end in no mouseup
+    hear(el, 'contextmenu', () => ctrl.pointerUp('mouse'));         // on a Mac the browser's own menu takes the mouse's lift
     hear(document, 'visibilitychange', onVis);
     hear(el, 'scroll', () => ctrl.moved());
     // Wheel means the reader took over deliberately (desktop). So does a key; and a note opened with
     // the keyboard or by TalkBack makes no touch, only these.
-    const hand = (/** @type {any} */ e) => { ctrl.pointerDown('finger', opens(e)); ctrl.pointerUp(); };
+    const hand = (/** @type {any} */ e) => { ctrl.pointerDown('', opens(e)); ctrl.look(); };
     hear(el, 'wheel click keydown', hand);
     // A key that scrolls, pressed with the focus on the pill, is heard by the focus it hands the page (use-desktop-keyboard.js).
-    // A mouse hands it that too as it is pressed, and has paused the run by then.
-    hear(el, 'focusin', (e) => { if (e.target === scrollRef.current && ctrl.getState().state !== 'paused') hand(e); });
+    // A mouse hands it that too as it is pressed, and is down by then.
+    hear(el, 'focusin', (e) => { if (e.target === scrollRef.current) hand(e); });
 
     // Whether the last press was off the page: on the bar, its arrows or the player, or Find's shortcut.
     let outside = false;

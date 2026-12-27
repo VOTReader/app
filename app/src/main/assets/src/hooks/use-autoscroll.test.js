@@ -1995,6 +1995,33 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
+    it('two fingers down and one lifted is no lift; a touch the browser takes over is one', () => {
+      run();
+      const touch = (type, left) => act(() => { page.firstChild.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches: Array(left) })); });
+      touch('touchstart', 1); touch('touchstart', 2); touch('touchend', 1);
+      timers(5000);
+      expect(st()).toBe('paused');
+      touch('touchcancel', 0);
+      timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('a mouse button held is held whatever the wheel does; a Mac tells its lift to its own menu, not to the page', () => {
+      run();
+      act(() => { page.firstChild.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); page.dispatchEvent(new Event('wheel')); });
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { page.firstChild.dispatchEvent(new Event('contextmenu', { bubbles: true })); });
+      timers(1200);
+      expect(st()).toBe('running');
+      act(() => { for (const type of ['touchstart', 'contextmenu']) page.firstChild.dispatchEvent(new Event(type, { bubbles: true })); });   // a long press
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { page.firstChild.dispatchEvent(new Event('touchend', { bubbles: true })); });
+      timers(1200);
+      expect(st()).toBe('running');
+    });
+
     it('a copy made as the words are chosen is no shortcut that opens something: the run is still owed', () => {
       run();
       act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true })); });
