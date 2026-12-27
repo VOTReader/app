@@ -81,7 +81,7 @@
 
 import { showToast } from '../utils/toast.js';
 import { noteLoading, noteDone, noteGaveUp } from '../utils/wait-notice.js';
-import { findEntryContext } from '../data/scripture-resolution.js';
+import { COL_BY_LETTER_SC, findEntryContext } from '../data/scripture-resolution.js';
 import { pageKeyOf } from '../utils/hl-keys.js';
 
 /* sweep v059: what a Bible jump says when its corpus cannot load. */
@@ -190,8 +190,9 @@ export function useNavigateToLink({
     // Bail before any of that and kick the corpus. s03.2: the tap then waited in
     // silence for a re-tap. It says it is loading, and once the letters land it
     // finds the entry's screen and finishes the jump, as a Bible jump does: only if
-    // the reader has not moved and no tab action ran meanwhile (W39).
-    if (endpoint && _NEEDS_SCREEN[endpoint.type] && !endpoint.screen) {
+    // the reader has not moved and no tab action ran meanwhile (W39). A screen the
+    // app has no more (a link keeps the one its end had) is none, and went Home.
+    if (endpoint && _NEEDS_SCREEN[endpoint.type] && !COL_BY_LETTER_SC.has(endpoint.screen)) {
       const id = endpoint.letterId || endpoint.entryId;
       const load = typeof window.__loadVotCorpus === 'function' ? window.__loadVotCorpus : null;
       if (!load || !id) { noteGaveUp('Couldn’t open that link.'); return; }

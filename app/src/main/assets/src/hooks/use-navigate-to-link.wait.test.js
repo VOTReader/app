@@ -118,6 +118,17 @@ describe('useNavigateToLink — a letter link before the letters load (s03.2)', 
     expect(p.setScreen).not.toHaveBeenCalled();
   });
 
+  it('so does a link to it, though a link keeps the screen its end had: it went Home without a word', async () => {
+    window.__loadVotCorpus = vi.fn(() => Promise.resolve());
+    const p = makeParams({ screen: 'bible-ch', bookId: 'romans', chapterNum: 8 });
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'left-the-app', key: 'letter:left-the-app:3', screen: 'left-the-app-letter' }); });
+    await flush();
+    expect(toast().textContent).toBe('That place is no longer in the app.');
+    expect(p.setScreen).not.toHaveBeenCalled();
+    expect(p.pushFromLetter).not.toHaveBeenCalled();
+  });
+
   it('says so when the letters cannot load', async () => {
     window.__loadVotCorpus = vi.fn(() => Promise.reject(new Error('offline')));
     const p = makeParams();
