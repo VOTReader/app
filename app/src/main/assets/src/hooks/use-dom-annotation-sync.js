@@ -162,8 +162,13 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
     if (miss) miss.stop();
     missRef.current = { key: sk, place: here, stop: watchReaderScroll(sk, missRef) };
     // A link to the top of a page whose first block is no passage (a study's prophecy cards, a heading, a picture): there is
-    // nothing to scroll to, and the page over the app (utils/opening.js) waited out its 2.5 s.
-    if (sk.endsWith(':0') && here.includes(sk.split(':')[1])) announceLanding(document.querySelector('.pager-page.is-active .screen-scroll'));
+    // nothing to scroll to, and the page over the app (utils/opening.js) waited out its 2.5 s. One he has read opens at its
+    // top too, not where he was (12-27).
+    if (sk.endsWith(':0') && here.includes(sk.split(':')[1])) {
+      const col = document.querySelector('.pager-page.is-active .screen-scroll');
+      announceLanding(col);
+      if (col) col.scrollTop = 0;
+    }
   }
 }
 

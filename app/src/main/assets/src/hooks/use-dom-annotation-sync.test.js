@@ -267,11 +267,15 @@ describe('useDomAnnotationSync — apply pass', () => {
       act(() => { vi.advanceTimersByTime(80); });
       unmount();
     };
+    const col = /** @type {HTMLElement} */ (sc.firstElementChild);
+    col.scrollTop = 900;                                                           // where he was in it last
     go('letter:mtm-ch2:0', 'home||||||');                                          // the page before it is still drawn
     go('letter:mtm-ch2:7', 'bible-study-chapter||||mtm|mtm-ch2');                  // a passage that is not here
     expect(landed).not.toHaveBeenCalled();
+    expect(col.scrollTop).toBe(900);
     go('letter:mtm-ch2:0', 'bible-study-chapter||||mtm|mtm-ch2');
     expect(landed).toHaveBeenCalledTimes(1);
+    expect(col.scrollTop, 'the top is what the link names').toBe(0);
     document.body.removeChild(sc);
   });
 
