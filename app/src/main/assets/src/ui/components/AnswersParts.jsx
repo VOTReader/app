@@ -171,7 +171,7 @@ export function useAnswersBookmarks(entries) {
   return React.useMemo(() => {
     if (!has || !entries) return [];
     const byId = new Map(entries.map((e) => [e.id, e]));
-    return BookmarkStore.all().map((b) => ({ entry: b.hlKey.startsWith('wtlb:') ? byId.get(b.hlKey.slice(5)) : null, created: b.created || 0 }))
+    return BookmarkStore.all().map((b) => ({ entry: b.hlKey.startsWith('wtlb:') ? byId.get(b.hlKey.slice(5)) : null, created: b.created || 0, place: (b.places || [])[0] }))
       .filter((r) => r.entry).sort((a, b) => b.created - a.created);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- ver is the store's version: a new one means new bookmarks
   }, [entries, ver, has]);

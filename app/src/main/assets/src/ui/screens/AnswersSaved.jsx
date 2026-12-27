@@ -13,7 +13,7 @@
    device: these are the reader's own marks, listed, never sent.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { answersSavedSum, answersParaSource } from '../../utils/answers-extras.js';
+import { answersSavedSum, answersParaSource, answersIsTopicKey } from '../../utils/answers-extras.js';
 import { answersHitSource, answersOpenablePool } from '../../utils/answers-browse.js';
 import { answersIndexOf, answersPlainText } from '../../utils/answers-search.js';
 import { EmptyState } from '../components/UiParts.jsx';
@@ -73,6 +73,12 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
     // the marked words in it, not the paragraph's: one can be five screens tall, and it opened at its first line
     onOpenTopic(id, p ? it.words || p.text : null, 'Saved answers', null, null, it.index, it.gid);
   };
+  // one made on a paragraph, before 12-26, opens there, as it does from Yours: a topic can take an hour, and it opened at its top
+  const openMarked = (/** @type {any} */ m) => {
+    const at = m.place && answersIsTopicKey(entries, m.place.key.replace(/:\d+-\d+$/, ''));
+    if (at) open(at.id, { index: at.index, words: m.place.text });
+    else onOpenTopic(m.entry.id, null, 'Saved answers');
+  };
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, false)}
       utility={{ title: 'Saved answers', onBack, backLabel: 'Answers',
@@ -85,7 +91,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
             <div className="ans-sechead"><h2 className="ans-h2" id="ans-saved-bkm">Bookmarked answers</h2><span className="ans-count">{marked.length}</span></div>
             <div className="ans-box">
               {marked.map((m) => <AnsRow key={m.entry.id} title={<LeadTitle title={m.entry.title} />} sub={m.created ? 'Bookmarked ' + relativeDate(m.created) : null}
-                onClick={() => onOpenTopic(m.entry.id, null, 'Saved answers')} />)}
+                onClick={() => openMarked(m)} />)}
             </div>
           </section>
         ) : null}
