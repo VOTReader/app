@@ -240,7 +240,7 @@ function startRestore(saved, onRead) {
     return function () {};
   }
   document.body.classList.add('scroll-restoring');
-  var raf = 0, raf2 = 0, tries = 0;
+  var raf = 0, raf2 = 0, tries = 0, landed = false;
   var MAX_TRIES = 90; // ~1.5s @ 60fps — covers cold-boot corpus load + paint
   var ROW_TRIES = 15; // a list draws its rows together
 
@@ -252,11 +252,15 @@ function startRestore(saved, onRead) {
     saved = null; onRead();
     return { y: 0, anchored: true };
   }
+  // A link into the very page the app opens on leaves this restore running (no key changed), and Safari's first frames come
+  // late: the one below put him back on his old verse after the link had landed, and held him there (12-27).
+  function onLanding(/** @type {Event} */ e) { if (e.target === __scrollEl) { landed = true; release(); } }
   function settle() {
+    hear('remove', MOVES, onHand);
     raf = requestAnimationFrame(function () {
-      if (__scrollEl) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
+      if (__scrollEl && !landed) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
       raf2 = requestAnimationFrame(function () { document.body.classList.remove('scroll-restoring'); });
-      hold();
+      if (!landed) hold();
     });
   }
   // Something above him is drawn later still (a card that waits for its numbers, chips laid out in a second pass), or the
@@ -305,6 +309,7 @@ function startRestore(saved, onRead) {
   var over = function () { hear('remove', MOVES, onHand); document.body.classList.remove('scroll-restoring'); };
   hear('add', MOVES, onHand);
   var land = function () {
+    if (landed) { settle(); return; }
     tries += 1;
     var deadline = tries >= MAX_TRIES;
     if (hand || (deadline && !__scrollEl)) { over(); return; }
@@ -319,12 +324,14 @@ function startRestore(saved, onRead) {
       var tallEnough = (__scrollEl.scrollHeight - __scrollEl.clientHeight) >= t.y - 2;
       // A list that has been drawn a while without the row he left at: the row is gone (a note deleted, a bookmark moved).
       var rowGone = tries > ROW_TRIES && !!__scrollEl.querySelector('[data-place]');
-      if (t.anchored || ((!anchorKey || rowGone) && tallEnough) || deadline) { hear('remove', MOVES, onHand); settle(); return; }
+      if (t.anchored || ((!anchorKey || rowGone) && tallEnough) || deadline) { settle(); return; }
     }
     raf = requestAnimationFrame(land);
   };
+  document.addEventListener('vot:landing', onLanding, true);
   land();
   return function () {
+    document.removeEventListener('vot:landing', onLanding, true);
     release();
     cancelAnimationFrame(raf); cancelAnimationFrame(raf2);
     over();
