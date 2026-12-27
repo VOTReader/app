@@ -6,7 +6,7 @@
    selection exists, then enables to "Link these verses" and confirms.
    Reads bare globals, so we stub them. */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { VersePickerScreen } from './VersePickerScreen.jsx';
 import { snapRangeToWords } from '../../renderer/annotation-engine.jsx';
@@ -649,5 +649,70 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
     } finally { vi.useRealTimers(); }
     fireEvent.click(nums(container)[3]);
     expect(ringed(container)).toEqual([4]);
+  });
+});
+
+/* 2026-12-27: the button asks for a tap on a verse, and a tap on the verse did nothing: its small number alone took one. And
+   words selected, then let go with a tap, were still what the button linked, with nothing on the page to show it. */
+describe('VersePickerScreen: a verse is tapped anywhere, and what the button links is what is marked', () => {
+  const g = /** @type {any} */ (globalThis);
+  let css, getSelectionOrig, marks;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    stubGlobals();
+    css = g.CSS; getSelectionOrig = window.getSelection; marks = new Map();
+    g.CSS = { ...css, highlights: marks };
+    g.Highlight = class { constructor(...ranges) { this.words = ranges.map(String); } };
+  });
+  afterEach(() => { cleanup(); g.CSS = css; delete g.Highlight; window.getSelection = getSelectionOrig; vi.useRealTimers(); });
+  const words = (c, n) => c.querySelector('[data-verse="' + n + '"] .picker-verse-text');
+  const now = (c) => [c.querySelector('.picker-footer-btn').textContent, [...c.querySelectorAll('.is-selected')].map((r) => Number(r.dataset.verse)), marks.has('vot-landing') ? marks.get('vot-landing').words : []];
+  const heard = () => { act(() => { document.dispatchEvent(new Event('selectionchange')); }); act(() => { vi.advanceTimersByTime(200); }); };
+  /** Words selected, from one verse to another; the test lets go of them. */
+  const select = (a, from, b, to) => {
+    const range = document.createRange();
+    range.setStart(a.firstChild, from);
+    range.setEnd(b.firstChild, to);
+    const sel = { isCollapsed: false, rangeCount: 1, anchorNode: a.firstChild, getRangeAt: () => range, toString: () => range.toString(), removeAllRanges: () => {} };
+    window.getSelection = /** @type {any} */ (() => sel);
+    heard();
+    return sel;
+  };
+
+  it('a tap on its words chooses a verse, a tap on another the verses between them', () => {
+    const { container: c } = render(<VersePickerScreen {...baseProps} />);
+    expect(c.querySelector('.picker-breadcrumb').textContent).toBe('Linking from John 3:16. Tap a verse, or select words.');
+    fireEvent.click(words(c, 2));
+    expect(now(c)).toEqual(['Link to Genesis 1:2', [2], []]);
+    fireEvent.click(words(c, 1));
+    expect(now(c)).toEqual(['Link to Genesis 1:1-2', [1, 2], []]);
+  });
+
+  it('the tap that lets go of selected words takes them from the button too, and the next one chooses its verse', () => {
+    const { container: c } = render(<VersePickerScreen {...baseProps} />);
+    const sel = select(words(c, 1), 0, words(c, 1), 16);
+    expect(now(c)).toEqual(['Link to Genesis 1:1', [], ['In the beginning']]);
+    const tap = () => { fireEvent.pointerDown(words(c, 2)); sel.isCollapsed = true; fireEvent.click(words(c, 2)); heard(); };
+    tap();
+    expect(now(c)).toEqual(['Tap a verse first', [], []]);
+    tap();
+    expect(now(c)).toEqual(['Link to Genesis 1:2', [2], []]);
+  });
+
+  it('a selection that goes as the focus comes to a button (Safari, by Tab) or as the button is pressed leaves its words, marked', () => {
+    const { container: c } = render(<VersePickerScreen {...baseProps} />);
+    const sel = select(words(c, 1), 17, words(c, 2), 13), button = /** @type {HTMLElement} */ (c.querySelector('.picker-footer-btn'));
+    const kept = ['Link to Genesis 1:1-2', [], ['God created the heavens and the earth.', 'And the earth']];
+    expect(now(c)).toEqual(kept);
+    act(() => { button.focus(); });
+    Object.assign(sel, { isCollapsed: true, rangeCount: 0 });
+    heard();
+    expect(now(c)).toEqual(kept);
+    fireEvent.pointerDown(button);
+    sel.rangeCount = 1;
+    heard();
+    fireEvent.pointerUp(button);
+    fireEvent.click(button);
+    expect(window.persistLink.mock.calls[0][1]).toMatchObject({ partial: true, verse: 1, verseEnd: 2, charStart: 17, charEnd: 13 });
   });
 });

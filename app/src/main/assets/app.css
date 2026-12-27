@@ -5102,9 +5102,8 @@
       color: var(--cream-dim); line-height: 1.7;
       user-select: text; -webkit-user-select: text;
     }
-    /* Character-precise native selection. The verse number stays tappable
-       (quick-select whole verse) while the verse text accepts native drag-
-       select for fine-grained excerpts. */
+    /* A tap on a verse chooses it whole; its text takes a selection of its
+       own for less than that. */
     .picker-verse-selectable {
       margin: 0 0 14px; padding: 0;
     }
@@ -5673,8 +5672,7 @@
     /* ── W2g readers (mock v2 r-link2, r-links): the chosen verse is washed gold with its number in a gold
        disc; the letter twin's find field. "Links here" is a bottom sheet: count and close in the head, a card per
        link on surface-2, then Open | My Web | Delete. ── */
-    .picker-verse-num { position: relative; vertical-align: 0.4em; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; }
-    .picker-verse-num::before { content: ''; position: absolute; inset: -12px -8px; }
+    .picker-verse-num { vertical-align: 0.4em; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; }
     .picker-verse-selectable.is-selected { border-radius: 4px; background: var(--accent-soft); box-shadow: 0 0 0 5px var(--accent-soft); }
     .is-selected .picker-verse-num { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); vertical-align: 0.15em; }
     .link-sidebar-overlay { position: fixed; inset: 0; z-index: 8000; display: flex; align-items: flex-end; justify-content: center; padding-top: var(--inset-top, 0px); padding-bottom: max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)); background: var(--scrim); animation: selectSheetBackdropIn 0.2s ease; }

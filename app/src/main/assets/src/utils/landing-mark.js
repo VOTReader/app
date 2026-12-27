@@ -154,11 +154,10 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
 /** @returns {any} the highlight registry, or null on an engine without one */
 const registry = () => (canHighlight() ? CSS.highlights : null);
 
-/** Paint the landed words (a later landing replaces an earlier one's). @param {Range | null} range */
-export function markLanding(range) {
-  const reg = registry();
-  if (!reg || !range) return;
-  reg.set(HIGHLIGHT, new Highlight(range));
+/** Paint the landed words (a later landing replaces an earlier one's). @param {Array<Range | null>} ranges */
+export function markLanding(...ranges) {
+  const reg = registry(), words = /** @type {Range[]} */ (ranges.filter(Boolean));
+  if (reg && words.length) reg.set(HIGHLIGHT, new Highlight(...words));
 }
 
 const PLACE = 'data-led-to';
