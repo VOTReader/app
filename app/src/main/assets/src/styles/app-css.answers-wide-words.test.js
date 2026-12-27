@@ -55,4 +55,9 @@ describe('a row of Saved answers', () => {
   it('breaks a word longer than the row: an address in his note, or in the words he marked', () => {
     expect(body('.ans-saved-row .ans-hit')).toContain('overflow-wrap:break-word');
   });
+  it('is a card, its line the card\'s own on every side: the last of a topic had none at its foot', () => {
+    expect(body('.ans-box>:where(:not(.ui-link))')).toContain('border:1pxsolidvar(--line)');
+    expect(body('.ans-saved-row')).not.toContain('border');
+    expect(body('.ans-saved-row:last-child')).toBe('');
+  });
 });
