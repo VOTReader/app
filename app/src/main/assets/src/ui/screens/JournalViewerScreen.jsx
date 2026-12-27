@@ -287,7 +287,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   }
   if (b.type === 'chapter-card') {
     var cc = JournalHelpers.resolveChapterCard(b.bookId, b.chapter);
-    return <LinkCard title={cc ? cc.title : b.bookId + ' ' + b.chapter} onOpen={callbacks.onChapterCard && function() { callbacks.onChapterCard(b.bookId, b.chapter, b.isStudy); }} />;
+    return <LinkCard title={cc ? cc.title : b.bookId + ' ' + b.chapter} meta={b.isStudy && 'Study Bible'} onOpen={callbacks.onChapterCard && function() { callbacks.onChapterCard(b.bookId, b.chapter, b.isStudy); }} />;
   }
   if (b.type === 'verse-block') {
     // A block that kept only its place ("John 3:16") opens as a written reference does.
