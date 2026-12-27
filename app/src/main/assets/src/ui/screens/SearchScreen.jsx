@@ -16,7 +16,7 @@ import { citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { SrchYours } from '../components/SrchYours.jsx';
 import { SrchPicks, SrchStart } from '../components/SrchStart.jsx';
 import { SrchSuggest, slashListing } from '../components/SrchSuggest.jsx';
-import { Chip, ListGroup, ListRow, SectionLabel, ValueTool } from '../components/UiParts.jsx';
+import { Chip, EmptyState, ListGroup, ListRow, SectionLabel, ValueTool } from '../components/UiParts.jsx';
 import { findYours } from './search-yours.js';
 import { SEARCH_PLACES, placeNamed } from './search-places.js';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
@@ -845,6 +845,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const elsewhere = isDone && !pending && !state.error && !!named && !letterRefMissing && !directEntries.length && !list.length;
   const cited = useLettersCiting(elsewhere && tab === 'volumes' ? citedPlace(named) : null);
   const citing = cited.letters || [];
+  const uncited = !!cited.key && !cited.letters && cited.failed;   // the file did not come: the tab was left empty, for good
   const sideLine = (cited.key && (!cited.letters || citing.length)) || looking || tab === 'all' || (elsewhere ? false : !words || !state.results.length || (list.length && !lacked.length)) ? ''
     : lacked.length ? (tab === 'scriptures' ? 'No verse has ' : 'Nothing in the Volumes has ') + quoted(lacked) + '.' + about
     : 'Nothing for “' + answered + '” in ' + (tab === 'here' && here ? here.label : SIDE[tab]) + '.' + about;
@@ -865,7 +866,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   else if (isDone && state.error) liveText = 'Search didn’t work: ' + state.error;
   else if (isDone) {
     const found = (/** @type {string} */ k) => (tabs[/** @type {'here'} */ (k)].length ? count(k) + ' in ' + SIDE[k] : '');
-    liveText = directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : '', lineText(line), sideLine, lineText(noneLine),
+    liveText = directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : uncited ? 'Couldn’t load the letters.' : '', lineText(line), sideLine, lineText(noneLine),
       tab !== 'all' ? (list.length ? listCount + '.' : '') : [found('scriptures'), found('volumes')].filter(Boolean).join(', ') + (state.results.length ? '.' : '')).filter(Boolean).join(' ');
   }
 
@@ -1002,7 +1003,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             <SectionLabel>{lettersFor(named, placeLabel(named), citedBy(citing).kinds)}</SectionLabel>
             <div className="srch-cards"><CitingLetters letters={citing} onOpenCite={onOpenCite} /></div>
           </>
-        ) : null}
+        ) : uncited ? <EmptyState title="Couldn’t load the letters" text="Check your connection, then try again." action={{ label: 'Try again', onClick: cited.retry }} /> : null}
 
         {yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}
 

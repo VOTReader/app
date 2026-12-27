@@ -841,6 +841,22 @@ describe('a place typed', () => {
     } finally { delete window.VERSE_CITES; }
   });
 
+  it('the file of the letters that quote a verse did not come: the Volumes say so and ask again, instead of an empty page', async () => {
+    const fails = () => act(async () => { [...document.querySelectorAll('script[src*="verse-cites"]')].pop().dispatchEvent(new Event('error')); });
+    finds({ parsed: { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 } });
+    const r = await typeIn(props({ settings: { searchCorpus: 'volumes' } }), 'john 3:16');
+    await fails();
+    expect(texts('.ui-empty-title')).toEqual(['Couldn’t load the letters']);
+    expect(status()).toBe('Couldn’t load the letters.');
+    click('.ui-empty button', 'Try again');
+    expect(texts('.ui-empty-title')).toEqual([]);
+    await fails();
+    expect(texts('.ui-empty-title'), 'and says it again').toEqual(['Couldn’t load the letters']);
+    r.rerender(<SearchScreen {...props({ settings: { searchCorpus: 'all' } })} query="john 3:16" />);
+    await settle();
+    expect(texts('.ui-empty-title'), 'of the Volumes alone').toEqual([]);
+  });
+
   it('what the box offers is asked for of the tab\u2019s own side', async () => {
     const asked = async (/** @type {string} */ tab) => {
       engine().suggest = vi.fn(() => []);
