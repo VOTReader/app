@@ -603,7 +603,7 @@ describe('song-catalog -- the versions of a song', () => {
   it('with a name before without one, and words that can be followed before words that cannot', () => {
     const now = { aaa000000001: { lyr: 1 }, bbb000000001: { cr: null }, ddd000000001: { cr: 'Taylor', lyr: 1 }, ccc000000001: { lyr: 2 } };
     adoptSongCatalog({ ...TAKES_FIXTURE, version: 'names', songs: TAKES_FIXTURE.songs.map((s) => ({ ...s, pt: 0, ...now[s.id] })) });
-    expect(of('aaa000000001'), 'the one its title is known by, then that person\'s next').toBe('ccc1 aaa2 aaa1 ddd1 bbb1');
+    expect(of('aaa000000001'), 'the letter\'s own title, then that person\'s next').toBe('aaa2 aaa1 ccc1 ddd1 bbb1');
     expect(ids(versionsOf(familyById('i-am')))).toBe('aaa2 aaa1 abd1');
   });
 
