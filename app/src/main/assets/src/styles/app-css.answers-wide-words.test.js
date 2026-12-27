@@ -49,3 +49,10 @@ describe('a "The Truth:" row of the False Doctrines index', () => {
     expect(body('.ans-fd-truth .ans-ico')).toContain('margin-left:-28px');
   });
 });
+
+/* A link pasted into a note ran off the right edge of Saved answers at any size: 278 px of it at 390 px. */
+describe('a row of Saved answers', () => {
+  it('breaks a word longer than the row: an address in his note, or in the words he marked', () => {
+    expect(body('.ans-saved-row .ans-hit')).toContain('overflow-wrap:break-word');
+  });
+});
