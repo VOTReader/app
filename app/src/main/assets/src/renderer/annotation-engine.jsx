@@ -282,18 +282,32 @@ export function noteNotebookColor(gid) {
   } catch (_e) { return null; }
 }
 
+/**
+ * What the icon of the notes that end at one place says, wears and opens: the same in a chapter (renderNoteIcon) and in a
+ * letter (applyNoteIcons).
+ * @param {string[]} gids
+ */
+function noteIcon(gids) {
+  const n = gids.length, multi = n > 1, nb = noteNotebookColor(gids[0]);
+  return {
+    multi,
+    title: multi ? n + ' notes here' : 'Open note',
+    label: multi ? 'Open ' + n + ' notes' : 'Open note',
+    // [11b] a colored NOTEBOOK outranks the annotation color on the icon —
+    // the icon is note-organization chrome; the highlight underneath keeps
+    // the user's own marking color.
+    stroke: nb ? 'var(--nb-' + nb + ', var(--hl-' + nb + '))' : '',
+    open(x, y) {
+      if (multi && window.__showMultiNote) window.__showMultiNote(gids, x, y);
+      else if (window.__openNote) window.__openNote(gids[0]);
+    },
+  };
+}
+
 function renderNoteIcon(segIdx, entries, hlKey) {
   const gids = entries.map((e) => e.gid);
-  const multi = gids.length > 1;
+  const { multi, title, label, stroke, open } = noteIcon(gids);
   const color = entries[0].color ? ' hl-' + entries[0].color : '';
-  // [11b] a colored NOTEBOOK outranks the annotation color on the icon —
-  // the icon is note-organization chrome; the highlight underneath keeps
-  // the user's own marking color.
-  const nbColor = noteNotebookColor(gids[0]);
-  const open = (x, y) => {
-    if (multi && window.__showMultiNote) window.__showMultiNote(gids, x, y);
-    else if (window.__openNote) window.__openNote(gids[0]);
-  };
   return (
     // W65 (sweep 2026-10-13): a named button; Enter/Space open what a tap opens, a list under the icon (renderer/icon-button.js).
     <span
@@ -303,11 +317,11 @@ function renderNoteIcon(segIdx, entries, hlKey) {
       data-group-ids={gids.join(',')}
       data-hl-key={hlKey}
       data-count={multi ? String(gids.length) : undefined}
-      title={multi ? gids.length + ' notes here' : 'Open note'}
+      title={title}
       onClick={(e) => { e.stopPropagation(); open(e.clientX, e.clientY); }}
-      {...iconButtonProps(multi ? 'Open ' + gids.length + ' notes' : 'Open note', (e) => { const p = iconPoint(e.currentTarget); open(p.x, p.y); })}
+      {...iconButtonProps(label, (e) => { const p = iconPoint(e.currentTarget); open(p.x, p.y); })}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style={nbColor ? { stroke: 'var(--nb-' + nbColor + ', var(--hl-' + nbColor + '))' } : undefined}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style={stroke ? { stroke } : undefined}>
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
         <polyline points="14 2 14 8 20 8" />
         <line x1="8" y1="13" x2="16" y2="13" />
@@ -576,39 +590,28 @@ export function applyNoteIcons() {
   groupsByTarget.forEach(entries => {
     const primary = entries[0];
     const allGids = entries.map(e => e.gid);
+    const { multi, title, label, stroke, open } = noteIcon(allGids);
     const container = primary.mark.closest('[data-hl-key]');
     const hlKey = container ? container.getAttribute('data-hl-key') : '';
     const colorClass = (primary.mark.className.match(/\bhl-(yellow|green|pink|red|orange|blue|purple|teal|brown|gray|cyan)\b/) || [])[0] || '';
     const icon = document.createElement('span');
-    icon.className = 'hl-note-icon' + (colorClass ? ' ' + colorClass : '') + (entries.length > 1 ? ' hl-note-icon-badge' : '');
+    icon.className = 'hl-note-icon' + (colorClass ? ' ' + colorClass : '') + (multi ? ' hl-note-icon-badge' : '');
     icon.setAttribute('data-group-id', primary.gid);
     icon.setAttribute('data-group-ids', allGids.join(','));
     icon.setAttribute('data-hl-key', hlKey);
-    if (entries.length > 1) icon.setAttribute('data-count', String(entries.length));
-    icon.title = entries.length > 1 ? (entries.length + ' notes here') : 'Open note';
+    if (multi) icon.setAttribute('data-count', String(entries.length));
+    icon.title = title;
     icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>';
-    // [11b] notebook color tag outranks the annotation color on the ICON
-    // (inline stroke beats every stylesheet rule, incl. body.light's).
-    var _nbColor = noteNotebookColor(primary.gid);
-    if (_nbColor) {
-      var _sv = icon.querySelector('svg');
-      if (_sv) _sv.style.stroke = 'var(--hl-' + _nbColor + ')';
-    }
-    var _openIcon = function(x, y) {
-      if (entries.length > 1 && window.__showMultiNote) {
-        window.__showMultiNote(allGids, x, y);
-      } else if (window.__openNote) {
-        window.__openNote(primary.gid);
-      }
-    };
+    // Inline, it beats every stylesheet rule, incl. body.light's.
+    if (stroke) icon.querySelector('svg').style.stroke = stroke;
     icon.addEventListener('click', function(e) {
       e.stopPropagation();
-      _openIcon(e.clientX, e.clientY);
+      open(e.clientX, e.clientY);
     });
     // W65: a named button; Enter/Space open what a tap opens, a list under the icon (renderer/icon-button.js).
-    makeIconButton(icon, entries.length > 1 ? 'Open ' + entries.length + ' notes' : 'Open note', function() {
+    makeIconButton(icon, label, function() {
       var p = iconPoint(icon);
-      _openIcon(p.x, p.y);
+      open(p.x, p.y);
     });
     if (primary.ip.parentNode) primary.ip.parentNode.insertBefore(icon, primary.ip.nextSibling);
     keepWithWord(icon, container);

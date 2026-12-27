@@ -895,7 +895,7 @@ describe('noteNotebookColor + icon tinting [11b]', () => {
     applyNoteIcons();
     const svg = /** @type {SVGElement} */ (c.querySelector('.hl-note-icon svg'));
     expect(svg).not.toBeNull();
-    expect(svg.style.stroke).toBe('var(--hl-purple)');
+    expect(svg.style.stroke, 'the color the notebook has in a chapter and in Notes').toBe('var(--nb-purple, var(--hl-purple))');
   });
 
   it('imperative path: NO notebook color leaves the svg stroke untinted (class-driven as before)', () => {
