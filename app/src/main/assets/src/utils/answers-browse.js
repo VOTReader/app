@@ -25,7 +25,7 @@ import {
   ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID, answersPassageCount, answersTopicEntries,
   answersSortKey, answersIndexLetter, isAttribution, isDateHead, isTrumpetSection,
 } from './answers-shelves.js';
-import { MONTHS } from './dates.js';
+import { MONTHS } from './day-words.js';
 import { ANSWERS_FD_INDEX_ID, ANSWERS_OTHER_LABEL, answersSiteShelves, answersSiteShelfOf, answersSiteOrder, answersSiteNav } from './answers-site.js';
 import { sourceCloses } from './answers-contents.js';
 
