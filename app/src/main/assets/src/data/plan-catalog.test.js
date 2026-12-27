@@ -63,6 +63,16 @@ describe('the plans', () => {
     expect(at.k).toBe('volume-one:' + one[5]);
     expect(startPlan('volumes', NOW, { from: at.k }).tracks[0].items[0].k).toBe(at.k);
   });
+  it('a preface he passed over is not where he is; the one before the next letter is', () => {
+    const tracks = planKind('volumes').tracks(), items = tracks[0].items, k = (list) => list.map((it) => it.k);
+    const of = (id) => items.filter((it) => it.k.startsWith(id + ':')), one = of('volume-one'), six = of('volume-six'), seven = of('volume-seven');
+    expect([one, six, seven].map((v) => v.map((it) => it.p || 0).join('').replace(/0+$/, ''))).toEqual(['1', '', '1']);
+    const from = (keys) => { const at = resumeAt(tracks, (bid, cid) => keys.includes(bid + ':' + cid)); return at && at.k; };
+    expect(from(k(one.slice(1, 5)))).toBe(one[5].k);
+    const before = k(items.slice(0, items.indexOf(seven[0])));
+    expect([from(before), from(before.slice(1)), from([...before, ...k(seven.slice(1, 4))])]).toEqual([seven[0].k, seven[0].k, seven[4].k]);
+    expect([from([]), from([one[0].k])]).toEqual([null, one[1].k]);
+  });
   it('the plans people started before keep their names and the letters they read whole', () => {
     expect(['bible-year', 'gospels', 'letters-chrono', 'together-year', 'gone'].map((plan) => runName({ plan }))).toEqual(['Bible in a Year', 'The Gospels', 'Letters by date', 'Volumes and Scriptures in a year', 'Reading plan']);
     expect(runName({ plan: 'volumes', name: 'Mine' })).toBe('Mine');
