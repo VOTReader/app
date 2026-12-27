@@ -90,12 +90,6 @@ export function arcLine(info) {
   return parts.join(' · ');
 }
 
-/** Open's name, everywhere it is drawn: it begins with the words the button shows ("Open in
- * reader", a row's "Open"), so a voice saying what it sees finds it (ideas audit A10.4). */
-export function openInReaderLabel(label) {
-  return 'Open in reader: ' + label;
-}
-
 /** The live region as the reader goes to a connected verse. */
 export function followAnnouncement(label) {
   return 'Now at ' + label;

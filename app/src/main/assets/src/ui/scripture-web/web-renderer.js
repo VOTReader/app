@@ -52,7 +52,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import {
-  arcShapeGLSL, arcFrameGLSL, flyOverGLSL, spanInkGLSL, CLIP_MARGIN, glslFloat, frameHeights,
+  arcShapeGLSL, arcFrameGLSL, feetGLSL, flyOverGLSL, spanInkGLSL, CLIP_MARGIN, glslFloat, frameHeights,
   STROKE_MIN_CSS, STROKE_DEEP_CSS, STROKE_FIT_CSS, skyLocalize, verseLift,
 } from '../../utils/scripture-web/geometry.js';
 import {
@@ -137,19 +137,7 @@ void main(){
   float aVotes = texelFetch(uVotes, at, 0).r;
   float aKeep = uFiltered > .5 ? texelFetch(uKeep, at, 0).r : 1.;
   float a = arc.x, b = arc.y, aFanA = arc.z, aFanB = arc.w;
-  // each foot stands in its verse's own cell, in the order of its far end
-  // (geometry.footX; the picker computes the same). The camera's x comes
-  // split, because a verse id near 31,102 carries ~0.002 of float32 error
-  // and the ceiling's ~132 device px per verse turns that into ~0.26 px of
-  // jitter on every foot as the camera pans (digest 39): the whole verses
-  // subtract exactly, then the fractions are added.
-  float x0 = ((a - uCamXHi) + (.5 + aFanA - uCamXLo))*uPPV + uRes.x*.5;
-  float x1 = ((b - uCamXHi) + (.5 + aFanB - uCamXLo))*uPPV + uRes.x*.5;
-  float rx = (x1 - x0)*.5;
-  float left = x0, right = x0 + 2.*max(rx, 0.);
-  // the structure law: the half-ellipse of its own span, at every zoom
-  float A = arcShape(rx, uSquash).y;
-
+${feetGLSL}
   // E1: the piece of it in the frame (geometry.arcFrameTau, the same law the
   // visible set chose this draw's segments by), sampled evenly in its
   // parameter. Clipping moves only WHERE the samples land, never the curve
@@ -291,12 +279,7 @@ out float vEdge;
 ${arcShapeGLSL}
 void main(){
   float a = float(aFrom), b = float(aTo);
-  float x0 = ((a - uCamXHi) + (.5 + aFanA - uCamXLo))*uPPV + uRes.x*.5;
-  float x1 = ((b - uCamXHi) + (.5 + aFanB - uCamXLo))*uPPV + uRes.x*.5;
-  float rx = (x1 - x0)*.5;
-  float left = x0, right = x0 + 2.*max(rx, 0.);
-  float A = arcShape(rx, uSquash).y;
-  // always the piece in the window: the segments go where the reader looks
+${feetGLSL}  // always the piece in the window: the segments go where the reader looks
   float m = ${glslFloat(CLIP_MARGIN)};
   float lo = max(left, -m);
   float hi = max(min(right, uRes.x + m), lo);

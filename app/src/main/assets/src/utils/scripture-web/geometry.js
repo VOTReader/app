@@ -596,6 +596,18 @@ void arcAt(float tau, float left, float right, float A, out float x, out float h
   h = A*sin(tau);
   tg = vec2(r*sin(tau), -A*cos(tau));
 }`;
+
+/** Both passes' feet and height, from a, b, aFanA, aFanB (web-renderer.js). Each foot stands in its verse's own
+ * cell, in the order of its far end (footX; the picker computes the same). The camera's x comes split, because a
+ * verse id near 31,102 carries ~0.002 of float32 error and the ceiling's ~132 device px per verse turns that into
+ * ~0.26 px of jitter on every foot as the camera pans (digest 39): the whole verses subtract exactly, then the
+ * fractions are added. A is the structure law: the half-ellipse of its own span, at every zoom. */
+export const feetGLSL = `  float x0 = ((a - uCamXHi) + (.5 + aFanA - uCamXLo))*uPPV + uRes.x*.5;
+  float x1 = ((b - uCamXHi) + (.5 + aFanB - uCamXLo))*uPPV + uRes.x*.5;
+  float rx = (x1 - x0)*.5;
+  float left = x0, right = x0 + 2.*max(rx, 0.);
+  float A = arcShape(rx, uSquash).y;
+`;
 /**
  * How far outside the viewport a foot may sit and still count as anchoring
  * its arc to the passage on screen. Device px, matching uRes.x's frame.

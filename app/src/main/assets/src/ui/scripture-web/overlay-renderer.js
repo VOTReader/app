@@ -1633,6 +1633,21 @@ function haloText(ctx, text, x, y, fill, L) {
   ctx.fillText(text, x, y);
 }
 
+/** A reference's type and its place just under the cited strip, middled on a foot's x and kept in the frame. */
+function nameUnder(ctx, L) {
+  const { s, W, base, camY, sz } = L;
+  const font = canvasFont(sz.chosen, s, 600), fpx = fontPx(sz.chosen, s);
+  const strip = L.deepT < 0.5 ? L.ov.cited : L.dp.cited;
+  const y0 = base + camY + (strip.top + strip.h - base) + 2 * s;
+  return { font, fpx, name: (/** @type {string} */ text, /** @type {number} */ x) => {
+    const w = measure.width(ctx, font, text);
+    const lx = Math.min(Math.max(x - w / 2, 2 * s), W - 2 * s - w);
+    return { text, box: { x0: lx, x1: lx + w, y0, y1: y0 + fpx * CAP } };
+  } };
+}
+/** Is a reference written? Not under a corner button's zone, nor off the frame's foot. */
+const isClear = (/** @type {any} */ f, L) => f.box.y1 <= L.H && !L.zones.some((/** @type {any} */ z) => boxesMeet(f.box, z));
+
 /** The least room between the two names under a chosen line, CSS px. */
 const FEET_GAP = 12;
 
@@ -1657,22 +1672,17 @@ function chosenOf(ctx, g, cam, L, fs) {
     a = g.from[i]; b = g.to[i]; fa = fan.fanA[i]; fb = fan.fanB[i]; key = i;
   }
   if (key === null) return null;
-  const { s, W, base, camY, sz } = L;
+  const { s, W } = L;
   const x0 = footX(cam, W, a, fa), x1 = footX(cam, W, b, fb);
   // a foot under the open panel is off the frame the reader sees (Q12)
   const on0 = x0 >= 0 && x0 <= W, on1 = x1 >= 0 && x1 <= W;
-  const font = canvasFont(sz.chosen, s, 600), fpx = fontPx(sz.chosen, s);
-  const strip = L.deepT < 0.5 ? L.ov.cited : L.dp.cited;
-  const y0 = base + camY + (strip.top + strip.h - base) + 2 * s;
+  const { font, fpx, name } = nameUnder(ctx, L);
   const feet = [];
   // a foot with one of the path's numbers on it has its name beside that number in the list
   const numbered = (/** @type {number} */ verse) => !!view.stops && view.stops.some((/** @type {any} */ p) => p.n > 0 && p.verse === verse);
   for (const [on, x, verse] of /** @type {Array<[boolean, number, number]>} */ ([[on0, x0, a], [on1, x1, b]])) {
     if (!on || numbered(verse)) continue;
-    const text = shortRef(g, verse);
-    const w = measure.width(ctx, font, text);
-    const lx = Math.min(Math.max(x - w / 2, 2 * s), W - 2 * s - w);
-    feet.push({ text, box: { x0: lx, x1: lx + w, y0, y1: y0 + fpx * CAP } });
+    feet.push(name(shortRef(g, verse), x));
   }
   // two feet close together: their names stand side by side with a gap, not run into one
   if (feet.length === 2) {
@@ -1686,8 +1696,7 @@ function chosenOf(ctx, g, cam, L, fs) {
       p.x0 -= l; p.x1 -= l; q.x0 += r; q.x1 += r;
     }
   }
-  const clear = feet.filter(({ box }) => box.y1 <= L.H && !L.zones.some((z) => boxesMeet(box, z)));
-  return { a, b, x0, x1, on0, on1, key, font, fpx, feet: clear };
+  return { a, b, x0, x1, on0, on1, key, font, fpx, feet: feet.filter((f) => isClear(f, L)) };
 }
 
 /** The ground a chosen foot's reference keeps clear: its box and the halo round it. */
@@ -1704,19 +1713,13 @@ function standOf(ctx, g, cam, L, view) {
   // a whole chapter has its gold number: a dot at its middle named a verse nobody chose
   const [lo, hi] = chapterRange(g, g.chapterOfVerse[r[0]]);
   if (view.scene === 'verse' && r[0] === lo && r[1] === hi && hi > lo) return null;
-  const { s, W, base, camY, sz } = L;
+  const { W } = L;
   const x = verseToX(cam, W, (r[0] + r[1] + 1) / 2);
   if (!(x >= 0 && x <= W)) return null;
-  const font = canvasFont(sz.chosen, s, 600), fpx = fontPx(sz.chosen, s);
-  const strip = L.deepT < 0.5 ? L.ov.cited : L.dp.cited;
-  const y0 = base + camY + (strip.top + strip.h - base) + 2 * s;
+  const { font, name } = nameUnder(ctx, L);
   const last = refOfVerse(g, r[1]);
-  const text = shortRef(g, r[0]) + (r[1] > r[0] && last.chapterIndex === refOfVerse(g, r[0]).chapterIndex ? '-' + last.verse : '');
-  const w = measure.width(ctx, font, text);
-  const lx = Math.min(Math.max(x - w / 2, 2 * s), W - 2 * s - w);
-  const box = { x0: lx, x1: lx + w, y0, y1: y0 + fpx * CAP };
-  const clear = box.y1 <= L.H && !L.zones.some((z) => boxesMeet(box, z));
-  return { x, font, feet: clear ? [{ text, box }] : [] };
+  const foot = name(shortRef(g, r[0]) + (r[1] > r[0] && last.chapterIndex === refOfVerse(g, r[0]).chapterIndex ? '-' + last.verse : ''), x);
+  return { x, font, feet: isClear(foot, L) ? [foot] : [] };
 }
 
 /** One foot on the baseline: a gold dot in a black ring. */

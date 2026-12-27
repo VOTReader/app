@@ -31,6 +31,7 @@ import { MY_WEB_SOURCES, CONTEXT_BINS, myWebLinkColor, MY_WEB_LINK_KINDS } from 
 import { placeRailLabelsSliding, placeRailLabelsRow } from '../../utils/scripture-web/rail-labels.js';
 import { railUnit, railSpan } from '../../utils/scripture-web/personal-graph.js';
 import { letterKeys, linkOnShelf, onShelf, shelfNotes } from '../../utils/scripture-web/shelves.js';
+import { insertNearest } from '../../utils/scripture-web/pick.js';
 import { css as inkCss, MYWEB_TAP_CONTEXT, FLYOVER_LEG_WIDTH, INK } from '../../utils/scripture-web/sw-ink.js';
 // the interface's face, as the canon's labels (label-engine.js)
 import { WEB_FONT_FAMILY } from '../../utils/scripture-web/label-engine.js';
@@ -109,6 +110,12 @@ const LETTER_TICK_MIN = 1.8;
  * picture is the approved one. Between the two the cap follows a coverage
  * ease, so the corridors brighten back over the fade without a step. */
 export const LIVE_CAP = 16;
+
+/** A line through its points, onto the path begun. @param {CanvasRenderingContext2D} ctx @param {Array<[number, number]>} pts */
+function trace(ctx, pts) {
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+}
 
 /**
  * Where the two rails sit.
@@ -774,8 +781,7 @@ class ContextBatches {
               drawn = true;
             }
             const pts = th[j].pts;
-            ctx.moveTo(pts[0][0], pts[0][1]);
-            for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+            trace(ctx, pts);
           }
           if (drawn) { ctx.stroke(); n++; }
         }
@@ -790,8 +796,7 @@ class ContextBatches {
       if (style !== last) { ctx.strokeStyle = style; last = style; }
       ctx.beginPath();
       for (const pts of /** @type {Array<Array<[number, number]>>} */ (paths.get(key))) {
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+        trace(ctx, pts);
       }
       ctx.stroke();
       n++;
@@ -1285,8 +1290,7 @@ function strokeThreads(ctx, underlay, list, opts, rails, halo, alpha, width, lif
       ctx.strokeStyle = 'rgba(' + (core < 0 ? '0,0,0' : core ? lighter(MY_WEB_SOURCES[bin].rgb, lift) : MY_WEB_SOURCES[bin].rgb) + ',' + a + ')';
       ctx.beginPath();
       for (const pts of paths) {
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+        trace(ctx, pts);
       }
       ctx.stroke();
     }
@@ -1318,8 +1322,7 @@ function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen, 
     ctx.strokeStyle = 'rgba(' + rgb + ',' + ((hot ? L.hoverHaloAlpha : L.haloAlpha) * dim) + ')';
     ctx.lineWidth = (hot ? L.hoverHalo : L.halo) * DPR * thin;
     ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+    trace(ctx, pts);
     ctx.stroke();
   }
   for (let i = 0; i < personal.count; i++) {
@@ -1329,8 +1332,7 @@ function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen, 
     ctx.strokeStyle = 'rgba(' + rgb + ',' + (L.alpha * dim) + ')';
     ctx.lineWidth = (i === linkHover || lit ? L.hoverWidth : L.width) * DPR * thin;
     ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+    trace(ctx, pts);
     ctx.stroke();
     // endpoint pins: a ring, a dot, or both, by the link's shape (the reader's
     // links are one gold, so the shape is the pin's to say), so both ends read
@@ -1344,14 +1346,6 @@ function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen, 
       if (pin !== 'ring') { ctx.beginPath(); ctx.arc(p[0], p[1], (pin === 'dot' ? L.dotSolo : L.dot) * DPR, 0, Math.PI * 2); ctx.fill(); }
     }
   }
-}
-
-function insertNearest(out, candidate, limit) {
-  if (out.length === limit && candidate.distance >= out[out.length - 1].distance) return;
-  let at = out.length;
-  while (at > 0 && out[at - 1].distance > candidate.distance) at--;
-  out.splice(at, 0, candidate);
-  if (out.length > limit) out.pop();
 }
 
 /** How wide a letter or a chapter stands before a finger can mean it and not its whole collection or book (CSS px). */
@@ -1387,6 +1381,26 @@ export function pickShelf(g, personal, opts, px, py, depth, named) {
   return null;
 }
 
+/** The lines of a set nearest a point, nearest first. pathAt(i, rails): the line as drawn, or null when it is not there
+ * or its feet are too far to the side.
+ * @param {any} set @param {any} opts @param {number} px @param {number} py @param {number} tol @param {number | undefined} limit
+ * @param {(i: number, rails: any) => (Array<[number, number]> | null)} pathAt @returns {any[]} */
+function pickLines(set, opts, px, py, tol, limit, pathAt) {
+  if (!set || !set.count) return [];
+  const rails = railFrame({ H: opts.height, DPR: opts.DPR, inset: opts.inset }, opts.base);
+  const cap = Math.max(1, Math.min(limit || 4, 8));
+  /** @type {any[]} */
+  const best = [];
+  // every drawn line lies between the rails (an S between them, an arc into the gap)
+  if (py < Math.min(rails.topY, rails.bottomY) - tol || py > Math.max(rails.topY, rails.bottomY) + tol) return best;
+  for (let i = 0; i < set.count; i++) {
+    const pts = pathAt(i, rails);
+    const d = pts ? distanceToPath(pts, px, py) : tol;
+    if (d < tol) insertNearest(best, { index: i, distance: d }, cap);
+  }
+  return best;
+}
+
 /**
  * Nearest personal links to a point.
  * @param {{count:number, aRail:Uint8Array, bRail:Uint8Array, aPos:Float32Array,
@@ -1400,23 +1414,11 @@ export function pickShelf(g, personal, opts, px, py, depth, named) {
  * @returns {Array<{index:number, distance:number}>}
  */
 export function pickPersonalLinks(personal, opts, px, py, tol, limit) {
-  if (!personal || !personal.count) return [];
-  const { base, DPR } = opts;
-  const rails = railFrame({ H: opts.height, DPR, inset: opts.inset }, base);
-  const cap = Math.max(1, Math.min(limit || 4, 8));
-  const best = [];
-  // every drawn line lies between the rails (an S between them, an arc into the gap)
-  if (py < Math.min(rails.topY, rails.bottomY) - tol || py > Math.max(rails.topY, rails.bottomY) + tol) return best;
-  for (let i = 0; i < personal.count; i++) {
+  return pickLines(personal, opts, px, py, tol, limit, (i, rails) => {
     const a = endpointPoint({ rail: personal.aRail[i], pos: personal.aPos[i] }, opts, rails);
     const b = endpointPoint({ rail: personal.bRail[i], pos: personal.bPos[i] }, opts, rails);
-    if (missesX(a, b, personal.aRail[i] !== personal.bRail[i], opts.width, px, tol)) continue;
-    const pts = linkPathOf(personal, i, a, b, opts, rails);
-    if (!pts) continue;
-    const d = distanceToPath(pts, px, py);
-    if (d < tol) insertNearest(best, { index: i, distance: d }, cap);
-  }
-  return best;
+    return missesX(a, b, personal.aRail[i] !== personal.bRail[i], opts.width, px, tol) ? null : linkPathOf(personal, i, a, b, opts, rails);
+  });
 }
 
 /**
@@ -1434,23 +1436,11 @@ export function pickPersonalLinks(personal, opts, px, py, tol, limit) {
  * @returns {Array<{index:number, distance:number, verse:number, votPos:number, record:any}>}
  */
 export function pickUnderlayLinks(underlay, opts, px, py, tol, limit) {
-  if (!underlay || !underlay.count) return [];
-  const { base, DPR } = opts;
-  const rails = railFrame({ H: opts.height, DPR, inset: opts.inset }, base);
-  const cap = Math.max(1, Math.min(limit || 4, 8));
-  const best = [];
-  if (py < Math.min(rails.topY, rails.bottomY) - tol || py > Math.max(rails.topY, rails.bottomY) + tol) return best;
-  for (let i = 0; i < underlay.count; i++) {
+  return pickLines(underlay, opts, px, py, tol, limit, (i, rails) => {
     const a = /** @type {[number, number]} */ ([opts.verseX(underlay.versePos[i]), rails.bottomY]);
     const b = endpointPoint({ rail: 1, pos: underlay.votPos[i] }, opts, rails);
-    if (missesX(a, b, true, opts.width, px, tol)) continue;
-    const pts = underlayPathOf(a, b, opts, rails);
-    if (!pts) continue;
-    const d = distanceToPath(pts, px, py);
-    if (d < tol) insertNearest(best, {
-      index: i, distance: d, verse: underlay.versePos[i], votPos: underlay.votPos[i],
-      record: underlay.records && underlay.records[i],
-    }, cap);
-  }
-  return best;
+    return missesX(a, b, true, opts.width, px, tol) ? null : underlayPathOf(a, b, opts, rails);
+  }).map((hit) => Object.assign(hit, {
+    verse: underlay.versePos[hit.index], votPos: underlay.votPos[hit.index], record: underlay.records && underlay.records[hit.index],
+  }));
 }

@@ -62,6 +62,20 @@ export function pickArc(g, cam, view, px, py, tol) {
   return pickArcs(g, cam, view, px, py, tol, 1)[0] || null;
 }
 
+/** How far a point is from a thread between two feet, the curve as the shader draws it (the half-ellipse of its own span);
+ * `tol` when that is past it. A cheap x-range reject comes before any ellipse maths. */
+const offArc = (px, py, x0, x1, base, squash, tol) => (x1 < px - tol || x0 > px + tol ? tol
+  : arcDistance(px, py, x0, x1, base, arcShape((x1 - x0) * 0.5, squash).A, tol));
+
+/** Put a hit in its place among the nearest `cap`. @param {any[]} best @param {any} hit @param {number} cap */
+export function insertNearest(best, hit, cap) {
+  if (best.length === cap && hit.distance >= best[best.length - 1].distance) return;
+  let at = best.length;
+  while (at > 0 && best[at - 1].distance > hit.distance) at--;
+  best.splice(at, 0, hit);
+  if (best.length > cap) best.pop();
+}
+
 /** The lit sets already turned into lookups, by the (never mutated) array focus-state hands over. */
 const LIT_SETS = new WeakMap();
 function litSetOf(lit) {
@@ -146,20 +160,10 @@ export function pickArcs(g, cam, view, px, py, tol, limit) {
         // the feet as drawn: in their verses' cells, by rank (geometry.footX)
         const x0 = footX(cam, width, g.from[i], fanA[i]);
         const x1 = footX(cam, width, g.to[i], fanB[i]);
-        // Cheap x-range reject before any ellipse maths.
-        if (x1 < px - tol || x0 > px + tol) continue;
         // Pickable iff painted: a fly-over draws thinner, never fainter
         // (geometry.flyOverWidth), so it is there to be tapped.
-        // the curve as the shader draws it: the half-ellipse of its own span
-        const { A } = arcShape((x1 - x0) * 0.5, squash);
-        const d = arcDistance(px, py, x0, x1, base, A, tol);
-        if (d >= tol || (best.length === cap && d >= best[best.length - 1].distance)) continue;
-        let at = best.length;
-        while (at > 0 && best[at - 1].distance > d) at--;
-        best.splice(at, 0, {
-          index: i, distance: d, from: g.from[i], to: g.to[i], votes: g.votes[i],
-        });
-        if (best.length > cap) best.pop();
+        const d = offArc(px, py, x0, x1, base, squash, tol);
+        if (d < tol) insertNearest(best, { index: i, distance: d, from: g.from[i], to: g.to[i], votes: g.votes[i] }, cap);
       }
     });
   }
@@ -203,15 +207,8 @@ export function pickProphecy(g, cam, view, px, py, tol, limit) {
     if (target && k !== chosen && !target(ps.arcOf[k], ps.from[k], ps.to[k])) continue;
     const x0 = footX(cam, width, ps.from[k], ps.fanA[k]);
     const x1 = footX(cam, width, ps.to[k], ps.fanB[k]);
-    if (x1 < px - tol || x0 > px + tol) continue;
-    const { A } = arcShape((x1 - x0) * 0.5, squash);
-    const d = arcDistance(px, py, x0, x1, base, A, tol);
-    if (d >= tol || (best.length === cap && d >= best[best.length - 1].distance)) continue;
-    let at = best.length;
-    while (at > 0 && best[at - 1].distance > d) at--;
-    const i = ps.arcOf[k];
-    best.splice(at, 0, { prophecy: k, index: i, distance: d, from: ps.from[k], to: ps.to[k], votes: i >= 0 ? g.votes[i] : 0 });
-    if (best.length > cap) best.pop();
+    const i = ps.arcOf[k], d = offArc(px, py, x0, x1, base, squash, tol);
+    if (d < tol) insertNearest(best, { prophecy: k, index: i, distance: d, from: ps.from[k], to: ps.to[k], votes: i >= 0 ? g.votes[i] : 0 }, cap);
   }
   return best;
 }
@@ -485,11 +482,8 @@ export function threadsKept(g, ids, density, masks = filterMasksOf(g)) {
  * @returns {number} chapter index, or -1
  */
 export function pickChapter(g, cam, view, px, py) {
-  const { width, base, rulerDepth } = view;
-  if (py < base - 2 || py > base + (rulerDepth || 40)) return -1;
-  const v = Math.floor(xToVerse(cam, width, px));
-  if (!(v >= 0 && v < g.total)) return -1;
-  return g.chapterOfVerse[v];
+  const v = pickVerse(g, cam, view, px, py);
+  return v < 0 ? -1 : g.chapterOfVerse[v];
 }
 
 /**

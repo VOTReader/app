@@ -16,7 +16,7 @@
    are both made of it. */
 
 import { passageText } from '../../utils/scripture-web/panel-model.js';
-import { connectedWords, goToVerseLabel, openInReaderLabel } from '../../utils/scripture-web/describe.js';
+import { connectedWords, goToVerseLabel } from '../../utils/scripture-web/describe.js';
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { quotesKept } from '../components/VerseLines.jsx';
@@ -100,6 +100,13 @@ export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark
   );
 }
 
+/** The button that opens a place outside the web. Its spoken name begins with the words it shows, so a voice
+ * saying what it sees finds it (ideas audit A10.4).
+ * @param {{ name: string, onOpen: () => void, words?: string, children?: any }} p  children: its mark, before the words */
+export function OpenAct({ name, onOpen, words = 'Open in reader', children }) {
+  return <button type="button" className="sw-act" onClick={onOpen} aria-label={words + ': ' + name}>{children}{words}</button>;
+}
+
 /** The two things to do with a verse that is open: go there on the web, or read on in the reader.
  * @param {{ label: string, words?: string, onGo?: (() => void) | null, onOpen?: (() => void) | null }} p
  *   words: the way there in words ("Go to this verse") */
@@ -108,7 +115,7 @@ export function VerseActs({ label, words = 'Go to this verse', onGo = null, onOp
   return (
     <div className="sw-vr-acts">
       {onGo ? <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel(words, label)}>{words}</button> : null}
-      {onOpen ? <button type="button" className="sw-act" onClick={onOpen} aria-label={openInReaderLabel(label)}>Open in reader</button> : null}
+      {onOpen ? <OpenAct name={label} onOpen={onOpen} /> : null}
     </div>
   );
 }

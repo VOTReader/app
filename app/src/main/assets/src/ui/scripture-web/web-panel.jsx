@@ -45,7 +45,7 @@
 
 import { ConnectionRow } from './connection-row.jsx';
 import {
-  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, goToVerseLabel,
+  connectionTitle, connectionMeta, sheetEyebrow, plural, goToVerseLabel,
 } from '../../utils/scripture-web/describe.js';
 import {
   passageText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
@@ -56,7 +56,7 @@ import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
+import { CardPlace, OpenAct, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -175,7 +175,7 @@ function Section({ title, collapsible = false, startOpen = true, children, class
 }
 
 /** The panel's head: overline, title, meta (spec 4.6 items 1-3). */
-function PanelHead({ over, title, meta }) {
+function PanelHead({ over = '', title, meta = '' }) {
   return (
     <div className="sw-panel-head">
       {over ? <div className="sw-sheet-eyebrow sw-panel-over">{over}</div> : null}
@@ -234,8 +234,7 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
   const acts = (
     <React.Fragment>
       {inVolumes ? null : <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel('Go to this verse', block.ref.label)}>Go to this verse</button>}
-      <button type="button" className="sw-act" onClick={() => onOpen(block.endpoint)}
-        aria-label={openInReaderLabel(block.ref.label)}>Open in reader</button>
+      <OpenAct name={block.ref.label} onOpen={() => onOpen(block.endpoint)} />
     </React.Fragment>
   );
   return (
@@ -297,7 +296,7 @@ function Quote({ text, title, children, passage = false }) {
 const isNote = (/** @type {any} */ c) => c.kinds.every((/** @type {string} */ k) => k === 'votNote');
 /** What a letter's verses are called: "Verses it cites" only where it cites them all. @param {{ note: boolean }[]} rows */
 const versesTitle = (rows) => (rows.some((r) => r.note) ? 'Its verses' : 'Verses it cites');
-/** What opens it says; its spoken name begins with the same (describe.js openInReaderLabel). @param {string} key */
+/** What opens it says. @param {string} key */
 const openWords = (key) => (key.startsWith('study:') ? 'Open study' : 'Open letter');
 
 /** CITED IN THE VOLUMES · n (omitted at 0): each citing passage with its letter, collection, quote and
@@ -317,14 +316,13 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
       label={words + (sure ? ' · ' + cited.length : '')} collapsible startOpen={startOpen} className="sw-sec-cited sw-sec-books">
       <ul className="sw-cites">
         {shown.map((c) => {
-          const note = isNote(c), on = showCites(c), rows = letterPassages(g, c.letterKey), open = openWords(c.letterKey);
+          const note = isNote(c), on = showCites(c), rows = letterPassages(g, c.letterKey);
           const links = (
             <React.Fragment>
               {c.endpoint ? (
-                <button type="button" className="sw-act" onClick={() => onOpen(c.endpoint)}
-                  aria-label={open + ': ' + c.title + (note ? ' for ' : ' where it cites ') + c.cites}>
-                  {c.collection === 'studies' ? <StudyIcon /> : <BookIcon />}{open}
-                </button>
+                <OpenAct words={openWords(c.letterKey)} name={c.title + (note ? ' for ' : ' where it cites ') + c.cites} onOpen={() => onOpen(c.endpoint)}>
+                  {c.collection === 'studies' ? <StudyIcon /> : <BookIcon />}
+                </OpenAct>
               ) : null}
               {rows.length ? (
                 <button type="button" className="sw-act"
@@ -644,7 +642,7 @@ export function WebPanel(props) {
     // both ends to read where the reader is; either is a verse to go to
     body = (
       <React.Fragment>
-        <PanelHead over={null} title={detail.prophecy ? 'Prophecy fulfilled' : 'Two connected verses'} meta={null} />
+        <PanelHead title={detail.prophecy ? 'Prophecy fulfilled' : 'Two connected verses'} />
         <div className="sw-sec sw-verses">
           {model.ends.map((e) => (
             <VerseCard key={e.verse} block={e} onOpen={onOpen}
@@ -661,12 +659,11 @@ export function WebPanel(props) {
     // connected to it, each read in place
     body = (
       <React.Fragment>
-        <PanelHead over={null} title={detail.label || model.ref.label} meta={null} />
+        <PanelHead title={detail.label || model.ref.label} />
         <div className="sw-sec sw-verses">
           <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')}>{model.text || 'The verse is still loading.'}</p>
           <div className="sw-vr-acts">
-            <button type="button" className="sw-act" onClick={() => onOpen(model.endpoint)}
-              aria-label={openInReaderLabel(detail.label || model.ref.label)}>Open in reader</button>
+            <OpenAct name={detail.label || model.ref.label} onOpen={() => onOpen(model.endpoint)} />
           </div>
         </div>
         <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== (detail.label || model.ref.label)} startOpen={false}
@@ -679,11 +676,10 @@ export function WebPanel(props) {
     const title = psalmName(detail.book.title + ' ' + detail.chapter);
     body = (
       <React.Fragment>
-        <PanelHead over={null} title={title} meta={null} />
+        <PanelHead title={title} />
         <div className="sw-sec sw-verses">
           <div className="sw-vr-acts">
-            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={openInReaderLabel(title)}>Open in reader</button>
+            <OpenAct name={title} onOpen={() => onOpen(detail.endpoint)} />
             {lensOn ? null : (
               <button type="button" className="sw-act" onClick={() => zoomTo(detail.chapterIndex)}
                 aria-label={'Zoom in on ' + title}>Zoom in</button>
@@ -701,8 +697,7 @@ export function WebPanel(props) {
         <PanelHead over="In the Volumes" title={detail.title} meta={detail.collectionName} />
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
-            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={openWords(detail.letterKey) + ': ' + detail.title}>{openWords(detail.letterKey)}</button>
+            <OpenAct words={openWords(detail.letterKey)} name={detail.title} onOpen={() => onOpen(detail.endpoint)} />
           </div>
         ) : null}
         {ownLinks}
@@ -729,11 +724,10 @@ export function WebPanel(props) {
     // chapter with the places that cite it
     body = (
       <React.Fragment>
-        <PanelHead over={null} title={psalmName(detail.title)} meta={null} />
+        <PanelHead title={psalmName(detail.title)} />
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
-            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={openInReaderLabel(detail.title)}>Open in reader</button>
+            <OpenAct name={detail.title} onOpen={() => onOpen(detail.endpoint)} />
           </div>
         ) : null}
         {ownLinks}
@@ -756,7 +750,7 @@ export function WebPanel(props) {
     const go = (/** @type {any} */ e) => openPanel({ mode: 'verse', verse: e.verse, verseEnd: e.verseEnd }, { back: true });
     body = (
       <React.Fragment>
-        <PanelHead over={null} title={link ? 'Your link' : model.ends[0].ref.label} meta={null} />
+        <PanelHead title={link ? 'Your link' : model.ends[0].ref.label} />
         <div className="sw-sec sw-verses">
           {model.ends.map((/** @type {any} */ e, /** @type {number} */ i) => <VerseCard key={i} block={e} named={link} onOpen={onOpen} onGo={() => go(e)} />)}
         </div>
