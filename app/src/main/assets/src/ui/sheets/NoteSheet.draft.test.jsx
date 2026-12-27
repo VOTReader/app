@@ -119,6 +119,25 @@ describe('dl4 — a note being typed outlives a kill', () => {
     expect(/** @type {any} */ (window).NoteStore.update).toHaveBeenCalledWith('g1', { body: 'the words before the kill' });
   });
 
+  // A new note, its first words, a kill: they were offered again, and Cancel, "Yes, discard" left a note without words behind, with its sign.
+  it.each([
+    ['goes, and with it the mark its tap made', 100000, 99990, true, true],
+    ['goes, a highlight that stood before it stays', 100000, 40000, true, false],
+    ['stays, where it had been kept without words', 100001, 99990, false, false],
+  ])('Cancel on the words offered again: a new note %s', (_what, updated, marked, goes, markGoes) => {
+    setupStores({ body: '', updated });
+    saved.created = 100000;
+    /** @type {any} */ const w = window, segs = w.AnnotationStore.getByGroup(), onClose = vi.fn();
+    segs[0].ann.created = marked; w.AnnotationStore.getByGroup = () => segs;
+    writeNoteDraft('g1', 'the first words');
+    render(<NoteSheet groupId="g1" startInEditMode={false} freshGroup={false} onClose={onClose} />);
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Yes, discard'));
+    expect(w.NoteStore.remove).toHaveBeenCalledTimes(goes ? 1 : 0);
+    expect(w.AnnotationStore.removeGroup).toHaveBeenCalledTimes(markGoes ? 1 : 0);
+    expect(onClose).toHaveBeenCalledTimes(goes ? 1 : 0);
+  });
+
   it('a crash mid-edit (the sheet unmounted without Save or Cancel) writes them down', () => {
     setupStores({ body: '' });
     const { unmount } = render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
