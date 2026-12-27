@@ -238,6 +238,23 @@ const Q_HEAD = /^(?:what\s+(?:does|do|is|did)\s+|what'?s\s+|whats\s+|the\s+meani
 const Q_TAIL = /\s+(?:say|says|mean|means|teach|teaches|about|saying)\??$/;
 const Q_BIBLE = /^(?:what\s+(?:does|do)\s+the\s+(?:bible|scriptures?)\s+say\s+(?:in|about|at|of)\s+)/;
 
+/* A TRANSLATION'S NAME AFTER THE REFERENCE, as the app's own list has it: its id, its label or its whole name ("romans 14:24 hnv", "john 3:16 kjv-r",
+   "psalm 23 in the literal standard version"). One word of a name may be a word looked for there ("acts 17 berean"). */
+const flat = (/** @type {string} */ s) => s.toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const nameOf = (/** @type {string} */ s) => flat(s).replace(/(?: (?:version|bible|translation))?(?: \d{4})?$/, '');
+/** The query without it. @param {string} query */
+function withoutEdition(query) {
+  const list = typeof TRANSLATION_OPTIONS !== 'undefined' ? TRANSLATION_OPTIONS : [], toks = query.trim().split(/\s+/);
+  for (let k = Math.min(6, toks.length - 1); k > 0; k--) {
+    const ref = toks.slice(0, -k).join(' '), typed = flat(toks.slice(-k).join(' ')).replace(/^(?:in )?(?:the )?/, ''), said = nameOf(typed);
+    if (/\d$/.test(ref) && list.some((/** @type {any} */ { id, label, desc }) => {
+      const name = desc.split(' \u2014 ')[0];
+      return id !== 'orig' && ([flat(label), flat(name)].includes(typed) || said === id || (/ /.test(said) && said === nameOf(name)));
+    })) return ref;
+  }
+  return query;
+}
+
 /**
  * parseReference, and the whole references it does not read: in another shape (refInWords), a book in its frame
  * ("the book of ruth"), a reference inside a question. It needs no index, as parseReference does not.
@@ -246,6 +263,8 @@ const Q_BIBLE = /^(?:what\s+(?:does|do)\s+the\s+(?:bible|scriptures?)\s+say\s+(?
  * @returns {any}
  */
 export function readReference(query, opts) {
+  const ref = withoutEdition(String(query)), of = ref !== String(query) && parseReference(ref, opts);
+  if (of && of.kind === 'ref-bible') return of;
   const base = parseReference(query, opts);
   if (!base || base.kind !== 'text') return base;
   const lower = String(query).trim().toLowerCase();
