@@ -15,6 +15,7 @@
 import { TranslationPill } from '../components/TranslationPill.jsx';
 import { ContentsHero, Segmented } from '../components/UiParts.jsx';
 import { PlaceContinue } from '../components/PlaceContinue.jsx';
+import { studyBibleOf } from '../components/HistoryEntryCard.jsx';
 import { BookGroups, testamentOf } from '../components/ChapterPicker.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
@@ -47,7 +48,9 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
   }, []);
 
   const drawn = React.useContext(BgDrawContext);
-  const last = Array.isArray(history) ? history.find((e) => e && e.type === 'chapter' && e.bookId) : null;
+  // The Bible's own last chapter, the one Continue names; the Matthew Study Bible's (Studies', PlaceContinue) only where there is none.
+  const read = Array.isArray(history) ? history.filter((e) => e && e.type === 'chapter' && e.bookId) : [];
+  const last = read.find((e) => !studyBibleOf(e)) || read[0];
   const [half, setHalf] = React.useState(() => keptHalf(drawn) || (group ? (SCRIPTURE_GENRES.nt.some((g) => g.id === group) ? 'nt' : 'ot')
     : picked || (last ? testamentOf(last.bookId) : 'ot')));
   /** @param {any} id */
