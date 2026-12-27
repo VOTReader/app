@@ -148,7 +148,10 @@ function readChromeHidden() {
  *   over the resume point. The go-to (goto.jsx) takes it; the stub ignores it.
  * @param {string} [props.tab]  the app's tab it is in: the resume point is that tab's
  */
-export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSetting, start, tab = '' }) {
+export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSetting, start: door, tab = '' }) {
+  // The door this visit came by, taken once: the next tab he looks at may show the web too, and that one's is not opened by it.
+  const [start] = React.useState(door);
+  React.useEffect(() => { /** @type {any} */ (window).navHandoff?.clear('webStart'); }, []);
   // No audio on the Scripture Web (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
   // Taken once per mount (a ref survives StrictMode's second render; the module slot does not).
