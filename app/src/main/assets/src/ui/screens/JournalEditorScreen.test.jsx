@@ -883,6 +883,36 @@ describe('JournalEditorScreen — an image insert keeps edits made while it save
   });
 });
 
+/* 12-27 (a refuter's): photos that landed after he had left the app were in no copy of the library: after Chrome's clearing they stood in no
+   entry, though their bytes were there. */
+describe('JournalEditorScreen — a photo that lands behind another app goes into the copy', () => {
+  afterEach(() => { delete globalThis.DataSafety; delete (/** @type {any} */ (document)).hidden; });
+
+  it('once its entry is on the disk, the editor left or not; in front nothing more is copied', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'first' })] });
+    const order = [];
+    globalThis.DataSafety = { saveLatest: () => { order.push('copy'); } };
+    const link = vi.spyOn(JournalStore, 'linkMediaWhenSaved').mockImplementation(async (ids) => { order.push('on the disk ' + ids.length); return ids; });
+    globalThis.JournalMediaStore.compressImage.mockResolvedValue({ blob: new Blob(['y']), width: 1, height: 1 });
+    globalThis.JournalMediaStore.put.mockResolvedValue('m_1');
+    const land = async (/** @type {boolean} */ behind, /** @type {boolean} */ left) => {
+      order.length = 0;
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      const input = document.querySelector('input[type="file"]');
+      fireEvent.change(input, { target: { files: [new File(['x'], 'p.jpg')] } });
+      Object.defineProperty(document, 'hidden', { value: behind, configurable: true });
+      if (left) cleanup();
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+      cleanup();
+      return order.join(', ');
+    };
+    expect(await land(true, false)).toMatch(/on the disk 1, copy/);
+    expect(await land(true, true)).toMatch(/on the disk 1, copy/);
+    expect(await land(false, false)).not.toMatch(/copy/);
+    link.mockRestore();
+  });
+});
+
 /* 12-27 (a refuter's): an update reloaded the page while the photo picker stood open, or while the photos were being made smaller, and none
    of them came into the entry, with nothing said. */
 describe('JournalEditorScreen — an update waits for a photo', () => {

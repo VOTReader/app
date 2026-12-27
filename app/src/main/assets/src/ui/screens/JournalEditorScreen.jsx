@@ -485,8 +485,13 @@ export function JournalEditorScreen(props) {
     if (!pendingLinkRef.current.size || !JournalStore.linkMediaWhenSaved) return;
     JournalStore.linkMediaWhenSaved(Array.from(pendingLinkRef.current)).then(function(linked) {
       linked.forEach(function(id) { pendingLinkRef.current.delete(id); });
+      copyBehind(linked);
     });
   }
+  // What reached its entry behind another app: the copy of the library made as he left lacks it, and after Chrome's clearing the photo
+  // stood in no entry (B15, 12-27).
+  /** @param {string[]} linked */
+  function copyBehind(linked) { if (linked.length && document.hidden) DataSafety.saveLatest(); }
 
   var historyRef = useRef(/** @type {import('../../utils/edit-history.js').EditHistory} */ (null));
   if (!historyRef.current) historyRef.current = newHistory({ title: title, blocks: blocks });
@@ -1387,7 +1392,7 @@ export function JournalEditorScreen(props) {
     else next.push(block);
     JournalStore.update(eid, { blocks: next });
     _maybeRecordNewEntryStats(eid, cur.title, next);   // a new entry whose first content is this photo counts now
-    if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([mid]);
+    if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([mid]).then(copyBehind);
   }
 
   // The photo failed after the reader left, and the entry it kept from the exit
