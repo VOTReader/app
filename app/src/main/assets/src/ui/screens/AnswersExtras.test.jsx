@@ -65,21 +65,21 @@ describe('Saved answers (O5)', () => {
     expect(document.body.textContent).not.toContain('a letter, not Answers');
     fireEvent.click(hits[1]);
     // the marked words themselves: a paragraph can be taller than the screen, and the mark is what he came for
-    expect(onOpenTopic).toHaveBeenCalledWith('god-speaks-about-the-sabbath', '“Thus says The Lord', 'Saved answers', null, null, 2);
+    expect(onOpenTopic).toHaveBeenCalledWith('god-speaks-about-the-sabbath', '“Thus says The Lord', 'Saved answers', null, null, 2, 'g1');
     // a mark that runs on into the next paragraph: its words in the first, the only ones the landing finds there
     cleanup();
     stores({ 'wtlb:there-is-no-other:5': [mark('g3', 40, 'at the end.')], 'wtlb:there-is-no-other:6': [mark('g3', 0, 'And so on')] });
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
     expect(document.querySelector('.ans-hit-snip').textContent).toBe('“at the end. And so on”');
     fireEvent.click(document.querySelector('.ans-hit'));
-    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'at the end.', 'Saved answers', null, null, 5);
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'at the end.', 'Saved answers', null, null, 5, 'g3');
     cleanup();
     stores(MARKS, { n1: 'Read this again on the Sabbath.' });
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
     // WA2 (a-saved): each row has a menu that opens the same place
     fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[2]);
     fireEvent.click(screen.getByText('Open in the answer'));
-    expect(onOpenTopic).toHaveBeenLastCalledWith('god-speaks-about-the-sabbath', expect.anything(), 'Saved answers', null, null, expect.any(Number));
+    expect(onOpenTopic).toHaveBeenLastCalledWith('god-speaks-about-the-sabbath', expect.anything(), 'Saved answers', null, null, expect.any(Number), expect.any(String));
   });
 
   /* REFUTE 3 (ruling 2026-12-15: nothing a reader made is hidden by the address stage). A mark whose key names a
@@ -109,9 +109,9 @@ describe('Saved answers (O5)', () => {
     expect(hits.map((h) => h.querySelector('.ans-hit-snip').textContent))
       .toEqual(['“the first kept words”', '“there is no other”', '“an older paragraph”', '“words of a paragraph since cut”']);
     fireEvent.click(hits[1]);
-    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'there is no other', 'Saved answers', null, null, 6);
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'there is no other', 'Saved answers', null, null, 6, 'kept5');
     fireEvent.click(hits[2]);
-    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', null, 'Saved answers', null, null, expect.any(Number));
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', null, 'Saved answers', null, null, expect.any(Number), expect.any(String));
     fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[3]);
     fireEvent.click(screen.getByText('Remove'));
     fireEvent.click(within(screen.getByText('Remove this highlight?').closest('[role="dialog"]') || document.body).getAllByRole('button', { name: 'Remove' }).pop());

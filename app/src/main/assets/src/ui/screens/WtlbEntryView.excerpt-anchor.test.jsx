@@ -242,6 +242,22 @@ describe('WtlbEntryView — a named paragraph still places the words within it',
     expect(seekOffsetSeen.at(-1)).toBe('_**Come to Me,**_ All who are weary, And I will give you rest...'.indexOf('All who'));
   });
 
+  it('a saved mark is landed on where it is painted: its words can stand earlier in the paragraph too', () => {
+    const landed = [];
+    vi.stubGlobal('CSS', { highlights: { set: (_k, h) => landed.push([h.r.toString(), h.r.startContainer.nodeName]), delete: () => {} } });
+    vi.stubGlobal('Highlight', class { constructor(r) { this.r = r; } });
+    try {
+      for (const mark of ['g2', 'gone']) {
+        cleanup();
+        renderEntry({ surpriseAnchor: { type: 'excerpt', text: 'you', para: 1, mark } });
+        const p = document.querySelector('[data-hl-key="wtlb:matters-of-the-heart:1"]');
+        p.innerHTML = 'I tell you, <mark data-group-id="g1">come</mark>: I will give <mark data-group-id="g2">you</mark><b><mark data-group-id="g2"> rest</mark></b>.';
+        act(() => { vi.advanceTimersByTime(200); });
+      }
+      expect(landed).toEqual([['you rest', 'P'], ['you', '#text']]);   // one no longer painted: its words, as before
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('words the named paragraph does not hold land on its head (offset null), as before', () => {
     renderEntry({ surpriseAnchor: { type: 'excerpt', text: 'bread alone but by every word', para: 1 } });
     act(() => { vi.advanceTimersByTime(200); });
