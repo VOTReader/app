@@ -751,7 +751,7 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect(localStorage.getItem('vot-restored-note')).toBeNull();
   });
 
-  it('restores on its own once per snapshot an hour; if the loss comes back, the banner asks', async () => {
+  it('restores on its own once per snapshot in ten minutes; if the loss comes back at once, the banner asks', async () => {
     const sink = memorySink();
     await snapshotYesterday(sink);
     await wipe();
@@ -762,6 +762,18 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect(await DataSafety.run({ sink, reload })).toBe('damaged');
     expect(reload).not.toHaveBeenCalled();
     expect(StorageHealth.getReport().dataMissing).not.toBeNull();
+  });
+
+  it('REPRO: a nearly full phone that Chrome clears every half hour gets its library back every time', async () => {
+    const sink = memorySink();
+    await snapshotYesterday(sink);
+    for (const later of [0, 30 * 60000, 60 * 60000]) {
+      await wipe();
+      StorageHealth.setDataMissing(null);
+      const at = Date.now() + later;
+      expect(await DataSafety.run({ sink, now: () => at, reload: vi.fn() })).toBe('restored');
+      DataSafety._resetForTests(); setStoreWriteFence(false);
+    }
   });
 
   it('ds5 s34.1: a library past the snapshot cap is logged and shown, and leave checks stay armed', async () => {
@@ -779,7 +791,7 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect((await DataSafety.status({ sink })).tooBig).toBe(0);
   });
 
-  it('ds5 s34.2: an auto-restore that could not run (another tab holds the backup lock) leaves the hour unspent', async () => {
+  it('ds5 s34.2: an auto-restore that could not run (another tab holds the backup lock) leaves the next start its turn', async () => {
     const sink = memorySink();
     await snapshotYesterday(sink);
     await wipe();

@@ -422,6 +422,76 @@ describe('the OPFS sink, failure arms', () => {
   });
 });
 
+describe('Chrome clears a nearly full phone: the copies stand in a bucket of their own', () => {
+  let bucket;
+  let opened;
+  const nav = (over) => Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: async () => opfs.root, ...over } });
+  const kept = () => bucket.dirs.get('vot-snapshots');
+
+  beforeEach(() => {
+    bucket = fakeOpfs();
+    opened = [];
+    Object.defineProperty(navigator, 'storageBuckets', { configurable: true, value: { open: async (name, o) => { opened.push([name, o]); return { getDirectory: async () => bucket.root }; } } });
+  });
+  afterEach(() => { delete /** @type {any} */ (navigator).storageBuckets; });
+
+  it('REPRO: the storage of the site is thrown away, the copies are still there', async () => {
+    const sink = snapshotSink();
+    expect(await sink.save('{"day":1}')).toBe(true);
+    expect(opened[0]).toEqual(['vot-copies', { persisted: true }]);
+    opfs.dirs.clear();                                  // what Chrome does to the rest
+    const [c] = await sink.list();
+    expect(await sink.read(c.name)).toBe('{"seq":1,"day":1}');
+  });
+
+  it('copies from before are listed, read and counted on from, and go when newer ones have their places', async () => {
+    const was = await opfs.root.getDirectoryHandle('vot-snapshots', { create: true });
+    const day = (n) => Date.UTC(2026, 9, n, 12);
+    for (const n of [1, 2]) { const w = await (await was.getFileHandle(snapshotName(day(n)), { create: true })).createWritable(); await w.write('{"seq":' + n + ',"day":' + n + '}'); await w.close(); }
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(day(3));
+    const sink = snapshotSink();
+    expect((await sink.list()).map((c) => c.seq)).toEqual([2, 1]);
+    expect(await sink.save('{"day":3}')).toBe(true);
+    expect((await sink.list()).map((c) => c.seq)).toEqual([3, 2, 1]);
+    expect(await sink.read(snapshotName(day(1)))).toBe('{"seq":1,"day":1}');
+    expect([...kept().keys()]).toEqual([snapshotName(day(3))]);
+    for (let n = 4; n <= 40; n++) { vi.setSystemTime(day(n)); await sink.save('{"day":' + n + '}'); }
+    expect(files().size).toBe(0);
+    expect(await sink.clear()).toBe(true);
+    expect(kept().size).toBe(0);
+  });
+
+  it('Delete all my data empties both places, the copies from before an import too', async () => {
+    const was = await opfs.root.getDirectoryHandle('vot-snapshots', { create: true });
+    await was.getFileHandle(snapshotName(Date.UTC(2026, 9, 1)), { create: true });
+    const sink = snapshotSink();
+    await sink.save('{"a":1}');
+    expect(await sink.savePreImport('{"b":1}')).toBe(true);
+    expect(await sink.listPreImport()).toHaveLength(1);
+    expect(await sink.clear()).toBe(true);
+    expect([files().size, kept().size, (await sink.list()).length, (await sink.listPreImport()).length]).toEqual([0, 0, 0, 0]);
+  });
+
+  it('no bucket to be had: the copies stand where they stood', async () => {
+    Object.defineProperty(navigator, 'storageBuckets', { configurable: true, value: { open: async () => { throw new Error('UnknownError'); } } });
+    const sink = snapshotSink();
+    expect(await sink.save('{"day":1}')).toBe(true);
+    expect(files().size).toBe(1);
+  });
+
+  it('the browser is asked to keep the storage, once a page, and a save does not wait for its answer', async () => {
+    vi.resetModules();
+    const persist = vi.fn(() => new Promise(() => {}));
+    nav({ persist });
+    const fresh = await import('./snapshot-sink.js');
+    const sink = fresh.snapshotSink();
+    expect(await sink.save('{"day":1}')).toBe(true);
+    expect(await sink.save('{"day":2}')).toBe(true);
+    expect(persist).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('data-2: the pre-import copy (web)', () => {
   it('REPRO: the snapshot after an import no longer evicts the library as it was that morning', async () => {
     const sink = snapshotSink();

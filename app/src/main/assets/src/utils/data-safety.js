@@ -54,9 +54,10 @@
       history) beside a snapshot that had something is a thrown-away
       database, not a reader's choice (Clear All and an import set the skip
       token; Android's "Clear storage" and an uninstall take the snapshots
-      too). It is restored at once and the page reloads, at most once an hour
-      per snapshot (a store that keeps coming back empty gets the banner, not
-      a reload loop). Any smaller drop still asks. Either restore leaves a
+      too). It is restored at once and the page reloads, at most once in ten
+      minutes per snapshot (a store that keeps coming back empty gets the
+      banner, not a reload loop; Chrome clears a nearly full phone every half
+      hour, snapshot-sink.js). Any smaller drop still asks. Either restore leaves a
       note, and the next boot's toast says which copy came back. An empty
       library the reader chose (the skip token, or Keep as is) IS snapshotted,
       so no later boot measures it against an older full copy and undoes it.
@@ -109,9 +110,9 @@ function _tooBig(n) {
 }
 /** Stores never snapshotted: song bytes (gigabytes; they come back from the song sites). */
 const SKIP_STORES = new Set(['offline-songs']);
-/** localStorage {name, at} of the last auto-restore: once an hour per snapshot (5). In LS_SKIP_LIST. */
+/** localStorage {name, at} of the last auto-restore: once in ten minutes per snapshot (5). In LS_SKIP_LIST. */
 export const AUTO_RESTORE_KEY = 'vot-auto-restore';
-const AUTO_RESTORE_WINDOW_MS = 3600000;
+const AUTO_RESTORE_WINDOW_MS = 600000;
 /** localStorage {at, auto}: a restore just ran; the next boot's toast says from when. In LS_SKIP_LIST. */
 export const RESTORED_NOTE_KEY = 'vot-restored-note';
 /** A snapshot while the reader is in the app, if anything changed (4). */
@@ -293,15 +294,15 @@ function _openNote() {
     (lost ? ', dataLoss ' + info.dataLoss + (info.dataLossMessage ? ' (' + info.dataLossMessage + ')' : '') : '');
 }
 
-/** May this boot restore `name` on its own? Once an hour per snapshot (5). Taken before the
- *  restore (its reload must find the hour spent); ds5 s34.2: a restore that then did not run
- *  hands it back (_refundAutoRestore), so a busy lock or another tab does not cost the hour.
+/** May this boot restore `name` on its own? Once in ten minutes per snapshot (5). Taken before the
+ *  restore (its reload must find it spent); ds5 s34.2: a restore that then did not run
+ *  hands it back (_refundAutoRestore), so a busy lock or another tab does not cost it.
  *  @param {string} name @param {number} ms @returns {{ prev: string | null } | null} */
 function _mayAutoRestore(name, ms) {
   try {
     const prev = localStorage.getItem(AUTO_RESTORE_KEY);
     const last = JSON.parse(prev || 'null');
-    if (last && last.name === name && Math.abs(ms - (+last.at || 0)) < AUTO_RESTORE_WINDOW_MS) return null;   // a clock set back does not stretch the hour
+    if (last && last.name === name && Math.abs(ms - (+last.at || 0)) < AUTO_RESTORE_WINDOW_MS) return null;   // a clock set back does not stretch it
     localStorage.setItem(AUTO_RESTORE_KEY, JSON.stringify({ name, at: ms }));
     return { prev };
   } catch (_e) { return null; }                  // no storage, no guard: never restore on our own
