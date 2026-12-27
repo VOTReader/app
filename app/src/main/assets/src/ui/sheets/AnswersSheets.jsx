@@ -21,6 +21,7 @@ import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-
 import { ANSWERS_QUESTIONS, SEP, NBSP, answersRowSub, answersSizeWords, answersDomain, answersMediaSource, answersSisterRow, answersCopiedOn, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
 import { AnsIcon, AnsRow, Chev, LeadTitle } from '../components/AnswersParts.jsx';
 import { sheetReference } from '../../utils/passage-copy.js';
+import { byHand } from '../../utils/device-word.js';
 
 /** The handle sits in .ans-sheet-head, so a drag must move the sheet itself, not the head (fix list 3). */
 const ansSheetOf = (/** @type {HTMLElement} */ t) => /** @type {HTMLElement | null} */ (t.closest('.select-sheet'));
@@ -319,7 +320,7 @@ export function ChartViewer({ chart, onClose }) {
       <div className="ans-zoom" ref={stageRef} tabIndex={0} role="group" aria-label={chart.title + ': + and - zoom, arrows move'}>
         <img ref={imgRef} src={chart.src} alt={chart.title + ', a chart'} draggable={false} />
       </div>
-      {zoomed ? null : <p className="ans-meta">Pinch or double-tap to zoom</p>}
+      {zoomed ? null : <p className="ans-meta">{byHand('Pinch or double-tap', 'Scroll or double-click')} to zoom</p>}
     </AnsSheet>
   );
 }
