@@ -105,6 +105,7 @@ describe('the words (digest item 22)', () => {
         expect(e.ref.label).toBe(pm.passageLabel(g, e.verse, last));
         expect(e.text).toBe(pm.passageText(g, e.verse, last));
         expect(last - e.verse, e.ref.label).toBeLessThan(60);
+        expect(e.endpoint.verseEnd, 'and opened whole in the reader').toBe(last > e.verse ? e.endpoint.verse + last - e.verse : undefined);
         // each is a passage the study cites, in the prophecy's own part of its chapter
         const cited = pm.letterPassages(g, letterKeyOf(p));
         expect(cited.some((c) => c.verse === e.verse && c.verseEnd === last), e.ref.label).toBe(true);
@@ -266,6 +267,7 @@ describe('letter mode', () => {
       // a run of verses is read whole, each with its number
       expect(r.text).toMatch(r.verseEnd > r.verse ? /^\d+ TEXT .* \d+ TEXT / : /^TEXT /);
       expect(r.endpoint.type).toBe('bible');
+      expect(r.endpoint.verseEnd).toBe(r.verseEnd > r.verse ? r.endpoint.verse + r.verseEnd - r.verse : undefined);
       expect(r.label).not.toMatch(/[–—]/);
     }
   });
