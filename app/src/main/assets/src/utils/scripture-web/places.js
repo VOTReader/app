@@ -5,12 +5,11 @@
    (Cluster F, bundle-d).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { chapterName } from '../chapter-name.js';
+import { chapterName, psalmName } from '../chapter-name.js';
 
 /** A LinkEndpoint's own label, falling back to its key. */
 export function endpointLabel(ep) {
-  if (!ep) return '';
-  return ep.label || ep.key || '';
+  return ep ? psalmName(ep.label || ep.key) : '';
 }
 
 /**
