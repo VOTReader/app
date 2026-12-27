@@ -904,6 +904,37 @@ describe('a place typed', () => {
     window.BOOKS = had;
   });
 
+  it('Enter opens a place typed by its reference, once it is answered; anything with more to choose from stays', async () => {
+    const JOHN = { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 };
+    const enter = async (/** @type {any} */ found, /** @type {string} */ q) => {
+      finds(found);
+      const p = props({ onSelect: vi.fn() }), r = await typeIn(p, q);
+      fireEvent.keyDown(box(), { key: 'Enter' });
+      await settle();
+      const opened = p.onSelect.mock.calls.map((/** @type {any[]} */ c) => c[0].__label); r.unmount();
+      return opened;
+    };
+    expect(await enter({ parsed: JOHN }, 'john 3:16')).toEqual(['John 3:16']);
+    expect(await enter({ parsed: { kind: 'ref-book', bookId: 'john', bookTitle: 'John' } }, 'john'), 'a book').toEqual([]);
+    expect(await enter({ parsed: { ...JOHN, twin: { bookId: '1-john', bookTitle: '1 John' } } }, 'john 3:16'), 'one of two books').toEqual([]);
+    expect(await enter({ parsed: JOHN, results: verses(2) }, 'john 3:16'), 'words too').toEqual([]);
+    expect(await enter({ results: verses(2) }, 'still waters'), 'words').toEqual([]);
+    // pressed before the answer: it opens as that comes, and not when a key was typed since
+    const p = props({ onSelect: vi.fn() });
+    finds({ parsed: JOHN });
+    const r = render(<SearchScreen {...p} query="john 3:17" />);
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(p.onSelect).not.toHaveBeenCalled();
+    await settle();
+    expect(p.onSelect).toHaveBeenCalledTimes(1);
+    r.unmount();
+    const typedOn = props({ onSelect: vi.fn() }), r2 = render(<SearchScreen {...typedOn} query="john 3:18" />);
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    r2.rerender(<SearchScreen {...typedOn} query="john 3:17-18" />);
+    await settle();
+    expect(typedOn.onSelect).not.toHaveBeenCalled();
+  });
+
   it('a letter that is not there is said, with no card', async () => {
     window.VotSearchData = { BOOK_DISPLAY: {}, SYNONYM_MAP: {}, VOLUME_COLLECTIONS: [{ id: 'v7', screen: 'vot-seven-letter', dataVar: 'T_L7', label: 'Volume Seven' }] };
     window.T_L7 = [{ id: 'a', num: 1, title: 'One' }, { id: 'b', num: 2, title: 'Two' }];

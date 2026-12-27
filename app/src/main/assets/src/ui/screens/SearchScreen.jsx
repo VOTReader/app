@@ -62,6 +62,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   });
   const keptList = recall(memo, 'list') || {};
   const [recents, setRecents] = React.useState(/** @type {string[]} */ ([]));
+  const [entered, setEntered] = React.useState('');   // what Enter was pressed on, until it is answered
 
   /* THE BOX TAKES THE FOCUS AS IT MOUNTS (search200 B3). An 80 ms timer lost the keys
      typed after the tap that opened the screen ("love your enemies" read "ove your
@@ -127,7 +128,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const side = /** @type {''|'scriptures'|'volumes'} */ (tab === 'all' ? '' : tab === 'here' && here ? here.side : tab);
   const places = React.useMemo(() => SEARCH_PLACES.filter((p) => (p.go !== 'history' || settings.historyEnabled !== false) && (!side || !p.side || p.side === side)), [settings.historyEnabled, side]);
   const { suggestions, suggestOpen, activeSug, closeSuggest, reopen, settle, boxProps } = useSuggestions(run, { query, side, places, inputRef, closed: (!!resumed || !!cameBack) && !keptList.open,
-    root: screenRef, onPick: (s) => pickSuggestion(s), onEnter: () => recordSearch(), onEscape: () => (query ? clearQuery() : onBack()) });
+    root: screenRef, onPick: (s) => pickSuggestion(s), onEnter: () => { recordSearch(); setEntered(qTrim); }, onEscape: () => (query ? clearQuery() : onBack()) });
 
   /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
      come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */
@@ -263,6 +264,15 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // out of the doc and land the reader ON the passage (use-search.js).
   // `state.stopTyped`: the landing's find pill finds what the card marked (search200 UX D6).
   const handleSelect = (/** @type {any} */ entry) => { recordSearch(); onSelect(entry, state.terms, state.asked ? state.asked.topic : qTrim, state.stopTyped); };
+  /* ENTER OPENS A PLACE TYPED BY ITS REFERENCE ("ps 119:105"), where its card is all there is to choose. The answer may
+     still be on its way as it is pressed: it opens as that comes, unless a key was typed since. */
+  React.useEffect(() => {
+    if (!entered || (entered === qTrim && (state.phase !== 'done' || answered !== qTrim))) return;
+    setEntered('');
+    const [card, other] = directEntries, r = card && card.ref;
+    if (entered === qTrim && r && (r.chapter || r.kind === 'ref-letter') && !r.twin && !other && !state.results.length && !a.line.length) handleSelect(card);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the rest is read as the answer to what was entered stands.
+  }, [entered, qTrim, state.phase, answered]);
   /* feat-audit 5 (hub ruling 11-28): the reader's own bookmarks, notes and journal entries that hold the search, read
      from the stores on this device (search-yours.js), under All only; SrchYours draws them first. */
   const yoursRows = React.useMemo(() => {
