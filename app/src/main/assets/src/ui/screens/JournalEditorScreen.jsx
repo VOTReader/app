@@ -30,7 +30,7 @@ import { JournalPageSheet } from '../sheets/JournalPageSheet.jsx';
 import { unitOfKey } from '../components/PlayerWords.jsx';
 import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
 import { jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
-import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
+import { JOURNAL_DRAFT_KEY, readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
 
 /** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
  *  closed, over the same entry opened again. */
@@ -61,15 +61,23 @@ function _draftWords(eid, d) {
   var words = { title: d.title, blocks: d.blocks, mood: d.mood }, merge = d.was && JournalStore.cameIn(eid, d.was);
   return merge ? Object.assign(words, merge(words)) : words;
 }
+/** This page load: the end of the token of every draft it writes. */
+var _journalDraftPage = Math.random().toString(36).slice(2, 10);
+/** @param {any} d */
+function _draftPage(d) { return String(d.n).split('.')[2]; }
+/** Of a draft this page load wrote, the words another tab's start has put into the library (_markJournalDraftDurableWhenSaved).
+ *  @param {any} d */
+function _takenOf(d) { return d && d.was && d.was.taken && _draftPage(d) === _journalDraftPage ? d.was : null; }
 /** Writes this entry's draft; returns its token `n` ('' when nothing could be stored). The
  *  token, not the ts, names one write: two hides can share a millisecond (refuter r2).
  *  @param {string} eid @param {string} title @param {any[]} blocks @param {any} mood
- *  @param {{ title: string, blocks: any[] } | null} [was] the entry as the page last saw it, when that is known to be on the disk */
+ *  @param {{ title: string, blocks: any[], taken?: true } | null} [was] the entry as the page last saw it, when that is known to be on the disk
+ *  @param {number} [at] when the words last changed, if that is not now */
 var _journalDraftSeq = 0;
-function _writeJournalDraft(eid, title, blocks, mood, was) {
+function _writeJournalDraft(eid, title, blocks, mood, was, at) {
   /** @type {any} */
-  var mine = { title: title, blocks: blocks, mood: mood, was: was ? { title: was.title, blocks: was.blocks } : undefined, ts: Date.now(),
-    n: Date.now().toString(36) + '.' + (++_journalDraftSeq) + '.' + Math.random().toString(36).slice(2, 8) };
+  var mine = { title: title, blocks: blocks, mood: mood, was: was ? { title: was.title, blocks: was.blocks, taken: was.taken } : undefined, ts: Date.now(), at: at,
+    n: Date.now().toString(36) + '.' + (++_journalDraftSeq) + '.' + _journalDraftPage };
   var drafts;
   try { drafts = readJournalDrafts(); } catch (_e) { return ''; }
   Object.keys(drafts).forEach(function(id) { if (id !== eid && drafts[id].durable) delete drafts[id]; });
@@ -94,7 +102,10 @@ function _writeJournalDraft(eid, title, blocks, mood, was) {
  *  writes are not fenced (a fenced save starts no write, or resolves unwritten; refuter
  *  r2). A write that started meanwhile (the next entry's save, the fence coming down and
  *  re-saving) writes the whole store, these words included: wait for that one instead
- *  (refuter r3: giving up there left confirmed drafts behind for good). */
+ *  (refuter r3: giving up there left confirmed drafts behind for good).
+ *  `took`: a start has put this draft into the library (restoreJournalDrafts). The page that wrote it may still stand
+ *  open, held by another tab's restore, and write on: from there it goes on from these words (its `was`), not from what it
+ *  read before. What was corrected since stood there twice, and what was deleted came back (second refuter, 2026-12-27). */
 /** @param {any} [store] the store a wait captured: a wait that lands late asks THAT object, not the
  *  global, which a test file's teardown may have removed by then (an unhandled rejection otherwise). */
 function _journalStoreSettled(store) {
@@ -102,7 +113,7 @@ function _journalStoreSettled(store) {
   return !(typeof store.isReady === 'function' && !store.isReady())
     && !(typeof isStoreWriteFenced === 'function' && isStoreWriteFenced());
 }
-function _markJournalDraftDurableWhenSaved(eid, n) {
+function _markJournalDraftDurableWhenSaved(eid, n, took) {
   var store = /** @type {any} */ (JournalStore);
   if (!eid || typeof store.whenSaved !== 'function') return;
   var settled = function() { return _journalStoreSettled(store); };
@@ -114,9 +125,10 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
       if (!ok || !settled()) return;
       if (store._lastWrite !== lastWrite) { wait(); return; }
       try {
-        var drafts = readJournalDrafts();
-        if (!drafts[eid] || drafts[eid].n !== n) return; // replaced since: its own write marks it
-        drafts[eid].durable = true;
+        var drafts = readJournalDrafts(), d = drafts[eid];
+        if (!d || (d.n !== n && !(took && _draftPage(d) === _draftPage(took)))) return; // replaced since: its own write marks it
+        if (took) d.was = { title: took.title, blocks: took.blocks, taken: true };
+        if (d.n === n) d.durable = true;
         storeJournalDrafts(drafts);
       } catch (_e) { /* best-effort */ }
     }, function() { /* never rejects; nothing to mark */ });
@@ -137,14 +149,14 @@ export function restoreJournalDrafts() {
     if (d.durable || !d.n || !Array.isArray(d.blocks)) return;
     // Nothing new over what was on the disk: whatever became of the entry since is the later word.
     if (d.was && _journalSig(d) === _journalSig({ title: d.was.title, blocks: d.was.blocks, mood: d.mood })) { clearJournalDraft(id); return; }
-    var words = _draftWords(id, d);
-    if (_journalDraftRecoverable(d, entry)) JournalStore.update(id, words);
-    else if (!entry && JournalStore.deletedAt(id) >= d.ts) { clearJournalDraft(id); return; }
+    var words = _draftWords(id, d), inIt = !entry || _journalSig(d) === _journalSig(entry);
+    if (_journalDraftRecoverable(d, entry)) { JournalStore.update(id, words); inIt = true; }
+    else if (!entry && JournalStore.deletedAt(id) >= (d.at || d.ts)) { clearJournalDraft(id); return; }
     else if (!entry && (d.title || _blocksHaveContent(d.blocks))) {
       JournalStore.add(Object.assign(words, { id: id, created: d.ts }));
       if (localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === id) { localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY); JournalStatsStore.recordNewEntry(d.ts); }
     }
-    _markJournalDraftDurableWhenSaved(id, d.n);
+    _markJournalDraftDurableWhenSaved(id, d.n, inIt ? d : null);
   } catch (_e) { /* it waits in the draft: never the start of the app */ } });
 }
 /* v05-05 — the editor flushes on every blur, background, unmount and auto-save tick, and
@@ -532,7 +544,7 @@ export function JournalEditorScreen(props) {
       commitSave();
       return;
     }
-    if (!beatRef.current) beatRef.current = window.setTimeout(writeDown, NOTE_DRAFT_DELAY_MS);
+    if (!beatRef.current) beatRef.current = window.setTimeout(function() { writeDown(); }, NOTE_DRAFT_DELAY_MS);
     if (!behindRef.current) behindRef.current = window.setTimeout(saveNow, SAVE_BEHIND_MS);
     var t = setTimeout(commitSave, 1200);
     return function() { clearTimeout(t); };
@@ -686,18 +698,31 @@ export function JournalEditorScreen(props) {
     keepSeen();
   }
 
+  // While another tab's restore holds this one: its words that a start there has put into the library.
+  var takenRef = useRef(/** @type {any} */ (undefined));
+  if (takenRef.current === undefined) takenRef.current = _takenOf(readJournalDrafts()[entryId]);
+  useEffect(function() {
+    function onStorage(e) {
+      if (e.key !== JOURNAL_DRAFT_KEY || !e.newValue) return;
+      try { takenRef.current = _takenOf(JSON.parse(e.newValue).drafts[entryIdRef.current]) || takenRef.current; } catch (_e) { /* no drafts */ }
+    }
+    window.addEventListener('storage', onStorage);
+    return function() { window.removeEventListener('storage', onStorage); };
+  }, []);
+
   /** What the words on the page go on from, when that is known to be on the disk. A tab another one's restore holds saves
-   *  nothing and takes nothing in: there it is what its store last read from the disk, or wrote there, and no words at all
-   *  for an entry the disk never had. */
+   *  nothing and takes nothing in: there it is what of them another tab has put there, or what its store last read from the
+   *  disk, or wrote there, and no words at all for an entry the disk never had. */
   function goneOnFrom() {
     var base = /** @type {any} */ (JournalStore)._base;
-    if (!base || _journalStoreSettled()) return keptRef.current === seenRef.current ? keptRef.current : null;
-    return (base.list || []).find(function(e) { return e.id === entryIdRef.current; }) || keptRef.current || { title: '', blocks: [] };
+    if (!base || _journalStoreSettled()) { takenRef.current = null; return keptRef.current === seenRef.current ? keptRef.current : null; }
+    return takenRef.current || (base.list || []).find(function(e) { return e.id === entryIdRef.current; }) || keptRef.current || { title: '', blocks: [] };
   }
-  /** The words on the page into this entry's draft, now. @returns {string} its token */
-  function writeDown() {
+  /** The words on the page into this entry's draft, now. @param {number} [at] when they last changed, if that is not now
+   *  @returns {string} its token */
+  function writeDown(at) {
     clearTimeout(beatRef.current); beatRef.current = 0;
-    return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, goneOnFrom()));
+    return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, goneOnFrom(), at));
   }
 
   /** The page into this entry's draft, unless it holds nothing the disk does not: after "Delete all my data" in another
@@ -705,8 +730,8 @@ export function JournalEditorScreen(props) {
   function keepNew(eid) {
     var kept = goneOnFrom(), last = _readJournalDraft(eid);
     if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })
-      && (_journalStoreSettled() || !last || last.n !== draftRef.current)) return;   // a held tab's draft of words taken back since is written over
-    var n = writeDown();
+      && (_journalStoreSettled() || !last || last.durable || last.n !== draftRef.current)) return;   // a held tab's draft of words taken back since is written over
+    var n = writeDown((JournalStore.get(eid) || {}).updated);   // not when the page is left: an entry deleted elsewhere since they were written stays so
     if (n) _markJournalDraftDurableWhenSaved(eid, n);
   }
 
