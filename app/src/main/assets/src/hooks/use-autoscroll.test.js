@@ -1496,7 +1496,7 @@ describe('useAutoScroll hook', () => {
   function baseOpts(overrides = {}) {
     return {
       enabled: true, speedLpm: 40, autoNext: false, endDwellMs: 0,
-      keepScreenOnPref: false, placeKey: 'p1', turn: null, ...overrides,   // turn: what turnPage does; null = no page after this one
+      placeKey: 'p1', turn: null, ...overrides,   // turn: what turnPage does; null = no page after this one
     };
   }
 
@@ -1782,7 +1782,7 @@ describe('useAutoScroll hook', () => {
     const holdScreenOn = vi.fn();
     vi.stubGlobal('PlatformBridge', { setKeepScreenOn, holdScreenOn });
     const el = makeScrollEl();
-    const { hook } = mountHook(el, baseOpts({ keepScreenOnPref: false }));
+    const { hook } = mountHook(el, baseOpts());
     act(() => { hook.result.current.start(); });
     expect(holdScreenOn).toHaveBeenLastCalledWith(true);
     act(() => { hook.result.current.stop(); });
@@ -1792,34 +1792,12 @@ describe('useAutoScroll hook', () => {
     hook.unmount();
   });
 
-  it('keep-screen-on follows the run and re-asserts the saved preference on release', () => {
-    const setKeepScreenOn = vi.fn();
-    vi.stubGlobal('PlatformBridge', { setKeepScreenOn });
-    const el = makeScrollEl();
-    const { hook } = mountHook(el, baseOpts({ keepScreenOnPref: true }));
+  it('a throwing bridge never wedges the run', () => {
+    vi.stubGlobal('PlatformBridge', { holdScreenOn: () => { throw new Error('bridge down'); } });
+    const { hook } = mountHook(makeScrollEl(), baseOpts());
     act(() => { hook.result.current.start(); });
-    expect(setKeepScreenOn).toHaveBeenCalledWith(true);
-    act(() => { hook.result.current.stop(); });
-    timers(1000);
-    expect(hook.result.current.state).toBe('paused');
-    expect(setKeepScreenOn).toHaveBeenLastCalledWith(true);
+    expect(hook.result.current.state).toBe('running');
     hook.unmount();
-
-    setKeepScreenOn.mockClear();
-    const off = mountHook(el, baseOpts({ keepScreenOnPref: false }));
-    act(() => { off.hook.result.current.start(); });
-    expect(setKeepScreenOn).toHaveBeenCalledWith(true);
-    act(() => { off.hook.result.current.stop(); });
-    timers(1000);
-    expect(setKeepScreenOn).toHaveBeenLastCalledWith(false);
-    off.hook.unmount();
-
-    // A throwing bridge never wedges the run.
-    vi.stubGlobal('PlatformBridge', { setKeepScreenOn: () => { throw new Error('bridge down'); } });
-    const throwing = mountHook(el, baseOpts());
-    act(() => { throwing.hook.result.current.start(); });
-    expect(throwing.hook.result.current.state).toBe('running');
-    throwing.hook.unmount();
   });
 
   it('uses requestAnimationFrame when the platform provides it', () => {

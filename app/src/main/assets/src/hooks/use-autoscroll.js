@@ -342,14 +342,19 @@ export function createAutoScroll(io) {
     emit();
   }
 
+  /** Call off what `token` stands for, a timer or a frame. @returns {null} what the token is from then on */
+  function cancel(token, frame = false) {
+    try { if (token != null) { if (frame) io.cancelFrame(token); else io.cancelScheduled(token); } } catch (_e) { /* ignore */ }
+    return null;
+  }
   function clearTimers() {
-    if (rampToken != null) { try { io.cancelScheduled(rampToken); } catch (_e) { /* ignore */ } rampToken = null; }
-    if (dwellToken != null) { try { io.cancelScheduled(dwellToken); } catch (_e) { /* ignore */ } dwellToken = null; }
-    if (resumeToken != null) { try { io.cancelScheduled(resumeToken); } catch (_e) { /* ignore */ } resumeToken = null; }
-    if (settleToken != null) { try { io.cancelFrame(settleToken); } catch (_e) { /* ignore */ } settleToken = null; }
+    rampToken = cancel(rampToken);
+    dwellToken = cancel(dwellToken);
+    resumeToken = cancel(resumeToken);
+    settleToken = cancel(settleToken, true);
   }
   function stopFrames() {
-    if (frameToken != null) { try { io.cancelFrame(frameToken); } catch (_e) { /* ignore */ } frameToken = null; }
+    frameToken = cancel(frameToken, true);
     lastTs = null;
   }
 
@@ -432,7 +437,7 @@ export function createAutoScroll(io) {
       setState('paused', reason);
       return;
     }
-    if (resumeToken != null) { try { io.cancelScheduled(resumeToken); } catch (_e) { /* ignore */ } resumeToken = null; }
+    resumeToken = cancel(resumeToken);
     if (instant) {
       gain = 0; gainTarget = 0;
       stopFrames();
@@ -446,7 +451,7 @@ export function createAutoScroll(io) {
     // engine throttles rAF), the pending stop would never commit and we would
     // hold the wake lock + the capture-suppressing body class indefinitely.
     // Timers still fire when frames don't, so this is the honest backstop.
-    if (rampToken != null) { try { io.cancelScheduled(rampToken); } catch (_e) { /* ignore */ } }
+    cancel(rampToken);
     rampToken = io.schedule(() => {
       rampToken = null;
       if (destroyed || !pendingState) return;
@@ -460,7 +465,7 @@ export function createAutoScroll(io) {
 
   function commitStop(target, reason) {
     pendingState = null;
-    if (rampToken != null) { try { io.cancelScheduled(rampToken); } catch (_e) { /* ignore */ } rampToken = null; }
+    rampToken = cancel(rampToken);
     if (target === 'endreached') { reachedEnd(); return; }
     setState('paused', reason);
   }
@@ -476,7 +481,7 @@ export function createAutoScroll(io) {
 
   /** The hand is off the page, or something it opened has changed: go on once all is still. */
   function resumeSoon() {
-    if (resumeToken != null) { try { io.cancelScheduled(resumeToken); } catch (_e) { /* ignore */ } }
+    cancel(resumeToken);
     resumeToken = io.schedule(() => {
       resumeToken = null;
       if (destroyed || !owed()) return;
@@ -500,7 +505,7 @@ export function createAutoScroll(io) {
    * lands on the same absolute deadline the reader's new setting describes.
    */
   function armDwell() {
-    if (dwellToken != null) { try { io.cancelScheduled(dwellToken); } catch (_e) { /* ignore */ } dwellToken = null; }
+    cancel(dwellToken);
     const configured = Math.max(0, io.endDwellMs());
     const minRemain = (pageStartedAt + MIN_PAGE_MS) - dwellStartedAt;
     advanceAt = dwellStartedAt + Math.max(configured, minRemain, 0);
@@ -665,7 +670,7 @@ export function createAutoScroll(io) {
       down = what;
       // Any real interaction clears the runaway chain: the reader is present.
       chain = 0;
-      if (resumeToken != null) { try { io.cancelScheduled(resumeToken); } catch (_e) { /* ignore */ } resumeToken = null; }
+      resumeToken = cancel(resumeToken);
       // Not only while moving, but when about to: a dwell countdown, or the post-advance
       // settle loop that ends in beginRunning(). Both are cancelled, so motion never
       // starts under the finger and the soft resume takes the run back up.
@@ -761,7 +766,6 @@ export function createAutoScroll(io) {
  *   speedLpm: number,
  *   autoNext: boolean,
  *   endDwellMs: number,
- *   keepScreenOnPref: boolean,
  *   placeKey: string,
  *   canTurn: boolean
  * }} opts
@@ -782,6 +786,9 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
 
     // The phone's own share sheet lies over the page, and nothing in the app is open under it.
     let sharing = false;
+    const anyOpen = () => {
+      try { return sharing || (typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen()); } catch (_e) { return false; }
+    };
     const ctrl = createAutoScroll({
       getScrollEl: () => scrollRef.current,
       requestFrame: (cb) => (typeof requestAnimationFrame === 'function'
@@ -801,47 +808,22 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       canAdvance: () => !!optsRef.current.canTurn,
       advance: () => { selfNavRef.current = turnPage('next'); },
       // Somebody else is placing the page: a slide on its way, or the app's own scroll restore.
-      isRestoring: () => typeof document !== 'undefined' && !!document.body
-        && (document.body.classList.contains('scroll-restoring') || !!(viewRef.current && viewRef.current.classList.contains('is-moving'))),
-      isModalOpen: () => {
-        try { return sharing || (typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen()); }
-        catch (_e) { return false; }
-      },
+      isRestoring: () => document.body.classList.contains('scroll-restoring') || !!viewRef.current?.classList.contains('is-moving'),
+      isModalOpen: anyOpen,
       // The card beside the page is open but covers nothing: pressing play runs with it standing there.
-      isCovered: () => {
-        try { return sharing || (typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen() && pageCovered()); }
-        catch (_e) { return false; }
-      },
+      isCovered: () => anyOpen() && (sharing || pageCovered()),
       hasSelection: () => {
-        try {
-          return typeof window !== 'undefined' && !!window.getSelection
-            && String(window.getSelection()).length > 0;
-        } catch (_e) { return false; }
+        try { return !!String(window.getSelection() || ''); } catch (_e) { return false; }
       },
       // What is being read aloud, or null. The first of what is queued: it stays while one recording follows another.
       voice: () => { const { status, queue } = AudioPlayer.getState(); return status === 'playing' || status === 'loading' ? queue[0] : null; },
       lifted: pageLifted,
-      reducedMotion: () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      reducedMotion: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
       setKeepScreenOn: (on) => {
-        try {
-          if (typeof PlatformBridge === 'undefined') return;
-          // audio2-1: the bridge's holder ORs this hold with the reader's setting, so neither can drop the other.
-          if (typeof PlatformBridge.holdScreenOn === 'function') { PlatformBridge.holdScreenOn(!!on); return; }
-          if (!PlatformBridge.setKeepScreenOn) return;
-          // Releasing must not clobber the user's own global preference —
-          // MainViewModel defaults keepScreenOnEnabled true and MainActivity
-          // re-applies it on resume, so we re-assert that value rather than
-          // blindly turning the flag off.
-          PlatformBridge.setKeepScreenOn(on ? true : !!optsRef.current.keepScreenOnPref);
-        } catch (_e) { /* best effort */ }
+        // audio2-1: the bridge's holder ORs this hold with the reader's setting, so neither can drop the other.
+        if (typeof PlatformBridge !== 'undefined') PlatformBridge.holdScreenOn(on);
       },
-      setRunningClass: (on) => {
-        try {
-          if (typeof document === 'undefined' || !document.body) return;
-          document.body.classList.toggle('autoscroll-running', !!on);
-        } catch (_e) { /* cosmetic */ }
-      },
+      setRunningClass: (on) => { document.body.classList.toggle('autoscroll-running', on); },
       onState: (s) => setSnap(s),
       trace: (msg) => {
         try { console.warn('[autoscroll] ' + msg); } catch (_e) { /* never wedge */ }
@@ -859,30 +841,24 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
     // Capture phase, passive: the yield must not be starvable by the pager's
     // or the tap-suppressor's own handlers, and it never needs to cancel.
-    el.addEventListener('touchstart', onDown, { capture: true, passive: true });
-    el.addEventListener('mousedown', onDown, { capture: true, passive: true });
-    document.addEventListener('touchend', onUp, { capture: true, passive: true });
-    document.addEventListener('touchcancel', onUp, { capture: true, passive: true });
-    const lets = ['mouseup', 'dragend'];   // chosen words dragged with the mouse end in no mouseup
-    lets.forEach((type) => document.addEventListener(type, onUp, { capture: true, passive: true }));
-    document.addEventListener('visibilitychange', onVis);
+    const off = new AbortController();
+    const hear = (/** @type {EventTarget} */ on, /** @type {string} */ types, /** @type {(e: any) => void} */ fn) => types.split(' ')
+      .forEach((type) => on.addEventListener(type, fn, { capture: true, passive: true, signal: off.signal }));
+    hear(el, 'touchstart mousedown', onDown);
+    hear(document, 'touchend touchcancel mouseup dragend', onUp);   // chosen words dragged with the mouse end in no mouseup
+    hear(document, 'visibilitychange', onVis);
     // Wheel means the reader took over deliberately (desktop). So does a key; and a note opened with
     // the keyboard or by TalkBack makes no touch, only these.
-    const onHand = () => { ctrl.pointerDown(); ctrl.pointerUp(); };
-    const hands = ['wheel', 'click', 'keydown'];
-    hands.forEach((type) => el.addEventListener(type, onHand, { capture: true, passive: true }));
+    hear(el, 'wheel click keydown', () => { ctrl.pointerDown(); ctrl.pointerUp(); });
 
     // Whether the last press was off the page: on the bar, its arrows or the player, or Find's shortcut.
     let outside = false;
-    const onPress = (/** @type {any} */ e) => {
+    hear(document, 'pointerdown click keydown', (e) => {
       const on = e.target instanceof Element ? e.target : null;
       outside = ((e.ctrlKey || e.metaKey) && /^f$/i.test(e.key)) || (!!on && !el.contains(on) && !!on.closest('.reader, .audio-bar'));
       sharing = false;   // a press the page hears: nothing lies over it any more
-    };
-    const presses = ['pointerdown', 'click', 'keydown'];
-    presses.forEach((type) => document.addEventListener(type, onPress, { capture: true, passive: true }));
-    const onLook = () => ctrl.look();
-    document.addEventListener('selectionchange', onLook);
+    });
+    hear(document, 'selectionchange', () => ctrl.look());
     const unshare = watchShareSheet((up) => { sharing = up; ctrl.look(); });
     const sheets = typeof modalRegistry !== 'undefined' && typeof modalRegistry.subscribe === 'function' ? modalRegistry : null;
     let open = sheets ? sheets.openIds().length : 0;
@@ -893,16 +869,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     }) : () => {};
 
     return () => {
-      unwatch(); unshare();
-      hands.forEach((type) => el.removeEventListener(type, onHand, true));
-      presses.forEach((type) => document.removeEventListener(type, onPress, true));
-      document.removeEventListener('selectionchange', onLook);
-      el.removeEventListener('touchstart', onDown, true);
-      el.removeEventListener('mousedown', onDown, true);
-      document.removeEventListener('touchend', onUp, true);
-      document.removeEventListener('touchcancel', onUp, true);
-      lets.forEach((type) => document.removeEventListener(type, onUp, true));
-      document.removeEventListener('visibilitychange', onVis);
+      unwatch(); unshare(); off.abort();
       ctrl.destroy();
       ctrlRef.current = null;
     };
@@ -921,14 +888,14 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
   // Live speed edits reach the running controller without a restart.
   const speedLpm = opts.speedLpm;
   React.useEffect(() => {
-    if (ctrlRef.current) ctrlRef.current.setSpeed();
+    ctrlRef.current?.setSpeed();
   }, [speedLpm]);
 
   // …and a dwell edit reaches the countdown ALREADY on screen, so the pill's
   // stepper adjusts the pause the reader is watching, not the next one.
   const endDwellMs = opts.endDwellMs;
   React.useEffect(() => {
-    if (ctrlRef.current) ctrlRef.current.rearmDwell();
+    ctrlRef.current?.rearmDwell();
   }, [endDwellMs]);
 
   return {
@@ -936,9 +903,9 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     running: snap.running,
     advanceAt: snap.advanceAt,
     pauseReason: snap.pauseReason,
-    toggle: React.useCallback(() => { if (ctrlRef.current) ctrlRef.current.toggle(); }, []),
-    start: React.useCallback(() => { if (ctrlRef.current) ctrlRef.current.start(); }, []),
-    stop: React.useCallback(() => { if (ctrlRef.current) ctrlRef.current.stop(); }, []),
-    getProgress: React.useCallback(() => (ctrlRef.current ? ctrlRef.current.getProgress() : { remainingMs: 0, atEnd: true }), []),
+    toggle: React.useCallback(() => { ctrlRef.current?.toggle(); }, []),
+    start: React.useCallback(() => { ctrlRef.current?.start(); }, []),
+    stop: React.useCallback(() => { ctrlRef.current?.stop(); }, []),
+    getProgress: React.useCallback(() => ctrlRef.current?.getProgress() || { remainingMs: 0, atEnd: true }, []),
   };
 }
