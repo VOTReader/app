@@ -20,7 +20,6 @@
       "What you add now isn’t saved, so tap Back up now to keep it in a file."
     ],
     "ui/screens/AboutScreen.jsx": [
-      "Quotations designated (NET) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. netbible.com All rights reserved.",
       "Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud."
     ],
     "ui/screens/SettingsScreen.jsx": [

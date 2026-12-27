@@ -6,7 +6,7 @@
  * docs/WORDS.md says how the app's own words are written; this holds one measurable part of it.
  *
  * It reads every interface source under app/src/main/assets/src (not data/, the published texts; not search/ or
- * styles/, which show no sentences of their own; not tests or fixtures), takes the words a reader can see (JSX text,
+ * styles/, which show no sentences of their own; not tests, fixtures or the *-table.js files a tool writes), takes the words a reader can see (JSX text,
  * the text of an element with its string parts, string literals and template strings outside code-only places such
  * as class names, Settings' find words, SVG paths, CSS selectors and thrown or logged errors) and splits them into
  * sentences. A sentence of more than MAX_WORDS words, or a string or element text of more than MAX_TEXT_WORDS, fails, unless tools/ui-words.allow.json lists it: those are the
@@ -57,7 +57,7 @@ function walk(dir, out) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
     if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(p, out); }
-    else if (/\.(jsx?|mjs)$/.test(e.name) && !/\.(test|fixture)\./.test(e.name) && !e.name.startsWith('_entry')) out.push(p);
+    else if (/\.(jsx?|mjs)$/.test(e.name) && !/\.(test|fixture)\.|-table\.js$/.test(e.name) && !e.name.startsWith('_entry')) out.push(p);
   }
   return out;
 }
