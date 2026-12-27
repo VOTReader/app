@@ -7,7 +7,7 @@
    colLetterArr, …) are stubbed on globalThis. */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { describeTab, tabContentKey, scrollKeyForTab, navOriginLabel } from './tabs.js';
+import { describeTab, tabContentKey, tabLabel, scrollKeyForTab, navOriginLabel } from './tabs.js';
 import { encodeSongsRoute } from './songs-route.js';
 
 beforeEach(() => {
@@ -200,6 +200,12 @@ describe('describeTab', () => {
     const d = describeTab({ screen: 'vot-letter', letterId: 'the-wide-path' });
     expect(d.resolved).toBe(false);
     expect(d.title).toBe('Letter'); // generic fallback (mock kind is 'letter')
+  });
+  it('a page whose text is not there yet goes by the name remembered, and one opened aside, which has none, by the reading order\'s', () => {
+    const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 };
+    expect(tabLabel({ ...john, title: 'John 3', subtitle: 'New Testament' })).toEqual({ title: 'John 3', subtitle: 'New Testament' });
+    expect(tabLabel({ ...john, title: null, subtitle: null })).toEqual({ title: 'John 3', subtitle: 'Scripture' });
+    expect(tabLabel({ screen: 'bible-idx', bookId: 'john' }).title).toBe('Book');
   });
   it('does NOT throw for a Matthew tab before the lazy corpus loads (regression: ReferenceError MATTHEW)', () => {
     // MATTHEW / MATTHEW_PLAIN live in the lazy bundle-a-matthew. Describing a
