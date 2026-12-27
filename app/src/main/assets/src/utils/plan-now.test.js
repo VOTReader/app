@@ -132,6 +132,13 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 12 days. It still finishes ' + nearDate(key(40), at(9)) + '.', other: null });
   });
 
+  it('a finish date, read ahead of: what it said before the missed days is not what it "still" says after them', () => {
+    let run = newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('psalms').slice(0, 10) }], pace: { mode: 'by', date: key(9) } }, at(0));
+    for (let d = 0; d < 6; d++) run = markDay(run, d, true, at(0));
+    expect(planNow(settle(run, at(1)), at(1))).toMatchObject({ finish: key(4), missed: null });
+    expect(planNow(settle(run, at(3)), at(3))).toMatchObject({ finish: key(6), missed: { days: 2, text: 'You missed 2 days, so it finishes 2 days later.', other: null } });
+  });
+
   it('a weekday plan says the date, since its days are not the calendar\'s', () => {
     const v = view('weekdaysOnly');
     expect(v.missed.days).toBeGreaterThan(0);
