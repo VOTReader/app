@@ -11,6 +11,7 @@ import { _resetToasts } from '../../utils/toast.js';
 import { dayItems, pauseRun, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
 import { stopped } from '../../utils/plan-runs.js';
+import { unmeteredNow } from '../../utils/auto-download.js';
 import { PlansScreen } from './PlansScreen.jsx';
 
 const NOW = new Date(2026, 11, 27, 9, 30), at = (n) => new Date(2026, 11, 27 + n, 9, 30);
@@ -154,5 +155,21 @@ describe('every day of it, on a page of its own', () => {
     expect([rows.length, ...rows.slice(0, 3)]).toEqual([20, 'Days 1-2 | John 1-2', 'Today | John 3', 'Tomorrow | John 4']);
     await press(button('Back'));
     expect(title()).toBe('John');
+  });
+});
+
+describe('the next week’s audio', () => {
+  const connection = (value) => Object.defineProperty(window.navigator, 'connection', { configurable: true, value });
+  afterEach(() => connection(undefined));
+
+  it('has its switch where the phone can tell it is on Wi-Fi, and nowhere else: nothing would come', async () => {
+    const run = plan('john'), row = () => screen.queryByRole('switch', { name: /^Download the next week/ });
+    await open(run);
+    expect([unmeteredNow(), row()]).toEqual([false, null]);   // an iPhone's browser, a computer
+    cleanup(); _resetPlanNavForTests();
+    connection({ type: 'cellular' }); await open(run);
+    expect(row().getAttribute('aria-checked')).toBe('true');
+    await press(row());
+    expect([kept(run).autoAudio, row().getAttribute('aria-checked')]).toEqual([false, 'false']);
   });
 });

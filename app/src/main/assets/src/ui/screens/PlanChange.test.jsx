@@ -8,7 +8,6 @@ import { dayItems, runStatus, tickItem, todayKey, totalDays } from '../../data/p
 import { startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
 import { planNow, longDate } from '../../utils/plan-now.js';
-import { unmeteredNow } from '../../utils/auto-download.js';
 
 const NOW = new Date(2026, 11, 22, 9, 30);
 let run;
@@ -44,21 +43,5 @@ describe('the slider of a plan partly read', () => {
     expect([field().value, said(), run.ticks]).toEqual(['2027-01-10', 'January 10, 2027', ticks]);
     fireEvent.click(screen.getByRole('switch', { name: 'Saturday' })); rerender(page());
     expect([field().value, said(), run.ticks]).toEqual(['2027-01-10', 'January 10, 2027', ticks]);
-  });
-});
-
-describe('the next week’s audio', () => {
-  const connection = (value) => Object.defineProperty(window.navigator, 'connection', { configurable: true, value });
-  afterEach(() => connection(undefined));
-
-  it('has its switch where the phone can tell it is on Wi-Fi, and nowhere else: nothing would come', () => {
-    run = startPlan('john', NOW);
-    const page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />, { rerender } = render(page());
-    const row = () => screen.queryByRole('switch', { name: /^Download the next week/ });
-    expect([unmeteredNow(), row()]).toEqual([false, null]);   // an iPhone's browser, a computer
-    connection({ type: 'cellular' }); rerender(page());
-    expect(row().getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(row()); rerender(page());
-    expect([run.autoAudio, row().getAttribute('aria-checked')]).toEqual([false, 'false']);
   });
 });

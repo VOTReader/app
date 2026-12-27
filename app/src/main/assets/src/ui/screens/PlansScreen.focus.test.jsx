@@ -133,9 +133,9 @@ describe('a page of the plan he comes back to', () => {
       set(y) { at.set(this, Math.min(y, longest)); } });
     try {
       render(<PlansScreen isRead={() => false} onBack={() => {}} />);
-      await press(button(/^Start/));
+      await start();
       at.set(__scrollEl, 600); fireEvent.scroll(__scrollEl);
-      await press(button('Change plan'));
+      await press(button(/^How much a day/));
       expect(__scrollEl.scrollTop).toBe(0);
       requestAnimationFrame(() => { longest = 642; });
       await press(button('Back'));
