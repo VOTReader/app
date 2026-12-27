@@ -479,6 +479,32 @@ describe('JournalRecordingSheet audio-session lifecycle', () => {
     ask.mockRestore();
     expect(screen.queryByText('Try again')).toBeNull();   // granted this time: recording
   });
+
+  // Each of these said "Try again" and had only Close under it.
+  it.each([
+    ['the microphone\u2019s question is never answered', /No answer about the microphone/, () => vi.spyOn(MockBridge, 'requestMicPermission').mockImplementationOnce(() => {})],
+    ['it cannot be asked for', /Couldn\u2019t ask for the microphone/, () => vi.spyOn(MockBridge, 'requestMicPermission').mockImplementationOnce(() => { throw new Error('gone'); })],
+    ['it does not start', /Couldn\u2019t start recording/, () => { MockBridge.nativeRecordStart.mockReturnValueOnce('error:exception'); return null; }],
+  ])('%s: Try again asks once more and records', (_when, says, fail) => {
+    const ask = fail();
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
+    act(() => { vi.advanceTimersByTime(20000); });
+    expect(screen.getByText(says)).toBeTruthy();
+    MockBridge.nativeRecordStart.mockClear();
+    fireEvent.click(screen.getByText('Try again'));
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(MockBridge.nativeRecordStart).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Recording')).toBeTruthy();
+    if (ask) ask.mockRestore();
+  });
+
+  it('a browser that cannot record at all offers no Try again', () => {
+    MockBridge.nativeRecordStart.mockReturnValueOnce('error:unsupported-codec');
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(screen.getByText(/This browser can\u2019t record/)).toBeTruthy();
+    expect(screen.queryByText('Try again')).toBeNull();
+  });
 });
 
 /* P1-6 — Escape / Android-back must route through the discard confirm.
