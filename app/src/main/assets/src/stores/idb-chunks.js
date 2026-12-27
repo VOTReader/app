@@ -207,14 +207,15 @@ export function commitNow(tx) {
  * error/abort → reject.
  * @param {IDBDatabase} db @param {string[]} stores
  * @param {(tx: IDBTransaction) => boolean | void} body
+ * @param {IDBTransactionOptions} [how]
  * @returns {Promise<void>}
  */
-function runTx(db, stores, body) {
+export function runTx(db, stores, body, how) {
   return new Promise((resolve, reject) => {
     let settled = false;
     const settle = (/** @type {() => void} */ f) => { if (!settled) { settled = true; f(); } };
     let tx;
-    try { tx = db.transaction(stores, 'readwrite'); } catch (e) { reject(e); return; }
+    try { tx = db.transaction(stores, 'readwrite', how); } catch (e) { reject(e); return; }
     const t = tx;
     t.oncomplete = () => settle(() => resolve(undefined));
     t.onerror = (e) => settle(() => reject(t.error || /** @type {any} */ (e && e.target)?.error || abortError()));   // Safari with its quota full: only the refused request names the cause

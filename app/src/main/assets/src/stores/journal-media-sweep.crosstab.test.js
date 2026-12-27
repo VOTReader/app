@@ -3,7 +3,7 @@
    just linked for an orphan and deleted it. The sweep now also keeps what the stored journal names, read with the
    journal's save lock held. Real stores on fake-indexeddb. */
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { JournalStore } from './journal-store.js';
 import { JournalMediaStore } from './journal-media-store.js';
 import { IDBAdapter } from './idb-adapter.js';
@@ -74,5 +74,24 @@ describe('orphan sweep vs a sibling tab', () => {
     await IDBAdapter.put('vot-journal', 'v', cur);
     expect(await JournalStore.linkMediaWhenSaved(['p-link'])).toEqual(['p-link']);
     expect((await JournalMediaStore.get('p-link'))?.unlinked).toBeUndefined();
+  });
+
+  it('and not before that journal stands on the disk itself, where a power cut leaves it', async () => {
+    await JournalMediaStore.put({ id: 'p-flush', type: 'audio', blob: new Blob([new Uint8Array([6])], { type: 'audio/webm' }), mime: 'audio/webm', size: 1, unlinked: true });
+    const cur = await IDBAdapter.get('vot-journal', 'v'), done = [];
+    cur.list.push({ id: 'e4', created: 1, updated: 1, title: 'f', blocks: [{ id: 'b4', type: 'audio', mediaId: 'p-flush' }] });
+    await IDBAdapter.put('vot-journal', 'v', cur);
+    const start = IDBDatabase.prototype.transaction;
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function(stores, mode, how) {
+      const tx = start.call(this, stores, mode, how);
+      if (mode === 'readwrite') tx.addEventListener('complete', () => done.push(this.name + ' ' + ((how && how.durability) || 'when it likes')));
+      return tx;
+    });
+    await JournalStore.linkMediaWhenSaved(['p-flush']);
+    expect(done).toEqual(['votreader strict', 'vot-journal-media when it likes']);
+    const no = vi.spyOn(IDBAdapter, 'settle').mockRejectedValue(new Error('full'));
+    await JournalMediaStore.put({ id: 'p-flush', type: 'audio', blob: new Blob([new Uint8Array([6])], { type: 'audio/webm' }), mime: 'audio/webm', size: 1, unlinked: true });
+    expect(await JournalStore.linkMediaWhenSaved(['p-flush'])).toEqual([]);      // it keeps its marker, which is safe
+    no.mockRestore(); spy.mockRestore();
   });
 });
