@@ -53,6 +53,7 @@ import {
 import { pickPersonalLinks, pickUnderlayLinks, pickShelf, nearestLinks, nearestUnderlay } from './rail-renderer.js';
 import { hitOverlay } from './overlay-renderer.js';
 import { routeOverlayHit } from './goto.jsx';
+import { tipWords } from './panels.jsx';
 import { stopOf } from './use-journey.js';
 import { chapterName } from '../../utils/chapter-name.js';
 
@@ -556,8 +557,8 @@ export function useWebSelection({
       }
       setTip((previous) => {
         if (!found) return previous ? null : previous;
-        if (previous && previous.info.kind === found.kind &&
-            (!line || (previous.info.index === found.index && previous.info.prophecyIndex === found.prophecyIndex)) &&
+        // the same words, hardly moved: the chip stays where it is
+        if (previous && String(tipWords(previous.info)) === String(tipWords(found)) &&
             Math.abs(previous.x - point.cx) < 4 && Math.abs(previous.y - point.cy) < 4) {
           return previous;
         }

@@ -23,7 +23,7 @@ import { chapterName } from '../../utils/chapter-name.js';
 
 /** What the chip says of a thing, in the panel's words (spec 4.6): what it is, its name, the other end of a
  * link or a note, and the line under them. @param {any} s @returns {any[]} */
-const tipWords = (s) => (s.kind === 'arc' ? ['Connection', connectionTitle(s), '', arcLine(s)]
+export const tipWords = (s) => (s.kind === 'arc' ? ['Connection', connectionTitle(s), '', arcLine(s)]
   : s.kind === 'link' ? ['Your link', endpointLabel(s.source), endpointLabel(s.target), LINK_KIND_NAMES[s.joins]]
   : s.kind === 'underlay' ? ['Timothy\u2019s note', s.source.label, s.target ? endpointLabel(s.target) : 'A passage in the Volumes',
     (s.sourceName ? s.sourceName + ' \u00b7 ' : '') + s.joins]
