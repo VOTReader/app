@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { COL_BY_KEY, COLLECTIONS } from '../data/scripture-resolution.js';
+import { setReadingHost, readingHost, registerReadingList } from '../utils/reading-list.js';
 
 const STUDIES = {
   'in-parts': { id: 'in-parts', slug: 'in-parts', title: 'A Study In Parts', chapters: [{ id: 'p1' }, { id: 'p2' }] },
@@ -42,7 +43,7 @@ function topicNav(over = {}) {
     ...over,
   };
   const el = buildScreenRoutes(props)['answers-entry']();
-  return { props, nav: el.props.answers, link: el.props.onInAppLink };
+  return { props, nav: el.props.answers, link: el.props.onInAppLink, done: el.props.onMarkRead };
 }
 
 beforeEach(() => {
@@ -156,5 +157,25 @@ describe('a link to a whole collection', () => {
     expect(props.navigateToLink.mock.calls[0][0]).toEqual({ screen: 'vot-seven-index' });
     link({ collection: 'Regarding The Holy Days' });
     expect(props.navigateToLink.mock.calls[1][0]).toEqual({ screen: COL_BY_KEY.get('holydays').indexScreen });
+  });
+});
+
+/* 12-27: a plan's topic, read to its end, moved the Answers page's "Continue" from the reader's own place to the topic
+   after the plan's. A plan never moves the reader's own reading (utils/plan-mode.js). */
+describe('a topic read to its end', () => {
+  const prior = readingHost();
+  afterEach(() => { setReadingHost(prior); localStorage.removeItem('vot-answers-path'); });
+  const read = (tab) => {
+    setReadingHost({ tab: () => ({ screen: 'answers-entry', letterId: 'the-topic', ...tab }) });
+    const { props, done } = topicNav();
+    done();
+    return [props.markRead.mock.calls.length, localStorage.getItem('vot-answers-path')];
+  };
+
+  it('is the reader\'s new place in Answers; read for a plan it is read, and his place stays', () => {
+    registerReadingList('pathplan', (id) => ({ id, next: () => null, prev: () => null, Bar: () => null }));
+    localStorage.setItem('vot-answers-path', 'his-own');
+    expect(read({ listId: 'pathplan:1', listAt: 'answers:the-topic' })).toEqual([1, 'his-own']);
+    expect(read()).toEqual([1, 'the-topic']);
   });
 });
