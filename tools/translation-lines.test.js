@@ -91,7 +91,7 @@ function missing(lines, turnedIn = turned) {
   if (twinStale) said.push('search-kjv-twin.json was made from other texts: node tools/build-kjv-twin.mjs');
   const names = GLOBALS.filter((id) => !ids.includes(id)).map((id) => 'BIBLE_' + id.toUpperCase());
   if (names.length) said.push(`tools/eslint-globals.generated.js still has ${names.join(', ')}: npm run lint:globals`);
-  const sums = Object.keys(SUMS).filter((id) => !ids.includes(id));
+  const sums = Object.keys(SUMS).filter((id) => !ids.includes(id.replace(/ before$/, '')));   // 'web before': the words its verses had
   if (sums.length) said.push(`tools/bible-sums.json still has ${sums.join(', ')}: node tools/bible-mends.mjs --sums`);
   return said;
 }
