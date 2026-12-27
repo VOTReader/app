@@ -385,6 +385,34 @@ describe('the lists around a verse', () => {
       expect(title(), 'the first twelve are compared').toBe('John 3:1-12');
     });
 
+    it('a finger that stops a rolling page, or rests on it, opens nothing, as in a chapter; the next tap does', async () => {
+      const { run } = elsewhere('κόσμον');
+      const press = (rest = 60) => {
+        const send = (/** @type {string} */ type) => run.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true }), { pointerType: 'touch' }));
+        act(() => { send('pointerdown'); vi.advanceTimersByTime(rest); send('pointerup'); send('click'); });
+        return settled();
+      };
+      fireEvent.scroll(document.querySelector('.there'));
+      await press();
+      expect(document.querySelector('.verse-sheet'), 'it stopped the page').toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      await press(420);
+      expect(document.querySelector('.verse-sheet'), 'it rested').toBeNull();
+      await press();
+      expect(onWord()).toBe('κόσμον, world,');
+    });
+
+    it('a screen reader’s click, which no finger comes before, opens the word though words were chosen a while ago', async () => {
+      const { run } = elsewhere('κόσμον');
+      window.getSelection().selectAllChildren(run);
+      fireEvent.pointerDown(run);
+      window.getSelection().removeAllRanges();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      fireEvent.click(run);
+      await settled();
+      expect(onWord()).toBe('κόσμον, world,');
+    });
+
     it('in its chapter a verse opens with Enter; Space goes on paging', async () => {
       Object.assign(g, shipped('words-john', 'strongs-greek'));
       render(<><span className="verse" lang="el" tabIndex={0}><sup>16</sup><span data-hl-key="bible:john:3:16">{john()}</span></span>
