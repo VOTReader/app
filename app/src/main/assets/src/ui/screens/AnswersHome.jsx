@@ -52,8 +52,9 @@ import { keepView, tabOnScreen, viewOf } from '../../utils/tab-view.js';
 
 /* 0125: what the landing shows (the question, A–Z, the open group, a sheet; azFrom: the scroll A–Z was entered from), so
    Back from a topic finds it as it was left. It is the tab's (utils/tab-view.js): a reload and another tab find it too.
-   carried: the words Search handed over, null when it was not opened from there. */
-const PLAIN = { query: '', tab: 'contents', sheet: /** @type {AnswersSheetState} */ (null), all: false, open: /** @type {string | null} */ (null), azFrom: 0, carried: /** @type {string | null} */ (null) };
+   carried: the words Search handed over, null when it was not opened from there. byBox: the words the box answered by
+   itself, the engine not ready yet. */
+const PLAIN = { query: '', tab: 'contents', sheet: /** @type {AnswersSheetState} */ (null), all: false, open: /** @type {string | null} */ (null), azFrom: 0, carried: /** @type {string | null} */ (null), byBox: '' };
 /** @returns {typeof PLAIN} */
 const landing = () => ({ ...PLAIN, ...viewOf('answers-home') });
 /** @param {Partial<typeof PLAIN>} patch */
@@ -433,11 +434,13 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
      topics (utils/answers-ranked.js); the box's own groups stand in while it builds, or when a search fails.
      While the engine answers, the title matches show as they do while typing ("Searching…").
      Asked once for the words typed, and again at Enter: an index ready a moment later changed the list as he
-     tapped it (the field's blur draws the page again), and the tap opened nothing. */
+     tapped it (the field's blur draws the page again), and the tap opened nothing. Nor is it asked at Back from a
+     topic: the list he opened it from is the box's, and the row he tapped stands where it stood. */
   const dq = deferred.trim();
   const [entered, setEntered] = React.useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `entered` is the asking again, not a value read
-  const engineOn = React.useMemo(() => loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
+  const engineOn = React.useMemo(() => loaded && dq.length >= 2 && (dq !== was.byBox || entered > 0) && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
+  React.useEffect(() => { if (loaded && dq.length >= 2) keepLanding({ byBox: engineOn ? '' : dq }); }, [loaded, dq, engineOn]);
   const [ranked, setRanked] = React.useState(/** @type {{ q: string, r: any } | null} */ (null));
   React.useEffect(() => {
     if (!engineOn) return undefined;
