@@ -14,6 +14,7 @@ import { OriginalWords } from '../components/OriginalWords.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
+import { isFullscreenGestureTarget } from '../../hooks/use-fullscreen-gesture.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const fileGlobal = (/** @type {string} */ name, /** @type {string} */ id) => new Function(readFileSync(DATA + '/' + name, 'utf8') + '; return ' + id + ';')();
@@ -354,6 +355,23 @@ describe('the lists around a verse', () => {
       fireEvent.click(run);
       await settled();
       expect(onWord()).toBe('κόσμον, world,');
+    });
+
+    it('on a page of its own (a journal entry) two taps are full screen, and open nothing', async () => {
+      Object.assign(g, shipped('words-john', 'strongs-greek'));
+      render(<><div className="screen-scroll">{quotesKept(john(), 'bible:john:3:16')}</div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const run = document.querySelector('[data-ow]'), wait = (/** @type {number} */ ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+      expect(isFullscreenGestureTarget(run)).toBe(true);
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await wait(150);
+      fireEvent.pointerDown(run);
+      document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: { x: 0, y: 0 } }));
+      fireEvent.click(run);
+      await wait(1000);
+      expect(document.querySelector('.verse-sheet')).toBeNull();
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await wait(300);
+      expect(onWord()).toBe('οὕτως Thus');
     });
 
     it('in its chapter a verse opens with Enter; Space goes on paging', async () => {
