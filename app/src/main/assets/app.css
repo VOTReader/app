@@ -161,8 +161,10 @@
 
       /* ═══ WS6 notices (mock sy-notices) ═══ The storage and offline-library strips sit just UNDER the nav (cz3) and take
          layout room (useTopStrip: body.offline-strip-open + --offline-strip-h); each holds one W1 Notice. z-index 101 > nav 100. */
-      .sh-banner { position: fixed; top: var(--dock-nav-bottom); left: 0; right: 0; z-index: 101; padding: var(--sp-2) var(--sp-3); background: var(--bg); }
-      .sh-banner .ui-notice { margin: 0; box-shadow: var(--shadow-float); }
+      .sh-banner { position: fixed; top: var(--dock-nav-bottom); left: 0; right: 0; z-index: 101; padding: var(--sp-2) var(--sp-3); background: var(--bg); display: flex; max-height: 60vh; }
+      /* Large text: the words scroll inside the notice and its buttons stay in sight (Restore stood under the tab bar, out of reach). */
+      .sh-banner .ui-notice { flex: 1; min-width: 0; margin: 0; overflow-y: auto; box-shadow: var(--shadow-float); }
+      .sh-banner .ui-notice-actions { position: sticky; bottom: -12px; margin: 0 -2px -12px; padding: 10px 2px 12px; background: var(--sheet); }
       /* B5/b5l: the offline-library notice sits under the nav and takes layout room (useTopStrip). It holds one height
          across its states (missing + Retry, downloading, complete), so the page under it does not jump when Retry is
          tapped: the notice's own padding (12px x2) around a small kit button, plus the strip's padding. Its Retry and x
