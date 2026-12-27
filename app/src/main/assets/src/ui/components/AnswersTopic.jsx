@@ -30,7 +30,7 @@ import { AnsSheet, ChartViewer, CommandmentSheet } from '../sheets/AnswersSheets
 import { SEP, pl, answersCopiedOn, answersRowSub, answersLeadSplit, answersTopSections, answersBrowseShelves, ANSWERS_FD_INDEX_SHORT } from '../../utils/answers-browse.js';
 import { ANSWERS_MAIN_PAGE_ID, afterDateHead, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
-import { HeroPlace } from './HeroPlace.jsx';
+import { HeroPlace, readsInPlan } from './HeroPlace.jsx';
 import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
 import { READ_DOWN, LOOK_BACK, LANDED, HAND } from './MiniTitleBand.jsx';
@@ -889,7 +889,7 @@ function KRow({ kicker, title, sub, onClick, href }) {
 const RELATED_SHOWN = 6;
 
 function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal }) {
-  const ends = usePageEnds();
+  const ends = usePageEnds(), inPlan = readsInPlan();
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
   const topicSub = (id) => {
@@ -975,18 +975,18 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
         rows.push(
           <div key="e" className="ans-end">
             <h3 className="ans-foot-h3">{sn.end}</h3>
-            <KRow kicker="Proceed to:" title={pr.title} onClick={nx && nx.id === pr.id ? ends.next.onClick : () => nav.go(pr.id)} />
+            <KRow kicker="Proceed to:" title={pr.title} onClick={nx && nx.id === pr.id ? ends.next.onClick : () => (inPlan ? nav.openTopic(pr.id, null) : nav.go(pr.id))} />
           </div>,
         );
       }
-      if (sn && sn.ret) rows.push(<KRow key="ret" kicker="Return to:" title="Start here" onClick={() => nav.go(sn.ret)} />);
+      if (sn && sn.ret) rows.push(<KRow key="ret" kicker="Return to:" title="Start here" onClick={() => (inPlan ? nav.openTopic(sn.ret, null) : nav.go(sn.ret))} />);
       const ext = fd && meta && meta.siteNav && meta.siteNav.proceed && meta.siteNav.proceed.kind === 'external' ? meta.siteNav.proceed : null;
       if (ext) rows.push(<KRow key="x" kicker="Proceed to:" title={ext.title} href={ext.url} />);
-      const shelf = answersSiteShelfOf(entries, entry.id);
-      // every topic, as the button says; the topic's own group is one tap away above its title
-      if (shelf && shelf.kind !== 'index' && !main) step.push(<button key="g" type="button" className="ans-tile-btn" onClick={() => nav.openLanding()}><AnsIcon name="list" />All answers</button>);
+      const shelf = answersSiteShelfOf(entries, entry.id), up = !!shelf && shelf.kind !== 'index' && !main;
+      // every topic, as the button says; the topic's own group is one tap away above its title. In a plan neither: HeroPlace
+      if (up && !inPlan) step.push(<button key="g" type="button" className="ans-tile-btn" onClick={() => nav.openLanding()}><AnsIcon name="list" />All answers</button>);
       if (step.length) rows.push(<div key="st" className="ans-two ans-end-step">{step}</div>);
-      if (!main && !fd && !step.length) rows.push(<a key="h" className="ui-link ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
+      if (!main && !fd && !up && !step.length) rows.push(<a key="h" className="ui-link ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
       parts.push(
         <nav key="nav" className="ans-foot-nav" aria-labelledby={'ans-nav-' + entry.id}>
           <h2 className="ans-foot-k" id={'ans-nav-' + entry.id}>Keep reading</h2>
