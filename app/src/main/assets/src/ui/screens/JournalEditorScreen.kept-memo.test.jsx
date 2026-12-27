@@ -5,7 +5,7 @@
    one an entry already holds, is not offered here. */
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { render, cleanup, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
@@ -49,6 +49,10 @@ beforeEach(() => {
   globalThis.JournalInsertSheet = () => null;
   globalThis.JournalRecordingSheet = () => null;
 });
+
+// The last exit save is still being written when the tests are done. In the hook's fast mode the stand-ins above are gone
+// by then, and the late write threw into a run whose tests had all passed: the hook ran the whole suite again.
+afterAll(() => { cleanup(); return JournalStore.whenSaved(); });
 
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
