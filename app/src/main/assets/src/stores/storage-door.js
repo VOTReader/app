@@ -14,8 +14,9 @@
  *  @param {any} err */
 export const isEnded = (err) => !!err && (err.name === 'InvalidStateError' || /Indexed Database server/i.test(err.message));
 
-/** Ways in made since the storage last answered. One that is broken refuses them all, so there are never more than a few. */
-let _made = 0;
+/** Ways in made since the storage last answered, and when the last one was. One that is broken refuses them all, so there are only a few, and
+ *  after those one a minute. */
+let _made = 0, _at = 0;
 
 /**
  * A new way in, once a connection opened through `from` has ended (or never came: null). Databases end together: the first
@@ -26,8 +27,8 @@ let _made = 0;
 export function newDoor(db, from) {
   try {
     if (db) db.close();
-    if (from !== indexedDB || _made > 7) return;
-    _made++;
+    if (from !== indexedDB || (_made > 7 && Date.now() - _at < 60000)) return;
+    _made++; _at = Date.now();
     const f = document.createElement('iframe');
     f.hidden = true;
     document.body.appendChild(f);
