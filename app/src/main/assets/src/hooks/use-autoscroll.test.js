@@ -151,6 +151,12 @@ describe('speed unit', () => {
     const el = /** @type {any} */ ({ querySelector: () => ({}) });
     expect(measureLineHeight(el)).toBe(27);
   });
+
+  it('a poem\'s block has no line height of its own: its lines have', () => {
+    globalThis.getComputedStyle = /** @type {any} */ ((n) => ({ lineHeight: n.__lh ? n.__lh + 'px' : 'normal', fontSize: '16px' }));
+    const poem = { firstElementChild: { __lh: 30.4 } };
+    expect(measureLineHeight(/** @type {any} */ ({ querySelector: () => poem }))).toBe(30.4);
+  });
 });
 
 describe('end target', () => {

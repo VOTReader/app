@@ -28,7 +28,7 @@
      worse than none.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useAutoScroll, clampLpm, clampEndDwell, lineHeightOf } from '../../hooks/use-autoscroll.js';
+import { useAutoScroll, clampLpm, clampEndDwell, measureLineHeight } from '../../hooks/use-autoscroll.js';
 import { onIdle } from '../../utils/on-idle.js';
 
 /**
@@ -58,54 +58,35 @@ function fmtDwell(ms) {
 }
 
 /**
- * Words per LAID-OUT LINE on the page currently in front of the reader.
+ * Words per line of the WAY the page goes: from the top of its text to the
+ * end of it, the room between paragraphs, stanzas and verses included.
  *
  * The point of this is honesty. Speed is stored in lines/minute; turning it
- * into words/minute needs the one number nothing else in the app knows —
- * how many words a line actually holds. That varies enormously (poetry
- * lines are short and `white-space:nowrap`, verse text is dense, letter
+ * into words/minute needs the one number nothing else in the app knows. That
+ * varies enormously (a poem's lines are short, verse text is dense, letter
  * prose sits in between), so it is MEASURED per page rather than assumed.
  *
- * COUNTING THE LINES is the only subtle part, because `data-hl-key` is not
- * always on the same kind of box. On a letter it is on the `<p class=
- * "letter-para">` itself — a BLOCK, whose getClientRects() is a single
- * border box no matter how many lines it wraps to. On the verse screens it
- * lands on inline spans, where getClientRects() IS one rect per visual line
- * and height/line-height is a line short (an inline's box spans font boxes,
- * not full line boxes). Taking the LARGER of the two is exact in both
- * regimes and needs no display sniffing.
- *
- * Two things must be skipped. The annotation engine also hangs data-hl-key
- * on the note ICON (zero words — it would drag the average down), and
- * `.letter-para` carries `content-visibility:auto`, so a paragraph the
- * reader has scrolled past is not laid out and collapses to zero height
- * while still reporting all of its text. A zero-height box therefore means
- * "no measurement here", never "one line".
+ * Two things are skipped: the note ICON, which the annotation engine also
+ * gives a data-hl-key (no words), and what is not laid out (no height).
  *
  * COST: this forces synchronous layout. It must never run on the frame path
- * — see the 07-28 responsiveness session. Once per page, in idle time.
+ * — see the 07-28 responsiveness session. Only in idle time.
  *
  * @returns {number} words per line, or 0 when nothing measurable is on screen
  */
 export function measureWordsPerLine(el) {
-  if (!el || typeof el.querySelectorAll !== 'function') return 0;
   let words = 0;
-  let lines = 0;
-  const nodes = el.querySelectorAll('[data-hl-key]');
-  for (let i = 0; i < nodes.length; i += 1) {
-    const node = nodes[i];
-    const w = String((node && node.textContent) || '').trim().split(/\s+/).filter(Boolean).length;
-    if (!w) continue;
-    const h = node.getBoundingClientRect ? node.getBoundingClientRect().height : 0;
-    if (!(h > 0)) continue;
-    const lh = lineHeightOf(node);
-    const rects = node.getClientRects ? node.getClientRects().length : 0;
-    const n = Math.max(rects, lh > 0 ? Math.round(h / lh) : 0);
-    if (!n) continue;
-    words += w;
-    lines += n;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const node of el ? el.querySelectorAll('[data-hl-key]') : []) {
+    const n = node.textContent.trim().split(/\s+/).filter(Boolean).length;
+    const box = node.getBoundingClientRect();
+    if (!n || !box.height) continue;
+    words += n;
+    top = Math.min(top, box.top);
+    bottom = Math.max(bottom, box.bottom);
   }
-  return lines > 0 ? words / lines : 0;
+  return words ? words * (measureLineHeight(el) || 0) / (bottom - top) : 0;
 }
 
 /** @param {{ scrollRef: { current: any }, viewRef: { current: any }, canTurn: boolean, placeKey: string }} props  the page being read (its column), the box the pages turn in, whether there is a next page */
