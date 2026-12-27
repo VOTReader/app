@@ -124,11 +124,12 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const anchor = noteAnchor(note, segs);
   const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor, segs.map((s) => s.key).join(' '));
 
-  // A "fresh" note = opened straight into edit mode with no saved body yet.
+  // A "fresh" note = opened by the tap that made it (freshGroup, true or false) and not saved yet.
   // Discarding one removes the NoteStore record; if this flow also CREATED
   // the annotation group (freshGroup), the group goes too. When note-ness
   // was attached to a PRE-EXISTING mark, that mark survives the discard.
-  const freshUnsaved = !!startInEditMode && !note.body;
+  // From "Edit note" in the list there is no freshGroup: a note may be kept without words, and Cancel leaves it.
+  const freshUnsaved = freshGroup !== undefined && !!startInEditMode && !note.body;
   const dirty = body.trim() !== (note.body || '').trim();
 
   // s29.2: saving an edit of a note that already had words goes back to reading it; a new note closes as before.

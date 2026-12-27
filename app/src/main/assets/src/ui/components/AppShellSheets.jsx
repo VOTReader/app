@@ -231,7 +231,7 @@ export function AppShellSheets({
           key={noteSheetTarget.groupId + ':' + (noteSheetTarget.startInEditMode ? 'edit' : 'read')}
           groupId={noteSheetTarget.groupId}
           startInEditMode={noteSheetTarget.startInEditMode}
-          freshGroup={!!noteSheetTarget.freshGroup}
+          freshGroup={noteSheetTarget.freshGroup}
           onClose={closeNoteSheet}
           onOpenNotebookPicker={(gid) => setNotebookPickerTarget(gid)}
           onNavigate={navigateToLink}
