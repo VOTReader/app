@@ -332,7 +332,7 @@ export function useSettings({ savedSettings, theme }) {
   // A LAYOUT effect (settings hunt, 2026-11-04), so the classes are on for the
   // App's FIRST paint. As a passive effect it ran after that paint: every launch
   // drew the split
-  // arrows and their 4rem letter padding (no arrows-off yet), the small-text
+  // arrows (no arrows-off yet), the small-text
   // layout at 180%+ — and useScrollMemory's restore, a layout effect further down
   // App, measured that page. The boot script still owns what it can set before
   // React (theme, font block, --font-scale); this is everything else, and it

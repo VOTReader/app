@@ -2413,9 +2413,6 @@
     .meta-addendum a { color:var(--gold); text-decoration:none; }
     @media (hover: hover) { .meta-addendum a:hover { color:var(--gold-bright); } }
     /* ── LETTER BODY ── */
-    /* Push first paragraph below the fixed sticky-nav circles (~57px tall from content top).
-       Only applies when circles are visible (not in nav-bar or off mode). */
-    body:not(.arrows-nav):not(.arrows-off) .letter-body { padding-top: 4rem; }
     /* PERF4: defer off-screen paragraph layout/paint on long letters (DOM-preserving —
        the imperative [data-hl-dom] annotation passes + scroll-to-highlight still work). */
     .letter-para { font-size:var(--fs-18); line-height:min(1.8, var(--lh-read)); color:var(--cream); margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 140px; white-space:pre-line; } /* a letter's own line breaks ("\n" in its text) */

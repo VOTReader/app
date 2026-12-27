@@ -230,8 +230,7 @@ describe('useSettings — body-class mirror', () => {
   });
 
   /* Settings hunt (2026-11-04): the mirror ran as a PASSIVE effect, i.e. after the App's first paint.
-     The body classes decide what that paint shows: `body:not(.arrows-nav):not(.arrows-off) .letter-body` adds 4rem of padding,
-     vot-large-text re-lays the large sizes. So each launch painted the default bar and arrows first,
+     The body classes decide what that paint shows: arrows-off takes the arrows off the words, vot-large-text re-lays the large sizes. So each launch painted the default bar and arrows first,
      and the scroll restore (a layout effect later in App) measured that wrong page. Probe: a layout
      effect after useSettings in the same component, which runs before any passive effect. */
   it('the classes are on before the first paint (a later layout effect already sees them)', () => {
