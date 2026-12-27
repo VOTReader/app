@@ -88,6 +88,7 @@ function chooseStrength(label) {
 }
 import { LEG_PPV_CSS } from '../scripture-web/overlay-renderer.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
+import { useNewTabClick } from '../../hooks/use-new-tab-click.js';
 import { webFrame } from '../../utils/scripture-web/web-frame.js';
 import { footX, arcShape, squashFactor, deepZoomFor, maxZoomFor, fitPPV } from '../../utils/scripture-web/geometry.js';
 
@@ -802,6 +803,34 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       other.unmount();
       const { container } = await mount({ tab: 'one' }, threaded);
       expect(title(container)).toBe('Two connected verses');
+    });
+
+    // the click runs as ever and what it opened moves to a tab of its own (use-new-tab-click.js), whose Back found the
+    // whole web and no card once each tab had its own place
+    it('"Open in reader" by Ctrl-click: Back in the tab it opened is this card, as in this one', async () => {
+      /** @type {any[]} */ let tabs = [];
+      const Tabs = () => {
+        const [all, setTabs] = React.useState(/** @type {any[]} */ ([{ id: 'one', screen: 'scripture-web' }]));
+        tabs = all;
+        useNewTabClick({ tabState: { tabs: all, activeTabIdx: 0, setTabs, setActiveTabIdx: () => {} }, switchToTab: () => {}, cancelDwell: () => {}, max: 9, on: true });
+        go = () => setTabs((p) => p.map((t) => ({ ...t, screen: 'bible-ch' })));
+        return null;
+      };
+      let go = () => {};
+      const host = render(<Tabs />);
+      const first = await mount({ tab: 'one', navigateToLink: () => go() }, threaded);
+      for (let i = 0; i < 40; i++) await pressFrame('+');
+      await pickNearby();
+      const at = zoomText();
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 2:552' }), { ctrlKey: true }); });
+      expect(tabs.map((t) => t.screen)).toEqual(['scripture-web', 'bible-ch']);
+      first.unmount();
+      for (const { id } of tabs) {
+        const { container, unmount } = await mount({ tab: id }, threaded);
+        expect([title(container), zoomText()], id).toEqual(['Two connected verses', at]);
+        unmount();
+      }
+      host.unmount();
     });
 
     it('a reader on no path yet is on none when they come back, and what they put away stays away', async () => {
