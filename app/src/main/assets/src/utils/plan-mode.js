@@ -69,7 +69,7 @@ export function itemRef(k) {
 
 /** Readings whose check the reader took off (held back from onEnd), and read marks this file made, as '<run>|<key>'. */
 const _held = new Set(), _wrote = new Set();
-/** The checks a read outside a plan gave it since the app was opened, by the same names, with their day. @type {Map<string, string>} */
+/** The checks a read outside a plan gave it since the app was opened, by the same names: their day, and the page read. @type {Map<string, { on: string, by: string }>} */
 const _given = new Map();
 /** The page on screen, once he has said on this visit that it is not read, as '<bid>:<cid>', and what ends that. */
 let _notRead = '', _endNotRead = () => {};
@@ -139,20 +139,22 @@ export function toggleCheck(runId, k) { const run = runOf(runId); if (run) { if 
  * Mark a reading read, and remember the checks the plans get by it. The plan it is read in, or whose own Listen played it,
  * has that check of its own.
  * @param {() => void} mark @param {string} [heardIn]
+ * @param {string} [by] the page read, '<bid>:<cid>'; '' for a recording that marks every page it is heard for
  */
-export function rememberGiven(mark, heardIn) {
+export function rememberGiven(mark, heardIn, by = '') {
   const store = planStore(), at = planOnScreen(), own = heardIn || (at && !at.sideTrip ? at.runId : '');
   /** @type {PlanRun[]} */ const had = store ? store.active() : [];
   mark();
   for (const was of had) {
     const run = was.id === own ? null : runOf(was.id);
-    if (run && run !== was) for (const k of Object.keys(run.ticks || {})) if (!(k in (was.ticks || {}))) _given.set(run.id + '|' + k, run.ticks[k]);
+    if (run && run !== was) for (const k of Object.keys(run.ticks || {})) if (!(k in (was.ticks || {}))) _given.set(run.id + '|' + k, { on: run.ticks[k], by });
   }
 }
 
 /**
  * A reading is marked not read: each plan loses the check that read gave it, and none says "You read this on your own" of
- * it. A chapter of the Study Bible's Matthew counts as the Bible's too (the store's noteRead).
+ * it. A chapter of the Study Bible's Matthew counts as the Bible's too (the store's noteRead); heard, it marked both, and
+ * the Bible's check stays as its mark does.
  * @param {string} key '<bid>:<cid>'
  */
 export function takeBack(key) {
@@ -160,8 +162,9 @@ export function takeBack(key) {
   for (const run of /** @type {PlanRun[]} */ (store ? store.all() : [])) {
     let next = run;
     for (const k of key.startsWith('matthew:') ? [key, 'matthew-plain:' + itemRef(key).cid] : [key]) {
-      const id = run.id + '|' + k;
-      if (_given.has(id) && _given.get(id) === (run.ticks || {})[k]) next = untickItem(next, k, now);
+      const id = run.id + '|' + k, given = _given.get(id);
+      if (given && k !== key && given.by !== key) continue;
+      if (given && given.on === (run.ticks || {})[k]) next = untickItem(next, k, now);
       _given.delete(id);
       if (k in (next.own || {})) { const own = { ...next.own }; delete own[k]; next = { ...next, own, updated: now.getTime() }; }
     }
