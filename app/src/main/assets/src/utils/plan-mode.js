@@ -75,6 +75,8 @@ export function itemRef(k) {
 const _wrote = new Set();
 /** The checks a read outside a plan gave it since the app was opened, by the same names: their day, and the page read. @type {Map<string, { on: string, by: string }>} */
 const _given = new Map();
+/** The checks he took off since the app was opened, by the same names: the day each had. Put back by hand, it is the check it was. @type {Map<string, string>} */
+const _off = new Map();
 /** The page on screen, once he has said on this visit that it is not read, as '<bid>:<cid>', and what ends that. */
 let _notRead = '', _endNotRead = () => {};
 
@@ -113,11 +115,13 @@ export const notReadHeld = (key) => _notRead === key && window.__readClaimed ===
 export function checkOff(runId, k, byEnd = false) {
   const store = planStore(), run = runOf(runId), id = runId + '|' + k;
   if (!store || !run || k in (run.ticks || {}) || (byEnd && k in (run.held || {}))) return;
-  const now = new Date(), was = (run.own || {})[k], on = was && dayNum(was) != null && was < todayKey(now) && !byEnd ? was : todayKey(now);
+  const now = new Date(), was = (run.own || {})[k];
+  const on = (byEnd ? null : _off.get(id)) ?? (was && dayNum(was) != null && was < todayKey(now) && !byEnd ? was : todayKey(now));
   let next = tickItem(run, k, on, now.getTime());
   if (next === run) return;
   if (was) next = less(next, 'own', k);
   if (run.held) next = less(next, 'held', k);
+  _off.delete(id);
   store.put(next);
   if (!_host) return;
   const ref = itemRef(k);
@@ -130,6 +134,7 @@ export function uncheck(runId, k) {
   const store = planStore(), run = runOf(runId), id = runId + '|' + k;
   if (!store || !run || !(k in (run.ticks || {}))) return;
   store.put({ ...untickItem(run, k, new Date()), held: { ...run.held, [k]: 1 } });
+  _off.set(id, run.ticks[k]);
   _given.delete(id);
   if (_host && _wrote.delete(id)) { const ref = itemRef(k); _host.unmarkRead(ref.bid, ref.cid); }
   saidNotRead(k);
@@ -335,4 +340,4 @@ export function listenInPlan() {
 }
 
 /** Tests. */
-export function _resetPlanModeForTests() { _host = null; _wrote.clear(); _given.clear(); _endNotRead(); }
+export function _resetPlanModeForTests() { _host = null; _wrote.clear(); _given.clear(); _off.clear(); _endNotRead(); }
