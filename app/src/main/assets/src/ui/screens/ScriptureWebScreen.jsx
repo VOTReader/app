@@ -274,7 +274,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const onCover = React.useCallback((now, to) => paintCover(wrapRef.current, areaRef.current, now, to), []);
   const {
     camRef, camVRef, lastRailRef, viewRef, focusRef, pathRef,
-    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, seekTo, isFramed, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
+    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, seekTo, isFramed, cancelFly, hold: holdView, flownRef, settledAt, setCanvas, coverTo, stepCover,
   } = useWebCamera({ graph, density, modeRef, schedule, topbarRef, animate, onFrame, onCover });
   // the walks' camera door (a driven browser only, walkOn): where the camera is, so a walk can tell it has settled
   React.useEffect(() => {
@@ -370,7 +370,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   } = useWebSelection({
     graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor,
     personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink, settledAt,
-    roomFor, holdBook: web.holdBook, masks: web.on ? web.masks : null,
+    roomFor, holdView, holdBook: web.holdBook, masks: web.on ? web.masks : null,
   });
 
   // the path on the web while the reader looks at it, and at no other time: its threads, its side
