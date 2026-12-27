@@ -52,6 +52,7 @@ import {
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
+import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
@@ -361,17 +362,18 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
  *   followRow: (row: any) => void, zoomTo: (chapterIndex: number) => void,
  *   onOpen: (endpoint: any) => void, lightThreads: (ids: ArrayLike<number> | null) => void,
  *   row?: number, onRow?: (index: number) => void, onHint?: (index: number) => void, onSeen?: (threads: number[]) => void,
- *   pathStop?: number, onStop?: (id: number) => void, onPath?: (id: number) => void,
+ *   pathStop?: number, onStop?: (id: number) => void, onPath?: (id: number) => void, masks?: any,
  * }} props
  *   way: the cards on the way here (cardOnWay), the screen's, since the panel goes while it crosses to the other web;
  *   row, onRow: the connected verse open under a list's head, by its thread (-1: none); onHint: the row
- *   the pointer is on; pathStop, onStop: the stop open in the path's list; onPath: take a path up again
+ *   the pointer is on; pathStop, onStop: the stop open in the path's list; onPath: take a path up again;
+ *   masks: the filters in force (web-filters.jsx), null for none
  */
 export function WebPanel(props) {
   const {
     graph: g, mode: webMode, density, translation, compact = false, listOpen, listItems, lensOn, detail, way,
     journey, onClose, onChoose, openPanel, followThread, followRow, zoomTo, onOpen, lightThreads,
-    row = -1, onRow = () => {}, onHint, onSeen, pathStop = -1, onStop = () => {}, onPath = () => {},
+    row = -1, onRow = () => {}, onHint, onSeen, pathStop = -1, onStop = () => {}, onPath = () => {}, masks = null,
   } = props;
   const mode = listOpen ? 'list' : modeOfDetail(detail);
   const key = subjectKey(mode, detail);
@@ -442,16 +444,16 @@ export function WebPanel(props) {
   // mode, so typed loosely here; panel-model.js types each)
   const model = /** @type {any} */ (React.useMemo(() => {
     if (!g || !detail || mode === 'list' || mode === 'path') return null;
-    const opts = { density, translation, corpus: corpusNow() };
+    const opts = { translation, corpus: corpusNow() };
     if (mode === 'connection') return connectionModel(g, detail, opts);
     if (mode === 'verse') return verseModel(g, detail.verse, Object.assign(opts, { verseEnd: detail.verseEnd }));
-    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi, density) };
+    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi) };
     if (mode === 'letter') return { rows: letterRows(g, detail.letterKey, translation) };
     if (mode === 'myweb') return myThreadModel(g, detail, opts);
     if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
-  }, [g, detail, mode, density, translation, bibleV, votV, studiesV]));
+  }, [g, detail, mode, translation, bibleV, votV, studiesV]));
   const cited = model && model.cited ? model.cited : [];
   const wantStudies = cited.some((c) => c.collection === 'studies' && !c.excerpt);
   React.useEffect(() => {
@@ -467,6 +469,20 @@ export function WebPanel(props) {
   const retryStudies = studiesFailed && wantStudies
     ? () => { setStudiesFailed(false); setStudiesTry((n) => n + 1); } : null;
 
+  // of a verse's or a chapter's threads, those the filters leave, and always the one the reader came along;
+  // "Show all" lists the rest with them, until the filters change
+  const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
+  const cameFrom = before ? before.verse : -1;
+  const under = density + (masks ? masks.serial : '');
+  const [, redraw] = React.useState(0);
+  const threads = model && model.threads;
+  const kept = React.useMemo(() => {
+    if (!threads) return null;
+    const ids = new Set(threadsKept(g, threads.ids, density, masks));
+    const rows = threads.rows.filter((/** @type {any} */ r) => ids.has(r.index) || r.otherVerse === cameFrom);
+    return rows.length < threads.rows.length ? { rows, ids: rows.map((/** @type {any} */ r) => r.index) } : threads;
+  }, [g, threads, density, masks, cameFrom]);
+  const shows = place.all === under ? threads : kept;
   // the lit set this mode keeps: every thread it lists, so what is written beside the web is what is
   // gold on it. A prophecy's is its own line's id, for the thread between its verses may be filtered out
   const lineOf = (/** @type {any} */ r) => (r.prophecyIndex >= 0 ? g.count + r.prophecyIndex : r.index);
@@ -474,7 +490,7 @@ export function WebPanel(props) {
     return mode === 'list' && webMode !== 'personal' ? listItems.filter((r) => r.kind === 'arc').map(lineOf) : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lineOf reads g alone, and listItems follow it
   }, [mode, listItems, webMode]);
-  const base = model && model.threads ? model.threads.ids : listed;
+  const base = shows ? shows.ids : listed;
   const light = React.useCallback((/** @type {ArrayLike<number> | null} */ ids) => {
     if (webMode === 'personal' || typeof lightThreads !== 'function') return;
     lightThreads(ids && ids.length ? ids : base);
@@ -486,8 +502,10 @@ export function WebPanel(props) {
   React.useEffect(() => {
     if ((mode !== 'verse' && mode !== 'group' && mode !== 'list') || webMode === 'personal' || typeof lightThreads !== 'function') return;
     lightThreads(base);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- baseKey is base's content: the trigger
-  }, [mode, baseKey, webMode, lightThreads]);
+    // the row that was open went with the filter
+    if (row >= 0 && shows && !shows.ids.includes(row)) onRow(-1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- baseKey is base's content: the trigger, and a new choice, which lit its own
+  }, [mode, baseKey, webMode, lightThreads, detail]);
   // WA6 (w-list): My Web's list keeps the reader's links and Timothy's notes apart; it opens on Yours when there
   // are any (null: not chosen yet)
   const [mineSide, setMineSide] = React.useState(/** @type {string | null} */ (null));
@@ -499,13 +517,12 @@ export function WebPanel(props) {
 
   /** Whether a connected verse is one the reader has stood on: where they came from, or on their path. */
   const visited = webMode !== 'personal' && journey && journey.trail ? visitedOf(journey.trail) : null;
-  const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
   const noteOf = (/** @type {any} */ r) => [r.prophecy ? 'prophecy fulfilled' : '',
-    before && before.verse === r.otherVerse ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
+    cameFrom === r.otherVerse ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
   const connected = (/** @type {boolean} */ from) => (
-    <VerseList key={key} g={g} rows={model.threads.rows} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
+    <VerseList key={key} g={g} rows={shows.rows} of={threads.rows.length} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
       onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
-      empty={density === 'essential' ? 'No connections here with these filters.' : 'No connections here.'} />
+      onAll={kept === threads ? null : () => { place.all = place.all === under ? '' : under; redraw((n) => n + 1); }} />
   );
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
