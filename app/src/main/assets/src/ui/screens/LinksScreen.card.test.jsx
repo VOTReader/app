@@ -3,7 +3,7 @@
    the card is the two ends and their words, with My Web in the menu. intuit-fix #85: the menu opened the two ends
    with two different icons (a note and a book) for the same act. */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, fireEvent } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LinkRow, LinkRowActionSheet } from './LinksScreen.jsx';
 import { LinkCard } from '../components/LinkCard.jsx';
@@ -46,6 +46,16 @@ describe('LinkRow (intuit-fix #26)', () => {
 });
 
 describe('LinkRowActionSheet', () => {
+  // Both opened My Web in general, among all his threads.
+  it('its See in My Web, and My Web on the link\u2019s card, say which link', () => {
+    const onMyWeb = vi.fn();
+    render(<LinkRowActionSheet lnk={LNK} onClose={vi.fn()} onMyWeb={onMyWeb} />);
+    fireEvent.click([...document.querySelectorAll('button')].find((b) => b.textContent.includes('See in My Web')));
+    cleanup();
+    fireEvent.click(render(<LinkCard lnk={LNK} hlKey={LNK.source.key} onMyWeb={onMyWeb} />).container.querySelector('.link-card-web'));
+    expect(onMyWeb.mock.calls).toEqual([[LNK.id], [LNK.id]]);
+  });
+
   it('keeps See in My Web in the menu (intuit-fix #26), and opens both ends with one icon (intuit-fix #85)', () => {
     render(<LinkRowActionSheet lnk={LNK} onClose={vi.fn()} onNavigateSource={vi.fn()} onNavigateTarget={vi.fn()} onMyWeb={vi.fn()} onDelete={vi.fn()} />);
     expect(document.body.textContent).toContain('See in My Web');

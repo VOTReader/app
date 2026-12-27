@@ -22,9 +22,9 @@ export function LinkSidebar({ hlKey, onClose, onNavigate }) {
   const isBlockScope = hlKey && (hlKey.startsWith('letter:') || hlKey.startsWith('wtlb:') || hlKey.startsWith('blessed:') || hlKey.startsWith('holy-days:'));
   const links = hlKey ? (isBlockScope ? LinkStore.getForKeyPrefix(hlKey) : LinkStore.getTouching(hlKey)) : [];
   if (!hlKey) return null;
-  // "See in My Web": the Scripture Web opens in My Web (the reader's door, window.__openScriptureWeb).
+  // "See in My Web": the Scripture Web opens in My Web, on this link's card (the reader's door, window.__openScriptureWeb).
   const onMyWeb = typeof window.__openScriptureWeb === 'function'
-    ? () => { onClose(); window.__openScriptureWeb(null, { mine: true }); }
+    ? (/** @type {string} */ id) => { onClose(); window.__openScriptureWeb(null, { mine: id }); }
     : null;
   const countStr = links.length === 1 ? '1 link' : links.length + ' links';
   return (

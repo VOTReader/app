@@ -75,7 +75,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
           <button type="button" className="ui-btn is-primary is-small link-card-open" onClick={open}
             aria-label={'Open ' + name}>Open</button>
           {onMyWeb && (
-            <button type="button" className="ui-btn is-small link-card-web" onClick={onMyWeb}>
+            <button type="button" className="ui-btn is-small link-card-web" onClick={() => onMyWeb(lnk.id)}>
               <UiIcon name="web" size="sm" />My Web
             </button>
           )}
