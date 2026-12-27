@@ -753,7 +753,7 @@ describe('runaway guard', () => {
       runTimers(state, 5000);
     }
     expect(state.advanced).toBeLessThanOrEqual(20);
-    expect(ctrl.getState().state).toBe('ended');
+    expect(ctrl.getState().state).toBe('paused');       // not 'ended': the pill would say "End of text", and there is more
     expect(state.traces.join(' ')).toMatch(/chain cap/);
     ctrl.destroy();
   });

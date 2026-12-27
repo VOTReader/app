@@ -138,12 +138,14 @@ const MIN_LPM = 4;
 const MAX_LPM = 40;
 const DEFAULT_LPM = 16;
 
-/** Clamp a lines-per-minute speed into the supported range. */
-export function clampLpm(v) {
+/** A stored setting as a number from `min` to `max`, or `none` where it is no number. */
+function within(v, min, max, none) {
   const n = parseFloat(String(v));
-  if (!Number.isFinite(n)) return DEFAULT_LPM;
-  return Math.min(MAX_LPM, Math.max(MIN_LPM, n));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : none;
 }
+
+/** Clamp a lines-per-minute speed into the supported range. */
+export const clampLpm = (v) => within(v, MIN_LPM, MAX_LPM, DEFAULT_LPM);
 
 /**
  * End-of-page dwell before an auto-advance, in ms, clamped to the range both
@@ -154,11 +156,7 @@ export function clampLpm(v) {
  * Lives here rather than with the provider that used to own it so the pill
  * can clamp its own stepper without importing its parent (a cycle).
  */
-export function clampEndDwell(v) {
-  const n = parseFloat(String(v));
-  if (!Number.isFinite(n)) return 2500;
-  return Math.min(15000, Math.max(0, n));
-}
+export const clampEndDwell = (v) => within(v, 0, 15000, 2500);
 
 /**
  * Resolve the reading line height (px) for a scroll container.
@@ -526,7 +524,7 @@ export function createAutoScroll(io) {
     stopFrames();
     if (!io.autoNext()) { setState('ended', 'end-of-page'); return; }
     if (!io.canAdvance()) { setState('ended', 'boundary'); return; }
-    if (chain >= MAX_CHAIN) { trace('chain cap reached (' + chain + ') — stopping'); setState('ended', 'chain-cap'); return; }
+    if (chain >= MAX_CHAIN) { trace('chain cap reached (' + chain + ') — stopping'); setState('paused', 'chain-cap'); return; }
     dwellStartedAt = io.now();
     armDwell();
     setState('enddwell', 'end-of-page');
@@ -739,11 +737,8 @@ export function createAutoScroll(io) {
     },
     /** Remaining reading time at the current speed, for the control's readout. */
     getProgress() {
-      const el = io.getScrollEl();
-      if (!el) return { remainingMs: 0 };
-      const speed = pxPerSec();
-      const remaining = Math.max(0, endTarget - pos, io.autoNext() ? unread * lineHeight : 0);
-      return { remainingMs: speed > 0 ? Math.round((remaining / speed) * 1000) : 0 };
+      const remaining = io.getScrollEl() ? Math.max(0, endTarget - pos, io.autoNext() ? unread * lineHeight : 0) : 0;
+      return { remainingMs: Math.round(remaining / pxPerSec() * 1000) };
     },
     getState() { return snapshot(); },
     destroy() {

@@ -91,27 +91,16 @@ export function measureWordsPerLine(el) {
 
 /** @param {{ scrollRef: { current: any }, viewRef: { current: any }, canTurn: boolean, placeKey: string }} props  the page being read (its column), the box the pages turn in, whether there is a next page */
 export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
-  const cfg = React.useContext(AutoScrollContext);
-  const enabled = !!(cfg && cfg.enabled);
-
-  const auto = useAutoScroll(scrollRef, viewRef, {
-    enabled,
-    speedLpm: cfg ? cfg.speedLpm : 16,
-    autoNext: cfg ? cfg.autoNext : false,
-    endDwellMs: cfg ? cfg.endDwellMs : 2500,
-    placeKey,
-    canTurn,
-  });
-
-  const { state, running, advanceAt, start, stop, getProgress } = auto;
+  const cfg = React.useContext(AutoScrollContext) || {};
+  const { speedLpm, autoNext, endDwellMs, type } = cfg;
+  const enabled = !!cfg.enabled;
+  const { state, running, advanceAt, start, stop, getProgress } = useAutoScroll(scrollRef, viewRef, { enabled, speedLpm, autoNext, endDwellMs, placeKey, canTurn });
 
   // Marks the app as carrying the pill, so bottom-centre chrome that would
   // collide (the first-run annotation tip) can stand down. Distinct from
   // .autoscroll-running, which the controller toggles per motion.
   React.useEffect(() => {
-    if (typeof document === 'undefined' || !document.body) return undefined;
-    const on = enabled;
-    document.body.classList.toggle('autoscroll-on', on);
+    document.body.classList.toggle('autoscroll-on', enabled);
     return () => document.body.classList.remove('autoscroll-on');
   }, [enabled]);
 
@@ -161,7 +150,6 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   // requestIdleCallback also keeps the forced layout clear of the post-advance
   // scroll restore, which runs its own frame loop for up to ~1.5s.
   const [wordsPerLine, setWordsPerLine] = React.useState(0);
-  const type = cfg && cfg.type;
   React.useEffect(() => {
     const el = scrollRef && scrollRef.current;
     if (!enabled || !el) return undefined;
@@ -180,12 +168,19 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   // ── Dwell row ────────────────────────────────────────────────────────
   const [dwellOpen, setDwellOpen] = React.useState(false);
 
-  if (!enabled) return null;
-  if (typeof document === 'undefined' || !document.body) return null;
+  // The pace he has just set stands in the readout for a moment, also while the page runs.
+  const [told, setTold] = React.useState(0);
+  React.useEffect(() => {
+    const t = setTimeout(() => setTold(0), 2000);
+    return () => clearTimeout(t);
+  }, [told]);
 
-  const speed = clampLpm(cfg.speedLpm);
+  if (!enabled) return null;
+
+  const speed = clampLpm(speedLpm);
   const bump = (delta) => {
-    if (cfg && cfg.onSpeedChange) cfg.onSpeedChange(clampLpm(speed + delta));
+    setTold(told + 1);
+    cfg.onSpeedChange(clampLpm(speed + delta));
   };
 
   // MEASURED words/min. lines/min × words-per-line, both real numbers; shown
@@ -194,17 +189,14 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
 
   // The dwell knob only exists when there is a dwell: with auto-continue off
   // nothing ever waits, so the button would open a row that controls nothing.
-  const dwellMs = clampEndDwell(cfg.endDwellMs);
-  const canDwell = !!cfg.autoNext;
-  const stepDwell = (delta) => {
-    if (cfg && cfg.onDwellChange) cfg.onDwellChange(clampEndDwell(dwellMs + delta));
-  };
+  const dwellMs = clampEndDwell(endDwellMs);
+  const canDwell = !!autoNext;
   /** One ± step. Disabled where the clamp would swallow it. */
   const dwellBtn = (delta, label) => (
     <button
       type="button"
       className="ascroll-btn ascroll-step"
-      onClick={() => stepDwell(delta)}
+      onClick={() => cfg.onDwellChange(clampEndDwell(dwellMs + delta))}
       disabled={clampEndDwell(dwellMs + delta) === dwellMs}
       aria-label={label}
     >{delta < 0 ? '−' : '+'}</button>
@@ -228,7 +220,9 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
       </React.Fragment>
     );
   } else {
-    const atEnd = state === 'ended';
+    // [27] words a minute once measured: a number people know. lines/min stays
+    // the stored unit (it survives text resizing) and shows only until then.
+    const pace = wpm > 0 ? 'About ' + wpm + ' words a minute' : speed + ' lines a minute';
     body = (
       <React.Fragment>
         <button
@@ -273,12 +267,8 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
         ) : null}
         {/* The running countdown ('N min left') changes every minute, then every 5 s: it stays out of
             the live region, which announces the pace and 'End of text'. */}
-        <span className="ascroll-readout" role="status" aria-live={running && !atEnd ? 'off' : 'polite'}>
-          {/* [27] words a minute once measured: a number people know. lines/min stays
-              the stored unit (it survives text resizing) and shows only until then. */}
-          {atEnd ? 'End of text'
-            : running ? (fmtRemaining(remainingMs) || 'Reading')
-              : (wpm > 0 ? 'About ' + wpm + ' words a minute' : speed + ' lines a minute')}
+        <span className="ascroll-readout" role="status" aria-live={running && !told ? 'off' : 'polite'}>
+          {told ? pace : state === 'ended' ? 'End of text' : running ? (fmtRemaining(remainingMs) || 'Reading') : pace}
         </span>
       </React.Fragment>
     );
