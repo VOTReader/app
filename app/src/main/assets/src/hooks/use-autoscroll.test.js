@@ -940,6 +940,22 @@ describe('the run a touch left owed', () => {
     s.ctrl.destroy();
   });
 
+  it('the wheel only moves the page: a run with the card beside the text goes on after it, unless a tap came between', () => {
+    const s = opened();
+    const wheel = () => { s.ctrl.pointerDown('', false); s.ctrl.look(); };
+    s.state.beside = true;
+    s.ctrl.start();
+    runFrames(s.state, 60);
+    wheel(); runTimers(s.state, 500); wheel();
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState().state).toBe('running');
+    wheel(); s.ctrl.pointerDown(); s.ctrl.pointerUp();       // another number: he reads that note
+    wheel();
+    runTimers(s.state, 5000);
+    expect(s.ctrl.getState().state).toBe('paused');
+    s.ctrl.destroy();
+  });
+
   describe('at the end of the text', () => {
     /** At the end of the text, counting down, with a footnote list under it. */
     function atEnd() {
@@ -1944,6 +1960,38 @@ describe('useAutoScroll hook', () => {
       open('some-sheet'); timers(100);
       expect(st()).toBe('paused');
       shut('some-sheet'); timers(1200);                      // it came up by itself: waited for
+      expect(st()).toBe('running');
+    });
+
+    const key = (k) => (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    const press = (el) => { el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); document.dispatchEvent(new MouseEvent('mouseup')); };
+    /** Play pressed with the card beside the text, then `hand` on the page. */
+    const beside = (hand) => {
+      run();
+      act(() => { hook.result.current.stop(); });
+      timers(1000);
+      part('note-card rail open'); open('letter-note');
+      act(() => { hook.result.current.start(); });
+      timers(1000);
+      expect(st()).toBe('running');
+      act(() => { hand(page); });
+      expect(st()).toBe('paused');
+      timers(1200);
+    };
+    it.each([
+      ['the wheel', (el) => el.firstChild.dispatchEvent(new Event('wheel', { bubbles: true }))],
+      ['a key that scrolls', (el) => key('PageDown')(el.firstChild)],
+      ['Space on the page itself', key(' ')],
+      ['a press on its scrollbar', press],
+    ])('beside a card, %s opens nothing: the run goes on with the card there', (_label, hand) => {
+      beside(hand);
+      expect(st()).toBe('running');
+    });
+    it.each([['a click', (el) => press(el.firstChild)], ['Space', (el) => key(' ')(el.firstChild)]])('beside a card, %s on another number: he reads that note first', (_label, hand) => {
+      beside(hand);
+      timers(5000);
+      expect(st()).toBe('paused');
+      shut('letter-note'); timers(1200);
       expect(st()).toBe('running');
     });
 

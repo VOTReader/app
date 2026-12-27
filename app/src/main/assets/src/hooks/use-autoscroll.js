@@ -301,6 +301,7 @@ export function createAutoScroll(io) {
 
   // The run a touch left owed
   let down = '';          // what is on the page: a 'finger', or the 'mouse' with its button held
+  let beside = false;     // since he pressed play nothing can have opened: a card beside the page was there already
   let heard = null;       // what the voice was reading already when the run gave way
   let liftedAt = 0;       // pageLifted() as the page last moved by itself
 
@@ -487,7 +488,7 @@ export function createAutoScroll(io) {
       resumeToken = null;
       if (destroyed || !owed()) return;
       // Moving the page under either is hostile. The run stays owed: look() asks again when they change.
-      if (io.isModalOpen() || io.hasSelection()) return;
+      if ((beside ? io.isCovered() : io.isModalOpen()) || io.hasSelection()) return;
       // He chose the voice meanwhile. Its own follow gives way to a run, so the page would leave it behind.
       const now = io.voice();
       if (now && now !== heard) { setState('paused', 'voice'); return; }
@@ -643,6 +644,7 @@ export function createAutoScroll(io) {
     start() {
       if (destroyed) return;
       if (state === 'running') return;
+      beside = true;
       if (io.isCovered() || io.hasSelection()) {
         if (!owed()) liftedAt = io.lifted();
         owe();
@@ -665,10 +667,13 @@ export function createAutoScroll(io) {
     /**
      * A finger landed on the reader. Yield instantly — latency here is felt
      * directly — and remember that a soft resume is owed.
+     * @param {string} [what] what is down from now on
+     * @param {boolean} [opens] whether it may open something
      */
-    pointerDown(what = 'finger') {
+    pointerDown(what = 'finger', opens = true) {
       if (destroyed) return;
       down = what;
+      if (opens) beside = false;
       // Any real interaction clears the runaway chain: the reader is present.
       chain = 0;
       resumeToken = cancel(resumeToken);
@@ -840,7 +845,9 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     });
     ctrlRef.current = ctrl;
 
-    const onDown = (/** @type {any} */ e) => ctrl.pointerDown(e.type === 'mousedown' ? 'mouse' : 'finger');
+    // The wheel, a key that scrolls, and a press on the column itself (its scrollbar, its margin) only move the page.
+    const opens = (/** @type {any} */ e) => e.target !== scrollRef.current && (e.key ? /^(Enter| )$/.test(e.key) : e.type !== 'wheel');
+    const onDown = (/** @type {any} */ e) => ctrl.pointerDown(e.type === 'mousedown' ? 'mouse' : 'finger', opens(e));
     const onUp = (/** @type {any} */ e) => { if (touchLiftEnds(e)) ctrl.pointerUp(); }; // W45: not while a finger is still down
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
     // Capture phase, passive: the yield must not be starvable by the pager's
@@ -854,11 +861,11 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     hear(el, 'scroll', () => ctrl.moved());
     // Wheel means the reader took over deliberately (desktop). So does a key; and a note opened with
     // the keyboard or by TalkBack makes no touch, only these.
-    const hand = () => { ctrl.pointerDown(); ctrl.pointerUp(); };
+    const hand = (/** @type {any} */ e) => { ctrl.pointerDown('finger', opens(e)); ctrl.pointerUp(); };
     hear(el, 'wheel click keydown', hand);
     // A key that scrolls, pressed with the focus on the pill, is heard by the focus it hands the page (use-desktop-keyboard.js).
     // A mouse hands it that too as it is pressed, and has paused the run by then.
-    hear(el, 'focusin', (e) => { if (e.target === scrollRef.current && ctrl.getState().state !== 'paused') hand(); });
+    hear(el, 'focusin', (e) => { if (e.target === scrollRef.current && ctrl.getState().state !== 'paused') hand(e); });
 
     // Whether the last press was off the page: on the bar, its arrows or the player, or Find's shortcut.
     let outside = false;
