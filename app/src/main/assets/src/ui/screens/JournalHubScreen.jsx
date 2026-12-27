@@ -2,7 +2,7 @@
    JournalHubScreen — Cluster B (esbuild bundle-b.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useCorporaVersion, useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -348,11 +348,12 @@ export function JournalHubScreen(props) {
   // W36: search reads the whole entry (JournalHelpers.searchText), built once
   // per entry per store version: each keystroke re-renders on the same version
   // and reuses it; any entry mutation bumps the version and rebuilds lazily, and
-  // so does a book that has just come (a card is found by its letter's name).
-  var corpora = useCorporaVersion();
+  // so does a book that has just come (a card is found by its letter's name), and
+  // a note, bookmark or notebook that changed (Undo on "Bookmark deleted", pressed here).
+  var names = useCorporaVersion() + '.' + useStoreVersionByName('NoteStore') + '.' + useStoreVersionByName('BookmarkStore') + '.' + useStoreVersionByName('NotebookStore');
   var searchCacheRef = React.useRef(/** @type {{ v: string, map: Map<string, string> }} */ ({ v: '', map: new Map() }));
   function entrySearchText(e) {
-    var c = searchCacheRef.current, v = storeVersion + ' ' + corpora;
+    var c = searchCacheRef.current, v = storeVersion + ' ' + names;
     if (c.v !== v) { c.v = v; c.map = new Map(); }
     var t = c.map.get(e.id);
     if (t === undefined) { t = JournalHelpers.searchText(e); c.map.set(e.id, t); }
@@ -366,7 +367,7 @@ export function JournalHubScreen(props) {
   var pins = searchQ ? [] : allEntries.filter(function(e) { return e.pinned; }).sort(function(a, b) { return sort === 'oldest' ? timeOf(a) - timeOf(b) : timeOf(b) - timeOf(a); });
   var made = useMadeList({
     rows: rest, typed: query, sort: sort === 'edited' ? 'newest' : sort, timeOf: timeOf, textOf: entrySearchText,
-    keysOf: function(entry) { return ['journal:' + entry.id]; }, deps: [sort, corpora],
+    keysOf: function(entry) { return ['journal:' + entry.id]; }, deps: [sort, names],
   });
 
   function renderEntries() {

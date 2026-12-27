@@ -125,14 +125,14 @@ export var JournalHelpers = (function() {
   }
 
   /* The words of a text as the entry shows them (blockPlainText: the marks drawn away, a web address with its _), the
-     lines the reader began with Enter kept. An inline link says its title only where the text leaves the app (`linked`):
-     an entry without a title is named by its words, and two that link to each other would never end. */
+     lines the reader began with Enter kept. An inline link says its title only where the text is searched or leaves the
+     app (`linked`): an entry without a title is named by its words, and two that link to each other would never end. */
   function plainLines(text, linked) {
     return blockPlainText({ text: text }, linked ? undefined : () => '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n').trim();
   }
 
   /* The same on one line. */
-  function plainInline(text) { return plainLines(text).replace(/\n+/g, ' '); }
+  function plainInline(text, linked) { return plainLines(text, linked).replace(/\n+/g, ' '); }
 
   /* `t` cut to at most `max` characters with "…", after a whole word where one ends in its last third. */
   function cutAtWord(t, max) {
@@ -188,18 +188,23 @@ export var JournalHelpers = (function() {
     return '';
   }
 
-  /* What a search looks through in an entry, its title aside, each part with where it stands: the words he wrote, a
-     passage or a card he put in, a caption, a tag (marks drawn away as in previewText). */
+  /* What a search looks through in an entry, its title aside, each part as the entry shows it and with where it stands: the
+     words he wrote (marks drawn away), a passage, a card's name and his own words on it, the name of the entry a card opens
+     or a part was taken from, a caption, a tag. */
   var EXCERPT_TYPES = { 'journal-excerpt': 1, 'verse-block': 1, 'letter-card': 1 };
   function searchParts(entry) {
     var parts = [];
-    function part(t, where) { if (t) parts.push({ t: plainInline(t), where: where }); }
+    function part(t, where, marked) { t = marked ? plainInline(t, true) : String(t || '').replace(/\s+/g, ' ').trim(); if (t) parts.push({ t: t, where: where }); }
     (entry.blocks || []).forEach(function(b) {
       if (!b) return;
       var where = EXCERPT_TYPES[b.type] ? 'excerpt' : '';
-      var card = b.type === 'letter-card' ? resolveLetterCard(b.volKey, b.letterId) : b.type === 'chapter-card' ? resolveChapterCard(b.bookId, b.chapter) : null;
-      part(card && card.title, '');
-      part(b.text || b.excerpt, where);
+      var card = b.type === 'letter-card' ? resolveLetterCard(b.volKey, b.letterId) : b.type === 'chapter-card' ? resolveChapterCard(b.bookId, b.chapter)
+        : b.type === 'note-card' ? resolveNoteCard(b.noteGroupId) : b.type === 'bookmark-card' ? resolveBookmarkCard(b.bookmarkId)
+        : b.type === 'notebook-card' ? resolveNotebookCard(b.notebookId) : null;
+      if (card && !card.deleted) { part(card.title, ''); part(card.body, ''); }
+      var id = b.entryId || b.sourceJournalId, from = id && JournalStore.get(id);
+      part(from ? entryDisplayTitle(from) : b.sourceJournalTitle, '');
+      part(b.text || b.excerpt, where, true);
       part(b.cite, where);
       part(b.caption, 'caption');
       part(b.type === 'verse-block' && b.ref, where);
@@ -364,20 +369,6 @@ export var JournalHelpers = (function() {
     var nb = NotebookStore.get(notebookId);
     if (!nb) return { title: '(Deleted notebook)', eyebrow: 'Notebook', deleted: true };
     return { title: nb.name || 'Notebook', eyebrow: 'Notebook', deleted: false };
-  }
-
-  /* Look up a single block by its (entryId, blockId) — used by the
-     journal-to-journal embed flow to read the source block's data
-     (image mediaId, audio mediaId, text content). */
-  function getBlockFromEntry(entryId, blockId) {
-    if (typeof JournalStore === 'undefined') return null;
-    var e = JournalStore.get(entryId);
-    if (!e) return null;
-    var blocks = e.blocks || [];
-    for (var i = 0; i < blocks.length; i++) {
-      if (blocks[i].id === blockId) return blocks[i];
-    }
-    return null;
   }
 
   /* For the block-picker UI: produce a short label describing a block
@@ -674,7 +665,6 @@ export var JournalHelpers = (function() {
     longDate: longDate,
     entryAsText: entryAsText,
     // Journal-to-journal block embed helpers
-    getBlockFromEntry: getBlockFromEntry,
     describeBlock: describeBlock,
     isEmbeddableBlock: isEmbeddableBlock,
     embedBlockFromJournal: embedBlockFromJournal,
