@@ -6428,8 +6428,9 @@
        ui/scripture-web/panel-css.test.js holds each token to its row. Pinned in both themes
        like the canvas: the panel is never cream (#18). A colour the spec does not name goes
        into sw-ink.js first. The load-error panel (.sw-fallback) is the screen's root when the
-       graph fails, so it reads the same tokens (spec 4.1, item 24). */
-    .sw-fallback, .sw-root {
+       graph fails, so it reads the same tokens (spec 4.1, item 24), as the turn line does, which
+       stands outside the rotated root. */
+    .sw-turn-line, .sw-fallback, .sw-root {
       --sw-canvas: #000000;
       --sw-gold: #D6B35F; --sw-title: #F6F1E7; --sw-text: #ECE6DB; --sw-text-body: #E4DDD0;
       --sw-text-meta: #B9B1A1; --sw-text-muted: #A29A8A; --sw-overline: #A9A188;
@@ -7379,7 +7380,7 @@
       position: fixed; z-index: 20; left: 50%; bottom: calc(16px + var(--sw-upright-bottom, 0px));
       transform: translateX(-50%); width: max-content; max-width: calc(100vw - 160px);
       margin: 0; padding: 10px 18px; border-radius: var(--r-card);
-      border: 1px solid var(--line); background: var(--sheet); color: var(--text-1);
+      border: 1px solid var(--sw-panel-edge); background: var(--sw-panel); color: var(--sw-text);
       font-family: var(--font-ui); font-size: var(--ts-control); line-height: 1.35; text-align: center;
       pointer-events: none; animation: swTurnLine 6s ease forwards;
     }
