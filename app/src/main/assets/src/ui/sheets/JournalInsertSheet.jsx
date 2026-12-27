@@ -70,10 +70,12 @@ export function JournalInsertSheet(props) {
 
   function chooseBookmark(b) {
     if (!b || !b.id) { close(); return; }
-    // A card names one record, and a page can hold several of an older version's: one the row is called by (it shows two
-    // spaces as one), and of those the one the list opens at.
-    const named = (b.ids || []).map((id) => BookmarkStore.own(id)).filter((r) => r && String(r.label).replace(/\s+/g, ' ').trim() === b.label);
-    const first = (b.places || []).map((p) => named.find((r) => r.hlKey === p.key)).find(Boolean) || named.find((r) => r.id === b.id) || named[0] || b;
+    // A card names one record, and a page can hold several of an older version's: one he searched for, else one the row is
+    // called by (it shows two spaces as one), and of those the one the list opens at.
+    const recs = (b.ids || []).map((id) => BookmarkStore.own(id)).filter(Boolean);
+    const found = query ? filterByText(recs, (r) => (r.label || '') + ' ' + (r.thought || '')) : [];
+    const some = found.length ? found : recs.filter((r) => String(r.label).replace(/\s+/g, ' ').trim() === b.label);
+    const first = (b.places || []).map((p) => some.find((r) => r.hlKey === p.key)).find(Boolean) || some.find((r) => r.id === b.id) || some[0] || b;
     emitBlock(JournalHelpers.newBlock('bookmark-card', { bookmarkId: first.id }));
   }
   function chooseNote(n) {
