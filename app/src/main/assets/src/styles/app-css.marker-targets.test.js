@@ -94,6 +94,15 @@ describe('#10 — the markers in the reading text take a tap near them', () => {
     expect(decls('.inline-link-icon-badge').display).toBeUndefined();
   });
 
+  it('a link\'s tap area leaves the note\'s icon before it alone', () => {
+    const roomBefore = parseFloat(decls('.inline-link-icon')['padding-inline-start']) - parseFloat(decls('.inline-link-icon svg').width) - 1;
+    for (const note of ['.hl-keep', '.hl-note-icon']) {
+      const svg = decls(note + ' + .inline-link-icon svg');
+      expect(parseFloat(svg['padding-inline-start'])).toBe(roomBefore);   // from the end of the note's glyph on
+      expect(parseFloat(svg['inset-inline-start'])).toBe(0);              // and the link's own glyph stays where it is
+    }
+  });
+
   it('a stacked note marker\'s count stays above its glyph', () => {
     expect(Number(decls('.hl-note-icon-badge::after')['z-index'])).toBeGreaterThan(1);
   });
