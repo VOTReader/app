@@ -56,6 +56,7 @@
     "validate:data": "node tools/validate-schemas.js --strict",
     "check:bibles": "node tools/bible-mends.mjs --check",
     "check:footnotes": "node tools/audit-footnotes.js --check",
+    "check:ui-words": "node tools/check-ui-words.mjs",
     "check:app-size": "node tools/check-app-size.js",
     "check:audio-sync": "node tools/check-audio-sync.js",
     "check:audio-manifest": "node tools/check-audio-manifest.js",
