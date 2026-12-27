@@ -662,7 +662,7 @@ export function WebPanel(props) {
               aria-label={openInReaderLabel(detail.label || model.ref.label)}>Open in reader</button>
           </div>
         </div>
-        <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== model.ref.label} startOpen={false}
+        <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== (detail.label || model.ref.label)} startOpen={false}
           onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
         {connected(detail.verseEnd > detail.verse)}
       </React.Fragment>
