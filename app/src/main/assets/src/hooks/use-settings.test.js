@@ -168,6 +168,13 @@ describe('useSettings — retired keys leave the profile', () => {
     expect([withoutRetired({ bibleAudio: 'tsot-matthew' }), withoutRetired({ bibleAudio: 'wop-nkjv' })]).toEqual([{}, { bibleAudio: 'wop-nkjv' }]);
   });
 
+  it('a translation that is in no line any more (index.html) is the NKJV again; one that is stays, and without the list nothing is judged', () => {
+    const read = (translation) => renderHook(() => useSettings({ savedSettings: { ...(translation && { translation }) }, theme: 'dark' })).result.current.settings.translation;
+    expect(read('gnv')).toBe('gnv');
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv' }, { id: 'web' }]);
+    try { expect([read('web'), read('gnv'), read(undefined)]).toEqual(['web', 'nkjv', 'nkjv']); } finally { vi.unstubAllGlobals(); }
+  });
+
   it('a first launch saves no retired key (haptic was a default nothing read)', () => {
     const { result } = mount();
     for (const key of RETIRED_SETTINGS) expect(key in result.current.settings).toBe(false);
