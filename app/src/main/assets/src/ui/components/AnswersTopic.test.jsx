@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { useAnswersMetaState } from './AnswersParts.jsx';
+import * as loaders from '../../utils/sync-loaders.js';
 import * as ReactDOM from 'react-dom';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -222,6 +223,36 @@ describe('AnswersTopic — the hero\'s "Loading the contents…" ends', () => {
       await act(async () => { vi.advanceTimersByTime(3000); await Promise.resolve(); await Promise.resolve(); });
       expect(seen[seen.length - 1]).toBe(true);
     } finally { vi.useRealTimers(); delete window.ANSWERS_META; }
+  });
+});
+
+/* A first visit over a phone's line: the topic's text is in and being read, its sidecar a second later. Every paragraph is
+   drawn anew with it and the page above him changes its height, so a shared passage slid away under its reader. */
+describe('AnswersTopic — the sidecar comes in while the topic is being read', () => {
+  it('the paragraph he is at stays where it is', async () => {
+    delete window.ANSWERS_META;
+    let landed = () => {};
+    const sidecar = new Promise((r) => { landed = r; });
+    const load = vi.spyOn(loaders, 'loadAnswersMeta').mockImplementation(() => sidecar);
+    function Page() {
+      const [meta] = useAnswersMetaState(true);
+      return <div className="screen-scroll">{['a', 'b', 'c'].map((k, i) => <p key={k + (meta ? ':m' : ':p')} data-hl-key={k} data-top={i * (meta ? 100 : 400)} />)}</div>;
+    }
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
+      if (!this.hasAttribute('data-top')) return { top: 0, bottom: 800, height: 800 };
+      const top = Number(this.getAttribute('data-top')) - this.parentElement.scrollTop;
+      return { top, bottom: top + 100, height: 100 };
+    });
+    try {
+      render(<Page />);
+      const col = document.querySelector('.screen-scroll');
+      const at = () => col.querySelector('[data-hl-key="c"]').getBoundingClientRect().top;
+      col.scrollTop = 770;
+      expect(at()).toBe(30);
+      await act(async () => { window.ANSWERS_META = M; landed(); await Promise.resolve(); });
+      expect(col.querySelector('[data-hl-key="c"]').getAttribute('data-top')).toBe('200');
+      expect(at()).toBe(30);
+    } finally { box.mockRestore(); load.mockRestore(); delete window.ANSWERS_META; }
   });
 });
 
