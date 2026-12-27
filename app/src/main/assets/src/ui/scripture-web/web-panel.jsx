@@ -65,6 +65,7 @@ import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.
 import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Glyph } from './Glyph.jsx';
+import { isTranslationLoaded } from '../../data/translations.js';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -408,8 +409,9 @@ export function WebPanel(props) {
   const votV = useStoreVersionByName('__votCorpus');
   const studiesHere = typeof BIBLE_STUDIES !== 'undefined';
 
-  // the mode's model, read at render; read again when a corpus or the Studies land (one shape per
-  // mode, so typed loosely here; panel-model.js types each)
+  // the mode's model, read at render; read again when a corpus, the chosen Bible (use-translation-loader.js draws
+  // the app again) or the Studies land (one shape per mode, so typed loosely here; panel-model.js types each)
+  const inEdition = isTranslationLoaded(translation || '');
   const model = /** @type {any} */ (React.useMemo(() => {
     if (!g || !detail || mode === 'list' || mode === 'path') return null;
     const opts = { translation, corpus: corpusNow() };
@@ -421,7 +423,7 @@ export function WebPanel(props) {
     if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
-  }, [g, detail, mode, translation, bibleV, votV, studiesHere]));
+  }, [g, detail, mode, translation, inEdition, bibleV, votV, studiesHere]));
   const cited = model && model.cited ? model.cited : [];
   // the Bible Studies, loaded when a study citation is on show without them (its excerpt reads them). Where they
   // did not load the cited section says so and offers Try again, as the Studies screen does (n6-09), not quotes
