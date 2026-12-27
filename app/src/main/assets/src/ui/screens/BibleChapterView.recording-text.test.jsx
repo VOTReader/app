@@ -23,6 +23,7 @@ vi.mock('../../data/translations.js', async (importOriginal) => {
   const real = /** @type {any} */ (await importOriginal());
   return { ...real, loadTranslation: vi.fn(() => new Promise((r) => { resolveLoad = r; })) };
 });
+vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: ({ textKey }) => <i data-read={textKey.split(':')[0]} /> }));
 
 /* BibleChapterView keeps the reader's pick over a loaded recording at module scope (FIXC: `pickedOver`, for the
    module's life), and translations.js its loaded editions and holds; so each test imports both afresh, and a pick
@@ -77,9 +78,9 @@ afterEach(() => {
 const JOHN = { id: 'john', title: 'John', chapters: [{ num: 3, title: 'Ch 3', sections: [{ heading: null, verses: [
   { n: 16, text: 'For God so loved (nkjv)' },
 ] }] }] };
-const view = () => (
+const view = (props) => (
   <BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
-    markAsReadEnabled={false} onNavigate={() => {}} />
+    markAsReadEnabled={false} onNavigate={() => {}} {...props} />
 );
 const banner = () => document.querySelector('.hero-audio-text');   // the hero line (the RC.12 toast says it too)
 const landKjv = async () => {
@@ -103,13 +104,13 @@ describe('BibleChapterView — the recording\'s edition (W25)', () => {
     expect(banner()).toBeNull();
   });
 
-  it('the chapter body names the edition its words are in, for a copied reference (rs1), and so does each verse, for its marks', async () => {
+  it('the chapter body names the edition its words are in, for a copied reference (rs1), and so do each verse, for its marks, and the read-along, for its numbers', async () => {
     globalThis.HighlightableText = ({ text, edition }) => <span data-edition={edition}>{text}</span>;
-    const { container } = render(view());
-    const shown = () => [container.querySelector('.chapter-body').getAttribute('data-translation'), container.querySelector('[data-edition]').getAttribute('data-edition')];
-    expect(shown()).toEqual(['nkjv', 'nkjv']);         // still downloading: the words are NKJV
+    const { container } = render(view({ bibleAudio: { volKey: 'bible-brm-kjv' } }));
+    const shown = () => ['translation', 'edition', 'read'].map((said) => container.querySelector(said === 'translation' ? '.chapter-body' : `[data-${said}]`).getAttribute('data-' + said));
+    expect(shown()).toEqual(['nkjv', 'nkjv', 'nkjv']);         // still downloading: the words are NKJV
     await landKjv();
-    expect(shown()).toEqual(['kjv', 'kjv']);
+    expect(shown()).toEqual(['kjv', 'kjv', 'kjv']);
   });
 
   it('the reader\'s own translation switch cannot free the edition under the mounted chapter', async () => {

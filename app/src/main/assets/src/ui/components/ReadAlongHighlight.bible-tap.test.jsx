@@ -30,7 +30,7 @@ import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { ReadAlongHighlight } from './ReadAlongHighlight.jsx';
+import { ReadAlongHighlight, liveBibleFragments } from './ReadAlongHighlight.jsx';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = join(HERE, '..', '..', 'data');
@@ -61,7 +61,7 @@ const REAL_CAF = globalThis.cancelAnimationFrame;
 const BOX = { top: 0, bottom: 800, height: 800, left: 0, right: 400, width: 400, x: 0, y: 0 };
 
 /** A chapter page: verses 1..n as the Bible screens key them. */
-function BibleHost({ bookId, chapter, verses }) {
+function BibleHost({ bookId, chapter, verses, page = 'nkjv' }) {
   const mainRef = React.useRef(null);
   return (
     <div className="screen-scroll">
@@ -69,12 +69,12 @@ function BibleHost({ bookId, chapter, verses }) {
         {verses.map((n) => <span key={n} data-hl-key={`bible:${bookId}:${chapter}:${n}`}>{`Verse ${n} of ${bookId} ${chapter}, some words to tap on.`}</span>)}
       </div>
       <ReadAlongHighlight volKey="bible-wop-nkjv" letterId={bookId} chapter={chapter} mainRef={mainRef}
-        hlKeyFn={(b, n) => `bible:${b}:${chapter}:${n}`} readAlongOn readAlongFollow={false} />
+        hlKeyFn={(b, n) => `bible:${b}:${chapter}:${n}`} readAlongOn readAlongFollow={false} textKey={page + ':0'} onListen={() => {}} />
     </div>
   );
 }
-const mount = (bookId, chapter, verses) => {
-  const out = render(<BibleHost bookId={bookId} chapter={chapter} verses={verses} />);
+const mount = (bookId, chapter, verses, page) => {
+  const out = render(<BibleHost bookId={bookId} chapter={chapter} verses={verses} page={page} />);
   const scroller = out.container.querySelector('.screen-scroll');
   scroller.getBoundingClientRect = () => BOX;
   Object.defineProperty(scroller, 'scrollTop', { value: 0, writable: true, configurable: true });
@@ -183,5 +183,33 @@ describe('tap-to-seek on the dramatized NKJV — the c52 table, three chapters',
     expect(errors, 'silent, not crashed').toEqual([]);
     caretInVerse(4, verses); tap();
     expect(AudioPlayer.getState().time).toBe(WOP.numbers[9][3] / 100);
+  });
+});
+
+describe('Philippians 1:16-17, which the BSB, the NET, the ASV and the EBR print the other way round than the voice reads them', () => {
+  const verses = [15, 16, 17, 18], from = (n) => WOP.philippians[1][n - 1] / 100;
+  const lit = () => [16, 17, 18].map((n) => { clockTo(from(n) + 0.1); return Number(/^Verse (\d+)/.exec(String(globalThis.CSS.highlights.get('vot-reading').ranges[0]))[1]); });
+  const starts = (n) => { act(() => { globalThis.__votListenFrom.start('bible:philippians:1:' + n, 0); }); return AudioPlayer.getState().time; };
+  const taps = (n) => { clockTo(1); caretInVerse(n, verses); tap(); return AudioPlayer.getState().time; };
+
+  it('in the BSB the words being read are lit where they stand there, and a tap or Listen from here goes to the words chosen', () => {
+    mount('philippians', 1, verses, 'bsb'); playChapter('philippians', 1);
+    expect(lit()).toEqual([17, 16, 18]);
+    expect([taps(16), taps(17), taps(18)]).toEqual([from(17), from(16), from(18)]);
+    expect([starts(16), starts(17), starts(18)]).toEqual([from(17), from(16), from(18)]);
+    expect(errors).toEqual([]);
+  });
+
+  it('in the KJV, which has them as the recording reads them, 16 is 16', () => {
+    mount('philippians', 1, verses, 'kjv'); playChapter('philippians', 1);
+    expect(lit()).toEqual([16, 17, 18]);
+    expect([taps(16), starts(17)]).toEqual([from(16), from(17)]);
+    expect(errors).toEqual([]);
+  });
+
+  it('the player shows the recording’s own words, under the recording’s own numbers', () => {
+    mount('philippians', 1, verses, 'bsb'); playChapter('philippians', 1);
+    const track = AudioPlayer.getState().queue[AudioPlayer.getState().qi];
+    expect(liveBibleFragments(track).slice(14, 18).map((f) => f[1])).toEqual([15, 16, 17, 18]);
   });
 });

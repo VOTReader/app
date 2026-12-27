@@ -390,7 +390,7 @@ export function BibleChapterView(props) {
           readAlongOn={readAlongOn}
           readAlongFollow={readAlongFollow}
           seekTo={highlightedVerses.length ? bibleKeyFn(book.id, highlightedVerses[0]) : null}
-          textKey={translation + ':' + textTick}
+          textKey={shownTranslation + ':' + textTick}
         />
       )}
       {pick.sheet}
