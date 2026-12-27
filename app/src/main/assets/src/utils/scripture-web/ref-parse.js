@@ -24,6 +24,7 @@ import { parseReference } from '../../search/ref-parser.js';
 import { searchData } from '../../search/search-data.js';
 import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
 import { verseText } from './panel-model.js';
+import { rangeLabel } from './places.js';
 import { chapterName } from '../chapter-name.js';
 
 /**
@@ -336,7 +337,8 @@ export function frameOf(g, place) {
  * The place a `start` prop names (CONTRACTS.md section 8), or a letter to open; null when the
  * web holds no such place.
  * @param {any} g
- * @param {any} start  { verse: { bookId, chapter, verse } } | { book, chapter? } | { letterKey }
+ * @param {any} start  { verse: { bookId, chapter, verse, verseEnd? } } | { book, chapter? } | { letterKey }. verseEnd: a
+ *   passage's last verse, counted on past the chapter's own last (John 3:35 to 4:2 is 35 to 38)
  * @returns {Place | { kind: 'letter', letterKey: string } | null}
  */
 export function startPlace(g, start) {
@@ -348,7 +350,9 @@ export function startPlace(g, start) {
     if (ci < 0) return null;
     const [lo, hi] = chapterRange(g, ci);
     const v = lo + Math.max(1, Number(s.verse) || 1) - 1;
-    return v <= hi ? versePlace(g, v) : chapterPlace(g, ci);
+    if (v > hi) return chapterPlace(g, ci);
+    const end = Math.min(v + (s.verseEnd || 0) - s.verse, g.total - 1);
+    return end > v ? { kind: 'range', lo: v, hi: end, chapterIndex: ci, label: rangeLabel(refOfVerse(g, v), refOfVerse(g, end)) } : versePlace(g, v);
   }
   if (start.book) {
     const bi = bookIndexOf(g, start.book);
