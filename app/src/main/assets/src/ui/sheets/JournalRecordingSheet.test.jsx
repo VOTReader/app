@@ -498,6 +498,24 @@ describe('JournalRecordingSheet audio-session lifecycle', () => {
     if (ask) ask.mockRestore();
   });
 
+  // A PC without a microphone, or one that a call or another app holds, was told the site isn\u2019t allowed to use it.
+  it.each([
+    ['refused', 'NotAllowedError', /isn\u2019t allowed to use the microphone/],
+    ['refused on Android, whose bridge gives no reason', undefined, /isn\u2019t allowed to use the microphone/],
+    ['not there', 'NotFoundError', /No microphone was found/],
+    ['held by another app', 'NotReadableError', /Couldn\u2019t start recording/],
+  ])('a microphone %s: the sheet says so, and Try again asks once more', (_how, why, says) => {
+    const ask = vi.spyOn(MockBridge, 'requestMicPermission').mockImplementationOnce(() => { /** @type {any} */ (window).__onMicPermissionResult(false, why); });
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(screen.getByText(says)).toBeTruthy();
+    fireEvent.click(screen.getByText('Try again'));
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Recording')).toBeTruthy();
+    ask.mockRestore();
+  });
+
   it('a browser that cannot record at all offers no Try again', () => {
     MockBridge.nativeRecordStart.mockReturnValueOnce('error:unsupported-codec');
     render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
