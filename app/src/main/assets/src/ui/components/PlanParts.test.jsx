@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // @ts-nocheck
-/* PlanParts — the readings of a day, a long one folded round the reading the reader is at. */
+/* PlanParts — the readings of a day, a long one folded round the reading the reader is at; the finish date typed. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
-import { DayReadings } from './PlanParts.jsx';
+import { DayReadings, PaceCard } from './PlanParts.jsx';
+import { bibleItems } from '../../data/plan-catalog.js';
+import { dayNum } from '../../data/plan-engine.js';
 
 afterEach(cleanup);
 const day = (n, done = 0) => Array.from({ length: n }, (_, i) => ({ k: 'wtlb:' + i, name: 'Letter ' + (i + 1), done: i < done, words: 100 }));
@@ -32,5 +34,21 @@ describe('DayReadings', () => {
     const onToggle = vi.fn(), { container, rerender } = render(list(day(25, 2), { onToggle }));
     rerender(list(day(25, 3), { onToggle }));
     expect(shown(container)).toBe('3 4 5 6 7 8');
+  });
+});
+
+describe('PaceCard', () => {
+  it('a finish date in the next year can be typed: its year half typed is kept, not put back', () => {
+    const onChange = vi.fn(), items = bibleItems('psalms'), now = new Date(2026, 10, 10);
+    const { container } = render(<PaceCard items={items} run={{ weekdays: Array(7).fill(true) }} start={dayNum('2026-11-10')} pace={{ mode: 'days', n: 30 }} now={now} onChange={onChange} />);
+    const field = container.querySelector('input[type="date"]');
+    expect(field.value).toBe('2026-12-09');
+    for (const value of ['2026-02-09', '2026-02-15', '0002-02-15', '0202-02-15']) { fireEvent.change(field, { target: { value } }); expect(field.value).toBe(value); }
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: '2027-02-15' } });
+    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-02-15' }]]);
+    fireEvent.change(field, { target: { value: '0002-02-15' } });
+    fireEvent.blur(field);
+    expect(field.value).toBe('2026-12-09');
   });
 });
