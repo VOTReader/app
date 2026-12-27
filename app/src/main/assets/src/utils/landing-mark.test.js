@@ -146,6 +146,28 @@ it('a landing in a section of a topic he has folded opens it, as the browser\'s 
   expect(order).toEqual(['opened', 'gone there']);
 });
 
+/* A highlight over a long paragraph, opened from Yours: the page stood at its middle, its first words a screen above. The
+   "Back to Highlights" row stands over the page's first lines too, above the title band. */
+describe('words taller than the page (a long highlight opened from the list)', () => {
+  it.each([
+    [1500, 'their beginning', 1200 - 45 - 50 - 16], [579, 'their beginning', 1200 - 45 - 50 - 16], [577, 'their middle', 1200 + 577 / 2 - 400],
+  ])('of %i px, in a page of 800 under a row of 45 and a band of 50: at %s', (height, _where, at) => {
+    document.body.innerHTML = '<div class="screen-scroll"><div class="back-hint-row"><div class="mini-title"></div></div><p id="w">before the marked words after</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.back-hint-row'), 'offsetHeight', { value: 45 });
+    Object.defineProperty(document.querySelector('.mini-title'), 'offsetHeight', { value: 50 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 866, bottom: 3000, height: 2134 });
+    const words = /** @type {any} */ (landingRange(el, 'the marked words'));
+    words.getBoundingClientRect = () => ({ top: 1266, bottom: 1266 + height, height });
+    sc.scrollTo = vi.fn(); el.scrollIntoView = vi.fn();
+    scrollLandingIntoView(el, words, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual([[{ top: at, behavior: 'instant' }]]);
+    expect(el.scrollIntoView).not.toHaveBeenCalled();
+  });
+});
+
 /* 2026-12-22 (TalkBack, S22): a search result opened at its sentence, and the voice began at the title, screens above. */
 describe('the voice and the keyboard land where the eye does', () => {
   const open = (inner = '<p id="w">the found words</p>') => {

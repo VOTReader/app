@@ -102,13 +102,6 @@ export function openCardOf(at) {
   const shut = at && at.closest('.prophecy-card-body.collapsed');
   return !!shut && turnCard(shut);
 }
-/** A section of an Answers topic he has folded (AnswersTopic.jsx) opens too, as for the browser's own find. @param {Element} at */
-function openFoldOf(at) {
-  const shut = at.closest('.ans-fold[hidden]');
-  if (!shut) return;
-  shut.removeAttribute('hidden');   // now, as turnCard does
-  shut.dispatchEvent(new Event('beforematch'));
-}
 /** Fold a card, or open it. @param {Element} words */
 export function turnCard(words) {
   words.classList.toggle('collapsed');   // now: who asks measures it next, and React draws a moment later
@@ -130,7 +123,6 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
   const shut = el.closest('[hidden="until-found"]');
   if (shut) { shut.removeAttribute('hidden'); shut.dispatchEvent(new Event('beforematch')); }
   openCardOf(el);
-  openFoldOf(el);
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
@@ -141,21 +133,20 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
   const first = whole && sc && el === sc.querySelector('[data-hl-key]:not(.letter-meta)');
   if (sc && typeof sc.scrollTo === 'function'
     && (first || words.height && sc.scrollTop + words.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT)) { sc.scrollTo({ top: 0, behavior }); return; }
-  // (an Answers topic's running head, where it hangs under the bar, covers as much: a landed paragraph began behind it)
-  const over = /** @type {HTMLElement | null} */ (sc && (sc.querySelector('.mini-title') || document.querySelector('.ans-runhead.is-under')));
-  // Centred, a block all but as tall as the page has its first line under the band.
-  const covered = !!sc && !!over && box.height > sc.clientHeight - 2 * over.offsetHeight;
-  if (sc && !r && (covered || fillsPage(el)) && typeof sc.scrollTo === 'function') {
-    // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle. Its beginning, under
-    // the page's title, or the page itself where it begins on the first screen.
-    const from = sc.scrollTop + box.top - sc.getBoundingClientRect().top;
-    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - (over ? over.offsetHeight : 0) - 16, behavior });
+  // What stands over the first lines: the "Back to" row and the title band (an Answers topic's running head, where it hangs
+  // under the bar, covers as much: a landed paragraph began behind it).
+  const tallOf = (/** @type {any} */ over) => (over ? over.offsetHeight : 0);
+  const hid = sc ? tallOf(sc.querySelector('.back-hint-row:not(.at-head)')) + tallOf(sc.querySelector('.mini-title') || document.querySelector('.ans-runhead.is-under')) + 16 : 0;
+  // Centred, words all but as tall as the page have their first line under them.
+  if (sc && words.height > sc.clientHeight - 2 * hid) {
+    // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle, and so did a highlight over
+    // a long paragraph. Its beginning, under the page's title, or the page itself where it begins on the first screen.
+    const from = sc.scrollTop + words.top - sc.getBoundingClientRect().top;
+    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - hid, behavior });
     return;
   }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }
-  // The words in the middle, but their first line under the band: a mark can be longer than the page.
-  const from = sc.scrollTop + r.top - sc.getBoundingClientRect().top;
-  sc.scrollTo({ top: Math.max(0, Math.min(from + (r.height - sc.clientHeight) / 2, from - (over ? over.offsetHeight : 0) - 16)), behavior });
+  sc.scrollTo({ top: Math.max(0, sc.scrollTop + r.top - sc.getBoundingClientRect().top + (r.height - sc.clientHeight) / 2), behavior });
 }
 
 /** @returns {any} the highlight registry, or null on an engine without one */
