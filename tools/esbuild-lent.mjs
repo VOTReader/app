@@ -171,16 +171,30 @@ export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', '
 /** The same for them: bundle-d's source asks for the tests' sake whether a store is there (12-25: 6 KB). @param {string} code @param {string[]} names @returns {string} */
 export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + names.join('|').replace(/[$.]/g, '\\$&') + ") ([!=])== '(undefined|function)'", 'g'),
   (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) ? String(sign === '=') : all));
-/** esbuild's plugin for it. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
- *  own files never do (esbuild-lent.test.js). @returns {import('esbuild').Plugin} */
-export const settled = () => ({
+/** What the app takes from React most often. Where ui/jsx-inject.js goes into the bundle, `React.useState` is read as the short name it has there. */
+export const SHORT = ['useState', 'useRef', 'useEffect', 'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'];
+/** Which of that file's names a file of the app uses. One too many costs nothing; one missing would stand in the bundle as it is written here
+ *  (esbuild-lent.test.js looks). @param {string} code @param {boolean} jsx @returns {string[]} */
+export const shortNamesIn = (code, jsx) => {
+  const asks = (/** @type {string} */ name) => new RegExp('\\bReact\\s*\\.\\s*' + name + '\\b').test(code);
+  return [...(jsx ? ['__jsx'] : []), ...((jsx && /<\s*>/.test(code)) || asks('Fragment') ? ['__jsxFrag'] : []), ...SHORT.filter(asks).map((n) => '__' + n)];
+};
+
+/** esbuild's plugin for both. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
+ *  own files never do (esbuild-lent.test.js).
+ *  The short names go in as each file's own import, not by esbuild's inject: that puts all eleven into every file, and the minifier counts it as a
+ *  use of each. useId, asked for 13 times, so took one of the 54 names of one letter from something named 600 times (12-27: 3 KB of bundle-d).
+ *  @param {string} [short] ui/jsx-inject.js, where it goes into the bundle @returns {import('esbuild').Plugin} */
+export const settled = (short) => ({
   name: 'settled',
   setup(build) {
     const ours = slashes(resolve(String(/** @type {any} */ (build.initialOptions.entryPoints)[0]))) === BORROWER ? [...handedOver(), ...ownNames(), ...OF_THE_PAGE] : null;
+    if (short) build.onResolve({ filter: /^short-names$/ }, () => ({ path: resolve(short) }));
     build.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => {
-      if (/[\\/]vendor[\\/]/.test(a.path)) return undefined;
-      const code = readFileSync(a.path, 'utf8'), said = ours ? settleOurs(settle(code), ours) : settle(code);
-      return said === code ? undefined : { loader: a.path.endsWith('x') ? 'jsx' : 'js', contents: said };
+      if (/[\\/]vendor[\\/]|[\\/]jsx-inject\.js$/.test(a.path)) return undefined;
+      const code = readFileSync(a.path, 'utf8'), jsx = a.path.endsWith('x'), names = short ? shortNamesIn(code, jsx) : [];
+      const said = (ours ? settleOurs(settle(code), ours) : settle(code)) + (names.length ? '\nimport { ' + names.join(', ') + " } from 'short-names';\n" : '');
+      return said === code ? undefined : { loader: jsx ? 'jsx' : 'js', contents: said };
     });
   },
 });
@@ -221,9 +235,6 @@ export const journalStyles = () => ({
   },
 });
 
-/** What the app takes from React most often. Where ui/jsx-inject.js goes into the bundle, `React.useState` is read as the short name it has there. */
-export const SHORT = ['useState', 'useRef', 'useEffect', 'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'];
-
 /** The flags this passes on, as esbuild's API calls them. */
 const FLAGS = {
   bundle: () => ({ bundle: true }), minify: () => ({ minify: true }), format: (/** @type {string} */ v) => ({ format: v }), charset: (/** @type {string} */ v) => ({ charset: v }),
@@ -233,7 +244,7 @@ const FLAGS = {
 
 /** @param {string[]} argv @returns {any} esbuild's options */
 export function optionsOf(argv) {
-  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info', plugins: [lent(), programs(), journalStyles(), settled()] });
+  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info' });
   for (const arg of argv) {
     const m = /^--([a-z-]+)(?:[=:](.+))?$/.exec(arg);
     if (!m) o.entryPoints.push(arg);
@@ -241,7 +252,12 @@ export function optionsOf(argv) {
     else if (m[1] in FLAGS) Object.assign(o, FLAGS[/** @type {keyof typeof FLAGS} */ (m[1])](m[2]));
     else throw new Error('tools/esbuild-lent.mjs does not pass on ' + arg + ': add it to FLAGS');
   }
-  if (o.inject.some((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'))) o.define = { 'React.Fragment': '__jsxFrag', ...Object.fromEntries(SHORT.map((n) => ['React.' + n, '__' + n])) };
+  const short = o.inject.find((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'));
+  if (short) {
+    o.inject = o.inject.filter((/** @type {string} */ f) => f !== short);
+    o.define = { 'React.Fragment': '__jsxFrag', ...Object.fromEntries(SHORT.map((n) => ['React.' + n, '__' + n])) };
+  }
+  o.plugins = [lent(), programs(), journalStyles(), settled(short)];
   return o;
 }
 

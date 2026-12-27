@@ -6,7 +6,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import { execFileSync } from './test-spawn.js'; // esbuild does not run in a page's environment
-import { HANDED_FUNCTIONS, LENT, OF_THE_PAGE, SHORT, THERE, handedOver, optionsOf, ownNames, settle, settleOurs } from './esbuild-lent.mjs';
+import { HANDED_FUNCTIONS, LENT, OF_THE_PAGE, SHORT, THERE, handedOver, optionsOf, ownNames, settle, settleOurs, shortNamesIn } from './esbuild-lent.mjs';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
 const read = (/** @type {string} */ p) => readFileSync(resolve(ASSETS, p), 'utf8');
@@ -114,6 +114,17 @@ describe('modules bundle-d takes from bundle-b', () => {
     expect([...inject.matchAll(/(\w+): __\w+/g)].map((m) => m[1]).sort()).toEqual([...names].sort());
     expect(inject, 'the build would read it as the name itself').not.toMatch(new RegExp('React\\.(?:' + names.join('|') + ')\\b'));
     expect(read('dist/bundle-d.js')).not.toMatch(new RegExp('\\bReact\\.(?:' + names.join('|') + ')\\b'));
+  });
+
+  it('a file gets the short names it uses and no others, and none stands in the bundle without its import', () => {
+    expect(shortNamesIn('const [a, setA] = React.useState(0);\nReact\n  .useEffect(() => {});', false)).toEqual(['__useState', '__useEffect']);
+    expect(shortNamesIn('export const A = () => <b>a</b>;', true)).toEqual(['__jsx']);
+    expect(shortNamesIn('export const A = () => <>a</>;', true)).toEqual(['__jsx', '__jsxFrag']);
+    expect(shortNamesIn('h(React.Fragment, null, myReact.useId())', false)).toEqual(['__jsxFrag']);
+    expect(shortNamesIn('React.useReducer(f, 0)', false)).toEqual([]);
+    const file = 'app/src/ui/jsx-inject.js';
+    expect(optionsOf(['in.js', '--inject:' + file, '--inject:a.js']).inject, "esbuild's own inject would count each name in every file").toEqual(['a.js']);
+    expect(read('dist/bundle-d.js')).not.toMatch(/\b__(?:jsx|use[A-Z])/);
   });
 
   it('asks an object for a name of its own the short way', () => {
