@@ -13,6 +13,8 @@ G.SelectionToolbar = () => null;
 G.AnnotationActionChip = () => null;
 G.LinkSidebar = () => null;
 G.LinkPicker = () => null;
+G.VersePickerScreen = () => null;
+G.LetterExcerptPickerScreen = () => null;
 G.NotebookPickerSheet = () => null;
 G.MultiNotePopover = () => null;
 G.BookmarkPopover = () => null;
