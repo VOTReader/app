@@ -7,8 +7,8 @@
    The edition a reader picks downloads at once (useTranslationLoader loads
    it on the pick, and again when a pick made offline comes back online);
    this store adds the rest: which editions of the reader's list are on the
-   device now, and one "Download all" that fetches only the missing ones, one
-   file at a time.
+   device now, one "Download all" that fetches only the missing ones, one
+   file at a time, and what he put away leaves the device (tidy).
 
    The status is read from the caches every time, never from a record of
    what a download believed it did: caches.match searches every bucket, the
@@ -22,6 +22,7 @@
 
 import { baseOf, isTranslationLoaded, shownTranslations, translationLabel, translationOptions } from '../data/translations.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
+import { bibleAudioEdition } from './audio-track.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 
 /** @param {string} code */
@@ -150,6 +151,35 @@ export const OfflineEditions = {
       return _state.phase;
     })().finally(() => { _running = null; });
     return _running;
+  },
+
+  /**
+   * What the reader put away leaves the phone: its files go out of every bucket the worker keeps (an older corpus's too, or its
+   * repair would bring them back), but none that one in his list needs. The meaning of the Hebrew and Greek's words without
+   * their text is the verse sheet's, and stays. After a download that is running: it might be bringing one of them.
+   * @param {string[]} [keep] more that he needs, though they are in no list of his
+   */
+  async tidy(keep = []) {
+    await _running;
+    if (!_supported()) return;
+    const needed = new Set(shownTranslations().concat(keep).flatMap(editionFiles));
+    const gone = translationOptions().map((o) => o.id).filter((id) => id !== 'nkjv' && !needed.has(editionUrl(id)));
+    for (const name of gone.length ? await caches.keys() : []) {
+      if (!name.startsWith('vot-corpus-')) continue;
+      const bucket = await caches.open(name);
+      for (const id of gone) {
+        if (await bucket.match(editionUrl(id))) for (const url of editionFiles(id)) if (!needed.has(url)) await bucket.delete(url);
+      }
+    }
+    await OfflineEditions.check();
+  },
+
+  /** Soon after each start: a link, a search or an older window may have brought one back. The one his chosen voice reads stays,
+   *  as each listening would fetch it again (the KJV), and so does what he put away since the start, whose Undo may still be
+   *  there. Nothing goes on the word of a library that could not be read. @param {any} was his list as the app opened */
+  tidyAtStart(was) {
+    const s = typeof StateStore !== 'undefined' && StateStore.getState?.() === 'loaded' && StateStore.get().settings, now = s && s.shownTranslations;
+    if (Array.isArray(was) && Array.isArray(now)) void OfflineEditions.tidy([...was, ...now, s.translation, /** @type {any} */ (bibleAudioEdition(s.bibleAudio))?.translation]);
   },
 
   /** The rest of the Hebrew and Greek for a reader who is in them: Settings says a pick downloads, and the pick brings

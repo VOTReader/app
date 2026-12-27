@@ -18,6 +18,7 @@ import { NavMenuContext } from './MoreMenu.jsx';
 import { clampLpm, clampEndDwell } from '../../hooks/use-autoscroll.js';
 import { usePlanReminders, usePlanKeeper } from '../../utils/plan-runs.js';
 import { tellShown } from '../../data/translations.js';
+import { OfflineEditions } from '../../utils/offline-editions.js';
 
 // The dwell clamp moved next to clampLpm in the transport module (the pill's
 // own stepper needs it, and importing this file from there would be a cycle).
@@ -28,6 +29,10 @@ export function ReadingChromeProvider({ screen, dotEnabled, onGo, dotPlace = nul
   const s = settings || {};
   // The translations he chose for his lists, for whatever is drawn under here (data/translations.js).
   tellShown(s.shownTranslations, s.translation, (ids) => { if (updateSetting) updateSetting('shownTranslations', ids); });
+  React.useEffect(() => {   // before the worker looks what its library misses (offline-library.js, 9 s)
+    const t = setTimeout(OfflineEditions.tidyAtStart, 5000, s.shownTranslations);
+    return () => clearTimeout(t);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, with the list the app opened on
   // Deliberately un-memoized (carried over from app.jsx): goToLastRead reads
   // live nav state from its closure, and the sole consumer is one tiny button.
   const dotValue = { screen, enabled: !!dotEnabled, onGo, place: dotPlace };

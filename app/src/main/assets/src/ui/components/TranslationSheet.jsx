@@ -1,10 +1,11 @@
 /* TranslationSheet: the "Bible translation" sheet, one for the pill of the Bible's first page, a chapter's ⋯ menu and Settings.
    The rows are the translations in the reader's list; a tap reads that one. Over them stands which they are: the recommended
    ones, all there are, or his own, which "Edit" makes: the same rows, every one of them, with a check instead of the ring.
-   Each tap is saved at once and changes every list that asks shownTranslations(); closing says what changed, with Undo.
-   The one he reads stays in the list whatever he taps. */
+   Each tap is saved at once and changes every list that asks shownTranslations(); closing says what changed, with Undo, and
+   once that offer is over the copies of what he put away leave the phone. The one he reads stays in the list whatever he taps. */
 
 import { saveShown, shownTranslations, translationLabel, translationOptions, translationSheetOptions, baseOf } from '../../data/translations.js';
+import { OfflineEditions } from '../../utils/offline-editions.js';
 import { recommendedTranslations } from '../../utils/recommended-translations.js';
 import { showUndoToast } from '../../utils/toast.js';
 import { Chip } from './UiParts.jsx';
@@ -32,9 +33,12 @@ function Choosing({ value, onChange, onClose, children, ...rest }) {
 
   const close = () => {
     const [off, more] = [[was, shown], [shown, was]].map(([a, b]) => a.filter((id) => !b.includes(id)));
-    const n = off.length + more.length;
+    const n = off.length + more.length, now = shown.join();
     if (n) showUndoToast('vot-toast-translations', off.length && more.length ? 'Translations changed'
-      : (n > 1 ? n + ' translations' : translationLabel(off[0] || more[0])) + (more.length ? ' added' : ' removed'), () => saveShown(was));
+      : (n > 1 ? n + ' translations' : translationLabel(off[0] || more[0])) + (more.length ? ' added' : ' removed'), () => saveShown(was), {
+      // Undone, or changed again since: that one's own end sees to it.
+      onHide: () => setTimeout(() => { if (shownTranslations().join() === now) void OfflineEditions.tidy(); }),
+    });
     onClose();
   };
   const rows = translationSheetOptions().filter((o) => edit || shown.includes(o.id))
