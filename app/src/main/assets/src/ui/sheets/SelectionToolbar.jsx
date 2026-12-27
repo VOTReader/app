@@ -893,7 +893,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // text, never the number, while the menu still raises on the selection.
       const frag = range.cloneContents();
       frag.querySelectorAll('.fn-ref, .hl-note-icon, .verse-num').forEach((el) => el.remove());
-      frag.querySelectorAll('br, div, p').forEach((el) => el.before(' '));   // a poem's next line begins a word: not "willIndeed"
+      frag.querySelectorAll('br, div, p, .scripture-ref-text, .inline-note-cite').forEach((el) => el.before(' '));   // a poem's next line begins a word: not "willIndeed"; so does a study note, after its verses
       const text = frag.textContent.trim();
       if (!text) { setVisible(false); return; }
       // Copy-specific text (cp1, utils/passage-copy.js): a verse per line, its
