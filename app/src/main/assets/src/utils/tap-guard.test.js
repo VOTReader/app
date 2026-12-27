@@ -167,6 +167,19 @@ describe('guardDoubleTaps', () => {
     expect(clicks(), 'later').toBe(6);
   });
 
+  it('the finger that puts a menu away by its shade presses nothing on the page beneath, nor does its second tap', () => {
+    const shade = put('<div class="rd-menu-scrim"></div>'), card = put('<button>The Bible</button>');
+    shade.addEventListener('pointerdown', () => shade.remove());   // as MoreMenu and GearMenu do
+    HEARD.forEach((type) => (type === 'pointerdown' ? shade : card).dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 100, clientY: 700, detail: 1 })));
+    expect(acts.mock.calls, 'the page heard the lift').toEqual([['pointerdown', shade]]);
+    vi.advanceTimersByTime(180);
+    press(card);
+    expect(clicks(), 'its second tap').toBe(0);
+    vi.advanceTimersByTime(422);
+    press(card);
+    expect(clicks(), 'the next tap is the page\u2019s').toBe(1);
+  });
+
   it('the first press on the words and no control: the second is heard (two taps are full screen)', () => {
     const words = put('<p>In the beginning</p>');
     press(words);
