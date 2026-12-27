@@ -178,7 +178,7 @@ export function usePersonalWeb({ graph, mode, showUnderlay, camRef, camVRef, vie
     const chosen = chosenLine(prev, focusRef, resumeRef);
     const built = buildPersonal(graph);
     personalRef.current = built;
-    camVRef.current = keepRailCamera(camVRef.current, built && built.votRail, viewRef.current ? viewRef.current.W : 0, prev && prev.votRail);
+    camVRef.current = keepRailCamera(camVRef.current || (resumeRef.current && resumeRef.current.camV), built && built.votRail, viewRef.current ? viewRef.current.W : 0, prev && prev.votRail);
     if (chosen) {
       const thread = chosen.kind === 'underlay';
       const at = thread ? underlayIndexByKey(built && built.underlay, chosen.id) : linkIndexById(built && built.graph, chosen.id);

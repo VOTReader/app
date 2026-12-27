@@ -204,11 +204,8 @@ export function useWebSelection({
   detailRef.current = detail;
   // the connected verse open under the verse the reader stands on (its thread), -1 for none; and the
   // stop open in the path's list
-  const [row, setRow] = React.useState(() => {
-    const f = resumeRef.current && resumeRef.current.focus;
-    return f && f.scene === 'verse' && f.arc >= 0 ? (f.prophecy ? (graph ? graph.count + f.arc : -1) : f.arc) : -1;
-  });
-  const [pathStop, setPathStop] = React.useState(-1);
+  const [row, setRow] = React.useState(resumeRef.current ? resumeRef.current.row : -1);
+  const [pathStop, setPathStop] = React.useState(resumeRef.current ? resumeRef.current.pathStop : -1);
   const [listOpen, setListOpen] = React.useState(false); // accessible nearby list
   const [tip, setTip] = React.useState(null);            // hover chip
   // what is open, for the trail's question (use-journey.js isAt): does the panel show this stop? Away
