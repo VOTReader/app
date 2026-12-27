@@ -841,6 +841,22 @@ export function createBackupFlow(ctx) {
       await _withLiveWritersFrozen(() => _applyConfirmedImport(parsed, applyFn, getIntegrity));
     };
 
+    // Why a restore may not begin now, said to the reader; before any write.
+    /** @param {Record<string, any>} storesMap @param {Record<string, any>} flagMap */
+    const _refusedNow = (storesMap, flagMap) => {
+      // Pending and degraded stores queue mutations in memory instead of
+      // durably saving them. Import only after every store is loaded.
+      const unread = Object.values(storesMap).some(({ store }) => store.getState() !== 'loaded')
+        || Object.values(flagMap).some((s) => s.getState() !== 'loaded');
+      // W8: another tab changed (or is changing) the library under this one, so this tab's
+      // writes are held (utils/other-tabs.js): an import here would land nothing and still
+      // say "Import complete". A reload shows the library as it is.
+      if (!unread && !(typeof heldByOtherTab === 'function' && heldByOtherTab())) return false;
+      hideToast(_TOAST_ID);
+      _showToast(unread ? deviceCopy('This phone’s storage didn’t answer. Try again in a moment.') : 'Your data was changed in another tab. Reload this tab, then try again.');
+      return true;
+    };
+
     // The post-confirm tail of an import: progress toast → degraded-store
     // guard → apply → result toast → reload. Runs ONLY from the confirm
     // sheet's "Import & Overwrite" button. `getIntegrity` (optional) is read
@@ -853,24 +869,7 @@ export function createBackupFlow(ctx) {
       const storesMap = _exportableStores();
       const flagMap = _flagStores();
 
-      // Pending and degraded stores queue mutations in memory instead of
-      // durably saving them. Import only after every store is loaded.
-      const hasUnavailableStore = Object.values(storesMap).some(({ store }) => store.getState() !== 'loaded')
-        || Object.values(flagMap).some((s) => s.getState() !== 'loaded');
-      if (hasUnavailableStore) {
-        hideToast(_TOAST_ID);
-        _showToast(deviceCopy('This phone’s storage didn’t answer. Try again in a moment.'));
-        return NOTHING_WRITTEN;
-      }
-
-      // W8: another tab changed (or is changing) the library under this one, so this tab's
-      // writes are held (utils/other-tabs.js): an import here would land nothing and still
-      // say "Import complete". Refused before any write; a reload shows the library as it is.
-      if (typeof heldByOtherTab === 'function' && heldByOtherTab()) {
-        hideToast(_TOAST_ID);
-        _showToast('Your data was changed in another tab. Reload this tab, then try again.');
-        return NOTHING_WRITTEN;
-      }
+      if (_refusedNow(storesMap, flagMap)) return NOTHING_WRITTEN;
 
       // lw-data-1 (audit data-2): Replace gets Merge's Undo. Every part and flag a restore can write, the localStorage
       // keys it rewrites, the Liked Songs and the media ids, as they are now, kept BEFORE the first write (this
@@ -1057,18 +1056,7 @@ export function createBackupFlow(ctx) {
       _showToast('Adding the backup…', 0);
       const storesMap = _exportableStores();
       const flagMap = _flagStores();
-      const hasUnavailableStore = Object.values(storesMap).some(({ store }) => store.getState() !== 'loaded')
-        || Object.values(flagMap).some((s) => s.getState() !== 'loaded');
-      if (hasUnavailableStore) {
-        hideToast(_TOAST_ID);
-        _showToast(deviceCopy('This phone’s storage didn’t answer. Try again in a moment.'));
-        return NOTHING_WRITTEN;
-      }
-      if (typeof heldByOtherTab === 'function' && heldByOtherTab()) {
-        hideToast(_TOAST_ID);
-        _showToast('Your data was changed in another tab. Reload this tab, then try again.');
-        return NOTHING_WRITTEN;
-      }
+      if (_refusedNow(storesMap, flagMap)) return NOTHING_WRITTEN;
       // This phone as stored, after this session's own saves land (the copy read below must be the whole truth).
       /** @type {Record<string, any>} */ const phone = {};
       /** @type {string[]} */ let phoneMedia = [];
