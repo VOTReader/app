@@ -6,11 +6,12 @@
 
 import * as ReactDOM from 'react-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, act } from '@testing-library/react';
+import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { ProphecyCard } from './ProphecyCard.jsx';
 import { scrollLandingIntoView } from '../../utils/landing-mark.js';
 import { FindInUnit } from './FindInUnit.jsx';
 import { findPlaces } from '../../search/snippet.js';
+import { pageMenu } from '../../utils/page-menu.js';
 
 beforeEach(() => {
   globalThis.Segments = () => null;
@@ -93,6 +94,33 @@ describe('ProphecyCard: a place led to inside a folded card', () => {
     act(() => scrollLandingIntoView(el, null, 'instant'));
     expect(el.scrollIntoView).toHaveBeenCalledTimes(1);
     expect([shut(), expanded(), statesRef.current['L2:3:ot']]).toEqual([false, 'true', true]);
+  });
+
+  it('"Find in this chapter": a card opened on the way to the whole word is folded again, the one he ends at stays open', async () => {
+    globalThis.ReactDOM = ReactDOM;
+    window.VotSearchMini = { findPlaces };
+    const to = Element.prototype.scrollTo;
+    Element.prototype.scrollTo = vi.fn();
+    vi.useFakeTimers();
+    try {
+      const say = (/** @type {string} */ v) => [{ type: 'para', segments: [{ t: 'text', v }] }];
+      const statesRef = { current: { 'L2:3:ot': false, 'L2:3:nt': false } };
+      const Host = () => {
+        const mainRef = React.useRef(null);
+        return <div className="screen-scroll"><div ref={mainRef}>{card({ blocks: say('better than all'), statesRef })}{card({ blocks: say('born in Bethlehem'), statesRef, type: 'nt', stateKey: 'L2:3:nt' })}</div>
+          <FindInUnit anchor={null} unitId="L2" mainRef={mainRef} noun="chapter" keyPrefix="letter:" /></div>;
+      };
+      render(<Host />);
+      const open = () => [...document.querySelectorAll('.prophecy-card-header')].map((h) => h.getAttribute('aria-expanded')).join();
+      act(() => pageMenu().find((i) => i.key === 'find-in-unit').onSelect());
+      const type = (/** @type {string} */ value) => { fireEvent.change(document.querySelector('.find-pill-input'), { target: { value } }); act(() => { vi.advanceTimersByTime(200); }); return open(); };
+      expect([type('bet'), type('beth'), type('bethx'), type('bethlehem')]).toEqual(['true,false', 'false,true', 'false,false', 'false,true']);
+      expect(statesRef.current).toEqual({ 'L2:3:ot': false, 'L2:3:nt': true });
+      act(() => /** @type {HTMLElement} */ (document.querySelector('.find-pill-done')).click());
+      expect(open()).toBe('false,true');
+    } finally {
+      vi.useRealTimers(); Element.prototype.scrollTo = to; delete window.VotSearchMini; delete globalThis.ReactDOM;
+    }
   });
 
   it('a search counts its words and opens it at the step to them', () => {
