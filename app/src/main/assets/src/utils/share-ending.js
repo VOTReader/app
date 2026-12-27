@@ -161,8 +161,9 @@ export function sharedText(words, src, opts) {
 
 /** A whole page shared from the ⋯ menu: no words go with it, so it always carries its link. Of the Bible or a study
     chapter that is the app's, which opens on the chapter itself.
-    @param {PassageSource} src @param {Record<string, any> | null} [settings] */
-export function sharedPage(src, settings = liveSettings()) {
+    @param {PassageSource} src */
+export function sharedPage(src) {
+  const settings = liveSettings();
   const choice = endingChoice(settings, 'share', src.kind);
   if (src.kind === 'scripture') return endingFor(src, choice === 'translation' ? choice : 'reference', 'app') + '\n' + sourceLink(src, 'app');
   return endingFor(src, choice === 'none' ? 'link' : choice, settings && settings.shareLink === 'app' ? 'app' : 'site');

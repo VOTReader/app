@@ -19,17 +19,16 @@ export function headingWords(text) {
   return String(text || '').split(/\s+/).filter(Boolean);
 }
 
-/** The next scale: the widest word, measured at the current scale, fits `avail` px whole; never above 1.
+/** The next scale: the widest word, measured at the current scale, fits `avail` px whole; never above 1 or under 0.35.
  * Width grows linearly with font size, so measuring once at any scale is enough.
  * @param {number} current the scale the widths were measured at (0 < current <= 1)
  * @param {number} widest px of the widest word at `current`
  * @param {number} avail px of the heading's line
- * @param {number} [floor] the smallest scale it may take
  * @returns {number} */
-export function nextFitScale(current, widest, avail, floor = 0.35) {
+export function nextFitScale(current, widest, avail) {
   if (!(widest > 0) || !(avail > 0) || !(current > 0)) return 1;
   const s = Math.min(1, (current * avail) / widest);
-  return Math.max(floor, Math.floor(s * 1000) / 1000);
+  return Math.max(0.35, Math.floor(s * 1000) / 1000);
 }
 
 /** Measure el's widest word at its current size (an off-flow nowrap span per word, in el's own font) and return
