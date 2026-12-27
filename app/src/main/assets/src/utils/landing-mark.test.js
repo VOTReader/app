@@ -49,6 +49,19 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
     expect(el.scrollIntoView).toHaveBeenCalledTimes(fromTop ? 0 : 1);
   });
 
+  // an Answers topic's running head hangs over the page from outside its column: the landed paragraph's first line stood behind it
+  it.each([[720, true], [6000, true], [690, false]])('one of %i px in an Answers topic, under its running head of 53', (height, fromTop) => {
+    document.body.innerHTML = '<div class="screen-scroll"><p id="w">words</p></div><button class="ans-runhead is-under"></button>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.ans-runhead'), 'offsetHeight', { value: 53 });
+    sc.getBoundingClientRect = () => ({ top: 56, bottom: 856, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 1256, bottom: 1256 + height, height });
+    sc.scrollTo = vi.fn(); el.scrollIntoView = vi.fn();
+    scrollLandingIntoView(el, null, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual(fromTop ? [[{ top: 1200 - 53 - 16, behavior: 'instant' }]] : []);
+  });
+
   const tall = (top) => {
     document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
     const sc = /** @type {any} */ (document.querySelector('.screen-scroll'));
