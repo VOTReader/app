@@ -15,7 +15,7 @@
    _entry-d.js). Where no store exists, nothing here renders.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { hideToast, showToast } from '../../utils/toast.js';
+import { showToast, showUndoToast } from '../../utils/toast.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { phoneSize as formatBytes } from '../../utils/format-bytes.js';
@@ -136,20 +136,9 @@ export function removeWithUndo(off, urls, text) {
   for (const u of urls) _leaving.add(u);
   _bumpPage();
   const back = () => { for (const u of urls) _leaving.delete(u); _bumpPage(); };
-  // Toasts share one spot; this one carries an action, so the others step aside.
-  document.querySelectorAll('.vot-toast.show').forEach((el) => { if (el.id && el.id !== REMOVED_TOAST_ID) hideToast(el.id); });
-  showToast({
-    id: REMOVED_TOAST_ID, className: 'vot-toast vot-toast-undo', durationMs: REMOVE_UNDO_MS, text,
-    onHide: () => { if (!undone) off.remove(urls); back(); },
+  showUndoToast(REMOVED_TOAST_ID, text, () => { undone = true; }, {
+    durationMs: REMOVE_UNDO_MS, onHide: () => { if (!undone) off.remove(urls); back(); },
   });
-  const el = document.getElementById(REMOVED_TOAST_ID);
-  if (!el) return;
-  const undo = document.createElement('button');
-  undo.type = 'button';
-  undo.className = 'vot-undo-btn';
-  undo.textContent = 'Undo';
-  undo.addEventListener('click', () => { undone = true; hideToast(REMOVED_TOAST_ID); }, { once: true });
-  el.appendChild(undo);
 }
 
 /** @type {null | (() => void)} */
