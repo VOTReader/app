@@ -228,7 +228,7 @@ describe('StorageHealthBanner — scenario 6 (warning)', () => {
   it('shows amber banner with remaining space', () => {
     const { container } = renderBanner({
       tier: StorageHealth.TIER.WARNING,
-      remaining: 50 * 1024 * 1024,
+      remaining: 50e6,
     });
     const banner = container.querySelector('.sh-banner');
     expect(banner.className).toContain('sh-banner-amber');
@@ -291,7 +291,7 @@ describe('StorageHealthBanner — scenario 7 (critical)', () => {
   it('shows danger banner for critical quota', () => {
     const { container } = renderBanner({
       tier: StorageHealth.TIER.CRITICAL,
-      remaining: 10 * 1024 * 1024,
+      remaining: 10e6,
     });
     const banner = container.querySelector('.sh-banner');
     expect(banner.className).toContain('sh-banner-danger');
