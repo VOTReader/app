@@ -204,11 +204,21 @@ describe('"Undo" beside "Read", and the reading plans (2026-12-27)', () => {
   });
 
   it('a chapter of the Study Bible\u2019s Matthew is taken back in a plan of the Bible\u2019s', async () => {
-    const { store, put, mark, undo } = await plans();
+    const { result, store, put, mark, undo } = await plans();
     put('nt', true, ['matthew-plain:5', 'matthew-plain:6']);
     mark('matthew', 5);
     expect(Object.keys(store.get('nt').ticks)).toEqual(['matthew-plain:5']);
     undo('matthew', 5);
+    expect(store.get('nt').ticks).toEqual({});
+    // A recording of the Bible's marks both pages: "Mark not read" on the Study Bible's leaves the Bible's read, and its check.
+    act(() => window.__votAudioListened('bible-brm-kjv', 'matthew', 5));
+    undo('matthew', 5);
+    expect([result.current.isRead('matthew-plain', 5), Object.keys(store.get('nt').ticks)]).toEqual([true, ['matthew-plain:5']]);
+    undo('matthew-plain', 5);
+    expect(store.get('nt').ticks).toEqual({});
+    act(() => window.__votAudioListened('bible-tsot-matthew', 'matthew', 6));   // The Scriptures of Truth: the Study Bible's alone
+    expect(Object.keys(store.get('nt').ticks)).toEqual(['matthew-plain:6']);
+    undo('matthew', 6);
     expect(store.get('nt').ticks).toEqual({});
   });
 
