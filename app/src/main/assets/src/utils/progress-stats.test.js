@@ -32,7 +32,7 @@ const CORPUS_GLOBALS = [
   'LETTERS_V6', 'LETTERS_V7', 'LETTERS_TIMOTHY', 'LETTERS_FLOCK',
   'LETTERS_FLOCK_PREFACE', 'LETTERS_REBUKE', 'LETTERS_REBUKE_PREFACE',
   'WTLB_ONE', 'WTLB_TWO', 'THE_BLESSED', 'HOLY_DAYS', '_matthew', '_studies',
-  'findEntryContext', 'BIBLE_BOOK_LIST',
+  'findEntryContext', 'studyShortTitle', 'BIBLE_BOOK_LIST',
 ];
 
 function seedCorpora() {
@@ -170,6 +170,14 @@ describe('annotationSourceForKey', () => {
     });
     // Unresolvable id (corpus not loaded) stays out of the list entirely.
     expect(annotationSourceForKey('letter:unknown-slug:0')).toBeNull();
+  });
+
+  it('names a study by its short name: its whole title filled four lines under a part of it', () => {
+    globalThis.studyShortTitle = (/** @type {string} */ t) => t.split(':')[0];
+    globalThis.findEntryContext = () => ({ title: 'Section Two', studyId: 'more-than-a-man', collection: 'YAHUSHUA More Than a Man: YahuShua Is The Fulfillment of All Messianic Prophecy (Extensive Bible/Letter Study)' });
+    expect(annotationSourceForKey('letter:more-than-a-man-ch2:0:ot:0')).toEqual({
+      key: 'letter:more-than-a-man-ch2', label: 'Section Two', collection: 'YAHUSHUA More Than a Man',
+    });
   });
 
   it('skips journal keys and unknown kinds', () => {
