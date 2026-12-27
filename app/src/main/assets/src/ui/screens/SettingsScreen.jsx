@@ -10,7 +10,8 @@ import { OfflineAudio } from '../../utils/offline-audio.js';
 import { canTell } from '../../utils/download-gate.js';
 import { downloadedAudioSummary, downloadedAudioWords, clearDownloadedAudio } from '../../utils/downloaded-audio.js';
 import { OfflineLibraryStatus, OfflineLibraryReady } from '../components/OfflineLibraryBanner.jsx';
-import { useBuildInfo, versionWords, tourLength } from '../components/about-parts.jsx';
+import { useBuildInfo, versionWords } from '../components/about-parts.jsx';
+import { TOUR_LENGTH } from '../../utils/tour-steps.js';
 import { OfflineEditionsRow } from '../components/OfflineEditionsRow.jsx';
 import { OfflineEditions, editionShownLabel } from '../../utils/offline-editions.js';
 import { translationSheetOptions } from '../../data/translations.js';
@@ -956,18 +957,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     }
     return () => { alive = false; };
   }, [progressOpen]);
-  // "Show me around" (review-tutorial): when the tour's stop needs a group open
-  // (the backup stop rings Export inside Your Data), open it — whether Settings
-  // mounted for the stop or was already on screen when the tour started here.
-  const _tour = typeof TourController !== 'undefined' ? TourController : null;
-  useStoreVersion(_tour);
-  const startTour = () => { if (typeof TourController !== 'undefined') TourController.start('settings'); };
-  const tourLine = tourLength();
-  const _tourGroup = _tour ?(() => { const t = _tour.getState(); return t.active && t.step && t.step.settingsGroup; })() : null;
-  React.useEffect(() => {
-    // One screen at a time: the stop's group replaces the one showing (PL-SETTINGS 1).
-    if (_tourGroup) setOpenGroups((prev) => (prev.has(_tourGroup) ? prev : new Set([_tourGroup])));
-  }, [_tourGroup]);
+  const startTour = () => TourController.start();
   // "Move to a new phone": its steps, from its row or from the welcome page.
   const [moving, setMoving] = React.useState(false);
   const fromWelcome = React.useRef(false);   // closing them then leads to the Read tab: he has nothing here yet to set (12-23)
@@ -2030,7 +2020,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {/* The same three doors while finding, each found by its own words (they were one lump, found whole). */}
         {mode !== 'root' && <SettingsGroup sub={glance.help} {...groupProps('help')}>
           <div className="settings-card">
-            <HelpRow icon="help" title="Show me around" meta={tourLine} onClick={startTour} />
+            <HelpRow icon="help" title="Show me around" meta={TOUR_LENGTH} onClick={startTour} />
             <InstallRow Row={HelpRow} />
             <WriteRow Row={HelpRow} />
             {onAbout ? <AboutRootRow Row={HelpRow} onAbout={onAbout} /> : null}
@@ -2043,7 +2033,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {mode === 'root' && (
           <section className="settings-section is-root open" data-settings-group="help">
             <div className="ui-group ws1-root-card">
-              <ListRow icon="help" title="Show me around" onClick={startTour} meta={tourLine} />
+              <ListRow icon="help" title="Show me around" onClick={startTour} meta={TOUR_LENGTH} />
               {/* PO2 19: the one place to install. It lived only in the Help group below, which the root never
                   opens, so since st-root (2026-11-11) no reader could reach it (found 2026-11-20). */}
               <InstallRow />

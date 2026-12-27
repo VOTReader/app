@@ -1,75 +1,45 @@
-/* n247 (s16.2): the tour card's placement, as a pure function of numbers. The overlay's own tests drive it
-   through jsdom; these pin the arithmetic: below / above / clamped, the docked card's cap and its room,
-   the player bar lifting a docked card, and the pressed stop that undocks to clear the ring it points at. */
+/* Where the tour's card goes: whole on the screen and clear of the ring, wherever there is room for that. */
 import { describe, it, expect } from 'vitest';
-import { placeTourCard, ringOnScreen } from './TourOverlay.jsx';
+import { placeTourCard, ringAround } from './TourOverlay.jsx';
 
-const NO_LINES = { rowOff: 0, lines: [] };
-const base = { vh: 800, ring: null, top0: 0, docked: false, afterPressed: false, barTop: null, scrollerTop: 60, cardNeed: 0, cardH: 200, geom: NO_LINES };
-const ring = (top, height = 50) => ({ left: 20, top, width: 100, height });
+const box = (/** @type {number} */ left, /** @type {number} */ top, /** @type {number} */ width, /** @type {number} */ height) => ({ left, top, width, height });
+const phone = { vw: 360, vh: 640, w: 336, h: 200 };
+/** @param {any} g */
+const whole = (g) => {
+  const at = placeTourCard(g);
+  expect(at.left).toBeGreaterThanOrEqual(12); expect(at.top).toBeGreaterThanOrEqual(12);
+  expect(at.left + g.w).toBeLessThanOrEqual(g.vw - 12); expect(at.top + g.h).toBeLessThanOrEqual(g.vh - 12);
+  return at;
+};
 
 describe('placeTourCard', () => {
-  it('no ring, not docked: the card floats mid-screen (tr-welcome), the tab bar in view', () => {
-    const p = placeTourCard(base);
-    expect(p.docked).toBe(false);
-    expect(p.cardTop).toBe(300);
-    expect(p.cardStyle.top).toBe('300px');
-    expect(p.clear).toBe(false);
+  it('under the ring where there is room, over it where there is not', () => {
+    expect(whole({ ...phone, ring: box(300, 4, 56, 56) })).toEqual({ left: 12, top: 72, clear: true });
+    expect(whole({ ...phone, ring: box(2, 570, 356, 68) })).toEqual({ left: 12, top: 358, clear: true });
   });
-
-  it('a ring near the top: the card goes below it, an arrow\'s gap away, and clears it', () => {
-    const p = placeTourCard({ ...base, ring: ring(100) });
-    expect(p.below).toBe(true);
-    expect(p.cardTop).toBe(100 + 50 + 18);
-    expect(p.clear).toBe(true);
-    expect(p.cardStyle.top).toBe('168px');
+  it('beside it on a phone on its side, and beside a rail', () => {
+    const side = { vw: 800, vh: 360, w: 400, h: 200 };
+    expect(whole({ ...side, ring: box(20, 90, 300, 180) })).toEqual({ left: 332, top: 80, clear: true });
+    expect(whole({ ...side, ring: box(480, 90, 300, 180) })).toEqual({ left: 68, top: 80, clear: true });
+    expect(whole({ vw: 1280, vh: 800, w: 440, h: 200, ring: box(2, 2, 90, 796) })).toEqual({ left: 104, top: 300, clear: true });
   });
-
-  it('a ring near the bottom: the card goes above it', () => {
-    const p = placeTourCard({ ...base, ring: ring(650) });
-    expect(p.below).toBe(false);
-    expect(p.cardTop).toBe(650 - 18 - 200);
-    expect(p.clear).toBe(true);
+  it('with room nowhere it says so, and stands at the edge farther from the ring', () => {
+    expect(whole({ ...phone, h: 300, ring: box(12, 100, 336, 300) })).toEqual({ left: 12, top: 328, clear: false });
+    expect(whole({ ...phone, h: 300, ring: box(12, 300, 336, 300) })).toEqual({ left: 12, top: 12, clear: false });
   });
-
-  it('no room either side: the card is clamped inside the screen, over the ring if it must', () => {
-    const p = placeTourCard({ ...base, vh: 400, ring: ring(150, 120), cardH: 300 });
-    expect(p.cardTop).toBeGreaterThanOrEqual(12);
-    expect(p.cardTop + p.h).toBeLessThanOrEqual(400 - 12);
+  it('with nothing to ring it stands in the middle', () => {
+    expect(whole({ ...phone, ring: null })).toEqual({ left: 12, top: 220, clear: true });
   });
+});
 
-  it('docked: on the bottom edge, its pad the room it takes, capped to leave the reading column open', () => {
-    const p = placeTourCard({ ...base, docked: true, cardH: 900, cardNeed: 900 });
-    expect(p.docked).toBe(true);
-    // the room: 800 - 12 (edge) - (60 scroller top + 120 open) = 608
-    expect(p.cap).toBe(608);
-    expect(p.cardTop).toBe(800 - 12 - 608);
-    expect(p.dockPad).toBe(800 - p.cardTop);
-    expect(p.cardStyle).toEqual({ bottom: '12px', maxHeight: '608px' });
+describe('ringAround', () => {
+  const el = (/** @type {number} */ l, /** @type {number} */ t, /** @type {number} */ r, /** @type {number} */ b) => /** @type {any} */ ({ getBoundingClientRect: () => ({ left: l, top: t, right: r, bottom: b }) });
+  it('stands 6 px outside the thing, and inside the screen at its edges', () => {
+    expect(ringAround(el(100, 100, 200, 140), 360, 640)).toEqual(box(94, 94, 112, 52));
+    expect(ringAround(el(0, 572, 360, 640), 360, 640)).toEqual(box(2, 566, 356, 72));
+    expect(ringAround(el(0, 0, 80, 640), 1280, 640)).toEqual(box(2, 2, 84, 636));
   });
-
-  it('docked prefers 36 % of the screen, and never less than 160 px', () => {
-    expect(placeTourCard({ ...base, docked: true, cardH: 100 }).cap).toBe(Math.round(800 * 0.36));
-    expect(placeTourCard({ ...base, vh: 300, docked: true, cardH: 100 }).cap).toBe(160);
-  });
-
-  it('the player bar lifts a docked card above it', () => {
-    const p = placeTourCard({ ...base, docked: true, barTop: 720 });
-    expect(p.dockBottom).toBe(12 + 80);
-    expect(p.cardStyle.bottom).toBe('92px');
-  });
-
-  it('a pressed stop pointing at what the press revealed undocks when the docked card would cover it', () => {
-    const covered = placeTourCard({ ...base, vh: 360, docked: true, afterPressed: true, ring: ring(229, 44), scrollerTop: 0 });
-    expect(covered.docked).toBe(false);
-    const clear = placeTourCard({ ...base, docked: true, afterPressed: true, ring: ring(100, 44) });
-    expect(clear.docked).toBe(true);
-  });
-
-  it('ringOnScreen: wholly inside the viewport only', () => {
-    expect(ringOnScreen(ring(10), 800)).toBe(true);
-    expect(ringOnScreen(ring(-5), 800)).toBe(false);
-    expect(ringOnScreen(ring(780), 800)).toBe(false);
-    expect(ringOnScreen(null, 800)).toBe(false);
+  it('a thing scrolled half away is not pretended to be whole', () => {
+    expect(ringAround(el(20, -40, 340, 60), 360, 640).top).toBe(-46);
   });
 });

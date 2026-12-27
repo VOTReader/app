@@ -334,17 +334,11 @@ async function runTheme(theme) {
   if (want('tour')) await step('tour', async () => {
     await tab('Read'); await tap('^quick settings$'); await tap('^settings$');   // GEAR1: the gear opens Quick settings
     await tap('^show me around'); await sleep(1200); await stop('tour');
-    // the stops after the first card (LIGHT2): the primary button walks on; a stop that waits on its target is pressed for it
-    const primary = () => ev(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); if (!b) return null; const t = b.textContent.trim(); b.click(); return t; });
+    // the stops after the first card (LIGHT2)
     for (let k = 2; k <= 16; k++) {
-      const before = await ev(() => { const e = document.querySelector('.tour-card'); return e ? e.textContent.slice(0, 80) : null; });
-      if (!before) break;
-      const pressed = await primary(); await sleep(1200);
-      let after = await ev(() => { const e = document.querySelector('.tour-card'); return e ? e.textContent.slice(0, 80) : null; });
-      if (after && after === before) { await ev(() => { try { window.TourController && window.TourController.targetPressed(); } catch (_e) { /* */ } }); await sleep(1200); after = await ev(() => { const e = document.querySelector('.tour-card'); return e ? e.textContent.slice(0, 80) : null; }); }
-      if (!after) break;
+      await ev(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); if (b) b.click(); }); await sleep(1200);
+      if (!await ev(() => !!document.querySelector('.tour-card'))) break;
       await stop(`tour-${k}`);
-      if (pressed && /^(done|finish|end)/i.test(pressed)) break;
     }
     await esc(2); await ev(() => { const b = [...document.querySelectorAll('button')].find((x) => /^(end|stop|close|skip|done)/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (b) b.click(); });
   });

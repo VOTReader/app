@@ -26,7 +26,7 @@ describe('no line of copy calls every device a phone', () => {
     const PHONE_ONLY = /JournalRecordingSheet|ScriptureWebScreen|reading-fonts/;
     // the tour's words go through it where every one of them is drawn
     const DRAWN_THROUGH = /utils\/tour-steps\.js$/;
-    expect(readFileSync(root + 'ui/components/TourOverlay.jsx', 'utf8')).toMatch(/const text = deviceCopy\(/);
+    expect(readFileSync(root + 'ui/components/TourOverlay.jsx', 'utf8')).toMatch(/\{deviceCopy\(step\.text/);
     const bare = [];
     for (const f of files) {
       if (PHONE_ONLY.test(f) || DRAWN_THROUGH.test(f)) continue;

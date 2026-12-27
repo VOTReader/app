@@ -56,7 +56,7 @@ const RUN = 6;
  */
 const PAGE_CLASSES = ['nav-tabbed', 'tabbar-on', 'autoscroll-on', 'autoscroll-running'];
 /** Classes of a passing moment: no picture shows it. */
-const PASSING = ['scroll-restoring', 'sel-dragging', 'tour-open', 'kb-up'];
+const PASSING = ['scroll-restoring', 'sel-dragging', 'kb-up'];
 
 /**
  * Never in a picture: what runs, plays or loads (lw-data-24.11: and what acts on a whole page), and what floats over a

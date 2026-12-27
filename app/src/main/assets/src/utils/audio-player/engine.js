@@ -141,12 +141,6 @@ function _setStatus(next) {
   // the next 'playing' edge simply re-starts it. 'loading' is a mid-stream
   // stall ('waiting'); releasing there would let the OS kill the very
   // playback we're waiting on.
-  // While the tour is showing, the true edge is held back: setAudioActive(true) is also the
-  // moment Kotlin asks for POST_NOTIFICATIONS (API 33+), and on a fresh install the tour's own
-  // Listen press is the first playback — the system prompt landed on top of the tour card
-  // (emulator-5554, 2026-09-04). The app is in the foreground for the whole tour and the tour
-  // stops what it started, so the keep-alive buys nothing there; the reader's next Listen after
-  // the tour raises the ask as before. TourController is a bundle-b global; absent on a bare host.
   if (next === 'playing') { _raiseKeepAlive(); _sleepOnPlay(); }   // audio-1: a Play soon after a sleep end re-arms
   else if (next === 'idle') _setAudioActive(false);
   if (next === 'paused' || next === 'idle') _seamStop();   // nothing to bridge into (rv4)
@@ -702,7 +696,7 @@ export function _start(placeOf) {
   // WebView's media unless streamAudioActive, so a screen turned off during the
   // cold start (1-2 s over TLS, 20 s in a stall) stopped the letter before it
   // began. The app is in the foreground at the tap, so starting the service is
-  // legal; the tour guard is the same one _setStatus applies. At a seam with the screen off it is not, and a
+  // legal; at a seam with the screen off it is not, and a
   // refusal pauses honestly instead of playing muted (sf1).
   _raiseKeepAlive();
   _notify();

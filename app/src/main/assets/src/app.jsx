@@ -29,7 +29,7 @@ import { resolveActiveContent } from './utils/active-content.js';
 import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
 import { putPlanNav } from './utils/plan-nav.js';
-import { useTour } from './hooks/use-tour.js';
+import { useTour, touring } from './hooks/use-tour.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
@@ -303,7 +303,7 @@ function App() {
      restore (P6e). The journal viewer/editor scroll keys are PER-ENTRY —
      one shared key made every entry restore the previous entry's offset —
      so journalEntryId (declared up at useFromLetterStack) is threaded in; genreId keys the genre page (v119). */
-  const { withLivePlace } = useScrollMemory({
+  const { withLivePlace, forgetLivePlace } = useScrollMemory({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     journalEntryId, genreId,
     activeTab, activeTabIdx,
@@ -319,7 +319,9 @@ function App() {
     dwellMs: settings.dwellMs,
     initialActiveReadKey: saved.activeReadKey || null,
   });
-  const setActiveReadKey = unlessAside(armReading);
+  // The tour's pages are nobody's reading place, and not in History either (inList).
+  const onTour = touring();
+  const setActiveReadKey = onTour ? () => {} : unlessAside(armReading);
 
   /* Bible Studies domain — STUDIES + lookups + study
      nav. Called HERE (right after useReadingDwell, so setActiveReadKey
@@ -355,7 +357,7 @@ function App() {
     setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: !!under, aside,
+    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: onTour || !!under, aside,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
@@ -408,8 +410,8 @@ function App() {
     setNavOrigin, setFromSearch, setFromWtlb, setFromLetterStack, setFromSurprise,
     setFromStudies, setFromMatthewCh, setJournalEntryId,
   });
-  // "Show me around" (review-tutorial): the tour's five navigation verbs, kept current every render.
-  useTour({ goHome, goLibrary, goJournalHub, goReadingPlans, goSettings, setScreen, setLetterId, setBookId, setChapterNum });
+  // "Show me around": what it may do to the app, kept current every render.
+  useTour({ goHome, setScreen, setLetterId, tabState, withLivePlace, forgetLivePlace });
   // The reading page turns with the audio at each unit boundary (w-audio-continue; live-pane rule in the hook).
   useAudioFollow({ enabled: settings.audioTurnPage !== false, screen, letterId, bookId, chapterNum, studyId, studyChapterId, listId: under });
 
@@ -584,7 +586,7 @@ function App() {
      have to live below the Bible Studies block for the same TDZ reason. */
   useNavHistoryTracking({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: !!under, aside,
+    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: onTour || !!under, aside,
   });
 
   /* ── Ephesians / Hebrews ── */

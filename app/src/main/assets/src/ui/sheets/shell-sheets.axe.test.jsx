@@ -478,8 +478,8 @@ describe('axe — TourOverlay', () => {
     TourDoneFlagStore._resetForTests({ forceLoaded: true });
     TourController._resetForTests();
     stub({ TourController });
-    TourController.attachNav({ goHome: vi.fn(), openLetter: vi.fn(), openBible: vi.fn(), goJournalHub: vi.fn(), openSettingsData: vi.fn() });
-    TourController.start('prompt');
+    TourController.attachNav({});
+    TourController.start();
     render(<TourOverlay />);
     const dlg = screen.getByRole('dialog');
     expect(dlg.getAttribute('aria-modal')).toBe('true');
