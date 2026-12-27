@@ -653,6 +653,34 @@ describe('the wheel reads in pixels, and a sideways wheel pans (A1)', () => {
     wheelAt(root, { deltaX: 20, deltaY: -10, ctrlKey: true });
     expect(cam.ppv).toBeCloseTo(10 * Math.exp(0.11), 6);
   });
+
+  // Safari on a Mac sends no ctrl wheel for a trackpad's pinch but gesture events: untaken, they magnified the whole page
+  it('a trackpad pinch in Safari (its gesture events) zooms the web about the pointer, and not the page', () => {
+    const { root, list } = makeDom();
+    const { cam, schedule } = attach(root);
+    const say = (/** @type {string} */ type, /** @type {number} */ scale, on = root) => {
+      const e = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, clientX: 300, clientY: 100 });
+      on.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const under = cam.x + (300 - 500) / cam.ppv;
+    expect(say('gesturestart', 1)).toBe(true);
+    say('gesturechange', 1.5);
+    expect(say('gesturechange', 2)).toBe(true);
+    expect(cam.ppv, 'the scale is the whole pinch\'s, not a step\'s').toBeCloseTo(20, 6);
+    expect(cam.x + (300 - 500) / cam.ppv).toBeCloseTo(under, 6);
+    expect(schedule).toHaveBeenCalled();
+    say('gesturestart', 1);
+    say('gesturechange', 0.5);
+    expect(cam.ppv, 'the next pinch starts anew').toBeCloseTo(10, 6);
+    // over the open panel it stays the page's; on an iPhone the fingers' pointers zoom and these come beside them
+    expect(say('gesturestart', 1, list)).toBe(false);
+    say('gesturechange', 3, list);
+    root.dispatchEvent(pointerEvent('pointerdown', { clientX: 100, clientY: 100 }));
+    say('gesturestart', 1);
+    say('gesturechange', 3);
+    expect(cam.ppv).toBeCloseTo(10, 6);
+  });
 });
 
 /* A4: a drag let go while moving glides on and slows, through the frame loop's one motion
