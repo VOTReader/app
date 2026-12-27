@@ -374,7 +374,7 @@ describe('quotation marks that close one inside the other', () => {
     const runs = (/** @type {Element} */ el) => [...el.querySelectorAll('[lang]')].map((r) => [r.getAttribute('lang'), r.textContent, r.getAttribute('data-ow'), r.getAttribute('role'), r.getAttribute('dir')]);
     expect(box.textContent).toBe(MIXED);
     expect(runs(box)).toEqual([['he', 'יהושע', 'bible:zechariah:6:11', 'button', null], ['el', 'ἐγώ εἰμι', 'bible:zechariah:6:11', 'button', null]]);
-    for (const at of [undefined, '', 'letter:the-wide-path:3']) expect(runs(render(<p>{mod.quotesKept(MIXED, at)}</p>).container), String(at)).toEqual([['he', 'יהושע', null, null, null], ['el', 'ἐγώ εἰμι', null, null, null]]);
+    for (const at of [undefined, '', 'letter:the-wide-path:3', 'bible:zechariah:6', 'bible:zechariah:6:11-12']) expect(runs(render(<p>{mod.quotesKept(MIXED, at)}</p>).container), String(at)).toEqual([['he', 'יהושע', null, null, null], ['el', 'ἐγώ εἰμι', null, null, null]]);
   });
 
   it('the one Hebrew name the letters quote is known by the note it stands in, and by nothing less', () => {
