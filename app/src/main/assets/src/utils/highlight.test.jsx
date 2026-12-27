@@ -128,6 +128,15 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
       'one two three four five six seven eight nine Come forth O acolytes of satan')).toEqual([]);
   });
 
+  it('a passage put together from several letters: this letter\'s part of it, further in, by many words in a row', () => {
+    const part = 'Behold, He is coming again, and He have I poured out on every nation, yet you are offended in Him. Blessed are the thirsty, who have drunk deeply from His cup.';
+    const others = 'More Declarations of Blessedness From The Lord, Our God and Savior. Blessed are all those with Their heads raised toward Heaven. ';
+    const root = letter('<p>Blessed are all those who choose Him.</p><p>' + part + '</p><p>One more.</p>');
+    expect(highlightExcerptInDom(root, others + part).map((e) => e.textContent)).toEqual([part]);
+    // a few words there may stand anywhere: they say nothing
+    expect(highlightExcerptInDom(letter('<p>Blessed are all those who choose Him.</p>'), others + part)).toEqual([]);
+  });
+
   it('a short excerpt (under 4 tokens) still anchors on what it has', () => {
     const root = letter('<p>Be still and know.</p>');
     expect(highlightExcerptInDom(root, 'Be still')).toHaveLength(1);
