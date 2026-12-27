@@ -39,6 +39,7 @@
  */
 import { bibleHlKey, entryHlBase, blockId } from './hl-keys.js';
 import { chapterName } from './chapter-name.js';
+import { inReadersBible } from '../data/translations.js';
 
 export function buildNavIndex() {
   const sig = Object.keys(_allBooks()).length
@@ -434,13 +435,14 @@ export function searchNavIndex(query, limit) {
   return scored.slice(0, limit);
 }
 
-/** The words of the verses an item names, all of a range's. @param {any[] | undefined} verses @param {any} it */
-const wordsOf = (verses, it) => (verses || []).filter((v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map((v) => v.text).join(' ');
+/** The words of the verses an item names, all of a range's. @param {any[] | undefined} verses @param {any} it
+ *  @param {(verse: any) => string} [say]  a verse's words in another Bible */
+const wordsOf = (verses, it, say = (v) => v.text) => (verses || []).filter((v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map(say).join(' ');
 
 /**
  * Resolve the preview text for a nav item — used by LinkPicker rows, and kept with the link.
- * Bible/study chapter items return the verse text (if `it.verse` set)
- * OR the chapter title/first heading. Other kinds return ''.
+ * Bible/study chapter items return the verse text (if `it.verse` set; the Bible's
+ * in the reader's own Bible) OR the chapter title/first heading. Other kinds return ''.
  *
  * @param {NavItem} it
  * @returns {string}
@@ -451,7 +453,7 @@ export function navItemPreview(it) {
     if (!b) return '';
     const ch = b.chapters && b.chapters.find(c => c.num === it.chapter);
     if (!ch) return '';
-    if (it.verse) return wordsOf(ch.sections && ch.sections.flatMap(s => s.verses), it);
+    if (it.verse) return wordsOf(ch.sections && ch.sections.flatMap(s => s.verses), it, inReadersBible(it.bookId, it.chapter));
     // Show chapter title or first verse
     return (ch.sections && ch.sections[0] && ch.sections[0].heading) || '';
   }
