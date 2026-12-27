@@ -436,9 +436,11 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const boxResults = React.useMemo(() => (loaded && deferred.trim().length >= 2 ? answersSearch(index, deferred, opts) : null), [loaded, index, deferred, opts]);
   /* RANKED BY THE MAIN ENGINE (search200 h8): once its index is ready, the engine kept to Answers orders the
      topics (utils/answers-ranked.js); the box's own groups stand in while it builds, or when a search fails.
-     While the engine answers, the title matches show as they do while typing ("Searching…"). */
+     While the engine answers, the title matches show as they do while typing ("Searching…").
+     Asked once for the words typed: an index ready a moment later changed the list as he tapped it (the field's
+     blur draws the page again), and the tap opened nothing. */
   const dq = deferred.trim();
-  const engineOn = loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini);
+  const engineOn = React.useMemo(() => loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq]);
   const [ranked, setRanked] = React.useState(/** @type {{ q: string, r: any } | null} */ (null));
   React.useEffect(() => {
     if (!engineOn) return undefined;
