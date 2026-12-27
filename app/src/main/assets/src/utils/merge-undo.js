@@ -268,7 +268,7 @@ function _writePart(key, name, v) {
    top record is unfinished IS that restore: same id, same before-state. Dropped only by: a finished Undo (its own),
    a landed restore the reader closed (its own and every older one: confirmRestoreUndo), or age. Sheets only read.
    An Undo that runs is 'undoing', one that died 'cut': no restore to go on with. Its sheet comes at every boot until it
-   is answered; closed, the library is the reader's as it stands, and the copy goes as a landed one's does.
+   is answered, whatever its age; kept as it is, the library is the reader's, and the copy goes as a landed one's does.
    The old single record (key 'pre', builds before lw-data-16) reads as a landed record with its token as id. */
 
 /** `took`: his entries and notes in whose place an Add put the backup's newer copy, by id; not there where that is not
@@ -278,6 +278,10 @@ function _writePart(key, name, v) {
 /** @param {UndoRecord | null | undefined} r @param {number} [now] */
 export const isFreshUndo = (r, now = Date.now()) => !!r && now - (+r.at || 0) < MERGE_UNDO_KEEP_MS;
 
+/** An Undo that died keeps its copy until the reader has answered for it, however late he comes: half of each library
+ *  stands there. Any other copy has its day. @param {UndoRecord} r */
+const _keeps = (r) => r.status === 'undoing' || r.status === 'cut' || isFreshUndo(r);
+
 /** Every live record, oldest first (too-old ones, and ones a part of which is lost, are dropped on the way). @returns {Promise<UndoRecord[]>} */
 export async function readUndoRecords() {
   try { return (await _readLive()).recs; } catch (_e) { return []; }
@@ -286,9 +290,9 @@ export async function readUndoRecords() {
 /** readUndoRecords, and the keys that belong to no record. @returns {Promise<{ recs: UndoRecord[], orphans: string[] }>} */
 async function _readLive() {
   const { entries, orphans } = await _scan();
-  const gone = entries.filter((x) => x.broken || !isFreshUndo(x.rec));
+  const gone = entries.filter((x) => x.broken || !_keeps(x.rec));
   if (gone.length) await _dropEntries(gone).catch(() => {});
-  return { recs: entries.filter((x) => !x.broken && isFreshUndo(x.rec)).map((x) => x.rec), orphans };
+  return { recs: entries.filter((x) => !x.broken && _keeps(x.rec)).map((x) => x.rec), orphans };
 }
 
 /** Any boot (lw-data-17): drop the copies past their day. A cheap read with no lock wait; a phone that never kept a
@@ -484,7 +488,7 @@ export async function settleDeadTries(bootMarker) {
     if (legacy && ((ownNote && note.failed) || killed)) {
       await _writeSt(KEY, { status: killed ? 'running' : 'failed', seq: legacy.rec.seq, tries: 1, file: ANY_FILE });
     }
-    const dead = (await _all()).map((x) => x.rec).filter((r) => (r.status === 'running' || r.status === 'undoing') && isFreshUndo(r));
+    const dead = (await _all()).map((x) => x.rec).filter((r) => (r.status === 'running' || r.status === 'undoing') && _keeps(r));
     for (const r of dead) {
       r.status = r.status === 'undoing' ? 'cut' : note && note.token === r.id && !note.failed ? 'landed' : 'failed';
       await endRestoreUndo(r.id, r.status).catch(() => { /* a full disk: offered all the same */ });
