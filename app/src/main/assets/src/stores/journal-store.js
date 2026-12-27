@@ -6,7 +6,7 @@
      (collectRefs, defaultBlocks).
 
    Data model — vot-journal:
-     { list: Array<JournalEntry>, gone?: { [id]: ms } }   gone: deleted here, and when (remove)
+     { list: Array<JournalEntry>, gone?: { [id]: ms } }   gone: deleted here, and when (remove); '*' is every entry (allGone)
 
    JournalEntry:
      id              string  'j_<ts>_<rand>'
@@ -586,7 +586,14 @@ export var JournalStore = extendStore(
      * @param {string} id
      * @returns {number}
      */
-    deletedAt(id) { return (this._load().gone || {})[id] || 0; },
+    deletedAt(id) { var gone = this._load().gone || {}; return Math.max(gone[id] || 0, gone['*'] || 0); },
+
+    /** Every entry there was is deleted ("Delete all my data"). @returns {void} */
+    allGone() {
+      if (this._shouldDefer('allGone')) return;
+      this._load().gone = { '*': Date.now() };
+      this._save();
+    },
 
     /**
      * The marks a remove(id, { keepMarks: true }) left behind (W16): purge

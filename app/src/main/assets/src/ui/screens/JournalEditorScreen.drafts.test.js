@@ -86,6 +86,22 @@ describe('restoreJournalDrafts', () => {
     expect(JournalStore.get(e.id).blocks[0].text).toBe('before, and after');
   });
 
+  it('"Delete all my data" the same: a draft from before it is let go, one written since comes back', () => {
+    const old = { j_old: { title: 'Diary', blocks: p('all he'), mood: null, ts: Date.now() - 1, n: 'a' } };
+    localStorage.setItem('vot-health-skip', 'clear-all');   // the start after it, with nothing left
+    restoreJournalDrafts();
+    localStorage.clear(); put(old);                         // the phone died, and its disk had not heard of any of it
+    restoreJournalDrafts();
+    expect(JournalStore.all()).toEqual([]);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    // The disk may still hold the word that all was deleted, too: what was written since is not touched by it.
+    const kept = JournalStore.add({ title: 'Kept', blocks: p('since') });
+    localStorage.setItem('vot-health-skip', 'clear-all');
+    put({ j_new: { title: 'New', blocks: p('since too'), mood: null, ts: Date.now() + 5, n: 'a' } });
+    restoreJournalDrafts();
+    expect(JournalStore.all().map((e) => e.id).sort()).toEqual(['j_new', kept.id].sort());
+  });
+
   it('still not stored: the draft stays for the next start; under the fence nothing is touched', async () => {
     put({ j_new: { title: 'Again', blocks: p('x'), mood: null, ts: Date.now(), n: 'a' } });
     setStoreWriteFence(true);
