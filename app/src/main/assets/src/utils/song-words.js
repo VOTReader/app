@@ -149,11 +149,11 @@ export function sameLine(a, t, b) {
   let k = -1;
   while (k + 1 < a.at.length && a.at[k + 1].s <= t + LEAD + 0.05) k++;   // begun a breath before its line, a version is at that line
   if (k < 0) return 0;
-  const c = a.at[k].c;
-  const round = a.at.slice(0, k).filter((x) => x.c === c).length;
+  const c = a.at[k].c, letter = !!a.of && a.of === b.of, line = (/** @type {number} */ i) => (letter ? i : words(a.clauses[i]).join(' '));
+  const round = a.at.slice(0, k).filter((x) => line(x.c) === line(c)).length;
   /** @type {{ s: number }[]} */
   let same = [];
-  if (a.of && a.of === b.of) {
+  if (letter) {
     // The line itself, or the one right after it where this version passes over it.
     for (let d = 0; d < 3 && !same.length; d++) same = b.at.filter((x) => x.c === c + d);
   } else {
