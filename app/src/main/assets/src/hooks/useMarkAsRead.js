@@ -73,8 +73,8 @@ export function useMarkAsRead(enabled, onMarkRead, trackKey) {
     // Identity for the read tracker's frontier reporting: the SAME key
     // useReadProgress writes (routes build it with getReadKey), so a
     // completion's ReadingStatsStore record clears exactly the frontier
-    // this visit accumulated.
-    window.__readTrackerMeta = trackKey ? { key: trackKey } : null;
+    // this visit accumulated. And whether the page is one he has read.
+    window.__readTrackerMeta = trackKey ? { key: trackKey, read: !!StateStore.get().readItems?.[trackKey] } : null;
     return () => { window.__onReadingComplete = null; window.__readTrackerMeta = null; };
   }, [enabled, onMarkRead, trackKey]);
 }
@@ -125,6 +125,7 @@ import { ReadingStreakStore } from '../stores/reading-streak-store.js';
 import { allowProgressClear } from '../stores/store-merge.js';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { HistoryStore } from '../stores/history-store.js';
+import { StateStore } from '../stores/state-store.js';
 
 /**
  * A read, a full listen or a manual mark is told to the reading plans, whatever the Mark-as-read switch says: a plan
