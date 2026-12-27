@@ -627,7 +627,7 @@
          The find pill stacks on the transport; the hint and the tour prompt sit in the message lane. */
       :root {
         --dock-sys: calc(max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)) + var(--google-bar, 0px));   /* and Google's search bar over chosen words with no sheet (google-bar.js) */
-        --dock-floor: max(1.4rem, calc(var(--dock-sys) + 0.4rem));
+        --dock-floor: max(22.4px, calc(var(--dock-sys) + 6.4px));   /* no text: at 180% a cut-off line showed under the pill */
         --dock-player: 0px; --dock-transport: 0px; --dock-context: 0px; --dock-find: 0px;
         --dock-tabbar: 0px;
         /* the top bar's bottom edge: .top-nav's 44px row + 2 x 6px padding = --bar-h (56px), no border (the UI pass) */
@@ -3146,7 +3146,7 @@
 
     /* ── Wide screens (1024 css px and up): the three tabs are a left rail in the empty margin; the page stays in the window's middle (--side). ── */
     @media (min-width: 1024px) {
-      body.tabbar-on { --tabbar-rail: 96px; --dock-tabbar: 0px; --dock-floor: max(1.4rem, calc(var(--dock-sys) + 0.4rem)); }
+      body.tabbar-on { --tabbar-rail: 96px; --dock-tabbar: 0px; --dock-floor: max(22.4px, calc(var(--dock-sys) + 6.4px)); }
       body.tabbar-on .tabbar {
         top: 0; bottom: 0; right: auto; width: var(--tabbar-rail); height: auto;
         grid-template-columns: 1fr; grid-auto-rows: 84px; align-content: start;
