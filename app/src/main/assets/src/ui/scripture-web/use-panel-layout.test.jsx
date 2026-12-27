@@ -29,6 +29,17 @@ describe('panelLayout: a column to read a verse in, the rest the web\'s', () => 
     expect(panelLayout(1024, 1366).sheet, 'a large tablet held up has the width to share').toBe(false);
   });
 
+  // an iPhone SE in Safari is a root 553 x 375: half of that height to a sheet left the web its buttons and no threads
+  it('a phone on its side has no height to share: docked from 480 px, and there the web\'s switch steps aside', () => {
+    expect(panelLayout(553, 375)).toMatchObject({ sheet: false, tight: true, panelW: 280 });
+    expect(panelLayout(480, 320).sheet).toBe(false);
+    expect(panelLayout(479, 320)).toMatchObject({ sheet: true, tight: false });
+    expect(panelLayout(540, 520), 'a small window with the height keeps its sheet').toMatchObject({ sheet: true, tight: false });
+    expect(panelLayout(616, 360).tight, 'a small phone in a browser tab').toBe(true);
+    expect(panelLayout(664, 390).tight, 'an iPhone 14 in Safari holds the switch').toBe(false);
+    expect(panelLayout(1000, 700).tight).toBe(false);
+  });
+
   it('an unmeasured root has no layout', () => {
     expect(panelLayout(0, 600)).toBeNull();
     expect(panelLayout(800, 0)).toBeNull();

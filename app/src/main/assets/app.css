@@ -7429,6 +7429,8 @@
     .sw-root .tabs-nav-btn-box { background: var(--sw-glass); border-color: var(--sw-panel-edge); }
     .sw-root .tabs-nav-btn:active .tabs-nav-btn-box { background: var(--sw-active-fill); border-color: var(--sw-gold); }
     .sw-root.sw-compact.sw-panel-open .tabs-nav-btn { display: none; }
+    /* a small phone with a card open cannot hold the switch beside the ⋯: "My Web" lay over it (use-panel-layout.js) */
+    .sw-root[data-panel="tight"] .sw-wname { display: none; }
     /* the ⋯ menu: worded rows, a short fact under the rare ones. Open, it lies over the filters' pill (z 5), and the first
        visit's line waits until it closes: on a tablet that line covered the menu's first words */
     .sw-root.sw-menu-open .sw-controls { z-index: 6; }
@@ -7562,7 +7564,7 @@
     .sw-sec-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
     .vot-large-text .sw-sec-split { flex-wrap: wrap; gap: 0 12px; }   /* 300 %: "36 of 63,418" lost its end */
     .vot-large-text .sw-root .sw-panel-title { font-size: min(calc(var(--fsc-24) * var(--sw-ts)), 48px); }   /* and "Two connected verses" its d */
-    .sw-sec-note { font-size: calc(var(--fsc-13) * var(--font-scale, 1)); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sw-text-meta); }
+    .sw-sec-note { font-size: calc(var(--fsc-13) * var(--font-scale, 1)); font-weight: 400; letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--sw-text-meta); }
     .sw-panel .sw-row-quote { font-style: italic; }
     /* threads where the reader tapped, and the strongest in view: a card each with space between, as every list in the app (Corbin 12-22) */
     .sw-choice-list { display: grid; gap: 8px; margin-top: 12px; }
@@ -7586,6 +7588,8 @@
     .sw-root.sw-compact.sw-panel-open .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
     .sw-root.sw-compact.sw-panel-open .sw-wpills .sw-wpill-count { position: absolute; top: -4px; right: -4px; }
     .sw-root.sw-panel-open .sw-wbot .sw-legend-count { display: none; }
+    /* zoomed in there, "Whole web" pushed the zoom under the card: of the pills only the first stays */
+    .sw-root[data-panel="tight"] .sw-wbot:has(.sw-whole) .sw-wpills .sw-btn + .sw-btn { display: none; }
     /* a narrow upright window (an iPad beside another app, a small browser window): the pills keep their marks when their
        words do not fit beside the zoom; narrower yet, the tabs button gives its place to the two names */
     .sw-root.sw-narrow .sw-wbot:has(.sw-whole) .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }

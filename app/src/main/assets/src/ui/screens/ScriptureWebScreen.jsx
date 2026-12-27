@@ -721,7 +721,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       + (layout && layout.narrow ? ' sw-narrow' : '') + (layout && layout.compact ? ' sw-compact' : '')
       + (sideOpen ? ' sw-panel-open' : '') + (mode !== 'personal' && railZoom.whole ? ' sw-zoomed' : '') + (collapse ? ' sw-collapse' : '') + (collapse && menuOpen ? ' sw-menu-open' : '')
       + (legendAt === 'row' ? ' sw-legend-row' : legendAt === 'bar' ? '' : ' sw-' + legendAt)}
-      ref={wrapRef} data-panel={sideOpen ? (layout && layout.sheet ? 'sheet' : 'dock') : undefined} data-density={density}
+      ref={wrapRef} data-panel={sideOpen ? (layout && layout.sheet ? 'sheet' : layout && layout.tight ? 'tight' : 'dock') : undefined} data-density={density}
       tabIndex={0} onKeyDown={onKeyDown} onFocus={onFocus}
       role="application"
       aria-label="The Scripture Web, a map of how the verses connect"

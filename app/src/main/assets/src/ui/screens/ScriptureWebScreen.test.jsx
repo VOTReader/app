@@ -2622,6 +2622,17 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(pressed).toHaveBeenCalledTimes(2);
   });
 
+  // "My Web" lay over the ⋯, which could not be seen or pressed
+  it('a small phone in a browser tab: with a card open the switch gives the ⋯ its place, and comes back', async () => {
+    const { root } = await mountAt(616, 360);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await wait(30);
+    expect(root.getAttribute('data-panel')).toBe('tight');
+    fireEvent.keyDown(root, { key: 'Escape' });
+    await wait(400);
+    expect(root.getAttribute('data-panel')).toBeNull();
+  });
+
   it('below 560 px the panel is a bottom sheet of the measured height', async () => {
     const { root } = await mountAt(500, 800);
     expect(root.classList.contains('sw-narrow')).toBe(true);
