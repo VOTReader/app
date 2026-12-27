@@ -187,8 +187,7 @@ const isStudyKey = (/** @type {string} */ key) => key.startsWith(STUDY_BIBLE_VOL
  * @param {any} track @param {any[] | null} rows @returns {Para[]}
  */
 export function chapterParas(track, rows) {
-  const g = /** @type {any} */ (globalThis);
-  if (typeof g.resolveVerseText !== 'function') return [];
+  if (typeof resolveVerseText !== 'function') return [];
   const type = isStudyKey(track.key) ? 'study' : 'bible', bookId = editionBookId(track.key.slice(track.key.indexOf(':') + 1));
   const chapter = AudioPlayer.bibleChapterOfTrack(track);
   const edition = bibleTextEdition(track);
@@ -199,7 +198,7 @@ export function chapterParas(track, rows) {
   for (let n = 1; ; n++) {
     let t = '';
     try {
-      t = g.resolveVerseText({ type, bookId, chapter, verse: n }) || '';
+      t = resolveVerseText({ type, bookId, chapter, verse: n }) || '';
       if (t && edition) t = translateVerse(bookId, chapter, { n, text: t }, edition) || t;
     } catch (_e) { t = ''; }
     if (!t && n > last) return out;

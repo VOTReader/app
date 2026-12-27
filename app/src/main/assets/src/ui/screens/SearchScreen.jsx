@@ -246,7 +246,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // whenever the box is empty (mount / clear / back-to-empty) so the list also
   // reflects a "/clear history".
   React.useEffect(() => {
-    if (!query && typeof window.getRecentSearches === 'function') setRecents(window.getRecentSearches());
+    if (!query && typeof getRecentSearches === 'function') setRecents(getRecentSearches());
   }, [query]);
 
   // Record a query as "recent" only on an explicit commit (Enter or tapping a
@@ -257,7 +257,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const recordSearch = (q = qTrim) => {
     if (settings.historyEnabled === false || chars(q) < 2) return;
     if (q === qTrim && isDone && answered === q && !state.error && !state.results.length && !directEntries.length) return;
-    if (typeof window.addRecentSearch === 'function') setRecents(window.addRecentSearch(q));
+    if (typeof addRecentSearch === 'function') setRecents(addRecentSearch(q));
   };
 
   // The query's terms ride along so the dispatcher can cut the matched excerpt

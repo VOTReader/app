@@ -61,7 +61,10 @@
     "renditionRemainingLabel": "read as a free global by AudioCollectionScreen.jsx; its tests stub the global",
     "trackSearchText": "read as a free global by AudioSavedScreen.jsx; its tests stub the global",
     "playerIsActive": "read as a free global by AudioSongsScreen.jsx; its tests stub the global",
-    "songClock": "read as a free global by AudioSongsScreen.jsx; its tests stub the global"
+    "songClock": "read as a free global by AudioSongsScreen.jsx; its tests stub the global",
+    "getRecentSearches": "read as a free global by SearchScreen.jsx; its tests stub the global",
+    "addRecentSearch": "read as a free global by SearchScreen.jsx; its tests stub the global",
+    "loadTranslation": "read as a free global by engine.js: what stands on window is _entry-d.js's own, which loads the lines beside the text too, and the search worker has none; its tests stub the global"
   },
   "stores/_entry-b.js": {
     "JournalHelpers": "vitest.setup.js imports EntryDate, so importing it there would load journal-helpers and the stores behind it before any test file's vi.mock could replace their dependencies",
