@@ -340,10 +340,10 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // where the reader has been (use-journey.js): each verse they opened is a stop. Back from the reader
   // they stand where they stood; on a new visit on no path yet, with the last one to go back to
   const resumed = !!resumeRef.current;
-  const [first] = React.useState(() => ({ initial: (resumeRef.current || keptRef.current || {}).trail, fresh: !resumed }));
+  const [first] = React.useState(() => ({ initial: (resumeRef.current || keptRef.current || {}).trail, fresh: !resumed || resumeRef.current.off }));
   const journey = useJourney({ flyTo, seekTo, initial: first.initial, fresh: first.fresh });
   // the "Where you left off" the reader put away
-  const [putAway, setPutAway] = React.useState(-1);
+  const [putAway, setPutAway] = React.useState(resumed ? resumeRef.current.putAway : -1);
 
   // where the panel stands (use-panel-layout.js): the root's own size as a layout, and the view an
   // open panel leaves (roomFor), so what a choice will show is known before the panel has its room
@@ -535,7 +535,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   /** Scripture / My Web. The chosen line goes with the cards: a link's index and a canon thread's
    * index number two different graphs, so a focus kept across the switch spotlit an unrelated
    * line in the other web, with nothing open for Escape or Back to close (sweep v5, 2026-10-14). */
-  const webCamsRef = React.useRef(/** @type {Record<string, { x: number, ppv: number, y: number, view: any }>} */ ({}));
+  const webCamsRef = React.useRef(/** @type {Record<string, { x: number, ppv: number, y: number, view: any }>} */ (resumed ? resumeRef.current.cams : {}));
   const switchMode = React.useCallback((next) => {
     // w4: a fly under way (a go-to, a Follow, Reset) stops where it is: it drives camRef, which is
     // My Web's Bible rail too, so it carried on into the other web; and the canon's density hint
@@ -572,7 +572,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // or the phone's, is the My Web card it was opened from
   const acrossRef = React.useRef(/** @type {null | { spec?: any, parent?: any, found?: any }} */ (null));
   // the cards on the way here, each as it was left (web-panel.jsx cardOnWay): kept over to the other web, gone once closed
-  const wayRef = React.useRef(/** @type {any[]} */ ([]));
+  const wayRef = React.useRef(/** @type {any[]} */ (resumed ? resumeRef.current.way : []));
   React.useEffect(() => { if (!panelOpen && !acrossRef.current) wayRef.current.length = 0; }, [panelOpen]);
   React.useEffect(() => {
     const to = acrossRef.current;
@@ -624,11 +624,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     // meta.sourceLetterTitle is what the reader's back pill is labelled with,
     // and the hook snapshots the current screen as the return target — so a
     // jump from here comes back HERE.
-    const cam = camRef.current;
-    resumeWeb = cam ? { mode: modeRef.current, cam: Object.assign({}, cam, { view: viewRef.current }), focus: Object.assign({}, focusRef.current), detail,
-      filters: web.filters, trail: journey.snapshot() } : null;
+    const at = (/** @type {any} */ cam) => cam && Object.assign({}, cam, { view: viewRef.current });
+    resumeWeb = camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: webCamsRef.current,
+      focus: Object.assign({}, focusRef.current), detail, row, pathStop, way: wayRef.current,
+      filters: web.filters, trail: journey.snapshot(), off: !journey.here, putAway } : null;
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web' });
-  }, [navigateToLink, camRef, viewRef, focusRef, modeRef, detail, web.filters, journey]);
+  }, [navigateToLink, camRef, camVRef, viewRef, focusRef, modeRef, detail, row, pathStop, web.filters, journey, putAway]);
 
   // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of
   // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where
