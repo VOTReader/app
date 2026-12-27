@@ -423,6 +423,33 @@ describe('useJournalMediaSweep — MED 4: Android voice memos the app let go are
   });
 });
 
+describe('heldLongEnough and an older build that does not see the kept place (2026-12-27)', () => {
+  const D = 86400000;
+  /** An older build's sweep: it sees only what stands in the old place, and writes the list anew. */
+  const older = (ids, now) => heldLongEnough(ids, now, null);
+  beforeEach(() => { localStorage.removeItem(ORPHANS_SEEN_KEY); });
+
+  it('what had to be kept is kept still after an older build wrote the list without it', () => {
+    localStorage.setItem(ORPHANS_SEEN_KEY, JSON.stringify({ '*': 1 }));       // the journal came back short
+    expect(heldLongEnough(['lost'], 0, ['lost', 'b'])).toEqual([]);
+    older([], D);
+    expect(heldLongEnough(['lost'], 2 * D, ['lost', 'b'])).toEqual([]);
+    expect(heldLongEnough(['lost'], 60 * D, ['lost', 'b'])).toEqual([]);
+  });
+
+  it('the older build met the short journal itself: what it could not see is kept too', () => {
+    localStorage.setItem(ORPHANS_SEEN_KEY, JSON.stringify({ '*': 1 }));
+    older(['x'], 0);
+    for (const now of [D, 60 * D]) expect(heldLongEnough(['x', 'lost'], now, ['lost'])).toEqual([]);
+  });
+
+  it('otherwise an orphan in the kept place has its week like any other', () => {
+    heldLongEnough([], 0, ['a']);
+    expect(heldLongEnough(['a', 'b'], D, ['a'])).toEqual([]);
+    expect(heldLongEnough(['a', 'b'], D + ORPHAN_HOLD_MS, ['a'])).toEqual(['a', 'b']);
+  });
+});
+
 describe('heldLongEnough — data-1 mark-then-sweep', () => {
   beforeEach(() => { localStorage.clear(); });
   const D = 86400000;

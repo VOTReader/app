@@ -53,7 +53,9 @@ describe('the kept place', () => {
     await store.markLinked('t');
     expect(await store.unclaimed([])).toEqual([]);
     expect((await b.disk('old')).t.unlinked).toBeUndefined();
-    expect(await store.pruneOrphans(['a', 'b', 't'], 100)).toBe(1);
+    let kept;
+    expect(await store.pruneOrphans(['a', 'b', 't'], 100, undefined, (ids, k) => { kept = k; return ids; })).toBe(1);
+    expect(kept).toEqual(['b']);                                 // the sweep's list knows which ids an older build could not see
     await store.delete('a');
     expect(ids(await b.disk('old'))).toEqual(['t']);
     expect(ids(await b.disk('kept'))).toEqual(['b']);

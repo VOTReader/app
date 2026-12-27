@@ -62,20 +62,24 @@ export const ORPHAN_HOLD_MS = 7 * 86400000;
  * Records the new ones and forgets the ones referenced again. No storage: none (keep them all).
  * '*' in the list: the journal came back short (data-safety.js _keepLostMedia), so what no entry names for the first time
  * now lost its entry with it, and is kept for as long as none does.
- * @param {string[]} ids @param {number} nowMs @returns {string[]}
+ * '+': the list was written by a build that sees the kept place too (journal-media-store.js, TWO PLACES). An older one writes it anew
+ * without what stands there, the 'keep' of those and the '*' included: with no '+', one of the `kept` that it does not name is kept.
+ * @param {string[]} ids @param {number} nowMs @param {string[] | null} [kept] every id in the kept place, null where there is none
+ * @returns {string[]}
  */
-export function heldLongEnough(ids, nowMs) {
+export function heldLongEnough(ids, nowMs, kept) {
   try {
     /** @type {Record<string, any>} */ let seen = {};
     try { seen = JSON.parse(localStorage.getItem(ORPHANS_SEEN_KEY) || '{}') || {}; } catch (_e) { seen = {}; }
     /** @type {Record<string, any>} */ const next = {};
     /** @type {string[]} */ const ripe = [];
     for (const id of ids) {
-      if (seen[id] === 'keep' || (seen['*'] && !(id in seen))) { next[id] = 'keep'; continue; }
+      if (seen[id] === 'keep' || (!(id in seen) && (seen['*'] || (kept && !seen['+'] && kept.includes(id))))) { next[id] = 'keep'; continue; }
       const at = typeof seen[id] === 'number' && seen[id] <= nowMs ? seen[id] : nowMs;
       if (nowMs - at >= ORPHAN_HOLD_MS) ripe.push(id);
       else next[id] = at;
     }
+    if (kept) next['+'] = 1;
     localStorage.setItem(ORPHANS_SEEN_KEY, JSON.stringify(next));
     return ripe;
   } catch (_e) { return []; }
@@ -184,7 +188,7 @@ function _prune() {
   const referenced = JournalStore.collectAllMediaIds();
   // data-1 mark-then-sweep: an unreferenced blob goes only after a week of healthy boots
   // that all found it unreferenced (a short journal that no check caught gets that week).
-  const ripe = (/** @type {string[]} */ ids) => heldLongEnough(ids, sweepStart);
+  const ripe = (/** @type {string[]} */ ids, /** @type {string[] | null} */ kept) => heldLongEnough(ids, sweepStart, kept);
   // Another PWA tab may have linked media since this tab loaded the journal: what the stored journal names is
   // kept too, read after the scan with the journal's save lock held, so a save already under way lands first and
   // none lands between that read and the deletes (review 11-26).
