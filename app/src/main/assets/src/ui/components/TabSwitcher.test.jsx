@@ -122,6 +122,19 @@ it('turned back, the other cards have the page at once as it lay before, not one
   } finally { width.mockRestore(); }
 });
 
+it('turned back, a page kept in another translation is not given back as this one', async () => {
+  let wide = 390;
+  const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
+  const turn = (/** @type {number} */ to) => { wide = to; act(() => { window.dispatchEvent(new Event('resize')); }); };
+  const other = { id: 't', screen: 'letter', letterId: 't' };
+  try {
+    keepPicture(other, { w: 390, h: 800, html: '<p>the words before</p>' }, 'another look');
+    render(<Tabs ids="ut" />); act(() => setTabsOpen(true)); await settled();
+    turn(844); act(() => keepPicture(other, { w: 844, h: 390, html: '<p>the words now</p>' }, ''));
+    turn(390); expect(pictureOf(other).html).toBe('<p>the words now</p>');   // on its side still: TabStage draws it anew
+  } finally { width.mockRestore(); }
+});
+
 it('two tabs on the same page: their buttons say which', async () => {
   render(<Tabs ids="aAb" />); act(() => setTabsOpen(true)); await settled();
   expect(screen.getAllByRole('button', { name: /^Close Page/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Close Page a, tab 1', 'Close Page a, tab 2', 'Close Page b']);

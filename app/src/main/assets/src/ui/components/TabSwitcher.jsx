@@ -285,7 +285,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       for (const t of now.current.tabs) {
         const p = pictureOf(t); if (!p || p.w === glassW()) continue;
         lay.set(p.w + t.id, p); const was = t === now.current.active ? null : lay.get(glassW() + t.id);
-        if (was && was.key === p.key) keepPicture(t, was, now.current.look);
+        if (was && was.key === p.key && was.look === now.current.look && sameStyles(was)) keepPicture(t, was, now.current.look);
       }
     };
     const size = () => { setGlass({ w: glassW(), h: glassH() }); back(); e.drawn.clear(); requestAnimationFrame(e.paint); clearTimeout(turned); turned = setTimeout(() => whenPageStands(again), TURN_MS); };
