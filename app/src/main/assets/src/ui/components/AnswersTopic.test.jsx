@@ -18,6 +18,7 @@ import { runInNewContext } from 'node:vm';
 import { AnswersPara, AnswersTopic } from './AnswersTopic.jsx';
 import { FindInUnit } from './FindInUnit.jsx';
 import { findPlaces } from '../../search/snippet.js';
+import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
 import { pageMenu } from '../../utils/page-menu.js';
 import { answersParaPlan, answersPlainOf, answersHeroMeta, answersFoldable, answersTocRows, answersEyebrow, answersRunTitle } from '../../utils/answers-topic.js';
 import { applyDOMHighlights } from '../../renderer/annotation-engine.jsx';
@@ -251,6 +252,35 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
     expect(shut()).toBe(false);
     r.rerender(page(false));                       // the pulse has faded
     expect(shut()).toBe(false);
+  });
+
+  /* 12-27: the text is there before the topic's details are, plain and unfolded: the passage somebody sent him was on the
+     screen, and a second later it was folded away, and the gold line beside it gone, folded or not. */
+  it('a landing before the topic\'s details are in: they fold the page round it, and its line stays beside it', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [] }));
+    const mainRef = { current: null };
+    const drawn = (/** @type {any} */ meta, /** @type {any} */ e = FE) => (
+      <div className="screen-scroll"><AnswersTopic entry={e} entries={A} meta={meta && meta[e.id]} metaAll={meta} site={null} ready={true} ts2={false} landedPara={-1}
+        mainRef={mainRef} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} /></div>
+    );
+    const led = () => [...document.querySelectorAll('[data-led-to]')].map((x) => x.getAttribute('data-hl-key'));
+    const open = () => [...document.querySelectorAll('.ans-fold')].flatMap((f, k) => (f.hasAttribute('hidden') ? [] : [k]));
+    const r = render(drawn(null));
+    /** @type {any} */ (el()).scrollIntoView = () => {};
+    act(() => { scrollLandingIntoView(el(), null, 'instant'); markPlace([el()]); });
+    expect(led()).toEqual([key]);
+    r.rerender(drawn(M));
+    expect(open()).toEqual([1]);
+    expect(led()).toEqual([key]);
+    fireEvent.click([...document.querySelectorAll('.ans-reading button[aria-expanded]')][1]);   // he folds it himself
+    expect(shut()).toBe(true);
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));                  // and the switch is his too
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+    expect(open()).toEqual([]);
+    const other = A.find((/** @type {any} */ e) => e !== FE && answersFoldable(M[e.id]));
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [other.id]: [] }));
+    r.rerender(drawn(M, other));                    // the next topic, in the same page
+    expect(open()).toEqual([]);
   });
 
   it('a section he opened is open when he comes back, one he closed is not; Fold off keeps nothing', () => {

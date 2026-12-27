@@ -137,6 +137,21 @@ describe('keepReadersLine', () => {
     expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(50);
   });
 
+  /* 12-27: a shared passage in a topic he keeps folded, the topic's details a moment late: the line at the top of the screen
+     was in the section before, which folds, and the passage went off the screen. */
+  it('his line folded away by the change, the next one on his screen stays where it was', () => {
+    const { scroller } = page();
+    redraw(scroller, 0, ['a', 'b', 'c']);
+    scroller.scrollTop = 450;                       // in b; c begins half-way down the screen
+    const at = () => /** @type {Element} */ (scroller.querySelector('[data-hl-key="c"]')).getBoundingClientRect().top;
+    expect(at()).toBe(450);
+    keepReadersLine(() => {
+      redraw(scroller, 0, ['a', 'c']);
+      /** @type {Element} */ (scroller.firstElementChild).insertAdjacentHTML('afterend', '<div hidden="until-found"><p data-hl-key="b"></p></div>');
+    });
+    expect(at()).toBe(450);
+  });
+
   it('on the strip it is the page being read that keeps its line, not the one before it', () => {
     const { scroller, grow } = page();
     scroller.insertAdjacentHTML('beforebegin', '<div class="screen-scroll"><p data-hl-key="z"></p></div>');

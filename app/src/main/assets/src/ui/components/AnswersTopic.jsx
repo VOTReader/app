@@ -46,6 +46,7 @@ import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { keepReadersLine } from '../../utils/keep-line.js';
+import { landedAnew } from '../../utils/landing-mark.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, ANSWERS_CARD_MAX_WORDS } from '../../utils/answers-extras.js';
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
@@ -382,6 +383,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const railBarRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const pinRef = React.useRef(0);
   const landRef = React.useRef(0);   // until when the page is on the app's own way to a landing (`vot:landing`), as MiniTitleBand has it
+  const ledRef = React.useRef(/** @type {Element | null} */ (null));   // the passage of the last such landing
   // The two-frame wait landAfterClose takes: cancelled if the topic unmounts first, so no
   // jump or state update lands after it (leak hunt 2026-11-01).
   const landFrameRef = React.useRef(0);
@@ -463,7 +465,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     let at = sc.scrollTop, tall = sc.scrollHeight, down = 0, back = 0, reading = false;   // how far the page has moved each way, as MiniTitleBand counts it
     const head = () => setShown(!heroVis && !(reading && underRef.current));
     const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; down = back = 0; reading = false; };
-    const land = () => { landRef.current = Date.now() + 900; placed(); };
+    const land = (/** @type {any} */ e) => { landRef.current = Date.now() + 900; ledRef.current = e.detail; placed(); };
     const hand = () => { landRef.current = 0; };
     const IO = typeof IntersectionObserver !== 'undefined' ? IntersectionObserver : null;
     const io1 = IO && heroRef.current ? new IO((es) => {
@@ -560,6 +562,12 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (landedPara >= 0) unfoldFor(landedPara);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once a landing (the sidecar may fold the page after it); he can close the section again
   }, [landedPara, folded]);
+  // nor the one that came before the details: they draw the text anew, in the folds he keeps
+  React.useLayoutEffect(() => {
+    const was = ledRef.current, key = was && !was.isConnected && was.getAttribute('data-hl-key');
+    const el = key && mainRef.current && mainRef.current.querySelector('[data-hl-key="' + key + '"]');
+    if (el) landedAnew(/** @type {Element} */ (was), el);
+  }, [meta, mainRef]);
   /** After the sheet has closed (and given focus back without scrolling): land under the head. */
   const landAfterClose = (/** @type {() => void} */ go) => {
     setSheet(null);

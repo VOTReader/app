@@ -9,7 +9,8 @@
 
    12-22: the Matthew Study Bible's notes switch uses it too (ModeToggle.jsx), from deep in a chapter. That change draws
    the verses anew, so the line's block is found again by its key; a study note that went with it gives its place to the
-   text before it.
+   text before it. Where its section is folded now (an Answers topic, its details come in), the next line on his screen
+   that is not stays where it was: a shared passage went off it (12-27).
 
    12-22, the place kept: it is the LINE that stays, by its first character, not the top of its block: a letter's block
    can be longer than the screen, and past the last block (the footnotes, Mark as read) there is none. And every column
@@ -26,28 +27,30 @@ import { BLOCKS, unfolded, firstLine, boxAt } from './page-line.js';
 const drawn = (el) => el.getBoundingClientRect().height > 0 && unfolded(el);
 
 /**
- * Where a column stands: its first line, and the blocks from its top down to that line (for a text drawn anew).
+ * Where a column stands: its first line, and for a text drawn anew the blocks above that line and those on the screen from it on.
  * @param {any} column
  */
 function placeOf(column) {
   if (!(column.scrollTop > 0)) return null;
-  const top = column.getBoundingClientRect().top;
+  const { top, bottom } = column.getBoundingClientRect();
   const kept = column.votLine;
   const line = /** @type {Line | null} */ (kept && kept.node.isConnected && Math.abs(kept.y - column.scrollTop) < 1 ? kept : firstLine(column, top));
   /** @type {(string | null)[]} */
-  const keys = [];
-  let off = 0;
+  const above = [];
+  /** @type {[string | null, number][]} */
+  const seen = [];
   for (const el of column.querySelectorAll(BLOCKS)) {
     if (!drawn(el)) continue;
-    const r = el.getBoundingClientRect();
-    keys.push(el.getAttribute('data-hl-key'));
-    if (r.bottom > top) { off = r.top - top; break; }
+    const r = el.getBoundingClientRect(), key = el.getAttribute('data-hl-key');
+    if (seen.length && r.top >= bottom) break;
+    if (r.bottom > top) seen.push([key, r.top - top]);
+    else if (!seen.length) above.push(key);
   }
-  return { column, line, keys, off };
+  return { column, line, above, seen };
 }
 
 /** Put a column back at its place after the change. @param {NonNullable<ReturnType<typeof placeOf>>} place */
-function putBack({ column, line, keys, off }) {
+function putBack({ column, line, above, seen }) {
   if (!column.isConnected) return;
   const top = column.getBoundingClientRect().top;
   let moved = 0;
@@ -56,12 +59,13 @@ function putBack({ column, line, keys, off }) {
   else {
     /** @type {Map<string | null, Element>} */
     const now = new Map();
-    for (const el of column.querySelectorAll(BLOCKS)) if (drawn(el)) now.set(el.getAttribute('data-hl-key'), el);
-    let i = keys.length - 1;
-    while (i >= 0 && !now.has(keys[i])) i -= 1;
-    if (i < 0) return;
-    // The block itself is gone: the one before it, at the top.
-    moved = /** @type {Element} */ (now.get(keys[i])).getBoundingClientRect().top - top - (i < keys.length - 1 ? 0 : off);
+    const folded = new Set();
+    for (const el of column.querySelectorAll(BLOCKS)) { const key = el.getAttribute('data-hl-key'); if (drawn(el)) now.set(key, el); else folded.add(key); }
+    // His own block; folded away, the next one on his screen that is not. Gone: the one before it, at the top.
+    let held = seen.find(([key], i) => now.has(key) && (!i || folded.has(seen[0][0])));
+    for (let i = above.length; !held && i--;) if (now.has(above[i])) held = [above[i], 0];
+    if (!held) return;
+    moved = /** @type {Element} */ (now.get(held[0])).getBoundingClientRect().top - top - held[1];
   }
   if (Math.abs(moved) >= 1) column.scrollTop += moved;
   column.votLine = line && box ? { ...line, y: column.scrollTop } : null;
