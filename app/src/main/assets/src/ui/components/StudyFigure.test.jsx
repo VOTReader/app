@@ -2,7 +2,7 @@
 /* StudyFigure — a picture inside a study chapter (studies pass 3): a title plate, a chart, an illustration. */
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup, fireEvent } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { StudyFigure, studyFigureKind, chartTitle } from './StudyFigure.jsx';
 
@@ -40,8 +40,7 @@ describe('StudyFigure', () => {
     const btn = container.querySelector('button.study-figure.is-chart');
     expect(btn).not.toBeNull();
     expect(btn.getAttribute('aria-haspopup')).toBe('dialog');
-    expect(btn.getAttribute('aria-label')).toMatch(/^The True Chronology, a chart/);
-    expect(btn.textContent).toMatch(/^Open chart/);
+    expect(screen.getByRole('button', { name: /^The True Chronology.*Open chart/ })).toBe(btn);   // the words on it are in its name: "Tap Open chart" by voice
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     fireEvent.click(btn);
     const dialog = document.querySelector('[role="dialog"]');
