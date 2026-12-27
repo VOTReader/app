@@ -892,6 +892,18 @@ describe("My Web's cards: a shelf, one of Timothy's threads, the reader's own li
     expect(props.onChoose.mock.calls[0][0]).toMatchObject({ kind: 'link', index: 4 });
   });
 
+  // three of them read "Matthew 5:1 ↔ Introduction" and nothing more: the study's or Volume's name is what tells them apart
+  it('and each says whose it is, or which Volume or study it is from, as the list does', () => {
+    const note = (index, joins) => ({ kind: 'underlay', index, joins, volume: joins, source: { label: 'Matthew 5:1' }, target: { label: 'Introduction' } });
+    const also = [note(1, 'The Holy Days'), note(2, 'Matthew'), { ...link(), index: 4 }];
+    const words = (sel) => [...document.querySelectorAll(sel)].map((r) => (r.querySelector('.sw-row-text') || r).textContent);
+    mount({ detail: { ...note(0, 'Volume One'), verse: JOHN_3_16, cite: {}, also }, mode: 'personal' });
+    expect(words('.sw-sec-plain .sw-choice-row')).toEqual(['The Holy Days', 'Matthew', 'Your link']);
+    cleanup();
+    mount({ detail: null, listOpen: true, listItems: also.slice(0, 2), mode: 'personal' });
+    expect(words('.sw-list .sw-choice-row')).toEqual(['The Holy Days', 'Matthew']);
+  });
+
   it("a letter or a chapter names the reader's own links on it", () => {
     const { panel, props } = mount({ detail: at(1, 5, 5, { title: 'A Letter', links: [link()] }), mode: 'personal' });
     const sec = panel.querySelector('.sw-sec-plain');
