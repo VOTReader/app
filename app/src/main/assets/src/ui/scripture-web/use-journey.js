@@ -473,7 +473,8 @@ export function restoreTrail(raw, total) {
     s.last = s.kids.indexOf(l) >= 0 ? l : (s.kids.length ? s.kids[s.kids.length - 1] : -1);
   }
   const at = byId.has(raw.at) ? raw.at : stops[stops.length - 1].id;
-  return { stops: stops.slice(0, TRAIL_CAP), at, next: Math.max(...ids) + 1 };
+  // whole, past the cap too: a path with no way off it keeps every stop (prune), and the reader stands at its end
+  return { stops, at, next: Math.max(...ids) + 1 };
 }
 
 /**
