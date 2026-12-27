@@ -1,4 +1,4 @@
-/* mark-keys: the marks on a block that is drawn at more than one place.
+/* mark-keys: a block of words by its key, and the marks on one that is drawn at more than one place.
 
    A study note in Matthew stands after the chapter ("At the end") and at its verses ("In the text"), and each place gave it a
    key of its own: a mark made at one was not to be seen at the other. Each copy now names the others' keys in data-hl-also
@@ -9,6 +9,9 @@ export const alsoKeys = (el) => ((el && el.getAttribute('data-hl-also')) || '').
 
 /** Every mark on a block's words. @param {Element | null | undefined} el @param {string} key its own @returns {any[]} */
 export const marksAt = (el, key) => [key, ...alsoKeys(el)].flatMap((k) => AnnotationStore.get(k));
+
+/** The block whose own key it is. @param {ParentNode} root @param {string} key @returns {HTMLElement | null} */
+export const keyedBlock = (root, key) => root.querySelector('[data-hl-key="' + key.replace(/"/g, '\\"') + '"]');
 
 /** The block with a mark's words, under whichever of its keys. @param {ParentNode} root @param {string} key @returns {Element | null} */
 export const markedBlock = (root, key) => {

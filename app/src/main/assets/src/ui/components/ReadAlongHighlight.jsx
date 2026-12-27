@@ -102,6 +102,7 @@ import { showToast } from '../../utils/toast.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { canHighlight } from '../../utils/css-highlight.js';
+import { keyedBlock } from '../../renderer/mark-keys.js';
 import { verseAt } from '../sheets/verse-tap.js';
 import { caretAt } from '../sheets/selection-drag.js';
 import { listenInPlan } from '../../utils/plan-mode.js';
@@ -701,7 +702,7 @@ function _paintAt(frags, i, mainRef, letterId, hlKeyFn, readAlongFollow, userScr
   const map = offsetMapFn && offsetMapFn(bi);
   const cs = map ? map(cs0) : cs0;
   const ce = map ? map(ce0, true) : ce0;
-  const blockEl = mainRef.current && mainRef.current.querySelector('[data-hl-key="' + hlKeyFn(letterId, bi) + '"]');
+  const blockEl = mainRef.current && keyedBlock(mainRef.current, hlKeyFn(letterId, bi));
   // EVERY give-up path clears. A row whose block is missing or whose offsets no
   // longer resolve must leave the reader with NO wash, not with the previous
   // clause still lit while the voice has moved on — a stale highlight reads as
@@ -754,11 +755,10 @@ function listenTargetAt(frags, hlKey, offset, letterId, hlKeyFn, offsetMapFn, ma
     if ((map ? map(cs0) : cs0) <= offset) target = i;
   }
   if (target >= 0 || !mainEl) return target;
-  const esc = (k) => String(k).replace(/"/g, '\\"');
-  const blockEl = mainEl.querySelector('[data-hl-key="' + esc(hlKey) + '"]');
+  const blockEl = keyedBlock(mainEl, hlKey);
   if (!blockEl) return -1;
   for (let i = 0; i < frags.length; i++) {
-    const el = mainEl.querySelector('[data-hl-key="' + esc(hlKeyFn(letterId, frags[i][1])) + '"]');
+    const el = keyedBlock(mainEl, hlKeyFn(letterId, frags[i][1]));
     if (el && (blockEl.compareDocumentPosition(el) & 4)) return i;   // 4 = DOCUMENT_POSITION_FOLLOWING
   }
   return -1;
@@ -1325,7 +1325,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const w = /** @type {any} */ (window);
     const has = (/** @type {string} */ hlKey) => {
       const el = mainRef.current;
-      return !!(el && hlKey && el.querySelector('[data-hl-key="' + String(hlKey).replace(/"/g, '\\"') + '"]'));
+      return !!(el && hlKey && keyedBlock(el, hlKey));
     };
     const entry = {
       has,

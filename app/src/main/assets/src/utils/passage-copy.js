@@ -83,6 +83,7 @@
 
 import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
+import { keyedBlock } from '../renderer/mark-keys.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
 import { blockId, blockIndexOf } from './hl-keys.js';
@@ -156,7 +157,7 @@ function pageEdition(key) {
   // rs1: the words copied are the ones on the page. While a recording plays, the chapter shows the recording's
   // edition ("KJV text, to match the recording"), and BibleChapterView names it on the chapter body.
   try {
-    const el = typeof document !== 'undefined' ? document.querySelector(`[data-hl-key="${String(key).replace(/"/g, '')}"]`) : null;
+    const el = keyedBlock(document, key);
     const shown = el && el.closest('[data-translation]');
     if (shown) code = shown.getAttribute('data-translation') || code;
   } catch (_e) { /* the page's edition unknown: the reader's */ }
@@ -373,7 +374,7 @@ export function passageSourceFor(keys, quote) {
   const origin = passageOrigin(list);
   const site = siteUrl(origin.target, quote && highlightLinks() ? quote : undefined);
   const source = sourceOf(origin, site, list[0]);
-  const verse = quote && list[0].startsWith('bible:') ? document.querySelector('[data-hl-key="' + CSS.escape(list[0]) + '"]') : null;
+  const verse = quote && list[0].startsWith('bible:') ? keyedBlock(document, list[0]) : null;
   const bare = (/** @type {string | null} */ s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   if (source && quote && verse && !bare(verse.textContent).includes(bare(quote[0].join('')))) source.translation = '';
   return source;

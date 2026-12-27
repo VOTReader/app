@@ -18,7 +18,7 @@ import { announceLanding } from '../../utils/scroll-place.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { whenOpened } from '../../utils/opening.js';
 import { AnswersTopic, answersHeadCover } from '../components/AnswersTopic.jsx';
-import { markedWordsDrawn } from '../../renderer/mark-keys.js';
+import { keyedBlock, markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { passageTextBefore } from '../../utils/answers-contents.js';
 import { answersAnchorPara, answersMetaFor } from '../../utils/answers-sections.js';
@@ -111,7 +111,7 @@ export function WtlbEntryView(props) {
   React.useEffect(() => () => clearTimeout(jumpTimerRef.current), []);
   // opts.el: the element to bring up (an Answers heading); opts.pulse false: no glow (a section jump).
   const jumpToPara = React.useCallback((/** @type {number} */ index, /** @type {{ pulse?: boolean, el?: HTMLElement | null }} */ o = {}) => {
-    let el = o.el || (wtlbMainRef.current && /** @type {HTMLElement|null} */ (wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(keyId, entry.paragraphs, index)}"]`)));
+    let el = o.el || (wtlbMainRef.current && keyedBlock(wtlbMainRef.current, paraKey(keyId, entry.paragraphs, index)));
     if (!el) return;
     if (isAns) {
       // a heading the site made up ("Section One") sits just before the paragraph it heads
@@ -189,7 +189,7 @@ export function WtlbEntryView(props) {
     setLandedPara(found);
     setLandedOff(off);
     const timer = setTimeout(() => {
-      const el = wtlbMainRef.current && wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(keyId, entry.paragraphs, found)}"]`);
+      const el = wtlbMainRef.current && keyedBlock(wtlbMainRef.current, paraKey(keyId, entry.paragraphs, found));
       if (!el) return;
       // the landed words: a tall paragraph centres on them, and a landing that named its paragraph marks them (F1)
       const range = markRange(surpriseAnchor.mark, el) || landingRange(el, excerpt);
