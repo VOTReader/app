@@ -39,7 +39,7 @@
 
 import { zoomAbout, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 import {
-  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, refOfVerse,
+  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, threadsKept, refOfVerse,
 } from '../../utils/scripture-web/pick.js';
 import {
   propheciesFrom, letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf,
@@ -440,7 +440,7 @@ export function useWebSelection({
     const g = graph;
     seenRef.current = null;
     const stands = mode !== 'personal' ? rangeOf(found) : null;
-    const own = stands && g ? threadsTouching(g, stands[0], stands[1], density) : null;
+    const own = stands && g ? threadsKept(g, threadsTouching(g, stands[0], stands[1], 'famous'), density) : null;
     focusRef.current = focusState(found.kind === 'arc'
       ? (found.index >= 0 ? { arc: found.index } : { arc: found.prophecyIndex, prophecy: true })
       : found.kind === 'link' || found.kind === 'underlay' ? { arc: found.index, underlay: found.kind === 'underlay' }

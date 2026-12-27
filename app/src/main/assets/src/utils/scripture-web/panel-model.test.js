@@ -183,6 +183,10 @@ describe('the words of a verse and of the path', () => {
   it('the head over the connected verses, the ways to one, and a stop kept before 12-23', () => {
     expect(ds.connectedWords(1234)).toBe('Connected verses · 1,234');
     expect(ds.connectedWords(0)).toBe('Connected verses');
+    expect(ds.connectedWords(5, 1048), 'the filters hide the rest').toBe('Connected verses · 5 of 1,048');
+    expect(ds.connectedWords(0, 48)).toBe('Connected verses · 0 of 48');
+    expect([ds.connectionsText(1), ds.connectionsText(1234), ds.connectionsText(0, 1), ds.connectionsText(5, 48)])
+      .toEqual(['1 connection', '1,234 connections', '0 of 1 connection', '5 of 48 connections']);
     expect(ds.goToVerseLabel('Go to this verse', 'Luke 1:31')).toBe('Go to this verse: Luke 1:31');
     expect(ds.backToLabel('Isaiah 7:14')).toBe('Back to Isaiah 7:14');
     expect(ds.stopName({ label: 'Isaiah 7:14' })).toBe('Isaiah 7:14');
