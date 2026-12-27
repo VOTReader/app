@@ -5486,7 +5486,7 @@
     /* A place he wrote ("Isa 40:31"), in a note or a journal page: his words, underlined as a link in a sentence is. */
     .written-ref { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
     .written-ref:active { background: var(--pressed); }
-    .note-sheet-empty-btn { justify-content: flex-start; min-height: var(--tap); padding: 0 2px; color: var(--accent); }
+    .note-sheet-empty-btn { min-height: var(--tap); color: var(--accent); }
     .note-sheet-date { margin: 8px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     /* As tall as its words, with no measuring (the journal's .jrn-grow): the words again, unseen, share the box's cell. The type is .note-sheet-body's. */
     .note-sheet-grow { display: grid; min-height: calc(5.6em + 26px); font-family: var(--font-serif); font-size: var(--ts-sheet); line-height: 1.4; }
