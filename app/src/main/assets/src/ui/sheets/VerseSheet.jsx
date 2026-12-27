@@ -63,9 +63,10 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
   );
 }
 
-/** @param {{ letters: any[] | null, label: string, onOpen: (endpoint: any) => void, onDrawn: () => void }} props */
-function Letters({ letters, label, onOpen, onDrawn }) {
+/** @param {{ letters: any[] | null, failed: boolean, onRetry: () => void, label: string, onOpen: (endpoint: any) => void, onDrawn: () => void }} props */
+function Letters({ letters, failed, onRetry, label, onOpen, onDrawn }) {
   React.useLayoutEffect(() => { if (letters) onDrawn(); }, [!letters]);   // eslint-disable-line react-hooks/exhaustive-deps -- once, as the list comes
+  if (failed) return <EmptyState title="Couldn’t load the letters" text="Check your connection, then try again." action={{ label: 'Try again', onClick: onRetry }} />;
   if (!letters) return <p className="sc-compare-note">Loading…</p>;
   if (!letters.length) return <p className="sc-compare-note">{'No letter quotes ' + label + '.'}</p>;
   return <CitedByKind letters={letters} row={(/** @type {any} */ l) => (
@@ -95,7 +96,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, web, top =
   // A long passage is compared, and read in Hebrew or Greek, by its first verses, and says which.
   const first = React.useMemo(() => parts.map((p) => ({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })), [parts]);
   const compared = first.map(partLabel).join('; ');
-  const { letters } = useLettersCiting(tab === 'letters' ? parts : null, but);
+  const { letters, failed, retry } = useLettersCiting(tab === 'letters' ? parts : null, but);
   const kinds = citedBy(letters || []).kinds;
   return ReactDOM.createPortal(
     <>
@@ -108,7 +109,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, web, top =
         {tab === 'words' ? <OriginalWords parts={run ? parts : first} run={run} offset={offset} tongue={tongueAt(parts[0])} Empty={EmptyState} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
-            {tab === 'letters' ? <Letters letters={letters} label={label} onOpen={open} onDrawn={goDown} /> : null}
+            {tab === 'letters' ? <Letters letters={letters} failed={failed} onRetry={retry} label={label} onOpen={open} onDrawn={goDown} /> : null}
             {tab === 'compare' ? <EditionCompare cite={compared} nkjv /> : null}
           </div>
         )}

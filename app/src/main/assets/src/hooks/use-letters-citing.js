@@ -14,7 +14,7 @@ import { useStoreVersionByName } from './use-store-version.js';
 /** @typedef {{ bookId: string, chapter: number, verse?: number | null, verseEnd?: number | null }} CitedRef */
 
 /**
- * `letters` is null while the file loads and [] when no letter quotes the passage.
+ * `letters` is null while the file loads and [] when no letter quotes the passage. `failed`: it did not come; `retry` asks again.
  * @param {CitedRef[] | null} refs the passage, a ref for each chapter it is in
  * @param {string} [but] a letter to leave out (lettersOf)
  */
@@ -22,12 +22,15 @@ export function useLettersCiting(refs, but) {
   const key = (refs || []).map((r) => [r.bookId, r.chapter, r.verse, r.verseEnd].join('|')).join(';');
   const w = /** @type {any} */ (typeof window !== 'undefined' ? window : {});
   const [data, setData] = React.useState(() => w.VERSE_CITES || null);
+  const [failed, setFailed] = React.useState(false);
+  const [tries, setTries] = React.useState(0);
   React.useEffect(() => {
     if (!key || data) return undefined;
     let live = true;
-    ensureVerseCites().then((d) => { if (live && d) setData(d); });
+    setFailed(false);
+    ensureVerseCites().then((d) => { if (live && d) setData(d); else if (live) setFailed(true); });
     return () => { live = false; };
-  }, [key, data]);
+  }, [key, data, tries]);
   /* The citing sentences come from the letters, which load lazily: a list worked out before they landed (a cold
      start straight into Search) read "Paragraph N" on every card until the query changed. It is worked out again
      when the Volumes land (the loader's version) and when the studies do. */
@@ -45,5 +48,5 @@ export function useLettersCiting(refs, but) {
     loadBibleStudies().then((ok) => { if (live && ok) setStudiesV((n) => n + 1); });
     return () => { live = false; };
   }, [needStudies]);
-  return { key, letters };
+  return { key, letters, failed, retry: () => setTries((n) => n + 1) };
 }
