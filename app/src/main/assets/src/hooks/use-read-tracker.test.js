@@ -221,6 +221,19 @@ describe('useReadTracker — DOM churn resilience (review locks)', () => {
   });
 });
 
+describe('useReadTracker — a page a link opened (2026-12-27)', () => {
+  it('inert under its first words as the visit began, it marks itself read as any other', () => {
+    root = buildContent(2, 45);
+    root.setAttribute('inert', '');
+    mount(root);
+    vi.advanceTimersByTime(3000);
+    root.removeAttribute('inert');
+    vi.advanceTimersByTime(11000);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].words).toBe(90);
+  });
+});
+
 describe('useReadTracker — frontier + pace plumbing', () => {
   it('reports the partial-read frontier on unmount EVEN IF the meta global was nulled first', () => {
     const recordProgress = vi.fn();

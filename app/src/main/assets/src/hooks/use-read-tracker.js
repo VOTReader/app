@@ -163,7 +163,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
 
     // Current candidates in document order, excluding [inert] subtrees
     // (portaled peek clones must never contribute). Falls back to the
-    // whole container as one segment for any future view shape.
+    // whole container as one segment for any future view shape, not for a
+    // page whose blocks are inert as yet: one a link opened is, under its
+    // first words (index.html), and with its text counted twice it could
+    // never come to COVERAGE_REQUIRED.
     //
     // TWO attributes, because reading content and ANNOTATABLE content are
     // not the same set. data-hl-key is the annotation anchor; prose that
@@ -192,7 +195,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         // with an annotation key (which is what the frontier records under).
         out.push({ el: nodes[i], key: hlKey != null ? String(hlKey) : 'seg:' + String(nodes[i].getAttribute('data-read-seg')), top: 0, bottom: 0 });
       }
-      if (out.length === 0 && countTextWords(root.textContent) > 0) {
+      if (nodes.length === 0 && countTextWords(root.textContent) > 0) {
         out.push({ el: root, key: '__root', top: 0, bottom: 0 });
       }
       return out;
