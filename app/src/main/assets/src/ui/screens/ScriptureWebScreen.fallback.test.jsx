@@ -45,13 +45,13 @@ afterEach(() => {
   delete /** @type {any} */ (HTMLCanvasElement.prototype).clientHeight;
 });
 
-async function mountWithoutWebGL(navigateToLink = vi.fn(), history = []) {
+async function mountWithoutWebGL(navigateToLink = vi.fn(), history = [], start = undefined) {
   for (const [prop, value] of [['clientWidth', 400], ['clientHeight', 700]]) {
     Object.defineProperty(HTMLCanvasElement.prototype, prop, { configurable: true, get() { return value; } });
   }
   /** @type {any} */ (globalThis).HistoryStore = { list: () => history };
   window.SCRIPTURE_WEB_DATA = /** @type {any} */ ({ ok: true, count: 4 });
-  const view = render(<ScriptureWebScreen navigateToLink={navigateToLink} onBack={() => {}}
+  const view = render(<ScriptureWebScreen navigateToLink={navigateToLink} onBack={() => {}} start={start}
     settings={{ swGuideSeen: true }} updateSetting={() => {}} />);
   for (let i = 0; i < 60 && !view.container.querySelector('.sw-fallback-list'); i++) {
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
@@ -88,6 +88,23 @@ describe('Scripture Web without WebGL2: the web read as a list (A7)', () => {
     expect(container.querySelector('.swf-step-label').textContent).toBe('Romans 5');
     act(() => { fireEvent.click(container.querySelector('[aria-label="Previous chapter"]')); });
     expect(container.querySelector('.swf-step-label').textContent).toBe('John 3');
+  });
+
+  // "See it in the Scripture Web" on Romans 5:8 opened the list at John 3, or wherever a row had been followed from
+  it('a door in opens the list at what it was opened for', async () => {
+    const read = [{ type: 'chapter', bookId: 'john', chapterNum: 3 }], at = (c) => c.querySelector('.swf-step-label').textContent;
+    const { container, unmount } = await mountWithoutWebGL(vi.fn(), read);
+    act(() => { fireEvent.click(container.querySelector('.swf-row')); });
+    unmount();
+    const verse = await mountWithoutWebGL(vi.fn(), read, { verse: { bookId: 'romans', chapter: 5, verse: 8 } });
+    expect(at(verse.container)).toBe('Romans 5');
+    // the chapter they step to from there is kept by Try again, which draws the list anew
+    fireEvent.click(verse.container.querySelector('[aria-label="Previous chapter"]'));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    expect(at(verse.container)).toBe('John 3');
+    verse.unmount();
+    expect(at((await mountWithoutWebGL(vi.fn(), read, { book: 'numbers', chapter: 21 })).container)).toBe('Numbers 21');
   });
 
   it('keeps Try again, and the way back is at the top, before any connection', async () => {
