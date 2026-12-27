@@ -6269,6 +6269,7 @@
       white-space: nowrap; padding-left: 4px;
     }
     .ascroll-readout-wide { padding: 0 4px 0 12px; }
+    @media (max-width: 350px) { .ascroll-readout { white-space: normal; text-wrap: balance; } }   /* "About 113 words a minute" ran off the glass, and the row's first button with it */
     /* The pill is a COLUMN of rows so the dwell stepper can appear below the
        transport instead of competing with it for width — the always-visible
        row is already four controls wide on a phone. */
