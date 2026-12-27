@@ -42,7 +42,7 @@ import {
   pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, threadsKept,
 } from '../../utils/scripture-web/pick.js';
 import {
-  propheciesFrom, letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf, endRef,
+  letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf, endRef,
 } from '../../utils/scripture-web/panel-model.js';
 import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
 import { noteAt } from '../../utils/scripture-web/shelves.js';
@@ -339,20 +339,17 @@ export function useWebSelection({
       // the list reads what is in view: past the overview the chapter in the lens (landing 15), its
       // own sheet a row's tap away (every verse connected to it); at the overview the whole
       // view, the whole web at rest (it read the chapter at the exact middle there, Psalms 103).
-      // Then its threads, strongest first, the ones the filters keep; where those are the prophecies
-      // alone, the prophecies, as the count beside the filter's name has them
+      // Then its threads, strongest first, the ones the filters keep, as many as its card counts
       const cam = camRef.current, v = viewRef.current;
       if (!cam || !v.W) return [];
       const span = viewSpan(graph, cam, v.W);
       const chapterIndex = span ? -1 : nearbyChapter(graph, cam, v.W);
       if (!span && chapterIndex < 0) return [];
       const [lo, hi] = span || chapterRange(graph, chapterIndex);
-      const pairs = !!masks && !masks.kept;
-      const all = pairs ? propheciesFrom(graph, lo, hi, masks)
-        : nearbyThreads(graph, lo, hi, density, 0).filter((i) => !masks || masks.threads[i] === 1);
+      const all = nearbyThreads(graph, lo, hi, density, masks);
       const head = span ? { kind: 'span', label: spanLabel(graph, span) } : describe({ kind: 'chapter', chapterIndex });
       if (!head) return [];
-      return [Object.assign({}, head, { listed: all.length, filtered: !!masks })].concat(all.slice(0, LIST_MOST).map((index) => describe(pairs ? { kind: 'prophecy', prophecy: index } : { kind: 'arc', hit: {
+      return [Object.assign({}, head, { listed: all.length, connections: all.length, filtered: !!masks })].concat(all.slice(0, LIST_MOST).map((index) => describe(index >= graph.count ? { kind: 'prophecy', prophecy: index - graph.count } : { kind: 'arc', hit: {
         index, from: graph.from[index], to: graph.to[index], votes: graph.votes[index],
       } })).filter(Boolean));
     }

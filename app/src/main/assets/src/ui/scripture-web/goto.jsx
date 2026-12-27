@@ -40,11 +40,10 @@
    point. */
 
 import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf } from '../../utils/scripture-web/ref-parse.js';
-import { arcsTouching, threadsTouching, threadsKept, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
+import { threadsTouching, threadsKept, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
 import { connectionsText } from '../../utils/scripture-web/describe.js';
-import { connectionFrame, threadsFrom, propheciesFrom } from '../../utils/scripture-web/panel-model.js';
+import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
 import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
-import { filterMasksOf } from '../../utils/scripture-web/filters.js';
 import { isChromeTarget } from './gestures.js';
 
 /**
@@ -336,9 +335,7 @@ export function useGoTo(web) {
     const c = centreVerse() + 0.5;
     const lo = Math.max(0, Math.floor(xToVerse(cam, v.W, 0))), hi = Math.min(graph.total - 1, Math.ceil(xToVerse(cam, v.W, v.W)));
     let best = -1, bestD = Infinity, bestW = -Infinity;
-    const masks = filterMasksOf(graph);
-    for (const i of masks && !masks.kept ? propheciesFrom(graph, lo, hi, masks).map((k) => graph.count + k)
-      : arcsTouching(graph, lo, hi, density, 0).filter((j) => !masks || masks.threads[j] === 1)) {
+    for (const i of threadsKept(graph, threadsTouching(graph, lo, hi, density), density)) {
       const [a, b] = threadEnds(graph, i), w = strengthOf(graph, i);
       const d = Math.min(Math.abs(a + 0.5 - c), Math.abs(b + 0.5 - c));
       if (d < bestD || (d === bestD && w > bestW)) { best = i; bestD = d; bestW = w; }

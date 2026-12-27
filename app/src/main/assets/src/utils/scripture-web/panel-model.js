@@ -20,7 +20,6 @@
 
 import { refOfVerse, threadsTouching, chapterRange } from './pick.js';
 import { threadEnds, strengthOf, prophecyIndexOf } from './focus-state.js';
-import { prophecySet } from './frame-set.js';
 import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, letterKeyOf, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
@@ -79,8 +78,8 @@ export function passageLabel(g, v, ve) {
  * @returns {ReturnType<typeof refOfVerse> & { end?: number }}
  */
 export function endRef(g, verse, other) {
-  const ref = refOfVerse(g, verse), k = prophecyIndexOf(g, verse, other), p = g.prophecy[k];
-  const at = k < 0 ? null : letterCiteSites(g, letterKeyOf(p)).find((s) => s.verse === verse && s.paragraph === p.p && s.sub);
+  const ref = refOfVerse(g, verse), k = prophecyIndexOf(g, verse, other), p = k < 0 ? null : g.prophecy[k];
+  const at = p && letterCiteSites(g, letterKeyOf(p)).find((s) => s.verse === verse && s.paragraph === p.p && s.sub);
   return at && at.verseEnd > verse ? { ...ref, label: passageLabel(g, verse, at.verseEnd), end: at.verseEnd } : ref;
 }
 
@@ -135,16 +134,6 @@ export function threadsFrom(g, lo, hi, density = 'famous') {
   const span = (/** @type {ThreadRow} */ r) => Math.abs(r.otherVerse - r.hereVerse);
   rows.sort((x, y) => y.votes - x.votes || span(x) - span(y) || x.otherVerse - y.otherVerse);
   return { rows, ids };
-}
-
-/** The prophecies [lo, hi] touches that a set of masks keeps, each once, strongest first: what the
- * List reads where the filters leave no other thread. @param {any} g @param {number} lo
- * @param {number} hi @param {{ pairs: Uint8Array }} masks @returns {number[]} indices into g.prophecy */
-export function propheciesFrom(g, lo, hi, masks) {
-  const ps = prophecySet(g), at = (/** @type {number} */ v) => v >= lo && v <= hi;
-  const votes = (/** @type {number} */ k) => strengthOf(g, ps.arcOf[k] >= 0 ? ps.arcOf[k] : g.count + k);
-  return Array.from(ps.twin).filter((t, k) => t === k && masks.pairs[k] === 1 && (at(ps.from[k]) || at(ps.to[k])))
-    .sort((j, k) => votes(k) - votes(j) || j - k);
 }
 
 /** A chapter's name for the zoom row: "Isaiah 7". @param {any} g @param {number} ci */
