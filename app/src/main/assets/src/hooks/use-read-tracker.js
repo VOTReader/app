@@ -24,8 +24,9 @@
         ~800 ms of CONTINUOUS meaningful visibility, so a fast flick past
         a segment credits nothing. Content that fits the viewport starts
         at 100% coverage by itself — exactly right; time alone gates it.
-        What an earlier sitting read of the same text counts with this
-        one, and so does the time it took (its record, below).
+        What an earlier sitting read of the page counts with this one,
+        in whichever translation, and so does the time it took (its
+        record, below).
      2. ACTIVE TIME — visibility-honest wall time on the screen. The
         sweep only accrues while the document is visible, and a tick
         delta is capped so a throttled background timer can't bank hours.
@@ -230,12 +231,12 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     /** The time spent on the page, a page left open on a desk not for hours. */
     var spent = () => Math.min(earlierMs + activeMs, mostMs(totalWords));
 
-    // What an earlier sitting read counts with this one, while the page has the very words its record was made of. (Until
-    // 2026-12-27 a record counted whole blocks.)
+    // What an earlier sitting read counts with this one, while the page has as many pieces as its record. (Until 2026-12-27 a
+    // record counted whole blocks.) A chapter has, in most translations: begun in one and finished in another, it is read.
     var resumed = false;
     var resume = (/** @type {Block[]} */ cands) => {
       var rec = trackKeySnapshot && _record('getProgress', trackKeySnapshot);
-      if (!rec || rec.tw !== pieces.reduce((n, p) => n + p.words, 0)) return;
+      if (!rec) return;
       var units = rec.b === pieces.length ? pieces.map((p) => [p]) : rec.b === cands.length ? cands.map((b) => byKey.get(b.key) || []) : null;
       if (!units) return;
       resumed = true;
