@@ -277,6 +277,26 @@ describe('AnswersTopic — a mark survives Fold', () => {
     expect(document.querySelectorAll('.ans-fold:not([hidden])').length).toBe(0);
   });
 
+  it('details that come while he reads on fold the page round the section he is in by then', async () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [] }));
+    const at0 = (meta) => <div className="screen-scroll">{page(-1, meta)}</div>;
+    const r = render(at0(null));
+    const col = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
+    const all = [...col.querySelectorAll('[data-hl-key]')], at = all.indexOf(el());
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const i = all.indexOf(this), y = 100 * i - col.scrollTop;
+      return i < 0 ? { top: 0, bottom: 0, height: 0 } : { top: y, bottom: y + 100, height: 100 };
+    });
+    try {
+      col.scrollTop = 100 * at + 30;
+      fireEvent.scroll(col);
+      await new Promise((go) => { requestAnimationFrame(() => setTimeout(go, 0)); });
+    } finally { box.mockRestore(); }
+    r.rerender(at0(M[FE.id]));
+    expect(shut()).toBe(false);
+    expect(document.querySelectorAll('.ans-fold:not([hidden])').length).toBe(1);
+  });
+
   it('Fold off leaves him at the paragraph he reads: the sections before it open above it', () => {
     localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [1] }));   // his own section is open
     render(<div className="screen-scroll">{page()}</div>);

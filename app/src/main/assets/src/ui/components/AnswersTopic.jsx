@@ -41,6 +41,7 @@ import {
 } from '../../utils/answers-topic.js';
 import { answersFragmentStart } from '../../utils/answers-links.js';
 import { keepReadersLine } from '../../utils/keep-line.js';
+import { BLOCKS } from '../../utils/page-line.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
@@ -463,10 +464,13 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     let at = sc.scrollTop, tall = sc.scrollHeight, down = 0, back = 0, reading = false;   // how far the page has moved each way, as MiniTitleBand counts it
     const head = () => setShown(!heroVis && !(reading && underRef.current));
     const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; down = back = 0; reading = false; };
+    const paraAt = (/** @type {Element | null | undefined} */ p) => {
+      const key = p && p.getAttribute('data-hl-key');
+      return key ? entry.paragraphs.findIndex((/** @type {any} */ q, /** @type {number} */ i) => wtlbHlKey(entry.id, blockId(q, i)) === key) : -1;
+    };
     const land = (/** @type {any} */ e) => {
       landRef.current = Date.now() + 900; placed();
-      const p = e.detail && e.detail.closest('[data-hl-key]'), key = p && p.getAttribute('data-hl-key');
-      landedRef.current = key ? entry.paragraphs.findIndex((/** @type {any} */ q, /** @type {number} */ i) => wtlbHlKey(entry.id, blockId(q, i)) === key) : -1;
+      landedRef.current = paraAt(e.detail && e.detail.closest('[data-hl-key]'));
       ReactDOM.flushSync(() => unfoldFor(landedRef.current));   // before the page is measured and moved
     };
     const hand = () => { landRef.current = 0; };
@@ -507,6 +511,10 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         section(st);
         if (sheetRef.current || pinRef.current > Date.now()) { placed(); return; }   // a jump is not reading
         if (landRef.current > Date.now()) { landRef.current = Date.now() + LANDED; placed(); head(); return; }   // nor is a landing
+        if (foldOn && !meta) {   // the details, once here, fold the page: round what he reads
+          const top = sc.getBoundingClientRect().top;
+          landedRef.current = paraAt([...sc.querySelectorAll(BLOCKS)].find((p) => p.getBoundingClientRect().bottom > top));
+        }
         const by = st - at, grew = sc.scrollHeight !== tall;
         at = st; tall = sc.scrollHeight;
         if (by && !grew) {
