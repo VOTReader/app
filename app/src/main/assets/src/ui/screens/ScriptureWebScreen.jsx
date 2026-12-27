@@ -659,13 +659,16 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   if (listShown && graph) {
     // A7: the web read as a list instead of a dead end (WebFallbackList.jsx).
     // It opens where the reader was when a live web lost its context for good (w4), and on a
-    // cold start with no WebGL2 on the reader's last Bible chapter (HistoryStore, newest first).
+    // cold start with no WebGL2 on what a door was opened for, or else the reader's last Bible
+    // chapter (HistoryStore, newest first).
     const was = glLost ? webChapter(graph, detail, camRef.current, viewRef.current ? viewRef.current.W : 0) : -1;
     const hist = was < 0 && typeof HistoryStore !== 'undefined' ? HistoryStore.list() : [];
     const lastCh = (hist || []).find((h) => h && h.type === 'chapter' && h.bookId && h.chapterNum);
+    const { verse, book, chapter = 1 } = /** @type {any} */ (start || {});
+    const at = verse || (book ? { bookId: book, chapter } : lastCh || {});
     return (
-      <WebFallbackList graph={graph}
-        initialChapter={was >= 0 ? was : startChapter(graph, lastCh && lastCh.bookId, lastCh && lastCh.chapterNum)} fromWeb={was >= 0}
+      <WebFallbackList graph={graph} start={start}
+        initialChapter={was >= 0 ? was : startChapter(graph, at.bookId, at.chapter || at.chapterNum)} fromWeb={was >= 0}
         // the reader's back pill names the web, as openEndpoint's does (s22.4: it came back unlabelled)
         onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse },
           { sourceLetterTitle: 'The Scripture Web' })}
