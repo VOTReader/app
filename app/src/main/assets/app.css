@@ -1897,8 +1897,6 @@
       /* ── SONGS OF THE LETTERS: the page they stand on, the pieces the letter pages, the player and the readings share, what is
          kept on the phone and the MP3 files. The pages' own parts are under SONGS (12-24) below. Tokens only. ── */
       .songs-screen { width:100%; max-width:860px; margin:0 auto; padding:4px var(--gutter) 2.5rem; background:var(--bg); }
-      .songs-hero { padding:.55rem 0 1rem; }
-      .songs-intro { margin:4px 2px 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
       .songs-outline-action { min-height: var(--btn-h); display: inline-flex; align-items: center; justify-content: center; gap: .6rem; padding: .5rem 1.2rem; border: 1px solid var(--btn-line); border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; cursor: pointer; }
       .songs-outline-action { background: none; color: var(--btn-text); text-wrap: balance; }   /* "69 / MB" */
       .songs-outline-action svg { width:22px; height:22px; flex:none; }
@@ -4360,10 +4358,11 @@
     .tab-switcher-bar { flex:none; position:relative; z-index:2; margin-inline:max(var(--inset-side, 0px), calc((100% - 64rem) / 2)); }   /* as wide as the tiles under it */
     .tab-switcher-scroll { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
     .tab-switcher-scroll::-webkit-scrollbar { display:none; }
-    .tab-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 16px; box-sizing:border-box; width:100%; max-width:64rem; margin:0 auto; padding:14px max(var(--gutter), var(--inset-side, 0px)) calc(112px + var(--dock-sys)); list-style:none; }
-    @media (min-width:600px) { .tab-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:26px 22px; } }
-    @media (min-width:900px) { .tab-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
-    .tab-grid.is-one { grid-template-columns:minmax(0, 1fr); max-width:min(66vw, 20rem); padding-inline:0; }
+    /* A card's name grows with the text size as far as a card holds "1 Thessalonians" on a line (7.9 em beside the 26 px of its ×): --tile-cap, by the cards in a row. */
+    .tab-grid { --tile-cap:calc((50vw - var(--gutter) - 34px) / 7.9); --tile-fs:max(var(--fsc-15), min(var(--fsc-15) * var(--font-scale, 1), var(--tile-cap))); display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 16px; box-sizing:border-box; width:100%; max-width:64rem; margin:0 auto; padding:14px max(var(--gutter), var(--inset-side, 0px)) calc(112px + var(--dock-sys)); list-style:none; }
+    @media (min-width:600px) { .tab-grid { --tile-cap:3vw; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:26px 22px; } }
+    @media (min-width:900px) { .tab-grid { --tile-cap:2.3vw; grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+    .tab-grid.is-one { --tile-cap:7.4vw; grid-template-columns:minmax(0, 1fr); max-width:min(66vw, 20rem); padding-inline:0; }
 
     .tab-tile { position:relative; display:flex; flex-direction:column; min-width:0; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
     .tab-tile-open { position:absolute; inset:0; z-index:1; margin:0; padding:0; border:0; border-radius:14px; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -4373,16 +4372,16 @@
     /* A page of its own (utils/page-picture.js): everything in it is drawn by the app's stylesheet inside its shadow root. */
     .page-picture { position:absolute; inset:0; display:block; overflow:hidden; contain:strict; pointer-events:none; }
     /* No picture yet: the page's name on a quiet page, never an empty card. */
-    .tab-tile-name { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:12px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--fsc-12); line-height:1.35; text-align:center; overflow-wrap:anywhere; }
-    .tab-tile-name b { color:var(--text-1); font-size:var(--fsc-15); font-weight:600; }
+    .tab-tile-name { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:12px; color:var(--text-2); font-family:var(--font-ui); font-size:calc(var(--tile-fs) * .8); line-height:1.35; text-align:center; overflow-wrap:anywhere; }
+    .tab-tile-name b { color:var(--text-1); font-size:var(--tile-fs); font-weight:600; }
     .tab-tile-pic.has-picture .tab-tile-name { visibility:hidden; }
 
     .tab-tile-foot { display:flex; align-items:flex-start; min-height:44px; padding-top:2px; }
     .tab-tile-text { flex:1; min-width:0; padding-top:7px; }
-    .tab-tile-title { display:block; color:var(--text-1); font-family:var(--font-ui); font-size:var(--fsc-15); font-weight:600; line-height:1.25; overflow-wrap:break-word; text-wrap:pretty; }
+    .tab-tile-title { display:block; color:var(--text-1); font-family:var(--font-ui); font-size:var(--tile-fs); font-weight:600; line-height:1.25; overflow-wrap:break-word; text-wrap:pretty; }
     .tab-tile-title svg { width:13px; height:13px; margin-right:4px; vertical-align:-1px; color:var(--accent); }
     .tab-tile.is-on .tab-tile-title { color:var(--accent); }
-    .tab-tile-sub { display:block; margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--fsc-12); line-height:1.3; overflow-wrap:break-word; }
+    .tab-tile-sub { display:block; margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:calc(var(--tile-fs) * .8); line-height:1.3; overflow-wrap:break-word; }
     .tab-tile-x { position:relative; z-index:2; flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-2px -12px 0 -6px; padding:0; border:0; border-radius:50%; background:none; color:var(--text-2); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .tab-tile-x:active { color:var(--text-1); background:var(--gold-faint); }
     /* What a held card opens, for a keyboard and a screen reader: there for them, seen only while it has focus. */
@@ -4668,7 +4667,8 @@
     .rd-tile:active, .rd-pair-btn:active, .sel-link-choice-btn:active { background: var(--surface-3); }
     :is(.rd-tile, .rd-pair-btn).is-danger, :is(.rd-tile, .rd-pair-btn).is-danger svg { color: var(--tone-danger); }
     :is(.rd-tile, .rd-pair-btn, .sel-link-choice-btn, .sel-link-choice-cancel):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    /* cp2: Share held offers the links and the title and date, two to a row above the tiles. */
+    .rd-tile[aria-expanded="true"] { color: var(--accent); }
+    /* What a tap on Share offers: the links and the title and date, two to a row above the tiles. */
     .sel-link-choice { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
     .sel-link-choice-cancel { flex: 0 0 auto; min-height: var(--tap); padding: 0 14px; border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); cursor: pointer; }
     /* the sheet that asks after Remove: the question over two halves, as every other "Delete this ...?" sheet */
@@ -5204,8 +5204,8 @@
     .note-row-preview { display: block; margin-top: var(--sp-2); color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 1.45; overflow-wrap: break-word; }
     .note-row-anchor { display: block; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; overflow-wrap: break-word; }
     .note-row-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .note-row-nb { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); }
-    .note-row-nb-icon { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+    .note-row-nb { display: inline-flex; align-items: center; min-width: 0; overflow-wrap: anywhere; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); }
+    .note-row-nb-icon { flex: none; width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
     /* Highlights (mock v2 l-high): the kind and colour chips, rows in one card, the words in their own mark. */
     .hlx-kinds { margin-top: var(--sp-3); }
     .hlx-kinds .ui-seg-item { flex: 1 1 auto; }   /* by its word: at 360 "Highlighter" touched "Underline" */
@@ -5473,8 +5473,8 @@
     /* A place he wrote ("Isa 40:31"), in a note or a journal page: his words, underlined as a link in a sentence is. */
     .written-ref { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
     .written-ref:active { background: var(--pressed); }
-    .note-sheet-empty-btn { justify-content: flex-start; min-height: var(--tap); padding: 0 2px; color: var(--accent); }
-    .note-sheet-date { margin: 8px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+    .note-sheet-empty-btn { min-height: var(--tap); color: var(--accent); }
+    .note-sheet-date { margin: 8px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); overflow-wrap: anywhere; }
     /* As tall as its words, with no measuring (the journal's .jrn-grow): the words again, unseen, share the box's cell. The type is .note-sheet-body's. */
     .note-sheet-grow { display: grid; min-height: calc(5.6em + 26px); font-family: var(--font-serif); font-size: var(--ts-sheet); line-height: 1.4; }
     .note-sheet-grow::after { content: attr(data-rep) " "; visibility: hidden; pointer-events: none; }
@@ -5484,6 +5484,7 @@
     .rd-label { margin: 18px 2px 8px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; line-height: var(--lh-label); letter-spacing: var(--track-label); text-transform: uppercase; }
     .rd-note-sheet .rd-colors { margin: 12px 1px 14px; }
     .rd-note-nb, .nb-picker-list { margin: 0 0 14px; }
+    .note-sheet-grow + .rd-note-nb { margin-top: 14px; }   /* a note whose mark is gone has no look to choose between them */
     /* The Notebook row: "Notebook" is one short word and keeps its letters; the names beside it shrink with the row (.ui-row-value
        is flex: none) and break anywhere, so a notebook name with no space (40 letters, "Commandmentsofobedience") stays on the
        sheet. At large text the title is a bare .ui-row-title, not a .ui-row-text, so it takes the text row by name; without
@@ -5569,7 +5570,7 @@
     /* ── end W2f readers (r-link1, r-link2, r-link3) ── */
     /* ── W2g readers (mock v2 r-link2, r-links): the chosen verse is washed gold with its number in a gold
        disc; the letter twin's find field. "Links here" is a bottom sheet: count and close in the head, a card per
-       link on surface-2, then Open <place> | My Web | Remove. ── */
+       link on surface-2, then Open | My Web | Delete. ── */
     .picker-verse-num { position: relative; vertical-align: 0.4em; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; }
     .picker-verse-num::before { content: ''; position: absolute; inset: -12px -8px; }
     .picker-verse-selectable.is-selected { border-radius: 4px; background: var(--accent-soft); box-shadow: 0 0 0 5px var(--accent-soft); }
@@ -5590,10 +5591,9 @@
     .link-card-preview.is-open { display: block; -webkit-line-clamp: unset; overflow: visible; }
     .link-card-from-label { font-style: normal; color: var(--text-2); }
     .link-card-show-more { margin: 4px 0 -6px -8px; }
-    .link-card-actions { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+    .link-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
     .link-card-actions.is-2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .link-card-actions .ui-btn { min-width: 0; border-radius: var(--r-pill); }
-    .link-card-open-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .link-card-web, .link-card-remove { background: var(--surface-2); }
     .link-card-web svg { flex: none; margin-right: 6px; color: var(--accent); }
     .link-card-remove { color: var(--tone-danger); }
@@ -7365,8 +7365,9 @@
        the zoom pair (with "Whole web" while zoomed in). Glass = the mock's dark pill, in both themes, as the
        web's chrome always is (its ink tokens stay the web's own). ── */
     .sw-root { --sw-glass: rgba(0, 0, 0, 0.92); --sw-glass-shadow: inset 0 0 0 1px var(--sw-control-border), 0 2px 10px rgba(0, 0, 0, 0.5); }   /* black, drawn by a thin line, as the app's own (Corbin 12-22) */
-    .sw-root .sw-topbar { align-items: center; gap: 8px; padding: 0; left: 12px; top: var(--sw-chrome-top); }
+    .sw-root .sw-topbar { align-items: center; gap: 8px; padding: 0; left: 12px; top: var(--sw-chrome-top); max-width: calc(100% - 132px); }   /* short of the tabs button and the ⋯ */
     .sw-root .sw-topbar .sw-title { display: flex; align-items: center; gap: 10px; padding-top: 0; min-width: 0; }
+    .sw-root .sw-topbar .sw-said { min-width: 0; }   /* My Web's two lines, one under the other: side by side they ran under the tabs button */
     .sw-root .sw-topbar .sw-title p { margin: 0; font-family: var(--font-ui); font-size: var(--fsc-12); color: var(--sw-text-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sw-root :is(.sw-topbar .sw-btn-icon, .sw-more-btn) {
       width: 42px; height: 42px; min-width: 42px; min-height: 42px; padding: 0; border: 0; border-radius: 50%;
@@ -7959,6 +7960,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
      took the column (1.6: 490px rail; 3: 918px, a 0px column). From Text Size 2 the page is one column, as on a phone:
      the rail's titles no longer fit it, and the hero's Contents line opens the Contents sheet */
   .ans-topic{display:grid;grid-template-columns:min(17rem,306px) minmax(0,70ch);gap:min(3rem,54px);justify-content:center}
+  .ans-topic-main{grid-column:2} /* its own column also with no rail beside it (its details late or missing, a page turned in): the text stood in the rail's 306px */
   .ans-ts2 :is(.ans-topic,.ans-landing){display:block} /* the landing too: its two columns overflowed 1280 at Text Size 3 */
   .ans-ts2 .ans-rail{display:none}
   .ans-rail .ans-toc-sec{padding-left:12px}

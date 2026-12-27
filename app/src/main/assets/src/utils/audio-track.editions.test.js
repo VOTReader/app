@@ -124,18 +124,8 @@ describe('BIBLE_AUDIO_MANIFEST — what the sync selector relies on', () => {
   };
 
   it('every shipped asset paints as the edition its own manifest key names', () => {
-    // REPOINTED, and the old title is the reason. It read "every asset NAME
-    // resolves to..." and asserted through bibleEditionOfAsset, whose comment
-    // stated the premise: "Read-along picks the timings table from the ASSET
-    // NAME." After the Architect's section 12 it picks from the KEY, proved
-    // against the manifest row that key names — so the old form pinned a
-    // function nothing calls, and it would have gone red the moment an edition
-    // shipped opaque archive ids (TSOT Matthew's 28 Drive ids carry no stamp)
-    // while the app painted them perfectly well.
-    //
-    // The property it protected is unchanged and still worth a gate: every
-    // shipped asset must paint as SOME edition, and as the one its own key
-    // names. It is now asserted through the path the app actually takes.
+    // Every shipped asset must paint as SOME edition, and as the one its own key names, through the path the
+    // app takes (the key, proved against the manifest row it names).
     //
     // THIS CASE AND THE CONTROL BELOW COVER DISJOINT FAILURES, AND NEITHER
     // SURVIVES ALONE. Measured, three bites (Verifier):

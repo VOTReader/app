@@ -102,6 +102,7 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @typedef {Object} ScreenRouteDeps
  * @property {import('../hooks/use-tabs.js').Tab['screen']} screen
  * @property {import('../hooks/use-tabs.js').TabSetter<'screen'>} setScreen
+ * @property {string} tabId the id of the app's tab on screen (hooks/use-tabs.js)
  * @property {import('../hooks/use-tabs.js').Tab['bookId']} bookId
  * @property {import('../hooks/use-tabs.js').TabSetter<'bookId'>} setBookId
  * @property {import('../hooks/use-tabs.js').Tab['chapterNum']} chapterNum
@@ -277,7 +278,7 @@ export const ENTRY_VIEW_ROUTES = Object.freeze([
     @returns {Record<string, () => any>} screen id → its route (twenty-seven of them from the lists above) */
 export function buildScreenRoutes({
   // ── State + setters (tab-field-backed) ──
-  screen, setScreen,
+  screen, setScreen, tabId,
   bookId, setBookId, chapterNum, setChapterNum,
   letterId, setLetterId,
   studyId, studyChapterId, setStudyChapterId,
@@ -1948,6 +1949,7 @@ export function buildScreenRoutes({
       window.__loadVotCorpus?.();
       return (
         <ScriptureWebScreen
+          tab={tabId}
           navigateToLink={(endpoint, meta) => {
             if (!endpoint) return;
             _listOpen(endpoint, meta || { sourceLetterTitle: 'The Scripture Web' });

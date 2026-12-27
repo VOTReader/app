@@ -60,7 +60,7 @@ import {
 } from '../stores/app-flag-stores.js';
 import { AUDIO_RELEASE_PREFIX } from './audio-track.js';
 import { newRun, tickItem, untickItem, changePace, changeWeekdays, runStatus, monthCells, streak, dayNum, dateOf } from '../data/plan-engine.js';
-import { DataSafety } from './data-safety.js';
+import { DataSafety, mergeForRestore } from './data-safety.js';
 import { StorageHealth } from './storage-health.js';
 import { snapshotName, snapshotTime } from './snapshot-sink.js';
 import { setStoreWriteFence } from '../stores/cached-store.js';
@@ -412,7 +412,7 @@ describe('round-trip matrix: Export, wipe, Import, relaunch, compare (every stor
     HistoryStore.add({ type: 'chapter', bookId: 'psalms', chapterNum: 23 });
     HistoryStore.add({ type: 'letter', letterId: 'the-wide-path', letterTitle: 'The Wide Path' });
     RecentNavStore.add({ kind: 'chapter', bookId: 'psalms', chapter: 23, title: 'Psalm 23' });
-    ProphecyCardsStore.setOne('matthew-1:0:prophecy', false);
+    ProphecyCardsStore.setAll({ 'matthew-1:0:prophecy': false });
     GardenPosStore.set(12);
     HomeOrderStore.set(['library', 'volumes', 'scriptures']);
     LibraryOrderStore.set(['journal', 'notes']);
@@ -806,7 +806,7 @@ describe('a plan\'s pinned days off (rested.off) through Export, Import and Rest
     expect(after.rested.off).toEqual([['2026-12-06', '2026-12-07']]);
     expect(offDays(after)).toEqual(['none', 'none']);
     // What the real Restore wrote is what mergeForRestore gives, day for day.
-    expect(calendar(after)).toEqual(calendar(DataSafety.mergeForRestore('vot-reading-plans', [live], [plan])[0]));
+    expect(calendar(after)).toEqual(calendar(mergeForRestore('vot-reading-plans', [live], [plan])[0]));
   }, 30000);
 
   it('Restore over an older live copy (from before the change of days, Jude 1 still read): the snapshot\'s copy and its rested.off come back', async () => {

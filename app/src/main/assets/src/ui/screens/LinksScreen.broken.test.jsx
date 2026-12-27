@@ -121,6 +121,34 @@ describe('LinksScreen broken-links callout (W49)', () => {
     expect(callout().textContent).toMatch(/Delete it in its menu\.$/);
   });
 
+  // It named no link: he had to try two hundred of them to find the one to delete.
+  it('shows the links it speaks of, and all of them again', () => {
+    window.__votCorpus.loaded = true;
+    globalThis.BIBLE_STUDIES = [];
+    const ok = (/** @type {number} */ i) => ({ id: 'ok' + i, created: 10 + i, source: letter('the-wide-path'), target: bible('romans') });
+    links = [ok(1), { id: 'g1', created: 1, source: letter('the-wide-path'), target: letter('gone-letter') }, ok(2)];
+    const shown = () => [...document.querySelectorAll('.link-row')].map((r) => r.getAttribute('data-place'));
+    const press = (/** @type {string} */ name) => fireEvent.click([...callout().querySelectorAll('button')].find((b) => b.textContent === name));
+    const { rerender } = show();
+    expect(shown()).toEqual(['ok2', 'ok1', 'g1']);
+    press('Show it');
+    expect(shown()).toEqual(['g1']);
+    press('Show all');
+    expect(shown()).toEqual(['ok2', 'ok1', 'g1']);
+    // two: the notice says so, and when they are deleted the rest stand there again
+    links = [...links, { id: 'g2', created: 2, source: letter('gone-too'), target: bible('romans') }];
+    LinkStore.getVersion = () => 1;
+    rerender(<LinksScreen onBack={() => {}} />);
+    expect(callout().textContent).toMatch(/Delete each in its menu\./);
+    press('Show them');
+    expect(shown()).toEqual(['g2', 'g1']);
+    links = links.filter((l) => l.id[0] === 'o');
+    LinkStore.getVersion = () => 2;
+    rerender(<LinksScreen onBack={() => {}} />);
+    expect(callout()).toBeNull();
+    expect(shown()).toEqual(['ok2', 'ok1']);
+  });
+
   it('loads the Bible Studies when only they can decide, then re-checks', async () => {
     window.__votCorpus.loaded = true;
     links = [

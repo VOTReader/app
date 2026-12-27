@@ -18,7 +18,8 @@ export const markedBlock = (root, key) => {
 
 /**
  * Words with a key were drawn after the page was (an Answers topic's body, Matthew's notes in their other place): the
- * annotation pass runs again over them (use-dom-annotation-sync), so the reader's marks are on them.
+ * annotation pass runs again over them (use-dom-annotation-sync), so the reader's marks are on them. It also makes a jump that
+ * waits for it: a link to a passage of the page the reader is on (use-from-letter-stack.js).
  */
 export function markedWordsDrawn() {
   const w = /** @type {any} */ (window);

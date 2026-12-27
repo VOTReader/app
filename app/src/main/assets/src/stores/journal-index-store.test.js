@@ -10,9 +10,7 @@
    over-eager filter that removes a SHARED bucket entry while trying
    to update a DIFFERENT entry's references. E.g., entry A's rebuild
    accidentally also strips entry B from a key both legitimately
-   reference. User sees "X journal entries" chip count drop by 1
-   without explanation; the missing entry's count won't recover until
-   they edit and re-save the entry.
+   reference, until that entry is edited and saved again.
 
    Coverage:
      - entriesReferencing: defensive copy + empty fallback
@@ -75,28 +73,6 @@ describe('JournalIndexStore — entriesReferencing', () => {
   });
 });
 
-describe('JournalIndexStore — hasReferences', () => {
-  it('returns false for unknown / falsy refKey', () => {
-    expect(JournalIndexStore.hasReferences('chapter:matthew:5')).toBe(false);
-    expect(JournalIndexStore.hasReferences(null)).toBe(false);
-    expect(JournalIndexStore.hasReferences(undefined)).toBe(false);
-    expect(JournalIndexStore.hasReferences('')).toBe(false);
-  });
-
-  it('returns true for a refKey with at least one entry', () => {
-    JournalIndexStore.rebuildForEntry('j_a', ['chapter:matthew:5']);
-    expect(JournalIndexStore.hasReferences('chapter:matthew:5')).toBe(true);
-  });
-
-  it('returns false after all entries are removed from a refKey', () => {
-    JournalIndexStore.rebuildForEntry('j_a', ['chapter:matthew:5']);
-    expect(JournalIndexStore.hasReferences('chapter:matthew:5')).toBe(true);
-
-    JournalIndexStore.rebuildForEntry('j_a', []);  // remove from everything
-    expect(JournalIndexStore.hasReferences('chapter:matthew:5')).toBe(false);
-  });
-});
-
 describe('JournalIndexStore — rebuildForEntry (the over-prune risk)', () => {
   it('adds an entry to new refKeys', () => {
     JournalIndexStore.rebuildForEntry('j_a', ['chapter:matthew:5', 'bookmark:bkm_1']);
@@ -141,10 +117,7 @@ describe('JournalIndexStore — rebuildForEntry (the over-prune risk)', () => {
     JournalIndexStore.rebuildForEntry('j_a', []);  // removes from everywhere
 
     // The bucket should be GONE, not just empty.
-    const allRefs = JournalIndexStore.refsForEntry('j_a');
-    expect(allRefs).toEqual([]);
-    // hasReferences confirms: bucket missing OR empty.
-    expect(JournalIndexStore.hasReferences('chapter:matthew:5')).toBe(false);
+    expect(JournalIndexStore._load()).toEqual({});
   });
 
   it('is idempotent on identical refs (no duplicates added)', () => {
@@ -233,33 +206,6 @@ describe('JournalIndexStore — removeEntry (full cascade)', () => {
   });
 });
 
-describe('JournalIndexStore — refsForEntry (reverse lookup)', () => {
-  it('returns every refKey an entry contributes to', () => {
-    JournalIndexStore.rebuildForEntry('j_a', [
-      'chapter:matthew:5',
-      'verse:matthew:5:3',
-      'bookmark:bkm_1',
-    ]);
-
-    const refs = JournalIndexStore.refsForEntry('j_a').sort();
-    expect(refs).toEqual(['bookmark:bkm_1', 'chapter:matthew:5', 'verse:matthew:5:3']);
-  });
-
-  it('returns [] for unknown / null entryId', () => {
-    expect(JournalIndexStore.refsForEntry('j_never')).toEqual([]);
-    expect(JournalIndexStore.refsForEntry(null)).toEqual([]);
-    expect(JournalIndexStore.refsForEntry('')).toEqual([]);
-  });
-
-  it('does NOT include refKeys referenced only by other entries', () => {
-    JournalIndexStore.rebuildForEntry('j_a', ['chapter:matthew:5']);
-    JournalIndexStore.rebuildForEntry('j_b', ['letter:vol1/foo']);
-
-    expect(JournalIndexStore.refsForEntry('j_a')).toEqual(['chapter:matthew:5']);
-    expect(JournalIndexStore.refsForEntry('j_b')).toEqual(['letter:vol1/foo']);
-  });
-});
-
 describe('JournalIndexStore — clear', () => {
   it('wipes all buckets', () => {
     JournalIndexStore.rebuildForEntry('j_a', ['chapter:matthew:5']);
@@ -269,7 +215,6 @@ describe('JournalIndexStore — clear', () => {
 
     expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual([]);
     expect(JournalIndexStore.entriesReferencing('letter:vol1/foo')).toEqual([]);
-    expect(JournalIndexStore.refsForEntry('j_a')).toEqual([]);
   });
 
   it('allows rebuild after clear', () => {

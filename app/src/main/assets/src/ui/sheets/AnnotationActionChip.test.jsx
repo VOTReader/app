@@ -119,6 +119,16 @@ describe('AnnotationActionChip style switcher', () => {
     expect(labels).toEqual(['Copy', 'Share', 'Remove']); // no Add note on an existing note
   });
 
+  it('Add note tapped twice: the second tap never reaches the note sheet that rises there', () => {
+    setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'green', text: 'hi' });
+    const onNoteRequest = vi.fn(), chosen = vi.fn(), at = { detail: 1, clientX: 60, clientY: 700 };
+    render(<><AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={onNoteRequest} /><button onClick={chosen}>a color</button></>);
+    fireEvent.click(screen.getByTitle('Add a note'), at);
+    fireEvent.click(screen.getByText('a color'), at);
+    expect(onNoteRequest).toHaveBeenCalledTimes(1);
+    expect(chosen).not.toHaveBeenCalled();
+  });
+
   it('Remove still confirm-gates: tapping it swaps to the ConfirmStrip, not an instant delete', () => {
     setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'hi' });
     render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);

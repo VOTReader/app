@@ -40,25 +40,21 @@ import { writeContainer, readContainer, isContainerMagic } from '../utils/backup
 import { runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries } from '../utils/backup-android.js';
 import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds } from '../utils/backup-verify.js';
 import { AudioPlayer } from '../utils/audio-player.js';
-// Downloads to the phone (listening item 8): ONE store, here beside the player that consults it offline; the
-// Listening Library's rows and "On this phone" read it as the OfflineAudio global.
+// The one store of the downloads; the Listening Library's rows and "On this phone" read it as the OfflineAudio global.
 import { OfflineAudio } from '../utils/offline-audio.js';
-// Bytes and seconds of every recording (downloads brief 3d): the lazy screens read the AudioLengths global.
+// Bytes and seconds of every recording: the download controls read the AudioLengths global.
 import { AudioLengths } from '../utils/audio-lengths.js';
-// Songs of the Letters (2026-09-24): ONE catalog store, here beside the player that queues from it; the lazy Songs
-// screens read it as the SongCatalog global, never by import (a second bundled copy would be a second catalog).
+// The one catalog of the songs; some screens read it as the SongCatalog global.
 import { SongCatalog } from '../utils/song-catalog.js';
-// Song votes (sy4-3, Corbin 2026-10-22): ONE store of this device's 👍/👎, the outbox and the tallies; lazy screens read SongVotes.
+// The one store of the votes; data-safety.js (bundle-b) reads it as a global.
 import { SongVotes } from '../utils/song-votes.js';
-// The shared song pieces (cover, round play, clock, icons, the choice sheet): the bar and the desk draw a song with them,
-// and the lazy Songs screens read them as globals. The route helpers keep the Songs stack in the tab's audioColKey.
+// The shared song pieces, which the song screens read as globals.
 import {
   songClock, playerIsActive, SongPlayButton, findSongFamilies,
 } from './components/SongParts.jsx';
-// Keep on this phone (K1): ONE keep store beside the player that plays kept songs from it; the lazy Songs screens and
-// Settings read it and its controls as globals.
+// The one store of the songs kept on the phone; the song screens and Settings read it as a global.
 import { SongKeep, formatSongBytes } from '../utils/song-keep.js';
-// Is the network there (2026-10-05): ONE store beside the player; screens read the NetStatus global.
+// Is the network there: the one store; screens read the NetStatus global.
 import { NetStatus } from '../utils/net-status.js';
 /* The Listening Library's screens read these as globals: their tests put stand-ins there. */
 import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered } from '../utils/audio-track.js';

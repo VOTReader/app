@@ -19,7 +19,7 @@
    phase: unknown | unsupported | partial | complete | downloading | stopped
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { isTranslationLoaded, translationLabel, translationOptions } from '../data/translations.js';
+import { baseOf, isTranslationLoaded, translationLabel, translationOptions } from '../data/translations.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 
@@ -196,7 +196,8 @@ export const OfflineEditions = {
 export function editionShownLabel(code, label = translationLabel(code || 'nkjv')) {
   const c = code || 'nkjv';
   if (c === 'nkjv' || c === 'orig' || isTranslationLoaded(c)) return label;   // 'orig' is missing until every word's meaning is here; its text may be
-  return _state.missing.includes(c) ? label + ' · NKJV until it downloads' : label;
+  const base = baseOf(c);   // KJV-R is the KJV wherever it changes nothing: it waits for both
+  return _state.missing.includes(c) || (base && _state.missing.includes(base)) ? label + ' · NKJV until it downloads' : label;
 }
 
 const EDITION_FILE = /\/src\/data\/bible-[a-z]+\.js(?:$|\?)/;

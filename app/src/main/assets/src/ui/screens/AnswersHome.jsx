@@ -37,7 +37,7 @@ import {
   answersPlaceOf, answersAZGroups, answersOpenablePool, answersPathState, answersMediaIndex, answersMediaSummary, answersTopSections,
   answersSearchSum, answersSearchSub, answersHitSource, answersSourceWords, answersClosest, answersDomain, answersMinWords, ANSWERS_OTHER_LABEL,
 } from '../../utils/answers-browse.js';
-import { answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
+import { answersFold, answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { ContentsHero } from '../components/UiParts.jsx';
@@ -46,6 +46,8 @@ import { AnsIcon, AnsRow, Chev, LeadTitle, useAnswersMeta, useAnswersSaved, useA
 import { MoreQuestionsSheet, CommandmentSheet, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { answersSavedSum } from '../../utils/answers-extras.js';
 import { answersFromSearch, setAnswersFromSearch } from '../../utils/answers-from-search.js';
+import { typedFind } from '../components/FindInUnit.jsx';
+import { markStopWords } from './search-model.js';
 import { keepView, tabOnScreen, viewOf } from '../../utils/tab-view.js';
 
 /** @typedef {{ kind: 'cmd', n: number } | { kind: 'more' } | { kind: 'about' } | null} AnswersSheetState */
@@ -259,12 +261,15 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
       </div>
     );
   }
-  const words = results ? results.words : [];
+  // What is marked, here and in the topic a tap opens, as Search marks it: the subject as he typed it ("state of the dead"), else its
+  // words without the small ones: every "of" on the page was marked.
+  const words = results ? results.words : [], line = answersFold(q);
+  const own = words.length ? typedFind(line.slice(line.indexOf(words[0]), line.lastIndexOf(words[words.length - 1]) + words[words.length - 1].length), markStopWords(/** @type {any} */ (window).VotSearchData)) : null;
   const shown = all ? groups : groups.slice(0, GROUPS_SHOWN);
   const more = groups.length - shown.length;
   const paraText = (g) => (g.first ? g.entry.paragraphs[g.first.index].text : null);
   // a passage hit opens on its paragraph with find-in-topic preset to the query (U8): the words the hit marked
-  const open = (g) => { rememberQuery(q); onOpenTopic(g.entry.id, paraText(g), 'Answers', null, words.length ? { terms: words, label: q.trim() } : null); };
+  const open = (g) => { rememberQuery(q); onOpenTopic(g.entry.id, paraText(g), 'Answers', null, own ? { ...own, label: q.trim() } : null); };
   // WA1 (a-query): "In Answers" and its count as the section head, one card per topic, the way to everything else last
   const sum = loading ? 'Searching…' : answersSearchSum(results);
   const HEAD = 'In Answers' + SEP;
@@ -274,7 +279,7 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
       {shown.map((g) => {
         const t = paraText(g);
         const plain = t == null ? '' : (answersSourceWords(t) || (g.prose ? answersPlainLines(t) : answersPlainText(t)));
-        const segs = !loading && t != null ? answersSnippet(plain, words) : null;
+        const segs = !loading && t != null ? answersSnippet(plain, own ? own.terms : words) : null;
         const src = !loading ? answersHitSource(g.entry, g.first, answersPlainText) : '';
         return (
           <button key={g.entry.id} type="button" className="ans-res" onClick={() => open(g)}>
@@ -374,7 +379,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
           })}</div>
           <div className="ans-box ans-more-rows">
             {fdEntry ? (
-              <AnsRow title={ANSWERS_FD_INDEX_TEXT} sub={(fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : 'Categories') + ', each answered by The Truth'}
+              <AnsRow one={!fdMeta} title={ANSWERS_FD_INDEX_TEXT} sub={fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : null}
                 onClick={() => openTopic(ANSWERS_FD_INDEX_ID)} />
             ) : null}
             <AnsRow one title="Charts and videos" label={mediaLabel} onClick={() => onOpenMedia && onOpenMedia()} />

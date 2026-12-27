@@ -157,6 +157,13 @@ describe('answersSnippet', () => {
     expect(segs.filter((s) => s.hit).map((s) => s.text)).toEqual(['Pray', 'pray']);
     expect(segs.map((s) => s.text).join('')).toBe('Pray without ceasing and keep praying.');
   });
+  it('starts at the whole phrase where the passage says it, not at the first of its words', () => {
+    const long = 'Men of God, hear. '.repeat(9) + 'The holidays of men are an abomination.';
+    const segs = answersSnippet(long, ['holidays of men', 'holidays', 'men']);
+    expect(segs.filter((s) => s.hit).map((s) => s.text)[0]).toBe('Men');
+    expect(segs.filter((s) => s.hit).map((s) => s.text)).toContain('holidays of men');
+    expect(segs.slice(1).map((s) => s.text).join('').indexOf('holidays of men')).toBeLessThanOrEqual(40);
+  });
   it('a short passage is shown whole', () => {
     const segs = answersSnippet('Watch and pray.', ['pray']);
     expect(segs.map((s) => s.text).join('')).toBe('Watch and pray.');

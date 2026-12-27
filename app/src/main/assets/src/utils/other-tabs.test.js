@@ -73,6 +73,7 @@ beforeEach(async () => {
   await history._hydrate();
   other = new FakeChannel('votreader-library');
   watchOtherTabs();
+  await tick();                             // its question to the tabs already open has gone by
 });
 
 afterEach(async () => {
@@ -286,5 +287,44 @@ describe('W8: two operations from one page', () => {
     await tick();
     expect(StorageHealth.getReport().libraryElsewhere).toBe('changed');
     expect(got.map((m) => [m.kind, m.op])).toEqual([['changing', restore], ['changing', imp], ['unchanged', imp], ['changed', restore]]);
+  });
+});
+
+/* Review of wave-b (2026-12-27): a tab opened while another one's restore ran was never told. An entry written and saved
+   in it went under the restore's own write, and since 0f306ec the editor, which had seen it on the disk, kept no copy. */
+describe('a tab that starts while another one changes the library', () => {
+  /** Tab A: what other-tabs.js does there, by hand, its Restore under way. @param {string[]} ops */
+  const tabA = (ops) => other.addEventListener('message', (e) => { if (e.data.kind === 'asking') for (const op of ops) other.postMessage({ kind: 'changing', from: 'tab-a', op }); });
+
+  it('asks, is told, and writes nothing over the restore', async () => {
+    watchOtherTabs()();                      // this tab was not open yet
+    tabA(['restore']);
+    watchOtherTabs();                        // now it starts
+    await tick(); await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
+    tabBSaves('h3');
+    await tick();
+    expect(ids(await onDisk('vot-history'))).toEqual(['h1', 'h2']);
+    other.postMessage({ kind: 'unchanged', from: 'tab-a', op: 'restore' });
+    await tick();
+    await history.whenSaved();
+    expect(ids(await onDisk('vot-history')), 'what it held is saved once the other tab stopped').toEqual(['h1', 'h2', 'h3']);
+  });
+
+  it('this page answers with each operation it has running, and with nothing when it has none', async () => {
+    const got = [];
+    other.addEventListener('message', (e) => got.push([e.data.kind, e.data.op]));
+    const ask = async () => { got.length = 0; other.postMessage({ kind: 'asking', from: 'tab-b' }); await tick(); await tick(); return got.slice(); };
+    expect(await ask()).toEqual([]);
+    const restore = announceLibraryChange('changing');
+    const imp = announceLibraryChange('changing');
+    await tick();
+    expect(await ask()).toEqual([['changing', restore], ['changing', imp]]);
+    announceLibraryChange('unchanged', imp);
+    await tick();
+    expect(await ask()).toEqual([['changing', restore]]);
+    announceLibraryChange('changed', restore);
+    await tick();
+    expect(await ask()).toEqual([]);
   });
 });

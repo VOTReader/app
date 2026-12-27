@@ -52,6 +52,14 @@ describe('LinkPicker source context', () => {
     const { container } = render(<LinkPicker {...baseProps} sourceText="And God saw the light, that it was good; and God divided the light from the darkness." sourceLabel="Genesis 1:4" />);
     expect(container.querySelector('.navpick-context-excerpt').textContent).toBe('And God saw the light, that it was good\u2026');
   });
+
+  // A letter's lines stand in blocks of their own and the words kept with a mark have no space between them (excerpt-display.js).
+  it('a space stands where a chosen line ended', () => {
+    stubGlobals();
+    const { container } = render(<LinkPicker {...baseProps} sourceText="have chosen!Repent, and kiss The" sourceLabel="The Wide Path" />);
+    expect(container.querySelector('.navpick-context-excerpt').textContent).toBe('have chosen! Repent, and kiss The');
+  });
+
   it('link mode shows the "Linking from" source strip', () => {
     stubGlobals();
     const { container } = render(<LinkPicker {...baseProps} />);

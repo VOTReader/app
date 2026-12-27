@@ -37,6 +37,7 @@ import { navItemPreview, readLately } from '../../utils/nav-index.js';
 import { isTextKind } from '../../utils/bookmark-source.js';
 import { psalmName } from '../../utils/chapter-name.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
+import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { readersBible } from '../../data/translations.js';
 
 /**
@@ -394,7 +395,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   // "Linked to John 15:5", with Undo, Link another and Done in words.
   const showDone = !mode && !!lastCreatedLink;
   const linkedTo = psalmName(lastCreatedLink && lastCreatedLink.target && lastCreatedLink.target.label) || 'the place you chose';
-  const shortSource = sourceText ? (sourceText.length > 40 ? cutAtWord(sourceText, 40) + '…' : sourceText) : '';
+  const chosen = normalizeExcerptDisplay(sourceText), shortSource = chosen.length > 40 ? cutAtWord(chosen, 40) + '…' : chosen;
 
   return (
     <div className="link-picker-overlay" onClick={onClose}>

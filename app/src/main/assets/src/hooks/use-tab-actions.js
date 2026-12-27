@@ -233,11 +233,11 @@ export function useTabActions({ tabState, cancelDwell, withLivePlace = (tab) => 
     const before = tabsRef.current.slice();
     const onScreen = before[activeRef.current];
     /** @type {Map<string, any>} */ const first = new Map();
-    for (const t of before) { const k = tabContentKey(t); if (!first.has(k) || t === onScreen) first.set(k, t); }
-    take((t) => first.get(tabContentKey(t)) === t, (gone) => (gone.length === 1 ? 'One duplicate closed.' : `${gone.length} duplicates closed.`));
+    for (const t of before) { const k = tabContentKey(t, true); if (!first.has(k) || t === onScreen) first.set(k, t); }
+    take((t) => first.get(tabContentKey(t, true)) === t, (gone) => (gone.length === 1 ? 'One duplicate closed.' : `${gone.length} duplicates closed.`));
     setTabs((/** @type {any[]} */ prev) => prev.map((t) => {
-      if (first.get(tabContentKey(t)) !== t) return t;
-      const copies = before.filter((/** @type {any} */ c) => c !== t && tabContentKey(c) === tabContentKey(t));
+      if (first.get(tabContentKey(t, true)) !== t) return t;
+      const copies = before.filter((/** @type {any} */ c) => c !== t && tabContentKey(c, true) === tabContentKey(t, true));
       const pinned = !t.pinned && copies.some((/** @type {any} */ c) => c.pinned);
       const named = t.customTitle ? null : copies.find((/** @type {any} */ c) => c.customTitle);
       return pinned || named ? { ...t, ...(pinned ? { pinned: true } : {}), ...(named ? { customTitle: named.customTitle } : {}) } : t;

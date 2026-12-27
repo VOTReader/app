@@ -8,8 +8,8 @@
    resolvers make a name of its id, and a row then says nothing.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { _bookmarkSourceLabel, studyTag } from './bookmark-source.js';
-import { noteSourceLabel } from './note-source.js';
+import { keyOrder } from './made-place.js';
+import { markSourceLabel, noteSourceLabel } from './note-source.js';
 import { isCountedMark } from './mark-kinds.js';
 import { psalmName } from './chapter-name.js';
 
@@ -38,16 +38,17 @@ export function latestMade() {
   const newestIn = (store, at) => newest(Object.values(all(store)), at);
 
   const note = newestIn('NoteStore');
-  let mark = null, markKey = '';
-  const marks = all('AnnotationStore');
-  for (const key of Object.keys(marks)) for (const a of marks[key] || []) if (isCountedMark(a) && made(a) > made(mark)) { mark = a; markKey = key; }
+  const marks = Object.entries(all('AnnotationStore')).flatMap(([key, list]) => (list || []).filter(isCountedMark).map((/** @type {any} */ a) => ({ key, a })));
+  const mark = newest(marks.map((m) => m.a), made);
+  // All of it, from where it begins: a mark over several verses is one segment for each.
+  const markKeys = !mark ? [] : marks.filter((m) => m.a === mark || (mark.groupId && m.a.groupId === mark.groupId)).map((m) => m.key).sort(keyOrder);
   const bkm = newestIn('BookmarkStore'), entry = newestIn('JournalStore', made), link = newestIn('LinkStore');
   const ends = link ? [link.source, link.target].map((e) => psalmName(e && e.label).trim()) : [];
   const entryTitle = entry && g.JournalHelpers && typeof g.JournalHelpers.entryDisplayTitle === 'function' ? g.JournalHelpers.entryDisplayTitle(entry) : entry && entry.title;
 
   return {
     notes: note ? said(named(noteSourceLabel(note), (note.keys || [])[0]), stamp(note)) : null,
-    highlights: mark ? said(named(_bookmarkSourceLabel(markKey) + studyTag(markKey), markKey), made(mark)) : null,
+    highlights: mark ? said(named(markSourceLabel(markKeys), markKeys[0]), made(mark)) : null,
     bookmarks: bkm ? said(psalmName(bkm.label), stamp(bkm)) : null,
     journal: entry ? said(entryTitle || 'Untitled', made(entry)) : null,
     links: link && ends[0] && ends[1] ? said(ends.join(' and '), stamp(link)) : null,

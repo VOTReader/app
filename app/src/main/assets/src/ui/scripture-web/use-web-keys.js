@@ -41,6 +41,14 @@ export const MY_WEB_KEYS_HELP = 'Drag the Volumes or the Bible to move along it;
 
 const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
 
+/** Close the top layer, the web's own or one over it (the menu, the app's tabs), as the phone's Back and the app's
+ * Escape do. @param {string} how 'back' | 'escape' @returns {boolean} whether there was one */
+const closeTop = (how) => {
+  const top = modalRegistry.peek();
+  if (top) top.dismiss(how);
+  return !!top;
+};
+
 /**
  * @param {any} p  what is open (the guide, the notice, the cards and chip)
  *   and how each closes; the cameras' refs and callbacks, and focusRef (what is chosen); My Web's
@@ -50,7 +58,8 @@ const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
  *   filtersOpen, closeFilters: the Filters sheet (web-filters.jsx), the layer under the go-to;
  *   trailBack: the path bar's own way back (path-view.jsx), which the system Back takes; false when
  *   there is none
- * @returns {{ onKeyDown: (e: any) => void, goBack: () => void }}  goBack: the page's own Back arrow
+ * @returns {{ onKeyDown: (e: any) => void, onFocus: (e: any) => void, goBack: () => void }}  onKeyDown,
+ *   onFocus: the root's; goBack: the page's own Back arrow
  */
 export function useWebKeys({
   graph, guideOpen, emptyShown, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
@@ -59,6 +68,14 @@ export function useWebKeys({
   trailBack,
 }) {
   const goToOpen = !!(goTo && goTo.isOpen);
+  // a control that goes with its own press ("Whole web", the filter pill's ×, an edge's name) left the
+  // keyboard on nothing, + - and the arrows dead with it: the web has it again
+  const heldRef = React.useRef(/** @type {null | { on: any, root: any }} */ (null));
+  const onFocus = React.useCallback((e) => { heldRef.current = { on: e.target, root: e.currentTarget }; }, []);
+  React.useEffect(() => {
+    const h = heldRef.current;
+    if (h && !h.on.isConnected && document.activeElement === document.body) h.root.focus({ preventScroll: true });
+  });
   /** Close whatever is on top of the web, one layer a call: the guide, then
    * the empty-web notice, then the panels and the hover chip together.
    * Escape and Android Back both come here (v08-03), so they agree; but while
@@ -84,7 +101,7 @@ export function useWebKeys({
   useModalRegistry({ id: 'scripture-web-overlay', dismiss: closeTopOverlay, active: over });
   // The arrow at the top left is that same Back: it threw a reader out of the web from the middle of
   // a path, while the phone's own Back went one verse back.
-  const goBack = React.useCallback(() => { if (!(over && closeTopOverlay('back')) && onBack) onBack(); }, [over, closeTopOverlay, onBack]);
+  const goBack = React.useCallback(() => { if (!closeTop('back') && onBack) onBack(); }, [onBack]);
 
   // / and Ctrl+K: the go-to, from anywhere on the screen but a text field. The capture phase puts
   // it ahead of the app's document listener, which reads defaultPrevented and leaves / alone.
@@ -174,7 +191,7 @@ export function useWebKeys({
       // keystroke stops here so it cannot close a panel AND leave the web,
       // or leave twice when nothing is open.
       e.preventDefault(); e.stopPropagation();
-      if (!closeTopOverlay() && onBack) onBack();
+      if (!closeTop('escape') && !closeTopOverlay() && onBack) onBack();
       return;
     } else return;
     e.preventDefault();
@@ -197,5 +214,5 @@ export function useWebKeys({
   }, [viewRef, focusRef, detail, lastRailRef, camVRef, camRef, zoomCapFor, yFrameFor, graph, schedule, resetView, closeTopOverlay, onBack, dropHover,
     personalRef, modeRef, setAnnounce, cancelFly, goTo]);
 
-  return { onKeyDown, goBack };
+  return { onKeyDown, onFocus, goBack };
 }

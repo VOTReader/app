@@ -28,7 +28,7 @@ const K15 = 'bible:john:3:15', K16 = 'bible:john:3:16', K17 = 'bible:john:3:17';
 
 let _origGetSelection;
 const g = /** @type {any} */ (globalThis);
-let onNoteRequest;
+let onNoteRequest, onLinkRequest;
 
 function chapter() {
   const wrap = document.createElement('div');
@@ -104,7 +104,8 @@ beforeEach(() => {
   g.ConfirmStrip = ConfirmStrip;   // the real strip: the test presses its Yes
   chapter();
   onNoteRequest = vi.fn();
-  render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={onNoteRequest} />);
+  onLinkRequest = vi.fn();
+  render(<SelectionToolbar onLinkRequest={onLinkRequest} onNoteRequest={onNoteRequest} />);
 });
 
 afterEach(() => {
@@ -130,6 +131,38 @@ describe('SelectionToolbar — multi-verse actions use the selection the toolbar
     const gid = onNoteRequest.mock.calls[0][0];
     expect(spansOf(gid)).toEqual([[K15, 5, V15.length], [K16, 0, V16.length], [K17, 0, 7]]);
     expect(NoteStore.get(gid).keys).toEqual([K15, K16, K17]);
+  });
+
+  // Three verses chosen, and the link was "From John 3:15": opened from its other end, only that verse was marked.
+  it('Link: verses are one passage, "John 3:15-17", with all of their words', () => {
+    selectAndRaise(K15, 5, K17, 7);
+    tapCollapsing(button('Link'));
+    expect(onLinkRequest).toHaveBeenCalledTimes(1);
+    expect(onLinkRequest.mock.calls[0][0]).toMatchObject({ hlKey: 'bible:john:3:15-17', start: 5, end: V15.length,
+      text: [V15.slice(5), V16, V17.slice(0, 7)].join(' ') });
+  });
+
+  // "...this age of men.Peoples of the earth": a letter's paragraphs have no space between them in the page's text.
+  it('Link: a letter\'s paragraphs keep a space between two, and the place where they begin', () => {
+    const letter = document.createElement('div');
+    letter.innerHTML = '<p data-hl-key="letter:a:1">this age of men.</p><p data-hl-key="letter:a:2">Peoples of the earth, hear.</p>';
+    document.body.appendChild(letter);
+    selectAndRaise('letter:a:1', 5, 'letter:a:2', 7);
+    tapCollapsing(button('Link'));
+    expect(onLinkRequest.mock.calls[0][0]).toMatchObject({ hlKey: 'letter:a:1', start: 5, end: 16, text: 'age of men. Peoples' });
+  });
+
+  /* lane marks 12-27: the sheet rises under the finger; the second tap chose yellow there, or closed it with its new mark */
+  it('Note tapped twice: the second tap never reaches the sheet that rises there', () => {
+    selectAndRaise(K15, 5, K17, 7);
+    const at = { bubbles: true, cancelable: true, detail: 1, clientX: 60, clientY: 700 };
+    act(() => { button('Note').dispatchEvent(new MouseEvent('click', at)); });
+    expect(onNoteRequest).toHaveBeenCalledTimes(1);
+    const swatch = document.body.appendChild(document.createElement('button'));
+    const chosen = vi.fn();
+    swatch.addEventListener('click', chosen);
+    swatch.dispatchEvent(new MouseEvent('click', at));
+    expect(chosen).not.toHaveBeenCalled();
   });
 
   it('Remove: a noted highlight in 3:15 OUTSIDE the selection survives ✕ → Yes, and the confirm does not count its note', () => {
@@ -203,5 +236,48 @@ describe('SelectionToolbar — a multi-verse note lands on the whole selection (
     expect(NoteStore.get('g_wide')).toEqual(expect.objectContaining({ color: 'blue', keys: [K15, K16, K17] }));
     // No second group was made.
     expect([...new Set(AnnotationStore.get(K15).map((h) => h.groupId))]).toEqual(['g_wide']);
+  });
+});
+
+/* lane marks 12-27: Safari on a Mac left the verses in the middle of a long choice gray after Highlight, Note and Remove,
+   as if still chosen: they were drawn anew before the page had shown the choice gone. */
+describe('SelectionToolbar — Safari on a Mac: the choice goes first, then the marks change', () => {
+  const raise = () => {
+    selectAndRaise(K15, 5, K17, 7);
+    const sel = window.getSelection();
+    const dropped = vi.fn();
+    window.getSelection = () => /** @type {any} */ ({ ...sel, removeAllRanges: dropped });
+    return dropped;
+  };
+  const marked = () => AnnotationStore.get(K16).length;
+  beforeEach(() => { vi.useFakeTimers(); /** @type {any} */ (window).GestureEvent = function () {}; });
+  afterEach(() => { vi.useRealTimers(); delete /** @type {any} */ (window).GestureEvent; delete /** @type {any} */ (navigator).maxTouchPoints; });
+
+  it('Highlight, Note and Remove let the words go and mark a moment later', () => {
+    let dropped = raise();
+    tap(document.querySelector('.sel-color-btn[data-color="yellow"]'));
+    expect([dropped.mock.calls.length, marked()]).toEqual([1, 0]);
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(marked()).toBe(1);
+
+    dropped = raise();
+    tap(document.querySelector('.sel-color-clear'));
+    tap(button('Yes, remove'));
+    expect([dropped.mock.calls.length, marked()]).toEqual([1, 1]);
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(marked()).toBe(0);
+
+    dropped = raise();
+    tap(button('Note'));
+    expect([dropped.mock.calls.length, marked(), document.querySelector('.sel-toolbar')]).toEqual([1, 0, null]);   // a second click finds no button
+    act(() => { vi.advanceTimersByTime(400); });
+    expect([marked(), onNoteRequest.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('under a finger the mark and the note sheet come within the tap, for the iPhone\u2019s keyboard', () => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 5 });
+    raise();
+    tap(button('Note'));
+    expect([marked(), onNoteRequest.mock.calls.length]).toEqual([1, 1]);
   });
 });

@@ -17,3 +17,6 @@ export const DOUBLE_TAP_MS = 420;
 export const MAX_TAP_DISTANCE_PX = 32;
 /** Fired on `document` when a double-tap toggles fullscreen; detail { x, y } is the second tap. */
 export const FULLSCREEN_GESTURE_EVENT = 'vot-fullscreen-gesture';
+/** Whether the page can go full screen here: always in the Android app, and in a browser that has it (Safari on an iPhone has not). */
+export const canFullScreen = () => (typeof PlatformBridge !== 'undefined' && PlatformBridge.isAndroid)
+  || typeof document.documentElement.requestFullscreen === 'function';

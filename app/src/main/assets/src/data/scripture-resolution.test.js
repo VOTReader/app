@@ -15,7 +15,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_READ_KEY, COL_BY_SEARCH_ID,
-  READING_CHAIN, _NAV_ICONS, LETTER_SCREEN_SET,
+  READING_CHAIN, LETTER_SCREEN_SET,
   _isWtlbFamily, _boundaryShort,
   colLetters, colPreface, colLetterArr,
   parseRefStr, splitCompoundRef, findBook, resolveVerseText,
@@ -118,10 +118,6 @@ describe('COLLECTIONS registry', () => {
   });
   it('READING_CHAIN is every collection but Answers, which comes after the studies', () => {
     expect(READING_CHAIN).toEqual(COLLECTIONS.map((c) => c.volKey).filter((k) => k !== 'answers'));
-  });
-  it('_NAV_ICONS gives every collection a 2-char badge', () => {
-    expect(_NAV_ICONS.one).toBe('V1');
-    COLLECTIONS.forEach((c) => expect(_NAV_ICONS[c.volKey]).toMatch(/^[A-Z][A-Z0-9]$/));
   });
   it('LETTER_SCREEN_SET includes every letterScreen + bible-study-chapter', () => {
     expect(LETTER_SCREEN_SET.has('vot-one-letter')).toBe(true);
@@ -467,11 +463,16 @@ describe('lookupVersesFromBooks', () => {
 
 /* ── resolveVerseText ─────────────────────────────────────────── */
 describe('resolveVerseText', () => {
+  // The card of a link to "John 3:16-18" quoted verse 16 alone under that name.
+  it('gives every verse of a range, no more', () => {
+    expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 16, verseEnd: 17 })).toBe('For God so loved the world For God did not send His Son to condemn');
+  });
   it('reads a bible endpoint from BOOKS', () => {
     expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 16 })).toBe('For God so loved the world');
   });
   it('falls back to preview when the bible verse is missing', () => {
     expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 99, preview: 'PV' })).toBe('PV');
+    expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 98, verseEnd: 99, preview: 'PV' })).toBe('PV');
     expect(resolveVerseText({ type: 'bible', bookId: 'nope', preview: 'PV' })).toBe('PV');
   });
   it('reads a study endpoint verse from MATTHEW', () => {

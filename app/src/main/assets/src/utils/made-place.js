@@ -65,8 +65,8 @@ export function madePlace(key) {
    its block's id, which an inserted block leaves out of reading order: two keys of one entry compare by where their
    blocks sit today (keyReadingPlace), and by the key only when the entry or the block is not at hand (sweep v067). */
 const CARD_ORDER = ['intro', 'ot', 'nt', 'vot'];
-/** The entry a key names, from the text files (data/scripture-resolution.js, a global). @param {string} id @param {string} kind */
-const entryOf = (id, kind) => { const c = typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null; return c ? c.entry : null; };
+/** The entry a key names, from the text files (data/scripture-resolution.js, a global), or his journal page. @param {string} id @param {string} kind */
+const entryOf = (id, kind) => { if (kind === 'journal') return JournalStore.get(id); const c = typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null; return c ? c.entry : null; };
 /** @param {string} a @param {string} b @returns {number} */
 export function keyOrder(a, b) {
   const pa = a.split(':'), pb = b.split(':');
@@ -102,9 +102,9 @@ export function placeNamed(typed) {
   return {
     said: foldLower(r.bookTitle) + ' ' + r.chapter + (r.verseStart ? ':' + r.verseStart + (r.verseEnd && r.verseEnd !== r.verseStart ? '-' + r.verseEnd : '') : ''),
     is: (key) => {
-      const m = /^(?:bible|study):([^:]+?)(?:-plain)?[:-](\d+)(?::(\d+))?/.exec(key);
-      const at = m ? +m[2] * 1000 + +(m[3] || 0) : 0;
-      return !!m && m[1] === book && at >= from && at <= to;
+      const m = /^(?:bible|study):([^:]+?)(?:-plain)?[:-](\d+)(?::(\d+)(?:-(\d+))?)?/.exec(key);   // "3:16-18": a link's passage of three verses
+      const at = m ? +m[2] * 1000 + +(m[3] || 0) : 0, end = m && m[4] ? +m[2] * 1000 + +m[4] : at;
+      return !!m && m[1] === book && end >= from && at <= to;
     },
   };
 }

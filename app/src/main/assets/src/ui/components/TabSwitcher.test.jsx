@@ -21,8 +21,8 @@ let moving = [];
 let frames = [];
 /** @type {any} */ let app = null;
 
-function Tabs({ ids }) {
-  const [tabs, setTabs] = React.useState(() => [...ids].map((id) => ({ id, screen: 'letter', letterId: id })));
+function Tabs({ ids = '', list = [...ids].map((id) => ({ id, screen: 'letter', letterId: id })) }) {
+  const [tabs, setTabs] = React.useState(/** @type {any[]} */ (list));
   const [activeTabIdx, setActiveTabIdx] = React.useState(0);
   const actions = useTabActions({ tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx }, cancelDwell: () => {} });
   app = { tabs: tabs.map((t) => t.id).join(''), on: tabs[activeTabIdx].id };
@@ -107,6 +107,21 @@ it('the phone turned with the tabs open: the page on screen is taken again at it
   } finally { width.mockRestore(); }
 });
 
+it('turned back, the other cards have the page at once as it lay before, not one after the other', async () => {
+  let wide = 390;
+  const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
+  const turn = (/** @type {number} */ to) => { wide = to; act(() => { window.dispatchEvent(new Event('resize')); }); };
+  const other = { id: 't', screen: 'letter', letterId: 't' };
+  try {
+    keepPicture(other, { w: 390, h: 800, html: '<p>upright</p>' }, '');
+    render(<Tabs ids="ut" />); act(() => setTabsOpen(true)); await settled();
+    turn(844); act(() => keepPicture(other, { w: 844, h: 390, html: '<p>on its side</p>' }, ''));   // drawn anew by TabStage
+    turn(600);   // a width it passes on the way
+    turn(390); expect(pictureOf(other).html).toBe('<p>upright</p>');
+    turn(844); expect(pictureOf(other).html).toBe('<p>on its side</p>');
+  } finally { width.mockRestore(); }
+});
+
 it('two tabs on the same page: their buttons say which', async () => {
   render(<Tabs ids="aAb" />); act(() => setTabsOpen(true)); await settled();
   expect(screen.getAllByRole('button', { name: /^Close Page/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Close Page a, tab 1', 'Close Page a, tab 2', 'Close Page b']);
@@ -118,6 +133,34 @@ it('naming a tab has its field ready within the tap (an iPhone brings its keyboa
   fireEvent.click(screen.getByRole('button', { name: 'Move, pin or name Page a' }));
   fireEvent.click(screen.getByText('Give it a name'));
   expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }));
+});
+
+it('Undo of a closed tab is still there on the page he goes to, and leaves him on it', async () => {
+  render(<Tabs ids="abcde" />); act(() => setTabsOpen(true)); await settled();
+  fireEvent.click(screen.getByRole('button', { name: 'Close Page b' }));
+  await frame(goes); await settled();
+  fireEvent.click(screen.getByRole('button', { name: /^Page d/ }));
+  for (let i = 0; i < 6; i++) await frame(() => true);
+  expect(document.querySelector('.tab-switcher'), 'on the page now').toBeNull();
+  expect(app).toEqual({ tabs: 'acde', on: 'd' });
+  const undo = /** @type {HTMLElement} */ (document.querySelector('#vot-toast-undo.show .vot-undo-btn'));
+  expect(undo.textContent).toBe('Undo');
+  act(() => undo.click());
+  expect(app).toEqual({ tabs: 'abcde', on: 'd' });
+});
+
+it('a lone Home offers nothing to close; with a name of its own, or beside another tab, it does', async () => {
+  const offers = async (/** @type {any[]} */ list) => {
+    const { unmount } = render(<Tabs list={list} />); act(() => setTabsOpen(true)); await settled();
+    const seen = [screen.queryByRole('button', { name: 'Tab options' }), screen.queryByRole('button', { name: 'Close Page h' })].map(Boolean);
+    fireEvent.click(screen.getByRole('button', { name: 'Move, pin or name Page h' }));
+    seen.push(!!screen.queryByText('Close this tab')); expect(screen.getByText('Pin')).toBeTruthy();
+    act(() => setTabsOpen(false)); unmount();
+    return seen;
+  };
+  expect(await offers([{ id: 'h', screen: 'home' }])).toEqual([false, false, false]);
+  expect(await offers([{ id: 'h', screen: 'home', customTitle: 'Mine' }])).toEqual([true, true, true]);
+  expect(await offers([{ id: 'h', screen: 'home' }, { id: 'b', screen: 'letter', letterId: 'b' }])).toEqual([true, true, true]);
 });
 
 describe('quicker than the app draws', () => {

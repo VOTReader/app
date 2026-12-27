@@ -184,6 +184,13 @@ describe('_bookmarkSourceEndpoint', () => {
 describe('_bookmarkWords', () => {
   const named = (recs, page) => _bookmarkWords(recs.map((r) => ({ thought: '', ...r })), page).places.map((p) => p.name);
 
+  it('a label longer than the app wrote any (120) is a name he gave in an older version', () => {
+    const said = (label) => { const w = _bookmarkWords([{ hlKey: 'letter:x:4', label, thought: '' }], 'letter:x'); return [w.label === label, w.thought === label]; };
+    const words = 'The letter my mother read to me in the kitchen on the morning before we left the old house by the river, and that I have come back to each year since then';
+    expect(said(words)).toEqual([true, false]);
+    expect(said(words.slice(0, 120).trim())).toEqual([false, true]);   // it can be the line's own: beneath the title
+  });
+
   it('a place is named by its verse, else by its first words, else by the name he gave it, else by a number', () => {
     expect(named([{ hlKey: 'bible:john:3:16', label: 'Love', text: 'For God so loved' }, { hlKey: 'bible:john:3:3', label: '' }], 'bible:john:3')).toEqual(['verse 16', 'verse 3']);
     expect(named([

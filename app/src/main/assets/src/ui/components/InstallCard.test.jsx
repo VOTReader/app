@@ -66,6 +66,13 @@ describe('InstallSteps: the numbered steps', () => {
   const titles = () => [...document.querySelectorAll('.install-step-title')].map((x) => x.textContent);
   const notes = () => [...document.querySelectorAll('.install-step-note')].map((x) => x.textContent);
   const watch = () => document.querySelector('.install-steps a');
+  it('the row names the place its steps lead to: a phone\'s home screen, or this computer, a Mac\'s Safari too (it said home screen, and its steps the Dock)', () => {
+    for (const [on, says] of [['iphone', 'Put it on your home screen'], ['samsung', 'Put it on your home screen'], ['macSafari', 'Put it on this computer'], ['chromeMac', 'Put it on this computer']]) {
+      ua = UA[on];
+      expect(render(<InstallRow />).getByRole('button', { name: /Install VOTReader/ }).textContent, on).toContain(says);
+      cleanup();
+    }
+  });
   it('iPhone: numbered steps, a picture only where it is of this app; Done closes them', () => {
     openRow();
     const sheet = document.querySelector('.install-steps');
@@ -89,6 +96,13 @@ describe('InstallSteps: the numbered steps', () => {
     expect(titles()).toEqual(['Tap the ••• button', 'Tap Share', 'Tap View More', 'Tap Add to Home Screen', 'Tap Add']);
     expect(notes()[0]).toMatch(/^At the bottom right\. If you see Share, /);
     expect(notes().at(-1)).toBe('Leave Open as Web App on.');
+  });
+
+  /* Firefox's own test of an install (PwaTest.kt, Firefox 153 to 164) taps the three dots, More, Add app to Home screen. */
+  it('Firefox on a phone: the entry is under More', () => {
+    ua = UA.firefoxAndroid;
+    openRow();
+    expect(titles()).toEqual(['Tap the menu', 'Tap More', 'Tap Add app to Home screen', 'Tap Add to home screen']);
   });
 
   it('a computer gets the steps of its own browser: Chrome, or Edge, which asks once more', () => {
@@ -401,7 +415,7 @@ describe('InstallPopup: it comes up by itself', () => {
     expect(lineFor(UA.android)).toBe('Tap the three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.');
     expect(lineFor(UA.iphone27)).toBe('In Safari, tap Share (it may be under the three lines by the address), then View More, then Add to Home Screen.');
     expect(lineFor(UA.iphone26)).toBe('In Safari, tap Share (it may be under •••), then View More, then Add to Home Screen.');
-    expect(lineFor(UA.firefoxAndroid)).toBe('Tap the three dots, then Add app to Home screen. It may say Install.');
+    expect(lineFor(UA.firefoxAndroid)).toBe('Tap the three dots, then More, then Add app to Home screen. It may say Install.');
     expect(lineFor(UA.iphoneChrome)).toBe('In your browser, tap Share, then Add to Home Screen.');
     expect(lineFor(UA.macSafari)).toBe('In the menu bar, choose File, then Add to Dock.');
   });

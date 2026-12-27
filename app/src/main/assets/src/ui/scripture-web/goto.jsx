@@ -44,7 +44,7 @@ import { threadsTouching, threadsKept, refOfVerse, xToVerse } from '../../utils/
 import { connectionsText } from '../../utils/scripture-web/describe.js';
 import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
 import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
-import { isChromeTarget } from './gestures.js';
+import { spendPress } from './gestures.js';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -156,7 +156,7 @@ export function useGoTo(web) {
   const buttonRef = React.useRef(null);
   const openerRef = React.useRef(null);
   const edgeKeyRef = React.useRef('|');
-  const stepRef = React.useRef({ verse: -1, all: /** @type {number[]} */ ([]) });
+  const stepRef = React.useRef({ verse: -1, end: -1, all: /** @type {number[]} */ ([]) });
   const startedRef = React.useRef(false);
 
   const say = React.useCallback((s) => { if (typeof setAnnounce === 'function') setAnnounce(s); }, [setAnnounce]);
@@ -243,7 +243,7 @@ export function useGoTo(web) {
       if (t && typeof t.closest === 'function' && t.closest('[data-sw-goto-back]')) return;
       setOpen(false);
       openerRef.current = null;
-      if (rootRef && rootRef.current && rootRef.current.contains(t) && !isChromeTarget(t)) e.stopPropagation();
+      spendPress(e, rootRef && rootRef.current);
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
@@ -344,36 +344,37 @@ export function useGoTo(web) {
     return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, best)));
   }, [graph, live, camRef, viewRef, mode, centreVerse, density, say, openPanel]);
 
-  /** [ and ]: the next or the previous line at the chosen verse (a verse open, or the end of the
-   * chosen line nearer the centre, or else the centre verse), the strongest first. */
+  /** [ and ]: the next or the previous line of the open card (a verse, a passage, a chapter), or at the
+   * end of the chosen line nearer the centre, or else at the centre verse, the strongest first. */
   const step = React.useCallback((dir) => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const f = focusRef.current;
     const s = stepRef.current;
-    let verse;
+    const stands = f.scene === 'verse' && typeof openRow === 'function';
+    let verse, end;
     const chosen = f.prophecy ? graph.count + f.arc : f.arc;
-    if (chosen >= 0 && s.verse >= 0 && s.all.indexOf(chosen) >= 0) verse = s.verse;
+    if (stands) [verse, end] = f.range;
+    else if (chosen >= 0 && s.verse >= 0 && s.all.indexOf(chosen) >= 0) verse = s.verse;
     else if (f.arc >= 0) {
       const c = centreVerse(), [a, b] = threadEnds(graph, chosen);
       verse = Math.abs(a - c) <= Math.abs(b - c) ? a : b;
-    } else if (f.range && f.range[0] === f.range[1]) verse = f.range[0];
-    else verse = centreVerse();
-    const all = s.verse === verse && s.all.length ? s.all : threadsFrom(graph, verse, verse).rows.map((r) => r.index);
-    stepRef.current = { verse, all };
-    // of all the verse's lines, those its card lists, which are the lit ones; with no card, those the
+    } else verse = centreVerse();
+    if (!stands) end = verse;
+    const all = s.verse === verse && s.end === end && s.all.length ? s.all : threadsFrom(graph, verse, end).rows.map((r) => r.index);
+    stepRef.current = { verse, end, all };
+    // of all its lines, those the card lists, which are the lit ones; with no card, those the
     // Filters sheet leaves (s24.5: [ and ] walked lines no longer drawn)
-    const stands = f.scene === 'verse' && typeof openRow === 'function';
     const own = new Set(stands && f.lit ? f.lit : threadsKept(graph, all, density));
     const list = all.filter((i) => own.has(i));
     if (!list.length) { say(all.length ? 'No connections here with these filters.' : 'No threads at ' + refOfVerse(graph, verse).label); return false; }
     const at = list.indexOf(chosen);
     const next = at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + (dir > 0 ? 1 : list.length - 1)) % list.length;
-    // at the verse the reader stands on, its row opens: they stay there
+    // on an open card its row opens: they stay there
     if (stands) {
       const i = list[next];
       openRow(i);
       const [a, b] = threadEnds(graph, i);
-      say(refOfVerse(graph, a === verse ? b : a).label);
+      say(refOfVerse(graph, a >= verse && a <= end ? b : a).label);
       return true;
     }
     return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, list[next])));
@@ -383,12 +384,9 @@ export function useGoTo(web) {
   const showBoth = React.useCallback((side) => {
     const e = edges[side];
     if (!e || !graph || !live) return;
-    // the name goes once that end is in view, and the keyboard with it to the body (review
-    // 2026-10-18): it goes home to the web first, which does not scroll the page
-    const root = rootRef && rootRef.current;
-    if (root && typeof root.focus === 'function') root.focus({ preventScroll: true });
+    // (the name goes once that end is in view; the keyboard is the web's then, use-web-keys.js onFocus)
     flyTo(connectionFrame(graph.from[e.arc], graph.to[e.arc]));
-  }, [edges, graph, live, flyTo, rootRef]);
+  }, [edges, graph, live, flyTo]);
 
   /** Backspace on the web: one step back along the trail (journey.back: the stop before, or the
    * stop the reader is at when the panel has moved on from it, its panel opened again there),

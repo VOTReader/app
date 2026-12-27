@@ -24,11 +24,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 // the guide's markup lives in panels.jsx (moved out of ScriptureWebScreen, F0)
 const SCREEN = fs.readFileSync(path.join(HERE, 'panels.jsx'), 'utf8');
 
-/** The guide as the reader reads it: its list items, tags stripped. */
+/** The guide as the reader reads it: its points, tags stripped. */
 function guideItems() {
-  // WA4: the title and the close button read their words from `about`; the points are li.sw-guide-pt
+  // WA4: the title and the close button read their words from `about`; a point is a <Point> (panels.jsx)
   const guide = SCREEN.slice(SCREEN.indexOf("'How to read this web'}</div>"), SCREEN.indexOf("'Got it'}</button>"));
-  const items = guide.match(/<li[\s>][\s\S]*?<\/li>/g) || [];
+  const items = guide.match(/<Point[\s>][\s\S]*?<\/Point>/g) || [];
   return items.map((s) => s.replace(/<[^>]+>/g, ''));
 }
 

@@ -20,6 +20,10 @@ import { kjvEncode } from './tokenize.js';
  * @property {string[]} terms        remaining bare terms
  */
 
+/** A typed word without the marks about it ("talents," "(grace)"): they are no part of it, and with one its related words were
+ *  never looked up. An apostrophe stays, it may be the word's own. @param {string} w */
+const bareWord = (w) => w.toLowerCase().replace(/^[^\p{L}\p{N}'\u2018\u2019]+|[^\p{L}\p{M}\p{N}'\u2018\u2019]+$/gu, '');
+
 /**
  * @param {string} q
  * @returns {TextQuery}
@@ -53,10 +57,9 @@ export function parseTextQuery(q) {
       else must.push(ph.toLowerCase());
       continue;
     }
-    if (p.charAt(0) === '-' && p.length > 1) { mustNot.push(p.slice(1).toLowerCase()); continue; }
-    if (p.charAt(0) === '+' && p.length > 1) { must.push(p.slice(1).toLowerCase()); continue; }
     if (glue && (p === 'NOT' || p === 'OR' || p === 'AND')) continue; // boolean glue — eaten
-    terms.push(p.toLowerCase());
+    const word = bareWord(p);
+    if (word) (p.charAt(0) === '-' ? mustNot : p.charAt(0) === '+' ? must : terms).push(word);
   }
   return { kind: 'text', phrase, cleanQuery: q.toLowerCase(), must, mustNot, terms };
 }

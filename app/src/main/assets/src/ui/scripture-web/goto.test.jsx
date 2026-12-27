@@ -101,7 +101,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
     });
     api.current = { cam: camera, sel, journey, goTo, frames, overlayFrameRef };
     return (
-      <div className="sw-root" ref={rootRef} tabIndex={0} onKeyDown={keys ? web.onKeyDown : rootKeys}>
+      <div className="sw-root" ref={rootRef} tabIndex={0} onKeyDown={keys ? web.onKeyDown : rootKeys} onFocus={web.onFocus}>
         <div className="sw-controls">{goTo.button}</div>
         {goTo.box}
         {sheet && (sel.detail || sel.listOpen) ? (
@@ -667,6 +667,18 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     expect(step(1)).toBe(2);
     expect(step(-1)).toBe(0);
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 100 });
+  });
+  // on a passage's card and a chapter's they walked the verse at the middle of the view, "No threads at Matthew 3:9."
+  it('[ and ] at a passage or a chapter step through what its card lists, wherever the web is', () => {
+    const { get, setAnnounce } = mountWeb({ cam: { x: 15551, ppv: 8 }, sheet: true });
+    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 100, verseEnd: 200 }); });
+    expect([step(1), step(1), step(1), step(1)], 'the strongest first, round and round').toEqual([1, 2, 0, 1]);
+    expect(setAnnounce, 'the verse outside the passage').toHaveBeenLastCalledWith('Genesis 1:301');
+    act(() => { get().sel.openPanel({ mode: 'group', chapter: 0 }); });
+    expect(get().sel.detail).toMatchObject({ kind: 'chapter' });
+    expect([step(-1), step(1), step(1)]).toEqual([0, 1, 2]);
+    expect(get().sel.detail, 'the card stays the chapter\'s').toMatchObject({ kind: 'chapter' });
   });
   // s24.5: the list was kept per verse whatever the density, so after a change [ and ] walked the
   // old density's lines (here thread 2, which Essential does not draw)

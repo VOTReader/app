@@ -20,6 +20,7 @@ import { decodeGraph } from './decode.js';
 import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
 import * as pm from './panel-model.js';
+import { translateVerse } from '../../data/translations.js';
 import * as ds from './describe.js';
 import { verseToX, fitPPV, maxZoomFor, END_GUTTER } from './geometry.js';
 
@@ -314,6 +315,21 @@ describe('shared pieces', () => {
     expect(pm.verseText(ref, 'nkjv')).toBe('TEXT john 3:16');
     globalThis.translateVerse = () => 'οὕτως γὰρ ἠγάπησεν';
     expect(pm.verseText(ref, 'orig'), 'beside the Hebrew and Greek the web stays in English').toBe('TEXT john 3:16');
+  });
+
+  // The BSB has no Acts 8:37: the reading page draws "NKJV" before the words lent to it, and the web gave them out as the BSB's
+  it('a verse the chosen Bible does not have says whose words stand there', () => {
+    globalThis.translateVerse = translateVerse;
+    globalThis.BIBLE_BSB = { acts: { 8: [{ n: 36, text: 'As they traveled along the road' }, { n: 38, text: 'And he gave orders' }] } };
+    try {
+      const at = (/** @type {number} */ n) => pm.verseText({ bookId: 'acts', chapter: 8, verse: n }, 'bsb');
+      expect(at(36)).toBe('As they traveled along the road');
+      expect(at(37)).toBe('NKJV · TEXT acts 8:37');
+      const v = vid('acts', 8, 36);
+      expect(pm.passageText(g, v, v + 1, 'bsb')).toBe('36 As they traveled along the road 37 NKJV · TEXT acts 8:37');
+      expect(pm.verseText({ bookId: 'acts', chapter: 8, verse: 37 }, 'nkjv'), 'the NKJV has it').toBe('TEXT acts 8:37');
+      expect(pm.verseText({ bookId: 'acts', chapter: 8, verse: 37 }, 'net'), 'an edition not in memory yet makes no claim').toBe('TEXT acts 8:37');
+    } finally { delete globalThis.BIBLE_BSB; }
   });
 });
 

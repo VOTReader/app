@@ -130,7 +130,7 @@ const stampOf = (t, look) => [tabContentKey(t), look, stylesName(), window.inner
 export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
   const open = useTabsOpen();
   React.useSyncExternalStore(subscribePictures, picturesVersion);
-  const [cur, setCur] = React.useState(/** @type {null | { id: string, root: HTMLElement, body: HTMLElement, w: number, h: number }} */ (null));
+  const [cur, setCur] = React.useState(/** @type {null | { id: string, root: HTMLElement, body: HTMLElement, w: number, h: number, stamp: string }} */ (null));
   const [ready, setReady] = React.useState(false);
   const hostRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const tried = React.useRef(/** @type {Map<string, string>} */ (new Map()));
@@ -172,7 +172,8 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
       const w = document.documentElement.clientWidth; const h = window.innerHeight;
       const { body } = openPage(host, { w, h, page: /** @type {string[]} */ (pageClassesOf(tab.screen || 'home')) });
       const root = document.createElement('div'); root.id = 'root'; body.appendChild(root);
-      React.startTransition(() => setCur({ id: wantId, root, body, w, h }));   // a tap or a scroll comes first
+      const stamp = stampOf(tab, latest.current.look);   // of now: a phone turned meanwhile asks for another drawing
+      React.startTransition(() => setCur({ id: wantId, root, body, w, h, stamp }));   // a tap or a scroll comes first
     };
     const look2 = () => {
       const quiet = open || (Date.now() - last >= QUIET_MS && document.visibilityState === 'visible' && !document.body.classList.contains('autoscroll-running'));
@@ -188,11 +189,11 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
   // Wait until the page stands (no loading view, its height the same for two looks), then take it.
   React.useEffect(() => {
     if (!cur) return undefined;
-    const { id, root, body, w, h } = cur;
+    const { id, root, body, w, h, stamp } = cur;
     const drawn = () => latest.current.tabs.find((t) => t.id === id);
     const done = (/** @type {any} */ picture) => {
-      const t = drawn();
-      if (t) { if (picture) keepPicture(t, picture, latest.current.look); if (!picture || !fits(pictureOf(t), latest.current.look)) tried.current.set(id, stampOf(t, latest.current.look)); }
+      const t = drawn();   // one with a picture that fits by now (the phone turned back) keeps that
+      if (t && !fits(pictureOf(t), latest.current.look)) { if (picture) keepPicture(t, picture, latest.current.look); if (!picture || !fits(pictureOf(t), latest.current.look)) tried.current.set(id, stamp); }
       setCur(null);
     };
     const first = drawn();
@@ -240,7 +241,7 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
       <BgDrawContext.Provider value={{ restore: latest.current.saved, views: tab.views }}>
         <ReadingDotContext.Consumer>{(dot) => (
           <ReadingDotContext.Provider value={dot ? { ...dot, screen } : dot}>
-            <ErrorBoundary fallback={null} resetKey={cur.id} onCatch={() => { tried.current.set(cur.id, stampOf(tab, look)); setCur(null); }}>
+            <ErrorBoundary fallback={null} resetKey={cur.id} onCatch={() => { tried.current.set(cur.id, cur.stamp); setCur(null); }}>
               {bgReading(screen) ? <ReaderStill tab={tab} build={routes} /> : <RouteSlot route={routes()[screen] || null} />}
               {barShown({ screen }) ? <TabBarView lit={litTab(screen, null)} /> : null}
             </ErrorBoundary>

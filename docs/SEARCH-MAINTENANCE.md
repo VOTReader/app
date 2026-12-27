@@ -155,6 +155,11 @@ the 4000". A line opens the passage only when the whole of it is a name (in any 
 ("fed", "slew") is its own name. Of 116 stories told so, 4 opened their passage before and 113 do now; before, 36 had their chapter nowhere
 among the first three verses.
 
+What stands under the passage's card is the story's (12-27, `stage-passage.js`): where it is told again (the section of another book under the
+same heading, so nothing is kept by hand), its most read verses (`search-worth.json`), the verses that say the name. Before, 159 of 428 names
+had a verse of another story first ("rich young ruler": Ruth 3:10). A row naming one verse is a line of the text and keeps the words' own list, so
+a story's row gives its whole span ("genesis 32:22-32").
+
 ## A misspelt word (12-25)
 
 - `near-word.js` `nearestWord` names the word meant by three things: what the slip costs (`slipCost`: a letter left out, one

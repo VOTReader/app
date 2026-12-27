@@ -177,6 +177,22 @@ describe('restoreMissing(): a merge, never a replace', () => {
     expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2', 'mine']);
   });
 
+  /* 12-27: the entries newer than the copy are gone, their photos and voice notes are not, and the sweep deleted those a week later. */
+  it('what the entries newer than the copy held is kept from the sweep; by hand, what is on its list since the loss as well', async () => {
+    const seen = () => JSON.parse(localStorage.getItem('vot-media-orphans-seen'));
+    localStorage.setItem('vot-media-orphans-seen', '{"older":5}');
+    await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = memorySink();
+    await DataSafety.run({ sink });
+    const { copies } = await DataSafety.status({ sink });
+    expect(seen(), 'a healthy start is no loss').toEqual({ older: 5 });
+    await seed({ 'vot-annotations': {}, 'vot-notes': {}, 'vot-links': [], 'vot-state': {} });
+    expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('restored');
+    expect(seen()).toEqual({ older: 5, '*': 1 });
+    expect(await DataSafety.restoreMissing({ sink, reload: vi.fn(), pick: copies[0] })).toBe(true);
+    expect(seen()).toEqual({ '*': 1 });
+  });
+
   /* break2 12-24: the library from before a restore was kept a week and offered to nobody: after Replace and a tap beside
      its sheet, what the reader had could not be reached. */
   it('the library from before a restore can be picked too, and is told apart; the health check never sees it', async () => {
@@ -751,7 +767,7 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect(localStorage.getItem('vot-restored-note')).toBeNull();
   });
 
-  it('restores on its own once per snapshot an hour; if the loss comes back, the banner asks', async () => {
+  it('restores on its own once per snapshot in ten minutes; if the loss comes back at once, the banner asks', async () => {
     const sink = memorySink();
     await snapshotYesterday(sink);
     await wipe();
@@ -762,6 +778,18 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect(await DataSafety.run({ sink, reload })).toBe('damaged');
     expect(reload).not.toHaveBeenCalled();
     expect(StorageHealth.getReport().dataMissing).not.toBeNull();
+  });
+
+  it('REPRO: a nearly full phone that Chrome clears every half hour gets its library back every time', async () => {
+    const sink = memorySink();
+    await snapshotYesterday(sink);
+    for (const later of [0, 30 * 60000, 60 * 60000]) {
+      await wipe();
+      StorageHealth.setDataMissing(null);
+      const at = Date.now() + later;
+      expect(await DataSafety.run({ sink, now: () => at, reload: vi.fn() })).toBe('restored');
+      DataSafety._resetForTests(); setStoreWriteFence(false);
+    }
   });
 
   it('ds5 s34.1: a library past the snapshot cap is logged and shown, and leave checks stay armed', async () => {
@@ -779,7 +807,7 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect((await DataSafety.status({ sink })).tooBig).toBe(0);
   });
 
-  it('ds5 s34.2: an auto-restore that could not run (another tab holds the backup lock) leaves the hour unspent', async () => {
+  it('ds5 s34.2: an auto-restore that could not run (another tab holds the backup lock) leaves the next start its turn', async () => {
     const sink = memorySink();
     await snapshotYesterday(sink);
     await wipe();
@@ -986,6 +1014,87 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       db.onclose();                                    // what Chromium does when it finds the store corrupt
       await vi.waitFor(() => expect(sink.save.mock.calls.length).toBe(before + 1));
       expect(Object.keys(JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-notes'])).toContain('a4');
+    });
+
+    // Chrome throws a whole site's storage away on a nearly full phone, under the open page (2026-12-26). What the page holds in
+    // memory goes into one last copy, and the next document puts that back.
+    describe('the storage is gone under the open page (web)', () => {
+      const note = (id) => ({ groupId: id, body: id, created: 5, updated: 5 });
+      const notes = () => Object.keys(JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-notes']);
+      let sink;
+      let n;
+      beforeEach(async () => {
+        localStorage.setItem('vot-ls-cleanup-done', '1');
+        sink = memorySink('opfs');
+        sink.save.mockImplementation(async (json) => { const name = snapshotName(Date.now() + 1000 * (sink.files.size + 1)); sink.files.set(name, json); return name; });
+      });
+      const gone = async () => {
+        n = sink.save.mock.calls.length;
+        const db = await IDBAdapter.open();
+        db.close();
+        await new Promise((res) => { indexedDB.deleteDatabase(IDBAdapter.DB_NAME).onsuccess = res; });
+        db.onclose();
+      };
+      const saved = () => vi.waitFor(() => expect(sink.save.mock.calls.length).toBe(n + 1));
+
+      it('the Liked Songs, which no store holds, are in it', async () => {
+        const votes = { 'song-votes': { ASLJwIIL: { v: 1, at: 5 } } };
+        await IDBAdapter.put('meta', 'song-votes', votes['song-votes']);
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { ...NOTES, a4: note('a4') };
+        vi.stubGlobal('SongVotes', { all: () => ({ Zj7pQ2xK: { v: 1, at: 9 } }) });   // liked a minute ago
+        try {
+          await gone();
+          await saved();
+        } finally { vi.unstubAllGlobals(); }
+        expect(JSON.parse(sink.save.mock.calls.at(-1)[0]).meta).toEqual({ 'song-votes': { ...votes['song-votes'], Zj7pQ2xK: { v: 1, at: 9 } } });
+      });
+
+      it('what another tab saved meanwhile is in it, and what this page deleted since its own copy is not', async () => {
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { a1: NOTES.a1, mine: note('mine') };
+        await gone();
+        await saved();
+        expect(notes()).toEqual(['a1', 'mine']);
+        const theirs = { ...JSON.parse(sink.save.mock.calls[0][0]) };
+        theirs.stores = { ...theirs.stores, 'vot-notes': { ...NOTES, theirs: note('theirs') } };
+        await sink.save(JSON.stringify(theirs));
+        expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+        byName('vot-notes')._cache = { mine: note('mine') };   // deleted here since: gone from the next one, but for what the other copy has
+        await DataSafety.saveLatest({ sink });
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+      });
+
+      it("another tab's note that came into this page's own copy from the database stays, though its memory never saw it", async () => {
+        await healthyBoot(sink);
+        await IDBAdapter.put('vot-notes', 'v', { ...NOTES, theirs: note('theirs') });
+        expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+        byName('vot-notes')._cache = { ...NOTES, mine: note('mine') };
+        await gone();
+        await saved();
+        expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
+      });
+
+      it('the reader cleared the site himself (localStorage went too): nothing is kept, now or later', async () => {
+        await healthyBoot(sink);
+        byName('vot-notes')._cache = { ...NOTES, a4: note('a4') };
+        localStorage.clear();
+        await gone();
+        expect(await DataSafety.saveLatest({ sink })).toBe('off');
+        localStorage.setItem('vot-ls-cleanup-done', '1');      // whatever is written there after it
+        expect(await DataSafety.saveLatest({ sink })).toBe('off');
+        expect(sink.save.mock.calls.length).toBe(n);
+      });
+
+      it('a page behind another one leaves it to that one: its copy was made as it went there', async () => {
+        await healthyBoot(sink);
+        vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        byName('vot-notes')._cache = {};                       // stale: opened long ago
+        await gone();
+        await new Promise((r) => setTimeout(r, 20));
+        expect(sink.save.mock.calls.length).toBe(n);
+      });
     });
   });
 
@@ -1500,6 +1609,28 @@ describe('data-3: one unreadable store does not stop the snapshots', () => {
       sink.read = vi.fn(async () => '');
       await DataSafety.bringBack({ sink });
       expect(sink.read).not.toHaveBeenCalled();
+    });
+
+    it('the journal came back short: the photos its lost entries held are kept (the sweep is told); no other part tells it so', async () => {
+      const seen = () => JSON.parse(localStorage.getItem('vot-media-orphans-seen'));
+      localStorage.setItem('vot-media-orphans-seen', '{"old":5}');
+      await breakIt();
+      await DataSafety.bringBack({ sink: memorySink() });                            // the history
+      expect(seen()).toEqual({ old: 5 });
+      const journal = CachedStore('vot-journal', { list: [] }, { idb: true });
+      journal._backgroundRetryDelays = [];
+      const sink = memorySink();
+      sink.files.set(...copy('snap-20261226-191400.json', { 'vot-journal': { list: [{ id: 'j1', blocks: [] }] } }));
+      for (const from of [memorySink(), sink]) {                                     // begun empty; then from a copy older than the last entries
+        localStorage.setItem('vot-media-orphans-seen', from === sink ? '{"old":' : '{"old":5}');   // a broken list keeps too
+        await IDBAdapter.put('vot-journal', 'v', BROKEN);
+        journal._resetForTests();
+        await journal._hydrate();
+        expect(journal.isUnreadable()).toBe(true);
+        await DataSafety.bringBack({ sink: from });
+        expect((journal._load().list || []).length).toBe(from === sink ? 1 : 0);
+        expect(seen()).toEqual(from === sink ? { '*': 1 } : { old: 5, '*': 1 });
+      }
     });
 
     it('another tab is changing the library: nothing is touched', async () => {

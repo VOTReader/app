@@ -43,10 +43,12 @@
       from the stores' MEMORY (one page, so memory is the library: no wait on a
       save the kill may cut short, and it works when the database is failing);
       on the web from the database (another tab may hold what this one never
-      saw), memory only when that cannot be read. It is judged like the boot
+      saw), memory only when that cannot be read, joined then with the newest
+      copy another tab saved since this page opened. It is judged like the boot
       pass: a library under half of the last one raises the finding instead.
       Never while a restore, import or Clear All has fenced the stores, nor
-      after another tab deleted or upgraded the database. The daily prune keeps
+      after another tab deleted or upgraded the database, or the reader cleared
+      the site in the browser's settings. The daily prune keeps
       the newest of each day, so a wipe now costs nothing made before the
       reader last left the app, instead of up to a day.
    5. AUTO-RESTORE: a library that comes back with NOTHING in it (no
@@ -54,9 +56,10 @@
       history) beside a snapshot that had something is a thrown-away
       database, not a reader's choice (Clear All and an import set the skip
       token; Android's "Clear storage" and an uninstall take the snapshots
-      too). It is restored at once and the page reloads, at most once an hour
-      per snapshot (a store that keeps coming back empty gets the banner, not
-      a reload loop). Any smaller drop still asks. Either restore leaves a
+      too). It is restored at once and the page reloads, at most once in ten
+      minutes per snapshot (a store that keeps coming back empty gets the
+      banner, not a reload loop; Chrome clears a nearly full phone every half
+      hour, snapshot-sink.js). Any smaller drop still asks. Either restore leaves a
       note, and the next boot's toast says which copy came back. An empty
       library the reader chose (the skip token, or Keep as is) IS snapshotted,
       so no later boot measures it against an older full copy and undoes it.
@@ -70,7 +73,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { IDBAdapter } from '../stores/idb-adapter.js';
-import { storesNotLoaded, storesUnreadable, registeredStores, setStoreWriteFence, isStoreWriteFenced } from '../stores/cached-store.js';
+import { storesNotLoaded, storesUnreadable, registeredStores, setStoreWriteFence, isStoreWriteFenced, LS_CLEANUP_DONE_KEY } from '../stores/cached-store.js';
 import {
   mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeJournalIndexStore, mergeStateStore, putBackJournal, putBackNotes,
 } from '../stores/store-merge.js';
@@ -80,7 +83,7 @@ import { snapshotSink, snapshotTime } from './snapshot-sink.js';
 import { showToast } from './toast.js';
 import { announceLibraryChange, heldByOtherTab } from './other-tabs.js';
 import { withBackupLockWithin } from './backup-lock.js';
-import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
+import { applyBackupMeta, readBackupMeta, SONG_VOTES_META } from './song-votes-backup.js';
 import { deviceCopy } from './device-word.js';
 import { storeLabel, storeNames } from './store-labels.js';
 
@@ -109,9 +112,9 @@ function _tooBig(n) {
 }
 /** Stores never snapshotted: song bytes (gigabytes; they come back from the song sites). */
 const SKIP_STORES = new Set(['offline-songs']);
-/** localStorage {name, at} of the last auto-restore: once an hour per snapshot (5). In LS_SKIP_LIST. */
+/** localStorage {name, at} of the last auto-restore: once in ten minutes per snapshot (5). In LS_SKIP_LIST. */
 export const AUTO_RESTORE_KEY = 'vot-auto-restore';
-const AUTO_RESTORE_WINDOW_MS = 3600000;
+const AUTO_RESTORE_WINDOW_MS = 600000;
 /** localStorage {at, auto}: a restore just ran; the next boot's toast says from when. In LS_SKIP_LIST. */
 export const RESTORED_NOTE_KEY = 'vot-restored-note';
 /** A snapshot while the reader is in the app, if anything changed (4). */
@@ -171,7 +174,7 @@ export function looksDamaged(then, now) {
 const _unreadableNames = () => new Set(storesUnreadable().map((s) => s._idbStoreName));
 
 /** Stores not loaded that waiting could still bring (data-3: an unreadable one never will). */
-const _stillLoading = () => storesNotLoaded().filter((s) => !(typeof s.isUnreadable === 'function' && s.isUnreadable()));
+const _stillLoading = () => storesNotLoaded().filter((s) => !s.isUnreadable());
 
 /** Every registered store's record straight from the database, an unreadable one (data-3) left out. @returns {Promise<Record<string, any>>} */
 async function collectStores() {
@@ -197,8 +200,8 @@ function collectMemory() {
   for (const store of registeredStores()) {
     const name = store._idbStoreName;
     if (!name || SKIP_STORES.has(name)) continue;
-    if (typeof store.getState === 'function' && store.getState() !== 'loaded') return null;
-    const v = typeof store._load === 'function' ? store._load() : undefined;
+    if (store.getState() !== 'loaded') return null;
+    const v = store._load();
     if (v !== undefined && v !== null) out[name] = v;
   }
   return out;
@@ -211,13 +214,13 @@ function isWiped(m) {
 
 /** True when this boot's open had to create the database: run the pass at once (HydrationGate). */
 export function freshDatabase() {
-  try { const info = IDBAdapter.openInfo && IDBAdapter.openInfo(); return !!info && info.oldVersion === 0; } catch (_e) { return false; }
+  try { const info = IDBAdapter.openInfo(); return !!info && info.oldVersion === 0; } catch (_e) { return false; }
 }
 
 /** W9: this boot's open created the database, or the browser said it lost data in it. */
 function _databaseReset() {
   if (freshDatabase()) return true;
-  try { const info = IDBAdapter.openInfo && IDBAdapter.openInfo(); return !!info && !!info.dataLoss && info.dataLoss !== 'none'; } catch (_e) { return false; }
+  try { const info = IDBAdapter.openInfo(); return !!info && !!info.dataLoss && info.dataLoss !== 'none'; } catch (_e) { return false; }
 }
 
 /** A summary with the read marks left out: a progress reset took them on purpose (W9). @param {ReturnType<typeof summarize>} m */
@@ -243,9 +246,16 @@ async function _newestReadable(sink, list) {
   return { entry: null, snap: null, failed };
 }
 
-/** data-rest-n1: Liked Songs (IDB meta's votes map) for a snapshot; null when none or unreadable. */
+/** @type {any} */ let _meta = null;
+/** data-rest-n1: Liked Songs (IDB meta's votes map) for a snapshot; null when none. No store holds them: once the database is gone, as read last, with what
+ *  the other tab's copy had (_collectForLeave) and what the songs' own page knows. */
 async function _collectMeta() {
-  try { return await readBackupMeta(IDBAdapter); } catch (_e) { return null; }
+  try { _meta = await readBackupMeta(IDBAdapter); } catch (_e) {
+    const votes = (/** @type {any} */ from) => obj(obj(from).meta)[SONG_VOTES_META];
+    const live = /** @type {any} */ (globalThis).SongVotes;
+    _meta = { [SONG_VOTES_META]: Object.assign({}, votes(_theirs), votes({ meta: _meta }), live && live.all()) };
+  }
+  return _meta;
 }
 
 /** A stores JSON with the meta that rides beside it, for the "same as last time" check. @param {string} json @param {any} meta */
@@ -285,7 +295,7 @@ function snapshotJsonOf(storesJson, summary, ms, metaJson) {
 
 /** What the database told this boot, for the data-health line. */
 function _openNote() {
-  const info = IDBAdapter.openInfo && IDBAdapter.openInfo();
+  const info = IDBAdapter.openInfo();
   if (!info) return '';
   const lost = !!info.dataLoss && info.dataLoss !== 'none';
   if (info.oldVersion !== 0 && !lost) return '';            // an ordinary schema upgrade (v12 -> v13)
@@ -293,15 +303,15 @@ function _openNote() {
     (lost ? ', dataLoss ' + info.dataLoss + (info.dataLossMessage ? ' (' + info.dataLossMessage + ')' : '') : '');
 }
 
-/** May this boot restore `name` on its own? Once an hour per snapshot (5). Taken before the
- *  restore (its reload must find the hour spent); ds5 s34.2: a restore that then did not run
- *  hands it back (_refundAutoRestore), so a busy lock or another tab does not cost the hour.
+/** May this boot restore `name` on its own? Once in ten minutes per snapshot (5). Taken before the
+ *  restore (its reload must find it spent); ds5 s34.2: a restore that then did not run
+ *  hands it back (_refundAutoRestore), so a busy lock or another tab does not cost it.
  *  @param {string} name @param {number} ms @returns {{ prev: string | null } | null} */
 function _mayAutoRestore(name, ms) {
   try {
     const prev = localStorage.getItem(AUTO_RESTORE_KEY);
     const last = JSON.parse(prev || 'null');
-    if (last && last.name === name && Math.abs(ms - (+last.at || 0)) < AUTO_RESTORE_WINDOW_MS) return null;   // a clock set back does not stretch the hour
+    if (last && last.name === name && Math.abs(ms - (+last.at || 0)) < AUTO_RESTORE_WINDOW_MS) return null;   // a clock set back does not stretch it
     localStorage.setItem(AUTO_RESTORE_KEY, JSON.stringify({ name, at: ms }));
     return { prev };
   } catch (_e) { return null; }                  // no storage, no guard: never restore on our own
@@ -347,10 +357,20 @@ export async function bringBack(opts) {
     }
   } catch (e) { DiagnosticLog.warn('data-health', 'could not bring back a broken part: ' + ((e && /** @type {any} */ (e).name) || e)); }
   if (!back.length && !gone.length) return;
+  if (back.concat(gone).includes('vot-journal')) _keepLostMedia();
   DiagnosticLog.warn('data-health', 'pieces gone: ' + (back.join(', ') || 'none') + ' put back from a copy, ' + (gone.join(', ') || 'none') + ' begun anew');
   const text = (back.length ? 'Your ' + storeNames(back) + ' came back from the copy saved ' + _whenSaid(at) + '. ' : '')
     + (gone.length ? deviceCopy('This phone lost your ' + storeNames(gone) + ', and there is no copy here. A backup file you saved brings back what was in it.') : '');
   try { showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: text.trim(), durationMs: gone.length ? 15000 : 8000 }); } catch (_e) { /* no document */ }
+}
+
+/** The journal comes back empty, or from a copy older than its last entries: the photos and voice notes those held are no orphans, and the sweep keeps
+ *  what it now finds unreferenced for the first time ('*' in its list, use-journal-media-sweep.js heldLongEnough). They went after a week (12-27).
+ *  `anew`: the sweep has run since the loss and listed them, so its list goes too. @param {boolean} [anew] */
+function _keepLostMedia(anew) {
+  /** @type {any} */ let seen = null;
+  try { if (!anew) seen = JSON.parse(localStorage.getItem('vot-media-orphans-seen') || '{}'); } catch (_e) { /* a broken list begins anew */ }
+  try { localStorage.setItem('vot-media-orphans-seen', JSON.stringify({ ...seen, '*': 1 })); } catch (_e) { /* no storage: the sweep keeps everything */ }
 }
 
 /** When a copy was saved, in words ('earlier' when it does not say). @param {any} at */
@@ -492,6 +512,7 @@ async function _run(opts) {
     // after a Clear All that landed while the snapshot saved (vs3).
     if (!_cleared) await weeklyCopy({ now, stores, meta, bridge: opts && opts.weeklyBridge });
     if (!saved) return 'failed';
+    _mine = saved;
     _arm(sink, summary, _withMeta(_memoryJson(), meta));
     return 'snapshotted';
   } catch (e) {
@@ -522,6 +543,12 @@ let _lastHiddenSaveAt = 0;
 let _again = false;
 /** The browser force-closed the database: only memory is left to read. */
 let _dbClosed = false;
+/** The last copy this page saved, all of it known to its memory too, and the newest other one since the page opened (_collectForLeave). */
+/** @type {any} */ let _mine = '';
+/** @type {any} */ let _theirs = null;
+/** Chrome's own clearing leaves localStorage: where the mark of every start (clearLegacyLs) went with the database, the reader cleared the site himself. */
+const _mark = () => { try { return !!localStorage.getItem(LS_CLEANUP_DONE_KEY); } catch (_e) { return false; } };
+let _marked = false;
 /** @type {(() => void) | null} */ let _disarm = null;
 
 /** The stores in memory as JSON ('' when one has not loaded). */
@@ -540,7 +567,8 @@ function _arm(sink, summary, savedJson) {
   _lastSummary = summary;
   _lastStoresJson = savedJson;
   _autoSink = sink;
-  if (_disarm || typeof document === 'undefined') return;
+  _marked = _mark();
+  if (_disarm) return;
   const hidden = () => {
     if (document.visibilityState !== 'hidden' || Date.now() - _lastHiddenSaveAt < HIDDEN_GAP_MS) return;
     _lastHiddenSaveAt = Date.now();
@@ -548,24 +576,29 @@ function _arm(sink, summary, savedJson) {
   };
   const pagehide = () => { saveLatest({ sink: _autoSink }); };
   const timer = setInterval(() => { if (document.visibilityState === 'visible') saveLatest({ sink: _autoSink }); }, PERIODIC_MS);
-  const offClose = typeof IDBAdapter.onBrowserClose === 'function' ? IDBAdapter.onBrowserClose(() => { _dbClosed = true; StorageHealth.setDatabaseClosed(); saveLatest({ sink: _autoSink }); }) : null;
+  const offClose = IDBAdapter.onBrowserClose(() => {
+    _dbClosed = true;
+    StorageHealth.setDatabaseClosed();
+    // (a page behind another one saved as it went there, and may know less by now)
+    if (!document.hidden || sink.kind === 'android') saveLatest({ sink: _autoSink });
+  });
   // Another tab deleted (Clear All) or upgraded the database: this page's memory is
   // no longer the library, so it saves nothing more until it reloads. A delete while
   // this page's own Clear All runs is that Clear All's (the backup lock keeps every
   // other tab's out): _cleared already holds the saves, and a failed one lifts it
   // (abortClear), so the library that survived it is snapshotted again (sweep v034).
-  const offVersion = typeof IDBAdapter.onVersionChange === 'function' ? IDBAdapter.onVersionChange((/** @type {any} */ ev) => {
+  const offVersion = IDBAdapter.onVersionChange((/** @type {any} */ ev) => {
     if (_cleared && !(ev && typeof ev.newVersion === 'number')) return;
     _healthy = false;
-  }) : null;
+  });
   document.addEventListener('visibilitychange', hidden);
   window.addEventListener('pagehide', pagehide);
   _disarm = () => {
     document.removeEventListener('visibilitychange', hidden);
     window.removeEventListener('pagehide', pagehide);
     clearInterval(timer);
-    if (offClose) offClose();
-    if (offVersion) offVersion();
+    offClose();
+    offVersion();
   };
 }
 
@@ -578,11 +611,20 @@ function _arm(sink, summary, savedJson) {
  * @returns {Promise<Record<string, any> | null>}
  */
 async function _collectForLeave(sink) {
-  if ((sink && sink.kind === 'android') || _dbClosed) return collectMemory();
-  try {
-    await Promise.all(registeredStores().map((s) => (typeof s.whenSaved === 'function' ? s.whenSaved() : true)));
-    return await collectStores();
-  } catch (_e) { return collectMemory(); }
+  const web = !(sink && sink.kind === 'android');
+  if (web && !_dbClosed) {
+    try {
+      await Promise.all(registeredStores().map((s) => s.whenSaved()));
+      return await collectStores();
+    } catch (_e) { /* memory, then */ }
+  }
+  const lib = collectMemory();
+  if (!web || !lib) return lib;
+  // This page's memory lacks what another tab saved since it opened, and its copy would take the place of the one that has it: both go in.
+  const last = (await sink.list())[0];
+  if (last && last.name !== _mine && last.at > performance.timeOrigin) _theirs = _parse(await sink.read(last.name)) || _theirs;
+  for (const n in _theirs && _theirs.stores) lib[n] = mergeForRestore(n, lib[n], _theirs.stores[n]);
+  return lib;
 }
 
 /**
@@ -593,7 +635,9 @@ async function _collectForLeave(sink) {
  */
 export async function saveLatest(opts) {
   if (_saving) { _again = true; return /** @type {any} */ (_saving); }
-  const p = _saveLatest(opts);
+  const save = () => _saveLatest(opts);
+  // from memory, one page after the other: the second takes in what the first saved
+  const p = _dbClosed && navigator.locks ? navigator.locks.request('vot-copies', save).catch(save) : save();
   _saving = p;
   try { return /** @type {any} */ (await p); } finally {
     if (_saving === p) _saving = null;
@@ -635,8 +679,11 @@ async function _saveLatest(opts) {
     if (storesJson === _lastStoresJson) return 'unchanged';
     const json = snapshotJsonOf(onlyStores, summary, now(), metaJson);
     if (json.length > _maxSnapshotBytes) { _tooBig(json.length); return 'failed'; }
+    if (_dbClosed && _marked && !_mark()) _cleared = true;
     if (_cleared || isStoreWriteFenced()) return 'off';
-    if (!(await sink.save(json))) return 'failed';
+    const saved = await sink.save(json);
+    if (!saved) return 'failed';
+    _mine = _dbClosed || score(summary) === score(summarize(collectMemory())) ? saved : '';   // else another tab's things came from the database
     _lastStoresJson = storesJson;
     _lastSummary = summary;
     return 'snapshotted';
@@ -686,6 +733,8 @@ export function _resetForTests(opts) {
   _saving = null;
   _again = false;
   _dbClosed = false;
+  _mine = '';
+  _theirs = _meta = null;
   _cleared = false;
   _verdict = _newVerdict();
 }
@@ -945,7 +994,7 @@ async function _restoreLocked(sink, missing, snap, opts) {
   let wrote = false;
   /** @type {string[]} */ const written = [];   // data-rest-n2: what a restore cut off part way had put back
   try {
-    await Promise.all(registeredStores().map((s) => (typeof s.whenSaved === 'function' ? s.whenSaved() : true)));
+    await Promise.all(registeredStores().map((s) => s.whenSaved()));
     const live = await collectStores();
     const wiped = isWiped(summarize(live));
     const before = !!(opts && opts.pick && opts.pick.before);
@@ -953,6 +1002,7 @@ async function _restoreLocked(sink, missing, snap, opts) {
     // data-rest-n2: a part this build does not know (a snapshot a newer build wrote) has no place to go here: its write
     // threw and took the whole restore with it. It is left alone; the parts this build knows come back.
     const known = new Set(registeredStores().map((s) => s._idbStoreName).filter(Boolean));
+    _keepLostMedia(!!(opts && opts.pick));           // picked by hand: days after the loss, maybe
     for (const name of Object.keys(snap.stores)) {
       if (SKIP_STORES.has(name) || !known.has(name)) continue;
       const merged = mergeForRestore(name, live[name], snap.stores[name], { wiped, before, media });
@@ -1141,4 +1191,4 @@ export async function weeklyCopy(p) {
   return 'failed';
 }
 
-export const DataSafety = { bringBack, savePreImport, whenJudged, judgedHealthy, weeklyStatus, setWeeklyOn, clearWeeklyCopies, run, saveLatest, freshDatabase, restoreMissing, acceptCurrent, beginClear, abortClear, clearSnapshots, status, summarize, score, looksDamaged, mergeForRestore, HEALTH_SKIP_KEY, SKIP_CLEAR_ALL, PROGRESS_RESET_KEY, _resetForTests };
+export const DataSafety = { bringBack, savePreImport, whenJudged, judgedHealthy, weeklyStatus, setWeeklyOn, clearWeeklyCopies, run, saveLatest, freshDatabase, restoreMissing, acceptCurrent, beginClear, abortClear, clearSnapshots, status, _resetForTests };

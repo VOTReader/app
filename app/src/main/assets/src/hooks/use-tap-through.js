@@ -129,6 +129,24 @@ export function useTapThrough({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setFromMatthewCh is a tabField setter (identity-stable)
   }, [screen, fromMatthewCh]);
 
+  /* The jump itself. NAV2: only a LetterView / WtlbEntryView destination consumes pendingHighlight. A study chapter
+     (bible-study-chapter) has no reader, so the slot would LINGER there and a later letter with a colliding id would
+     pulse a stale highlight: it is cleared instead. */
+  const openText = (/** @type {any} */ dest, /** @type {string | null | undefined} */ excerpt) => {
+    if (excerpt && !dest.isStudy) {
+      window.navHandoff.set('pendingHighlight', { excerpt: excerpt, letterId: dest.id });
+    } else {
+      window.navHandoff.clear('pendingHighlight');
+    }
+    if (dest.isStudy) {
+      setStudyId(dest.studyId);
+      setStudyChapterId(dest.studyChapterId);
+    } else {
+      setLetterId(dest.id);
+    }
+    setScreen(dest.screen);
+  };
+
   const goToLetterFromMatthew = (vol, letter, excerpt) => {
     const dest = resolveVotLetter(vol, letter);
     if (!dest) return; // defensive: unknown letter → no-op (no blackscreen)
@@ -146,23 +164,8 @@ export function useTapThrough({
       sourceVolumeLabel: null,
       destSnapshot: destSnapshotOf(dest),
     });
-    // NAV2: only a LetterView / WtlbEntryView destination consumes pendingHighlight.
-    // A study chapter (bible-study-chapter) has no reader, so setting the slot there
-    // would leave it to LINGER — a later letter with a colliding id would then pulse
-    // a stale highlight. Clear it for non-consumable destinations instead.
-    if (excerpt && !dest.isStudy) {
-      window.navHandoff.set('pendingHighlight', { excerpt: excerpt, letterId: dest.id });
-    } else {
-      window.navHandoff.clear('pendingHighlight');
-    }
     setFromMatthewCh({ chapterNum });
-    if (dest.isStudy) {
-      setStudyId(dest.studyId);
-      setStudyChapterId(dest.studyChapterId);
-    } else {
-      setLetterId(dest.id);
-    }
-    setScreen(dest.screen);
+    openText(dest, excerpt);
   };
 
   /* In-app letter tap-through from a footnote (link / seeAlso).
@@ -199,20 +202,7 @@ export function useTapThrough({
       sourceNote: (meta && meta.sourceNote) || null,
       destSnapshot: destSnapshot,
     });
-    // NAV2: see goToLetterFromMatthew — only a letter/wtlb destination consumes
-    // pendingHighlight; a study chapter would leave the slot lingering (stale pulse).
-    if (target.excerpt && !dest.isStudy) {
-      window.navHandoff.set('pendingHighlight', { excerpt: target.excerpt, letterId: dest.id });
-    } else {
-      window.navHandoff.clear('pendingHighlight');
-    }
-    if (dest.isStudy) {
-      setStudyId(dest.studyId);
-      setStudyChapterId(dest.studyChapterId);
-    } else {
-      setLetterId(dest.id);
-    }
-    setScreen(dest.screen);
+    openText(dest, target.excerpt);
   };
 
   return { goToLetterFromMatthew, openInAppLetter };
