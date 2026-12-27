@@ -77,6 +77,7 @@ import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
+import { tabItOpensIn } from '../../hooks/use-new-tab-click.js';
 
 /* The zoom ceiling (maxZoomOf), the frame, the render arguments and the y
    frame live in utils/scripture-web/web-frame.js, pure and tested; the
@@ -633,7 +634,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     // and the hook snapshots the current screen as the return target — so a
     // jump from here comes back HERE.
     const at = (/** @type {any} */ cam) => cam && Object.assign({}, cam, { view: viewRef.current });
-    resumeWeb[tab] = camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: webCamsRef.current,
+    // a Ctrl-click's place opens in a tab of its own, whose Back comes here too
+    resumeWeb[tab] = resumeWeb[tabItOpensIn(tab)] = camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: webCamsRef.current,
       focus: Object.assign({}, focusRef.current), detail, row, pathStop, way: wayRef.current,
       filters: web.filters, trail: journey.snapshot(), off: !journey.here, putAway } : null;
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web' });

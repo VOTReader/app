@@ -24,12 +24,14 @@ import { showUndoToast } from '../utils/toast.js';
 import { tabContentKey, tabLabel } from '../utils/tabs.js';
 import { useRefMirror } from './use-ref-mirror.js';
 
-/** True while a click is sent on for a new tab. What it opens nobody reads yet, so it is no resume place and starts no
+/** The new tab's id while a click is sent on for it. What it opens nobody reads yet, so it is no resume place and starts no
     reading day (the Contents page under it gained a "Continue" card of a letter never seen); once that tab is on screen,
     use-reading-position-nav.js arms it as it does any page. */
-let aside = false;
+let aside = '';
 /** @template {(...args: any[]) => void} F @param {F} arm useReadingDwell's setActiveReadKey @returns {F} */
 export const unlessAside = (arm) => /** @type {F} */ ((...args) => { if (!aside) arm(...args); });
+/** The tab that what is opened now stands in: the new one while a click is sent on for it. @param {string} tab  the one on screen */
+export const tabItOpensIn = (tab) => aside || tab;
 
 /** What a click can open something with. A real link is the browser's own. */
 const CONTROL = 'button, [role="button"], [role="link"]';
@@ -59,9 +61,9 @@ export function useNewTabClick({ tabState, switchToTab, cancelDwell, max, on }) 
       /** @type {any} */ let opened = null;
       // The same click without the key: a handler sees nothing but a click, and this listener lets it pass.
       const before = waiting();
-      aside = tabs.length < now.current.max;
+      aside = tabs.length < now.current.max ? id : '';
       try { /** @type {Element} */ (e.target).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: e.type === 'click' ? e.detail : 1, clientX: e.clientX, clientY: e.clientY })); }
-      finally { aside = false; }
+      finally { aside = ''; }
       const front = [...waiting()].some(([k, v]) => v != null && before.get(k) !== v);
       if (front) now.current.cancelDwell();
       setTabs((/** @type {any[]} */ prev) => {
