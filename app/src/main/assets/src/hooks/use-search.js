@@ -322,6 +322,7 @@ export function useSearch({
   const [searchScope, setSearchScope] = tabField('searchScope');
   const [searchContext, setSearchContext] = tabField('searchContext');
   const [fromSearchIndex, setFromSearchIndex] = tabField('fromSearchIndex');
+  const [journalEntryId, setJournalEntryId] = tabField('journalEntryId');
 
   // searchOriginRef so goSearchOrigin's closure reads the latest origin
   // without recreating the function each render (same pattern as the
@@ -335,8 +336,8 @@ export function useSearch({
     openRouteFresh('search'); // a new open, even from a result opened from Search (lw-check-fix-8)
     // The study fields ride along: a bible-study hit overwrites them, and Back
     // to a 'bible-study-chapter' origin would otherwise open the hit's study
-    // (sweep v060).
-    setSearchOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId });
+    // (sweep v060). So does the journal entry, as one of its words is searched for.
+    setSearchOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId });
     // Compute the reading-position context so SearchScreen can offer an
     // optional "In {Book/Volume}" scope chip. null = opened outside a
     // reading screen (home/indexes/settings) → no chip shown.
@@ -400,6 +401,7 @@ export function useSearch({
       // An origin persisted before v060 has no study keys: leave the study alone.
       if (o.studyId !== undefined) setStudyId(o.studyId);
       if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);
+      if (o.journalEntryId) setJournalEntryId(o.journalEntryId);
     } else {
       goHome();
     }

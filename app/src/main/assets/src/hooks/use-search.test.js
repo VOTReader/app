@@ -463,8 +463,22 @@ describe('useSearch — goSearchOrigin', () => {
     expect(backOnSearch.setStudyChapterId).toHaveBeenLastCalledWith('x-ch2');
   });
 
+  it('Back from Search returns to the journal entry it was opened from, not to an entry opened from the results', () => {
+    const tabField = makeTabField(), [, setEntry] = tabField('journalEntryId');
+    setEntry('entry-a');
+    const { result, rerender } = renderHook((p) => useSearch(p), { initialProps: { ...baseProps(), tabField, screen: 'journal-viewer' } });
+    act(() => { result.current.goSearch(); });
+    setEntry('entry-b');
+    const backOnSearch = { ...baseProps(), tabField, screen: 'search' };
+    rerender(backOnSearch);
+    act(() => { result.current.goSearchOrigin(); });
+    expect(backOnSearch.setScreen).toHaveBeenCalledWith('journal-viewer');
+    expect(tabField('journalEntryId')[0]).toBe('entry-a');
+  });
+
   it('an origin saved before the study fields existed leaves the study untouched (persisted tab state)', () => {
     const tabField = makeTabField();
+    tabField('journalEntryId')[1]('entry-b');
     const [, setSearchOrigin] = tabField('searchOrigin');
     setSearchOrigin({ screen: 'vol-two-letter', bookId: null, chapterNum: null, letterId: 'wide-path' });
     const props = { ...baseProps(), tabField, screen: 'search' };
@@ -473,6 +487,7 @@ describe('useSearch — goSearchOrigin', () => {
     expect(props.setScreen).toHaveBeenCalledWith('vol-two-letter');
     expect(props.setStudyId).not.toHaveBeenCalled();
     expect(props.setStudyChapterId).not.toHaveBeenCalled();
+    expect(tabField('journalEntryId')[0]).toBe('entry-b');
   });
 });
 
