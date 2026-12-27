@@ -1243,6 +1243,19 @@ describe('PlatformBridge — Web recording (MediaRecorder + AnalyserNode)', () =
     expect(completeCb.mock.calls[0][3].size).toBe(13);
     expect(bridge.nativeRecordSnapshot()).toBeNull();
   });
+
+  /* When iOS ends its storage process every Blob in the page is dead, and new Blob() leaves dead pieces out without a word: a
+     take of 26,000 bytes was saved as 40. */
+  it('the pieces are kept as bytes, so a take outlives the Blobs it came in', async () => {
+    bridge.requestMicPermission();
+    await new Promise((r) => setTimeout(r, 0));
+    bridge.nativeRecordStart();
+    const piece = (/** @type {number} */ n) => ({ size: n, arrayBuffer: async () => new Uint8Array(n).buffer, toString: () => '' });   // '': what new Blob() makes of a dead one
+    recOnDataAvailable({ data: piece(5) });
+    recOnDataAvailable({ data: piece(7) });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(bridge.nativeRecordSnapshot().blob.size).toBe(12);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────

@@ -200,6 +200,7 @@ export var JournalMediaStore = (function() {
   var _dbPromise = null;
   /** The open connection and the way it came in. @type {IDBDatabase | null} */
   var _db = null;
+  var _ended = false;
   /** @type {IDBFactory} */
   var _from;
   // PERF2: an LRU of live object URLs (id -> blob: URL). Each entry pins its blob in
@@ -339,6 +340,7 @@ export var JournalMediaStore = (function() {
       var req = (_from = indexedDB).open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = function(e) {
         var db = /** @type {IDBOpenDBRequest} */ (e.target).result;
+        if (_ended) { /** @type {IDBTransaction} */ (req.transaction).abort(); return; }   // a new, empty one: not the one this page had
         if (!db.objectStoreNames.contains(STORE)) {
           db.createObjectStore(STORE, { keyPath: 'id' });
         }
@@ -353,6 +355,7 @@ export var JournalMediaStore = (function() {
         db.onversionchange = function() {
           try { db.close(); } catch (_e) { /* best-effort close */ }
           if (_dbPromise === p) _dbPromise = null;
+          _ended = false;                                        // deleted on purpose: the next one is new by right
           // Clear All deletes this database under us. The cached URLs go with it:
           // each pins a blob that no longer exists and objectUrl() would keep
           // handing it out for an id that is gone. An upgrade loses nothing by
@@ -376,6 +379,7 @@ export var JournalMediaStore = (function() {
    */
   function _onEnded(db) {
     if (_db !== db) return;
+    _ended = true;
     _db = _dbPromise = null;
     newDoor(db, _from);
     _dropUrls();

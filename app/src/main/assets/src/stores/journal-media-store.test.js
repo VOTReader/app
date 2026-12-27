@@ -1036,6 +1036,23 @@ describe('JournalMediaStore connection lifecycle', () => {
     [URL.createObjectURL, URL.revokeObjectURL] = real;
   });
 
+  it('ended, and the database gone with the site’s data: no new, empty one is made under the open app (a backup would call it everything)', async () => {
+    const made = [], open = indexedDB.open.bind(indexedDB), gone = () => new Promise((res) => { indexedDB.deleteDatabase('vot-journal-media').onsuccess = res; });
+    const spy = vi.spyOn(indexedDB, 'open').mockImplementation((...a) => { const r = open(...a); r.addEventListener('success', () => made.push(r.result)); return r; });
+    await gone();
+    await JournalMediaStore.put({ id: 'before', type: 'image', blob: makeBlob(8, 'image/jpeg') });
+    const live = made[0], ended = live.onclose;
+    live.onversionchange = null; live.close();
+    await gone();
+    ended(new Event('close'));
+    await expect(JournalMediaStore.allIds()).rejects.toBeTruthy();
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('vot-journal-media');
+    // Another page makes it again: then it is there to be used, and Clear All may take it away.
+    await new Promise((res) => { const r = open('vot-journal-media', 2); r.onupgradeneeded = () => { r.result.createObjectStore('media', { keyPath: 'id' }); r.result.createObjectStore('import-staging', { keyPath: 'id' }); }; r.onsuccess = () => { r.result.close(); res(undefined); }; });
+    expect(await JournalMediaStore.allIds()).toEqual([]);
+    spy.mockRestore();
+  });
+
   it('closes on versionchange so Clear All can delete and then reopen the database', async () => {
     await JournalMediaStore.put({ id: 'before-clear', type: 'image', blob: makeBlob(8, 'image/jpeg') });
 

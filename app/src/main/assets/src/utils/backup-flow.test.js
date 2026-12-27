@@ -578,6 +578,21 @@ describe('Import (web)', () => {
     expect(ctx.reloadPendingRef.current).toBe(false);
   });
 
+  it('a file that can no longer be read once he confirms: nothing is touched, and he is asked to pick it again', async () => {
+    const file = await votbakFile();
+    bridge.pickImportFile.mockResolvedValue(file);
+    ctx.confirmImport.mockImplementation(async () => {
+      file.slice = () => /** @type {any} */ ({ arrayBuffer: async () => { throw Object.assign(new Error('gone'), { name: 'NotReadableError' }); } });
+      return true;
+    });
+    await createBackupFlow(ctx).importPersonalData();
+    await settle();
+    expect(globalThis.applyV3).not.toHaveBeenCalled();
+    expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
+    expect(lastToast()).toBe('Couldn’t read this file. It may have changed or moved. Pick it again.');
+    expect(ctx.reloadPendingRef.current).toBe(false);
+  });
+
   it('a v3 container applies through applyV3', async () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
