@@ -143,6 +143,14 @@ describe('the plan today', () => {
     expect([d.past.label, planDaysView(R.volumes, NOW).past.label, planDaysView(R.mixedSide, NOW).past.label]).toEqual(['Matthew 1-12', '10 letters and a preface', 'Genesis 1-4 and 13 letters']);
   });
 
+  it('missed dates long ago say their year once', () => {
+    const run = read(read(startPlan('psalms', NOW), 0), 6);
+    const gaps = (r, n) => planDaysView(r, at(n)).past.rows.filter((x) => x.gap).map((x) => x.gap);
+    expect(gaps(run, 20)).toEqual(['Dec 23-27', 'Dec 29 to Jan 10']);
+    expect(gaps(run, 340)).toEqual(['Dec 23-27, 2026', 'Dec 29, 2026 to Nov 26']);
+    expect(gaps(read(run, 20), 340)).toEqual(['Dec 23-27, 2026', 'Dec 29, 2026 to Jan 10, 2027', 'Jan 12, 2027 to Nov 26']);
+  });
+
   it('knows what the reader read on his own', () => {
     const run = { ...clone(R.ontrack), countAnywhere: false, own: { 'genesis:18': '2026-12-22' } };
     expect(planNow(run, NOW).readings.map((r) => [r.name, r.own])).toEqual([['Genesis 17', ''], ['Genesis 18', '2026-12-22'], ['Genesis 19', ''], ['Genesis 20', '']]);
