@@ -51,7 +51,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
         {rawText && (
           <div className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
             {usingFromFallback && <span className="link-card-from-label">From: </span>}
-            {quotesKept(rawText)}
+            {quotesKept(rawText, (usingFromFallback ? thisSide : other).key)}
           </div>
         )}
         {isLong && (
