@@ -7,6 +7,7 @@ import { setCounts } from './PlanPage.jsx';
 import { changePace, changeWeekdays, pauseRun, resumeRun, countsAnywhere, runStatus, dayItems, dayNum, firstRecutDate } from '../../data/plan-engine.js';
 import { picksName, picksOfRun } from '../../data/plan-builder.js';
 import { saveRun, stopped } from '../../utils/plan-runs.js';
+import { told } from '../../utils/plan-now.js';
 import { supported as canRemind } from '../../utils/plan-reminder.js';
 
 /** What the plan has left to read, and over how many days. @param {import('../../data/plan-engine.js').PlanRun} run @param {Date} now */
@@ -24,14 +25,15 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
   const begin = React.useRef({ pace: { mode: /** @type {'days'} */ ('days'), n: left.days }, days: left.days });
   const days = Array.isArray(run.weekdays) && run.weekdays.length === 7 && run.weekdays.some(Boolean) ? run.weekdays : [true, true, true, true, true, true, true];
   const paused = run.status === 'paused' || !!run.paused;
-  const start = /** @type {number} */ (dayNum(firstRecutDate(run, now)));
+  const start = /** @type {number} */ (dayNum(firstRecutDate(told(run, now), now)));
   const pace = run.pace && run.pace.mode === 'by' && run.pace.date ? run.pace : { mode: /** @type {'days'} */ ('days'), n: leftOf(run, now).days };
   const setPace = (/** @type {import('../../data/plan-engine.js').PlanPace} */ p) => {
-    const at = new Date();
-    if (p.mode === 'by') { saveRun(changePace(run, { mode: 'by', date: p.date }, at)); return; }
+    // Read on into tomorrow's, today is done all the same, as the plan's page has it: what is left begins tomorrow.
+    const at = new Date(), as = told(run, at), save = (/** @type {typeof run} */ next) => saveRun({ ...next, ticks: run.ticks });
+    if (p.mode === 'by') { save(changePace(as, { mode: 'by', date: p.date }, at)); return; }
     // A number of days here is days left; the plan keeps the whole's, for Start again and Share.
     const n = p.mode === 'days' ? Number(p.n) : 0;
-    saveRun(changePace(run, n ? { mode: 'days', n: runStatus(run, at).day + n } : p, at, n || undefined));
+    save(changePace(as, n ? { mode: 'days', n: runStatus(as, at).day + n } : p, at, n || undefined));
   };
   return (
     <div className="root-screen pl-page">
