@@ -613,7 +613,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // My Web's line as seen: a panel, the turn-your-phone line, the guide and hidden controls all put it
   // away, so Back and Escape then close what is on screen, not a line nobody can see (dismissed for good)
   const emptyUp = emptyShown && !sideOpen && !turnLine && !guideShown && !chromeHidden;
-  const { onKeyDown, goBack } = useWebKeys({
+  const { onKeyDown, onFocus, goBack } = useWebKeys({
     filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack,
     graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
     camRef, camVRef, lastRailRef, viewRef, focusRef, modeRef, personalRef, zoomCapFor, yFrameFor,
@@ -695,7 +695,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       + (sideOpen ? ' sw-panel-open' : '') + (mode !== 'personal' && railZoom.whole ? ' sw-zoomed' : '') + (collapse ? ' sw-collapse' : '') + (collapse && menuOpen ? ' sw-menu-open' : '')
       + (legendAt === 'row' ? ' sw-legend-row' : legendAt === 'bar' ? '' : ' sw-' + legendAt)}
       ref={wrapRef} data-panel={sideOpen ? (layout && layout.sheet ? 'sheet' : 'dock') : undefined} data-density={density}
-      tabIndex={0} onKeyDown={onKeyDown}
+      tabIndex={0} onKeyDown={onKeyDown} onFocus={onFocus}
       role="application"
       aria-label="The Scripture Web, a map of how the verses connect"
       aria-describedby="sw-a11y-help">

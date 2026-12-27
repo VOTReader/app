@@ -101,7 +101,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
     });
     api.current = { cam: camera, sel, journey, goTo, frames, overlayFrameRef };
     return (
-      <div className="sw-root" ref={rootRef} tabIndex={0} onKeyDown={keys ? web.onKeyDown : rootKeys}>
+      <div className="sw-root" ref={rootRef} tabIndex={0} onKeyDown={keys ? web.onKeyDown : rootKeys} onFocus={web.onFocus}>
         <div className="sw-controls">{goTo.button}</div>
         {goTo.box}
         {sheet && (sel.detail || sel.listOpen) ? (
