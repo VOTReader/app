@@ -609,6 +609,17 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(again.container.querySelector('.sw-path-pill')).toBeNull();
       });
 
+      it('left from My Web, the path walked before it is kept all the same', async () => {
+        await gone();
+        fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+        await wait(40);
+        cleanup();
+        const kept = JSON.parse(localStorage.getItem('vot-sw-spot'));
+        expect(kept && kept.trail && kept.trail.stops.map((x) => x.verse)).toEqual([15551, 20100]);
+        await mount({}, threaded);
+        expect(screen.getByRole('button', { name: /^Where you left off: ?Genesis 2:5101$/ })).toBeTruthy();
+      });
+
       it('opened at a verse (a friend\'s link, a door in the reader), the filters he had set are his next visit\'s still', async () => {
         const filters = { kinds: ['quote'], cited: false, prophecy: false, books: [] };
         localStorage.setItem('vot-sw-spot', JSON.stringify({ filters, trail: null }));
