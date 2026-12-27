@@ -1,5 +1,5 @@
 /**
- * e2e-tour — "Show me around" walked by a clumsy hand, in a real browser, with real taps.
+ * e2e-tour — "Show me around", and every task of "What you can do", walked by a clumsy hand, in a real browser, with real taps.
  *
  *   npm run build && node tools/e2e-tour.mjs            # serves its own tree on an ephemeral port
  *   node tools/e2e-tour.mjs --shots DIR [--only 360]    # a picture per stop; only the frames whose name holds 360
@@ -13,20 +13,22 @@
  *   - a double tap in the ring is one Next.
  * And however the tour is left (Done, Skip, Back, Escape, a reload; each at any stop), it is as if it had not been:
  * no shade, ring, card or mark, his page, his place in the letter, his tabs, History, what is read, what is saved.
+ * The same for a task's one card, whose ring is open: there a finger on the thing does it, and the page is then his.
+ * `--part tour|tasks` walks one half.
  */
 import http from 'node:http';
 import { resolve, dirname, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
-import { TOUR_STEPS } from '../app/src/main/assets/src/utils/tour-steps.js';
+import { TOUR_STEPS, TOUR_TASKS } from '../app/src/main/assets/src/utils/tour-steps.js';
 import { installFailureReport } from './e2e-walk-lib.mjs';
 
 installFailureReport('e2e-tour');
 
 const argv = process.argv.slice(2);
 const arg = (/** @type {string} */ name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
-const shots = arg('--shots'), only = arg('--only');
+const shots = arg('--shots'), only = arg('--only'), part = arg('--part');
 if (shots) mkdirSync(shots, { recursive: true });
 
 const FRAMES = [
@@ -128,13 +130,12 @@ const look = (page) => page.evaluate(() => {
   const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const words = [...c.querySelectorAll('.tour-count, .tour-title, .tour-text, button')];
   return {
-    title: c.querySelector('.tour-title').textContent, count: c.querySelector('.tour-count').textContent, card: box(c), rings: [...document.querySelectorAll('.tour-ring')].map(box),
+    title: c.querySelector('.tour-title').textContent, count: c.querySelector('.tour-count')?.textContent || '', card: box(c), rings: [...document.querySelectorAll('.tour-ring')].map(box),
     vw: innerWidth, vh: innerHeight, words: words.map(box),
     cut: [c, ...words].filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => e.className),
     focus: c.contains(document.activeElement),
   };
 });
-const PARTS = Object.fromEntries(TOUR_STEPS.map((s) => [s.title, s.parts.map((p) => [p.selector, p.text || ''])]));
 /** Is each ring around one of the things the stop names, and is that what the page shows there? */
 const ringed = (page, parts) => page.evaluate((ps) => [...document.querySelectorAll('.tour-ring')].every((ring) => {
   const r = ring.getBoundingClientRect();
@@ -147,13 +148,15 @@ const ringed = (page, parts) => page.evaluate((ps) => [...document.querySelector
 }), parts);
 
 const over = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+/** @param {any} hand @param {number | (typeof TOUR_TASKS)[number]} at the stop's number, or a task */
 async function drawn(hand, at) {
-  const { page, f } = hand, v = await look(page), where = `${f.name}, stop ${at + 1} (${TOUR_STEPS[at].title})`;
+  const step = typeof at === 'number' ? TOUR_STEPS[at] : at, count = typeof at === 'number' ? `${at + 1} of ${TOUR_STEPS.length}` : '';
+  const { page, f } = hand, v = await look(page), where = `${f.name}, ${count || 'task'} (${step.title})`;
   check(!!v, `${where}: there is no card`);
   if (!v) return null;
-  check(v.count === `${at + 1} of ${TOUR_STEPS.length}` && v.title === TOUR_STEPS[at].title, `${where}: the card says ${v.count}, ${v.title}`);
+  check(v.count === count && v.title === step.title, `${where}: the card says ${v.count}, ${v.title}`);
   check(v.rings.length >= 1, `${where}: nothing is ringed`);
-  check(await ringed(page, PARTS[v.title]), `${where}: a ring is not around what the stop names`);
+  check(await ringed(page, step.parts.map((p) => [p.selector, p.text || ''])), `${where}: a ring is not around what the stop names`);
   check(v.rings.every((r) => r.l >= 0 && r.t >= 0 && r.r <= v.vw && r.b <= v.vh), `${where}: a ring leaves the screen ${JSON.stringify(v.rings)}`);
   check(!v.rings.some((r) => over(r, v.card)), `${where}: the card covers what it speaks of`);
   check(v.card.l >= 0 && v.card.t >= 0 && v.card.r <= v.vw && v.card.b <= v.vh, `${where}: the card leaves the screen ${JSON.stringify(v.card)} of ${v.vw}x${v.vh}`);
@@ -179,7 +182,7 @@ const middle = (b) => [(b.l + b.r) / 2, (b.t + b.b) / 2];
 const beside = (v) => [[8, v.vh / 2], [v.vw / 2, 8], [v.vw / 2, v.vh - 90], [v.vw - 8, v.vh - 8], [v.vw * 0.3, v.vh * 0.45], [v.vw * 0.7, v.vh * 0.8], [40, 30]]
   .filter(([x, y]) => ![v.card, ...v.rings].some((b) => x >= b.l - 1 && x <= b.r + 1 && y >= b.t - 1 && y <= b.b + 1));
 
-for (const f of FRAMES.filter((x) => !only || x.name.includes(only))) {
+for (const f of FRAMES.filter((x) => part !== 'tasks' && (!only || x.name.includes(only)))) {
   console.log('== ' + f.name);
   const hand = await reader(f), { page } = hand;
   const before = await kept(page);
@@ -232,8 +235,84 @@ for (const f of FRAMES.filter((x) => !only || x.name.includes(only))) {
   }
 }
 
+/* What you can do: each task's card, and the three ways back to the list. */
+const list = async (hand) => { await hand.press('What you can do'); await hand.page.waitForFunction(() => /What you can do/.test(document.querySelector('h1')?.textContent || ''), { timeout: 5000 }); await sleep(600); };
+const row = (/** @type {any} */ t) => '^\\|' + t.title;
+const SHOWN = ['360x640', '412x860-parchment', '360x640-text180', '1280x800-computer'];   // each phone is turned too, so its side is seen
+for (const f of FRAMES.filter((x) => part !== 'tour' && SHOWN.includes(x.name) && (!only || x.name.includes(only)))) {
+  console.log('== ' + f.name + ', what you can do');
+  const hand = await reader(f), { page } = hand;
+  await list(hand);
+  for (const [i, t] of TOUR_TASKS.entries()) {
+    const where = `${f.name}, ${t.title}`;
+    await page.evaluate((title) => [...document.querySelectorAll('button')].find((b) => (b.textContent || '').startsWith(title))?.scrollIntoView({ block: 'center' }), t.title);
+    await page.evaluate(() => { const s = document.querySelector('.screen-scroll'); if (s && s.scrollTop < 60) s.scrollTop = 0; });   // a page a hair down is given back at its top, by the app's own rule
+    await sleep(500);
+    const before = await kept(page);
+    await hand.press(row(t), 2);
+    await page.waitForSelector('.tour-ring', { timeout: 5000 }).catch(() => null);
+    await sleep(700);
+    const v = await drawn(hand, t);
+    if (!v) break;
+    if (shots) await page.screenshot({ path: resolve(shots, `${f.name}-task-${t.id}.png`) });
+    for (const [x, y] of beside(v)) await hand.tap(x, y);
+    await hand.hold(...beside(v)[0]);
+    if (!f.mouse) {
+      await page.setViewport({ width: f.h, height: f.w, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      await sleep(700);
+      await drawn({ page, f: { name: f.name + ' turned' } }, t);
+      await page.setViewport({ width: f.w, height: f.h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      await sleep(700);
+    }
+    await drawn(hand, t);
+    if (i % 3 === 0) await page.goBack({ timeout: 2000 }).catch(() => null);
+    else if (i % 3 === 1) await page.keyboard.press('Escape');
+    else await hand.press('Done', 2, '.tour-card');
+    await gone(hand, before, `${where}, after ${['Back', 'Escape', 'Done'][i % 3]}`);
+  }
+  await hand.close();
+}
+
+/* A finger on the thing itself does it, and from then on the page is his: it is written down, and nothing of the card is left. */
+const DOES = {
+  larger: () => /Text size/.test(document.querySelector('[role="dialog"]')?.textContent || ''),
+  continue: () => /The Wide Path/.test(document.querySelector('h1')?.textContent || '') && !!document.querySelector('.letter-para'),
+  find: () => !!document.querySelector('input[type="search"], .search-input'),
+  translation: () => /Bible translation/.test(document.querySelector('[role="dialog"]')?.textContent || ''),
+  bookmark: () => !!document.querySelector('.nav-bookmark-btn-active'),
+  plan: () => !!document.querySelector('.plans-screen'),
+  hear: () => AudioPlayer.getState().status !== 'idle',
+  voice: () => AudioPlayer.getState().status !== 'idle',
+  offline: () => /Downloads/.test(document.querySelector('h1')?.textContent || ''),
+  songs: () => /Songs/.test(document.querySelector('h1')?.textContent || ''),
+  highlight: () => !!document.querySelector('.sel-toolbar'),
+  journal: () => !!document.querySelector('[contenteditable="true"], textarea'),
+  backup: () => true,   // with nothing written there is nothing to save
+};
+if (part !== 'tour' && (!only || '412x860'.includes(only))) {
+  console.log('== 412x860, the thing itself');
+  const f = FRAMES[1];
+  for (const t of TOUR_TASKS) {
+    const hand = await reader(f), { page } = hand;
+    await list(hand);
+    await hand.press(row(t));
+    await page.waitForSelector('.tour-shade.is-live .tour-ring', { timeout: 6000 });
+    await sleep(500);
+    const v = await look(page), at = middle(v.rings[0]);
+    if (t.mark) await hand.hold(...at); else await hand.tap(...at);
+    await sleep(1500);
+    if (shots) await page.screenshot({ path: resolve(shots, `did-${t.id}.png`) });
+    const left = await leftOver(page);
+    check(!left.length, `${t.title}: left behind after a tap on it: ${left}`);
+    check(await page.evaluate(`(${DOES[t.id]})()`), `${t.title}: a tap on it did not do it`);
+    const saved = await page.evaluate(() => { window.__flushPersistState?.((u) => u); const s = StateStore.get(); return s.tabs[s.activeTabIdx].screen; });
+    check(t.id === 'backup' ? saved === 'settings' : !/about|settings/.test(saved), `${t.title}: the page he is on is not written down (${saved})`);
+    await hand.close();
+  }
+}
+
 /* From the welcome page: the tour leads into the app, and its end leaves the reader on Home. */
-{
+if (part !== 'tasks') {
   const f = { name: 'welcome', w: 360, h: 640 };
   const page = await (await browser.createBrowserContext()).newPage();
   await page.setViewport({ width: f.w, height: f.h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

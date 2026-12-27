@@ -38,7 +38,7 @@ beforeEach(() => {
   document.body.innerHTML = '<div id="page"></div>';
   page = /** @type {HTMLElement} */ (document.getElementById('page'));
   show(HOME);
-  TourController.attachNav({ hold: () => () => show(HOME), home: () => show(HOME), letter: () => show(LETTER) });
+  TourController.attachNav({ hold: () => (/** @type {boolean} */ stay) => { if (!stay) show(HOME); }, home: () => show(HOME), letter: () => show(LETTER) });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); delete /** @type {any} */ (globalThis).TourController; });
 
@@ -153,6 +153,44 @@ describe('TourOverlay', () => {
     expect(door.style.scrollMarginTop).not.toBe('');
     press('Skip');
     expect(door.style.scrollMarginTop).toBe('');
+  });
+
+  describe('a task', () => {
+    const open = () => { render(<TourOverlay />); act(() => TourController.show('hear')); wait(100); };
+    const finger = (/** @type {number} */ x, /** @type {number} */ y) => { act(() => { document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: x, clientY: y })); }); };
+
+    it('is one card with Done alone', () => {
+      open();
+      expect(screen.getByRole('dialog', { name: 'Hear a page read aloud' }).textContent).toBe('Hear a page read aloudTap Listen on a letter or a chapter. The words light up as they are read.Done');
+      expect(rings()).toEqual(['94 114 172 52']);
+      wait(); press('Done');
+      expect(document.querySelector('.tour-card')).toBeNull();
+      expect(page.querySelector('.home-tile')).toBeTruthy();
+    });
+
+    it('a finger in its ring ends the card at once and leaves him there: the thing has the tap', () => {
+      open(); wait();
+      expect(shade().classList.contains('is-live')).toBe(true);
+      finger(180, 140);
+      expect(document.querySelector('[class^=tour]')).toBeNull();
+      expect(page.querySelector('.hero-play-pill')).toBeTruthy();
+    });
+
+    it('a finger beside the ring is nothing, and so is the second tap of the row that opened it', () => {
+      open();
+      finger(180, 140);
+      expect(title()).toBe('Hear a page read aloud');
+      expect(shade().classList.contains('is-live')).toBe(false);
+      wait(); finger(20, 400);
+      expect(title()).toBe('Hear a page read aloud');
+    });
+
+    it('the tour\'s own ring stays shut', () => {
+      begin();
+      expect(shade().classList.contains('is-live')).toBe(false);
+      finger(100, 140);
+      expect(title()).toBe('Read');
+    });
   });
 
   it('Escape and the phone\'s Back mean Skip', () => {
