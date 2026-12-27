@@ -111,11 +111,11 @@ const _line = (s) => String(s || '').replace(/\s+/g, ' ').trim();
  * 2026-10-13, and one or two words brought their sentence along) they are shown, beneath the title. One marked `named` is
  * the reader's own, whatever it looks like.
  * @param {any} b @param {string} title
- * @returns {{ name?: string, words?: string }}
+ * @returns {{ name?: string, words?: string, line?: string }} line: the app's own words, for finding the bookmark only
  */
 function _said(b, title) {
   const label = _line(b.label), text = _line(b.text), range = /:(\d+)-(\d+)$/.exec(b.hlKey), size = label.length;
-  if (!label || (!b.named && ((size === 120 && label.endsWith('...')) || (range && label === text)))) return {};
+  if (!label || (!b.named && ((size === 120 && label.endsWith('...')) || (range && label === text)))) return { line: label };
   const own = title.toLowerCase();
   if ([own, own.replace('psalm ', 'psalms '), own + ' (study)', 'bookmark', 'chapter bookmark', 'letter bookmark', 'bookmark in ' + own].includes(label.toLowerCase())) return {};
   const spare = range ? Number(range[2]) - Number(range[1]) - size : 0;
@@ -139,7 +139,7 @@ export function _bookmarkWords(recs, hlKey) {
   recs.forEach((b, i) => {
     const parts = b.hlKey.replace(/:\d+-\d+$/, '').split(':'), at = parts.join(':'), verse = /^(bible|study)$/.test(parts[0]) && parseInt(parts[parts[0] === 'bible' ? 3 : 2], 10);
     if (parts.length < (parts[0] === 'bible' ? 4 : 3)) return;
-    const his = once([said[i].name, said[i].words, b.thought], '\n'), here = places.get(at);
+    const his = once([said[i].name, said[i].words, said[i].line, b.thought], '\n'), here = places.get(at);
     if (here) { here.said = once([here.said, his], '\n'); return; }
     const words = _line(b.text || said[i].words || said[i].name).split(' ').slice(0, 8).join(' '), name = verse ? 'verse ' + verse : words && '“' + words + '”';
     places.set(at, { key: b.hlKey, text: b.text || '', said: his, name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
@@ -154,8 +154,11 @@ export function _bookmarkWords(recs, hlKey) {
  */
 export function bookmarkPlace(bkm, typed) {
   const places = /** @type {any[]} */ (bkm.places || []);
-  return findInList(places, typed, (p) => foldLower(p.said))[0] || places[0];
+  return findInList(places, typed, (p) => foldLower(saidAt(p)))[0] || places[0];
 }
+
+/** What finds a place an older version's bookmark was made on: what was said of it, the words it had there, and its verse. @param {any} p */
+export const saidAt = (p) => p.said + '\n' + _bookmarkSourceLabel(p.key);
 
 /* ── Where a bookmark (or any hlKey) is, beyond its own name ─────────
    "Volume One" for a letter, the book's testament for a chapter ("New Testament"), "Studies", "Journal": the
