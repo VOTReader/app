@@ -454,7 +454,7 @@ export function plainText(frag, numbers = true) {
     if (node.nodeType !== 1 && node.nodeType !== 11) return;
     const el = node.nodeType === 1 ? /** @type {Element} */ (node) : null;
     if (el) {
-      if (el.matches(ANNOTATION_CHROME)) return;
+      if (el.matches(ANNOTATION_CHROME + ', .sc-compare-none')) return;
       if (el.tagName === 'BR') { out += '\n'; return; }
       if (el.classList.contains('vl-next')) { newline(); return; }
       if (el.tagName === 'BUTTON') return;   // a control's label ("Go to John 3:16") is not the passage

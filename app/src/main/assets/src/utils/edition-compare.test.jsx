@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
 import { editionVerse, tellShown } from '../data/translations.js';
 import { editionBookId } from '../data/scripture-resolution.js';
+import { passageCopy } from './passage-copy.js';
 import { bibleReady, compareParts, compareText, compareEditions, readCompare, parseEditionFile, _resetCompareForTests } from './edition-compare.js';
 import { OfflineEditions, editionUrl } from './offline-editions.js';
 import { EditionCompare } from '../ui/components/EditionCompare.jsx';
@@ -202,6 +203,16 @@ describe('EditionCompare', () => {
     FILES.web = FILES.web.replace(',{"n":14,"text":"WEB 7:14"}', '');
     render(<EditionCompare cite="Daniel 7:13-14" />);
     await waitFor(() => expect(document.querySelector('[data-ed="web"] .sc-compare-text')?.textContent).toBe('13WEB 7:13 14Not in this translation'));
+  });
+
+  it('a row copied is the words that translation has: "Not in this translation" and its number are the app’s', async () => {
+    FILES.web = FILES.web.replace('{"n":13,"text":"WEB 7:13"},', '').replace(']},"matthew', ',{"n":15,"text":"WEB 7:15"}]},"matthew');
+    render(<EditionCompare cite="Daniel 7:13-15" />);
+    const row = () => document.querySelector('[data-ed="web"] .sc-compare-text');
+    await waitFor(() => expect(row()?.textContent).toBe('13Not in this translation 14WEB 7:14 15WEB 7:15'));
+    const all = document.createRange();
+    all.selectNodeContents(row());
+    expect(passageCopy(all).body).toBe('14 WEB 7:14 15 WEB 7:15');
   });
 });
 
