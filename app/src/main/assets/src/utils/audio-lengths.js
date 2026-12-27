@@ -13,19 +13,13 @@
    shows lengths subscribes to lengthsStore to paint when it does.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { assetIdOf } from './audio-track.js';
 import { loadAudioLengths, audioLengthsStore, audioLengthsSettled } from './sync-loaders.js';
 
 /** @returns {Record<string, [number, number]> | null} the baked table, null until it lands */
 function _table() {
   const t = /** @type {any} */ (globalThis).AUDIO_LENGTHS;
   return t && typeof t === 'object' ? t : null;
-}
-
-/** The asset a track URL names (its file name without .mp3), or ''. @param {unknown} url */
-function _asset(url) {
-  if (typeof url !== 'string') return '';
-  const tail = url.slice(url.lastIndexOf('/') + 1);
-  return tail.slice(-4).toLowerCase() === '.mp3' ? tail.slice(0, -4) : '';
 }
 
 /**
@@ -35,7 +29,7 @@ function _asset(url) {
 export function lengthOf(url) {
   const t = _table();
   if (!t) { void loadAudioLengths(); return null; }
-  const a = _asset(url);
+  const a = assetIdOf(url);
   const row = a && Object.prototype.hasOwnProperty.call(t, a) ? t[a] : null;
   return Array.isArray(row) && row[0] > 0 ? { bytes: row[0], seconds: row[1] } : null;
 }

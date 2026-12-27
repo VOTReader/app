@@ -94,7 +94,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { STUDY_BIBLE_VOL, bibleSyncGlobalFor, resolveBibleAudio } from '../../utils/audio-track.js';
+import { STUDY_BIBLE_VOL, assetIdOf, bibleSyncGlobalFor, resolveBibleAudio } from '../../utils/audio-track.js';
 import { loadAudioSync, audioSyncStore, loadBibleSync, bibleSyncStore, audioSyncSectionsStore } from '../../utils/sync-loaders.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { showToast } from '../../utils/toast.js';
@@ -127,20 +127,6 @@ const DRIFT_PX = 1.5;
 const LEAD_S = 0.15;
 
 /**
- * The release asset this track streams: the URL's last path segment without
- * its `.mp3`. Every VOT audio URL is `<releasePrefix><assetId>.mp3` and the
- * asset id is `[A-Za-z0-9_-]+` (utils/audio-track.js owns that contract).
- *
- * @param {any} track
- * @returns {string}
- */
-function _assetIdOf(track) {
-  const url = (track && typeof track.url === 'string') ? track.url : '';
-  const tail = url.slice(url.lastIndexOf('/') + 1);
-  return tail.slice(-4).toLowerCase() === '.mp3' ? tail.slice(0, -4) : '';
-}
-
-/**
  * The per-ASSET timeline of an alternate rendition, when one has shipped.
  * Alternates are aligned individually (each reader's recording has its own
  * pacing), so they are keyed by asset id rather than by letter.
@@ -150,7 +136,7 @@ function _assetIdOf(track) {
  */
 function _altRowsFor(track) {
   const g = /** @type {any} */ (globalThis);
-  const id = _assetIdOf(track);
+  const id = assetIdOf(track && track.url);
   return (id && g.AUDIO_SYNC_ALT && g.AUDIO_SYNC_ALT[id]) || null;
 }
 
@@ -238,7 +224,7 @@ function _bibleRowsFor(bookId, chapter, volKey) {
  */
 function _partOf(key, track) {
   const g = /** @type {any} */ (globalThis);
-  const assetId = _assetIdOf(track);
+  const assetId = assetIdOf(track && track.url);
   const parts = (g.AUDIO_MANIFEST && g.AUDIO_MANIFEST[key]) || null;
   if (!assetId || !Array.isArray(parts)) return -1;
   return parts.findIndex((p) => p && p[0] === assetId);
@@ -272,7 +258,7 @@ function _partOf(key, track) {
 function _sectionRowsFor(key, track, sectionKey) {
   if (!sectionKey || sectionKey !== key) return null;
   const g = /** @type {any} */ (globalThis);
-  const table = g.AUDIO_SYNC_SECTIONS && g.AUDIO_SYNC_SECTIONS[_assetIdOf(track)];
+  const table = g.AUDIO_SYNC_SECTIONS && g.AUDIO_SYNC_SECTIONS[assetIdOf(track && track.url)];
   return (table && table[key]) || null;
 }
 
