@@ -89,6 +89,7 @@ function chooseStrength(label) {
 import { LEG_PPV_CSS } from '../scripture-web/overlay-renderer.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { webFrame } from '../../utils/scripture-web/web-frame.js';
+import { NO_FILTERS } from '../../utils/scripture-web/filters.js';
 import { footX, arcShape, squashFactor, deepZoomFor, maxZoomFor, fitPPV } from '../../utils/scripture-web/geometry.js';
 
 /* The verse zoom (Corbin 2026-10-21) moved the camera's ceiling from the tap rule (44 CSS px a verse,
@@ -755,6 +756,35 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(zoomText()).toBe('Overview');
       expect(DRAWN[DRAWN.length - 1].focusArc).toBe(-1);
       expect(later.container.querySelector('.sw-sheet')).toBeNull();
+    });
+
+    it('and what he had set on that card: every verse shown, their order, the one that is open', async () => {
+      const near = Array.from({ length: 10 }, (_, i) => 15600 + 10 * i), far = [29000, 30000];
+      const joined = () => Object.assign(threaded(), {
+        count: 12, from: new Uint16Array(12).fill(15551), to: new Uint16Array([...near, ...far]), votes: new Int16Array(12).fill(30),
+        buckets: [{ off: 0, len: 12, off20: 12, off10: 12, segments: 8, chunks: [[15551, 30000]] }],
+      });
+      localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: { ...NO_FILTERS, distance: 'near' }, trail: null }));
+      const list = (c) => ({ title: c.querySelector('.sw-vlist-title').textContent, order: c.querySelector('.sw-vlist-order').textContent,
+        open: [...c.querySelectorAll('.sw-vr.is-open .sw-vr-ref')].map((e) => e.textContent) });
+      try {
+        const first = await mount({}, joined);
+        await pickNearby();
+        fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 2:552' }));
+        await until(() => title(first.container) === 'Genesis 2:552');
+        expect(list(first.container).title, 'PRECONDITION: the filter hides two').toBe('Connected verses \u00b7 10 of 12');
+        fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+        fireEvent.click(screen.getByRole('button', { name: /change the order$/ }));
+        fireEvent.click([...first.container.querySelectorAll('.sw-vr-head')].find((b) => /Genesis 2:15001/.test(b.textContent)));
+        await wait(40);
+        const left = list(first.container);
+        expect(left).toEqual({ title: 'Connected verses \u00b7 12', order: 'Bible order', open: ['Genesis 2:15001'] });
+        fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 2:15001' }));
+        first.unmount();
+        const back = await mount({}, joined);
+        await wait(40);
+        expect(list(back.container)).toEqual(left);
+      } finally { localStorage.removeItem('vot-sw-spot'); }
     });
 
     /* sw1 (audit-web 10-05): under the baseline each chapter's bar is as TALL as the chapter is long, and was

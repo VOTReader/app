@@ -571,8 +571,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // connected to is, so "Go to this verse" on My Web goes there; and the way back from it, in the panel
   // or the phone's, is the My Web card it was opened from
   const acrossRef = React.useRef(/** @type {null | { spec?: any, parent?: any, found?: any }} */ (null));
-  // the cards on the way here, each as it was left (web-panel.jsx cardOnWay): kept over to the other web, gone once closed
-  const wayRef = React.useRef(/** @type {any[]} */ ([]));
+  // the cards on the way here, each as it was left (web-panel.jsx cardOnWay): kept over to the other web and to the reader
+  // and back, gone once closed
+  const wayRef = React.useRef(/** @type {any[]} */ ((resumeRef.current && resumeRef.current.way) || []));
   React.useEffect(() => { if (!panelOpen && !acrossRef.current) wayRef.current.length = 0; }, [panelOpen]);
   React.useEffect(() => {
     const to = acrossRef.current;
@@ -626,7 +627,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     // jump from here comes back HERE.
     const cam = camRef.current;
     resumeWeb = cam ? { mode: modeRef.current, cam: Object.assign({}, cam, { view: viewRef.current }), focus: Object.assign({}, focusRef.current), detail,
-      filters: web.filters, trail: journey.snapshot() } : null;
+      filters: web.filters, trail: journey.snapshot(), way: wayRef.current } : null;
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web' });
   }, [navigateToLink, camRef, viewRef, focusRef, modeRef, detail, web.filters, journey]);
 
