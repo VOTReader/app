@@ -210,6 +210,15 @@ export function _sleepTimerFire() {
 }
 
 /**
+ * The listener starts something out of a pause: a countdown that ran out in it is over, though the phone slept through
+ * its timeout. The clock would take it for one that ends now, and stop his Play at its first sound.
+ * @returns {void}
+ */
+export function _sleepOverInPause() {
+  if (_state.status === 'paused' && _state.sleepEndsAt && Date.now() >= _state.sleepEndsAt) _sleepTimerFire();
+}
+
+/**
  * Arm a session-only timer that pauses—never stops—audio. Pausing preserves
  * the normal resume snapshot, which is kinder than silently discarding a
  * long recording's position at bedtime.
