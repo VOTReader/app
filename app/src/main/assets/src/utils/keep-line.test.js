@@ -126,6 +126,20 @@ describe('keepReadersLine', () => {
     expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(100);
   });
 
+  /* 12-27: Matthew 16:27's note is seven screens long; switched off deep in it, the page went to the chapter's first verse. */
+  it('a note longer than the screen too: the next text, far below, is not what he was at', () => {
+    const { scroller } = page();
+    const drawnWith = (/** @type {number} */ notes) => {
+      redraw(scroller, notes);
+      scroller.insertAdjacentHTML('beforeend', '<div class="mini-title"></div>');
+      /** @type {Element} */ (scroller.lastElementChild).getBoundingClientRect = () => /** @type {any} */ ({ top: 100, bottom: 150, height: 50 });
+    };
+    drawnWith(5000);                                // each verse 400 px, its note 5000 px under it
+    scroller.scrollTop = 7400;                      // deep in b's note; c begins 3400 px down, below the screen
+    keepReadersLine(() => drawnWith(0));
+    expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(150);   // clear of the title band
+  });
+
   it('the words of a section folded away count for nothing, though they have a box', () => {
     const { scroller } = page();
     redraw(scroller, 0, ['a', 'b', 'c']);

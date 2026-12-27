@@ -31,10 +31,12 @@ const OVER = '.back-hint-row:not(.at-head), .mini-title';
 /** An empty line between two others: it has no character to be found again by. @param {Node} n @returns {boolean} */
 const emptyLine = (n) => n.nodeName === 'BR' || (n.childNodes.length > 0 && [...n.childNodes].every(emptyLine));
 
-/** The first line of a column that shows: below its top, and below what stands over it.
- *  @param {Element} column @param {number} edge  the column's top @returns {Line | null} */
+/** Where a column's lines begin to show: below its top, and below what stands over it. @param {Element} column @param {number} edge  the column's top */
+export const showsFrom = (column, edge) => Math.max(edge, ...[...column.querySelectorAll(OVER)].map((el) => el.getBoundingClientRect().bottom));
+
+/** The first line of a column that shows. @param {Element} column @param {number} edge  the column's top @returns {Line | null} */
 export function firstLine(column, edge) {
-  const top = Math.max(edge, ...[...column.querySelectorAll(OVER)].map((el) => el.getBoundingClientRect().bottom));
+  const top = showsFrom(column, edge);
   let inside = column;
   for (;;) {
     let next = /** @type {Text | Element | null} */ (null);

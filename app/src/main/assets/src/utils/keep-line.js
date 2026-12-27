@@ -19,7 +19,7 @@
    for as long as the reader has not scrolled, so it ends where it began, at the very end of a page as well.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BLOCKS, unfolded, firstLine, boxAt } from './page-line.js';
+import { BLOCKS, unfolded, firstLine, showsFrom, boxAt } from './page-line.js';
 
 /** @typedef {import('./page-line.js').Line} Line */
 
@@ -42,7 +42,7 @@ function placeOf(column) {
   for (const el of column.querySelectorAll(BLOCKS)) {
     if (!drawn(el)) continue;
     const r = el.getBoundingClientRect(), key = el.getAttribute('data-hl-key');
-    if (seen.length && r.top >= bottom) break;
+    if ((seen.length || above.length) && r.top >= bottom) break;
     if (r.bottom > top) seen.push([key, r.top - top]);
     else if (!seen.length) above.push(key);
   }
@@ -63,7 +63,7 @@ function putBack({ column, line, above, seen }) {
     for (const el of column.querySelectorAll(BLOCKS)) { const key = el.getAttribute('data-hl-key'); if (drawn(el)) now.set(key, el); else folded.add(key); }
     // His own block; folded away, the next one on his screen that is not. Gone: the one before it, at the top.
     let held = seen.find(([key], i) => now.has(key) && (!i || folded.has(seen[0][0])));
-    for (let i = above.length; !held && i--;) if (now.has(above[i])) held = [above[i], 0];
+    for (let i = above.length; !held && i--;) if (now.has(above[i])) held = [above[i], showsFrom(column, top) - top];
     if (!held) return;
     moved = /** @type {Element} */ (now.get(held[0])).getBoundingClientRect().top - top - held[1];
   }
