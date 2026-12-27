@@ -84,7 +84,7 @@ function answersSavedPlace(entries, key) {
 }
 
 /**
- * @typedef {{ gid: string, kind: string, index: number, start: number, text: string, note: string, created?: number }} AnswersSavedItem
+ * @typedef {{ gid: string, kind: string, index: number, start: number, text: string, words: string, note: string, created?: number }} AnswersSavedItem
  * @typedef {{ entry: any, items: AnswersSavedItem[] }} AnswersSavedTopic
  * @typedef {{ topics: AnswersSavedTopic[], marks: number, notes: number }} AnswersSaved
  */
@@ -135,7 +135,7 @@ export function answersSaved(entries, all, noteOf) {
     const kind = note ? 'note' : g.kind;
     let t = byTopic.get(g.id);
     if (!t) { t = { entry: byId.get(g.id), items: [] }; byTopic.set(g.id, t); }
-    t.items.push({ gid: g.gid, kind, index: g.index, start: g.start, text, note, created: g.created });
+    t.items.push({ gid: g.gid, kind, index: g.index, start: g.start, text, words: segs[0].text, note, created: g.created });   // `words`: those in its first paragraph
     if (kind === 'note') out.notes++; else out.marks++;
   }
   out.topics = [...byTopic.values()].sort((a, b) => (pos.get(a.entry.id) || 0) - (pos.get(b.entry.id) || 0));
