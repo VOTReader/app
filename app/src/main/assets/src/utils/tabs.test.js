@@ -171,12 +171,12 @@ describe('scrollKeyForTab', () => {
 describe('describeTab', () => {
   it('names the simple meta screens', () => {
     expect(describeTab({ screen: 'scriptures-home' })).toEqual({ title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true });
-    expect(describeTab({ screen: 'settings' })).toEqual({ title: 'Settings', subtitle: 'How the app looks and works', resolved: true });
-    expect(describeTab({ screen: 'history' })).toEqual({ title: 'History', subtitle: 'What you opened last', resolved: true });
+    expect(describeTab({ screen: 'settings' })).toEqual({ title: 'Settings', subtitle: '', resolved: true });
+    expect(describeTab({ screen: 'history' })).toEqual({ title: 'History', subtitle: '', resolved: true });
   });
   it('search shows the query in quotes, or a generic label when empty', () => {
-    expect(describeTab({ screen: 'search', searchQuery: 'grace' })).toEqual({ title: '"grace"', subtitle: 'Every word of the library', resolved: true });
-    expect(describeTab({ screen: 'search' })).toEqual({ title: 'Search', subtitle: 'Every word of the library', resolved: true });
+    expect(describeTab({ screen: 'search', searchQuery: 'grace' })).toEqual({ title: '"grace"', subtitle: 'Search', resolved: true });
+    expect(describeTab({ screen: 'search' })).toEqual({ title: 'Search', subtitle: '', resolved: true });
   });
   it('garden shows the page number (default 1)', () => {
     expect(describeTab({ screen: 'garden-view', gardenPage: 4 }).title).toBe('The Garden · Page 4');
@@ -235,14 +235,14 @@ describe('describeTab', () => {
       expect(describeTab({ screen: 'journal-home' })).toEqual({ title: 'Journal', subtitle: 'Your entries', resolved: true });
       expect(describeTab({ screen: 'journal-viewer' })).toEqual({ title: 'Journal entry', subtitle: 'Journal', resolved: true });
       expect(describeTab({ screen: 'journal-editor' })).toEqual({ title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true });
-      expect(describeTab({ screen: 'notes-index' })).toEqual({ title: 'Notes', subtitle: 'What you wrote as you read', resolved: true });
-      expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: 'Passages you joined', resolved: true });
-      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Letters and chapters you marked', resolved: true });
-      expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights', subtitle: 'The words you marked', resolved: true });
-      expect(describeTab({ screen: 'library' })).toEqual({ title: 'Yours', subtitle: 'What you wrote and marked', resolved: true });
-      expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: 'How far you are', resolved: true });
+      expect(describeTab({ screen: 'notes-index' })).toEqual({ title: 'Notes', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'library' })).toEqual({ title: 'Yours', subtitle: '', resolved: true });
+      expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: '', resolved: true });
       expect(describeTab({ screen: 'about' })).toEqual({ title: 'About', subtitle: 'VOTReader', resolved: true });
-      expect(describeTab({ screen: 'audio-library' })).toEqual({ title: 'Listen', subtitle: 'What you saved and played last', resolved: true });
+      expect(describeTab({ screen: 'audio-library' })).toEqual({ title: 'Listen', subtitle: '', resolved: true });
       expect(describeTab({ screen: 'audio-library-offline' })).toEqual({ title: 'Listen', subtitle: 'Downloads', resolved: true });
     });
 
@@ -362,7 +362,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     expect(describeTab({ screen: 'audio-library-bible' }).subtitle).toBe('The Bible');
     expect(describeTab({ screen: 'audio-library-studies' }).subtitle).toBe('Bible/Letter Studies');
     expect(describeTab({ screen: 'audio-library-songs' })).toEqual({ title: 'Songs of the Letters', subtitle: 'Made by the flock', resolved: true });
-    expect(describeTab({ screen: 'scripture-web' })).toEqual({ title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true });
+    expect(describeTab({ screen: 'scripture-web' })).toEqual({ title: 'The Scripture Web', subtitle: '', resolved: true });
     expect(describeTab({ screen: 'studies-home' }).title).toBe('Studies');
   });
 
