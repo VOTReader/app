@@ -1186,17 +1186,22 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     } finally { vi.useRealTimers(); }
   });
 
-  it('who writes without a pause is saved all the same, never more than some seconds behind', async () => {
+  it("who writes without a pause is saved all the same, never more than two seconds behind; the chip says 'Saved' at the pause", async () => {
     const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
     render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
       for (let i = 1; i <= 30; i++) {   // a key every 0.5 s, for 15 s
         fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'word ' + i } });
         await act(async () => { vi.advanceTimersByTime(500); await Promise.resolve(); });
-        if (i === 8) expect(JournalStore.get(entry.id).title).toBe('t');
+        if (i === 3) expect(JournalStore.get(entry.id).title).toBe('t');
+        if (i > 5) expect(Number(JournalStore.get(entry.id).title.slice(5))).toBeGreaterThanOrEqual(i - 5);
+        expect(chip()).toBe('Saving…');
       }
-      expect(JournalStore.get(entry.id).title).toMatch(/^word (1[5-9]|2\d|30)$/);
+      await act(async () => { vi.advanceTimersByTime(800); await Promise.resolve(); await Promise.resolve(); });
+      expect(JournalStore.get(entry.id).title).toBe('word 30');
+      expect(chip()).toBe('Saved');
     } finally { vi.useRealTimers(); }
   });
 

@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* JRNL-1 — a synchronous localStorage draft of the in-progress entry. localStorage.setItem
-   is synchronous and survives a process kill, so it is the only thing that reliably
+   is synchronous and survives the death of the page's process, so it is the only thing that reliably
    persists the last edits when Android OOM-kills a BACKGROUNDED WebView before the async
    IDB write lands (JournalStore.update -> _save is fire-and-forget). Written on
    background-hide and, while the save waits for a pause, a beat after a key (2026-12-24: a crash
@@ -34,8 +34,9 @@ import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../
 /** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
  *  closed, over the same entry opened again. */
 var _writing = /** @type {{ eid: string, put: (fn: (arr: any[]) => any[]) => void } | null} */ (null);
-/** Words typed without a pause are saved at least this often. */
-var SAVE_BEHIND_MS = 8000;
+/** Words typed without a pause are saved at least this often. Only the save outlives a kill of the whole browser: Chrome
+ *  puts localStorage, and so the draft, on the disk many seconds later (killed after 16 s, it held the first two). */
+var SAVE_BEHIND_MS = 2000;
 /** After 'Not saved', how often and how long the chip looks for the store's own retry (its schedule ends by ~2 min). */
 var SAVED_RETRY_LOOK_MS = 2000;
 var SAVED_RETRY_LOOKS = 75;
@@ -466,8 +467,8 @@ export function JournalEditorScreen(props) {
   // IMMEDIATE (not the 1.2s debounce) — see the auto-save effect below and
   // onFileChosen / onRecordingSaved.
   var immediateSaveRef = useRef(false);
-  var unsavedSinceRef = useRef(0);     // when the oldest words not saved yet were typed
-  var beatRef = useRef(0);             // the next draft of them (writeDown)
+  var beatRef = useRef(0);             // the next draft of the words not saved yet (writeDown)
+  var behindRef = useRef(0);           // the save that comes though he writes on (saveNow)
   // New photos and recordings keep their `unlinked` marker until the entry that holds them is on disk (review 11-26).
   var pendingLinkRef = useRef(/** @type {Set<string>} */ (new Set()));
   function linkPendingMedia() {
@@ -505,7 +506,7 @@ export function JournalEditorScreen(props) {
 
   // Auto-save: debounce 1.2s after any title/blocks/mood change, but never more than
   // SAVE_BEHIND_MS behind the keys (2026-12-23: who wrote without a pause was saved only at the
-  // first one). Each render re-runs this effect, capturing the latest state in its closure.
+  // first one). That one says nothing in the bar: 'Saved' would blink there every two seconds.
   useEffect(function() {
     if (!entryId) return;
     if (firstRunRef.current) {
@@ -515,22 +516,17 @@ export function JournalEditorScreen(props) {
     }
     saveSeqRef.current++;   // ds5 b34-r1: a newer edit voids an older write's 'Saved'
     setSavedLabel('Saving…');
-    var now = performance.now();
-    if (!unsavedSinceRef.current) unsavedSinceRef.current = now;
     if (immediateSaveRef.current) {
       // A media block (image / voice memo) was just inserted — persist its
       // entry reference NOW, not after the 1.2s debounce, so a background-kill
       // in the window can't lose the block (and orphan its already-durable blob).
       immediateSaveRef.current = false;
-      unsavedSinceRef.current = 0;
       commitSave();
       return;
     }
     if (!beatRef.current) beatRef.current = window.setTimeout(writeDown, NOTE_DRAFT_DELAY_MS);
-    var t = setTimeout(function() {
-      unsavedSinceRef.current = 0;
-      commitSave();
-    }, Math.max(0, Math.min(1200, unsavedSinceRef.current + SAVE_BEHIND_MS - now)));
+    if (!behindRef.current) behindRef.current = window.setTimeout(saveNow, SAVE_BEHIND_MS);
+    var t = setTimeout(commitSave, 1200);
     return function() { clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- commitSave and saveWords read the always-fresh refs: the latest words whichever render they are called from
   }, [entryId, title, blocks, mood]);
@@ -690,14 +686,18 @@ export function JournalEditorScreen(props) {
     // Synchronous immediate save — Done nav, textarea blur, or page background.
     // Reads from refs so it's correct even when invoked from a long-lived
     // (mount-time) listener whose closure would otherwise be stale.
+    if (saveNow()) showSavedWhenDurable();
+  }
+  function saveNow() {
+    clearTimeout(behindRef.current); behindRef.current = 0;
     var eid = entryIdRef.current;
-    if (!eid) return;
+    if (!eid) return false;
     if (beatRef.current) writeDown();
     saveWords(eid);
     _markJournalDraftDurableWhenSaved(eid);   // or an entry deleted later would come back at the next start (restoreJournalDrafts)
     _maybeRecordNewEntryStats(eid, titleRef.current, blocksRef.current);
-    showSavedWhenDurable();
     linkPendingMedia();
+    return true;
   }
 
   // ds5 s20.3: 'Saved' only once the store's last write has committed; a failed write says
