@@ -100,6 +100,7 @@ const CORE_ASSETS = [
   './lines-ylt.json',
   './lines-ebr.json',
   './lines-rvr.json',
+  './lines-lxx.json',
   // ── END GENERATED: lines-<translation>.json ──
   // The screens bundles e-h and their four screens-*.min.css sheets were
   // lazy and precached best-effort here until lz1 (2026-10-13); their code is

@@ -15,7 +15,7 @@
      - loadTranslation / releaseTranslationsExcept — data/translations.js,
        published as bundle-d globals by ui/_entry-d.js and read here by bare
        name. NOT imported: an import would bundle a second copy of
-       translations.js into bundle-b with its own _xlateCache and
+       translations.js into bundle-b with its own
        _translationLoaded, and the two copies would disagree about what is
        loaded. Same convention as GARDEN_DEFAULT_TIER in use-settings.js.
      - the tick state — App()'s useState; the setter is a PARAM.

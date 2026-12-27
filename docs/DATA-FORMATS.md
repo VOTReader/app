@@ -231,6 +231,19 @@ source folder (`--from DIR`) and then, in this order:
 
 The WEB's recording reads the older words. Its timing is by the verse, so it holds as long as the verses keep their numbers.
 
+### The Septuagint (bible-lxx.js): a Bible with gaps
+
+`node tools/regen-lxx.mjs` writes it from `tools/_bibles-cache/LXX.json` (Brenton's English of 1851, public domain: eBible.org's
+eng-Brenton of 2026-12-02, compared with a second typed copy and the printed pages, on the KJV's numbers). It has the Old Testament
+alone (`ot: true` on its line). Of the KJV's 23,145 verses there 22,938 have a row. The words
+of 33 more stand in another verse, which names them: `{"n":17,"text":"…","has":["35:15"]}`. The other 174 are not in the Greek he
+translated. `SEPTUAGINT_LACKS` in `tools/validate-schemas.js` lists all 207.
+
+Whose words stand at a verse for its reader is one function, `wordsAt` in `src/data/translations.js`: the Septuagint's; in the New
+Testament those of the Bible he read before (`settings.bibleBefore`, else the NKJV); at the 207 nobody's, `{ code: null, text: '' }`,
+and the page says `gapWords` there ("Not in the Septuagint", "With verse 17"). A place that shows, names or copies a verse asks it, or
+`whoseWords` / `wordsOf` / `translateVerse`, which do. No NKJV words ever stand under the Septuagint's name.
+
 ### What was wrong in a Bible, and stays mended (tools/bible-mends/)
 
 Every verse of every edition was held against its publisher on 2026-12-24, the Geneva word by word against BibleGateway's

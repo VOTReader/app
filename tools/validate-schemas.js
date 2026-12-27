@@ -1870,6 +1870,29 @@ export const VERSIFICATION_DIFFERENCES = Object.freeze([
 ]);
 
 /**
+ * The 207 verses of the KJV's Old Testament that have no row in the Septuagint (tools/regen-lxx.mjs). The words of 33 stand in another
+ * verse, which names them in its `has`; the Greek Brenton translated lacks the other 174. translations.js wordsAt gives nobody's words
+ * for all of them, and the page says so.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const SEPTUAGINT_LACKS = Object.freeze({
+  genesis: '35:21',
+  exodus: '32:9 35:8 35:15 35:18 36:10-33 37:4 37:11-12 37:14 37:20-22 37:24-28 38:2 38:6-7 40:7 40:11 40:28',
+  deuteronomy: '14:14',
+  joshua: '6:4 8:13 8:26 10:15 10:43 13:33 20:4-6',
+  '1samuel': '13:1 23:12',
+  '1kings': '6:18 6:32-33 7:22 7:31 8:13 11:5 11:23-24 11:39 12:2 12:17 14:1-20 15:6',
+  nehemiah: '4:6 7:68 11:16 11:20-21 11:28-29 11:32-35 12:4-6 12:38 12:40-41',
+  esther: '4:6 9:5 9:30',
+  job: '23:14 35:3',
+  proverbs: '4:7 15:31 16:1 16:3 18:23-24 19:1-2 20:14-19 21:5 22:6 23:23',
+  isaiah: '2:22 56:12',
+  jeremiah: '2:1 7:1 8:11-12 10:6-8 10:10 11:7 16:1 17:1-4 25:14 27:1 27:7 27:13 27:21 29:16-20 30:10-11 30:22 33:14-26 39:4-13 46:1 46:26 48:45-47 49:6 51:45-48 52:2-3 52:15 52:28-30',
+  lamentations: '3:29',
+  ezekiel: '1:14 10:14 11:11-12 27:31 32:19 40:30',
+});
+
+/**
  * The verse-set allowlist for one translation file: the Textus Receptus verses
  * (every file) plus that file's own versification differences.
  * @param {string} fileName  e.g. 'bible-web.js'
@@ -1882,6 +1905,10 @@ export function verseSetAllowlist(fileName) {
     if (p.file !== fileName) continue;
     for (const k of p.missing || []) missing.add(k);
     for (const k of p.extra || []) extra.add(k);
+  }
+  if (fileName === 'bible-lxx.js') for (const [book, runs] of Object.entries(SEPTUAGINT_LACKS)) for (const run of runs.split(' ')) {
+    const [ch, from, to = from] = run.split(/[:-]/).map(Number);
+    for (let n = from; n <= to; n++) missing.add(`${book} ${ch}:${n}`);
   }
   return { missing, extra };
 }
@@ -1950,6 +1977,11 @@ export function validateTranslationVerseSet(map, reference, opts = {}) {
           if (allow.missing.has(key)) { allowed++; continue; }
           errors.push(`${fileName}: ${key} is missing (the KJV reference has it) — the reader would see NKJV text under this translation's header; allowlist it in tools/validate-schemas.js only with a versification reason`);
         }
+      }
+      // A verse named as standing in this one has no row of its own, and is a verse.
+      for (const v of have.values()) for (const at of v.has || []) {
+        const [c, n] = at.split(':').map(Number), is = (/** @type {any} */ book) => (book[c] || []).some((/** @type {any} */ x) => x.n === n);
+        if (is(tBook) || !is(refBook)) errors.push(`${fileName}: ${bookId} ${chNum}:${v.n} has ${at}, which has a row of its own or is no verse`);
       }
       for (const n of have.keys()) {
         if (refNs.has(n)) continue;
