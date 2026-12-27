@@ -18,9 +18,11 @@
      - wpmSamples — rolling window (50) of {w, ms} from completed
        reads with sane pace, for the MEASURED words-per-minute the
        display surfaces use instead of a 230-wpm guess.
-     - progress — readKey → { b: blockCount, c: credited segment
-       indices, t: last-touch ts }. The per-item reading FRONTIER for
-       in-progress items. RECORDING-ONLY since 2026-08-04: it does NOT
+     - progress — readKey → { b: how many pieces the text has (about
+       40 words each; whole blocks until 2026-12-27), c: the indices of
+       those read, t: last-touch ts }. The per-item reading FRONTIER for
+       in-progress items; the next visit goes on from it (use-read-tracker).
+       Since 2026-08-04 it does NOT
        move the viewport — the frontier jump was retired by owner call
        and use-scroll-memory's saved position owns reopening. The data
        feeds the reading record and the held per-letter skim indicator
