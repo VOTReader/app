@@ -3590,7 +3590,7 @@
     .pl-day-list, .pl-reads { margin: 0; padding: 0; list-style: none; }
     .pl-day-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px var(--card-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .pl-days > .pl-day-list.pl-day-list { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; }
-    .pl-day { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 50px; }
+    .pl-day { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }   /* laid out whole: the page is put back by pixels (utils/plan-nav.js) */
     .pl-day-when { flex: none; width: 5.4rem; color: var(--text-2); font-size: var(--fs-15); line-height: 1.25; }
     .pl-day-what { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-17); line-height: 1.25; overflow-wrap: break-word; text-wrap: balance; }
     .pl-day-ok { flex: none; color: var(--accent); }
