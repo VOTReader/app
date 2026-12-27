@@ -872,6 +872,23 @@ describe('a study citation whose Bible Studies fail to load', () => {
     expect(load).toHaveBeenCalledTimes(2);
     expect(panel.querySelector('.sw-cite-failed')).toBeNull();
   });
+
+  // a study quotes a verse in several of its sections, one place for the same words: how many places is known only
+  // with its text, and the card said 5 at Isaiah 7:14, then 3 (123 verses more did so)
+  it('the places are not counted until the study is there, or has failed to come', async () => {
+    let done;
+    window.loadBibleStudies = vi.fn(() => new Promise((r) => { done = r; }));
+    const head = (panel) => { const b = panel.querySelector('.sw-sec-cited .sw-sec-toggle'); return [b.textContent, b.getAttribute('aria-label')]; };
+    const card = mount({ detail: found({ kind: 'verse', verse: ISA_7_14 }) });
+    expect(head(card.panel)).toEqual(['Cited in the Volumes', 'Cited in the Volumes']);
+    await act(async () => { window.BIBLE_STUDIES = savedStudies; done(true); });
+    expect(head(card.panel)).toEqual(['Cited in the Volumes3 places', 'Cited in the Volumes · 3']);
+    cleanup();
+    delete window.BIBLE_STUDIES;
+    const cut = mount({ detail: found({ kind: 'verse', verse: ISA_7_14 }) });
+    await act(async () => { done(false); });
+    expect(head(cut.panel)).toEqual(['Cited in the Volumes5 places', 'Cited in the Volumes · 5']);
+  });
 });
 
 describe('"Open in reader" on a passage', () => {

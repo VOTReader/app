@@ -282,10 +282,12 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
   if (!cited.length) return null;
   const shown = all ? cited : cited.slice(0, CITED_SHOWN);
   const words = cited.some(isNote) ? 'In the Volumes' : 'Cited in the Volumes';
+  // the same words twice in a study are one place (citedRows): no number until its text is there, or failed to come
+  const sure = onRetry || typeof BIBLE_STUDIES !== 'undefined' || !cited.some((c) => c.collection === 'studies');
   return (
     // WA5 (w-cited): CITED IN THE VOLUMES, "n places" at its right; each passage a card with worded buttons
-    <Section title={<SplitTitle words={words} note={plural(cited.length, 'place', 'places')} />}
-      label={words + ' · ' + cited.length} collapsible startOpen={startOpen} className="sw-sec-cited sw-sec-books">
+    <Section title={<SplitTitle words={words} note={sure && plural(cited.length, 'place', 'places')} />}
+      label={words + (sure ? ' · ' + cited.length : '')} collapsible startOpen={startOpen} className="sw-sec-cited sw-sec-books">
       <ul className="sw-cites">
         {shown.map((c) => {
           const note = isNote(c), on = showCites(c), rows = letterPassages(g, c.letterKey), open = openWords(c.letterKey);
