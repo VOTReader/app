@@ -175,7 +175,11 @@ export function isHistoryPushSuppressed() {
 export function pushHistoryEntry() {
   try {
     // The entry a link opened keeps the link's address (settleAddress); every later one has the app's plain one.
-    history.pushState({ n: _at + 1 }, '', /[?&](p|songs|garden|plan)=/.test(location.search) ? plainAddress() : '');
+    const link = /[?&](p|songs|garden|plan)=/.test(location.search);
+    // Marked as opened before another lies over it: a link opened in the app's own window was not (settleAddress came
+    // second and marked the new entry), so after a Back every reload went to the link's words again.
+    if (link && !history.state) history.replaceState({ n: _at }, '');
+    history.pushState({ n: _at + 1 }, '', link ? plainAddress() : '');
   } catch (_e) {
     return false;
   }
