@@ -169,30 +169,22 @@ export function clampEndDwell(v) {
  *
  * Probes `[data-hl-key]` — the annotation engine's marker, carried by body
  * text on all four reading screens (verses, letter paragraphs, poetry
- * lines, WTLB entries) — so this is screen-agnostic. getComputedStyle can
- * return the keyword "normal", hence the font-size fallback.
+ * lines, WTLB entries) — so this is screen-agnostic.
  */
 export function measureLineHeight(el) {
   if (!el || typeof el.querySelector !== 'function') return null;
   return lineHeightOf(el.querySelector('[data-hl-key]'));
 }
 
-/**
- * One node's rendered line height in px, or null.
- *
- * getComputedStyle can return the keyword "normal", hence the font-size
- * fallback. Split out from measureLineHeight because the pill's words/line
- * measurement needs it PER element (poetry, verse text and letter prose all
- * set different line heights) and a second copy of the "normal" fallback is
- * exactly the sort of thing that drifts out of sync.
- */
-export function lineHeightOf(node) {
+/** One node's rendered line height in px, or null. "normal" is no number: a poem's block has none of its own, its lines have. */
+function lineHeightOf(node) {
   if (!node || typeof getComputedStyle !== 'function') return null;
   let cs;
   try { cs = getComputedStyle(node); } catch (_e) { return null; }
   if (!cs) return null;
   const lh = parseFloat(cs.lineHeight);
   if (Number.isFinite(lh) && lh > 0) return lh;
+  if (node.firstElementChild) return lineHeightOf(node.firstElementChild);
   const fs = parseFloat(cs.fontSize);
   if (Number.isFinite(fs) && fs > 0) return fs * 1.5;
   return null;

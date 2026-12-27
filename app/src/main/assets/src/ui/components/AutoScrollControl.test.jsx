@@ -32,24 +32,23 @@ function makeCfg(overrides = {}) {
 const LH = 20; // px per line in the fixture
 
 /**
- * jsdom does not lay text out — every box is zero-sized and getClientRects()
- * is empty — so the honest words/line measurement finds nothing to measure.
- * The harness owns this DOM: stub the geometry here rather than teaching
- * production code to pretend.
+ * jsdom does not lay text out (every box is zero-sized), so the honest
+ * words/line measurement finds nothing to measure. The harness owns this DOM:
+ * stub the geometry here rather than teaching production code to pretend.
  *
- * Each entry is [text, visual lines, client rects, tag]. The two counts are
- * separate on purpose: a BLOCK paragraph (LetterView puts data-hl-key on the
- * `<p>` itself) reports exactly ONE client rect however many lines it wraps
- * to, while an inline span reports one per line. Both shapes ship.
+ * Each entry is [text, visual lines, lines of room under it], one under the other.
  */
 function paintSpans(el, spans) {
-  for (const [text, lines, rects = lines, tag = 'span'] of spans) {
-    const node = document.createElement(tag);
+  let y = -300;   // the page is scrolled
+  el.textContent = '';
+  for (const [text, lines, room = 0] of spans) {
+    const node = document.createElement('p');
     node.setAttribute('data-hl-key', 'k' + el.children.length);
     node.textContent = text;
     node.style.lineHeight = LH + 'px';
-    node.getClientRects = () => /** @type {any} */ (new Array(rects).fill({}));
-    node.getBoundingClientRect = () => /** @type {any} */ ({ height: lines * LH, top: 0, left: 0, width: 100 });
+    const top = y;
+    node.getBoundingClientRect = () => /** @type {any} */ ({ height: lines * LH, top, bottom: top + lines * LH, left: 0, width: 100 });
+    y += (lines + room) * LH;
     el.appendChild(node);
   }
 }
@@ -142,19 +141,10 @@ describe('speed controls', () => {
    guess. The honest number needs the page, so it lives here.
    ───────────────────────────────────────────────────────────────────── */
 describe('measured reading rate', () => {
-  it('counts words against LAID-OUT lines, not elements', () => {
+  it('counts the words over the way the page goes: the room between two paragraphs takes its time too', () => {
     const el = document.createElement('div');
-    paintSpans(el, [['one two three four', 2], ['five six', 1]]);
-    expect(measureWordsPerLine(el)).toBe(2); // 6 words / 3 lines
-  });
-
-  it('counts a BLOCK paragraph by its height, not its single client rect', () => {
-    // LetterView hangs data-hl-key on the <p> itself. getClientRects() on a
-    // block is one border box however many lines it wraps to — trusting it
-    // would have reported 8 words per line as 8 words per PARAGRAPH.
-    const el = document.createElement('div');
-    paintSpans(el, [['a b c d e f g h i j k l', 4, 1, 'p']]);
-    expect(measureWordsPerLine(el)).toBe(3); // 12 words / 4 lines
+    paintSpans(el, [['one two three four', 2, 1], ['five six', 1]]);
+    expect(measureWordsPerLine(el)).toBe(1.5); // 6 words / 4 lines
   });
 
   it('ignores the note icon and anything the page has not laid out', () => {
@@ -162,7 +152,7 @@ describe('measured reading rate', () => {
     paintSpans(el, [
       ['one two three four', 2],
       ['', 1],                       // the note ICON also carries data-hl-key
-      ['off screen entirely here', 0, 1], // content-visibility:auto — collapsed
+      ['off screen entirely here', 0],
     ]);
     expect(measureWordsPerLine(el)).toBe(2);
   });
