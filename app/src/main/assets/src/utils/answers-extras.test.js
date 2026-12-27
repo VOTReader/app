@@ -199,6 +199,13 @@ describe('tests-9 item 12 — uncovered branches', () => {
     expect(s.topics.map((t) => t.entry.id)).toEqual([first.id, other.id]);
   });
 
+  it('the dated line over a passage is of its letter too: the card and the mark that begin there say so', () => {
+    const e = byId('there-is-no-other'), item = idx.find((t) => t.entry === e);
+    expect(e.paragraphs[0].text).toContain('From The Lord, Our God and Savior');
+    expect(answersCardFor(e, item, 0, 'words', META[e.id].sections)).toMatchObject({ cite: '“The Alarm of War” · Volume 7', date: '7/5/10' });
+    expect(answersParaSource(item, 0, null)).toEqual({ index: 0, src: 2, date: '7/5/10', sec: '' });
+  });
+
   it('a paragraph source with no matching passage, a direct src match, and the section fallbacks', () => {
     const e = byId('god-speaks-about-the-sabbath');
     const item = idx.find((t) => t.entry === e);
