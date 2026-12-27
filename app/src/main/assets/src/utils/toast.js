@@ -223,15 +223,8 @@ export function showToast(opts) {
   _restack();
 
   // Cancel any pending auto-hide for this id; re-arm if requested.
-  const prev = _hideTimers.get(id);
-  if (prev != null) clearTimeout(prev);
-  if (durationMs > 0) {
-    _hideTimers.set(id, setTimeout(function () {
-      hideToast(id);
-    }, durationMs));
-  } else {
-    _hideTimers.delete(id);
-  }
+  _cancel(_hideTimers, id);
+  if (durationMs > 0) _hideTimers.set(id, setTimeout(function () { hideToast(id); }, durationMs));
 }
 
 /**
@@ -265,11 +258,7 @@ export function hideToast(id) {
   _shownAt.delete(id);
   _restack();
   _endShowing(id);
-  const prev = _hideTimers.get(id);
-  if (prev != null) {
-    clearTimeout(prev);
-    _hideTimers.delete(id);
-  }
+  _cancel(_hideTimers, id);
 }
 
 /**
