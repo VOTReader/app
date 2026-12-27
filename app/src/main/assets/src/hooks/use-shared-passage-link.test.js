@@ -58,11 +58,13 @@ describe('openSharedPassage', () => {
     expect(web).toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16 } });
     await go('&web=chapter&fbclid=x', { __openScriptureWeb: web });
     expect(web).toHaveBeenLastCalledWith({ book: 'john', chapter: 3 });
+    await go('&web=verses:3', { __openScriptureWeb: web });
+    expect(web, 'a passage: from that verse on').toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
     expect(nav).not.toHaveBeenCalled();
     await go('&web=verse', {});
     await go('', { __openScriptureWeb: web });
     expect(nav).toHaveBeenCalledTimes(2);
-    expect(web).toHaveBeenCalledTimes(2);
+    expect(web).toHaveBeenCalledTimes(3);
   });
 
   it('ignores a verse in a book or chapter the Bible does not have', async () => {

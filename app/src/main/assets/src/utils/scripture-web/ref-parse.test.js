@@ -142,6 +142,9 @@ describe('the start prop (CONTRACTS.md section 8)', () => {
   it('a verse, a book and chapter, a book, a letter', () => {
     expect(startPlace(g, { verse: { bookId: 'matthew', chapter: 5, verse: 3 } })).toMatchObject({ kind: 'verse', label: 'Matthew 5:3' });
     expect(startPlace(g, { verse: { bookId: 'matthew-plain', chapter: 5, verse: 3 } })).toMatchObject({ label: 'Matthew 5:3' });
+    expect(startPlace(g, { verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } }), 'a shared passage').toEqual(place('John 3:16-18'));
+    expect(startPlace(g, { verse: { bookId: 'john', chapter: 3, verse: 35, verseEnd: 37 } })).toMatchObject({ kind: 'range', label: 'John 3:35-4:1' });
+    expect(startPlace(g, { verse: { bookId: 'revelation', chapter: 22, verse: 20, verseEnd: 9999 } })).toMatchObject({ kind: 'range', label: 'Revelation 22:20-21', hi: g.total - 1 });
     expect(startPlace(g, { book: 'romans', chapter: 8 })).toMatchObject({ kind: 'chapter', label: 'Romans 8' });
     expect(startPlace(g, { book: 'romans' })).toMatchObject({ kind: 'book', lo: bookSpan(g, bookIndexOf(g, 'romans'))[0] });
     expect(startPlace(g, { letterKey: 'v2:5' })).toEqual({ kind: 'letter', letterKey: 'v2:5' });
