@@ -9,6 +9,7 @@ import { InlineNotes } from './InlineNotes.jsx';
 import { readFileSync } from 'node:fs';
 import { getNotesForVerse } from '../../utils/scripture-parse.js';
 import { remapCorpusMarks, _resetCorpusRemap } from '../../stores/corpus-mark-remap.js';
+import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 
 const g = globalThis;
 const MATTHEW = new Function(readFileSync('app/src/main/assets/src/data/matthew.js', 'utf8') + ';return MATTHEW;')();
@@ -56,5 +57,19 @@ describe('marks on the Matthew study\'s scripture notes', () => {
     render(<InlineNotes {...getNotesForVerse(CH11, 14)} votNotes={[]} hlKeyBase="study:matthew-11:14" />);
     remapCorpusMarks();
     expect(ann).toEqual({ 'study:matthew-11:14-s1': [two] });
+  });
+
+  // 2026-12-27: the verse's number and the remark meet with nothing between them: a mark on "Regarding" was one on
+  // "23Regarding", and the sign of a note there squeezed the row into two narrow columns.
+  it('the verse beside a remark is no part of its first word, under the chapter and beside the verse', () => {
+    for (const view of [<StudyPanels key="end" scriptures={CH11.scriptures} votNotes={[]} hlKeyBase="study:matthew-11:panel" />,
+      <InlineNotes key="verse" {...getNotesForVerse(CH11, 23)} votNotes={[]} hlKeyBase="study:matthew-11:23" />]) {
+      const { container, unmount } = render(view);
+      const row = [...container.querySelectorAll('[data-hl-dom]')].find((e) => e.textContent.includes('Regarding Sheol'));
+      const at = row.textContent.indexOf('Regarding');
+      expect(at).toBeGreaterThan(0);
+      expect(snapSelectionRange(row, row.textContent, at, at + 9)).toMatchObject({ start: at, end: at + 9 });
+      unmount();
+    }
   });
 });
