@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useRestoreGuard, RESTORE_INFLIGHT_KEY } from './use-restore-guard.js';
+import { newRestoreMarker } from '../utils/restore-marker.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../utils/toast.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get showToast() { return /** @type {any} */ (globalThis).showToast; } }; });
@@ -30,6 +31,21 @@ describe('useRestoreGuard', () => {
     expect(toast.mock.calls[0][0].text).toMatch(/restore may not have finished/i);
     // One-shot: the marker is consumed so every later boot stays quiet.
     expect(localStorage.getItem(RESTORE_INFLIGHT_KEY)).toBeNull();
+  });
+
+  // An Undo cut short has a sheet of its own at every start ("Undo didn’t finish"); "restore your backup again" is
+  // what the reader was taking back.
+  it('clears the marker of an Undo that never finished without a word', () => {
+    const toast = /** @type {any} */ (globalThis).showToast = vi.fn();
+    for (const marker of [newRestoreMarker('undo'), '1234:undo']) {
+      localStorage.setItem(RESTORE_INFLIGHT_KEY, marker);
+      renderHook(() => useRestoreGuard());
+      expect(localStorage.getItem(RESTORE_INFLIGHT_KEY)).toBeNull();
+    }
+    expect(toast).not.toHaveBeenCalled();
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore'));
+    renderHook(() => useRestoreGuard());
+    expect(toast).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing on a clean boot', () => {

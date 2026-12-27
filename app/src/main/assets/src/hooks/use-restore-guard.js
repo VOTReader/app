@@ -46,6 +46,7 @@ export function useRestoreGuard() {
     const warn = () => {
       // lw-data-25: kept for this page, so the Undo sheet mounting after this still sees it (restore-marker.js).
       removeDeadRestoreMarker(/** @type {string} */ (pending));
+      if (/undo/.test(/** @type {string} */ (pending))) return;   // an Undo's: its own sheet asks (MergeResultSheet.jsx)
       showToast({
         id: 'vot-restore-guard', className: 'vot-toast',
         text: 'Your last restore may not have finished. If anything looks missing, restore your backup again in Settings, under Your data.',
