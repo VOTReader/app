@@ -9,13 +9,15 @@ import React from 'react';
 import { placeInMended } from './verse-was.js';
 import { resolveAnchor } from '../renderer/anchor-resolve.js';
 import { versesOf, unmend } from '../../../../../../tools/bible-mends.mjs';
+import { inTheApp, translationLines } from '../../../../../../tools/translation-lines.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../data');
-const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'hnv', 'rvr', 'net', 'gnv', 'orig'];
+const CODES = ['nkjv', 'kjv', 'asv', 'ebr', 'ylt', 'lsv', 'web', 'hnv', 'rvr', 'net', 'gnv', 'orig'].filter((code) => inTheApp(code));
 /** code -> [key 'genesis:4:17', the words before, the words now][] */
 const mended = {};
 
 beforeAll(() => {
+  window.TRANSLATION_OPTIONS = translationLines();
   for (const code of CODES) {
     const name = 'BIBLE_' + code.toUpperCase() + '_WAS';
     const src = readFileSync(DATA + '/' + (code === 'nkjv' ? 'books.js' : 'bible-' + code + '.js'), 'utf8');
@@ -24,10 +26,10 @@ beforeAll(() => {
     mended[code] = Object.keys(was).map((key) => { const now = verses.get(key.replace(':', ' ')); return [key, unmend(now, was[key]), now]; });
   }
 }, 60_000);
-afterAll(() => { for (const code of CODES) delete window['BIBLE_' + code.toUpperCase() + '_WAS']; });
+afterAll(() => { delete window.TRANSLATION_OPTIONS; for (const code of CODES) delete window['BIBLE_' + code.toUpperCase() + '_WAS']; });
 
 describe('marks on a verse whose words were mended', () => {
-  it('stands where its words stand now, the mended word in it', () => {
+  it.skipIf(!inTheApp('asv'))('stands where its words stand now, the mended word in it', () => {
     const [key, before, now] = mended.asv.find(([k]) => k === 'genesis:12:2');
     expect(before).toContain('make they name great');
     const start = before.indexOf('make they name great');
@@ -35,13 +37,13 @@ describe('marks on a verse whose words were mended', () => {
     expect(now.slice(at.start, at.end)).toBe('make thy name great');
   });
 
-  it('takes the whole of a mended word, not the half that is spelled as before', () => {
+  it.skipIf(!inTheApp('ebr'))('takes the whole of a mended word, not the half that is spelled as before', () => {
     const [key, before, now] = mended.ebr.find(([k]) => k === 'colossians:4:8');
     const start = before.indexOf('encourage you'), at = placeInMended(now, { start, end: start + 13, text: 'encourage you' }, 'bible:' + key);
     expect(now.slice(at.start, at.end)).toBe('encourage your');
   });
 
-  it('every mark of five words, in each mended verse of twelve Bibles, keeps every word that is still there', () => {
+  it('every mark of five words, in each mended verse of every Bible, keeps every word that is still there', () => {
     let marks = 0;
     const lost = [], other = [];
     const words = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
@@ -60,7 +62,7 @@ describe('marks on a verse whose words were mended', () => {
         }
       }
     }
-    expect(marks).toBeGreaterThan(5000);
+    expect(marks).toBeGreaterThan(400 * CODES.length);
     expect(other).toEqual([]);
     // Only a mark on nothing but words that left the verse: a letter of Psalm 119 that went to its own, half a sentence
     // that went to the verse before, an "Amen" the print has not, a Greek article
@@ -70,32 +72,30 @@ describe('marks on a verse whose words were mended', () => {
   }, 60_000);
 
   it('asks the Bible on the page, not every Bible: a mend that only took words out would fit them all', () => {
-    const [key, before, now] = mended.asv.find(([k]) => k === 'genesis:12:2');
-    const start = before.indexOf('make they'), mark = { start, end: start + 9, text: 'make they' };
-    expect(placeInMended(now, mark, 'bible:' + key, 'asv')).not.toBe(null);
-    expect(placeInMended(now, mark, 'bible:' + key, 'nkjv')).toBe(null);
     // the Restored Name King James is the King James but for the Name
     const [kjv, was, is] = mended.kjv[0], at = [...was.matchAll(/[^\s]+/g)].map((m) => ({ start: m.index, end: m.index + m[0].length, text: m[0] })).find((m) => is.slice(m.start, m.end) !== m.text);
-    expect(placeInMended(is, at, 'bible:' + kjv, 'rkjv')).toEqual(placeInMended(is, at, 'bible:' + kjv, 'kjv'));
-    expect(placeInMended(is, at, 'bible:' + kjv, 'rkjv')).not.toBe(null);
+    expect(placeInMended(is, at, 'bible:' + kjv, 'kjv')).not.toBe(null);
+    expect(placeInMended(is, at, 'bible:' + kjv, 'nkjv')).toBe(null);
+    if (inTheApp('rkjv')) expect(placeInMended(is, at, 'bible:' + kjv, 'rkjv')).toEqual(placeInMended(is, at, 'bible:' + kjv, 'kjv'));
   });
 
-  it('Young\'s two hyphens are a dash now: a mark over them stands on the dash, and nothing is kept for it', () => {
+  it.skipIf(!inTheApp('ylt'))('Young\'s two hyphens are a dash now: a mark over them stands on the dash, and nothing is kept for it', () => {
     const now = versesOf('ylt').get('genesis 1:1'), before = now.replace('—', '--'), start = before.indexOf('the earth');
     expect(window.BIBLE_YLT_WAS['genesis:1:1']).toBeUndefined();
     const at = resolveAnchor(now, { start, end: before.length, text: before.slice(start) });
     expect(now.slice(at.start, at.end)).toMatch(/^the earth\b/);
   });
 
-  it('never stands on a sign alone', () => {
+  it.skipIf(!inTheApp('ebr'))('never stands on a sign alone', () => {
     const [key, before, now] = mended.ebr.find(([k, w]) => k.endsWith(':11:27') && w.includes('breach'));
     const start = before.indexOf('breach'), at = placeInMended(now, { start, end: start + 6, text: 'breach' }, 'bible:' + key, 'ebr');
     expect(at === null || now.slice(at.start, at.end).includes('breach')).toBe(true);
   });
 
   it('leaves alone a mark made on the words as they are now, a verse never mended, and another Bible', () => {
-    const [key, , now] = mended.asv.find(([k]) => k === 'genesis:12:2');
-    expect(placeInMended(now, { start: 0, end: 5, text: now.slice(0, 5) }, 'bible:' + key)).toBe(null);
+    const [key, , now] = mended.kjv.find(([, before, now]) => before.slice(0, 30) === now.slice(0, 30));
+    const end = now.indexOf(' ', 9);
+    expect(placeInMended(now, { start: 0, end, text: now.slice(0, end) }, 'bible:' + key)).toBe(null);
     expect(placeInMended('In the beginning', { start: 3, end: 7, text: 'zzz' }, 'bible:genesis:1:1')).toBe(null);
     expect(placeInMended('Other words entirely', { start: 0, end: 4, text: 'make they' }, 'bible:' + key)).toBe(null);
     expect(placeInMended(now, { start: 0, end: 9 }, 'bible:' + key)).toBe(null);
