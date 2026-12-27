@@ -8,6 +8,7 @@
  * list an edition, tools/bible-mends/<code>.tsv: verse, the words that stood here, the publisher's; its '#' lines name the
  * source. A form of the edition or a publisher's later revision is no slip and stands in no list. A row whose verse is '*'
  * is a sign the whole text has wrong (Young's "--"): every one is mended, before the other rows are looked for.
+ * The BSB has no list: it is its publisher's present file, verse for verse (tools/regen-bsb-web-net.mjs).
  * The Hebrew and Greek (orig) come from their generator as they should be (tools/gen-original-words.py, which calls this at
  * its end); their list is only the way back to the words that stood there before.
  *
@@ -17,7 +18,8 @@
  *
  * A mark is kept by its words and their place in the verse. So a file also carries what stood in its mended verses
  * (BIBLE_ASV_WAS: verse -> [place now, words then, words now], only where a word changed): utils/verse-was.js finds a mark
- * made on the old wording by it.
+ * made on the old wording by it. A verse that got other words more than once has the wording before that one at 'genesis:4:17~',
+ * and the one before it at 'genesis:4:17~~', each with its places in the words of today.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,6 +38,9 @@ const pick = (/** @type {string} */ src, /** @type {string} */ name) => new Func
 /** The NKJV stands in two files with much besides its verses. */
 const filesOf = (/** @type {string} */ code) => (code === 'nkjv' ? ['books.js', 'matthew-plain.js'] : ['bible-' + code + '.js']);
 const nameOf = (/** @type {string} */ code) => 'BIBLE_' + code.toUpperCase();
+
+/** The editions taken whole from their publishers' present files. */
+export const TAKEN = ['bsb'];
 
 /** @typedef {Map<string, string>} Verses 'genesis 1:1' -> its words, in the file's order */
 
@@ -117,9 +122,65 @@ export function unmend(text, was) {
   return out;
 }
 
+/**
+ * How to get from a verse's words now back to those it had, where the publisher has set it anew: each place where they differ,
+ * and no more than that. A word stands for itself, best beside the one it stood beside; one with another capital is still that word.
+ * @param {string} before @param {string} now @returns {[number, string, string][] | null} null: the same words
+ */
+export function placesBetween(before, now) {
+  if (words(before) === words(now)) return null;
+  const cut = (/** @type {string} */ s) => [...s.matchAll(/[\p{L}\p{N}`·]+(?:[’'-][\p{L}\p{N}]+)*/gu)].map((m) => ({ w: m[0], low: m[0].toLowerCase(), at: m.index, end: m.index + m[0].length }));
+  const a = cut(before), b = cut(now), wide = b.length + 1;
+  // best[i, j]: what the words from here on are worth; `run`: the same when the two before them stood for each other
+  const best = new Float64Array((a.length + 1) * wide), run = new Float64Array((a.length + 1) * wide);
+  const worth = (/** @type {number} */ i, /** @type {number} */ j) => (a[i].low !== b[j].low ? 0 : (a[i].w === b[j].w ? 1 : 0.9) * (a[i].w.length > 3 ? 3 : 2));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      const at = i * wide + j, skip = Math.max(best[at + wide], best[at + 1]), same = worth(i, j);
+      best[at] = same ? Math.max(skip, same + run[at + wide + 1]) : skip;
+      run[at] = same ? Math.max(skip, same + 1 + run[at + wide + 1]) : skip;
+    }
+  }
+  /** @type {[number, number][]} */ const pairs = [];
+  for (let i = 0, j = 0, on = 0; i < a.length && j < b.length;) {
+    const at = i * wide + j, same = worth(i, j);
+    if (same && same + on + run[at + wide + 1] >= Math.max(best[at + wide], best[at + 1])) { pairs.push([i++, j++]); on = 1; } else { on = 0; if (best[at + wide] >= best[at + 1]) i++; else j++; }
+  }
+  /** @type {[number, string, string][]} */ const was = [];
+  let i = 0, j = 0;
+  for (const [p, q] of [...pairs, [a.length, b.length]]) {
+    if (p > i || q > j) {
+      // A word put in or taken out goes with the space beside it.
+      const stretch = (/** @type {typeof a} */ t, /** @type {string} */ s, /** @type {number} */ from, /** @type {number} */ to) => {
+        const first = t[from].at, last = t[to - 1].end, next = t[to];
+        return next ? [first, /^\s+$/.test(s.slice(last, next.at)) ? next.at : last] : [from ? t[from - 1].end : first, last];
+      };
+      if (p === i) { const [x, y] = stretch(b, now, j, q); was.push([x, '', now.slice(x, y)]); }
+      else if (q === j) { const [x, y] = stretch(a, before, i, p); was.push([b[j] ? b[j].at : b[j - 1] ? b[j - 1].end : 0, before.slice(x, y) + (y < a[p]?.at && !/\s$/.test(before.slice(x, y)) ? ' ' : ''), '']); }
+      else was.push([b[j].at, before.slice(a[i].at, a[p - 1].end), now.slice(b[j].at, b[q - 1].end)]);
+    }
+    if (p < a.length && a[p].w !== b[q].w) was.push([b[q].at, a[p].w, b[q].w]);
+    i = p + 1; j = q + 1;
+  }
+  return was;
+}
+
 /** Without a brace: whoever reads a Bible's file as text takes the verses up to its last one (utils/edition-compare.js, in the
  *  app readers have not updated yet too). */
-const wasLine = (/** @type {string} */ code, /** @type {Record<string, any>} */ was) => `var ${nameOf(code)}_WAS = Object.fromEntries(${JSON.stringify(Object.entries(was))});\n`;
+export const wasLine = (/** @type {string} */ code, /** @type {Record<string, any>} */ was) => `var ${nameOf(code)}_WAS = Object.fromEntries(${JSON.stringify(Object.entries(was))});\n`;
+
+/** What stands after a verse's key in the table, for each wording a mark can be made on, the newest first (utils/verse-was.js). */
+export const OLDER = ['', '~', '~~', '~~~'];
+/** The wordings a file carries beside its own, the newest first: each verse as it was, in its words. @param {string} code @returns {Verses[]} */
+export function wordingsOf(code) {
+  const was = pick(read(filesOf(code)[0]), nameOf(code) + '_WAS') || {}, now = [...versesOf(code)];
+  return OLDER.slice(0, Math.max(1, ...Object.keys(was).map((key) => 1 + (/~*$/.exec(key) || [''])[0].length))).map((_, nth) => new Map(now.map(([verse, text]) => {
+    const places = OLDER.slice(0, nth + 1).map((o) => was[verse.replace(/[ :]/g, ':') + o]).findLast((w) => w);
+    return [verse, places ? String(unmend(text, places)) : text];
+  })));
+}
+/** The sums of those wordings: their words alone, for no mark is found by a comma. @param {string} code */
+const oldSums = (code) => wordingsOf(code).map((v) => sumsOf(new Map([...v].map(([k, t]) => [k, words(t)]))));
 
 /** Puts an edition's list on its text and writes its file. @param {string} code @returns {number} verses mended */
 function apply(code) {
@@ -178,7 +239,9 @@ export function problems(codes = EDITIONS) {
       const before = was[key] ? unmend(now, was[key]) : null;
       if (was[key] ? before === null || mendVerse(before, places, verse).text !== now : places.some(([, after]) => !now.includes(after))) out.push(`${code} ${verse}: not as its list has it`);
     }
-    for (const key of Object.keys(was)) if (!list[key.replace(':', ' ')]) out.push(`${code} ${key}: an old wording no list knows`);
+    if (TAKEN.includes(code)) {
+      oldSums(code).forEach((sums, i) => { for (const b of Object.keys(sums)) if (sums[b] !== want[code + ' before']?.[i]?.[b]) out.push(`${code} ${b}: a wording readers have marked is not the one it was`); });
+    } else for (const key of Object.keys(was)) if (!list[key.replace(':', ' ')]) out.push(`${code} ${key}: an old wording no list knows`);
   }
   return out;
 }
@@ -186,9 +249,9 @@ export function problems(codes = EDITIONS) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), codes = args.filter((a) => a[0] !== '-');
   if (args.includes('--sums')) {
-    const all = Object.fromEntries(EDITIONS.map((code) => [code, sumsOf(versesOf(code))]));
+    const all = Object.fromEntries([...EDITIONS.map((code) => [code, sumsOf(versesOf(code))]), ...TAKEN.map((code) => [code + ' before', oldSums(code)])]);
     fs.writeFileSync(SUMS, '{\n' + Object.entries(all).map(([c, s]) => `"${c}": ${JSON.stringify(s)}`).join(',\n') + '\n}\n');
-    console.log(`[bible-mends] the sums of ${EDITIONS.length} Bibles, ${Object.values(all).reduce((n, s) => n + Object.keys(s).length, 0)} books`);
+    console.log(`[bible-mends] the sums of ${EDITIONS.length} Bibles, ${EDITIONS.reduce((n, code) => n + Object.keys(all[code]).length, 0)} books`);
   } else if (!args.includes('--check')) {
     const want = recorded();
     for (const code of codes.length ? codes : EDITIONS) {

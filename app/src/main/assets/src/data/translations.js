@@ -180,8 +180,11 @@ export function releaseTranslationsExcept(selected) {
     // script's global var is NON-configurable: `delete` failed quietly and freed only
     // the bookkeeping. The binding is writable, so dropping the reference frees the
     // ~32 MB; every reader tests the global for truthiness, and a re-open reloads.
-    try { (/** @type {any} */ (window))['BIBLE_' + code.toUpperCase()] = undefined; } catch (_e) { /* the rest of the sweep still runs */ }
-    try { delete (/** @type {any} */ (window))['BIBLE_' + code.toUpperCase()]; } catch (_e) { /* a configurable one goes entirely */ }
+    // What stood in its verses before goes with it (utils/verse-was.js).
+    for (const of of ['', '_WAS']) {
+      const name = 'BIBLE_' + code.toUpperCase() + of, w = /** @type {any} */ (window);
+      try { w[name] = undefined; delete w[name]; } catch (_e) { /* only a configurable one goes entirely; the rest of the sweep still runs */ }
+    }
     delete _translationLoaded[code];
     delete _translationPromises[code];
     const prefix = code + ':';
