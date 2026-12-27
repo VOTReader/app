@@ -93,7 +93,7 @@ export function deleteNoteWithUndo(groupId, keep) {
  * @param {string[]} keys where it happens @param {string} text @param {() => string | void} change does it; a new mark's groupId, or nothing
  */
 export function changeMarks(keys, text, change) {
-  const ann = _ann(), notes = _notes(), on = () => keys.flatMap((key) => ann.get(key).map((/** @type {any} */ h) => ({ key, h })));
+  const ann = _ann(), notes = _notes(), on = () => [...new Set(keys)].flatMap((key) => ann.get(key).map((/** @type {any} */ h) => ({ key, h })));
   const was = on().map(({ key, h }) => ({ key, h: { ...h }, tint: ((notes && notes.get(h.groupId)) || {}).color }));   // recolorGroup writes into the record itself
   const added = change(), now = new Map(on().map(({ h }) => [h.id, h]));
   const lost = was.filter(({ h }) => { const is = now.get(h.id); return !is || is.color !== h.color || is.kind !== h.kind; });

@@ -4,10 +4,12 @@
 
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { showUndoToast } from '../../utils/toast.js';
+import { page as twinPage } from '../../utils/twin-letters.js';
 
 /* A bookmark is the whole page (Corbin 2026-12-26: "Bookmarks should be just a letter or a chapter, not a portion of
    either"). One tap saves it under its title; a toast says where it went, with Undo. The lit ribbon opens the
-   bookmark's menu. A page an earlier version marked by a line or a paragraph is lit too (BookmarkStore.ofPage). */
+   bookmark's menu. A page an earlier version marked by a line or a paragraph is lit too (BookmarkStore.ofPage), and a letter
+   marked in its other copy (utils/twin-letters.js). */
 /**
  * Whether the page is bookmarked, and what a press does: adds the bookmark, or opens its menu.
  * @param {{ hlKey: string, label: string } | null} chapterBookmark
@@ -21,7 +23,7 @@ export function useChapterBookmark(chapterBookmark) {
   useStoreVersionByName('BookmarkStore');
   const hlKey = chapterBookmark && chapterBookmark.hlKey;
   if (!hlKey || typeof BookmarkStore === 'undefined') return null;
-  const bkm = BookmarkStore.ofPage(hlKey);
+  const twin = twinPage(hlKey), bkm = BookmarkStore.ofPage(hlKey) || (twin && BookmarkStore.ofPage(twin));
 
   // The gesture itself; the Safari 7-day gate runs it again once its warning is answered (fix list #1).
   const create = () => {
