@@ -6,9 +6,10 @@
    Undo is offered only while its copy is there, is this merge's (token) and is younger than MERGE_UNDO_KEEP_MS.
    lw-data-1 (audit data-2): a Replace leaves its result here too (`kind: 'replace'`): "Backup restored", what the phone
    now has and what it had before, Done / Undo, from the same copy.
-   lw-data-16: the copies are merge-undo.js's records, one per restore id; this sheet only reads them. A 'did not
-   finish' sheet closed any way leaves its copy (a retry of the same file keeps it); a landed one, or a cut Undo's,
-   closed confirms it (its record and older ones go, under the lock). Undo acts only on the newest record, re-checked under the lock. */
+   lw-data-16: the copies are merge-undo.js's records, one per restore id; this sheet only reads them. A landed one, or
+   a cut Undo's, answered with its button confirms it (its record and older ones go, under the lock); a restore's 'did not
+   finish' sheet leaves its copy (a retry of the same file keeps it). A 'didn't finish' sheet closed any other way is not
+   answered: it comes again at the next boot. Undo acts only on the newest record, re-checked under the lock. */
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
 import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, dropOldUndo, topUndo, endRestoreUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
@@ -234,12 +235,15 @@ export function MergeResultSheet() {
   }, []);
   if (!result || !checked) return null;
   const words = mergeResultWords(result);
-  // A restore's 'did not finish' sheet closed any way leaves the copy (a retry keeps it); a landed one, or a cut Undo's, closed confirms it.
+  // A cut restore's copy stays (a retry keeps it); a landed one, or a cut Undo's, goes. While its Undo works nothing
+  // closes the sheet: one a full phone refuses must still be there to try again.
   const done = () => {
+    if (busy) return;
     try { localStorage.removeItem(MERGE_RESULT_KEY); } catch (_e) { /* no storage */ }
     if (!result.failed || result.undo) confirmUndo(result.token);
     setResult(null);
   };
+  const close = () => { if (!result.failed) done(); else if (!busy) setResult(null); };
   const undo = async () => {
     if (busy || !shown) return;
     setBusy(true);
@@ -250,14 +254,14 @@ export function MergeResultSheet() {
     setShown(top && top.id === shown.id && top.tries === shown.tries ? top : null);   // a retry elsewhere has more tries
   };
   return (
-    <ActionSheet id="merge-result-sheet" open onClose={done} title={words.title} portal className="merge-result">
+    <ActionSheet id="merge-result-sheet" open onClose={close} title={words.title} portal className="merge-result">
       {words.lines.map((l, i) => <p key={i} className="ws3-sheet-text merge-result-line">{l}</p>)}
       {!undoable && !result.failed ? null : !undoable ? <p className="ws3-sheet-text merge-result-line">This can no longer be undone.</p>
         : result.failed ? null : <p className="ws3-sheet-text merge-result-line">{result.kept ? 'Undo puts everything back as it was. What you had is also kept for a week, under Automatic copies.' : 'Undo puts everything back as it was, until you close this.'}</p>}
       <div className="merge-result-actions">
         {result.failed
-          ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}<UiButton wide onClick={done}>Keep it as it is</UiButton></>
-          : <><UiButton kind="primary" wide onClick={done}>Done</UiButton>{undoable ? <UiButton wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}</>}
+          ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}<UiButton wide disabled={busy} onClick={done}>Keep it as it is</UiButton></>
+          : <><UiButton kind="primary" wide disabled={busy} onClick={done}>Done</UiButton>{undoable ? <UiButton wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}</>}
       </div>
     </ActionSheet>
   );

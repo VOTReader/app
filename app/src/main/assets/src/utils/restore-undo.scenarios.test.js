@@ -303,6 +303,41 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     }
   });
 
+  const beside = () => act(async () => { fireEvent.click(document.querySelector('.select-sheet-backdrop')); await new Promise((r) => setTimeout(r, 60)); });
+
+  it('a tap beside the sheet of a restore, or of an Undo, that was cut short answers nothing: it comes again at the next boot, with its Undo', async () => {
+    for (const cut of ['an Undo', 'a restore']) {
+      LIB = clone(ORIGINAL);
+      if (cut === 'an Undo') { await replace(fileA); await undoThatDies(); }
+      else { G.applyImportPayload.mockImplementationOnce(writeHalf); await replace(fileA).catch(() => {}); }
+      await boot();
+      expect(sheet(), cut).toContain('didn’t finish');
+      await beside();
+      expect(sheet(), cut).toBe('');
+      await undoFromSheet('Undo');
+      expect(LIB, cut).toEqual(ORIGINAL);
+    }
+  });
+
+  it('Done, or a tap beside the sheet, while its Undo still works is no answer: one a full phone then refuses is still on offer', async () => {
+    for (const close of [() => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); }), beside]) {
+      LIB = clone(ORIGINAL);
+      await replace(fileA);
+      await boot();
+      const idb = G.IDBAdapter;
+      let refuse;
+      const full = () => new Promise((_, no) => { refuse = () => no(new DOMException('full', 'QuotaExceededError')); });
+      G.IDBAdapter = { ...idb, put: full, delete: full };
+      await tap('Undo');
+      await vi.waitFor(() => expect(refuse).toBeTypeOf('function'));
+      await close();
+      await act(async () => { refuse(); await new Promise((r) => setTimeout(r, 100)); });
+      G.IDBAdapter = idb;
+      await undoFromSheet('Undo');
+      expect(LIB).toEqual(ORIGINAL);
+    }
+  });
+
   it('a restore that landed, its last word to the copy refused by a full disk, is still one that landed', async () => {
     for (const close of ['Done', 'Undo']) {
       LIB = clone(ORIGINAL);
