@@ -1,0 +1,126 @@
+// @ts-check
+/* ═══════════════════════════════════════════════════════════════════════
+   media-move — the photos and voice notes from before, brought to where Chrome's clearing does not reach (2026-12-27)
+   ═══════════════════════════════════════════════════════════════════════
+   Bundle-d; _entry-d.js starts it.
+
+   New ones go to the kept place at once (stores/journal-media-store.js, TWO PLACES). These are the ones that already stood
+   in the site's own database. A few seconds after a start, quietly, the newest first and one at a time:
+     1. it is written to the kept place, onto the disk itself ('strict'), unless the reader has deleted it since;
+     2. it is read back from there and every byte is compared;
+     3. only then does the old one go, and only if it is still the one that was read.
+   A kill between any two of these leaves one or two whole copies, never none, and two are one item to the app; the next
+   run goes on with them. There is never more than one of them on the phone twice, and one there is no room for stays
+   where it is: the smaller ones still go, and the next start tries it again.
+
+   The same id in both places with different bytes is a voice note that went on being recorded in one of them: the longer
+   one is the reader's.
+
+   A tab of an older build knows only the old place: it would show a moved photo as missing, with the way to delete it
+   beside it, and leave it out of a backup. So nothing moves while one is open (a note being typed or a recording keeps
+   such a tab from its update). One that does not answer is asleep or loading, and is waited for a few minutes only.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { JournalMediaStore } from '../stores/journal-media-store.js';
+import { commitNow } from '../stores/idb-chunks.js';
+import { withBackupLockWithin } from './backup-lock.js';
+import { olderTabs } from './sw-register.js';
+
+/** One tab moves at a time. */
+const LOCK = 'vot-media-move';
+const SLICE = 1 << 20;
+const rest = (/** @type {number} */ ms) => new Promise((ok) => { setTimeout(ok, ms); });
+const size = (/** @type {any} */ rec) => rec.blob.size;
+
+/**
+ * Whether the new copy is good, a piece at a time: 1 every byte is there (a longer one: it can be read to its end), 0 the
+ * bytes are others, -1 it cannot be read whole. Rejects when it is the old one that cannot.
+ * @param {Blob} was @param {Blob} is
+ */
+async function judge(was, is) {
+  const piece = async (/** @type {Blob} */ b, /** @type {number} */ at) => new Uint8Array(await b.slice(at, at + SLICE).arrayBuffer());
+  let good = 1;
+  for (let at = 0; at < is.size; at += SLICE) {
+    const x = await piece(is.size > was.size ? is : was, at), y = await piece(is, at).catch(() => x.slice(1));
+    if (y.length !== Math.min(SLICE, is.size - at)) return -1;
+    if (x.some((v, i) => v !== y[i])) good = 0;
+  }
+  return good;
+}
+
+/**
+ * One of them (the three steps above).
+ * @param {string} id @param {any} old @param {any} kept @param {any} ask  journal-media-store.js `places`
+ * @param {number} room  one this large found no room in this run
+ * @returns {Promise<any>} its size when there was no room for it
+ */
+async function moveOne(id, old, kept, ask, room) {
+  const at = (/** @type {any} */ p) => ask(p, (/** @type {IDBTransaction} */ t) => t.objectStore('media').get(id));
+  /** Takes it from a place, unless it was written to since it was read. */
+  const drop = (/** @type {any} */ p, /** @type {any} */ rec) => ask(p, (/** @type {IDBTransaction} */ t) => {
+    const media = t.objectStore('media'), now = media.get(id);
+    now.onsuccess = () => {
+      const left = now.result;
+      if (left && size(left) === size(rec) && !left.unlinked === !rec.unlinked) media.delete(id);
+      commitNow(t);
+    };
+  }, true);
+  const was = await at(old);
+  if (!was || !was.blob || size(was) >= room) return;              // deleted meanwhile, or there is no room
+  try {
+    await ask(kept, (/** @type {IDBTransaction} */ t) => {
+      const media = t.objectStore('media'), marks = t.objectStore('gone');
+      const gone = marks.get(id), all = marks.get('*'), now = media.get(id);
+      now.onsuccess = () => {
+        const is = now.result, more = !is || size(is) < size(was);
+        const rec = { ...(more ? was : is) };
+        const linked = !was.unlinked || (is && !is.unlinked);       // an entry has it, whichever of the two knows that
+        if (linked) { delete rec.unlinked; delete rec.draftFor; }
+        if (!gone.result && !all.result && (more || (linked && is.unlinked))) media.put(rec);
+        commitNow(t);
+      };
+    }, 'strict', ['media', 'gone']);
+  } catch (/** @type {any} */ e) { return e.name === 'QuotaExceededError' ? size(was) : Promise.reject(e); }
+  const is = await at(kept);
+  if (!is || size(is) < size(was)) return;                         // the reader deleted it, or replaced them all
+  const good = await judge(was.blob, is.blob);
+  if (good > 0) return drop(old, was);
+  // The disk gives it back broken: the good one is the one to be read, and the next start tries again.
+  if (good < 0 && size(is) === size(was)) return drop(kept, is);
+}
+
+/**
+ * All that still stand in the old place. One that cannot be moved stops none of the others.
+ * @param {number} [pause] between two of them, for the reader's own writes
+ * @returns {Promise<any>}
+ */
+export async function moveMedia(pause = 150) {
+  return JournalMediaStore.places(async (old, kept, ask) => {
+    /** @type {string[]} */ let ids = [];
+    // Under the backup lock: an import that is putting its own in the place of these leaves a mark that must stand (commitStaged).
+    await withBackupLockWithin(async () => {
+      ids = await ask(old, (t) => t.objectStore('media').getAllKeys());
+      await ask(kept, (t) => t.objectStore('gone').clear(), true, ['gone']);
+    }, 60000);
+    let room = Infinity;
+    for (const id of ids.reverse()) {
+      try { room = await moveOne(id, old, kept, ask, room) || room; }
+      catch (e) { console.warn('A photo or voice note stays where it was for now', e); }
+      await rest(pause);
+    }
+  });
+}
+
+/** App start, once the page has settled. Where there is no kept place, nothing is asked and nothing runs. */
+export async function startMediaMove() {
+  if (!(/** @type {any} */ (navigator).storageBuckets)) return;
+  await rest(8000);
+  try {
+    for (let asked = 1; ; asked++) {
+      const older = await olderTabs();
+      if (!older || (older < 2 && asked > 3)) break;
+      await rest(60000);
+    }
+    await navigator.locks.request(LOCK, { ifAvailable: true }, (lock) => lock && moveMedia());
+  } catch (e) { console.warn('Moving photos and voice notes broke off', e); }
+}
