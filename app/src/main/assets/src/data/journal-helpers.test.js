@@ -221,4 +221,18 @@ describe('entryAsText', () => {
     expect(JournalHelpers.entryAsText(cards, (b) => (b.type === 'letter-card' ? 'The Letter\nhttps://a.b/c' : ''))).toBe('January 3, 2026\n\nThe Letter\nhttps://a.b/c\n\n[Bookmark]');   // a card in its caller's words, else its label
     expect(JournalHelpers.entryAsText(list)).toBe('January 3, 2026\n\nPraying for\nMom\nthe new house');   // written as lines, copied as lines
   });
+  it('the words are the ones the entry shows: an address keeps its _, a mark over two lines and a part of another entry lose their signs, a link says its title', () => {
+    g.findEntryContext = (/** @type {string} */ id) => (id === 'the-wide-path' ? { title: 'The Wide Path' } : null);
+    try {
+      const address = 'https://www.thevolumesoftruth.com/The_Wide_Path';
+      const part = { type: 'journal-excerpt', text: 'Lord, **hear** me;\nI read {{ref:John 3:16}} and _wept_.', cite: 'a prayer', sourceJournalTitle: 'May' };
+      const blocks = [{ type: 'p', text: 'From ' + address + ' _again_' }, { type: 'p', text: '**one\ntwo** three' }, { type: 'p', text: 'See [[letter:two/the-wide-path]] here.' }, part];
+      expect(JournalHelpers.entryAsText({ title: 'T', blocks }, null, inQuotes)).toBe(['T', 'From ' + address + ' again', 'one\ntwo three', 'See The Wide Path here.',
+        '\u201cLord, hear me;\nI read John 3:16 and wept.\u201d \u2014 a prayer \u00b7 May'].join('\n\n'));
+      expect(JournalHelpers.previewText({ blocks: [blocks[0]] })).toBe('From ' + address + ' again');
+      expect(JournalHelpers.previewText({ blocks: [part] })).toBe('Lord, hear me; I read John 3:16 and wept.');
+      expect(JournalHelpers.describeBlock(part)).toBe('Lord, hear me; I read John 3:16 and wept.');
+      expect(JournalHelpers.describeBlock({ type: 'quote', text: '**Be** still' })).toBe('\u201cBe still\u201d');
+    } finally { delete g.findEntryContext; }
+  });
 });

@@ -37,6 +37,7 @@ import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { NOT_IN_A_NOTEBOOK } from './notebook-label.js';
 import { chapterName, psalmName } from '../utils/chapter-name.js';
+import { blockPlainText } from '../stores/journal-mark-rekey.js';
 
 export var JournalHelpers = (function() {
 
@@ -123,22 +124,15 @@ export var JournalHelpers = (function() {
     return out;
   }
 
-  /* Inline marks stripped to the words a reader sees: a scripture chip keeps
-     its reference, link tokens drop, bold/italic keep their text. */
-  function plainInline(text) {
-    return String(text || '')
-      .replace(/\{\{ref:([^}]+)\}\}/g, '$1')
-      .replace(/\[\[(letter|bookmark|journal):[^\]]+\]\]/g, '')
-      .replace(/\*\*(.+?)\*\*/g, '$1')
-      .replace(/_(.+?)_/g, '$1')
-      .replace(/\s+/g, ' ')
-      .trim();
+  /* The words of a text as the entry shows them (blockPlainText: the marks drawn away, a web address with its _), the
+     lines the reader began with Enter kept. An inline link says its title only where the text leaves the app (`linked`):
+     an entry without a title is named by its words, and two that link to each other would never end. */
+  function plainLines(text, linked) {
+    return blockPlainText({ text: text }, linked ? undefined : () => '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n').trim();
   }
 
-  /* The same, line by line: the lines the reader began with Enter stay lines (copied and shared text). */
-  function plainLines(text) {
-    return String(text || '').split('\n').map(plainInline).join('\n').trim();
-  }
+  /* The same on one line. */
+  function plainInline(text) { return plainLines(text).replace(/\n+/g, ' '); }
 
   /* `t` cut to at most `max` characters with "…", after a whole word where one ends in its last third. */
   function cutAtWord(t, max) {
@@ -161,11 +155,7 @@ export var JournalHelpers = (function() {
       var b = blocks[i];
       if (b.type === 'p' || b.type === 'quote' || b.type === 'h2') {
         if (b.text && b.text.trim()) {
-          var t = plainInline(b.text);
-          if (t.length > maxLen) {
-            t = cutAtWord(t, maxLen);
-          }
-          return t;
+          return cutAtWord(plainInline(b.text), maxLen);
         }
       }
     }
@@ -185,11 +175,7 @@ export var JournalHelpers = (function() {
       if (b2.type === 'verse-block') return b2.ref || 'Scripture';
       if (b2.type === 'bookmark-card') return 'Bookmark';
       if (b2.type === 'note-card') return 'Note';
-      if (b2.type === 'journal-excerpt') {
-        var ex = (b2.text || '').replace(/\s+/g, ' ').trim();
-        if (ex) return ex.length > maxLen ? ex.substring(0, maxLen).trim() + '…' : ex;
-        return 'Excerpt';
-      }
+      if (b2.type === 'journal-excerpt') return cutAtWord(plainInline(b2.text), maxLen) || 'Excerpt';
       // Don't recurse into the linked entry — that risks an A→B→A loop and
       // is also visually noisy. A bare label is enough for the card preview.
       if (b2.type === 'journal-card') return 'Journal entry';
@@ -408,14 +394,9 @@ export var JournalHelpers = (function() {
       case 'image':         return '[Photo]' + (block.caption ? ' — ' + block.caption : '');
       case 'audio':         return '[Voice note' + (block.duration ? ' · ' + formatDuration(block.duration) : '') + ']' + (block.caption ? ' — ' + block.caption : '');
       case 'p':
-      case 'h2':            {
-        var t = (block.text || '').replace(/\{\{ref:([^}]+)\}\}/g, '$1').replace(/\[\[(letter|bookmark|journal):[^\]]+\]\]/g, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/_(.+?)_/g, '$1').replace(/\s+/g, ' ').trim();
-        return t.length > 90 ? t.substring(0, 90) + '…' : t;
-      }
-      case 'quote':         {
-        var q = (block.text || '').replace(/\s+/g, ' ').trim();
-        return '“' + (q.length > 80 ? q.substring(0, 80) + '…' : q) + '”';
-      }
+      case 'h2':
+      case 'journal-excerpt': return cutAtWord(plainInline(block.text), 90);
+      case 'quote':         return '“' + cutAtWord(plainInline(block.text), 80) + '”';
       case 'divider':       return '— Divider —';
       case 'letter-card':   return '[Letter card]';
       case 'chapter-card':  return '[Chapter card]';
@@ -426,10 +407,6 @@ export var JournalHelpers = (function() {
       case 'notebook-card': {
         var rb = resolveNotebookCard(block.notebookId);
         return '[Notebook: ' + (rb ? rb.title : 'Notebook') + ']';
-      }
-      case 'journal-excerpt': {
-        var qe = (block.text || '').replace(/\s+/g, ' ').trim();
-        return qe.length > 80 ? qe.substring(0, 80) + '…' : qe;
       }
     }
     return block.type;
@@ -455,11 +432,12 @@ export var JournalHelpers = (function() {
       switch (b.type) {
         case 'p':
         case 'h2':
-          t = plainLines(b.text);
+          t = plainLines(b.text, true);
           break;
         case 'quote':
-          t = plainLines(b.text);
-          if (t) t = quoted(t) + (b.cite ? ' \u2014 ' + plainInline(b.cite) : '');
+        case 'journal-excerpt':
+          t = plainLines(b.text, true);
+          if (t) t = [quoted(t), [b.cite, b.sourceJournalTitle].map((from) => plainInline(from)).filter(Boolean).join(' \xB7 ')].filter(Boolean).join(' \u2014 ');
           break;
         case 'divider':
           t = '* * *';
@@ -468,11 +446,6 @@ export var JournalHelpers = (function() {
           var v = resolveVerseBlock(b.ref, b.text);
           var words = String((v && v.text) || '').replace(/\s+/g, ' ').trim();
           t = (b.ref || 'Scripture') + (words && '\n' + quoted(words));
-          break;
-        }
-        case 'journal-excerpt': {
-          var ex = String(b.text || '').replace(/\s+/g, ' ').trim();
-          t = ex && quoted(ex) + (b.sourceJournalTitle ? ' \u2014 ' + b.sourceJournalTitle : '');
           break;
         }
         default:
@@ -591,7 +564,7 @@ export var JournalHelpers = (function() {
   function entryDisplayTitle(entry) {
     if (entry.title && entry.title.trim()) return entry.title;
     var first = (entry.blocks || []).find(function(b) { return (b.type === 'p' || b.type === 'quote' || b.type === 'h2') && b.text && b.text.trim(); });
-    var line = first ? plainInline(first.text.trim().split('\n')[0]) : '';
+    var line = first ? plainLines(first.text).split('\n')[0] : '';
     if (line.length > 5) return cutAtWord(line, 50);
     var preview = previewText(entry, 50);
     if (preview.length > 5 || !first) return preview;
