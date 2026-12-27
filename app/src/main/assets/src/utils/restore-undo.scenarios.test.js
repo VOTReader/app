@@ -422,7 +422,7 @@ describe('what was written since a restore stays through its Undo', () => {
     media = new Set();
     LIB['vot-journal'] = { list: [] };
     write(entry('mine', 'his own', 1));
-    put('JournalMediaStore', { allIds: async () => [...media], delete: async (id) => { media.delete(id); } });
+    put('JournalMediaStore', { allIds: async () => [...media], list: async () => [...media].map((id) => ({ id })), delete: async (id) => { media.delete(id); } });
     put('DataSafety', { mergeForRestore });
     G.applyImportPayload.mockImplementation(land);
   });
