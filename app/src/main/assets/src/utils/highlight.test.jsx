@@ -170,6 +170,36 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
     expect(root.querySelector('[data-led-to]')).toBeNull();
   });
 
+  describe('the page goes to the words, not to the middle of their paragraph', () => {
+    /** A page of 800 px whose first paragraph is 4000 high; words stand at 10 px per character of the paragraph. */
+    const page = (/** @type {string} */ html, /** @type {string} */ words) => {
+      const sc = /** @type {any} */ (document.createElement('div')); sc.className = 'screen-scroll'; sc.innerHTML = '<main>' + html + '</main>';
+      document.body.replaceChildren(sc);
+      const box = (/** @type {number} */ top, /** @type {number} */ height) => /** @type {any} */ ({ top, height, bottom: top + height });
+      Object.defineProperty(sc, 'clientHeight', { value: 800 });
+      sc.getBoundingClientRect = () => box(0, 800); sc.scrollTo = vi.fn();
+      sc.querySelectorAll('p').forEach((/** @type {any} */ p) => { p.getBoundingClientRect = () => box(300, 4000); });
+      const was = Range.prototype.getBoundingClientRect;
+      Range.prototype.getBoundingClientRect = function () { return box(300 + 10 * this.startOffset, 20); };
+      try { return [highlightExcerptInDom(sc.firstChild, words), sc.scrollTo.mock.calls[0][0].top, sc]; } finally { Range.prototype.getBoundingClientRect = was; }
+    };
+    const long = 'x '.repeat(100) + 'Behold, the day is coming and is already here.';
+
+    it('in a paragraph five screens tall', () => {
+      const [hits, top] = page('<p>' + long + '</p><p>One more.</p><p>And one more.</p>', 'Behold, the day is coming and is already here.');
+      expect(hits).toHaveLength(1);
+      expect(top).toBe(300 + 2000 + 10 - 400);   // the words' own line in the middle of the page
+      expect(scrolled).toEqual([]);
+    });
+
+    it('in a letter quoted all but whole too, though nothing is marked there', () => {
+      const [hits, top, sc] = page('<p>' + long + '</p>', 'Behold, the day is coming and is already here.');
+      expect(hits).toEqual([]);
+      expect(sc.querySelector('[data-led-to]')).toBeNull();
+      expect(top).toBe(300 + 2000 + 10 - 400);
+    });
+  });
+
   it('a footnote number inside the words does not break the match', () => {
     const root = letter('<p>For God so loved<sup class="fn-ref">12</sup> the world that He gave His only Son.</p>');
     expect(highlightExcerptInDom(root, 'For God so loved the world that He gave')).toHaveLength(1);
