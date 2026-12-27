@@ -999,6 +999,11 @@ describe("My Web's cards: a shelf, one of Timothy's threads, the reader's own li
     expect(words('.sw-list .sw-choice-row')).toEqual(['The Holy Days', 'Matthew']);
   });
 
+  it('the list counts them as the line over the web does', () => {
+    const { panel } = mount({ detail: null, listOpen: true, listItems: Array.from({ length: 1000 }, (_, index) => ({ ...link(), index })), mode: 'personal' });
+    expect(panel.querySelector('.sw-list-tabs').textContent).toBe('Yours · 1,000');
+  });
+
   it("a letter or a chapter names the reader's own links on it", () => {
     const { panel, props } = mount({ detail: at(1, 5, 5, { title: 'A Letter', links: [link()] }), mode: 'personal' });
     const sec = panel.querySelector('.sw-sec-plain');
