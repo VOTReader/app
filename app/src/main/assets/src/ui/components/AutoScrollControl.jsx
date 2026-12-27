@@ -152,8 +152,9 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   }, [state, advanceAt]);
 
   // ── Measured words/line ──────────────────────────────────────────────
-  // Once per page, and again when its lines break anew (the phone turned,
-  // another text size or font), after paint, off the frame path.
+  // Once per page, again as it starts and stops (its text may come late), and
+  // when its lines break anew (the phone turned, another text size or font),
+  // after paint, off the frame path.
   // requestIdleCallback also keeps the forced layout clear of the post-advance
   // scroll restore, which runs its own frame loop for up to ~1.5s.
   const [wordsPerLine, setWordsPerLine] = React.useState(0);
@@ -171,7 +172,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
     read();
     window.addEventListener('resize', read);
     return () => { off(); window.removeEventListener('resize', read); };
-  }, [scrollRef, placeKey, type, enabled]);
+  }, [scrollRef, placeKey, type, enabled, running]);
 
   // ── Dwell row ────────────────────────────────────────────────────────
   const [dwellOpen, setDwellOpen] = React.useState(false);
