@@ -68,8 +68,7 @@ export function TabBarView({ lit, onTab = () => {} }) {
  * @param {{ screen: string, onOpen: (tab: 'read' | 'listen' | 'library', root: string) => void }} props
  */
 export function TabBar({ screen, onOpen }) {
-  const g = /** @type {any} */ (globalThis);
-  const about = typeof g.AboutSeenFlagStore !== 'undefined' ? g.AboutSeenFlagStore : null;
+  const about = typeof AboutSeenFlagStore !== 'undefined' ? AboutSeenFlagStore : null;
   useStoreVersion(about);
   const keyboardUp = useRootClass('kb-up');
   const firstRunAbout = screen === 'about' && !!about && typeof about.is === 'function' && !about.is();

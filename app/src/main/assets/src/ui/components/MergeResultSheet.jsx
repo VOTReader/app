@@ -127,8 +127,8 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
     copy = top;
     if (typeof g.__flushPersistState === 'function') g.__flushPersistState();
     if (typeof g.__freezePersistState === 'function') g.__freezePersistState(true);
-    if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(true, { storesOnly: true });
-    const op = typeof g.announceLibraryChange === 'function' ? g.announceLibraryChange('changing') : null;
+    if (typeof setStoreWriteFence === 'function') setStoreWriteFence(true, { storesOnly: true });
+    const op = typeof announceLibraryChange === 'function' ? announceLibraryChange('changing') : null;
     let wrote = false;
     try {
       await Promise.all(STORE_GLOBALS.map((k) => (g[k] && typeof g[k].whenSaved === 'function' ? g[k].whenSaved() : true)));
@@ -146,30 +146,30 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
         localStorage.setItem('vot-health-skip', '1');   // the smaller library is the reader's choice (data-safety.js)
         localStorage.removeItem(RESTORE_INFLIGHT_KEY);
       } catch (_e) { /* best-effort */ }
-      if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('changed', op);
+      if (typeof announceLibraryChange === 'function') announceLibraryChange('changed', op);
       ok = true;
     } catch (e) {
       // Part of it landed: the stores stay fenced (what this page holds in memory must not go over the parts put back)
       // and the page reloads below; the copy and the marker stay, so the next boot offers Undo again.
       if (!wrote) {
         await endRestoreUndo(copy.token, copy.status || 'landed').catch(() => { /* settled at the next boot */ });
-        if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(false);
+        if (typeof setStoreWriteFence === 'function') setStoreWriteFence(false);
         if (typeof g.__freezePersistState === 'function') g.__freezePersistState(false);
-        if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('unchanged', op);
+        if (typeof announceLibraryChange === 'function') announceLibraryChange('unchanged', op);
       } else {
-        if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('changed', op);
+        if (typeof announceLibraryChange === 'function') announceLibraryChange('changed', op);
       }
       partialWrite = wrote;
       console.warn('[merge] undo failed', e);
     }
   }, waitMs);
   if (ok) { (g.location || window.location).reload(); return true; }
-  if (typeof g.showToast === 'function') {
+  if (typeof showToast === 'function') {
     const what = copy && copy.kind === 'replace' ? 'restore' : 'backup';
     const text = moved ? 'Nothing was undone: another ' + what + ' ran after it. Close the app and open it again to see how things stand.'
       : partialWrite ? 'Undo didn’t finish. The app opens again now. Then try once more.'
       : ran ? 'Couldn’t undo it just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try again in a moment.');
-    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
+    showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
   }
   // Fenced, this page would keep nothing written from here on: it reloads once the toast has been read.
   if (partialWrite) setTimeout(() => (g.location || window.location).reload(), PARTIAL_RELOAD_MS);

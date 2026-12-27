@@ -16,6 +16,7 @@ import { SongKeep } from './song-keep.js';
 import { NAME_UNKNOWN, songFromLine, songPeople, songPlace, songTongue, versionWord } from './song-people.js';
 import { GENRES } from './song-sort.js';
 import { SongVotes } from './song-votes.js';
+import { collectionOf } from './collection-pages.js';
 
 /** @typedef {import('./song-catalog.js').Song} Song */
 /** @typedef {import('./songs-route.js').SongsFrame} SongsFrame */
@@ -75,8 +76,8 @@ export function groupOf(v) {
 
 /** A volume's name. @param {string} col */
 function volumeName(col) {
-  const reg = /** @type {any} */ (globalThis).COL_BY_KEY, entry = reg && reg.get ? reg.get(col) : null;
-  return (entry && entry.label) || '';
+  const c = collectionOf(col);
+  return (c && c.label) || '';
 }
 
 /** The lists side by side on a strip, those with songs in them (a reader's own always stand all four). @param {string} group @returns {SongPlace[]} */

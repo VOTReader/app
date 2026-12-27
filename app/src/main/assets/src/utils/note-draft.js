@@ -68,7 +68,7 @@ function _read(text) {
 }
 
 /** Are this page's saves held (cached-store.js)? Another tab deletes, restores or merges, or has done it; or a newer build has the database. */
-const _held = () => { const g = /** @type {any} */ (globalThis); return typeof g.isStoreWriteFenced === 'function' && g.isStoreWriteFenced(); };
+const _held = () => typeof isStoreWriteFenced === 'function' && isStoreWriteFenced();
 
 /** The words this page wrote down last, with their note, and the era it did that in. */
 let written = '', writtenIn = 0;
