@@ -125,4 +125,13 @@ describe('BibleChapterView — the ‹ goes back to the results from a search hi
     expect(onResults).toHaveBeenCalledTimes(1);
     expect(onIndex).not.toHaveBeenCalled();
   });
+  it('else it names the book, or the Bible where that is where it goes (a one-chapter book)', () => {
+    const name = (/** @type {any} */ extra) => {
+      cleanup();
+      render(<BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} onIndex={() => {}} {...extra} />);
+      return document.querySelector('.nav-back-icon').getAttribute('aria-label');
+    };
+    expect(name({})).toBe('Back to John');
+    expect(name({ indexLabel: 'The Bible' })).toBe('Back to The Bible');
+  });
 });
