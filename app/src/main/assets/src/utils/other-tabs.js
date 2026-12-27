@@ -19,6 +19,9 @@
      before the first write, then 'changed', or 'unchanged' when the operation stopped
      before writing anything. A tab that starts says 'asking', and one that is changing
      the library says 'changing' again: opened in the middle, it had heard nothing.
+     One that sleeps in the background answers nothing: a restore's marker and the backup
+     lock together say it too. And one that is closed in the middle says no more: once
+     nobody holds the lock, what was changing has changed.
    Told either, tab B raises the remote write fence (stores/cached-store.js): no save
    reaches the database, so nothing old lands on the new library, and StorageHealth's
    banner asks for a reload. Every announcement names its operation (one page can start
@@ -41,6 +44,8 @@ import { IDBAdapter } from '../stores/idb-adapter.js';
 import { setRemoteWriteFence } from '../stores/cached-store.js';
 import { StorageHealth } from './storage-health.js';
 import { DiagnosticLog } from './diagnostic-log.js';
+import { backupLockBusy, whenBackupLockFree } from './backup-lock.js';
+import { RESTORE_INFLIGHT_KEY } from './restore-marker.js';
 
 const CHANNEL = 'votreader-library';
 
@@ -123,6 +128,17 @@ function _sync() {
   setRemoteWriteFence(_newer || _held !== null);
 }
 
+/** @type {(() => void) | null} */
+let _stopLock = null;
+/** An operation is under way in `key`; it ends with the backup lock at the latest. @param {string} key */
+function _underWay(key) {
+  _changing.add(key);
+  if (!_stopLock) _stopLock = whenBackupLockFree(() => {
+    _stopLock = null;
+    if (_changing.size) { _changing.clear(); _changed = true; _sync(); }
+  });
+}
+
 /** @param {any} data */
 function _onMessage(data) {
   if (!data || typeof data !== 'object' || typeof data.from !== 'string' || data.from === _pageId()) return;
@@ -133,7 +149,7 @@ function _onMessage(data) {
     if (typeof data.op === 'string') { _changing.delete(key); return; }
     for (const k of Array.from(_changing)) if (k.indexOf(data.from + '|') === 0) _changing.delete(k);
   };
-  if (data.kind === 'changing') _changing.add(key);
+  if (data.kind === 'changing') _underWay(key);
   else if (data.kind === 'changed') { end(); _changed = true; }
   else if (data.kind === 'unchanged') end();
   else return;
@@ -169,6 +185,9 @@ export function watchOtherTabs() {
   const onMessage = (e) => _onMessage(e && e.data);
   if (ch) ch.addEventListener('message', onMessage);
   _tell('asking');
+  let marker = null;
+  try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* no storage */ }
+  if (marker) void backupLockBusy().then((busy) => { if (busy && _stop) { _underWay('lock'); _sync(); } });
   _stop = () => {
     if (offVersion) offVersion();
     if (ch) ch.removeEventListener('message', onMessage);
@@ -182,6 +201,8 @@ export function _resetOtherTabsForTests() {
   if (_stop) _stop();
   if (_channel) { try { _channel.close(); } catch (_e) { /* already closed */ } }
   _channel = null;
+  if (_stopLock) _stopLock();
+  _stopLock = null;
   _changing.clear();
   _changed = false;
   _newer = false;
