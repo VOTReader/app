@@ -239,7 +239,7 @@ export function countsText(run, now) {
  * The run as its days are told, with one thing the engine leaves open: a reader who finished today's and went on into
  * tomorrow's has still finished today, and tomorrow's is still tomorrow's. @param {PlanRun} run @param {Date} now @returns {PlanRun}
  */
-function told(run, now) {
+export function told(run, now) {
   const st = runStatus(run, now);
   if (st.doneToday || !st.todayTicked || st.lastDay < 0 || dayDoneOn(run, st.lastDay) !== todayKey(now)) return run;
   const ticks = { ...run.ticks };
