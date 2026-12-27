@@ -4793,6 +4793,9 @@
       stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
     }
     .verse-link-icon svg { top: calc(50% - 14px); inset-inline-start: -3px; }
+    /* Right behind a note's icon (.hl-keep holds it with its word) the tap area begins at the glyph: it lay over the note's, and a
+       tap on that one's middle opened the links. */
+    .hl-keep + .inline-link-icon svg, .hl-note-icon + .inline-link-icon svg { padding-inline-start: 2px; inset-inline-start: 0; }
     .verse-link-icon:active, .verse-link-icon:hover, .inline-link-icon:active { opacity: 1; }
     .inline-link-icon:active svg { transform: scale(1.12); }
     @media (hover: hover) { .inline-link-icon:hover { opacity: 1; } .inline-link-icon:hover svg { transform: scale(1.12); } }
