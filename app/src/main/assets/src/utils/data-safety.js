@@ -442,8 +442,8 @@ async function _run(opts) {
   } catch (_e) { /* no storage */ }
   // W9: a database the browser created or reset this boot is a loss, whatever the reader did
   // before it (a wipe can meet an import's reload or follow a progress reset). Only Clear
-  // All's token holds: Clear All deletes the database itself.
-  if (skipToken !== SKIP_CLEAR_ALL && _databaseReset()) { skipToken = null; progressReset = false; }
+  // All's token holds: Clear All deletes the database itself. The journal's photos and voice notes may have outlived it.
+  if (skipToken !== SKIP_CLEAR_ALL && _databaseReset()) { skipToken = null; progressReset = false; _keepLostMedia(); }
   const skip = skipToken != null;
   const sink = (opts && opts.sink) || snapshotSink();
   if (!sink) return 'no-sink';

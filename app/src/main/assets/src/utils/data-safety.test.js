@@ -1204,6 +1204,20 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       }
     });
 
+    /* 12-27: the journal's photos stand in a place of their own that a clearing leaves alone. Where there was no copy to bring the library
+       back from, no entry named them any more, and the sweep deleted them a week later. */
+    it('a database made anew with no copy to put back: what is left of the journal is kept from the sweep, unless Clear All made it so', async () => {
+      const seen = () => localStorage.getItem('vot-media-orphans-seen');
+      expect(await DataSafety.run({ sink: memorySink() })).toBe('empty');
+      expect(seen()).toBeNull();                                  // an empty library is no loss
+      vi.mocked(IDBAdapter.openInfo).mockReturnValue(FRESH);
+      localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
+      await DataSafety.run({ sink: memorySink() });
+      expect(seen()).toBeNull();
+      expect(await DataSafety.run({ sink: memorySink() })).toBe('empty');
+      expect(JSON.parse(seen())).toEqual({ '*': 1 });
+    });
+
     it("Clear All's own token holds on the fresh database Clear All made (when its snapshot delete failed)", async () => {
       const sink = memorySink();
       await snapshotYesterday(sink);
