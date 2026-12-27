@@ -14,7 +14,7 @@ import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
-import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
+import { JRN_MARKS, blockPlainText } from '../../stores/journal-mark-rekey.js';
 
 /* Shared utility for rendering inline markup in p/h2/quote text. */
 function jrnInteractiveProps(activate, role) {
@@ -33,11 +33,6 @@ function jrnInteractiveProps(activate, role) {
   };
 }
 
-/** The words a text is drawn as, marks inside marks too. @param {string} text @returns {string} */
-function jrnDrawn(text) {
-  return text.replace(JRN_MARKS, function(all, bold, italic, ref, _kind, data) { return bold || italic ? jrnDrawn(bold || italic) : (ref || data || all).trim(); });
-}
-
 /** Where a place in the drawn words stands in the text itself, the signs of the marks before it counted in.
  *  @param {string} text @param {number} drawn @returns {number} */
 export function jrnRawCaret(text, drawn) {
@@ -45,7 +40,7 @@ export function jrnRawCaret(text, drawn) {
   for (var m of text.matchAll(JRN_MARKS)) {
     if (drawn <= m.index - last) break;
     drawn -= m.index - last;
-    var inner = m[1] || m[2], said = inner ? jrnDrawn(inner) : (m[3] || m[5] || m[0]).trim();
+    var inner = m[1] || m[2], said = inner ? blockPlainText({ text: inner }, (_kind, data) => data) : (m[3] || m[5] || m[0]).trim();
     last = m.index + m[0].length;
     if (drawn <= said.length) return m.index + (inner ? m[0].indexOf(inner) + jrnRawCaret(inner, drawn) : m[0].indexOf(said) + drawn);
     drawn -= said.length;
