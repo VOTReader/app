@@ -107,6 +107,22 @@ it('the phone turned with the tabs open: the page on screen is taken again at it
   } finally { width.mockRestore(); }
 });
 
+it('turned among many tabs, the overview stands at the same cards, though the list is a third as long; and so turned back', async () => {
+  let wide = 390;
+  const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
+  const long = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => (wide === 390 ? 4800 : 1500));
+  const high = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => (wide === 390 ? 800 : 300));
+  try {
+    render(<Tabs ids="abcdefghijklmnopqrstuvwx" />); act(() => setTabsOpen(true)); await settled();
+    const list = /** @type {HTMLElement} */ (document.querySelector('.tab-switcher-scroll'));
+    const turn = (/** @type {number} */ to) => { wide = to; act(() => { window.dispatchEvent(new Event('resize')); }); };
+    list.scrollTop = 3000; fireEvent.scroll(list);
+    wide = 844; list.scrollTop = 1200; fireEvent.scroll(list);   // the browser's own, before the page knows: the list ends there now
+    turn(844); expect(list.scrollTop).toBe(900);
+    fireEvent.scroll(list); turn(390); expect(list.scrollTop).toBe(3000);
+  } finally { width.mockRestore(); long.mockRestore(); high.mockRestore(); }
+});
+
 it('turned back, the other cards have the page at once as it lay before, not one after the other', async () => {
   let wide = 390;
   const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
