@@ -48,7 +48,7 @@ import {
   _start,
   _startAt,
 } from './engine.js';
-import { _clearMediaSession, _setAudioActive, _syncMediaSessionPosition, _syncNative } from './media-session.js';
+import { _clearMediaSession, _pauseOtherDomAudio, _setAudioActive, _syncMediaSessionPosition, _syncNative } from './media-session.js';
 import { _downloadedReading, _holdsOtherForm, _isHere, _offlineRefuses, _srcFor, _unreachable } from './offline.js';
 import {
   _applyUndoSnapshot,
@@ -121,6 +121,7 @@ export function toggle() {
     // (cf1): that carries on from where it was paused.
     _reloadCurrent(at);
   } else if (at !== left) seek(at);
+  _pauseOtherDomAudio(null);   // as _start does: a voice note played meanwhile sounded on under the letter
   const p = _el.play();
   if (p && typeof p.catch === 'function') p.catch(() => {});
 }
