@@ -18,7 +18,7 @@ describe('who made a song', () => {
     expect(songPeople([])).toEqual([]);
   });
   it('says how many, or what the one is', () => {
-    expect(songPeople(versions).map(personWord)).toEqual(['2 versions', '2 versions', 'Country']);
+    expect(songPeople(versions).map((p) => personWord(p))).toEqual(['2 versions', '2 versions', 'Country']);
     expect(versionWord(song({ lang: 'es' }))).toBe('Spanish');
     expect(versionWord(song({ dv: 'spoken-music' }))).toBe('Spoken');
     expect(versionWord(song({ g: '' }))).toBe('');

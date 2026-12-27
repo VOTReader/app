@@ -12,11 +12,11 @@
                        its page has them. BOTH pills show a playing state (W3-08) and pause
                        on a second tap.
      LetterSongsCard   SONGS FROM THIS LETTER, a related card below the text
-                       and above the external ↗ links: up to 3 verbatim families
-                       as Songs draws them (SongRows: a row, or a cover for each
-                       person who made it), then "All N songs of this letter ›"
-                       (verbatim families), then READ WITH MUSIC, the flock's
-                       recordings that read the letter aloud, and the keep line (K1).
+                       and above the external ↗ links: every recording that sings
+                       the letter's own words, as versions of one thing (SongRows:
+                       a row, or a cover for each take), the same ones in the same
+                       order as Next and the song's page have them; then READ WITH
+                       MUSIC, those that read it aloud, and the keep line (K1).
 
    The verbatim gate (Corbin 2026-09-25, catalog-schema.md): a musical
    interpretation with new lyrics is never offered here, only songs whose
@@ -45,18 +45,15 @@ import { listenInPlan } from '../../utils/plan-mode.js';
 import { listenFace, pausedHere, useStillLoading } from './AudioPlayButton.jsx';
 import { useAudioPositions } from './AudioShelf.jsx';
 import { SongCatalog } from '../../utils/song-catalog.js';
-import { songClock, songCountLabel, playerIsActive } from './SongParts.jsx';
+import { songClock, playerIsActive } from './SongParts.jsx';
 import { SongRows, openSong } from './SongRows.jsx';
 import { SongKeepAction, useSongsOnline } from './SongKeepParts.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { NotOnPhonePill, useListenMinutes } from './OfflineAudioControls.jsx';
-import { leadNow, leadsNow, songLine } from '../../utils/song-places.js';
+import { leadNow, letterLine } from '../../utils/song-places.js';
 import { ListGroup, ListLink, SectionLabel } from './UiParts.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { IconFrame } from './UiIcon.jsx';
-
-/** Songs of this letter shown in the card before "All N songs". */
-const CARD_SONGS = 3;
 
 /** Subscribe to the catalog and ask for it once (the pill self-hides until it lands); answers the catalog's version. @param {boolean} want @returns {number} */
 function useSongCatalog(want) {
@@ -233,36 +230,17 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
   useStoreVersion(SongKeep);
   if (!songs.length && !read.length) return null;
 
-  /** One per verbatim family, led by its `vfeat` (the version that sings the letter's words). */
-  const leads = leadsNow(songs), readLeads = leadsNow(read);
   const all = songs.concat(read), title = letterTitle || 'Songs from this letter';
-  /** A group's rows, each with its versions that belong to the group: a song both sung and read aloud is lit in the one that plays.
-   *  @param {any[]} list @param {any[]} from */
-  const rows = (list, from) => list.map((lead) => {
-    const row = songLine(from.filter((s) => s.f === lead.f), { several: true });
-    return { ...row, lit: row.list, sub: from === read ? songClock(lead.d) : row.sub };
-  });
-  // What the keep line counts: songs, or, once one of them is read aloud, the recordings it takes.
-  const noun = read.length ? 'recording' : 'song';
-  const count = leads.length + readLeads.length, takes = read.length ? all.length : count;
-
   return (
     <div className="letter-songs-card">
-      {leads.length ? <SongRows rows={rows(leads.slice(0, CARD_SONGS), songs)} leads={songs} label={title} heading={() => <SectionLabel>{'Songs from this ' + unit}</SectionLabel>} /> : null}
-      {/* Past three songs, the rest are one tap away. */}
-      {leads.length > CARD_SONGS ? (
-        <ListGroup className="letter-songs-all"><ListLink title={'All ' + songCountLabel(leads.length) + ' of this letter'}
-          onClick={() => { if (typeof window.__openSongs === 'function') window.__openSongs([{ k: 'list', v: 'sung:' + letterKey }], letterTitle || ''); }} /></ListGroup>
+      {songs.length ? <SongRows rows={[letterLine(songs, title)]} leads={songs} label={title} heading={() => <SectionLabel>{'Songs from this ' + unit}</SectionLabel>} /> : null}
+      {read.length ? (
+        <SongRows rows={[letterLine(read, title, (s) => songClock(s.d))]} leads={read} label={title} heading={() => <SectionLabel>{read.some((s) => s.dv === 'spoken') ? 'Read aloud' : 'Read with music'}</SectionLabel>} />
       ) : null}
-      {readLeads.length ? (
-        <SongRows rows={rows(readLeads, read)} leads={read} label={title} heading={() => <SectionLabel>{read.some((s) => s.dv === 'spoken') ? 'Read aloud' : 'Read with music'}</SectionLabel>} />
-      ) : null}
-      {/* K1: this letter's songs, every version, kept for listening with no signal. The line counts SONGS (the rows
-          above), not versions: a WTLB entry's one row said '20 versions' over 'Keep these 19 songs' (vot-ui 11-15). One song with
-          several versions says 'Download all versions': it sits under that song's row and fits one line at 360 px (hub 11-15).
-          The song may have more, on other words: the row counts those too, so what is kept is said by its number. */}
+      {/* K1: all of them, kept for listening with no signal. It counts what stands above it (vot-ui 11-15), and fits one line at
+          360 px (hub 11-15). */}
       <SongKeepAction ids={all.map((s) => s.id)} noteKey={'keep-letter-' + letterKey}
-        label={count > 1 ? 'Download these ' + takes + ' ' + noun + 's' : all.length > 1 ? 'Download ' + (all.length < SongCatalog.versionsOf(SongCatalog.familyById(all[0].f)).length ? 'these ' + all.length : 'all') + ' versions' : 'Download this ' + noun} />
+        label={'Download ' + (all.length < 2 ? 'this ' + (read.length ? 'recording' : 'song') : read.length && songs.length ? 'all ' + all.length : 'all versions')} />
     </div>
   );
 }
