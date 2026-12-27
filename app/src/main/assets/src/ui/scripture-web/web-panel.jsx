@@ -614,7 +614,7 @@ export function WebPanel(props) {
             <h2 className="sw-panel-title">Links</h2>
           </div>
           <div className="sw-seg sw-list-tabs" role="radiogroup" aria-label="Whose links">
-            {tab('yours', 'Yours · ' + yours.length)}
+            {tab('yours', 'Yours · ' + yours.length.toLocaleString())}
             {notes.length ? tab('notes', 'Timothy’s notes') : null}
           </div>
           {rows.length ? (
