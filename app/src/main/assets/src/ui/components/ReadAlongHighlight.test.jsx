@@ -865,6 +865,37 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeNull();
   });
 
+  it('large text or a phone on its side: a small scroll in the title, the first line further down: the page goes to it', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(BELOW);
+    mount();
+    play();
+    clockTo(1);
+    handScroll(BELOW);
+    nowSpy.mockReturnValue(t0 + 18000);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop).toBeCloseTo(1200 - 280, 5);
+    expect(pill()).toBeNull();
+    handScroll(ABOVE);                     // and from there on it holds as ever
+    expect(pill()).toBeTruthy();
+  });
+
+  it('the player closed and the letter begun again: a scroll in the title says nothing of the line lit before', () => {
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    act(() => { AudioPlayer.stop(); });
+    play();
+    clockTo(1);
+    handScroll(ABOVE);
+    expect(pill()).toBeNull();
+    clockTo(2);
+    expect(pill().getAttribute('aria-label')).toMatch(/above$/);
+  });
+
   it('started again from the title, the line lit last time counts for nothing', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
