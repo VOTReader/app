@@ -234,6 +234,21 @@ describe('applyDOMLinks — icon placement & slide-off (T4)', () => {
     expect(icon.previousSibling.className).toContain('fn-ref');
   });
 
+  it.each([
+    ['a letter', '<div class="poetry-line">Turn from this</div><div class="poetry-line">Kiss The <em>Son</em></div>', 'DIV'],
+    ['a short writing', '<style>.entry-line { display: block }</style><span class="entry-line">Turn from this<br></span><span class="entry-line">Kiss The <em>Son</em></span>', 'SPAN'],
+  ])('a poem in %s keeps the icon in the line the words end, not on a row of its own under it', (_, lines, tag) => {
+    const c = setup(lines);
+    const at = c.textContent.indexOf('Turn'), rows = c.querySelectorAll(':scope > ' + tag);
+    links = [{ source: { key: 'k', start: at, end: at + 14 } }, { source: { key: 'k', start: at + 14, end: at + 26 } }];
+    applyDOMLinks();
+    expect([...rows].map((r) => [icons(r).length, r.textContent])).toEqual([[1, 'Turn from this'], [1, 'Kiss The Son']]);
+    expect(icons(c).length).toBe(2);
+    links = [{ source: { key: 'k' }, target: { key: 'z:1' } }];   // the whole of it: at its last word
+    applyDOMLinks();
+    expect([...rows].map((r) => icons(r).length)).toEqual([0, 1]);
+  });
+
   it('places two links at distinct offsets, each correctly', () => {
     links = [
       { source: { key: 'k', start: 0, end: 3 } }, // → after "abc"
