@@ -122,18 +122,18 @@ function openKey(win, key, navigateToLink, final) {
   // n6-01: a Bible or Letter Study chapter shares as letter:<chapterId>:<n>, and findEntryContext knows study chapters
   // only once the studies are in. Only a key the letters do not hold waits for them (12-22): they are 975 KB, and every
   // link to a letter waited 9 s for them on a slow line.
-  const studiesToo = () => {
-    if (kind !== 'letter') return null;
-    const ep = buildSourceEndpoint(key, null, null, null, null);
-    if (ep && ep.screen) return null;
-    const studies = typeof win.loadBibleStudies === 'function' ? win.loadBibleStudies
-      : (typeof loadBibleStudies === 'function' ? loadBibleStudies : null);
+  // An answer's words are a file of their own as well: the page over the app went without them, so "Loading…" stood for the
+  // words he was reading, and then the link's first line for his own (2026-12-27).
+  const restToo = () => {
+    const ep = kind === 'letter' || kind === 'wtlb' ? buildSourceEndpoint(key, null, null, null, null) : null;
+    const rest = ep && ep.screen ? ep.screen === 'answers-entry' && openingUp(win) && win.__loadAnswersCorpus
+      : kind === 'letter' && (win.loadBibleStudies || (typeof loadBibleStudies === 'function' && loadBibleStudies));
     // false: their file did not come (data/translations.js), which is no word on the link
-    return studies ? Promise.resolve().then(studies).then((/** @type {any} */ ok) => { if (ok === false) throw ok; }) : null;
+    return rest ? Promise.resolve(true).then(rest).catch(() => false).then((/** @type {any} */ ok) => { if (ok === false) throw ok; }) : null;
   };
   const ask = (/** @type {boolean} */ again) => {
-    Promise.resolve(typeof load === 'function' ? load(again) : null).then(studiesToo).then(go, (/** @type {any} */ e) => {
-      const inside = again && e === false;   // the letters are in, only the studies will not come: not a page without a way on
+    Promise.resolve(typeof load === 'function' ? load(again) : null).then(restToo).then(go, (/** @type {any} */ e) => {
+      const inside = again && e === false;   // the letters are in, only the studies or the answers will not come: not a page without a way on
       const told = failOpening({
         text: 'Couldn’t load these words. Check your connection.',
         under: 'VOTReader did not finish loading. Check the connection and try again.',   // index.html's mount script says the same
