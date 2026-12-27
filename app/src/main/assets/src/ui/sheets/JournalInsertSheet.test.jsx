@@ -241,19 +241,19 @@ it('a bookmark called by its page says the name once, then where it is, as the l
    was offered as "Lamb Of God Ch1" for as long as the sheet was open. */
 it.each(['Note', 'Bookmark'])("%s: one made in a study's part has the part's name", async (tile) => {
   const key = 'letter:lamb-of-god-ch1:3';
-  const had = [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES];
+  const had = [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES, g.loadBibleStudies];
   g.AnnotationStore = { all: () => ({ [key]: [{}] }) };
   g.__votCorpus = { loaded: true, getVersion: () => 1, subscribe: () => () => {} };
   g.findEntryContext = () => (g.BIBLE_STUDIES ? { title: 'I Am The Passover' } : null);
   delete g.BIBLE_STUDIES;
-  studies.mockReset().mockImplementation(async () => { g.BIBLE_STUDIES = []; return true; });
+  g.loadBibleStudies = studies.mockReset().mockImplementation(async () => { g.BIBLE_STUDIES = []; return true; });
   window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: key, label: 'My place', updated: 5 }] };
   window.NoteStore = { list: () => [{ groupId: 'n1', keys: [key], body: 'My note', updated: 5 }] };
   try {
     mountSheet();
     await act(async () => { fireEvent.click(screen.getByText(tile)); });
     expect(document.querySelector('.jrn-picker-cat').textContent).toBe('I Am The Passover');
-  } finally { [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES] = had; }
+  } finally { [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES, g.loadBibleStudies] = had; }
 });
 
 describe('journal drill — entry → block picker', () => {
