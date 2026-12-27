@@ -72,7 +72,7 @@ import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '.
 import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
 import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
-import { letterPicture, verseText } from '../../utils/scripture-web/panel-model.js';
+import { letterPicture, verseText, passageText } from '../../utils/scripture-web/panel-model.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
@@ -667,7 +667,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse },
           { sourceLetterTitle: 'The Scripture Web' })}
         onRetry={retryGL} onMyWeb={() => switchMode('personal')}
-        onBack={onBack} verseText={(ref) => verseText(ref, translation)} />
+        onBack={onBack} verseText={(ref) => passageText(graph, graph.chapters[ref.chapterIndex][2] + ref.verse - 1, ref.end, translation)} />
     );
   }
   // (noWebGL is only ever set by the renderer effect, which needs the graph,

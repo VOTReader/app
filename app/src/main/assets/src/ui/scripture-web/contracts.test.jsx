@@ -730,6 +730,14 @@ describe('a connected verse gone to, and the zoom row', () => {
     expect(get().journey.trail.stops.at(-1).via).toEqual({ arc: 0, prophecy: true });
   });
 
+  it('a prophecy pair that is no arc is in the List with the rest, and counted', () => {
+    const { get } = mount();
+    act(() => { get().sel.setListOpen(true); });
+    const [head, ...rows] = get().sel.listItems;
+    expect(head).toMatchObject({ kind: 'chapter', listed: 3, connections: 3 });
+    expect(rows.map((r) => [r.index, r.prophecyIndex]), 'strongest first: 50 as its verse\'s card has it, 30, 7').toEqual([[-1, 0], [1, -1], [0, -1]]);
+  });
+
   it('going along a prophecy opens the passage its study cites there, and the path keeps it whole', () => {
     const site = (v, ve, part) => ({ v, studyId: 's', chapterId: 'c', key: 'study:s/c', at: [{ p: 4, ve, sub: [part, 0] }] });
     const make = () => Object.assign(graph(), { prophecy: [{ a: 5, b: 9000, studyId: 's', chapterId: 'c', p: 4 }], votEdges: [site(5, 6, 'ot'), site(9000, 9003, 'nt')] });
