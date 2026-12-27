@@ -692,6 +692,26 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     fireEvent.wheel(stage, { deltaY: -400, clientX: 0, clientY: 0 });
     expect(img.style.transform).toMatch(/scale\(2\.71/);
   });
+  it('the chart follows the finger left of a pinch, and two quick drags are no double tap', () => {
+    render(<AnswersMedia {...base} />);
+    fireEvent.click(document.querySelector('.ans-thumb'));
+    const stage = screen.getByRole('dialog').querySelector('.ans-zoom');
+    const img = stage.querySelector('img');
+    for (const [k, v] of [['offsetWidth', 400], ['offsetHeight', 400]]) Object.defineProperty(img, k, { value: v });
+    const put = (type, id, x) => fireEvent[type](stage, { pointerId: id, clientX: x, clientY: 0 });
+    put('pointerDown', 1, 100); put('pointerDown', 2, 200);
+    put('pointerMove', 2, 300);
+    expect(img.style.transform).toContain('scale(2)');
+    put('pointerUp', 2, 300);
+    const x = () => Number(/translate\((-?[\d.]+)px/.exec(img.style.transform)[1]);
+    const from = x();
+    put('pointerMove', 1, 60);
+    expect(x()).toBe(from - 40);
+    put('pointerUp', 1, 60);
+    for (let k = 0; k < 2; k++) { put('pointerDown', 1, 100); put('pointerMove', 1, 60); put('pointerUp', 1, 60); }
+    expect(img.style.transform).toContain('scale(2)');
+    expect(x()).toBe(from - 120);
+  });
 });
 
 /* intuit-fix #66: the landing had two look-alike magnifiers, the bar's (the whole app) and the field's (Answers only).
