@@ -634,8 +634,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const placeRef = React.useRef(/** @type {any} */ (null));
   placeRef.current = () => {
     const at = (/** @type {any} */ cam) => cam && Object.assign({}, cam, { view: viewRef.current });
-    return camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: webCamsRef.current,
-      focus: Object.assign({}, focusRef.current), detail, row, pathStop, way: wayRef.current,
+    return camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: Object.assign({}, webCamsRef.current),
+      focus: Object.assign({}, focusRef.current), detail, row, pathStop, way: wayRef.current.map((card) => Object.assign({}, card)),
       filters: web.filters, trail: journey.snapshot(), off: !journey.here, putAway } : null;
   };
   // another of the app's tabs came on: what a page shows is kept with its tab (utils/tab-view.js), for as long as the app is open
@@ -647,7 +647,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const openEndpoint = React.useCallback((endpoint) => {
     if (!endpoint || typeof navigateToLink !== 'function') return;
     // a Ctrl-click's place opens in a tab of its own, whose Back comes here too
-    resumeWeb[tab] = resumeWeb[tabItOpensIn(tab)] = placeRef.current();
+    for (const id of [tab, tabItOpensIn(tab)]) resumeWeb[id] = placeRef.current();   // each its own: a tab changes what it was given
     // meta.sourceLetterTitle is what the reader's back pill is labelled with,
     // and the hook snapshots the current screen as the return target — so a
     // jump from here comes back HERE.
