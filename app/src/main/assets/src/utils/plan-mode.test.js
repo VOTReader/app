@@ -157,6 +157,12 @@ describe('checking a reading off', () => {
     expect(store().ticks).toEqual({ 'genesis:1': '2026-12-20', 'genesis:2': '2026-12-22' });
     expect(store().own).toEqual({});
   });
+
+  it('a plan ended by counting an earlier reading is finished on the day of its last one', () => {
+    plan({ ticks: Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['genesis:' + n, n < 5 ? '2026-12-17' : '2026-12-21'])), own: { 'genesis:6': '2026-12-18' } });
+    checkOff('r1', 'genesis:6');
+    expect([store().status, store().finished, store().ticks['genesis:6']]).toEqual(['finished', '2026-12-21', '2026-12-18']);
+  });
 });
 
 describe('in and out', () => {
