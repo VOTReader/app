@@ -26,9 +26,10 @@ import { indexOfPlace, placeOfKey } from './reading-order.js';
  * The run with its days before `day` as they were and `tail` (one list of items per track) to read from there on, over
  * `days` days, cut as they were: a new letter lays no plan begun before 12-24 out another way. A day kept is stored as a
  * stretch of its own, so what comes after can never move it.
- * @param {PlanRun} run @param {number} day @param {PlanTrack[]} tail @param {number} days @param {Date} now @returns {PlanRun}
+ * @param {PlanRun} run @param {number} day @param {PlanTrack[]} tail @param {number} days @param {Date} now
+ * @param {(it: PlanItem) => boolean} [keep] what stays of the days before @returns {PlanRun}
  */
-export function withTail(run, day, tail, days, now) {
+export function withTail(run, day, tail, days, now, keep = () => true) {
   const tracks = tail.map((t) => ({ ...t, items: /** @type {PlanItem[]} */ ([]) }));
   // A kept day's readings go to the track of their kind: the second of the Bible's (the New Testament beside the Old) to the
   // second, while there are two. With only one track left, everything goes there.
@@ -40,7 +41,7 @@ export function withTail(run, day, tail, days, now) {
   const cut = planDays(run), last = run.segs[run.segs.length - 1];
   for (let d = 0; d < day; d++) {
     const from = tracks.map((t) => t.items.length);
-    for (const [t, a, b] of cut[d].parts) tracks[home[t]].items.push(...run.tracks[t].items.slice(a, b));
+    for (const [t, a, b] of cut[d].parts) tracks[home[t]].items.push(...run.tracks[t].items.slice(a, b).filter(keep));
     segs.push({ day0: d, from, to: tracks.map((t) => t.items.length), days: 1 });
   }
   const from = tracks.map((t) => t.items.length);
@@ -87,15 +88,13 @@ function repace(run, days, now) {
 
 /**
  * The plan with the letters added since it was made to a collection it reads whole, each in its place in what is left
- * (one whose place is past comes next), and without a letter that is gone from the app and not read. The same run when
- * there is none: which is every day but the day after a new letter.
+ * (one whose place is past comes next), and any plan without a letter that is gone from the app and not read: its day could
+ * not be ended. The same run when there is none: which is every day but the day after a new letter.
  * @param {PlanRun} run @param {Date} now @returns {PlanRun}
  */
 export function withNewLetters(run, now) {
   if (run.status !== 'running' && run.status !== 'paused') return run;
-  const whole = wholeCollections(run);
-  if (!whole.length) return run;
-  const order = whole.flatMap(collectionItems), have = new Set(run.tracks.flatMap((t) => t.items.map((it) => it.k)));
+  const order = wholeCollections(run).flatMap(collectionItems), have = new Set(run.tracks.flatMap((t) => t.items.map((it) => it.k)));
   const first = order.findIndex((it) => have.has(it.k));
   // Letters before the first one the plan holds were left out on purpose ("From where I am").
   const fresh = first < 0 ? [] : order.slice(first).filter((it) => !have.has(it.k));
@@ -103,11 +102,11 @@ export function withNewLetters(run, now) {
   if (!fresh.length && !run.tracks.some((t) => t.items.some(gone))) return run;
   const st = runStatus(run, now);
   if (st.finished) return run;
-  // Today's readings never change under the reader's eyes: the tail begins with the day after. So a letter gone from today
-  // alone changes nothing: a new run for it was saved, which asked for the next one, and the app stopped at that.
-  const day = st.day + 1, at = remainingFrom(run, day), words = wordsADay(run, st.day);
+  // Today's readings never change under the reader's eyes, but for the one that is gone: the tail begins with the day after, or
+  // with today when nothing else stands there.
+  const here = dayItems(run, st.day), day = st.day + (here.length && here.every(gone) ? 0 : 1);
+  const at = remainingFrom(run, day), words = wordsADay(run, st.day);
   const ahead = run.tracks.map((t, i) => t.items.slice(day < st.total ? at[i] : t.items.length));
-  if (!fresh.length && !ahead.some((items) => items.some(gone))) return run;
   const lane = Math.max(0, run.tracks.findIndex((t) => t.items.some((it) => it.t)));
   const tail = run.tracks.map((t, i) => ({ ...t, items: ahead[i].filter((it) => !gone(it)) }));
   const place = new Map(order.map((it, i) => [it.k, i])), list = tail[lane].items;
@@ -120,9 +119,9 @@ export function withNewLetters(run, now) {
     list.splice(i, 0, it);
   }
   const n = tail.reduce((a, t) => a + t.items.length, 0);
-  if (!n) return run;
+  if (!n && !day) return run;
   const days = Math.min(n, Math.max(1, Math.round(itemsWords(tail.flatMap((t) => t.items)) / words)));
-  const next = withTail(run, day, tail, days, now);
+  const next = withTail(run, day, tail, days, now, (it) => !gone(it));
   return run.paused || run.status === 'paused' ? next : retarget(next, now);
 }
 
