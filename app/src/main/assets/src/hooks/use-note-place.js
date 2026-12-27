@@ -30,6 +30,7 @@
 import { scrollBehavior } from '../utils/reduced-motion.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { STUDY_TEXT } from '../utils/note-view.js';
+import { stickyCover } from '../ui/components/MiniTitleBand.jsx';
 
 /** What opens a note. */
 const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture';
@@ -136,7 +137,8 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (el) el.setAttribute('data-note-open', '');
   }, []);
 
-  /** Lift the lit words clear of the card. offsetTop is the card's resting place, whatever its slide is doing. */
+  /** Lift the lit words clear of the card, as far as the title over the page. offsetTop is the card's resting place, whatever
+   *  its slide is doing. */
   const keepClear = React.useCallback(() => {
     const el = anchorRef.current;
     const card = cardRef.current;
@@ -144,7 +146,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (!el || !card || !page || byHandRef.current) return;
     const at = el.getBoundingClientRect();
     const under = at.bottom + CLEAR - card.offsetTop;
-    const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
+    const room = at.top - page.getBoundingClientRect().top - stickyCover(el) - 2;
     if (under > 0 && room > 0) page.scrollBy({ top: Math.min(under, room), behavior: scrollBehavior() });
   }, [cardRef]);
 
