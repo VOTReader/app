@@ -1054,7 +1054,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const hlKey = containerEl ? containerEl.getAttribute('data-hl-key') : null;
       if (!groupId || !hlKey) return false;
       // A reference or a link among the marked words keeps its own tap (its verse, its letter); marked alone, it is the mark's.
-      const link = markEl.closest('a[href]');
+      const link = markEl.closest('a[href], [role="link"]');
       if (link && [...document.querySelectorAll('mark.hl-mark[data-group-id="' + groupId + '"]')].some((m) => !link.contains(m))) return false;
       // Note-ness is a NoteStore entry now, not the kind. A mark whose group
       // has a note opens the note sheet; a highlight/underline/squiggle WITHOUT

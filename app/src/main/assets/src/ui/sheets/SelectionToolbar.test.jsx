@@ -405,6 +405,8 @@ describe('SelectionToolbar — annotation tap and click routing', () => {
     document.body.appendChild(p);
     const [words, first, alone] = p.querySelectorAll('mark');
     act(() => { fire(first, 'click', { clientX: 40, clientY: 60 }); });
+    p.insertAdjacentHTML('beforeend', '<span role="link" class="letter-link-ref"><mark class="hl-mark" data-group-id="g1">The Wide Path</mark></span>');   // a study's
+    act(() => { fire(p.querySelector('span mark'), 'click', { clientX: 60, clientY: 60 }); });
     expect(window.__showAnnChip).not.toHaveBeenCalled();
     act(() => { fire(words, 'click', { clientX: 10, clientY: 60 }); });
     expect(window.__showAnnChip).toHaveBeenLastCalledWith(10, 60, 'wtlb:regarding-marriage:13', 'g1');
