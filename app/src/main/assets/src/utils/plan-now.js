@@ -31,6 +31,7 @@ import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.j
 import { listOf } from '../data/plan-builder.js';
 import { placeOfKey, placeName } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
+import { MONTHS } from './dates.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
 /** @typedef {import('../data/plan-engine.js').PlanItem} PlanItem */
@@ -43,7 +44,6 @@ import { chapterName } from './chapter-name.js';
 
 // ── dates in words ───────────────────────────────────────────────────────
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const parts = (/** @type {string} */ key) => { const n = dayNum(key); if (n == null) return null; const [y, m, d] = key.split('-').map(Number); return { n, y, m: MONTHS[m - 1], d, wd: WEEK[((n + 4) % 7 + 7) % 7] }; };
 
