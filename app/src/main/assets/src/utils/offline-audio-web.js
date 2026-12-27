@@ -49,7 +49,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { downloadsWait, networkType, onGateChange } from './download-gate.js';
-import { askToKeepStorage } from './keep-storage.js';
+import { askToKeepStorage, inIosTab } from './keep-storage.js';
 
 export const RELAY = 'https://audio.votreader.workers.dev/';
 /* Past the browser's own cache: the copy that counts goes into Cache Storage. Its cache kept a second one for a day (the
@@ -191,23 +191,13 @@ function _emit(e) {
   if (typeof f === 'function') { try { f(e); } catch (_e) { /* a listener's throw is its own */ } }
 }
 
-/** @returns {boolean} this display is an installed app (Home Screen / standalone) */
-function _standalone() {
-  try {
-    if (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) return true;
-  } catch (_e) { /* no matchMedia */ }
-  return /** @type {any} */ (navigator).standalone === true;
-}
-
 /** @returns {boolean} a browser that can keep recordings: Cache Storage, a service worker, not the phone app */
 export function supported() {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   const w = /** @type {any} */ (window);
   if (w.AndroidBridge) return false;
   if (!w.isSecureContext || typeof w.caches === 'undefined' || !('serviceWorker' in navigator)) return false;
-  // navigator.standalone exists only on iOS Safari; in a tab there, storage is cleared after about a week unused.
-  if (typeof (/** @type {any} */ (navigator)).standalone === 'boolean' && !_standalone()) return false;
-  return true;
+  return !inIosTab();
 }
 
 async function _estimate() {
