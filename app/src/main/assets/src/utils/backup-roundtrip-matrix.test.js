@@ -412,7 +412,7 @@ describe('round-trip matrix: Export, wipe, Import, relaunch, compare (every stor
     HistoryStore.add({ type: 'chapter', bookId: 'psalms', chapterNum: 23 });
     HistoryStore.add({ type: 'letter', letterId: 'the-wide-path', letterTitle: 'The Wide Path' });
     RecentNavStore.add({ kind: 'chapter', bookId: 'psalms', chapter: 23, title: 'Psalm 23' });
-    ProphecyCardsStore.setOne('matthew-1:0:prophecy', false);
+    ProphecyCardsStore.setAll({ 'matthew-1:0:prophecy': false });
     GardenPosStore.set(12);
     HomeOrderStore.set(['library', 'volumes', 'scriptures']);
     LibraryOrderStore.set(['journal', 'notes']);
