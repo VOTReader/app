@@ -56,7 +56,8 @@
        A link in the middle of another page opened this one (useFromLetterStack).
        The visit is recorded `aside`: Continue reading goes on with the page he
        left, not with it (HomeScreen continueEntry). A look that lasts stops
-       being one, and the visit is recorded again without the word.
+       being one, and the visit is recorded again as `aside: false`: Continue
+       goes on with it until it is read. A visit to any other page says nothing.
 
    READS FROM GLOBAL SCOPE (cross-bundle, like the rest of the app):
      MATTHEW              — _matthew() result, attached via _entry-b
@@ -92,7 +93,7 @@
  *   getStudyById: (id: string) => any,
  *   getStudyChapter: (study: any, chId: string) => any,
  *   inList?: boolean,
- *   aside?: boolean
+ *   aside?: boolean | null
  * }} args
  * @returns {void}
  */
@@ -100,14 +101,14 @@ import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
 export function useNavHistoryTracking({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-  addToHistory: add, _findLetter, getStudyById, getStudyChapter, inList = false, aside = false,
+  addToHistory: add, _findLetter, getStudyById, getStudyChapter, inList = false, aside = null,
 }) {
-  const addToHistory = (/** @type {HistoryEntry} */ entry) => add(aside ? { ...entry, aside: true } : entry);
+  const addToHistory = (/** @type {HistoryEntry} */ entry) => add(aside == null ? entry : { ...entry, aside });
   /* The nav position this hook has already written a history entry for.
      Set ONLY on a successful record, which is what makes the retry below
      safe: an unrecorded position keeps re-evaluating on later renders. */
   const recordedKeyRef = React.useRef(/** @type {string | null} */ (null));
-  const recordedAsideRef = React.useRef(false);   // it was written as a look; once it is more than that, it is written again
+  const recordedAsideRef = React.useRef(/** @type {boolean | null} */ (false));   // it was written as a look; once it is more than that, it is written again
   // A visit is delimited by leaving its nav position, not by component
   // lifetime. Without this, study → index → that same study could never
   // record its return visit because `recordedKeyRef` retained the old key.

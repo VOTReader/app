@@ -188,9 +188,9 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
 
   it('the page it opens is an aside; not from a page read to its end, nor from a list', () => {
     expect(follow(john).aside).toBe(true);
-    expect(follow({ screen: 'highlights-index' }).aside).toBe(false);
+    expect(follow({ screen: 'highlights-index' }).aside).toBeNull();
     col.innerHTML = '<div class="reading-end"></div>';   // no layout here: its end is in sight
-    expect(follow(john).aside).toBe(false);
+    expect(follow(john).aside).toBeNull();
     col.innerHTML = '';
   });
 
@@ -215,13 +215,13 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
       expect(h.result.current.aside).toBe(true);
       col.innerHTML = end ? '<div class="reading-end"></div>' : '';
       act(() => { h.result.current.pushFromLetter(entry({ destSnapshot: romans12, picked: true })); h.rerender(romans12); });
-      expect(h.result.current.aside).toBe(!end);
+      expect(h.result.current.aside).toBe(end ? null : true);
       expect(h.result.current.fromLetterStack.some((e) => 'picked' in e), 'only says how it was opened, is not kept').toBe(false);
       col.innerHTML = '';
     }
   });
 
-  it('a look that lasts three minutes on the screen is reading, and time in the background is not', () => {
+  it('a look that lasts three minutes on the screen is reading, told from a page he opened himself; time in the background is not', () => {
     vi.useFakeTimers();
     const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     try {
@@ -239,7 +239,7 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
   });
 
   it('a page turned to from there is reading on', () => {
-    expect(follow(john, { turned: true }).aside).toBe(false);
+    expect(follow(john, { turned: true }).aside).toBeNull();
   });
 });
 

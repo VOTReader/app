@@ -181,8 +181,8 @@ export function reopenFrom(entry) {
  *   backActive: boolean,
  *   inPage: number,
  *   backAt: (place: any, top?: any) => { backHint: any, backActive: boolean },
- *   aside: boolean
- * }}
+ *   aside: boolean | null
+ * }}  aside: null for a page he opened himself, true while the page a link opened is only looked at, false once that has lasted
  */
 export function useFromLetterStack({
   tabField,
@@ -329,7 +329,7 @@ export function useFromLetterStack({
     const clock = setInterval(() => { if (document.visibilityState !== 'hidden' && --left <= 0) { clearInterval(clock); setReadOn(look); } }, 5000);
     return () => clearInterval(clock);
   }, [look, readOn]);
-  const aside = !!look && look !== readOn;
+  const aside = look && look !== readOn;
   // TABS3: the same two for ANOTHER place of this tab (a swipe neighbour, drawn as it will be): top is the entry as
   // the turn there would hand it on.
   /** @param {any} place @param {any} [top] @returns {{ backHint: any, backActive: boolean }} */
