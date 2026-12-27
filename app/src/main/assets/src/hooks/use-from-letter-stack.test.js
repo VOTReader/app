@@ -39,6 +39,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useFromLetterStack, reopenFootnoteOf } from './use-from-letter-stack.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { _resetHistoryEntries } from './use-history-sync.js';
 
 let _prevHandoff;
 beforeEach(() => {
@@ -124,6 +125,21 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
     follow({ screen: 'links' }, john);
     follow(john, null);
     expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  // The browser's Back reaches the app only while the page has an entry of its own left. A page a friend's link opened has
+  // none (Back goes to the chat), and a link inside it opened no page that would push one: Back left the app at once.
+  it('leaves the browser’s Back an entry where there is none; a page that opens pushes its own', () => {
+    _resetHistoryEntries();
+    const push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
+    try {
+      follow(john, { ...john, chapterNum: 4 });
+      expect(push).toHaveBeenCalledTimes(0);
+      follow(john, john);
+      expect(push).toHaveBeenCalledTimes(1);
+      follow(john, john);
+      expect(push).toHaveBeenCalledTimes(1);
+    } finally { push.mockRestore(); _resetHistoryEntries(); }
   });
 
   // The page never changed, so no restore ran: "Back to John 3:16" took its line away and left him at verse 36.
