@@ -10,15 +10,14 @@
 
 import { resolveAnchor } from '../renderer/anchor-resolve.js';
 
-/** The restored-name Bibles are their own only where the Name stands: the rest is the NKJV's and the KJV's. @type {Record<string, string>} */
-const UNDER = { RNKJV: 'NKJV', RKJV: 'KJV' };
-const EDITIONS = ['NKJV', 'KJV', 'ASV', 'EBR', 'YLT', 'LSV', 'WEB', 'HNV', 'RVR', 'NET', 'GNV'];
+/** The app's list of translations (index.html), read here: this module stands in bundle-b, data/translations.js in bundle-d. @returns {any[]} */
+const _list = () => (typeof TRANSLATION_OPTIONS !== 'undefined' ? TRANSLATION_OPTIONS : []);
 
-/** What stood in a verse before it was mended, and its places. @param {string} edition 'NKJV' @param {string} hlKey @param {string} text the verse now
+/** What stood in a verse before it was mended, and its places. @param {string} edition 'nkjv' @param {string} hlKey @param {string} text the verse now
  *  @returns {{ was: [number, string, string][], then: string } | null} null: never mended, or another Bible's verse */
 export function verseWas(edition, hlKey, text) {
   /** @type {[number, string, string][] | undefined} place now, words then, words now */
-  const was = /** @type {any} */ (window)['BIBLE_' + edition + '_WAS']?.[hlKey.slice(6)];
+  const was = /** @type {any} */ (window)['BIBLE_' + edition.toUpperCase() + '_WAS']?.[hlKey.slice(6)];
   // Another Bible's verse of the same number has other words at these places.
   if (!was || was.some(([at, , now]) => text.slice(at, at + now.length) !== now)) return null;
   return { was, then: was.reduceRight((t, [i, then, now]) => t.slice(0, i) + then + t.slice(i + now.length), text) };
@@ -27,13 +26,14 @@ export function verseWas(edition, hlKey, text) {
 /**
  * @param {string} text a verse as it is drawn @param {{ start: number, end: number, text?: string }} ann a mark on it
  * @param {string} hlKey 'bible:genesis:4:17'
- * @param {string | null} [page] the Bible on the page ('nkjv'): only its own table is asked. Without it, any that fits.
+ * @param {string | null} [page] the Bible on the page ('nkjv'): only its own table is asked, or that of the one it is written over. Without it, any
+ *   that fits but the Hebrew and Greek's, which their page alone asks for.
  * @returns {{ start: number, end: number } | null} null: the verse was never mended, or the mark was made since
  */
 export function placeInMended(text, ann, hlKey, page) {
   // The same letters, but not half of a mended word: "encourage you hearts" is "encourage your hearts" now.
   if (!ann.text || (text.slice(ann.start, ann.end) === ann.text && !/^\p{L}{2}/u.test(text.slice(ann.end - 1)))) return null;
-  for (const edition of page ? [UNDER[page.toUpperCase()] || page.toUpperCase()] : EDITIONS) {
+  for (const edition of page ? [_list().find((o) => o.id === page)?.base || page] : _list().map((o) => o.id).filter((id) => id !== 'orig')) {
     const old = verseWas(edition, hlKey, text), at = old && resolveAnchor(old.then, ann);
     if (!at) continue;
     const here = (/** @type {number} */ i, /** @type {boolean} */ end) => {

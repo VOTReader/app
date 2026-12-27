@@ -62,5 +62,5 @@ export function marksWholeVerse(key, ann, edition) {
   const now = type === 'bible' && ann.start < 3 && resolveVerseText({ type, bookId, chapter: +chapter, verse: +verse });
   if (!now) return false;
   // Or made before the NKJV's verse was mended (utils/verse-was.js): on all of it then, on all of it now.
-  return [now, verseWas('NKJV', key, now)?.then].some((t) => t && words(t) === words(ann.text || ''));
+  return [now, verseWas('nkjv', key, now)?.then].some((t) => t && words(t) === words(ann.text || ''));
 }
