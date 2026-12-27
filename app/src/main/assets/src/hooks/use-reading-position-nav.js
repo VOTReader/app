@@ -173,6 +173,7 @@ function _isBibleBookId(id) {
  *   selectStudyChapter: (sid: string, chId: string) => void,
  *   tabField?: (key: string) => any[],
  *   fromSearch?: boolean,
+ *   pushFromLetter?: (entry: any) => void,
  *   inList?: boolean,
  *   aside?: boolean | null
  * }} args  inList: the page is read in a list (a plan day); aside: a link in the middle of another page opened it
@@ -198,7 +199,7 @@ export function useReadingPositionNav({
   setActiveReadKey,
   setLastReadLetterMap, setLastReadChapters,
   getStudyById, selectStudy, selectStudyChapter,
-  tabField, fromSearch, inList = false, aside = false,
+  tabField, fromSearch, inList = false, aside = false, pushFromLetter,
 }) {
   // search200 UX B1: the place a search hit opened (see PARAMS above). Per tab,
   // so a tab switch or a cold-boot restore onto the look still records nothing.
@@ -379,8 +380,11 @@ export function useReadingPositionNav({
   //   bare (e.g. 'matthew') → bible/matthew chapter (look up chapterNum
   //                            in lastReadChapters, route to matthew-ch
   //                            OR bible-ch)
+  // Its way back is the page it was pressed on, as with every Continue (screen-routes.jsx _fromHere).
   const goToLastRead = () => {
     if (!activeReadKey) return;
+    const to = lastReadPlace();
+    if (to && pushFromLetter) pushFromLetter({ sourceScreen: screen, sourceBookId: bookId, sourceStudyId: studyId, silent: true, destSnapshot: to });
     if (activeReadKey.startsWith('vol:')) {
       const volKey = activeReadKey.slice(4);
       const col = COL_BY_KEY.get(volKey);
