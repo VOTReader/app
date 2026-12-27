@@ -435,9 +435,21 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   };
 
   const width = side ? room.w / 2 - 12 : room.w;
-  const rowed = versions.length > 2;
-  const size = Math.round(Math.max(72, side ? Math.min(width * 0.5, room.h - (rowed ? 246 : 192))
+  const rowed = versions.length > 2, parts = versions.some(songPart);
+  // On its side the cover gives up what the lines round it need, whichever of them wrap.
+  const [gave, setGave] = React.useState({ at: '', px: 0 }), hero = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const held = [which, room.w, room.h, room.scale].join(' '), give = gave.at === held ? gave.px : 0;
+  const size = Math.round(Math.max(72, side ? Math.min(width * 0.5, room.h - (rowed ? 246 : 192)) - give
     : many ? Math.min(width * 0.53, 218, room.h * 0.32) * (large || room.h < 700 ? 0.72 : 1) : (song && !song.lyr ? Math.min(width * 0.8, 340, room.h * 0.42) : Math.min(width * 0.64, 264, room.h * 0.38)) * (large ? 0.8 : 1)));
+  React.useLayoutEffect(() => {
+    const el = side ? hero.current : null;
+    if (!el || !el.firstElementChild) return undefined;
+    const fit = () => { const over = el.scrollHeight - el.clientHeight; if (over > 0) setGave((was) => ({ at: held, px: (was.at === held ? was.px : 0) + over })); };
+    fit();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    if (ro) ro.observe(el.firstElementChild);
+    return () => { if (ro) ro.disconnect(); };
+  }, [side, held]);
   const tight = large || room.h < 800;
   const byPerson = people.length > 1;
   const nearPerson = near ? near.cr || '' : '';
@@ -494,7 +506,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
         <button type="button" className="np-star" aria-haspopup="dialog" aria-label={'More for ' + title} title="More" onClick={() => setSheet('menu')} disabled={!song}><UiIcon name="more" /></button>
       </header>
 
-      <div className="sp-hero" aria-hidden={reading || undefined}>
+      <div className="sp-hero" ref={hero} aria-hidden={reading || undefined}>
         <div className="sp-hero-in">
           <h2 className="sp-title" id="audio-manager-title" ref={head} {...grab} onClick={undefined}><Steady all={names} now={title} /></h2>
           {fromLine ? (openLetter
@@ -507,7 +519,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
           {near ? (
             <div className="sp-cap" ref={cap}>
               {nameTap ? <button type="button" className="sp-name" onClick={nameTap}>{nameLine}</button> : <span className="sp-name">{nameLine}</span>}
-              <p className={'sp-what' + (versions.some(songPart) ? ' has-parts' : '')}>
+              <p className={'sp-what' + (parts ? ' has-parts' : '')}>
                 <span>{[versionWord(near), songClock(near.d), songPart(near)].filter(Boolean).join(' · ')}</span>
                 {many ? <button type="button" className="sp-count" aria-haspopup="dialog" onClick={() => setSheet('versions')}>{versions.length + '\u00a0versions'}<UiIcon name="down" size="sm" /></button> : null}
               </p>
