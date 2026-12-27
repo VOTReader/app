@@ -589,6 +589,20 @@ describe('what was deleted from the journal is remembered, and when', () => {
     expect(Object.keys(kept)).toHaveLength(50);
     expect(kept).toMatchObject({ late: 99, g79: 80 });
   });
+
+  it('an entry deleted here after the other window wrote in it stays deleted; written in after that, or put back there, it stays', () => {
+    const base = { list: [e('a')] }, gone = { list: [], gone: { a: 20 } };
+    const there = (/** @type {number} */ updated, own = {}) => ({ list: [{ ...e('a'), title: 'more', updated }], ...own });
+    const ids = (/** @type {any} */ v) => v.list.map((/** @type {any} */ r) => r.id);
+    expect(ids(mergeJournalStore(base, gone, there(10)))).toEqual([]);                          // he deleted it with an older list before him
+    expect(ids(mergeJournalStore(base, gone, there(30)))).toEqual(['a']);                       // words written since are nowhere else
+    expect(ids(mergeJournalStore(base, gone, there(10, { gone: { a: 15 } })))).toEqual(['a']);  // deleted there too, and undone
+    expect(ids(mergeJournalStore({ list: [] }, gone, there(10)))).toEqual(['a']);               // a restore there brought it, long after
+    expect(ids(mergeJournalStore(base, { ...base, gone: { a: 20 } }, base))).toEqual(['a']);    // undone here
+    const all = { list: [], gone: { '*': 20 } };
+    expect(ids(mergeJournalStore(base, all, there(10)))).toEqual([]);                           // "Delete all my data"
+    expect(ids(mergeJournalStore(base, all, there(30)))).toEqual(['a']);
+  });
 });
 
 describe('one note written in two windows', () => {

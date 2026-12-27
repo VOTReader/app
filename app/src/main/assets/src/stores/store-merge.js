@@ -438,12 +438,23 @@ export function mergeWords(base, ours, theirs) {
   return { title: (ours.title || '') === (base.title || '') ? theirs.title : ours.title, blocks: mergeParts(base.blocks, ours.blocks, theirs.blocks) };
 }
 
+/**
+ * The journal `here` without the entries that `there` deleted ('*': all of them) after they were last written. One that `here`
+ * knows to have been deleted, and holds all the same, was put back: it stays.
+ * @param {any} here @param {any} there @param {(id: string) => boolean} [only]
+ */
+export function withoutDeleted(here, there, only) {
+  const at = (/** @type {any} */ j, /** @type {string} */ id) => { const g = _obj(_obj(j).gone); return Math.max(g[id] || 0, g['*'] || 0); };
+  return { ..._obj(here), list: _arr(_obj(here).list).filter((r) => !(r && at(there, r.id) > 0 && at(there, r.id) >= _stamp(r) && !at(here, r.id) && (!only || only(r.id)))) };
+}
+
 /** The journal: `{ list: entry[] }`, where an entry changed in two windows keeps what was written in each. `gone` is what
- *  either window deleted, and when (journal-store.js remove): the last fifty. */
+ *  either window deleted, and when (journal-store.js remove): the last fifty. An entry deleted here after the other window last
+ *  wrote in it stays deleted, though this window had not seen those words (12-27): its photos had gone with it. */
 export function mergeJournalStore(base, ours, theirs) {
   const B = _byId(_obj(base).list), O = _byId(_obj(ours).list), T = _byId(_obj(theirs).list);
   const gone = Object.entries({ ..._obj(_obj(theirs).gone), ..._obj(_obj(ours).gone) }).sort((x, y) => y[1] - x[1]).slice(0, 50);
-  return { ...(gone.length ? { gone: Object.fromEntries(gone) } : null), list: mergeListStore(base, ours, theirs).list.map((/** @type {any} */ r) => {
+  return { ...(gone.length ? { gone: Object.fromEntries(gone) } : null), list: mergeListStore(base, ours, withoutDeleted(theirs, ours, (id) => B.has(id) && !O.has(id))).list.map((/** @type {any} */ r) => {
     const b = B.get(r.id), o = O.get(r.id), t = T.get(r.id);
     if (!b || !o || !t || !_changed(b, o) || !_changed(b, t)) return r;
     // Newer than either: a window that holds one of the two has to see that this is another.
