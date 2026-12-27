@@ -29,6 +29,7 @@ import {
   toggleReading, voiceSplit, byReaderWords, partsOnPhone,
 } from '../../utils/download-tree.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { askedByHand } from '../../utils/auto-download.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** A press this long on a chapter starts a range from it (brief 3c). */
@@ -564,6 +565,8 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
       const s = off.statusOf(t.url);
       if (s !== 'saved' && s !== 'queued' && s !== 'downloading') items.push(_item(t, u.name));
     }
+    // Ticked and already on its way for a plan, it is not asked for again: the plan's switch must not take it back either.
+    askedByHand(allUnits.filter((u) => wanted.has(u.id)).flatMap((u) => u.tracks.map((t) => t.url)));
     if (items.length) {
       // One letter or chapter by itself goes ahead of a set already downloading (dl-rework D).
       if (now) off.download(items, { priority: plan.add.length === 1 ? 'tap' : 'bulk' });

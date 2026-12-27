@@ -100,6 +100,17 @@ const _mine = () => _read(KEY);
 /** @param {Set<string>} mine */
 const _keep = (mine) => _write(KEY, mine, MAX_KEPT);
 
+/**
+ * The listener asked for these himself (Downloads): what this queued of them is his own from now on, so no switch and no
+ * mobile data takes it back.
+ * @param {string[]} urls
+ */
+export function askedByHand(urls) {
+  const mine = _mine(), had = mine.size;
+  for (const url of urls) mine.delete(url);
+  if (mine.size < had) _keep(mine);
+}
+
 /** Urls queued this visit: one that failed is not asked for again until the app opens again. */
 const _asked = new Set();
 /** What was on the phone at the last pass: one missing now was removed (nothing here removes). */
@@ -230,17 +241,23 @@ export function setAutoDownloads(tracksOf, keepNext, keepStarred = false) {
   else if (flipped) _soon();
 }
 
+/** One of them asks no more: what still waits goes back at once, as on mobile data, and the next pass asks again for what another one wants. */
+function _askNoMore() {
+  const plans = _plans(), runs = plans ? plans.all() : [];
+  const askers = new Set([...runs.filter(_wantsWeek).map((/** @type {any} */ r) => 'plan ' + r.id), ...(_keepNext ? ['next'] : []), ...(_keepStarred ? ['starred'] : [])]);
+  if ([..._askers].some((a) => !askers.has(a))) autoDownloadPass({ off: OfflineAudio, tracks: [], unmetered: false });
+  _askers = askers;
+}
+
 function _run() {
   _timer = null;
   try {
     // The plan store's global can come after the first render: found at each pass, and heard once found.
     const plans = _plans();
-    if (plans && !_offPlans) _offPlans = plans.subscribe(_soon);
+    // A switch turned off is heard at once: with the app closed inside the two seconds, everything queued still came.
+    if (plans && !_offPlans) _offPlans = plans.subscribe(() => { try { _askNoMore(); } catch (_e) { /* the pass asks again */ } _soon(); });
     const runs = plans ? plans.all() : [];
-    // One of them asks no more: what still waits goes back, as on mobile data, and what another one wants comes again.
-    const askers = new Set([...runs.filter(_wantsWeek).map((/** @type {any} */ r) => 'plan ' + r.id), ...(_keepNext ? ['next'] : []), ...(_keepStarred ? ['starred'] : [])]);
-    if ([..._askers].some((a) => !askers.has(a))) autoDownloadPass({ off: OfflineAudio, tracks: [], unmetered: false });
-    _askers = askers;
+    _askNoMore();
     const tracks = [..._tracksOf(planWeekRefs(runs, new Date()))];
     if (_keepNext) tracks.push(...upNextTracks(AudioPlayer.getState()));
     // A new star makes a pass of its own (the store's global can come after the first render, like the plans').
