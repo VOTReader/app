@@ -130,6 +130,9 @@ export function describeTab(tab) {
   if (s === 'audio-library-offline') return { title: 'Listen', subtitle: 'Downloads', resolved: true };
   if (s === 'audio-library-songs') return { title: 'Songs of the Letters', subtitle: 'Made by the flock', resolved: true };
   if (s === 'reading-plans') return { title: 'Reading plans', subtitle: 'Your plans', resolved: true };
+  // The page after a plan day's last reading ('plan-end:<run>:<day>'). Its plan's name stays out: the reader's own words, and
+  // "Send feedback" says this one (mailbox.js).
+  if (s === 'plan-end') return { title: 'Reading plan', subtitle: 'Day ' + (Number(String(tab.letterId).split(':').pop()) + 1 || 1).toLocaleString('en-US'), resolved: true };
   if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true };
 
   // Studies
