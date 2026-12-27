@@ -112,7 +112,7 @@ export function negationOf(base) {
    word ("you" + "re" is you are). A bare form that is a word of its own is none: "were", "well", "ill",
    "hell", "shell", "wed", "id", "its", "lets". Nor is "im" (the settle, the red team's rt1-rules): it is
    "in" one key over as often as "I’m", and "im the beginning god created" read as "i am the beginning"
-   led a letter over Genesis 1:1; "I’m" written is I am. The engine spells a typed one out (expandContractions). */
+   led a letter over Genesis 1:1; "I’m" written is I am. */
 /** A pronoun contraction typed without its apostrophe → its words. */
 export const PRONOUN_BARE = Object.assign(Object.create(null), {
   youre: 'you are', theyre: 'they are', youve: 'you have', weve: 'we have', theyve: 'they have',
@@ -125,6 +125,27 @@ export const PRONOUN_PIECE = Object.assign(Object.create(null), {
   ll: [['i', 'you', 'he', 'she', 'it', 'we', 'they', 'that', 'there', 'who', 'what'], 'will'],
   m: [['i'], 'am'],
 });
+/* A CONTRACTION TYPED IS SPELLED OUT IN THE QUERY, as the text mostly has it: "don't look back" found its letter at #119,
+   "do not look back" at #1. One typed without its apostrophe ("dont") is no typo: the corrector read "cant" as "chant" (sr11
+   t216). It is heard here as its two words and never corrected, and the query keeps it as typed: spelled out, a sealed
+   paraphrase lost its verse. */
+/** The words of a contraction's base, its case kept where the base is the word ("Don't" is "Do not"). @param {string} base */
+const notWords = (base) => {
+  const b = base.toLowerCase();
+  return negationOf(b) === b + ' not' ? base + ' not' : negationOf(b);
+};
+/* A pronoun contraction, bare or written, is spelled out as the reader means it ("youre", "you're" -> "you
+   are"; "im", "I'm" -> "i am"; search200 fix1): typed bare it stayed one typed word, which no text holds
+   whole, so a search for its words counted it once and the typo fixer still had it. */
+const PRONOUN_WRITTEN = Object.keys(PRONOUN_PIECE).map((piece) => /** @type {[RegExp, string]} */ ([
+  new RegExp('\\b(' + PRONOUN_PIECE[piece][0].join('|') + ")['\\u2019]" + piece + '\\b', 'gi'), ' ' + PRONOUN_PIECE[piece][1]]));
+const PRONOUN_TYPED_BARE = new RegExp('\\b(' + Object.keys(PRONOUN_BARE).join('|') + ')\\b', 'gi');
+/** @param {string} q */
+export function expandContractions(q) {
+  let s = String(q).replace(/\b([a-z]+)n['\u2019]t\b/gi, (m, base) => notWords(base));
+  for (const [re, word] of PRONOUN_WRITTEN) s = s.replace(re, (m, p) => p + word);
+  return s.replace(PRONOUN_TYPED_BARE, (m) => PRONOUN_BARE[m.toLowerCase()]);
+}
 /** @typedef {{to: string, split?: string[], tens?: boolean, unit?: string, nt?: boolean, thousands?: boolean, after?: Object<string,string>}} Fold */
 /**
  * Every token kjvEncode folds, in one table so a plain word costs one lookup (the folds work

@@ -57,7 +57,7 @@ import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
 import { slipCost, slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside, sound } from './near-word.js';
-import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from './tokenize.js';
+import { expandContractions, kjvEncode, kjvEncodeAt } from './tokenize.js';
 import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
   coverageMultiplier, popcount,
@@ -271,32 +271,6 @@ function questionFrame(q) {
 function wantedQuery(q) {
   return String(q).split(/\s+/).filter((t) => !(t.length > 1 && t[0] === '-')).map((t) => (t.length > 1 && t[0] === '+' ? t.slice(1) : t)).join(' ');
 }
-/* A negative contraction is its two words, as the text mostly spells them: "don't
-   look back" found its letter at #119, "do not look back" at #1. Typed without its
-   apostrophe ("dont") it is no typo: the corrector read "cant" as "chant", "wasnt" as
-   "want", "shouldnt" as "should", "arent" as "parent" (sr11 t216). kjvEncode reads it as
-   the same two words (search200 B2, tokenize.js), and a text's own "don't" as "do not",
-   so it is heard and never corrected; the query keeps it as typed (spelled out here, a
-   sealed paraphrase lost its verse, as in sr11). */
-/** The words of a contraction's base, its case kept where the base is the word ("Don't" is "Do not"). @param {string} base */
-const notWords = (base) => {
-  const b = base.toLowerCase();
-  return negationOf(b) === b + ' not' ? base + ' not' : negationOf(b);
-};
-/* A pronoun contraction, bare or written, is spelled out as the reader means it ("youre", "you're" -> "you
-   are"; "im", "I'm" -> "i am"; search200 fix1): typed bare it stayed one typed word, which no text holds
-   whole, so a search for its words counted it once and the typo fixer still had it. kjvEncode reads a text's
-   own the same way (PRONOUN_BARE, PRONOUN_PIECE). A negative one typed bare stays as typed (above). */
-const PRONOUN_WRITTEN = Object.keys(PRONOUN_PIECE).map((piece) => /** @type {[RegExp, string]} */ ([
-  new RegExp('\\b(' + PRONOUN_PIECE[piece][0].join('|') + ")['\\u2019]" + piece + '\\b', 'gi'), ' ' + PRONOUN_PIECE[piece][1]]));
-const PRONOUN_TYPED_BARE = new RegExp('\\b(' + Object.keys(PRONOUN_BARE).join('|') + ')\\b', 'gi');
-/** @param {string} q */
-export function expandContractions(q) {
-  let s = String(q).replace(/\b([a-z]+)n['\u2019]t\b/gi, (m, base) => notWords(base));
-  for (const [re, word] of PRONOUN_WRITTEN) s = s.replace(re, (m, p) => p + word);
-  return s.replace(PRONOUN_TYPED_BARE, (m) => PRONOUN_BARE[m.toLowerCase()]);
-}
-
 const VERSE_WINDOW = 3;
 /** TWO WORDS OF ONE STORY (search200 sweep, meaning-fusion). A keyword search of two or more words that no one text
    holds all of often names a person and a thing of their story ("<name> tree"): the story tells the name in one verse
