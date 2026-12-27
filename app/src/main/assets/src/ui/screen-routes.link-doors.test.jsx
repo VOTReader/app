@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { setReadingHost } from '../utils/reading-list.js';
-import { openPlanNav, keepDraft, planNavStack, keptDraft, _resetPlanNavForTests } from '../utils/plan-nav.js';
+import { openPlanNav, popPlanView, keepDraft, planNavStack, keptDraft, _resetPlanNavForTests } from '../utils/plan-nav.js';
 
 function makeRoutes(over = {}) {
   const props = {
@@ -119,5 +119,10 @@ describe('a link to a plan', () => {
     expect(o.screen).toBe('reading-plans');
     expect(o.plansAt).toMatchObject({ stack: [{ v: 'home' }, { v: 'start' }, { v: 'choose' }], draft: { draft: { kind: 'own' }, picks: [{ id: 'ruth' }] } });
     expect(planNavStack(), 'that plan, ready to start').toEqual([{ v: 'begin' }]);
+  });
+  it('the start page stands alone: under it lay the plan he follows, a page he had not been on', () => {
+    makeRoutes(LETTER);
+    window.__openPlan('psalms:30');
+    expect(popPlanView()).toBe(false);
   });
 });

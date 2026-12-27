@@ -93,12 +93,19 @@ export function planNavNow() {
   if (!t || !t.plansAt) return null;
   return JSON.parse(JSON.stringify(_tab === _idOf(t) ? _pages() : t.plansAt));
 }
+/** The pages held here are a tab's. @param {any} tab */
+function _hold(tab) {
+  const at = _of(tab);
+  _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null; _visit = at ? at.visit : 0;
+  _version++;
+}
 /** @param {any} plansAt what planNavNow gave */
 export function putPlanNav(plansAt) {
   if (_soon) clearTimeout(_soon);   // the link's page has nothing more to note
   _soon = 0;
   const h = readingHost();
   if (h) h.patch(() => ({ plansAt }));
+  _hold({ plansAt });   // or the next link takes this one's pages for his own
 }
 /** The reader is leaving to read and comes back. */
 export const keepPlanNav = () => _save();
@@ -106,10 +113,9 @@ export const keepPlanNav = () => _save();
 export const planNavKept = () => !!_of(tabNow());
 /** The screen mounts: at the pages its tab kept, or, an entry from outside, at the bottom one. */
 export function planNavMounted() {
-  const t = tabNow(), at = _of(t);
+  const t = tabNow();
   _tab = _idOf(t);
-  _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null; _visit = at ? at.visit : 0;
-  _version++;
+  _hold(t);
 }
 /** The screen goes: what was still to be noted is. */
 export function planNavGone() { if (_soon) _save(); }

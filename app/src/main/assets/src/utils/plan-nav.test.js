@@ -50,6 +50,12 @@ describe('plan-nav', () => {
     expect(keptHere('start').top).toBe(220);
     expect(keptDraft()).toEqual({ draft: { kind: 'own' }, picks: null });
   });
+  it('a second link while he is still reading: Back from it has his pages, not the first link\'s', () => {
+    resetPlanViews([HOME, PLAN]);
+    const own = planNavNow();
+    openPlanNav([{ v: 'start' }], { kind: 'john' }); putPlanNav(own);
+    expect(planNavNow()).toEqual(own);
+  });
   it('the screen is made anew when its tab has the new pages, not before: made too early it stood on the old ones (Safari)', () => {
     resetPlanViews([HOME, PLAN]);
     const late = /** @type {any[]} */ ([]);
