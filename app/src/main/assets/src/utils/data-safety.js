@@ -75,7 +75,7 @@
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { storesNotLoaded, storesUnreadable, registeredStores, setStoreWriteFence, isStoreWriteFenced, LS_CLEANUP_DONE_KEY } from '../stores/cached-store.js';
 import {
-  mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeStateStore, putBackJournal, putBackNotes,
+  mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeStateStore, putBackJournal, putBackNotes, withoutDeleted,
 } from '../stores/store-merge.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { StorageHealth } from './storage-health.js';
@@ -642,7 +642,10 @@ async function _collectForLeave(sink) {
   // This page's memory lacks what another tab saved since it opened, and its copy would take the place of the one that has it: both go in.
   const last = (await sink.list())[0];
   if (last && last.name !== _mine && last.at > performance.timeOrigin) _theirs = _parse(await sink.read(last.name)) || _theirs;
-  for (const n in _theirs && _theirs.stores) lib[n] = mergeForRestore(n, lib[n], _theirs.stores[n]);
+  for (const n in _theirs && _theirs.stores) {
+    const his = _theirs.stores[n], j = n === 'vot-journal';   // (an entry one of the two deleted does not come back by the other)
+    lib[n] = j ? { ...mergeForRestore(n, withoutDeleted(lib[n], his), withoutDeleted(his, lib[n])), gone: { ...obj(his).gone, ...obj(lib[n]).gone } } : mergeForRestore(n, lib[n], his);
+  }
   return lib;
 }
 
