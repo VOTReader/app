@@ -54,6 +54,7 @@ beforeEach(() => {
   for (const f of ['hasAudio', 'toggle', 'playLetter', 'playSongs']) player[f].mockClear();
   player.listenResume.mockReset();
   player.listenResume.mockReturnValue(null);
+  globalThis.AudioPlayer = player;   // the song lists hear it as it stands on the page (usePlayerShape)
   window.__openSongs = vi.fn();
   page.open = 0;
 });
@@ -63,6 +64,7 @@ afterEach(() => {
   NetStatus._reset();
   vi.restoreAllMocks();
   delete window.__openSongs;
+  delete globalThis.AudioPlayer;
   _resetSongCatalogForTests();
 });
 
