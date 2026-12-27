@@ -175,11 +175,10 @@ function fits(run, date, words, now) {
  * @param {PlanRun} run @param {Date} now @returns {PlanRun}
  */
 export function settle(run, now) {
-  if (run.status !== 'running' || run.paused) return run;
   const today = todayKey(now);
   // Its last readings were checked while it was stopped, or in two windows, neither of which saw them all: it is finished.
   let out = /** @type {PlanRun} */ (finishIfDone(run, lastRead(run) || today));
-  if (out !== run) return out;
+  if (out !== run || run.status !== 'running' || run.paused) return out;
   if (!Object.keys(run.ticks || {}).length && run.start < today) out = startToday({ ...run, start: dateOf(/** @type {number} */ (dayNum(today)) + 1) }, now);
   const pace = out.pace;
   if (!pace || pace.mode !== 'by' || !pace.date) return out;
