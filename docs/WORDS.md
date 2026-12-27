@@ -34,6 +34,7 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **voice note** (not memo), **photo**, **journal entry**, **notebook**, **footnote**, **study notes**.
 - **a length**: "4 min", "1 h 49 min", "3 min left". No "~", no "about". Where a recording's length can stand near it ("Listen · 34 min"), reading time says so: "21 min read" on a row, "48 min to read" for several together ("read" after a sum says it is done: "3 of 28 read").
 - **offline / online / connection**. Not signal. The app knows it is offline: "You’re offline. Go online to …". A load failed and it cannot know why: "Check your connection, then try again."
+- **Show me around**: the short tour. **What you can do**: the list of things to do; each is named by what the reader wants ("Make the words larger"), never by a feature's name, and a tap shows where it is. Not tutorial, tips, guide.
 - **this phone**, through deviceCopy() so a tablet or computer is named right. Not device.
 
 ## Search
