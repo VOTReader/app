@@ -603,10 +603,10 @@ export function JournalEditorScreen(props) {
       var eid = entryIdRef.current;
       if (!eid) return;
       noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
-      // Nothing here the disk does not hold: no draft. After "Delete all my data" in another tab, that draft put the
-      // entry back when this tab was loaded again.
+      // Words the disk holds need no draft. And where he has deleted or replaced everything in another tab, this one saves nothing any more
+      // (utils/other-tabs.js): the draft of an entry that was only open here was never known to be on the disk, and the next start put it back.
       var kept = keptRef.current;
-      if (kept && kept === seenRef.current && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })) return;
+      if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })) return;
       var n = writeDown();
       if (n) _markJournalDraftDurableWhenSaved(eid, n);
     }
