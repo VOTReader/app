@@ -99,6 +99,7 @@ const CORE_ASSETS = [
   './lines-ylt.json',
   './lines-ebr.json',
   './lines-lsv.json',
+  './lines-lxx.json',
   // The screens bundles e-h and their four screens-*.min.css sheets were
   // lazy and precached best-effort here until lz1 (2026-10-13); their code is
   // in bundle-d and their rules in app.min.css again, both CRITICAL below, so

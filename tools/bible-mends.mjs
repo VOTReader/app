@@ -31,7 +31,7 @@ const DATA = path.join(HERE, '..', 'app/src/main/assets/src/data');
 const LISTS = path.join(HERE, 'bible-mends'), SUMS = path.join(HERE, 'bible-sums.json');
 
 /** Every Bible of the app. The restored-name ones hold only the verses that differ (tools/gen-restored-nt.mjs makes them). */
-export const EDITIONS = ['nkjv', 'kjv', 'web', 'bsb', 'net', 'hnv', 'gnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'orig', 'rnkjv', 'rkjv'];
+export const EDITIONS = ['nkjv', 'kjv', 'web', 'bsb', 'net', 'hnv', 'gnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'lxx', 'orig', 'rnkjv', 'rkjv'];
 
 const read = (/** @type {string} */ file) => fs.readFileSync(path.join(DATA, file), 'utf8');
 const pick = (/** @type {string} */ src, /** @type {string} */ name) => new Function(src + '\n;return typeof ' + name + ' === "undefined" ? null : ' + name)();

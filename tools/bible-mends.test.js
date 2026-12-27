@@ -5,7 +5,7 @@ import { EDITIONS, TAKEN, placesBetween, problems, versesOf, sumsOf, listOf, men
 
 describe('the Bibles as shipped', () => {
   it('every book of every Bible has the words it was given, and every mend stands', () => {
-    expect(EDITIONS).toHaveLength(15);
+    expect(EDITIONS).toHaveLength(16);
     expect(problems()).toEqual([]);
   }, 60_000);
 

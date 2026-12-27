@@ -503,3 +503,161 @@ rkjv	1thessalonians 5:28	The first epistle unto the Thessalonians was written fr
 rkjv	2thessalonians 3:18	The second epistle to the Thessalonians was written from Athens.
 rkjv	2timothy 4:22	The second epistle unto Timotheus, ordained the first bishop of the church of the Ephesians, was written from Rome, when Paul was brought before Nero the second time.
 rkjv	philemon 1:25	Written from Rome to Philemon, by Onesimus a servant.
+# LXX: the titles of the Psalms, eight headings of Isaiah and the opening of Lamentations, written by tools/regen-lxx.mjs
+lxx	psalms 3:1	A Psalm of David, when he fled from the presence of his son Abessalom.
+lxx	psalms 4:1	For the end, a Song of David among the Psalms.
+lxx	psalms 5:1	For the end, a Psalm of David, concerning her that inherits.
+lxx	psalms 6:1	For the end, a Psalm of David among the Hymns for the eighth.
+lxx	psalms 7:1	A Psalm of David, which he sang to the Lord because of the words of Chusi the Benjamite.
+lxx	psalms 8:1	For the end, concerning the wine-presses, a Psalm of David.
+lxx	psalms 9:1	For the end, a Psalm of David, concerning the secrets of the Son.
+lxx	psalms 11:1	For the end, a Psalm of David.
+lxx	psalms 12:1	For the end, a Psalm of David, upon the eighth.
+lxx	psalms 13:1	For the end, a Psalm of David.
+lxx	psalms 14:1	For the end, a Psalm of David.
+lxx	psalms 15:1	A Psalm of David.
+lxx	psalms 16:1	A writing of David.
+lxx	psalms 17:1	A Prayer of David.
+lxx	psalms 18:1	For the end, a Psalm of David the servant of the Lord; the words which he spoke to the Lord, even the words of this Song, in the day in which the Lord delivered him out of the hand of all his enemies, and out of the hand of Saul: and he said:
+lxx	psalms 19:1	For the end, a Psalm of David.
+lxx	psalms 20:1	For the end, a Psalm of David.
+lxx	psalms 21:1	For the end, a Psalm of David.
+lxx	psalms 22:1	For the end, concerning the morning aid, a Psalm of David.
+lxx	psalms 23:1	A Psalm of David.
+lxx	psalms 24:1	A Psalm for David on the first day of the week.
+lxx	psalms 25:1	A Psalm of David.
+lxx	psalms 26:1	A Psalm of David.
+lxx	psalms 27:1	A Psalm of David, before he was anointed.
+lxx	psalms 28:1	A Psalm of David.
+lxx	psalms 29:1	A Psalm of David on the occasion of the solemn assembly of the Tabernacle.
+lxx	psalms 30:1	For the end, a Psalm and Song at the dedication of the house of David.
+lxx	psalms 31:1	For the end, a Psalm of David, an utterance of extreme fear.
+lxx	psalms 32:1	A Psalm of instruction by David.
+lxx	psalms 33:1	A Psalm of David.
+lxx	psalms 34:1	A Psalm of David, when he changed his countenance before Abimelech; and he let him go, and he departed.
+lxx	psalms 35:1	A Psalm of David.
+lxx	psalms 36:1	For the end, by David the servant of the Lord.
+lxx	psalms 37:1	A Psalm of David.
+lxx	psalms 38:1	A Psalm of David for remembrance concerning the Sabbath-day.
+lxx	psalms 39:1	For the end, a Song of David, to Idithun.
+lxx	psalms 40:1	For the end, a Psalm of David.
+lxx	psalms 41:1	For the end, a Psalm of David.
+lxx	psalms 42:1	For the end, a Psalm for instruction, for the sons of Core.
+lxx	psalms 43:1	A Psalm of David.
+lxx	psalms 44:1	For the end, a Psalm for instruction, for the sons of Core.
+lxx	psalms 45:1	For the end, for alternate strains by the sons of Core; for instruction, a Song concerning the beloved.
+lxx	psalms 46:1	For the end, for the sons of Core; a Psalm concerning secret things.
+lxx	psalms 47:1	For the end, a Psalm for the sons of Core.
+lxx	psalms 48:1	A Psalm of praise for the sons of Core on the second day of the week.
+lxx	psalms 49:1	For the end, a Psalm for the sons of Core.
+lxx	psalms 50:1	A Psalm for Asaph.
+lxx	psalms 51:1	For the end, a Psalm of David, when Nathan the prophet came to him, when he had gone in to Bersabee.
+lxx	psalms 52:1	For the end, a Psalm of instruction by David, when Doec the Idumean came and told Saul, and said to him, David is gone to the house of Abimelech.
+lxx	psalms 53:1	For the end, a Psalm of David upon Maeleth, of instruction.
+lxx	psalms 54:1	For the end, among the Hymns of instruction by David, when the Ziphites came and said to Saul, Lo, is not David hid with us?
+lxx	psalms 55:1	For the end, among Hymns of instruction by David.
+lxx	psalms 56:1	For the end, concerning the people that were removed from the sanctuary, by David for a memorial, when the Philistines caught him in Geth.
+lxx	psalms 57:1	For the end. Destroy not: by David, for a memorial, when he fled from the presence of Saul to the cave.
+lxx	psalms 58:1	For the end. Destroy not: by David, for a memorial.
+lxx	psalms 59:1	For the end. Destroy not: by David for a memorial, when Saul sent, and watched his house to kill him.
+lxx	psalms 60:1	For the end, for them that shall yet be changed; for an inscription by David for instruction, when he had burned Mesopotamia of Syria, and Syria Sobal, and Joab had returned and smitten in the valley of salt twelve thousand.
+lxx	psalms 61:1	For the end, among the Hymns of David.
+lxx	psalms 62:1	For the end, a Psalm of David for Idithun.
+lxx	psalms 63:1	A Psalm of David, when he was in the wilderness of Idumea.
+lxx	psalms 64:1	For the end, a Psalm of David.
+lxx	psalms 65:1	For the end, a Psalm and Song of David.
+lxx	psalms 66:1	For the end, a Song of a Psalm of resurrection.
+lxx	psalms 67:1	For the end, a Psalm of David among the Hymns.
+lxx	psalms 68:1	For the end, a Psalm of a Song by David.
+lxx	psalms 69:1	For the end, a Psalm of David, for alternate strains.
+lxx	psalms 70:1	For the end, by David for a remembrance, that the Lord may save me.
+lxx	psalms 71:1	By David, a Psalm sung by the sons of Jonadab, and the first that were taken captive.
+lxx	psalms 72:1	For Solomon.
+lxx	psalms 73:1	A Psalm for Asaph.
+lxx	psalms 74:1	A Psalm of instruction for Asaph.
+lxx	psalms 75:1	For the end, Destroy not, a Psalm of a Song for Asaph.
+lxx	psalms 76:1	For the end, among the Hymns, a Psalm for Asaph; a Song for the Assyrian.
+lxx	psalms 77:1	For the end, for Idithun, a Psalm of Asaph.
+lxx	psalms 78:1	A Psalm of instruction for Asaph.
+lxx	psalms 79:1	A Psalm for Asaph.
+lxx	psalms 80:1	For the end, for alternate strains, a testimony for Asaph, a Psalm concerning the Assyrian.
+lxx	psalms 81:1	For the end, a Psalm for Asaph, concerning the wine-presses.
+lxx	psalms 82:1	A Psalm for Asaph.
+lxx	psalms 83:1	A Song of a Psalm for Asaph.
+lxx	psalms 84:1	For the end, a Psalm for the sons of Core, concerning the wine-presses.
+lxx	psalms 85:1	For the end, a Psalm for the sons of Core.
+lxx	psalms 86:1	A Prayer of David.
+lxx	psalms 87:1	A Psalm of a Song for the sons of Core.
+lxx	psalms 88:1	A song of a Psalm for the sons of Core for the end, upon Maeleth for responsive strains, of instruction for Æman the Israelite.
+lxx	psalms 89:1	A Psalm of instruction for Ætham the Israelite.
+lxx	psalms 90:1	A Prayer of Moses the man of God.
+lxx	psalms 91:1	Praise of a Song, by David.
+lxx	psalms 92:1	A Psalm of a Song for the Sabbath-day.
+lxx	psalms 93:1	For the day before the Sabbath, when the land was first inhabited, the praise of a Song by David.
+lxx	psalms 94:1	A Psalm of David for the fourth day of the week.
+lxx	psalms 95:1	The praise of a Song by David.
+lxx	psalms 96:1	When the house was built after the Captivity, a Song by David.
+lxx	psalms 97:1	For David, when his land is established.
+lxx	psalms 98:1	A Psalm of David.
+lxx	psalms 99:1	A Psalm of David.
+lxx	psalms 100:1	A Psalm for Thanksgiving.
+lxx	psalms 101:1	A Psalm of David.
+lxx	psalms 102:1	A Prayer for the Poor; when he is deeply afflicted, and pours out his supplication before the Lord.
+lxx	psalms 103:1	A Psalm of David.
+lxx	psalms 104:1	A Psalm of David.
+lxx	psalms 105:1	Alleluia.
+lxx	psalms 106:1	Alleluia.
+lxx	psalms 107:1	Alleluia.
+lxx	psalms 108:1	Song of a Psalm by David.
+lxx	psalms 109:1	For the end, a Psalm of David.
+lxx	psalms 110:1	A Psalm of David.
+lxx	psalms 111:1	Alleluia.
+lxx	psalms 112:1	Alleluia.
+lxx	psalms 113:1	Alleluia.
+lxx	psalms 114:1	Alleluia.
+lxx	psalms 116:1	Alleluia.
+lxx	psalms 116:10	Alleluia.
+lxx	psalms 117:1	Alleluia.
+lxx	psalms 118:1	Alleluia.
+lxx	psalms 119:1	Alleluia.
+lxx	psalms 120:1	A Song of Degrees.
+lxx	psalms 121:1	A Song of Degrees.
+lxx	psalms 122:1	A Song of Degrees.
+lxx	psalms 123:1	A Song of Degrees.
+lxx	psalms 124:1	A Song of Degrees.
+lxx	psalms 125:1	A Song of Degrees.
+lxx	psalms 126:1	A Song of Degrees.
+lxx	psalms 127:1	A Song of Degrees.
+lxx	psalms 128:1	A Song of Degrees.
+lxx	psalms 129:1	A Song of Degrees.
+lxx	psalms 130:1	A Song of Degrees.
+lxx	psalms 131:1	A Song of Degrees.
+lxx	psalms 132:1	A Song of Degrees.
+lxx	psalms 133:1	A Song of Degrees.
+lxx	psalms 134:1	A Song of Degrees.
+lxx	psalms 135:1	Alleluia.
+lxx	psalms 136:1	Alleluia.
+lxx	psalms 137:1	For David, a Psalm of Jeremias.
+lxx	psalms 138:1	A Psalm for David, of Aggæus and Zacharias.
+lxx	psalms 139:1	For the end, a Psalm of David.
+lxx	psalms 140:1	For the end, a Psalm of David.
+lxx	psalms 141:1	A Psalm of David.
+lxx	psalms 142:1	A Psalm of instruction for David, when he was in the cave,—a Prayer.
+lxx	psalms 143:1	A Psalm of David, when his son pursued him.
+lxx	psalms 144:1	A Psalm of David concerning Goliad.
+lxx	psalms 145:1	David’s Psalm of praise.
+lxx	psalms 146:1	Alleluia, a Psalm of Aggæus and Zacharias.
+lxx	psalms 147:1	Alleluia, a Psalm of Aggæus and Zacharias.
+lxx	psalms 147:12	Alleluia, a Psalm of Aggæus and Zacharias.
+lxx	psalms 148:1	Alleluia, a Psalm of Aggæus and Zacharias.
+lxx	psalms 149:1	Alleluia.
+lxx	psalms 150:1	Alleluia.
+lxx	isaiah 15:1	The Word against the Land of Moab.
+lxx	isaiah 17:1	The Word against Damascus.
+lxx	isaiah 19:1	The Vision of Egypt.
+lxx	isaiah 21:1	The Vision of the Desert.
+lxx	isaiah 21:11	The Vision of Idumea.
+lxx	isaiah 22:1	The Word of the Valley of Sion.
+lxx	isaiah 23:1	The Word concerning Tyre.
+lxx	isaiah 30:6	The Vision of the Quadrupeds in the Desert.
+lxx	lamentations 1:1	[And it came to pass, after Israel was taken captive, and Jerusalem made desolate, that Jeremias sat weeping, and lamented with this lamentation over Jerusalem, and said]

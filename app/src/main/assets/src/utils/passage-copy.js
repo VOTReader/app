@@ -92,7 +92,7 @@ import { liveSettings, quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange, fromFirstWord, toWholeWords } from './reading-range.js';
 import { tongueAt } from './book-category.js';
-import { isLentVerse, readersBible, translationOptions, wordsOf } from '../data/translations.js';
+import { bibleFor, readersBible, translationOptions, whoseWords, wordsOf } from '../data/translations.js';
 import { placeInMended } from './verse-was.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 
@@ -144,15 +144,15 @@ export function translationTag(key, lastKey = key) {
   return ' (' + wordsOf(name, p[1], p[2], Number(p[3]), last[2] === p[2] ? Number(last[3]) : 0, code) + ')';
 }
 
-/** The edition a verse's words are from: the page's, or the NKJV where that one has no such verse. @param {string} key */
+/** The edition a verse's words are from: the page's, or another where that one has no such verse. @param {string} key */
 export function editionOf(key) {
   const code = pageEdition(key), p = String(key).split(':');
-  return isLentVerse(p[1], p[2], Number(p[3]), code) ? 'nkjv' : code;
+  return whoseWords(p[1], p[2], Number(p[3]), code) || code;
 }
 
-/** The edition the page a verse stands on is shown in ('kjv'), else the reader's own from Settings. @param {string} key */
+/** The edition the page a verse stands on is shown in ('kjv'), else the one the reader has that book in. @param {string} key */
 function pageEdition(key) {
-  let code = readersBible();
+  let code = bibleFor(readersBible(), String(key).split(':')[1]);
   // rs1: the words copied are the ones on the page. While a recording plays, the chapter shows the recording's
   // edition ("KJV text, to match the recording"), and BibleChapterView names it on the chapter body.
   try {

@@ -256,7 +256,7 @@ describe('the lines of a chapter', () => {
     expect(fetch).not.toHaveBeenCalled();
     const assets = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), options = readFileSync(resolve(assets, 'index.html'), 'utf8').split('TRANSLATION_OPTIONS = ')[1].split('];')[0];
     const codes = [...options.matchAll(/\{ id: '(\w+)'/g)].map((m) => m[1]).filter((c) => c !== 'orig');
-    expect(codes.length).toBe(14);
+    expect(codes.length).toBe(15);
     for (const code of codes) mod.wantLines(code);
     const asked = fetch.mock.calls.map((c) => c[0]);
     expect(asked).toEqual(expect.arrayContaining(['lines-nkjv.json', 'lines-kjv.json', 'lines-ylt.json']));
