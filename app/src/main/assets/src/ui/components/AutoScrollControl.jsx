@@ -28,7 +28,7 @@
      worse than none.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useAutoScroll, clampLpm, clampEndDwell, measureLineHeight } from '../../hooks/use-autoscroll.js';
+import { useAutoScroll, clampLpm, clampEndDwell, measureLineHeight, wordsIn } from '../../hooks/use-autoscroll.js';
 import { onIdle } from '../../utils/on-idle.js';
 
 /**
@@ -79,7 +79,7 @@ export function measureWordsPerLine(el) {
   let top = Infinity;
   let bottom = -Infinity;
   for (const node of el ? el.querySelectorAll('[data-hl-key]') : []) {
-    const n = node.textContent.trim().split(/\s+/).filter(Boolean).length;
+    const n = wordsIn(node);
     const box = node.getBoundingClientRect();
     if (!n || !box.height) continue;
     words += n;

@@ -318,15 +318,23 @@ describe('body-class handshake', () => {
   });
 });
 
+/** Frames that carry a page's four seconds past in no time. */
+function hurry() {
+  let t = 0;
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => /** @type {any} */ (setTimeout(() => cb(t += 50), 0)));
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => clearTimeout(id));
+}
+
 describe('dwell control during the countdown', () => {
   // peek('next') must resolve to a real screen or the controller stops at the
   // boundary instead of arming a dwell.
   const NEXT_PAGER = { peek: () => ({ kind: 'screen' }), onNext: vi.fn(), onPrev: vi.fn() };
 
   it('puts ± beside the countdown so the pause can be tuned while it runs', async () => {
-    // An empty jsdom container is zero-height, so the transport reaches "the
-    // end of the text" on its first frame — which is exactly the state under
+    // An empty jsdom container is zero-height, so the transport stands at "the
+    // end of the text" from its first frame on — which is exactly the state under
     // test. The controller-side re-arm is pinned in use-autoscroll.test.js.
+    hurry();
     const cfg = makeCfg({ autoNext: true, endDwellMs: 2500 });
     mount(cfg, { pager: NEXT_PAGER });
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
@@ -345,6 +353,7 @@ describe('auto-next across a book or volume edge', () => {
   const BOUNDARY = { kind: 'boundary', eyebrow: 'Next book', title: 'Volume One' };
 
   it('counts down to the next page at a boundary card, as a swipe would turn it', async () => {
+    hurry();
     const pager = { peek: () => BOUNDARY, onNext: vi.fn(), onPrev: vi.fn() };
     mount(makeCfg({ autoNext: true, endDwellMs: 2500 }), { canTurn: !!pager.peek() });
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
