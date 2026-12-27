@@ -340,6 +340,35 @@ describe('GardenView — image failure retry (Wave 0)', () => {
   });
 });
 
+describe('GardenView — an enlarged picture on a computer', () => {
+  // 2026-12-27: on a computer two pages stand side by side, "+" goes to the gutter between them, and nothing but a finger moved
+  // the picture: the words on both sides stayed cut. And a touch pad's scroll is dozens of small turns, each a whole step of 15 %.
+  it('a mouse moves an enlarged picture; the wheel zooms by how far it turned, and not when it turns sideways', () => {
+    setupGardenGlobals(mkPos());
+    renderGarden({ page: 5 });
+    const area = document.querySelector('.garden-image-area'), img = () => document.querySelector('.garden-slide.is-on .garden-spread');
+    Object.defineProperties(img(), { clientWidth: { value: 400 }, clientHeight: { value: 600 } });
+    Object.defineProperties(area, { clientWidth: { value: 400 }, clientHeight: { value: 600 } });
+    const place = () => (/translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(img().style.transform) || [0, 0, 0, 1]).slice(1).map(Number);
+    const mouse = (type, x, y, buttons = 1) => fireEvent[type](area, { clientX: x, clientY: y, buttons });
+    mouse('mouseDown', 100, 100); mouse('mouseMove', 60, 100);
+    expect(place()).toEqual([0, 0, 1]);   // whole, it stays where it is
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    const [, , scale] = place();
+    mouse('mouseMove', 10, 10, 0); mouse('mouseDown', 100, 100); mouse('mouseMove', 90, 130); mouse('mouseMove', 80, 150);
+    expect(place()).toEqual([-20, 50, scale]);
+    mouse('mouseMove', 200, 200, 0);
+    expect(place()).toEqual([-20, 50, scale]);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    for (let i = 0; i < 12; i++) fireEvent.wheel(area, { deltaY: -2 });
+    expect(place()[2]).toBeCloseTo(1.15 ** 0.24, 3);
+    fireEvent.wheel(area, { deltaX: 40 });
+    expect(place()[2]).toBeCloseTo(1.15 ** 0.24, 3);
+    fireEvent.wheel(area, { deltaY: -100 });
+    expect(place()[2]).toBeCloseTo(1.15 ** 1.24, 3);
+  });
+});
+
 describe('GardenView — accessible names (Wave 0)', () => {
   it('the zoom buttons and full screen are named, and full screen has a way back (WS6, mock g-page)', () => {
     setupGardenGlobals(mkPos());

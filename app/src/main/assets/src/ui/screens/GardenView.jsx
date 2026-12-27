@@ -250,6 +250,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       z.tx = Math.max(-maxTx, Math.min(maxTx, z.tx));
       z.ty = Math.max(-maxTy, Math.min(maxTy, z.ty));
     }
+    if (area) area.style.cursor = z.scale > 1 ? 'grab' : '';
     if (!el) return;
     el.style.willChange = z.scale > 1 ? 'transform' : '';
     el.style.transform = z.scale > 1 ? `translate(${z.tx}px, ${z.ty}px) scale(${z.scale})` : '';
@@ -260,7 +261,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const z = zoomState.current, scale = Math.max(1, Math.min(MAX_ZOOM, to));
     z.tx = x - (x - z.tx) * (scale / z.scale);
     z.ty = y - (y - z.ty) * (scale / z.scale);
-    z.scale = scale < 1.02 ? 1 : scale;
+    z.scale = to < z.scale && scale < 1.02 ? 1 : scale;
     applyZoom();
   }, [applyZoom]);
 
@@ -555,9 +556,21 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       g.wasMultiTouch = false;
     };
 
-    const onWheel = (e) => {
+    // 15 % a notch, and by its part of one: a touch pad sends dozens of small turns (a pinch there comes as a wheel with Ctrl).
+    const onWheel = (/** @type {WheelEvent} */ e) => {
       e.preventDefault();
-      zoomTo(zoomState.current.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), ...fromMiddle(e));
+      zoomTo(zoomState.current.scale * 1.15 ** (e.deltaY * (e.deltaMode ? 33 : 1) / (e.ctrlKey ? -10 : -100)), ...fromMiddle(e));
+    };
+
+    // A mouse moves an enlarged picture as a finger does.
+    let was = /** @type {MouseEvent | null} */ (null);
+    const onMouse = (/** @type {MouseEvent} */ e) => {
+      const z = zoomState.current;
+      if (z.scale > 1 && e.buttons === 1) {
+        e.preventDefault();   // the browser's own drag of a picture
+        if (was && e.type === 'mousemove') { z.tx += e.clientX - was.clientX; z.ty += e.clientY - was.clientY; applyZoom(); }
+      }
+      was = e;
     };
 
     area.addEventListener('touchstart', onTouchStart, { passive: false });
@@ -565,6 +578,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     area.addEventListener('touchend', onTouchEnd);
     area.addEventListener('touchcancel', onTouchCancel);
     area.addEventListener('wheel', onWheel, { passive: false });
+    area.addEventListener('mousedown', onMouse);
+    area.addEventListener('mousemove', onMouse);
 
     return () => {
       clearTimeout(tapped);
@@ -573,6 +588,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       area.removeEventListener('touchend', onTouchEnd);
       area.removeEventListener('touchcancel', onTouchCancel);
       area.removeEventListener('wheel', onWheel);
+      area.removeEventListener('mousedown', onMouse);
+      area.removeEventListener('mousemove', onMouse);
     };
   }, [applyZoom, zoomTo, engine]);
 
