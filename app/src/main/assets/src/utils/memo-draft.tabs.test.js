@@ -10,11 +10,16 @@ vi.mock('./sw-register.js', () => ({ olderTabs: async () => older.is }));
 /** The browser's lock manager, as far as it is asked here. */
 function lockManager() {
   const held = new Set();
+  /** @type {Record<string, number>} */ const shared = {};
   return {
-    held,
+    held, shared,
     request: async (name, opts, run) => {
       if (typeof opts === 'function') return opts({ name });
-      if (held.has(name)) return run(null);
+      if (opts.mode === 'shared') {
+        shared[name] = (shared[name] || 0) + 1;
+        try { return await run({ name }); } finally { shared[name]--; }
+      }
+      if (held.has(name) || shared[name]) return run(null);
       held.add(name);
       try { return await run({ name }); } finally { held.delete(name); }
     },
@@ -74,11 +79,6 @@ describe('a recording is in one tab’s hands at a time', () => {
     expect([...locks.held]).toEqual([]);
   });
 
-  it('a browser with no locks to ask: this tab’s own hands alone, as before', async () => {
-    delete navigator.locks;
-    const a = await tab();
-    globalThis.JournalStore.withSavesHeld = (fn) => fn();
-    a.holdTake('t');
   it('a photo cut from an entry that another tab shows still stays: what is written under it there brings it back', async () => {
     const a = await tab(), b = await tab();
     const closeA = a.holdEntry('e'), closeB = b.holdEntry('e');
@@ -104,6 +104,11 @@ describe('a recording is in one tab’s hands at a time', () => {
     older.is = 0;
   });
 
+  it('a browser with no locks to ask: this tab’s own hands alone, as before', async () => {
+    delete navigator.locks;
+    const a = await tab();
+    globalThis.JournalStore.withSavesHeld = (fn) => fn();
+    a.holdTake('t');
     expect(await a.notInHand([{ id: 't' }, { id: 'u' }])).toEqual([{ id: 'u' }]);
     a.letTakeGo('t');
     expect(await a.takeUp('t')).toBe(true);
