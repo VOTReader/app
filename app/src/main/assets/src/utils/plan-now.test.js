@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { settle, planNow, planDaysView, missedNote, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead, lengthText } from './plan-now.js';
-import { newRun, runStatus, tickItem, dayItems, todayKey, totalDays, markDay, planDays } from '../data/plan-engine.js';
+import { newRun, runStatus, tickItem, dayItems, todayKey, totalDays, markDay, planDays, changeWeekdays, missedDates } from '../data/plan-engine.js';
 import { bibleItems, startPlan, collectionItems } from '../data/plan-catalog.js';
 
 const NOW = new Date(FIX.now);
@@ -130,6 +130,17 @@ describe('a missed day: what you set stays, the other gives way', () => {
     const back = settle(run, at(9));
     expect(totalDays(back)).toBeGreaterThan(21);
     expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 12 days. It still finishes ' + nearDate(key(40), at(9)) + '.', other: null });
+  });
+
+  it('a day off is not a missed day once its weekday is read on again; a day missed after that is', () => {
+    const off = [false, true, true, true, true, true, false];   // Saturday and Sunday
+    let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('john') }], pace: { mode: 'items', n: 1 }, weekdays: off }, at(0));
+    for (const n of [0, 1, 2, 3]) run = read(run, n);   // Tuesday to Friday
+    let back = run;
+    for (const day of [6, 0]) back = changeWeekdays(back, back.weekdays.map((v, i) => v || i === day), at(6));   // on Monday, one after the other
+    expect([missedNote(run, at(6)), missedNote(back, at(6)), missedDates(back, at(6)), planDaysView(back, at(6)).past.rows.filter((r) => 'gap' in r)]).toEqual([null, null, [], []]);
+    back = read(back, 6);
+    expect([missedNote(back, at(8)).text, missedDates(back, at(8))]).toEqual(['You missed a day, so it finishes a day later.', [key(7)]]);
   });
 
   it('a finish date that gives way at the second absence: later than that date, not than one the plan never had', () => {

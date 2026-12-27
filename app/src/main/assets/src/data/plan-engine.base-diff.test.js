@@ -100,7 +100,7 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
   });
 
   it('random reading histories (seeded) on plans of every pace and weekday set', () => {
-    let tried = 0, held = 0, recuts = 0, twoTrack = 0, oldCut = 0, finishedToday = 0, continued = 0, early = 0, startedToday = 0, resumedEarly = 0;
+    let tried = 0, held = 0, recuts = 0, twoTrack = 0, oldCut = 0, finishedToday = 0, continued = 0, early = 0, startedToday = 0, resumedEarly = 0, daysOff = 0;
     /** @type {Record<string, number>} */ const ops = {};
     for (let seed = 1; seed <= 240; seed++) {
       const r = rng(seed);
@@ -145,8 +145,11 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
           // A finish date further off than there are readings left is met early here, a reading a day: there it left days empty.
           const early = op === 'finishBy' && totalDays(cut) < totalDays(was);
           if (!hasEmptyDays(cut) && !early) {
-            expect(cut).toEqual(was);
-            run = cut; recuts++; ops[op] = (ops[op] || 0) + 1; next = runStatus(run, at(dateOf(n))).day;
+            // A weekday it did not read on and now does: the days off behind it are kept as that here, and were missed days there.
+            const { rested, ...rest } = cut;
+            if (rested) { expect([op, rested.ranges, (rested.off || []).flat().filter((d) => isReadingDay(run, dayNum(d)))]).toEqual(['weekdays', [], []]); daysOff++; }
+            expect(rest).toEqual(was);
+            run = rest; recuts++; ops[op] = (ops[op] || 0) + 1; next = runStatus(run, at(dateOf(n))).day;
           }
         }
         const p = r();
@@ -205,6 +208,6 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
     expect(recuts).toBeGreaterThan(5);
     expect(['catchUp', 'spreadOut', 'length', 'finishBy', 'weekdays'].map((o) => ops[o] || 0).every((c) => c >= 3)).toBe(true);
     expect([startedToday, resumedEarly].every((c) => c >= 3)).toBe(true);
-    expect([twoTrack, oldCut, finishedToday, continued, early].every((c) => c >= 3)).toBe(true);
+    expect([twoTrack, oldCut, finishedToday, continued, early, daysOff].every((c) => c >= 3)).toBe(true);
   });
 });
