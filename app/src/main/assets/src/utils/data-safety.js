@@ -348,10 +348,19 @@ export async function bringBack(opts) {
     }
   } catch (e) { DiagnosticLog.warn('data-health', 'could not bring back a broken part: ' + ((e && /** @type {any} */ (e).name) || e)); }
   if (!back.length && !gone.length) return;
+  if (back.concat(gone).includes('vot-journal')) _keepLostMedia();
   DiagnosticLog.warn('data-health', 'pieces gone: ' + (back.join(', ') || 'none') + ' put back from a copy, ' + (gone.join(', ') || 'none') + ' begun anew');
   const text = (back.length ? 'Your ' + storeNames(back) + ' came back from the copy saved ' + _whenSaid(at) + '. ' : '')
     + (gone.length ? deviceCopy('This phone lost your ' + storeNames(gone) + ', and there is no copy here. A backup file you saved brings back what was in it.') : '');
   try { showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: text.trim(), durationMs: gone.length ? 15000 : 8000 }); } catch (_e) { /* no document */ }
+}
+
+/** The journal came back empty, or from a copy older than its last entries: the photos and voice notes those held are no orphans, and the sweep keeps
+ *  what it now finds unreferenced for the first time ('*' in its list, use-journal-media-sweep.js heldLongEnough). They went after a week (12-27). */
+function _keepLostMedia() {
+  /** @type {any} */ let seen = null;
+  try { seen = JSON.parse(localStorage.getItem('vot-media-orphans-seen') || '{}'); } catch (_e) { /* a broken list begins anew */ }
+  try { localStorage.setItem('vot-media-orphans-seen', JSON.stringify({ ...seen, '*': 1 })); } catch (_e) { /* no storage: the sweep keeps everything */ }
 }
 
 /** When a copy was saved, in words ('earlier' when it does not say). @param {any} at */

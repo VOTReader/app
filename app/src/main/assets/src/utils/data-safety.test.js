@@ -1514,6 +1514,28 @@ describe('data-3: one unreadable store does not stop the snapshots', () => {
       expect(sink.read).not.toHaveBeenCalled();
     });
 
+    it('the journal came back short: the photos its lost entries held are kept (the sweep is told); no other part tells it so', async () => {
+      const seen = () => JSON.parse(localStorage.getItem('vot-media-orphans-seen'));
+      localStorage.setItem('vot-media-orphans-seen', '{"old":5}');
+      await breakIt();
+      await DataSafety.bringBack({ sink: memorySink() });                            // the history
+      expect(seen()).toEqual({ old: 5 });
+      const journal = CachedStore('vot-journal', { list: [] }, { idb: true });
+      journal._backgroundRetryDelays = [];
+      const sink = memorySink();
+      sink.files.set(...copy('snap-20261226-191400.json', { 'vot-journal': { list: [{ id: 'j1', blocks: [] }] } }));
+      for (const from of [memorySink(), sink]) {                                     // begun empty; then from a copy older than the last entries
+        localStorage.setItem('vot-media-orphans-seen', from === sink ? '{"old":' : '{"old":5}');   // a broken list keeps too
+        await IDBAdapter.put('vot-journal', 'v', BROKEN);
+        journal._resetForTests();
+        await journal._hydrate();
+        expect(journal.isUnreadable()).toBe(true);
+        await DataSafety.bringBack({ sink: from });
+        expect((journal._load().list || []).length).toBe(from === sink ? 1 : 0);
+        expect(seen()).toEqual(from === sink ? { '*': 1 } : { old: 5, '*': 1 });
+      }
+    });
+
     it('another tab is changing the library: nothing is touched', async () => {
       await breakIt();
       heldByOtherTab.mockReturnValueOnce(true);
