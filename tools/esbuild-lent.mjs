@@ -70,6 +70,7 @@ export const LENT = [
   'utils/song-votes-backup.js',
   'utils/storage-health.js',
   'utils/store-labels.js',
+  'utils/sw-register.js',
   'utils/toast.js',
   'utils/verse-was.js',
   'utils/wait-notice.js',

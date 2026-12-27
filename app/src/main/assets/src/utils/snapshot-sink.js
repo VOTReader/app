@@ -54,6 +54,16 @@ export function prunePreImportNames(names, nowMs) {
 const OPFS_DIR = 'vot-snapshots';
 const BUCKET = 'vot-copies';
 const DAY_MS = 86400000;
+/**
+ * The storage bucket that Chrome leaves alone when it clears a nearly full phone (dir, below), asked for as one to keep; null in the phone
+ * app and in a browser that has none. The journal's photos and voice notes stand in it too (stores/journal-media-store.js), so that one
+ * delete takes all of it. Whether it is really kept, its persisted() says: the grant can come later, and stays once it has.
+ * @returns {Promise<any> | null}
+ */
+export function keptBucket() {
+  const w = /** @type {any} */ (window), b = w.navigator.storageBuckets;
+  return b && !w.AndroidBridge ? b.open(BUCKET, { persisted: true }) : null;
+}
 /** The number at the head of a copy. */
 const SEQ = /^\{"seq":(\d+)/;
 /** The first copies were made in October 2026: a clock before this is wrong. */
@@ -198,7 +208,7 @@ function opfsSink() {
    */
   const dir = async () => {
     try {
-      const root = await (await nav.storageBuckets.open(BUCKET, { persisted: true })).getDirectory();
+      const root = await (await keptBucket()).getDirectory();
       const kept = await folder(root, true);
       await folder(root, false, 'moved').catch(() => (_moved = _moved || move(kept).then(() => folder(root, true, 'moved'))));
       return kept;

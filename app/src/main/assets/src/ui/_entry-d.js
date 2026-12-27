@@ -182,6 +182,7 @@ import { JournalRecordingSheet } from './sheets/JournalRecordingSheet.jsx';
 import { StudiesHome } from './screens/StudiesHome.jsx';
 import { Mailbox } from '../utils/mailbox.js';
 import { startMediaHeal } from '../utils/media-heal.js';
+import { startMediaMove } from '../utils/media-move.js';
 import { BibleStudyIndex } from './screens/BibleStudyIndex.jsx';
 import { BibleStudyChapterView } from './screens/BibleStudyChapterView.jsx';
 import { MatthewChapterView } from './screens/MatthewChapterView.jsx';
@@ -323,3 +324,5 @@ Mailbox.start();
 moveIntroductionMarks();
 // Photos and voice notes that a restore broke in Safari before 2026-12-26.
 startMediaHeal();
+// The ones from before 2026-12-27, moved to where Chrome's clearing of a nearly full phone does not reach.
+startMediaMove();
