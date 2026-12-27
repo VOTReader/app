@@ -57,9 +57,13 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     expect(books(renderAt({ history: [JOHN] }).container)).toEqual(['Genesis', 'Exodus']);
   });
 
-  it('a chapter of the Matthew Study Bible is of the New Testament too', () => {
-    const { container } = renderAt({ history: [{ type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5, ts: 1 }, { ...JOHN, bookId: 'genesis' }] });
-    expect(books(container)).toEqual(['Matthew', 'John', 'Acts']);
+  it('after the Matthew Study Bible it is still the testament of the Bible chapter Continue names; with none, the New', () => {
+    const study = { type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5, ts: 2 };
+    const { container } = renderAt({ history: [study, { ...JOHN, bookId: 'genesis', bookTitle: 'Genesis' }], onContinue: () => {} });
+    expect(container.querySelector('.sty-next .ui-row-title').textContent).toBe('Genesis 3');
+    expect(books(container)).toEqual(['Genesis', 'Exodus']);
+    cleanup();
+    expect(books(renderAt({ history: [study] }).container)).toEqual(['Matthew', 'John', 'Acts']);
   });
 
   it('a reload keeps the testament he picked, in this tab', async () => {
