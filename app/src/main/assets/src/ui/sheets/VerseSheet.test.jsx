@@ -236,6 +236,17 @@ describe('the lists around a verse', () => {
     expect(sheet().textContent).toContain('STEPBible.org (CC BY)');
   });
 
+  it.each([['bsb', 'ἀγάπης'], ['kjv', 'ἐριθείας']])('the Greek of the words on the page: Philippians 1:16 of the %s, whose 16 and 17 may change places', async (translation, word) => {
+    Object.assign(g, shipped('words-philippians', 'strongs-greek'));
+    w.__ALL_BOOKS = { ...BOOKS, philippians: book('philippians', 'Philippians', 1, [{ n: 16, text: 'The former' }, { n: 17, text: 'but the latter' }]) };
+    g.StateStore = { get: () => ({ settings: { translation } }) };
+    tapped('bible:philippians:1:16', 'The latter do so in love');
+    fireEvent.click(tile(/Greek$/));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const list = within(screen.getByRole('dialog', { name: /^Philippians 1:16$/ }));
+    expect(list.getAllByRole('radio', { name: /^(ἀγάπης|ἐριθείας) / }).map((e) => e.querySelector('span').textContent)).toEqual([word]);
+  });
+
   it('Hebrew: from the right, and a word Strong gives no number has only its grammar', async () => {
     Object.assign(g, shipped('words-genesis', 'strongs-hebrew'));
     tapped('bible:genesis:4:15', 'And the LORD said to him');

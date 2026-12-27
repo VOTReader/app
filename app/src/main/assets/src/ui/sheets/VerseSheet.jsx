@@ -17,7 +17,7 @@ import { OriginalWords } from '../components/OriginalWords.jsx';
 import { EditionCompare, VerseWords } from '../components/EditionCompare.jsx';
 import { ensureVerseRelated, relatedVerses, partLabel } from '../../utils/verse-about.js';
 import { bibleReady, compareText, MAX_VERSES } from '../../utils/edition-compare.js';
-import { isTranslationLoaded, translationLabel } from '../../data/translations.js';
+import { isTranslationLoaded, numberIn, translationLabel } from '../../data/translations.js';
 import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
@@ -97,6 +97,11 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, web, top =
   // A long passage is compared, and read in Hebrew or Greek, by its first verses, and says which.
   const first = React.useMemo(() => parts.map((p) => ({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })), [parts]);
   const compared = first.map(partLabel).join('; ');
+  // One verse in Hebrew or Greek is the one under its words, whatever number his Bible gives them.
+  const original = React.useMemo(() => first.map((p) => {
+    const n = numberIn(p.bookId, p.chapter, p.verse, edition, 'orig');
+    return p.verse < p.verseEnd ? p : { ...p, verse: n, verseEnd: n };
+  }), [first, edition]);
   const { letters, failed, retry } = useLettersCiting(tab === 'letters' ? parts : null, but);
   const kinds = citedBy(letters || []).kinds;
   return ReactDOM.createPortal(
@@ -107,7 +112,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, web, top =
         <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other ' + kinds.toLowerCase() : kinds) + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
         {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
           options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueAt(parts[0]) }]} />}
-        {tab === 'words' ? <OriginalWords parts={run ? parts : first} run={run} offset={offset} tongue={tongueAt(parts[0])} /> : (
+        {tab === 'words' ? <OriginalWords parts={run ? parts : original} run={run} offset={offset} tongue={tongueAt(parts[0])} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
             {tab === 'letters' ? <Letters letters={letters} failed={failed} onRetry={retry} label={label} onOpen={open} onDrawn={goDown} /> : null}
