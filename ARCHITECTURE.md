@@ -877,6 +877,9 @@ Corbin: a plan is "a self-contained container while they are reading", and it is
   `data/plan-engine.js`, what a plan may hold is in `data/plan-catalog.js` and `plan-builder.js`, the pages are
   `ui/screens/Plan*.jsx` and `ui/components/Plan*.jsx`, and where the reader stands among them is `utils/plan-nav.js`
   (kept in the tab's `plansAt`, so a reload, a dropped page or another tab comes back to the same page).
+- **The list is the first page as soon as there is a plan**, running, paused or ended; with none it is the start page. A plan opened
+  on Home is a stack of its own, so Back is Home. Pause, Continue, Stop, Start again and Delete are one press each, with Undo
+  (`utils/plan-runs.js`); only Delete asks first.
 - **Old plans load unchanged.** New fields on a stored plan are additive; the 36 states an older app could have written are frozen
   in `stores/plan-runs-31a76523e.fixture.json`.
 - **The recordings have one Matthew, the app two pages of it** (the Bible's `matthew-plain`, the Study Bible's `matthew`):
