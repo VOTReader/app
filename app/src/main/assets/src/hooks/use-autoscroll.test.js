@@ -809,6 +809,58 @@ describe('W45: footnotes, an open menu, a second finger', () => {
     ctrl.destroy();
   });
 
+  describe('play pressed where the text ends', () => {
+    /** Read to the end of the text, 367; the page's bottom is 4200. */
+    function readOut({ autoNext = false, notes = true, endTop = 900 } = {}) {
+      const { io, state } = makeIo();
+      Object.assign(state, { autoNext, el: makeEl({ scrollHeight: 5000, clientHeight: 800, endTop }) });
+      const find = state.el.querySelector;
+      state.el.querySelector = /** @type {any} */ ((sel) => (sel === '.footnote-list' && notes ? {} : find(sel)));
+      const ctrl = createAutoScroll(io);
+      ctrl.start();
+      runFrames(state, 800, 50);
+      return { state, ctrl, is: () => ctrl.getState().state, y: () => state.el.scrollTop };
+    }
+
+    it('goes on through the footnotes, to the bottom', () => {
+      const { state, ctrl, is, y } = readOut();
+      expect([is(), y()]).toEqual(['ended', 367]);
+      ctrl.start();
+      runFrames(state, 100, 50);
+      expect(is()).toBe('running');
+      expect(y()).toBeGreaterThan(400);
+      runFrames(state, 6000, 50);
+      expect([is(), y()]).toEqual(['ended', 4200]);
+      ctrl.destroy();
+    });
+
+    it('also where he cancelled the turn of the page to read them; without footnotes it turns', () => {
+      const s = readOut({ autoNext: true });
+      expect([s.is(), s.y()]).toEqual(['enddwell', 367]);
+      s.ctrl.stop();
+      s.ctrl.start();
+      runFrames(s.state, 100, 50);
+      expect(s.y()).toBeGreaterThan(400);
+      s.ctrl.destroy();
+      const bare = readOut({ autoNext: true, notes: false });
+      bare.ctrl.stop();
+      bare.ctrl.start();
+      runFrames(bare.state, 100, 50);
+      expect([bare.is(), bare.y()]).toEqual(['enddwell', 367]);
+      bare.ctrl.destroy();
+    });
+
+    it('a text that fits the screen: the first press leaves it standing, the second goes down', () => {
+      const { state, ctrl, is, y } = readOut({ endTop: 400 });
+      expect([is(), y()]).toEqual(['ended', 0]);
+      ctrl.start();
+      runFrames(state, 100, 50);
+      expect(is()).toBe('running');
+      expect(y()).toBeGreaterThan(40);
+      ctrl.destroy();
+    });
+  });
+
   it('a touch resume below the end of the text keeps going down too', () => {
     const { io, state } = makeIo();
     state.el = makeEl({ scrollHeight: 5000, clientHeight: 800, endTop: 900 });
