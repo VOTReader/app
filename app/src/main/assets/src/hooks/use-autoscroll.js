@@ -80,7 +80,8 @@
 
    AUTO-ADVANCE turns the page as a swipe does (turnPage, utils/page-turn.js):
    the same slide, onto the same page, in the same order, a book or a volume
-   further too (Corbin 2026-09-24). One controller serves the whole reader:
+   further too (Corbin 2026-09-24). Only a plan's day ends it, as it ends
+   listening: tomorrow is the reader's own turn. One controller serves the whole reader:
    the column it scrolls is whichever page is being read. After a turn it
    waits for the slide to come to rest (and out body.scroll-restoring, when the
    app itself puts a page at its place), then RESYNCS its accumulator from
@@ -803,7 +804,6 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       getSpeedLpm: () => optsRef.current.speedLpm,
       autoNext: () => !!optsRef.current.autoNext,
       endDwellMs: () => optsRef.current.endDwellMs,
-      // Wherever a swipe turns the page, so does auto-scroll.
       canAdvance: () => !!optsRef.current.canTurn,
       advance: () => { selfNavRef.current = turnPage('next'); },
       // Somebody else is placing the page: a slide on its way, or the app's own scroll restore.
