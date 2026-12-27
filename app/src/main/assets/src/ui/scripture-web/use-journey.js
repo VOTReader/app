@@ -490,10 +490,31 @@ export function restoreTrail(raw, total) {
 }
 
 /**
+ * A kept trail with the prophecies the data hold now: a pair is kept by its number, which an update moves when the
+ * studies gain or lose one. A pair that no longer joins its stop to the one before gives way to the one that does, or
+ * to none (a jump).
+ * @param {Trail} t @param {any} g @returns {Trail}
+ */
+function relinked(t, g) {
+  const joins = (/** @type {Stop} */ s, /** @type {any} */ p) => {
+    const from = stopOf(t, s.parent), near = (/** @type {number} */ v) => !from || v >= from.verse && v <= endOf(from);
+    return !!p && (p.a === s.verse && near(p.b) || p.b === s.verse && near(p.a));
+  };
+  let same = true;
+  const stops = t.stops.map((s) => {
+    if (!s.via || !s.via.prophecy || joins(s, g.prophecy[s.via.arc])) return s;
+    same = false;
+    const arc = g.prophecy.findIndex((/** @type {any} */ p) => joins(s, p));
+    return Object.assign({}, s, { via: arc < 0 ? undefined : { arc, prophecy: true } });
+  });
+  return same ? t : Object.assign({}, t, { stops });
+}
+
+/**
  * The screen's trail. Its identity changes only when the trail does (the selection hook's
  * callbacks list it, and the panel re-renders on it).
  * @param {{ flyTo?: (target: object, opts?: object) => Promise<boolean>,
- *   seekTo?: (verse: number, from?: number) => Promise<boolean>, initial?: any, total?: number, fresh?: boolean }} [deps]
+ *   seekTo?: (verse: number, from?: number) => Promise<boolean>, initial?: any, total?: number, fresh?: boolean, graph?: any }} [deps]
  *   flyTo, seekTo: the camera's (use-web-camera.js); without them a step only moves the trail. initial: a kept
  *   trail (trailForStorage) to start from, the resume point's or the saved spot's. fresh: the web
  *   opened somewhere of its own (a door in from the reader, another day): the kept paths stay, but
@@ -526,6 +547,9 @@ export function useJourney(deps) {
     setTrail(trailRef.current);
     if (trailRef.current.at >= 0) setLeft(-1);
   }, []);
+
+  const graph = deps && deps.graph;
+  React.useEffect(() => { if (graph) set(relinked(trailRef.current, graph)); }, [graph, set]);
 
   const push = React.useCallback((entry, origin) => {
     set(arrive(trailRef.current, entry, origin));
