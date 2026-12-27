@@ -1938,6 +1938,64 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     expect(landingMade({ ...tab, ...page, surpriseAnchor: anchor }, new Map()).surpriseAnchor).toBe(anchor);
   });
 
+  // John 3:1 from Search: the page stands at its top and is never scrolled. Another tab and back opened it at verse 28, read to last week.
+  it('...and one whose line stands on the first screen has its place there, for another tab as for Back', () => {
+    const page = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    const anchor = { type: 'verse', verses: [1] };
+    const a = { id: 'a', ...page, surpriseAnchor: anchor, scrollPositions: { 'john-3': { y: 4200 } } }, b = { id: 'b', screen: 'test-letter', letterId: 'alpha', scrollPositions: {} };
+    const leave = (/** @type {number} */ after) => {
+      /** @type {any[]} */ let list = [a, b];
+      const setTabs = vi.fn((fn) => { list = fn(list); });
+      const from = { ...a, screen: 'search', surpriseAnchor: null };
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ ...page, screen: 'search', tabs: [from, b], setTabs, activeTab: from }) });
+      rerender(baseProps({ ...page, tabs: list, setTabs, activeTab: a, surpriseAnchor: anchor }));
+      act(() => { el.dispatchEvent(new Event('vot:landing')); vi.advanceTimersByTime(after); });
+      rerender(baseProps({ tabs: list, setTabs, activeTab: b, activeTabIdx: 1 }));
+      unmount();
+      return list[0];
+    };
+    for (const after of [5000, 400]) {
+      const left = leave(after);
+      expect(left.surpriseAnchor, 'it opens at verse 1 again').toBe(anchor);
+      expect(left.scrollPositions['john-3'].y, 'and where he read to is not lost').toBe(4200);
+    }
+  });
+
+  // Read to verse 28, then John 3:16 only looked at: "Continue reading" went to where the glide happened to be.
+  it('a page left on its way to a line keeps the place he read to, marked as none he stands at', () => {
+    const page = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    const anchor = { type: 'verse', verses: [16] };
+    const look = (/** @type {number} */ after) => {
+      tab.scrollPositions = { 'john-3': { y: 4200 } };
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ ...page, screen: 'search', activeTab: tab }) });
+      rerender(baseProps({ ...page, surpriseAnchor: anchor, activeTab: tab }));
+      act(() => { el.dispatchEvent(new Event('vot:landing')); scrollTo(900); vi.advanceTimersByTime(after); });
+      rerender(baseProps({ ...page, screen: 'search', activeTab: tab }));
+      unmount();
+      return [tab.scrollPositions['john-3'].y, tab.scrollPositions['john-3'].onWay];
+    };
+    expect([look(300), look(5000)]).toEqual([[4200, true], [900, undefined]]);
+  });
+
+  it('...nor is where the app was put away on the way a place read to', () => {
+    const page = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    const anchor = { type: 'verse', verses: [16] };
+    renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ ...page, surpriseAnchor: anchor }) });
+    act(() => { el.dispatchEvent(new Event('vot:landing')); scrollTo(400); vi.advanceTimersByTime(60); hidePage(); });
+    expect(landingMade({ ...tab, ...page, surpriseAnchor: anchor }, new Map()).surpriseAnchor).toBe(anchor);
+    act(() => { vi.advanceTimersByTime(5000); hidePage(); });
+    expect(landingMade({ ...tab, ...page, surpriseAnchor: anchor }, new Map()).surpriseAnchor).toEqual({ ...anchor, landed: true });
+  });
+
+  it('a letter found by its title goes to no line: moved by the find bar alone, it keeps its place', () => {
+    const anchor = { type: 'excerpt', top: true, letterId: 'alpha' };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'search' }) });
+    rerender(baseProps({ surpriseAnchor: anchor }));
+    act(() => { vi.advanceTimersByTime(4000); scrollTo(540); vi.advanceTimersByTime(200); });
+    rerender(baseProps({ screen: 'settings', surpriseAnchor: anchor }));
+    expect(Object.values(tab.scrollPositions).filter((r) => r.y === 540).map((r) => r.onWay)).toEqual([undefined]);
+  });
+
   it('leaving a tab read on from its landing marks the landing made', () => {
     const anchor = { type: 'verse', verses: [16] };
     const at = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
