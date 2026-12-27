@@ -241,6 +241,19 @@ describe('note drill', () => {
     expect(document.querySelectorAll('.jrn-picker-item')).toHaveLength(200);
     expect(screen.getByText('Showing 200 of 230 notes. Search to find the others.')).toBeTruthy();
   });
+
+  it('a long note stands there by its first words, cut between two of them and with a "…"', () => {
+    window.NoteStore = { list: () => [
+      { groupId: 'a', updated: 3, body: 'Foreknown, predestined, called, justified, glorified: all of it is His own work.' },
+      { groupId: 'b', updated: 2, body: 'His work' },
+      { groupId: 'c', updated: 1, body: '', fullText: 'For whom He foreknew, He also predestined to be conformed to the image of His Son, that He might be' },
+      { groupId: 'd', updated: 0, body: '' }] };
+    mountSheet();
+    fireEvent.click(screen.getByText('Note'));
+    expect([...document.querySelectorAll('.jrn-picker-label')].map((n) => n.textContent)).toEqual([
+      'Foreknown, predestined, called, justified, glorified: all of…', 'His work',
+      'For whom He foreknew, He also predestined to be conformed to the image of His…', 'Note']);
+  });
 });
 
 /* 12-27: a bookmark is called by its page unless he names it, and the row said that name twice, the page's book never. */
