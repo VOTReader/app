@@ -92,6 +92,18 @@ function focusLanding(el, range) {
 }
 
 /**
+ * Words in a prophecy card the reader has folded (ProphecyCard.jsx) are not drawn, so they can be neither scrolled to
+ * nor seen: the card opens for them, as by a tap on its name.
+ * @param {Element | null | undefined} at
+ */
+export function openCardOf(at) {
+  const shut = at && at.closest('.prophecy-card-body.collapsed');
+  if (!shut) return;
+  shut.classList.remove('collapsed');   // now: who asks measures it next, and React draws a moment later
+  /** @type {HTMLElement} */ (shut.previousElementSibling).click();
+}
+
+/**
  * Bring a landed block into view: a block taller than most of the screen is
  * centred on the landed words, any other block on itself. The one-shot landing
  * scroll the views always made, aimed at the words. Words that show whole with the
@@ -104,6 +116,7 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
   // In a section of an Answers topic he keeps folded: it opens, as for the browser's own find (AnswersTopic.jsx).
   const shut = el.closest('[hidden="until-found"]');
   if (shut) { shut.removeAttribute('hidden'); shut.dispatchEvent(new Event('beforematch')); }
+  openCardOf(el);
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
