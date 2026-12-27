@@ -143,6 +143,8 @@ describe('speed unit', () => {
     // A Letter from Timothy opens with its header, an answer with the question it answers.
     const page = [block(21, 'From The Lord, Our God and Savior'), block(32.4, 'Thus says The Lord. '.repeat(9)), block(30.4, 'a short poem'), block(21, 'more of it')];
     expect(measureLineHeight({ querySelectorAll: () => page })).toBe(32.4);
+    const long = [block(21, 'a title'), block(21, 'a line under it'), ...page, ...page, ...page, ...page, ...page, block(50, 'the last word '.repeat(99))];
+    expect(measureLineHeight({ querySelectorAll: () => long }), 'the first twenty tell').toBe(32.4);
   });
 
   it('nor a verse\'s notes, opened under it in small print', () => {

@@ -831,6 +831,22 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(scroller.scrollTop, 'the page stands where he stopped it').toBe(0);
   });
 
+  it('the pill goes as auto-scroll starts, and comes back where that stops', () => {
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    handScroll(ABOVE);
+    expect(pill()).toBeTruthy();
+    document.body.classList.add('autoscroll-running');
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    expect(pill()).toBeNull();
+    document.body.classList.remove('autoscroll-running');
+    frame(0);
+    expect(pill()).toBeTruthy();
+  });
+
   it('stopped with the voice in view, the follow goes on', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);

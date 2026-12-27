@@ -343,6 +343,9 @@ describe('the card and the page', () => {
     page.scrollTop = up = 168; rest.mockReturnValue(540);
     grown();
     expect(pageLifted() - before).toBe(188);
+    page.scrollTop = up = 0; rest.mockReturnValue(600);                                       // back up, and the next number: a lift of its own
+    fireEvent.click(num(2));
+    expect(pageLifted() - before).toBe(188 + 128);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
