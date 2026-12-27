@@ -396,6 +396,12 @@ export function placeName(place) {
   return { title: name, sub: sub === name ? '' : sub, collection: whole.head };
 }
 
+/** The titles a study's page has in its own file, whole, as its recording is called: { title, study }. @param {Extract<Place, { kind: 'study' }>} place */
+export function studyTitles(place) {
+  const i = indexOfPlace(place), row = studyRow(place.studyId);
+  return { title: i < 0 ? '' : built().pages[i].title, study: row ? row[1] : '' };
+}
+
 /** The names of a letter The Holy Days gathers where it belongs, in its Volume; all '' for one that is only in The Holy Days.
     @param {string | false} id  its id in The Holy Days: "devotion" is another text's in Words To Live By, so false for any other page */
 export const gatheredFrom = (id) => placeName(placeOfKey(twinKeys().get('holy-days:' + id) || ''));

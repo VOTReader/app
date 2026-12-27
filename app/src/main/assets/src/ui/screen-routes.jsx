@@ -54,7 +54,7 @@ import { removeHistoryRow } from '../utils/history-undo.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
 import { setAutoDownloads } from '../utils/auto-download.js';
-import { MATTHEW_STUDY } from '../utils/reading-order.js';
+import { MATTHEW_STUDY, placeOfKey, studyTitles } from '../utils/reading-order.js';
 import { STUDY_BIBLE_VOL, bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
 import { textKeyOf } from './components/AudioShelf.jsx';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
@@ -440,8 +440,11 @@ export function buildScreenRoutes({
   function planPortion(list) {
     const items = [];
     for (const ref of list) {
-      const col = _planCol(ref.bid);
-      if (col) {
+      const col = _planCol(ref.bid), page = placeOfKey(ref.bid + ':' + ref.cid);
+      if (page && page.kind === 'study' && page.studyId !== MATTHEW_STUDY) {
+        const { title, study } = studyTitles(page);
+        items.push({ volKey: 'study', item: { id: ref.cid, title }, collectionLabel: study });
+      } else if (col) {
         const pref = colPreface(col);
         const item = [...(pref ? [pref] : []), ...colLetterArr(col)].find((e) => e && e.id === ref.cid);
         if (item) items.push({ volKey: col.volKey, item, collectionLabel: col.label });
