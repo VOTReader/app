@@ -31,6 +31,7 @@
 
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
 import { foldLower } from '../utils/fold-accents.js';
+import { foundSpans } from '../utils/list-find.js';
 import { BookmarkStore } from '../stores/bookmark-store.js';
 import { COL_BY_KEY, findEntryContext, lookupVersesFromBooks } from './scripture-resolution.js';
 import { NoteStore } from '../stores/note-store.js';
@@ -221,28 +222,28 @@ export var JournalHelpers = (function() {
     return foldLower([entry.title, plainInline(entry.title)].concat(searchParts(entry).map(function(p) { return p.t; })).join('\n'));
   }
 
-  /* id-datasafe 121: the text around a search hit, for the hub's cards. `q` is the
-     lowercased, space-collapsed query the hub filters with. Looks where searchText
+  /* id-datasafe 121: the text around a search hit, for the hub's cards. `typed` is what Found
+     marks: words, as one piece, or a place as the ways it is written. Looks where searchText
      looks, title aside (the card shows the title anyway). Returns
      { before, hit, after, where } (where: '' | 'excerpt' | 'caption' | 'tag'), or null
      when only the title matches. About `span` characters, cut at word edges. */
-  function searchSnippet(entry, q, span) {
-    if (!entry || !q) return null;
+  function searchSnippet(entry, typed, span) {
+    if (!entry || !typed) return null;
     span = span || 120;
     var parts = searchParts(entry);
     for (var j = 0; j < parts.length; j++) {
-      var text = parts[j].t;
-      var at = foldLower(text).indexOf(foldLower(q));
-      if (at < 0) continue;
-      var room = Math.max(0, span - q.length);
+      var text = parts[j].t, found = foundSpans(text, typed, true)[0];
+      if (!found) continue;
+      var at = found[0], end = found[1];
+      var room = Math.max(0, span - (end - at));
       var from = Math.max(0, at - Math.floor(room / 3));
-      var to = Math.min(text.length, at + q.length + room - (at - from));
+      var to = Math.min(text.length, end + room - (at - from));
       if (from > 0) { var sp = text.indexOf(' ', from); if (sp >= 0 && sp < at) from = sp + 1; }
-      if (to < text.length) { var sp2 = text.lastIndexOf(' ', to); if (sp2 > at + q.length) to = sp2; }
+      if (to < text.length) { var sp2 = text.lastIndexOf(' ', to); if (sp2 > end) to = sp2; }
       return {
         before: (from > 0 ? '…' : '') + text.slice(from, at),
-        hit: text.slice(at, at + q.length),
-        after: text.slice(at + q.length, to) + (to < text.length ? '…' : ''),
+        hit: text.slice(at, end),
+        after: text.slice(end, to) + (to < text.length ? '…' : ''),
         where: parts[j].where,
       };
     }

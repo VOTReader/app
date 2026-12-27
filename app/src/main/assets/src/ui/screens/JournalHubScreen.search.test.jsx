@@ -305,4 +305,24 @@ describe('JournalHubScreen — a page stays where it was written', () => {
     expect(titles(container)).toEqual(['Evening']);
     expect(container.querySelector('.jrn-card-snippet mark').textContent).toBe('keeper');
   });
+
+  /* The words under a hit were looked for letter by letter: an entry found by its John 3:17 showed "1 [John 3]:1" when that
+     stood higher up, and "psalm 23 for hard days", which he wrote so, the 23 of a June above it. */
+  it.each([
+    ['john 3', ['Read 1 John 3:1.', 'Then John 3:17.'], 'Then John 3:17.', 'John 3'],
+    ['isaiah 4', ['Isaiah 40 at dawn.', 'Isaiah 4 at night.'], 'Isaiah 4 at night.', 'Isaiah 4'],
+    ['ps 23', ['Psalm 123 first.', 'Then Psalm 23.'], 'Then Psalm 23.', 'Psalm 23'],
+    ['psalm 23 for hard days', ['We left on June 23.', 'Psalm 23 for hard days'], 'Psalm 23 for hard days', 'Psalm 23 for hard days'],
+    ['psalms', ['We sang Psalm 100.'], 'We sang Psalm 100.', 'Psalm'],
+    ['her sabah', ['İsa ile İman: her sabah'], 'İsa ile İman: her sabah', 'her sabah'],
+  ])('%s: the card shows and marks what was found', async (typed, lines, shown, marked) => {
+    // @ts-ignore -- a classic script, as above
+    await import('../../../search-data.js');
+    window.JournalStore.all = () => [{ ...entry('a', 'Tonight', day(2, 3)), blocks: lines.map((text, i) => ({ id: 'b' + i, type: 'p', text })) }];
+    const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
+    type(container, typed);
+    expect(titles(container)).toEqual(['Tonight']);
+    expect(container.querySelector('.jrn-card-snippet').textContent).toBe(shown);
+    expect(container.querySelector('.jrn-card-snippet mark').textContent).toBe(marked);
+  });
 });

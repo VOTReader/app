@@ -271,8 +271,8 @@ export function JournalHubScreen(props) {
     // id-datasafe 121: in a search the card shows the words around the hit, marked: all he typed, the place it names, or one word of it.
     var snip = /** @type {any} */ (null);
     if (searchQ) {
-      var looks = Array.isArray(made.marks) ? made.marks.map(typedWords) : [searchQ].concat(searchQ.split(' ').filter(function(w) { return !foundSpans(title, w).length; }));
-      looks.concat(looks[0].replace(/psalms (?=\d)/g, 'psalm ')).some(function(w) { return !!(w && (snip = JournalHelpers.searchSnippet(entry, w, 120))); });
+      var looks = [made.marks].concat(Array.isArray(made.marks) ? [] : searchQ.split(' ').filter(function(w) { return !foundSpans(title, w).length; }));
+      looks.some(function(w) { return !!(snip = JournalHelpers.searchSnippet(entry, w, 120)); });
     }
     var attachments = JournalHelpers.attachmentSummary(entry);
     var moodClass = entry.mood ? entry.mood : '';
