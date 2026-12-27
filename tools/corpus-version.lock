@@ -1,6 +1,6 @@
 {
   "version": "c92",
-  "hash": "0cdd85d178ec2a3e",
+  "hash": "62fd4903a76752fe",
   "files": {
     "dist/bundle-a-bible.js": "2594d7ba93b9f837",
     "dist/bundle-a-matthew.js": "4f43a45255814e7e",
@@ -157,6 +157,7 @@
     "fonts/reading/spectral-latin-400-normal.woff2": "7c683b1f910d159f",
     "fonts/reading/spectral-latin-600-normal.woff2": "a07d6ee59b6000b0",
     "fonts/reading/vollkorn-latin-wght-italic.woff2": "9994058df2f712d8",
-    "fonts/reading/vollkorn-latin-wght-normal.woff2": "40a805a97fee6022"
+    "fonts/reading/vollkorn-latin-wght-normal.woff2": "40a805a97fee6022",
+    "src/data/bible-lxx.js": "d8a907951fad6459"
   }
 }
