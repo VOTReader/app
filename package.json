@@ -53,6 +53,7 @@
     "test:hook": "sh tools/test-hook.sh",
     "test:clock": "node tools/test-clock.mjs",
     "e2e:clock": "node tools/e2e-clock.mjs",
+    "e2e:songs": "node tools/e2e-songs.mjs",
     "validate:data": "node tools/validate-schemas.js --strict",
     "check:bibles": "node tools/bible-mends.mjs --check",
     "check:footnotes": "node tools/audit-footnotes.js --check",

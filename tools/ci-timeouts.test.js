@@ -65,6 +65,7 @@ describe('a warning step cannot run out its job (lw-engine-16b)', () => {
   it('the warning steps are the ones still unproven on Linux, and nothing else', () => {
     expect(all.filter((s) => /\n {8}continue-on-error: true\b/.test(s)).map(name)).toEqual([
       'Text in the Android serif on the sheets, players and inner pages (warning for now)',
+      'Among the versions of one letter\'s songs (warning for now)',
     ]);
   });
   for (const [run, mins] of [['npm run e2e:textzoom:android\n', 8], ['node tools/e2e-tabs-true.mjs --no-upgrade\n', 10], ['npm run e2e:storage-full\n', 11]]) {

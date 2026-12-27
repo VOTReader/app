@@ -784,6 +784,17 @@ jobs:
       - name: Tabs survive an older build's upgrade
         run: node tools/e2e-tabs-upgrade.mjs
 
+      - name: Among the versions of one letter's songs (warning for now)
+        # tools/e2e-songs.mjs (songs pass, 12-27; Corbin: "those versions weren't actually selectable on the letter
+        # itself but the app clearly knew about [them] cuz when I clicked the next song button they came up"): four
+        # recordings of one letter from a small catalog of its own. The card, Next and the versions sheet hold the same
+        # four, the whole letter first; each goes on at the line being sung, and that line is the first one lit; a tap
+        # goes to a line it sings and says so of one it does not. ~35 s; a warning until it has run green on a runner.
+        # Safari's engine, where playwright is installed: SONGS_WEBKIT=1 npm run e2e:songs.
+        continue-on-error: true
+        timeout-minutes: 4
+        run: npm run e2e:songs
+
       - name: A page swipe slides in the real neighbour, and the Tabs cards are the tabs
         # e2e-tabs-true.mjs (TABS1-6): 31 finger swipes over Bible chapters, letters, volume and part edges, plans,
         # search landings and a playing recording - the neighbour under the finger is the page that lands (S1, S4), nothing
