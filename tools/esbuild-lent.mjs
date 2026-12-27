@@ -108,8 +108,9 @@ export async function askedOf(esbuild) {
   return asked;
 }
 
-/** esbuild's plugin for both ends: bundle-b lends, bundle-d reads. Any other entry is built as it is. @returns {import('esbuild').Plugin} */
-export const lent = () => ({
+/** esbuild's plugin for both ends: bundle-b lends, bundle-d reads. Any other entry is built as it is.
+ *  @param {string} [short] ui/jsx-inject.js, where it goes into the bundle @returns {import('esbuild').Plugin} */
+export const lent = (short) => ({
   name: 'lent',
   setup(build) {
     const o = build.initialOptions, entry = slashes(resolve(o.absWorkingDir || '.', String(/** @type {any} */ (o.entryPoints)[0])));
@@ -123,10 +124,10 @@ export const lent = () => ({
       return;
     }
     build.onLoad({ filter: /[\\/]_entry-b\.js$/ }, (a) => {
-      const all = Object.entries(asked);
+      const all = Object.entries(asked), entryB = settle(readFileSync(a.path, 'utf8'));
       return {
         loader: 'js',
-        contents: settle(readFileSync(a.path, 'utf8'))
+        contents: entryB + takes(entryB, false, short)
           + all.map(([module, names], i) => 'import { ' + names.map((n) => n + ' as lent' + i + '_' + n).join(', ') + " } from '../" + module + "';\n").join('')
           + 'window.__lent = { ' + all.map(([, names], i) => names.map((n) => n + ': lent' + i + '_' + n).join(', ')).join(', ') + ' };\n',
       };
@@ -180,13 +181,20 @@ export const HANDED_METHODS = ['AnnotationStore.get', 'AudioLengths.lengthsReady
 /** The same for them: the source asks for the tests' sake whether a store is there (12-25: 6 KB; 12-27, a store's method and bundle-b too: 2.5 KB). @param {string} code @param {string[]} names @returns {string} */
 export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + [...HANDED_METHODS, ...names].join('|').replace(/[$.]/g, '\\$&') + ") ([!=])== '(undefined|function)'", 'g'),
   (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) || HANDED_METHODS.includes(name) ? String(sign === '=') : all));
-/** What the app takes from React most often, and the name ui/jsx-inject.js gives it: where that file goes into the bundle, `React.useState` is read as that. */
-export const SHORT = /** @type {Record<string, string>} */ ({ createElement: '__jsx', Fragment: '__jsxFrag', ...Object.fromEntries(['useState', 'useRef', 'useEffect',
-  'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'].map((n) => [n, '__' + n])) });
+/** What the app asks React, Array, Math and Object for most often, and the name ui/jsx-inject.js gives it: where that file goes into the bundle,
+ *  `React.useState` is read as that. */
+export const SHORT = /** @type {Record<string, string>} */ ({ 'React.createElement': '__jsx', 'React.Fragment': '__jsxFrag', ...Object.fromEntries([
+  'React useState useRef useEffect useCallback useMemo useLayoutEffect useSyncExternalStore useContext useId', 'Array isArray', 'Math max min round floor abs', 'Object keys assign',
+].flatMap((line) => { const [of, ...names] = line.split(' '); return names.map((n) => [of + '.' + n, '__' + n]); })) });
 /** Which of those names a file of the app uses, by hand or in its JSX. One too many costs nothing; one missing would stand in the bundle as it is
  *  written here (esbuild-lent.test.js looks). @param {string} code @param {boolean} jsx @returns {string[]} */
-export const shortNamesIn = (code, jsx) => Object.keys(SHORT).filter((n) => (jsx && (n === 'createElement' || (n === 'Fragment' && /<\s*>/.test(code))))
-  || new RegExp('\\bReact\\s*\\.\\s*' + n + '\\b').test(code)).map((n) => SHORT[n]);
+export const shortNamesIn = (code, jsx) => Object.keys(SHORT).filter((n) => (jsx && (n === 'React.createElement' || (n === 'React.Fragment' && /<\s*>/.test(code))))
+  || new RegExp('\\b' + n.replace('.', '\\s*\\.\\s*') + '\\b').test(code)).map((n) => SHORT[n]);
+/** The import of them, for the end of the file. @param {string} code @param {boolean} jsx @param {string | undefined} short @returns {string} */
+const takes = (code, jsx, short) => {
+  const names = short ? shortNamesIn(code, jsx) : [];
+  return names.length ? '\nimport { ' + names.join(', ') + " } from 'short-names';\n" : '';
+};
 
 /** What one of bundle-b's names is called in bundle-d's code while it is built. @param {string} n @returns {string} */
 export const readOnce = (n) => 'b__' + n;
@@ -194,9 +202,9 @@ export const readOnce = (n) => 'b__' + n;
  *  @param {string} code @param {string[]} names @returns {string[]} */
 const wordsOf = (code, names) => { const words = new Set(code.match(/[\w$]+/g)); return names.filter((n) => words.has(n)); };
 
-/** esbuild's plugin for both. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
- *  own files never do (esbuild-lent.test.js).
- *  The short names go in as each file's own import, not by esbuild's inject: that puts all eleven into every file, and the minifier counts it as a
+/** esbuild's plugin for both. What came from outside (search/vendor) gets the short names only: it gives the name `document` to something of its
+ *  own, which the app's own files never do (esbuild-lent.test.js).
+ *  The short names go in as each file's own import, not by esbuild's inject: that puts all of them into every file, and the minifier counts it as a
  *  use of each. useId, asked for 13 times, so took one of the 54 names of one letter from something named 600 times (12-27: 3 KB of bundle-d).
  *  What bundle-b put on the page, bundle-d reads off it once, as it starts. The source has those names bare (the tests put their own there), and
  *  each stood in full at every use, 1,000 times in all (7 KB). `define` gives a bare one, never a parameter or an import of that name, the name
@@ -216,9 +224,9 @@ export const settled = (short) => ({
     }
     if (short) build.onResolve({ filter: /^short-names$/ }, () => ({ path: resolve(short) }));
     build.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => {
-      if (/[\\/]vendor[\\/]|[\\/]jsx-inject\.js$/.test(a.path)) return undefined;
-      const code = readFileSync(a.path, 'utf8'), jsx = a.path.endsWith('x'), names = short ? shortNamesIn(code, jsx) : [];
-      const said = (ours ? settleOurs(settle(code), ours) : settle(code)) + (names.length ? '\nimport { ' + names.join(', ') + " } from 'short-names';\n" : '')
+      if (a.path.endsWith('jsx-inject.js')) return undefined;
+      const code = readFileSync(a.path, 'utf8'), jsx = a.path.endsWith('x'), foreign = /[\\/]vendor[\\/]/.test(a.path);
+      const said = foreign ? code + takes(code, jsx, short) : (ours ? settleOurs(settle(code), ours) : settle(code)) + takes(code, jsx, short)
         + wordsOf(code, once).map((n) => '\nimport { ' + readOnce(n) + " } from 'handed-over/" + n + "';").join('');
       return said === code ? undefined : { loader: jsx ? 'jsx' : 'js', contents: said };
     });
@@ -232,13 +240,15 @@ const PROGRAMS = /[\\/]scripture-web[\\/](?:web-renderer|geometry|palette)\.js$/
  *  @param {string} t @returns {string} */
 const tight = (t) => (t.includes('\n') ? t.replace(/\s+/g, ' ').replace(/ ?([(){},;=<>*/?:&|]) ?/g, '$1').replace('` ', '`').replace('#version 300 es ', '#version 300 es\n') : t);
 /** esbuild's plugin: the programs' comments stay in the source (7 KB of bundle-d; the phone's graphics driver only skips them). esbuild
- *  takes the JavaScript's own comments out first, so a "//" that is still there stands in a program. @returns {import('esbuild').Plugin} */
-export const programs = () => ({
+ *  takes the JavaScript's own comments out first, so a "//" that is still there stands in a program.
+ *  @param {string} [short] as above @returns {import('esbuild').Plugin} */
+export const programs = (short) => ({
   name: 'programs',
   setup(build) {
     build.onLoad({ filter: PROGRAMS }, async (a) => {
       const { code } = await build.esbuild.transform(settle(readFileSync(a.path, 'utf8')), { legalComments: 'none', charset: 'utf8' });
-      return { loader: 'js', contents: code.replace(/\n[ \t]*\/\/[^\n`]*(?=\n)/g, '').replace(/[ \t]+\/\/[^\n`]*/g, '').replace(/`[^`]*`/g, tight) };
+      const small = code.replace(/\n[ \t]*\/\/[^\n`]*(?=\n)/g, '').replace(/[ \t]+\/\/[^\n`]*/g, '').replace(/`[^`]*`/g, tight);
+      return { loader: 'js', contents: small + takes(small, false, short) };
     });
   },
 });
@@ -281,9 +291,9 @@ export function optionsOf(argv) {
   const short = o.inject.find((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'));
   if (short) {
     o.inject = o.inject.filter((/** @type {string} */ f) => f !== short);
-    o.define = Object.fromEntries(Object.entries(SHORT).map(([theirs, ours]) => ['React.' + theirs, ours]));
+    o.define = { ...SHORT };
   }
-  o.plugins = [lent(), programs(), journalStyles(), settled(short)];
+  o.plugins = [lent(short), programs(short), journalStyles(), settled(short)];
   return o;
 }
 
