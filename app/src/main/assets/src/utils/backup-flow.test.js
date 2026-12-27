@@ -678,6 +678,19 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile({ hello: 1 }));
     await flow.importPersonalData(); await settle();
     expect(lastToast()).toBe('This file isn’t a VOTReader backup. Pick another one.');
+    // A photo, or the notes saved as text, is no damaged backup; a .votbak that lost its beginning still is one.
+    for (const [file, words] of /** @type {Array<[any, string]>} */ ([
+      [fileOf(['# My notes\n\nThank You, Lord'], 'votreader-notes.md'), 'This file isn’t a VOTReader backup. Pick another one.'],
+      [fileOf([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'photo.jpg'), 'This file isn’t a VOTReader backup. Pick another one.'],
+      [fileOf(['CK1 and the rest'], 'votreader-backup-2026-12-26.votbak'), 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'],
+      [fileOf([''], 'empty.txt'), 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'],
+    ])) {
+      bridge.pickImportFile.mockResolvedValue(file);
+      await flow.importPersonalData(); await settle();
+      expect(lastToast()).toBe(words);
+      await flow.verifyBackupFile();
+      expect(ctx.setVerifyReport.mock.calls.at(-1)[0].message).toBe(words);
+    }
     const whole = await votbakFile();
     bridge.pickImportFile.mockResolvedValue(fileOf([whole.slice(0, 12)]));   // the magic, then nothing
     await flow.importPersonalData(); await settle();
