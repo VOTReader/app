@@ -431,8 +431,15 @@ export function tellShown(chosen, reads, save = () => {}) {
   _save = save;
 }
 
-/** The ids in his lists, in the order of the one list; the one he reads is always among them. @returns {string[]} */
-export const shownTranslations = () => translationOptions().map((o) => o.id).filter((id) => !_chosen || id === _reads || _chosen.includes(id));
+/** These ids in the order of the one list, with the one he reads; and with the NKJV, where they are no more than an Old Testament.
+ *  @param {string[] | null} ids null is all of them @returns {string[]} */
+export function listed(ids) {
+  const on = (/** @type {any} */ o) => !ids || o.id === _reads || ids.includes(o.id), whole = translationOptions().some((o) => on(o) && !o.ot);
+  return translationOptions().filter((o) => on(o) || (!whole && o.id === 'nkjv')).map((o) => o.id);
+}
+
+/** The ids in his lists. */
+export const shownTranslations = () => listed(_chosen);
 
 /** His lists are these now. All there are is 'all', which one that comes later belongs to. @param {string[]} ids */
 export const saveShown = (ids) => _save(ids.length < translationOptions().length ? ids : 'all');

@@ -63,13 +63,13 @@ export function SelectField({ title = '', label, desc, value, options, onChange,
    translation from the Scriptures home eyebrow and a chapter's ⋯ menu).
    Renders nothing while closed; picking an option calls onChange, then
    onClose. `portal` moves it to <body> for callers inside the top bar. */
-/** @param {{ id?: string, open: boolean, onClose: () => void, title: string, value: string, many?: string[], back?: () => void,
+/** @param {{ id?: string, open: boolean, onClose: () => void, title: string, value: string, many?: string[], stays?: string[], back?: () => void,
      options: any[], onChange: (v: string) => void, portal?: boolean, note?: string, sub?: any, top?: any, children?: any, className?: string }} props
-   `many`: the options are checks, these are on, and a tap leaves the sheet open; `value`'s own is on and stays so (TranslationSheet).
+   `many`: the options are checks, these are on, and a tap leaves the sheet open (TranslationSheet). `stays`: those of them that no tap takes out.
    `back`: what Back and Escape do instead of closing.
    `note`: one muted line under the options (listen.html au-voicepref: "Your pick is used wherever that reading exists.").
    `className`: added to the sheet (VoicePicker's voice-pick-sheet). */
-export function SelectSheet({ id, open, onClose, title, value, options, onChange, many, back, portal = false, note = '', sub = null, top = null, children = null, className = '' }) {
+export function SelectSheet({ id, open, onClose, title, value, options, onChange, many, stays, back, portal = false, note = '', sub = null, top = null, children = null, className = '' }) {
   const ownId = React.useId();
   const sheetId = id || `select-sheet-${ownId}`;
   const titleId = `select-sheet-title-${ownId}`;
@@ -121,7 +121,7 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
                 className={`select-sheet-option${isSelected ? " selected" : ""}${opt.code ? " has-code" : ""}${opt.lead ? " has-lead" : ""}`}
                 role={role}
                 aria-checked={on}
-                aria-disabled={(many && opt.id === value) || undefined}
+                aria-disabled={(many && stays && stays.includes(opt.id)) || undefined}
                 onClick={() => { onChange(opt.id); if (!many) onClose(); }}
               >
                 {/* r-trans (W2h): an option may lead with a short code ("NKJV") in its own column */}

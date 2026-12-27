@@ -4,7 +4,7 @@
    Each tap is saved at once and changes every list that asks shownTranslations(); closing says what changed, with Undo, and
    once that offer is over the copies of what he put away leave the phone. The one he reads stays in the list whatever he taps. */
 
-import { saveShown, shownTranslations, translationLabel, translationOptions, translationSheetOptions, baseOf } from '../../data/translations.js';
+import { listed, saveShown, shownTranslations, translationLabel, translationOptions, translationSheetOptions, baseOf } from '../../data/translations.js';
 import { OfflineEditions } from '../../utils/offline-editions.js';
 import { recommendedTranslations } from '../../utils/recommended-translations.js';
 import { showUndoToast } from '../../utils/toast.js';
@@ -26,10 +26,8 @@ function Choosing({ value, onChange, onClose, children, ...rest }) {
   if (visit.last.join() !== shown.join()) visit.was = visit.last = visit.own = shown;
   const door = React.useRef(/** @type {any} */ (null));
   /** @param {string[]} ids */
-  const withRead = (ids) => all.filter((id) => id === value || ids.includes(id));
-  /** @param {string[]} ids */
-  const show = (ids) => saveShown(visit.last = withRead(ids));
-  const best = withRead(recommendedTranslations());
+  const show = (ids) => saveShown(visit.last = listed(ids));
+  const best = listed(recommendedTranslations());
   const sets = /** @type {[string, string[]][]} */ ([['Recommended', best], ['All ' + all.length, all]]).slice(+(best.length === all.length));   // no more than those in the app: one word for it
   const on = (/** @type {string[]} */ ids) => ids.join() === shown.join();
 
@@ -48,8 +46,9 @@ function Choosing({ value, onChange, onClose, children, ...rest }) {
   };
   const rows = translationSheetOptions().filter((o) => edit || shown.includes(o.id))
     .map((o) => (edit && o.id === value ? { ...o, desc: 'Reading now' } : o));
+  const stays = shown.filter((id) => listed(shown.filter((x) => x !== id)).includes(id));   // the one he reads, or the only whole Bible
   return (
-    <SelectSheet {...rest} title="Bible translation" value={value} options={rows} many={edit ? shown : undefined}
+    <SelectSheet {...rest} title="Bible translation" value={value} options={rows} many={edit ? shown : undefined} stays={stays}
       onClose={close} back={edit ? () => { door.current.focus(); setEdit(false); } : undefined}
       onChange={edit ? (id) => show(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]) : onChange}
       top={(
