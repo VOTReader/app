@@ -182,7 +182,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     const [lo, hi] = pick.chapterRange(graph, psalm107.ci);
     const all = pick.nearbyThreads(graph, lo, hi, 'famous', 0);
     const top = pick.nearbyThreads(graph, lo, hi, 'famous', 36);
-    expect(all.length).toBe(pick.countTouching(graph, lo, hi, 'famous'));
+    expect(all.length).toBe(pick.arcsTouching(graph, lo, hi, 'famous', 0).length);
     expect(top).toEqual(all.slice(0, 36));
     for (const i of top) {
       const a = graph.from[i], b = graph.to[i];

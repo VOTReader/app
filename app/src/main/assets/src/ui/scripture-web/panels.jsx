@@ -13,7 +13,7 @@
    guide keeps Tab inside and hands focus back on close.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { connectionTitle, arcLine, plural, WEB_CREDIT, loadErrorWords, myWebLegendWords } from '../../utils/scripture-web/describe.js';
+import { connectionTitle, arcLine, plural, connectionsText, WEB_CREDIT, loadErrorWords, myWebLegendWords } from '../../utils/scripture-web/describe.js';
 import { endpointLabel } from '../../utils/scripture-web/places.js';
 import { LINK_KIND_NAMES } from '../../utils/scripture-web/palette.js';
 import { ink } from '../../utils/scripture-web/sw-ink.js';
@@ -62,7 +62,7 @@ export function TipChip({ info, viewport }) {
         <React.Fragment>
           <div className="sw-tip-eyebrow">Chapter</div>
           <div className="sw-tip-ref">{chapterName(s.book.title, s.chapter)}</div>
-          <div className="sw-tip-meta">{plural(s.verses, 'verse', 'verses')} · {plural(s.connections, 'connection', 'connections')}</div>
+          <div className="sw-tip-meta">{plural(s.verses, 'verse', 'verses')} · {connectionsText(s.connections, s.of)}</div>
         </React.Fragment>
       )}
       {s.shelf && (
@@ -75,7 +75,7 @@ export function TipChip({ info, viewport }) {
         <React.Fragment>
           <div className="sw-tip-eyebrow">Verse</div>
           <div className="sw-tip-ref">{s.ref.label}</div>
-          <div className="sw-tip-meta">{plural(s.connections, 'connection', 'connections')}</div>
+          <div className="sw-tip-meta">{connectionsText(s.connections, s.of)}</div>
         </React.Fragment>
       )}
     </div>

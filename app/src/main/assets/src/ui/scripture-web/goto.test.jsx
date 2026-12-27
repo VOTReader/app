@@ -52,17 +52,18 @@ const graph = () => ({
 
 /**
  * The web, as the screen wires it; `api.current` is every hook's latest answer.
- * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
+ * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, masks?: any, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
  *   keys: the root's onKeyDown is the web's own (use-web-keys.js), not a spy; frame: the canvas in
  *   device px (default an 800x600 PC frame); web: the graph (default graph()); sheet: the panel's
  *   own docked panel (web-panel.jsx) renders for what is open, as the screen renders it (its focus
  *   hand-back with it); density: the
  *   density box ({ current }) the web reads at each render (default Famous), changed then redrawn
- *   with the returned redraw()
+ *   with the returned redraw(); masks: the filters' own, put in force on the graph as web-filters.jsx does
  */
-function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false,
+function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false, masks = null,
   density: densityBox = { current: 'famous' } } = {}) {
   const g = web || graph();
+  if (masks) setFilterMasks(g, masks);
   const api = { current: /** @type {any} */ (null) };
   const setAnnounce = vi.fn();
   const rootKeys = vi.fn();
@@ -104,7 +105,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
         <div className="sw-controls">{goTo.button}</div>
         {goTo.box}
         {sheet && (sel.detail || sel.listOpen) ? (
-          <WebPanel graph={g} mode="canonical" density="famous" listOpen={sel.listOpen} listItems={sel.listItems} way={wayRef.current}
+          <WebPanel graph={g} mode="canonical" density={density} masks={masks} row={sel.row} onRow={sel.openRow} listOpen={sel.listOpen} listItems={sel.listItems} way={wayRef.current}
             detail={sel.detail} journey={journey} lensOn={false} onClose={sel.closeCards}
             onChoose={sel.commitFound} openPanel={sel.openPanel} followThread={sel.followThread} followRow={sel.followRow}
             zoomTo={sel.zoomTo} onOpen={() => {}} lightThreads={sel.lightThreads} />
@@ -670,7 +671,7 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
   it('[ and ] list the verse again when the density changes', () => {
     const density = /** @type {{ current: any }} */ ({ current: 'famous' });
     const web = { ...graph(), buckets: [{ off: 0, len: 3, off20: 1, off10: 3, segments: 8, chunks: [[100, 20100]] }] };
-    const { get, redraw } = mountWeb({ cam: { x: 100, ppv: 8 }, web, density });
+    const { get, redraw } = mountWeb({ cam: { x: 100, ppv: 8 }, web, density, sheet: true });
     act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
     const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
     expect(step(1)).toBe(2);
@@ -678,6 +679,25 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     density.current = 'essential';
     redraw();
     expect(step(1), 'Essential holds thread 0 alone at verse 100').toBe(0);
+  });
+  // they opened the lines a filter hid, one after another, in gold on a web that had none of them
+  it('[ and ] walk what the card lists: the lines the filters leave, and all of them once "Show all" has', () => {
+    const web = graph(), masks = filterMasks(web, { ...NO_FILTERS, distance: 'far' }, prophecySet(web));
+    const { get, getByRole, setAnnounce } = mountWeb({ cam: { x: 100, ppv: 8 }, web, masks, sheet: true });
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
+    expect(setAnnounce).toHaveBeenLastCalledWith('Genesis 1:101, 1 of 2 connections.');
+    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
+    expect([step(1), step(1)], 'thread 0 goes far; 2 is near').toEqual([0, 0]);
+    fireEvent.click(getByRole('button', { name: 'Show all' }));
+    expect([...get().cam.focusRef.current.lit].sort()).toEqual([0, 2]);
+    expect([step(1), step(1)]).toEqual([2, 0]);
+    // the line being read goes with "Show fewer" where the filter hides it
+    step(1);
+    fireEvent.click(getByRole('button', { name: 'Show fewer' }));
+    expect(get().sel.row).toBe(-1);
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 200 }); });
+    expect(step(1), 'the one line of verse 200 is near').toBe(-1);
+    expect(setAnnounce).toHaveBeenLastCalledWith('No connections here with these filters.');
   });
 });
 

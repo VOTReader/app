@@ -106,14 +106,14 @@ export function citedRows(g, verses, corpus) {
  */
 
 /**
- * The threads touching a verse range at the reader's density, each as the verse it goes to,
+ * The threads touching a verse range, each as the verse it goes to,
  * strongest first (focus-state.strengthOf; then the nearer, then canon order). A thread with both ends inside
  * the range is listed from its lower end. The ids are every row's thread, for the lit set.
  * @param {any} g @param {number} lo @param {number} hi  inclusive verse ids
- * @param {any} density  'famous' | 'essential'
+ * @param {any} [density]  every thread of the web, unless 'essential'
  * @returns {{ rows: ThreadRow[], ids: number[] }}
  */
-export function threadsFrom(g, lo, hi, density) {
+export function threadsFrom(g, lo, hi, density = 'famous') {
   const ids = threadsTouching(g, lo, hi, density);
   const rows = ids.map((i) => {
     const [a, b] = threadEnds(g, i), aIn = a >= lo && a <= hi;
@@ -155,7 +155,7 @@ export function verseBlock(g, verse, translation) {
  * citations of either (the first end's first).
  * @param {any} g
  * @param {any} info  describe.js's arc (from, to, index, votes, span, prophecy)
- * @param {{ density: any, translation?: string, corpus?: any }} opts
+ * @param {{ translation?: string, corpus?: any }} opts
  */
 export function connectionModel(g, info, { translation, corpus }) {
   const lo = Math.min(info.from, info.to), hi = Math.max(info.from, info.to);
@@ -195,18 +195,18 @@ export const chapterCited = (g, shelf, corpus) => citedRows(g, versesOf(shelf), 
 
 /**
  * Verse mode: the verse in full, its citations, and every verse its threads go to. The ids are its
- * lit set (verse mode lights its threads, CONTRACTS section 6).
+ * lit set (verse mode lights its threads, CONTRACTS section 6), less what the filters hide (pick.threadsKept).
  * @param {any} g @param {number} verse
- * @param {{ density: any, translation?: string, corpus?: any, verseEnd?: number }} opts
+ * @param {{ translation?: string, corpus?: any, verseEnd?: number }} opts
  *   verseEnd: a range's last verse (the go-to's range)
  */
-export function verseModel(g, verse, { density, translation, corpus, verseEnd }) {
+export function verseModel(g, verse, { translation, corpus, verseEnd }) {
   // a range (the go-to's "John 3:16-18"): the range's text, its citations and its threads
   const end = verseEnd > verse && verseEnd < g.total ? verseEnd : verse;
   const block = Object.assign(verseBlock(g, verse, translation), end > verse ? { text: passageText(g, verse, end, translation) } : null);
   const verses = [];
   for (let v = verse; v <= end; v++) verses.push(v);
-  const threads = threadsFrom(g, verse, end, density);
+  const threads = threadsFrom(g, verse, end);
   return Object.assign(block, { cited: citedRows(g, verses, corpus), threads });
 }
 
