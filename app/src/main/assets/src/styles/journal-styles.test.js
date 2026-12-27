@@ -267,6 +267,12 @@ describe('journal-styles — recording', () => {
     expect(decl(bar, 'min-height')).toBe('6px');
   });
 
+  // The two golds are one to the eye (1.25:1 on black, 1.08:1 on parchment): a wave half played looked like one not begun.
+  it('once a voice note plays, the bars still to come stand back, in the entry and in the review', () => {
+    const rest = rulesFor(rules, ':is(.jrn-aud-waveform, .jrn-rec-waveform) .bar.is-played ~ .bar:not(.is-played)')[0].body;
+    expect(Number(decl(rest, 'opacity'))).toBeLessThanOrEqual(0.5);
+  });
+
   it('the status and the error read in the danger tone', () => {
     expect(decl(rulesFor(rules, '.jrn-rec-status')[0].body, 'color')).toBe('var(--tone-danger)');
     expect(decl(rulesFor(rules, '.jrn-rec-error')[0].body, 'color')).toBe('var(--tone-danger)');
