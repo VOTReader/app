@@ -60,3 +60,11 @@ describe('the Garden viewer sets a dark ground for the sheet that opens in it', 
     expect(Math.max(n >> 16, (n >> 8) & 255, n & 255)).toBeLessThan(0x30);
   });
 });
+
+// 2026-12-27: the message stands a fifth of the screen above the middle, which on a phone on its side is under the bar at the top:
+// at 200 % text its title was gone and "Try again" lay under the controls.
+it('on a low screen the message that a page did not load stays between the bars, the title and the button first', () => {
+  const low = CSS.slice(CSS.indexOf('.garden-loading .ui-empty { padding-top:0; margin-top:-21vh; }')).match(/@media \(max-height: 500px\) \{([^@]*)\n {4}\}/);
+  expect(low && low[1]).toMatch(/\.garden-loading \.ui-empty \{ margin-top:0; \}/);
+  expect(low[1]).toMatch(/\.garden-loading :is\(\.ui-empty-icon, \.ui-empty-text\) \{ display:none; \}/);
+});

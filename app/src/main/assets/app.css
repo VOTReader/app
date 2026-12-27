@@ -3766,6 +3766,11 @@
     .garden-loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
     .garden-loading .ui-empty { padding-top:0; margin-top:-21vh; }
     .garden-loading .ui-empty .ui-btn { min-width:124px; }
+    @media (max-height: 500px) {   /* a phone on its side: between the bars there is room for what happened and the button */
+      .garden-loading .ui-empty { margin-top:0; }
+      .garden-loading :is(.ui-empty-icon, .ui-empty-text) { display:none; }
+      .garden-loading .ui-empty .ui-btn { margin-top:12px; }
+    }
     .garden-loading-text { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
     /* gap-garden-viewer-and-image-cache-7: the bars calc the injected insets in, like every other chrome surface. */
     .garden-top-bar { position:absolute; top:0; left:0; right:0; z-index:10; display:flex; align-items:center; gap:var(--sp-2); min-height:var(--bar-h);
