@@ -136,7 +136,7 @@ export const SCROLL_DISK_MS = 3000;
 export const SCROLL_RUN_DISK_MS = 15000;
 /** How long a page a sheet moves may be on its way (SelectionToolbar's glide). */
 const LENT_MS = 1000;
-/** And one the app takes to the line it was opened at (`vot:landing`). */
+/** And one the app takes to the line it was opened at (`vot:landing`). A sheet that opens stops it on its way in Safari. */
 const LANDING_MS = 3000;
 
 /**
@@ -416,7 +416,7 @@ export function useScrollMemory({
   const tabSwitchCount = switchCountRef.current.n;
   // Whether the stash holds scrolling no commit has carried into tab state yet.
   const liveDirtyRef = React.useRef(false);
-  // When the app set out for the line the page was opened at; 0 once the page stands, or his hand is on it.
+  // When the app set out for the line the page was opened at; 0 once his hand is on the page.
   const setOutRef = React.useRef(0);
   const setTabsRef = useRefMirror(setTabs);
   const openedRef = React.useRef(false);
@@ -513,7 +513,6 @@ export function useScrollMemory({
     // heart-3: the settle re-measures into the stash only (s04.4's fresh anchor). No tab-state write, so a reading
     // pause renders nothing; the commit points above carry the stash into the tab.
     const settle = () => {
-      setOutRef.current = 0;
       if (document.documentElement.clientWidth !== width) return;
       const key = scrollKeyRef.current;
       const live = liveScrollRef.current;
@@ -530,7 +529,7 @@ export function useScrollMemory({
       lastInputAt = Date.now();
       if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutRef.current = 0;
     };
-    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) { clearTimeout(timeout); setOutRef.current = Date.now(); } };
+    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) setOutRef.current = Date.now(); };
     const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });

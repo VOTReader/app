@@ -1837,7 +1837,8 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     const made = { ...anchor, landed: true };
     expect(anchorOnBack(() => {})).toBe(anchor);                                                                  // not set out yet
     expect(anchorOnBack(() => { setOut(); scrollTo(400); vi.advanceTimersByTime(60); scrollTo(900); })).toBe(anchor);   // on its way
-    expect(anchorOnBack(() => { setOut(); scrollTo(900); vi.advanceTimersByTime(130); })).toEqual(made);          // it stands
+    expect(anchorOnBack(() => { setOut(); scrollTo(900); vi.advanceTimersByTime(700); })).toBe(anchor);            // the menu, opened, stopped it there (Safari)
+    expect(anchorOnBack(() => { setOut(); scrollTo(900); vi.advanceTimersByTime(3100); })).toEqual(made);         // it has stood a while
     expect(anchorOnBack(() => { setOut(); scrollTo(400); fingerScroll(450); })).toEqual(made);                    // his hand is on it
     expect(anchorOnBack(() => { setOut(); for (let i = 0; i < 40; i++) { scrollTo(10 * i); vi.advanceTimersByTime(100); } })).toEqual(made);   // a run that never pauses
   });
