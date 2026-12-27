@@ -43,6 +43,7 @@ import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapt
 import { arcsTouching, threadsTouching, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
 import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
 import { threadEnds, threadFocus } from '../../utils/scripture-web/focus-state.js';
+import { isChromeTarget } from './gestures.js';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -235,7 +236,8 @@ export function useGoTo(web) {
 
   // a press anywhere outside the box (and its button) closes it; Back (data-sw-goto-back) is the
   // box's own way out on the phone, and its click closes it (w4: the press closed the box and the
-  // click then left the web)
+  // click then left the web). On the dimmed web it does nothing more, as the guide's shade takes the
+  // tap that closes the guide: it opened whatever thread lay under the finger
   React.useEffect(() => {
     if (!isOpen) return undefined;
     const onDown = (e) => {
@@ -245,10 +247,11 @@ export function useGoTo(web) {
       if (t && typeof t.closest === 'function' && t.closest('[data-sw-goto-back]')) return;
       setOpen(false);
       openerRef.current = null;
+      if (rootRef && rootRef.current && rootRef.current.contains(t) && !isChromeTarget(t)) e.stopPropagation();
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [isOpen, boxRef]);
+  }, [isOpen, boxRef, rootRef]);
 
   /**
    * Take the reader to a place: the panel first (so it slides in while the camera flies and the fly
