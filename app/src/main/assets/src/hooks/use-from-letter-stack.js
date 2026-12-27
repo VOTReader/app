@@ -89,16 +89,18 @@
 import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
-import { atTextEnd } from '../utils/scroll-place.js';
+import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { hlDomChanged } from '../utils/hl-dom-changed.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
 const LOOK_MS = 180000;
 
+const column = () => (typeof __scrollEl === 'undefined' ? null : /** @type {any} */ (__scrollEl));
+
 /** Is the page on the screen a page being read whose last line he has not come to? Asked as a link in it is followed. @param {any} place */
 function midPage(place) {
-  const col = typeof __scrollEl === 'undefined' ? null : /** @type {any} */ (__scrollEl);
+  const col = column();
   return !!col && !!readingPlaceKey(place) && !atTextEnd(col, col.scrollTop);
 }
 
@@ -125,12 +127,20 @@ export function reopenFootnoteOf(entry) {
 /**
  * What stood open over the page an entry left from, open again on Back: the footnote, or the verse's sheet
  * (VerseSheet: its list, as far down as it was; SelectionToolbar hears 'vot:verse-sheet' once the page is there).
+ * A link inside one page changed no page, so Back restores none (use-scroll-memory): the place it was followed from
+ * is put back here, once (the scroll-restore writer of the scrollTop lease, use-autoscroll.js).
  * @param {any} entry  the fromLetterStack entry Back takes
  */
 export function reopenFrom(entry) {
   const note = reopenFootnoteOf(entry);
   if (note) window.navHandoff.set('reopenFootnote', note);
   if (entry.sourceSheet) setTimeout(() => window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: entry.sourceSheet })), 0);
+  if (entry.sourcePlace && !entry.turned) setTimeout(() => {
+    const el = column();
+    if (!el) return;
+    el.scrollTop = placeTarget(el, entry.sourcePlace).y;
+    announcePlaced(el);
+  }, 0);
 }
 
 /**
@@ -188,7 +198,11 @@ export function useFromLetterStack({
   const pushFromLetter = ({ picked, ...pushed }) => {
     const entry = aside && !picked || midPage(here) ? { ...pushed, midway: true } : pushed;
     // A link to a passage of the page he is on opens nothing, and only an opened page scrolls to its mark: asked for here.
-    if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) hlDomChanged();
+    if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
+      const el = column();
+      if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+      hlDomChanged();
+    }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
   };
 
