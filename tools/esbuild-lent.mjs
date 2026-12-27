@@ -222,8 +222,13 @@ export const journalStyles = () => ({
   },
 });
 
-/** What the app takes from React most often. Where ui/jsx-inject.js goes into the bundle, `React.useState` is read as the short name it has there. */
-export const SHORT = ['useState', 'useRef', 'useEffect', 'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'];
+/** What the app asks these for most often. Where ui/jsx-inject.js goes into a bundle, `React.useState` is read as the short name it has there. */
+const SHORT = {
+  React: ['createElement', 'Fragment', 'useState', 'useRef', 'useEffect', 'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'],
+  Array: ['isArray'], Math: ['max', 'min', 'round', 'floor', 'abs'], Object: ['keys', 'assign'],
+};
+/** Each with the name it has there. @returns {Record<string, string>} */
+export const shortNames = () => Object.fromEntries(Object.entries(SHORT).flatMap(([of, names]) => names.map((n) => [of + '.' + n, n === 'createElement' ? '__jsx' : n === 'Fragment' ? '__jsxFrag' : '__' + n])));
 
 /** The flags this passes on, as esbuild's API calls them. */
 const FLAGS = {
@@ -242,7 +247,7 @@ export function optionsOf(argv) {
     else if (m[1] in FLAGS) Object.assign(o, FLAGS[/** @type {keyof typeof FLAGS} */ (m[1])](m[2]));
     else throw new Error('tools/esbuild-lent.mjs does not pass on ' + arg + ': add it to FLAGS');
   }
-  if (o.inject.some((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'))) o.define = { 'React.Fragment': '__jsxFrag', ...Object.fromEntries(SHORT.map((n) => ['React.' + n, '__' + n])) };
+  if (o.inject.some((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'))) o.define = shortNames();
   return o;
 }
 

@@ -75,7 +75,7 @@ describe('optionsFromScript reads the exact package.json esbuild commands', () =
       expect(o.bundle, b).toBe(true);
       expect(o.entryPoints.length, b).toBe(1);
     }
-    expect(optionsFromScript(scripts['build:d']).inject).toEqual(['app/src/main/assets/src/ui/jsx-inject.js']);
+    for (const b of ['b', 'd']) expect(optionsFromScript(scripts['build:' + b]).inject).toEqual(['app/src/main/assets/src/ui/jsx-inject.js']);
   });
 
   it('refuses a flag it does not know, so a new build flag cannot be silently dropped', () => {
