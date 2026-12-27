@@ -91,6 +91,42 @@ describe('songWords', () => {
   });
 });
 
+describe('songWords by the times the app worked out itself', () => {
+  const sung = (at, more) => ({ n: 6, inside: false, at, ...more });
+  const heard = sung([{ c: 2, s: 5 }, { c: 3, s: 9 }, { c: 2, s: 40 }]);
+
+  it('a song that came without times, or without words, stands on the letter’s lines and can be followed', () => {
+    for (const lyrics of [null, { ...A, synced: false }, take(false, line('Kum all those fateless', 1))]) {
+      const w = songWords(lyrics, POEM, true, heard);
+      expect(w.of).toBe('wtlb1:come');
+      expect(w.at.map((x) => [x.c, x.s])).toEqual([[2, 5], [3, 9], [2, 40]]);
+      expect(w.paras).toHaveLength(3);
+    }
+  });
+  it('a line goes out when it has been sung, not when the next one comes', () => {
+    const w = songWords(null, POEM, true, heard);
+    expect(w.at[0].e).toBe(9);
+    expect(w.at[1].e).toBeLessThan(25);
+    expect(w.at[2].e).toBeLessThan(50);
+  });
+  it('published times are better, and a letter that has other lines by now makes the worked out ones worthless', () => {
+    expect(songWords(A, POEM, true, heard).at.map((x) => x.s)).toEqual([10, 14, 20, 24, 30, 34]);
+    expect(songWords(null, POEM, true, { ...heard, n: 7 })).toBeNull();
+    expect(songWords({ ...A, synced: false }, POEM, true, { ...heard, n: 7 }).at).toEqual([]);
+    expect(songWords(null, null, true, heard)).toBeNull();
+  });
+  it('a line that begins inside a published one is lit where it was heard; the others keep their second', () => {
+    const plain = songWords(B, POEM, true).at, w = songWords(B, POEM, true, sung([{ c: 0, s: 36.25 }], { inside: true })).at;
+    expect(w[1].s).toBe(36.25);
+    expect(w.filter((_, i) => i !== 1)).toEqual(plain.filter((_, i) => i !== 1));
+  });
+  it('published words that have changed since are taken as they are', () => {
+    const plain = songWords(B, POEM, true);
+    for (const at of [[], [{ c: 0, s: 36 }, { c: 1, s: 39 }], [{ c: 0, s: 29 }], [{ c: 0, s: 38 }]]) expect(songWords(B, POEM, true, sung(at, { inside: true }))).toEqual(plain);
+    expect(songWords({ ...B, synced: false }, POEM, true, sung([{ c: 0, s: 36 }], { inside: true })).at).toEqual([]);
+  });
+});
+
 describe('sameLine', () => {
   const a = songWords(A, POEM, true), b = songWords(B, POEM, true);
   it('goes on at the line being sung, a breath before it', () => {

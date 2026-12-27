@@ -20,6 +20,7 @@ import { SongCatalog, areTakes, songThumbUrl } from '../../utils/song-catalog.js
 import { songPeople, personName, plainTitle, versionWord, songPart, songPlace, songFromLine, songUnit } from '../../utils/song-people.js';
 import { rankOf, songLine } from '../../utils/song-places.js';
 import { letterLines, songWords, sameLine } from '../../utils/song-words.js';
+import { sungTimes } from '../../utils/song-times.js';
 import { shareSongs, songLink } from '../../utils/song-link.js';
 import { SongKeep, formatSongBytes } from '../../utils/song-keep.js';
 import { SongVotes } from '../../utils/song-votes.js';
@@ -56,16 +57,19 @@ const _letters = new Map();
 /** @type {WeakMap<object, Map<string, SongWords | null>>} */
 const _words = new WeakMap();
 
-/** A version's words on the letter's lines, worked out once. @param {Song} song @param {any} lyrics @returns {SongWords | null} */
+/** A version's words on the letter's lines, worked out once. Those of a song that came without times, or without any, stand in the
+ *  app's own table (song-times.js), so they are there before its words file is, or in its place.
+ *  @param {Song} song @param {any} lyrics @returns {SongWords | null} */
 function wordsOf(song, lyrics) {
-  if (!lyrics) return null;
+  const sung = SongCatalog.isWordOnly(song) ? sungTimes(song.id) : null;
+  if (!lyrics && (!sung || sung.inside)) return null;
   const key = letterKeyOf(song);
   const unit = key ? unitOfKey(key) : null;
   if (unit && !_letters.has(key)) _letters.set(key, letterLines(key, unitParas(unit, null)));
   const at = unit ? key : '';
-  let known = _words.get(lyrics);
-  if (!known) { known = new Map(); _words.set(lyrics, known); }
-  if (!known.has(at)) known.set(at, songWords(lyrics, unit ? _letters.get(key) || null : null, SongCatalog.isWordOnly(song)));
+  let known = _words.get(lyrics || song);
+  if (!known) { known = new Map(); _words.set(lyrics || song, known); }
+  if (!known.has(at)) known.set(at, songWords(lyrics, unit ? _letters.get(key) || null : null, SongCatalog.isWordOnly(song), sung));
   return known.get(at) || null;
 }
 
@@ -379,7 +383,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
 
   const lyrics = useSongLyrics(song);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the letters' own version stands for what wordsOf reads of them
-  const words = React.useMemo(() => (song && lyrics ? wordsOf(song, lyrics) : null), [id, lyrics, corpora]);
+  const words = React.useMemo(() => (song ? wordsOf(song, lyrics) : null), [id, lyrics, corpora]);
   const find = React.useMemo(() => (words && words.at.length ? (/** @type {number} */ t) => { const i = lyricLineAt(words.at, t); return i < 0 ? -1 : words.at[i].c; } : null), [words]);
   /** The lines this version sings, with a second to go to. */
   const sung = React.useMemo(() => new Set(words ? words.at.map((x) => x.c) : []), [words]);
