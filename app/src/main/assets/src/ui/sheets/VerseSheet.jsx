@@ -13,6 +13,7 @@
 
 import { ListRow, Segmented, EmptyState } from '../components/UiParts.jsx';
 import { CitedByKind } from '../components/CitedByKind.jsx';
+import { OriginalWords } from '../components/OriginalWords.jsx';
 import { EditionCompare, VerseWords } from '../components/EditionCompare.jsx';
 import { ensureVerseRelated, relatedVerses, partLabel } from '../../utils/verse-about.js';
 import { bibleReady, compareText, MAX_VERSES } from '../../utils/edition-compare.js';
@@ -106,7 +107,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, web, top =
         <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other ' + kinds.toLowerCase() : kinds) + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || tab === 'words' ? compared : label}</h2></div>
         {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
           options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueAt(parts[0]) }]} />}
-        {tab === 'words' ? <OriginalWords parts={run ? parts : first} run={run} offset={offset} tongue={tongueAt(parts[0])} Empty={EmptyState} /> : (
+        {tab === 'words' ? <OriginalWords parts={run ? parts : first} run={run} offset={offset} tongue={tongueAt(parts[0])} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
             {tab === 'letters' ? <Letters letters={letters} failed={failed} onRetry={retry} label={label} onOpen={open} onDrawn={goDown} /> : null}

@@ -10,7 +10,6 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { OriginalText } from '../../utils/original-words.js';
-import { OriginalWords } from '../components/OriginalWords.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
@@ -26,7 +25,7 @@ const BOOKS = {
 const w = /** @type {any} */ (window), g = /** @type {any} */ (globalThis);
 /** What words-<book>.js and strongs-<tongue>.js put on window. */
 const shipped = (/** @type {string[]} */ ...names) => { const on = /** @type {any} */ ({}); for (const n of names) new Function('window', readFileSync(DATA + '/' + n + '.js', 'utf8'))(on); return on; };
-const NAMES = ['ORIGINAL_WORDS', 'STRONGS', 'OriginalText', 'OriginalWords', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM'];
+const NAMES = ['ORIGINAL_WORDS', 'STRONGS', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM'];
 /** @type {Record<string, PropertyDescriptor | undefined>} */
 let saved = {};
 /** @type {any} */
@@ -39,7 +38,7 @@ beforeEach(() => {
     VERSE_RELATED: RELATED, VERSE_CITES: CITES, __ALL_BOOKS: BOOKS, ReactDOM, HL_COLORS: ['yellow'], HighlightStore: { get: () => [] },
     AnnotationStore: { get: () => [], getByGroup: () => [], subscribe: () => () => {} }, NoteStore: { get: () => null },
     SheetHandle: (/** @type {any} */ { onClose }) => <button type="button" onClick={onClose}>Close</button>,
-    useFocusTrap: () => ({ current: null }), useModalRegistry: () => {}, OriginalText, OriginalWords,
+    useFocusTrap: () => ({ current: null }), useModalRegistry: () => {},
   });
   onNavigate = vi.fn();
   vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});   // jsdom drops the selection as focus moves
