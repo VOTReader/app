@@ -10,6 +10,7 @@ import { formatBOffsetMap, formatBRefScan, NOTE_RE } from '../../utils/format-b-
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
+import { markRange } from '../../utils/passage-copy.js';
 import { LetterListenRow, LetterSongsCard, LetterWebLinks } from '../components/LetterSongs.jsx';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
@@ -50,17 +51,6 @@ function paraKey(keyId, paragraphs, index) {
     available; this only keeps the inline link from showing a raw lowercase id. */
 function _prettyBookId(id) {
   return String(id).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-}
-
-/** The Range over one of his marks as a paragraph has it painted, all its pieces there; null where it is not.
- *  @param {Element} el @param {string | undefined} gid @returns {Range | null} */
-function markedRange(el, gid) {
-  const on = gid ? [...el.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === gid) : [];
-  if (!on.length) return null;
-  const r = document.createRange();
-  r.setStartBefore(on[0]);
-  r.setEndAfter(on[on.length - 1]);
-  return r;
 }
 
 export function WtlbEntryView(props) {
@@ -212,7 +202,7 @@ export function WtlbEntryView(props) {
       const el = wtlbMainRef.current && wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(keyId, entry.paragraphs, found)}"]`);
       if (!el) return;
       // the landed words: a tall paragraph centres on them, and a landing that named its paragraph marks them (F1)
-      const range = markedRange(el, surpriseAnchor.mark) || landingRange(el, excerpt);
+      const range = markRange(surpriseAnchor.mark, el) || landingRange(el, excerpt);
       scrollLandingIntoView(el, range, scrollBehavior());
       if (Number.isInteger(para)) markLanding(range);
     }, 150);

@@ -565,6 +565,19 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
   return done(text, origin, parts.filter((p) => !quoted || quoted.has(p.key)).map((p) => p.clip), keys[0], keys, isPublic);
 }
 
+/** The pieces a mark is painted in, down the page or a block of it. @param {string | undefined} groupId @param {ParentNode} [root] */
+export const markPieces = (groupId, root = document) => [...root.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId);
+
+/** The Range over all of them; null where the mark is not painted. @param {string | undefined} groupId @param {ParentNode} [root] @returns {Range | null} */
+export function markRange(groupId, root) {
+  const on = markPieces(groupId, root);
+  if (!on.length) return null;
+  const r = document.createRange();
+  r.setStartBefore(on[0]);
+  r.setEndAfter(on[on.length - 1]);
+  return r;
+}
+
 /**
  * A mark's kept words as its verse has them now, where a wrong one of ours was mended since (utils/verse-was.js): "make they
  * name great" is copied, shared and noted as "make thy name great". Read off the page; what is kept stays as it is.
@@ -572,7 +585,7 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
  * @returns {string}
  */
 export function mendedWords(groupId, words) {
-  const hosts = new Set([...document.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId).map((m) => m.closest('[data-hl-key]')));
+  const hosts = new Set(markPieces(groupId).map((m) => m.closest('[data-hl-key]')));
   for (const host of hosts) {
     const key = host && host.getAttribute('data-hl-key'), text = host && host.textContent;
     if (!key || !text) continue;
@@ -592,11 +605,8 @@ export function mendedWords(groupId, words) {
  * @returns {string}
  */
 export function markedWords(groupId, words) {
-  const marks = [...document.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId);
-  if (!marks.length) return words;
-  const range = document.createRange();
-  range.setStartBefore(marks[0]);
-  range.setEndAfter(marks[marks.length - 1]);
+  const range = markRange(groupId);
+  if (!range) return words;
   const bare = (/** @type {string} */ s) => s.replace(/[^\p{L}\p{N}]+/gu, '');
   const plain = passageCopy(range, { numbers: false, quote: false });
   if (!plain || bare(plain.body) !== bare(words)) return words;
