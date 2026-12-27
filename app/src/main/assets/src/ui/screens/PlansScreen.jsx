@@ -14,7 +14,7 @@ import { PlanPage } from './PlanPage.jsx';
 import { PlanChange } from './PlanChange.jsx';
 import { planNow } from '../../utils/plan-now.js';
 import { changeContents } from '../../utils/plan-edit.js';
-import { usePlans, useNow, saveRun } from '../../utils/plan-runs.js';
+import { usePlans, useNow, saveRun, changeRun } from '../../utils/plan-runs.js';
 import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
@@ -105,7 +105,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
       if (JSON.stringify(picksOfRun(/** @type {any} */ ({ tracks: picksTracks(now2) }))) !== JSON.stringify(was)) {
         // A plan the reader named, or a ready-made one, keeps its name; one named by its contents follows them.
         const name = runName(run) === picksName(was) ? picksName(now2) : runName(run);
-        saveRun(changeContents(run, { name, tracks: picksTracks(now2), share: run.share, whole: picksWhole(now2) }, new Date()));
+        changeRun(run, (as, at) => changeContents(as, { name, tracks: picksTracks(now2), share: run.share, whole: picksWhole(now2) }, at));
       }
       setPicks(null); popPlanView();
     }} />;

@@ -6,7 +6,7 @@ import { PaceCard, WeekDays, WhatCounts } from '../components/PlanParts.jsx';
 import { setCounts } from './PlanPage.jsx';
 import { changePace, changeWeekdays, pauseRun, resumeRun, countsAnywhere, runStatus, dayItems, dayNum, firstRecutDate } from '../../data/plan-engine.js';
 import { picksName, picksOfRun } from '../../data/plan-builder.js';
-import { saveRun, stopped } from '../../utils/plan-runs.js';
+import { saveRun, changeRun, stopped } from '../../utils/plan-runs.js';
 import { told } from '../../utils/plan-now.js';
 import { supported as canRemind } from '../../utils/plan-reminder.js';
 import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
@@ -28,9 +28,7 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
   const paused = run.status === 'paused' || !!run.paused;
   const start = /** @type {number} */ (dayNum(firstRecutDate(told(run, now), now)));
   const pace = run.pace && run.pace.mode === 'by' && run.pace.date ? run.pace : { mode: /** @type {'days'} */ ('days'), n: leftOf(run, now).days };
-  // Read on into tomorrow's, today is done all the same, as the plan's page has it: what is left begins tomorrow.
-  const change = (/** @type {(as: typeof run, at: Date) => typeof run} */ to) => { const at = new Date(); saveRun({ ...to(told(run, at), at), ticks: run.ticks }); };
-  const setPace = (/** @type {import('../../data/plan-engine.js').PlanPace} */ p) => change((as, at) => {
+  const setPace = (/** @type {import('../../data/plan-engine.js').PlanPace} */ p) => changeRun(run, (as, at) => {
     if (p.mode === 'by') return changePace(as, { mode: 'by', date: p.date }, at);
     // A number of days here is days left; the plan keeps the whole's, for Start again and Share.
     const n = p.mode === 'days' ? Number(p.n) : 0;
@@ -43,7 +41,7 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
       <SectionLabel>How much a day</SectionLabel>
       <PaceCard items={left.items} run={/** @type {any} */ ({ ...run, weekdays: days, paused: undefined })} start={start} pace={pace} own={begin.current} now={now} onChange={setPace} />
       <SectionLabel>Days</SectionLabel>
-      <WeekDays value={days} onChange={(next) => change((as, at) => changeWeekdays(as, next, at))} />
+      <WeekDays value={days} onChange={(next) => changeRun(run, (as, at) => changeWeekdays(as, next, at))} />
       <SectionLabel>What counts</SectionLabel>
       <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
       <ListGroup className="pl-rows">

@@ -8,7 +8,9 @@ import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx
 import { RouteFocusScope } from '../../hooks/use-route-focus.js';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
-import { newRun } from '../../data/plan-engine.js';
+import { changePace, dayItems, newRun, tickItem, todayKey } from '../../data/plan-engine.js';
+import { startPlan } from '../../data/plan-catalog.js';
+import { longDate } from '../../utils/plan-now.js';
 import { PlansScreen } from './PlansScreen.jsx';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
@@ -76,6 +78,25 @@ describe('the last reading of the only plan, checked off by its circle', () => {
     await press(button(/^Back to Yours|^Yours/));
     await press(button('Reading plans'));
     expect(heading()).toBe('A reading plan');
+  });
+});
+
+describe('"What you read" changed with today read and tomorrow begun', () => {
+  it('the plan finishes by the date it was given, on its own page as on its Change page', async () => {
+    const now = new Date(), day = (n) => { const d = new Date(now); d.setDate(d.getDate() + n); return todayKey(d); };
+    let run = changePace(startPlan('john', now), { mode: 'by', date: day(13) }, now);
+    for (const it of [...dayItems(run, 0), dayItems(run, 1)[0]]) run = tickItem(run, it.k, day(0), now.getTime());
+    ReadingPlanStore.put(run);
+    render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+    await settle();
+    const line = () => document.querySelector('.pl-line').textContent, by = 'finishes ' + longDate(day(13), now);
+    expect(line()).toContain(by);
+    await press(button('Change plan')); await press(button(/^What you read/));
+    await press(screen.getByRole('checkbox', { name: 'Volume One' })); await press(button('Use these'));
+    expect(screen.getByLabelText(/^Finish date/).value).toBe(day(13));
+    await press(button('Back'));
+    expect(line()).toContain(by);
+    expect(Object.keys(ReadingPlanStore.get(run.id).ticks)).toEqual(Object.keys(run.ticks));
   });
 });
 

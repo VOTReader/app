@@ -12,7 +12,7 @@
 
 import { todayKey, resumeRun, newRun, againPace } from '../data/plan-engine.js';
 import { runName, migrateRp1, isMovedRp1 } from '../data/plan-catalog.js';
-import { planNow, settle, lastRead, readingsLabel } from './plan-now.js';
+import { planNow, settle, told, lastRead, readingsLabel } from './plan-now.js';
 import { oneADay } from './plan-pace.js';
 import { withNewLetters } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
@@ -68,6 +68,10 @@ export function usePlans() {
 
 /** @param {PlanRun} run */
 export function saveRun(run) { const s = planStore(); if (s) s.put(run); }
+
+/** Change what a plan has left. Read on into tomorrow's, today is done all the same, as the plan's page has it: what is left
+ *  begins tomorrow. @param {PlanRun} run @param {(as: PlanRun, at: Date) => PlanRun} to */
+export function changeRun(run, to) { const at = new Date(); saveRun({ ...to(told(run, at), at), ticks: run.ticks }); }
 
 /** Delete a plan that is over, with a way back; what was read in it stays read in the app. @param {PlanRun} run */
 export function deleteRun(run) {
