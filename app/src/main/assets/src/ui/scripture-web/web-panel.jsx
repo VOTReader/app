@@ -230,12 +230,20 @@ function metaItems(meta) {
  * own title names it. */
 function VerseCard({ block, onOpen, onGo, named = true }) {
   const inVolumes = block.verse < 0;
+  const acts = (/** @type {any} */ more) => (
+    <VerseActs label={block.ref.label} onGo={inVolumes ? null : onGo} onOpen={() => onOpen(block.endpoint)}>{more}</VerseActs>
+  );
   return (
     <div className={'sw-verse' + (named ? ' is-card' : '')}>
       {named ? <h3 className="sw-verse-ref">{block.ref.label}</h3> : null}
       {block.from ? <div className="sw-cite-source">{block.from}</div> : null}
-      {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
-      <VerseActs label={block.ref.label} onGo={inVolumes ? null : onGo} onOpen={() => onOpen(block.endpoint)} />
+      {/* seven verses or more, 1 Kings 22 whole: its beginning and "More", for its buttons and what cites it stood ten screens down */}
+      {block.text && block.verseEnd > block.verse + 5 ? <Quote text={block.text} title={block.ref.label} acts={acts} /> : (
+        <React.Fragment>
+          {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
+          {acts(null)}
+        </React.Fragment>
+      )}
     </div>
   );
 }
@@ -244,24 +252,23 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
  * A citing passage's quote: two lines (r2-02), then "more" when the clamp cuts it (use-cut-text.js; w4: by its length alone a
  * 150-character quote was cut on a phone with no way to read the rest).
  */
-function Quote({ text, title, children }) {
+function Quote({ text, title, children = null, acts = null }) {
   const [open, setOpen] = useKept('quote ' + title, false);
   const [ref, cut] = useCutText(text, open, QUOTE_LONG);
   const long = cut || open;
+  /* each passage's own "more", so a list of them is not "more, more, more" (ideas audit s27.1) */
+  const more = long ? (
+    <button type="button" className="sw-link sw-link-quiet sw-quote-more" aria-expanded={open} onClick={() => setOpen(!open)}
+      aria-label={title ? (open ? 'Less of ' : 'More of ') + title : undefined}>
+      {open ? 'Less' : 'More'}
+    </button>
+  ) : null;
   return (
     <React.Fragment>
-      <p ref={ref} className={'sw-cite-quote' + (open ? '' : ' is-clamped')}>{text}</p>
-      {/* "more" ends the passage's own row of links (w4: on a row of its own it cost a line a quote) */}
-      <div className="sw-acts">
-        {children}
-        {/* each passage's own "more", so a list of them is not "more, more, more" (ideas audit s27.1) */}
-        {long ? (
-          <button type="button" className="sw-link sw-link-quiet sw-quote-more" aria-expanded={open} onClick={() => setOpen(!open)}
-            aria-label={title ? (open ? 'Less of ' : 'More of ') + title : undefined}>
-            {open ? 'Less' : 'More'}
-          </button>
-        ) : null}
-      </div>
+      <p ref={ref} className={(acts ? 'sw-verse-text' : 'sw-cite-quote') + (open ? '' : ' is-clamped')}>{text}</p>
+      {/* "more" ends the passage's own row of links (w4: on a row of its own it cost a line a quote); `acts` draws a
+          passage's row of buttons with it */}
+      {acts ? acts(more) : <div className="sw-acts">{children}{more}</div>}
     </React.Fragment>
   );
 }
