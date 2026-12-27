@@ -41,7 +41,7 @@ beforeEach(() => {
   g._matthew = () => MATTHEW;
   g.COLLECTIONS = [{ volKey: 'one', kind: 'letter', label: 'Volume One', letterScreen: 'vot-one-letter' }];
   g.colPreface = () => null;
-  g.colLetterArr = () => [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [{ type: 'para' }] }];
+  g.colLetterArr = () => [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [para()] }];
   g.bookCategory = () => 'Old Testament';
   g.bibleHlKey = (b, c, v) => `bible:${b}:${c}:${v}`;
   g.findEntryContext = () => null;
@@ -49,8 +49,11 @@ beforeEach(() => {
 
 afterEach(() => { STUBS.forEach((k) => delete g[k]); });
 
+/** A paragraph with words in it. */
+const para = (more) => ({ type: 'para', segments: [{ t: 'text', v: 'Peoples of the earth' }], ...more });
+
 /** An entry whose blocks carry no ids yet: its first block is id 0. */
-const TOP0 = () => ({ blocks: [{ type: 'para' }] });
+const TOP0 = () => ({ blocks: [para()] });
 
 /* ── What a tap in the search becomes ─────────────────────────────── */
 
@@ -174,9 +177,9 @@ describe('navItemToEndpoint — the object LinkStore keeps forever', () => {
       { volKey: 'wtlb1', kind: 'wtlb', label: 'Words To Live By: Part One', letterScreen: 'wtlb-one-entry' },
     ];
     g.colLetterArr = (col) => (col.volKey === 'one'
-      ? [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [{ type: 'para', bid: 7 }, { type: 'para' }] }]
+      ? [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [para({ bid: 7 }), para()] }]
       : [{ id: 'devotion', num: 1, title: 'Devotion', paragraphs: [{ text: 'new', bid: 12 }, { text: 'old' }] }]);
-    g.BIBLE_STUDIES = [{ slug: 'the-trinity', chapters: [{ id: 'trinity-ch1', blocks: [{ type: 'para', bid: 3 }] }] }];
+    g.BIBLE_STUDIES = [{ slug: 'the-trinity', chapters: [{ id: 'trinity-ch1', blocks: [para({ bid: 3 })] }] }];
     expect(navItemToEndpoint({ kind: 'letter', letterId: 'the-wide-path', volKey: 'one', collection: 'Volume One', label: 'The Wide Path' }).key)
       .toBe('letter:the-wide-path:7');
     expect(navItemToEndpoint({ kind: 'wtlb-entry', entryId: 'devotion', volKey: 'wtlb1', collection: 'Words To Live By: Part One', label: 'Devotion' }).key)
@@ -184,7 +187,17 @@ describe('navItemToEndpoint — the object LinkStore keeps forever', () => {
     expect(navItemToEndpoint({ kind: 'study-letter-chapter', studyId: 'the-trinity', studyChapterId: 'trinity-ch1', label: 'Chapter 1' }).key)
       .toBe('letter:trinity-ch1:3');
     // An entry with no ids yet: its first block is id 0, as every build before this one wrote.
-    expect(navItemToEndpoint({ kind: 'letter', letterId: 'x', label: 'X' }, () => ({ blocks: [{ type: 'para' }] })).key).toBe('letter:x:0');
+    expect(navItemToEndpoint({ kind: 'letter', letterId: 'x', label: 'X' }, TOP0).key).toBe('letter:x:0');
+  });
+
+  /* 49 of the 72 study chapters begin with a heading, a picture or a prophecy. A key that named one of those had no icon at
+     its end, or one on every paragraph of the first prophecy (29 in Section Eight of "More Than a Man"). */
+  it('names a whole chapter by its first words where a heading, a picture or a prophecy stands first', () => {
+    const chapter = (...blocks) => navItemToEndpoint({ kind: 'study-letter-chapter', studyId: 's', studyChapterId: 'c', label: 'C' }, () => ({ blocks })).key;
+    expect(chapter({ type: 'study-image' }, { type: 'heading', text: 'The Lamb' }, para())).toBe('letter:c:2');
+    const words = { blocks: [para(), para()] };
+    expect(chapter({ type: 'prophecy-group', label: 'YahuShua Is the Lamb of God', ot: { label: 'Foretold', ...words }, nt: words })).toBe('letter:c:0:ot:0');
+    expect(chapter({ type: 'prophecy-group', label: 'YahuShua Is the Lamb of God', intro: [para({ bid: 4 })], ot: words })).toBe('letter:c:0:intro:4');
   });
 
   it('gives no whole-entry target while the entry is not at hand (the picker loads it first)', () => {

@@ -122,7 +122,7 @@ export function turnCard(words) {
  * page at its top are shown there, under the page's own title (newcomer, 12-22: a link
  * to a letter's first words opened just past the title and "From The Lord").
  * @param {Element} el @param {Range | null} range @param {ScrollBehavior} [behavior]
- * @param {boolean} [whole] a link to a whole letter, kept by its first passage: at its title, when the passage begins under it
+ * @param {boolean} [whole] a link to a whole letter, kept by its first passage: at its title
  */
 export function scrollLandingIntoView(el, range, behavior, whole) {
   // In a section of an Answers topic he keeps folded: it opens, as for the browser's own find (AnswersTopic.jsx).
@@ -137,9 +137,9 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
   const tall = !!(sc && range) && box.height > 0.6 * sc.clientHeight;
   const r = tall && range ? range.getBoundingClientRect() : null;
   const words = r && r.height ? r : box;
-  const first = whole && sc && el === sc.querySelector('[data-hl-key]');
-  if (sc && words.height && typeof sc.scrollTo === 'function'
-    && sc.scrollTop + (first ? words.top + 2 * FOOT : words.bottom) - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
+  const first = whole && sc && el === sc.querySelector('[data-hl-key]:not(.letter-meta)');
+  if (sc && typeof sc.scrollTo === 'function'
+    && (first || words.height && sc.scrollTop + words.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT)) { sc.scrollTo({ top: 0, behavior }); return; }
   // (an Answers topic's running head, where it hangs under the bar, covers as much: a landed paragraph began behind it)
   const over = /** @type {HTMLElement | null} */ (sc && (sc.querySelector('.mini-title') || document.querySelector('.ans-runhead.is-under')));
   // Centred, a block all but as tall as the page has its first line under the band.
