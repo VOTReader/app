@@ -185,6 +185,14 @@ describe('InstallSteps: the numbered steps', () => {
       .toEqual(['Tap the menu', 'Tap Install and create shortcut', 'Tap Install', 'Tap Add to home screen']);
     expect(notes()[1]).toMatch(/It may say Add to Home screen/);
   });
+
+  it('a picture that does not come (no network) leaves no empty frame: the step stands as one without a picture', () => {
+    ua = UA.android;
+    openRow();
+    act(() => { fireEvent.error(document.querySelectorAll('.install-step img')[1]); });
+    expect([...document.querySelectorAll('.install-step img')].map((i) => i.getAttribute('src'))).toEqual(['install/android-2.jpg', 'install/android-4.jpg']);
+    expect([...document.querySelectorAll('.install-step')].map((li) => li.classList.contains('install-step-plain'))).toEqual([true, false, true, false]);
+  });
 });
 
 describe('InstallPopup: it comes up by itself', () => {
