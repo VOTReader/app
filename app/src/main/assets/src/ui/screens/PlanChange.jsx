@@ -27,10 +27,11 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
   const start = /** @type {number} */ (dayNum(firstRecutDate(run, now)));
   const pace = run.pace && run.pace.mode === 'by' && run.pace.date ? run.pace : { mode: /** @type {'days'} */ ('days'), n: leftOf(run, now).days };
   const setPace = (/** @type {import('../../data/plan-engine.js').PlanPace} */ p) => {
-    // A number of days here is days left; the engine's own 'days' is the whole plan's.
-    if (p.mode === 'by') { saveRun(changePace(run, { mode: 'by', date: p.date }, new Date())); return; }
+    const at = new Date();
+    if (p.mode === 'by') { saveRun(changePace(run, { mode: 'by', date: p.date }, at)); return; }
+    // A number of days here is days left; the plan keeps the whole's, for Start again and Share.
     const n = p.mode === 'days' ? Number(p.n) : 0;
-    saveRun(changePace(run, p, new Date(), n || undefined));
+    saveRun(changePace(run, n ? { mode: 'days', n: runStatus(run, at).day + n } : p, at, n || undefined));
   };
   return (
     <div className="root-screen pl-page">
