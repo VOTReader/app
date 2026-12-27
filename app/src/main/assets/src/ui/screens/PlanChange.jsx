@@ -3,7 +3,7 @@
 
 import { SectionLabel } from '../components/UiParts.jsx';
 import { PaceCard, WeekDays } from '../components/PlanParts.jsx';
-import { changePace, changeWeekdays, runStatus, dayItems, dayNum, firstRecutDate } from '../../data/plan-engine.js';
+import { changePace, changeWeekdays, runStatus, dayItems, dayNum, firstRecutDate, readingDaysBetween } from '../../data/plan-engine.js';
 import { changeRun } from '../../utils/plan-runs.js';
 import { told } from '../../utils/plan-now.js';
 
@@ -21,7 +21,9 @@ export function PlanChange({ run, now }) {
   const begin = React.useRef({ pace: { mode: /** @type {'days'} */ ('days'), n: left.days }, days: left.days });
   const days = Array.isArray(run.weekdays) && run.weekdays.length === 7 && run.weekdays.some(Boolean) ? run.weekdays : [true, true, true, true, true, true, true];
   const start = /** @type {number} */ (dayNum(firstRecutDate(told(run, now), now)));
-  const own = leftOf(run, now), byDate = run.pace && run.pace.mode === 'by' && run.pace.date && own.days <= own.items.length;
+  // It goes by its finish date while it takes the days until it; at one reading a day it can be done before.
+  const own = leftOf(run, now), end = run.pace && run.pace.mode === 'by' ? dayNum(run.pace.date || '') : null;
+  const byDate = end != null && own.days <= own.items.length && readingDaysBetween(run, start, end) <= own.days;
   const pace = byDate && run.pace ? run.pace : { mode: /** @type {'days'} */ ('days'), n: own.days };
   const setPace = (/** @type {import('../../data/plan-engine.js').PlanPace} */ p) => changeRun(run, (as, at) => {
     if (p.mode === 'by') return changePace(as, { mode: 'by', date: p.date }, at);
