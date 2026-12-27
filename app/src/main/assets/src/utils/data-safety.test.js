@@ -1705,6 +1705,15 @@ describe('data-2: the library as it was before an import is kept', () => {
     expect(sink.files.size).toBe(0);
   });
 
+  it('a kept copy is noted and is no problem: Settings\' Problem log stays empty after a good restore', async () => {
+    await seed({ 'vot-annotations': ANN });
+    DiagnosticLog.clear();
+    await DataSafety.savePreImport({ sink: Object.assign(memorySink('opfs'), { savePreImport: async () => true }) });
+    await DataSafety.savePreImport({ sink: Object.assign(memorySink('opfs'), { savePreImport: async () => false }) });
+    expect(DiagnosticLog.entries().map((e) => [e.lvl, e.msg])).toEqual([
+      ['I', 'kept the library as it was before the import'], ['W', 'could not keep a pre-import copy']]);
+  });
+
   it('no sink that keeps one (the phone app, for now), or nothing to keep: false, quietly', async () => {
     await seed({ 'vot-annotations': ANN });
     expect(await DataSafety.savePreImport({ sink: memorySink() })).toBe(false);
