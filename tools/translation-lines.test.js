@@ -16,6 +16,7 @@ import { BIBLE_AUDIO_EDITIONS } from '../app/src/main/assets/src/utils/audio-tra
 const TOOLS = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(TOOLS, '../app/src/main/assets');
 const read = (file) => readFileSync(resolve(ASSETS, file), 'utf8');
+const GLOBALS = [...readFileSync(resolve(TOOLS, 'eslint-globals.generated.js'), 'utf8').matchAll(/^ +BIBLE_([A-Z]{2,8}):/gm)].map((m) => m[1].toLowerCase()).filter((id) => id !== 'studies');
 const SUMS = JSON.parse(readFileSync(resolve(TOOLS, 'bible-sums.json'), 'utf8'));
 
 /** Two verses side by side that a Bible prints the other way round than the NKJV, told by the words only one of the two has there (so in English
@@ -56,6 +57,7 @@ function missing(lines, turnedIn = turned) {
         if (!(Math.abs(o.mb - mb) / mb < 0.03)) say(`its size is mb: ${mb.toFixed(2)}`);
         if (!read(files[0]).includes(`var BIBLE_${o.id.toUpperCase()} = `)) say(`${files[0]} does not set BIBLE_${o.id.toUpperCase()}`);
         if (!worker.includes(`'${files[0]}': '`)) say('the service worker does not know its text yet: npm run build');
+        if (!GLOBALS.includes(o.id)) say(`tools/eslint-globals.generated.js does not know BIBLE_${o.id.toUpperCase()} yet: npm run lint:globals`);
         const whole = !!o.base || versesOf(o.id).has('john 1:1');
         if (whole === !!o.ot) say(whole ? 'it says ot: true, and its text has a New Testament' : 'its text has no New Testament, which its line has to say: ot: true');
         for (const at of turnedIn(o.id)) {
@@ -86,6 +88,8 @@ function missing(lines, turnedIn = turned) {
   for (const id of new Set(files.map(of))) said.push(`${id} is in no line any more: git rm ${files.filter((f) => of(f) === id).join(' ')}`);
   // The search reads the verses in the words of the KJV, the most read ones in the BSB's too.
   if (twinStale) said.push('search-kjv-twin.json was made from other texts: node tools/build-kjv-twin.mjs');
+  const names = GLOBALS.filter((id) => !ids.includes(id)).map((id) => 'BIBLE_' + id.toUpperCase());
+  if (names.length) said.push(`tools/eslint-globals.generated.js still has ${names.join(', ')}: npm run lint:globals`);
   const sums = Object.keys(SUMS).filter((id) => !ids.includes(id));
   if (sums.length) said.push(`tools/bible-sums.json still has ${sums.join(', ')}: node tools/bible-mends.mjs --sums`);
   return said;
@@ -118,6 +122,7 @@ describe('the one list of translations (TRANSLATION_OPTIONS, index.html)', () =>
     const last = wholeBibles(lines).filter((id) => !lines.some((o) => o.base === id) && id !== 'orig').at(-1);
     expect(less(last)).toContain(`git rm app/src/main/assets/src/data/bible-${last}.js app/src/main/assets/lines-${last}.json`);
     expect(less(last)).toContain(`tools/bible-sums.json still has ${last}`);
+    expect(less(last)).toContain(`tools/eslint-globals.generated.js still has BIBLE_${last.toUpperCase()}: npm run lint:globals`);
     for (const o of lines.filter((p) => p.base)) expect(less(o.base)).toContain(`${o.label} (${o.id}): it holds only the verses that differ from ${o.base}`);
     for (const [name, { translation }] of Object.entries(BIBLE_AUDIO_EDITIONS)) if (lines.some((o) => o.id === translation)) expect(less(translation)).toContain(`the recording ${name} reads ${translation}`);
   });
