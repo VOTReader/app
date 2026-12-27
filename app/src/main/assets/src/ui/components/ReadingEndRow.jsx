@@ -5,22 +5,26 @@
 import { UiButton } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
+/** "Undo" comes up where "Mark as read" was pressed: for this long it is the second tap of a double tap, and takes nothing back. */
+const DOUBLE_TAP_MS = 700;
+
 /**
  * @param {{ mark?: { read: boolean, onMark: () => void, onUndo?: () => void } | null,
  *   next?: import('../pager/page-ends.js').End | null }} props
  *   mark: null with Mark as read switched off in Settings; next: only where something stands between this row and EndNav
  */
 export function ReadingEndRow({ mark = null, next = null }) {
+  const markedAt = React.useRef(0);
   if (!mark && !next) return null;
   return (
     <div className="mark-read-row">
       {mark && mark.read ? (
         <span className="mark-read-state">
           <span className="mark-read-done"><span aria-hidden="true">✓ </span>Read</span>
-          {mark.onUndo ? <button type="button" className="ui-link mark-read-undo" onClick={mark.onUndo} aria-label="Undo: mark as not read">Undo</button> : null}
+          {mark.onUndo ? <button type="button" className="ui-link mark-read-undo" onClick={() => { if (Date.now() - markedAt.current > DOUBLE_TAP_MS && mark.onUndo) mark.onUndo(); }} aria-label="Undo: mark as not read">Undo</button> : null}
         </span>
       ) : mark ? (
-        <UiButton small icon="check" className="mark-read-btn" onClick={mark.onMark}>Mark as read</UiButton>
+        <UiButton small icon="check" className="mark-read-btn" onClick={() => { markedAt.current = Date.now(); mark.onMark(); }}>Mark as read</UiButton>
       ) : null}
       {next ? <UiButton small className="read-on-btn" ariaLabel={next.label + ': ' + next.title} onClick={next.onClick}>{next.label}<UiIcon name="chev" size="sm" /></UiButton> : null}
     </div>
