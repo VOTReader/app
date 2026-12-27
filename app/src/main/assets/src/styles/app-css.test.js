@@ -987,3 +987,23 @@ describe('app.css — the page arrows set to stand in the top bar', () => {
     expect(at).toBeGreaterThan(CSS.indexOf('body.arrows-off .chapter-nav-sticky { display: none; }'));
   });
 });
+
+/* "Link to..." on a phone held sideways: its five rows left the list 58 px of 390, and none with the keyboard up. */
+describe('app.css — "Link to..." in a low window', () => {
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const mediaOf = (/** @type {number} */ at) => (bare.slice(bare.lastIndexOf('@media', at), at).match(/^@media [^{]*/) || [''])[0].trim();
+
+  it('leaves out where he links from, and with the keyboard up the sides and the foot under the words', () => {
+    const at = bare.indexOf('.navpick-context, .picker-breadcrumb, html.kb-up :is(.navpick-find > .srch-corpus-row, .picker-body-letter + .picker-footer) {');
+    expect(at).toBeGreaterThan(-1);
+    expect(mediaOf(at)).toBe('@media (max-height: 500px)');
+    expect(ruleBlock(CSS, '.navpick-context, .picker-breadcrumb, html.kb-up')).toMatch(/display:\s*none/);
+  });
+
+  it('sets its rows out anew only while they are shown: `hidden` keeps them away under "Linked to"', () => {
+    const at = bare.indexOf('.navpick-find:not([hidden]) {');
+    expect(mediaOf(at)).toBe('@media (max-height: 500px) and (min-width: 600px)');
+    expect(ruleBlock(CSS, '.navpick-find:not([hidden]) {')).toMatch(/display:\s*grid/);
+    expect(bare).toMatch(/\.navpick-find\[hidden\] \{ display: none; \}/);
+  });
+});

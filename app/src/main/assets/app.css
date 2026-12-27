@@ -5549,6 +5549,25 @@
     .navpick-find > .navpick-body { flex: 1; min-height: 0; }
     .navpick-find > .srch-corpus-row { margin-top: 10px; }
     .navpick-find .srch-line + .srch-cards { margin-top: 14px; }
+    /* A phone on its side: what he links stands on the page behind, so the height goes to what is found, and to the
+       words on the screen after it; with room for it, Search, Browse and Recent stand beside the title. */
+    @media (max-height: 500px) {
+      .navpick-context, .picker-breadcrumb, html.kb-up :is(.navpick-find > .srch-corpus-row, .picker-body-letter + .picker-footer) { display: none; }
+      .navpick-tabs { margin-top: 0; }
+      .picker-body-letter { padding-bottom: 24px; }
+    }
+    @media (max-height: 500px) and (min-width: 600px) {
+      .navpick-find:not([hidden]) { display: grid; grid-template: auto auto auto minmax(0, 1fr) / auto auto 32px; align-items: center; }
+      .navpick-find > * { grid-column: 1 / -1; min-width: 0; }
+      .navpick-find > .navpick-body { grid-row: 4; align-self: stretch; }
+      .navpick-header { display: contents; }
+      .navpick-header > .navpick-title { grid-area: 1 / 1; }
+      .navpick-header > .navpick-x { grid-area: 1 / 3; }
+      .navpick-find > .navpick-tabs { grid-area: 1 / 2; min-width: min-content; margin: 0 0 0 10px; }
+      .vot-large-text .navpick-title { position: absolute; clip: rect(0 0 0 0); }
+      .vot-large-text .navpick-find > .navpick-tabs { grid-column: 1 / 3; margin-left: 0; }
+      html.kb-up :is(.navpick-header > *, .navpick-find > .navpick-tabs) { display: none; }
+    }
     .navpick-search-input:focus-visible { outline: none; }   /* the box is the field: its own line is the ring */
     .rd-link-sheet .rd-note { margin: 12px 2px 0; }
     .rd-link-done-head { display: flex; align-items: center; gap: 10px; }
