@@ -12,7 +12,7 @@ import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { saveWhenRoom, holdTake } from '../../utils/memo-draft.js';
+import { saveWhenRoom, holdTake, letTakeGo } from '../../utils/memo-draft.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
@@ -27,13 +27,14 @@ let rows;
 beforeEach(() => {
   cleanup();
   localStorage.clear();
+  letTakeGo('m7');
   JournalStore._resetForTests({ forceLoaded: true });
   globalThis.JournalStore = JournalStore;
   globalThis.JournalHelpers = JournalHelpers;
   globalThis.createPressDrag = createPressDrag;
   rows = [];
   globalThis.JournalMediaStore = {
-    compressImage: vi.fn(), put: vi.fn(), delete: vi.fn(() => Promise.resolve()),
+    compressImage: vi.fn(), put: vi.fn(), delete: vi.fn(() => Promise.resolve()), markLinked: vi.fn(() => Promise.resolve()),
     // the store's own AND: marked and referenced by no entry
     get: vi.fn((id) => Promise.resolve(rows.find((r) => r.id === id) || null)),
     unclaimed: vi.fn((refs) => Promise.resolve(rows.filter((r) => !(refs || []).includes(r.id)))),

@@ -60,8 +60,9 @@ beforeEach(() => {
   globalThis.JournalRecordingSheet = () => null;
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await vi.advanceTimersByTimeAsync(300);   // a save under way holds the journal's lock, which the next test's would wait for
   vi.useRealTimers();
   vi.restoreAllMocks();
   const t = document.getElementById('vot-toast-undo-journal');
@@ -69,6 +70,8 @@ afterEach(() => {
 });
 
 const flushTimers = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+/** It is deleted once the disk has said that no entry names it. @param {string} id */
+const deleted = async (id) => { await act(async () => { await vi.advanceTimersByTimeAsync(500); }); expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith(id); };
 
 function openEntry(blocks) {
   const entry = JournalStore.add({ title: 't', blocks });
@@ -159,7 +162,7 @@ describe('JournalEditorScreen — [16] session undo', () => {
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled(); // undone → never
   });
 
-  it('media cleanup waits for the page to be left when NOT undone: until then the bar\'s Undo can bring the photo back', () => {
+  it('media cleanup waits for the page to be left when NOT undone: until then the bar\'s Undo can bring the photo back', async () => {
     openEntry([
       { ...JournalHelpers.newBlock('image', {}), mediaId: 'm2' },
       JournalHelpers.newBlock('p', { text: 'keep' }),
@@ -168,10 +171,10 @@ describe('JournalEditorScreen — [16] session undo', () => {
     flushTimers(8000);
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
     cleanup();
-    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m2');
+    await deleted('m2');
   });
 
-  it('left inside the window, the media goes when the window closes', () => {
+  it('left inside the window, the media goes when the window closes', async () => {
     openEntry([
       { ...JournalHelpers.newBlock('image', {}), mediaId: 'm3' },
       JournalHelpers.newBlock('p', { text: 'keep' }),
@@ -180,7 +183,7 @@ describe('JournalEditorScreen — [16] session undo', () => {
     cleanup();
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
     flushTimers(7000);
-    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m3');
+    await deleted('m3');
   });
 });
 
@@ -280,16 +283,16 @@ describe('JournalEditorScreen - W16 Undo after Done on an entry the exit prune r
     expect(JournalStore.get(entry.id)).not.toBeNull();
   });
 
-  it('without Undo the entry stays gone and the media goes after the window', () => {
+  it('without Undo the entry stays gone and the media goes after the window', async () => {
     const entry = openUntitled([{ ...JournalHelpers.newBlock('image', {}), mediaId: 'm7' }]);
     deleteFirstBlock();
     cleanup();
     flushTimers(8000);
     expect(JournalStore.get(entry.id)).toBeNull();
-    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m7');
+    await deleted('m7');
   });
 
-  it('an Undo that finds the entry deleted from the hub restores nothing, and the media still goes', () => {
+  it('an Undo that finds the entry deleted from the hub restores nothing, and the media still goes', async () => {
     const entry = openEntry([
       { ...JournalHelpers.newBlock('image', {}), mediaId: 'm8' },
       JournalHelpers.newBlock('p', { text: 'keep' }),
@@ -300,7 +303,7 @@ describe('JournalEditorScreen - W16 Undo after Done on an entry the exit prune r
     tapUndo();
     flushTimers(8000);
     expect(JournalStore.get(entry.id)).toBeNull();
-    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m8');
+    await deleted('m8');
   });
 
   it('the entry\'s marks wait for the window: kept on Undo, purged after it when the entry stays gone', () => {

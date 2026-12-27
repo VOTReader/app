@@ -24,10 +24,11 @@ import { EntryDate } from '../components/EntryDate.jsx';
 import { NOTE_DRAFT_DELAY_MS } from '../../utils/note-draft.js';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
-import { takeInHand } from '../../utils/memo-draft.js';
+import { dropMedia, letTakeGo, notInHand, takeUp } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { usePressOutside } from '../../hooks/use-press-outside.js';
+import { KeptTake } from '../components/KeptTake.jsx';
 import { JournalPageSheet } from '../sheets/JournalPageSheet.jsx';
 import { unitOfKey } from '../components/PlayerWords.jsx';
 import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
@@ -505,7 +506,7 @@ export function JournalEditorScreen(props) {
   function linkPendingMedia() {
     if (!pendingLinkRef.current.size || !JournalStore.linkMediaWhenSaved) return;
     JournalStore.linkMediaWhenSaved(Array.from(pendingLinkRef.current)).then(function(linked) {
-      linked.forEach(function(id) { pendingLinkRef.current.delete(id); });
+      linked.forEach(function(id) { pendingLinkRef.current.delete(id); letTakeGo(id); });
       copyBehind(linked);
     });
   }
@@ -861,7 +862,8 @@ export function JournalEditorScreen(props) {
       if ((p.type !== 'image' && p.type !== 'audio') || !p.mediaId || p.sourceJournalId) return;
       if (now.some(function(b) { return b.mediaId === p.mediaId; })) return;
       try {
-        if (!JournalStore.isMediaReferencedElsewhere(p.mediaId, eid)) JournalMediaStore.delete(p.mediaId);
+        // Or another tab has put it in an entry of its own, or written under it: the disk says so (dropMedia).
+        if (!JournalStore.isMediaReferencedElsewhere(p.mediaId, eid)) dropMedia(p.mediaId, true).catch(function() { /* the week's sweep has it */ });
       } catch (_e) { /* best-effort */ }
     });
   }
@@ -1456,15 +1458,14 @@ export function JournalEditorScreen(props) {
   // (utils/memo-draft.js). It is offered back here, where it was recorded; the Journal Hub lists it too.
   var _kept = useState(/** @type {any[]} */ ([]));
   var keptMemos = _kept[0]; var setKeptMemos = _kept[1];
-  var _keptConfirm = useState(/** @type {string | null} */ (null));
-  var keptConfirm = _keptConfirm[0]; var setKeptConfirm = _keptConfirm[1];
   useEffect(function() {
     var gone = false;
     if (!entryId || typeof JournalMediaStore === 'undefined' || !JournalMediaStore.unclaimed) return undefined;
     var look = function() {
       JournalMediaStore.unclaimed(typeof JournalStore.collectAllMediaIds === 'function' ? JournalStore.collectAllMediaIds() : []).then(function(rows) {
-        if (gone) return;
-        setKeptMemos((rows || []).filter(function(r) { return r.type === 'audio' && r.draftFor === entryId && !takeInHand(r.id); }));
+        return notInHand((rows || []).filter(function(r) { return r.type === 'audio' && r.draftFor === entryId; }));
+      }).then(function(rows) {
+        if (!gone) setKeptMemos(rows);
       }).catch(function() { /* a failed read offers nothing; the Hub still lists it */ });
     };
     look();
@@ -1481,17 +1482,14 @@ export function JournalEditorScreen(props) {
   function dropKept(rec) { setKeptMemos(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); }); }
   function addKeptMemo(rec) {
     dropKept(rec);
-    JournalMediaStore.get(rec.id).then(function(is) {
+    takeUp(rec.id).then(function(mine) { return mine && JournalMediaStore.get(rec.id); }).then(function(is) {
       if (is && mountedRef.current) onRecordingSaved({ mediaId: rec.id, duration: is.duration || 0, samples: null });
-    }).catch(function() { /* not read: it stays kept, and is offered again */ });
+      else letTakeGo(rec.id);
+    }).catch(function() { letTakeGo(rec.id); /* not read: it stays kept, and is offered again */ });
   }
   function discardKeptMemo(rec) {
-    setKeptConfirm(null);
     dropKept(rec);
-    JournalStore.mediaIdsOnDisk().then(function(disk) {
-      if (disk.concat(JournalStore.collectAllMediaIds()).indexOf(rec.id) < 0) return JournalMediaStore.delete(rec.id);
-      return undefined;
-    }).catch(function() { /* the disk did not say: nothing is deleted, and it is offered again */ });
+    dropMedia(rec.id).catch(function() { /* the disk did not say: nothing is deleted, and it is offered again */ });
   }
 
   // ─── Recording sheet save ───────────────────────────────────
@@ -1959,26 +1957,9 @@ export function JournalEditorScreen(props) {
         {keptOffer.length ? (
           <div className="jrn-unclaimed jrn-kept-memo">
             {keptOffer.map(function(rec) {
-              var len = JournalHelpers.formatDuration ? JournalHelpers.formatDuration(rec.duration || 0) : '';
-              return (
-                <div className="jrn-unclaimed-row" key={rec.id}>
-                  <span className="jrn-unclaimed-when">{'The voice note you were recording is still here' + (len ? ' (' + len + ').' : '.')}</span>
-                  {keptConfirm === rec.id ? (
-                    <ConfirmStrip
-                      className="jrn-unclaimed-confirm"
-                      question="Delete this voice note?"
-                      yesLabel="Yes, delete"
-                      onCancel={function() { setKeptConfirm(null); }}
-                      onConfirm={function() { discardKeptMemo(rec); }}
-                    />
-                  ) : (
-                    <span className="jrn-unclaimed-actions">
-                      <button type="button" className="ui-btn is-primary is-small" onClick={function() { addKeptMemo(rec); }}>Add it</button>
-                      <button type="button" className="ui-btn is-small" onClick={function() { setKeptConfirm(rec.id); }}>Delete</button>
-                    </span>
-                  )}
-                </div>
-              );
+              var len = JournalHelpers.formatDuration(rec.duration || 0);
+              return <KeptTake key={rec.id} words={'The voice note you were recording is still here' + (len ? ' (' + len + ').' : '.')}
+                add="Add it" onAdd={function() { addKeptMemo(rec); }} onDelete={function() { discardKeptMemo(rec); }} />;
             })}
           </div>
         ) : null}

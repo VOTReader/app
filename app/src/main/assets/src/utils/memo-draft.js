@@ -24,17 +24,58 @@ import { MEMOS_RECOVERED_EVENT } from './native-memo-recovery.js';
 
 /* Takes still in the app's hands: being recorded, heard before Save, just discarded, or waiting for room. What the store
    holds under such an id is only the beginning of one, or about to go, so its entry and the Journal do not offer it back:
-   added, it would stay a second long or be missing, and deleted, it would come back. */
-/** @type {Set<string>} */
-const inHand = new Set();
+   added, it would stay a second long or be missing, and deleted, it would come back. The app's other tabs see it by a Web
+   Lock of the take's name, which goes with this page however it ends. A take that is offered back is taken in hand the same
+   way at the tap (takeUp), and one that an entry has taken in stays there until that entry is on the disk. */
+const TAKE = 'vot-take:';
+/** @type {Map<string, (() => void) | null>} */
+const inHand = new Map();
 /** @param {string} id */
 export function takeInHand(id) { return inHand.has(id); }
-/** @param {string | null | undefined} id */
-export function holdTake(id) { if (id) inHand.add(id); }
+/** @param {string | null | undefined} id @returns {Promise<boolean>} false: it is in someone's hands already */
+export function holdTake(id) {
+  if (!id || inHand.has(id)) return Promise.resolve(false);
+  inHand.set(id, null);
+  return new Promise((got) => {
+    if (!navigator.locks) { got(true); return; }
+    navigator.locks.request(TAKE + id, { ifAvailable: true }, (l) => {
+      got(!!l);
+      if (!l) inHand.delete(id);
+      return l && inHand.has(id) ? new Promise((end) => { inHand.set(id, () => end(0)); }) : 0;
+    }).catch(() => got(true));
+  });
+}
+/** Which of these are in nobody's hands, in any tab. @template {{ id: string }} T @param {T[]} takes @returns {Promise<T[]>} */
+export async function notInHand(takes) {
+  /** @type {any} */ let q = null;
+  try { q = await navigator.locks.query(); } catch (_e) { /* this tab's own, then */ }
+  const held = new Set(((q && q.held) || []).map((/** @type {any} */ l) => l.name));
+  return takes.filter((r) => !inHand.has(r.id) && !held.has(TAKE + r.id));
+}
+const _app = () => /** @type {any} */ (globalThis);
+/** A take that was offered back, asked for again at the tap: this page's from now on (letTakeGo), or false where another tab
+ *  has it, or an entry by now (on the disk: another tab's). `own`: this page may have it already.
+ *  @param {string} id @param {boolean} [own] @returns {Promise<boolean>} */
+export async function takeUp(id, own) {
+  if (!(await holdTake(id)) && !(own && inHand.has(id))) return false;
+  const J = _app().JournalStore;
+  return !(await J.mediaIdsOnDisk()).concat(J.collectAllMediaIds()).includes(id);
+}
+/** Deletes a photo or recording that no entry names, unless another tab has it in hand. No tab saves its journal meanwhile. Where
+ *  the disk does not say, it stays (and rejects). @param {string} id @param {boolean} [own] */
+export async function dropMedia(id, own) {
+  const J = _app().JournalStore;
+  try {
+    await J.whenSaved();
+    await J.withSavesHeld(async () => { if (await takeUp(id, own)) await _app().JournalMediaStore.delete(id); });
+  } finally { letTakeGo(id); }
+}
 /** The sheet is done with it. `kept`: it went without Save or Discard, and the take is offered back from now on.
  *  @param {string | null | undefined} id @param {boolean} [kept] */
 export function letTakeGo(id, kept) {
+  const end = id && inHand.get(id);
   if (id) inHand.delete(id);
+  if (end) end();
   if (id && kept) window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT, { detail: { count: 1 } }));
 }
 
