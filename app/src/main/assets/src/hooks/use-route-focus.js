@@ -8,7 +8,7 @@
 
    - A page is the screen plus, where a screen draws pages of its own (Settings' group screens), the page it
      names through useRouteSubpage(), plus the reading it shows (its unit: the letter, the book and chapter, the
-     study's chapter; routeUnit() below). Every Bible chapter is one screen id, so without the unit Genesis 1 >
+     study's chapter, the journal's page; routeUnit() below). Every Bible chapter is one screen id, so without the unit Genesis 1 >
      Search > a result in John 4 was taken for Back to Genesis 1 (hub review 12-03). A page turn (a swipe, Next
      letter, the audio moving on) is the same page moved in place: nothing is pushed, and this moves no focus. The
      reader itself gives the new page's heading the focus when the page left behind held it (ui/pager/ReaderPager.jsx).
@@ -79,7 +79,7 @@ export const isFresh = (s) => !!s && fresh.screen === s && Date.now() - fresh.at
  * field as it was last set, so only the fields this screen reads count: a Search opened from a letter, then
  * Back to it, is the same page whatever chapter a result opened meanwhile.
  * @param {{ screen: string, isLetterScreen?: boolean, bookId?: string | null, chapterNum?: number | null,
- *   letterId?: string | null, studyId?: string | null, studyChapterId?: string | null, inPage?: number }} nav
+ *   letterId?: string | null, studyId?: string | null, studyChapterId?: string | null, journalEntryId?: string | null, inPage?: number }} nav
  * @returns {string | null}
  */
 export function routeUnit(nav) {
@@ -92,8 +92,8 @@ function unitOf(nav) {
   const ch = nav.chapterNum == null ? '' : String(nav.chapterNum);
   if (s === 'bible-ch') return (nav.bookId || '') + ':' + ch;
   if (s === 'matthew-ch') return 'matthew:' + ch; // the Matthew Study Bible reads no bookId
-  if (s === 'study-chapter' || s === 'study-letter') return (nav.studyId || '') + ':' + (nav.studyChapterId || '');
-  if (s === 'study') return nav.studyId || null;
+  if (s === 'bible-study-chapter') return (nav.studyId || '') + ':' + (nav.studyChapterId || '');
+  if (s === 'journal-viewer') return nav.journalEntryId || null;
   if (nav.isLetterScreen) return nav.letterId || null;
   return null;
 }
