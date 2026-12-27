@@ -505,6 +505,14 @@ describe('All', () => {
     expect(document.querySelector('.srch-yours')).toBeNull();
   });
 
+  // "the great flood" is a passage's name since 12-27: the note that says so was found the day before
+  it('his own stand under the card of a passage opened by its name too', async () => {
+    window.NoteStore = { list: () => [{ groupId: 'n1', body: 'The great flood, and the ark', keys: ['bible:genesis:7:1'], updated: 80 }] };
+    finds({ parsed: { kind: 'named-passage', bookId: 'genesis', bookTitle: 'Genesis', chapter: 7, label: 'the great flood' }, results: verses(2) });
+    await typeIn(props(), 'the great flood');
+    expect(texts('.srch-yours .ui-row-title')).toEqual(['The great flood, and the ark']);
+  });
+
   /* PL-SEARCH 7; search walk item 3 (2026-12-02): the row is the last search's, and only for words the find pill counts. */
   it('opened from a letter that holds the words, a row finds them in it, on the first place', async () => {
     const at = { letterId: 'v1-0', bookId: null, chapterNum: null };

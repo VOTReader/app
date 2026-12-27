@@ -274,9 +274,9 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the rest is read as the answer to what was entered stands.
   }, [entered, qTrim, state.phase, answered]);
   /* feat-audit 5 (hub ruling 11-28): the reader's own bookmarks, notes and journal entries that hold the search, read
-     from the stores on this device (search-yours.js), under All only; SrchYours draws them first. */
+     from the stores on this device (search-yours.js), under All only; SrchYours draws them first (under a named passage's card). */
   const yoursRows = React.useMemo(() => {
-    if (tab !== 'all' || state.phase !== 'done' || !state.parsed || state.parsed.kind !== 'text') return [];
+    if (tab !== 'all' || state.phase !== 'done' || !state.parsed || !/^(text|named-passage)$/.test(state.parsed.kind)) return [];
     const g = /** @type {any} */ (globalThis);
     return findYours(String(state.q || ''), {
       bookmarks: g.BookmarkStore && g.BookmarkStore.all ? g.BookmarkStore.all() : [],
