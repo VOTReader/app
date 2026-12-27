@@ -232,6 +232,28 @@ describe('useReadTracker — DOM churn resilience (review locks)', () => {
   });
 });
 
+// Opened straight into a letter on a slower phone, the page stood under the start's cover (inert) for a sweep or two: with
+// no paragraph to count, all its text, the cards around the letter too, went into the total, and nine tenths never came.
+describe('useReadTracker — a page still under the start’s cover', () => {
+  it('counts nothing until it is uncovered, and is read at its own words', () => {
+    root = buildContent(2, 50);            // 100 words
+    const around = document.createElement('div');
+    around.textContent = Array.from({ length: 150 }, () => 'around').join(' ');
+    root.appendChild(around);
+    const app = document.createElement('div');
+    app.setAttribute('inert', '');
+    document.body.appendChild(app);
+    app.appendChild(root);
+    mount(root);
+    vi.advanceTimersByTime(1600);
+    app.removeAttribute('inert');
+    vi.advanceTimersByTime(11000);         // 100 words → 10s required
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].words).toBe(100);
+    app.remove();
+  });
+});
+
 describe('useReadTracker — frontier + pace plumbing', () => {
   it('reports the partial-read frontier on unmount EVEN IF the meta global was nulled first', () => {
     const recordProgress = vi.fn();
