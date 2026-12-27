@@ -193,12 +193,14 @@ describe('journal drill — entry → block picker', () => {
   });
 
   it('the search reads the whole entry, as the Journal\u2019s own does', () => {
-    setupJournal([source, { id: 'je2', title: 'Evening Entry', created: 1700000000001, blocks: [{ id: 'c1', type: 'p', text: 'other words' }] }]);
+    setupJournal([source, { id: 'je2', title: 'Evening Entry', created: 1700000000001, blocks: [{ id: 'c1', type: 'p', text: 'other words' }] },
+      { id: 'je3', title: '', created: 1700000000002, blocks: [{ id: 'd1', type: 'audio', mediaId: 'm9' }] },
+      { id: 'je4', title: 'Not to be read', created: 1700000000003, blocks: /** @type {any} */ ([{ id: 'e1', type: 'p', text: 5 }]) }]);
     const { container } = mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
-    for (const word of ['quoted', 'someone', 'sunrise']) {
+    for (const [word, name] of [['quoted', 'Morning Entry'], ['someone', 'Morning Entry'], ['sunrise', 'Morning Entry'], ['voice', 'Voice note'], ['be read', 'Not to be read']]) {
       fireEvent.change(container.querySelector('input'), { target: { value: word } });
-      expect(Array.from(container.querySelectorAll('.jrn-picker-label')).map((n) => n.textContent), word).toEqual(['Morning Entry']);
+      expect(Array.from(container.querySelectorAll('.jrn-picker-label')).map((n) => n.textContent), word).toEqual([name]);
     }
   });
 

@@ -175,6 +175,14 @@ describe('the search looks through all an entry shows', () => {
     expect(JournalHelpers.searchText(entry)).toContain('the wide path');
     expect(JournalHelpers.searchSnippet(entry, 'wide path')).toMatchObject({ hit: 'Wide Path', where: '' });
   });
+  it('an entry without a title by the name the lists give it', () => {
+    for (const [type, name] of [['image', 'Photo'], ['audio', 'Voice note'], ['bookmark-card', 'Bookmark']]) {
+      const entry = { title: '', blocks: [{ type }] };
+      expect(JournalHelpers.entryDisplayTitle(entry)).toBe(name);
+      expect(JournalHelpers.searchText(entry)).toContain(name.toLowerCase());
+      expect(JournalHelpers.searchText({ ...entry, title: 'Tonight' })).not.toContain(name.toLowerCase());
+    }
+  });
   it('a title, a caption and a tag as they were typed', () => {
     const entry = { title: 'Songs_for_May_1', blocks: [{ type: 'image', caption: 'lake_2_dawn' }], tags: ['prayer_list', 'new_year'] };
     for (const typed of ['songs_for_may_1', 'lake_2_dawn', 'prayer_list']) expect(JournalHelpers.searchText(entry)).toContain(typed);

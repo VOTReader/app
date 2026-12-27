@@ -214,12 +214,13 @@ export var JournalHelpers = (function() {
     return parts;
   }
 
-  /* All of it with the title, lowercased, for the hub's search (W36). One line per part, so a query never matches
-     across two blocks. The hub used to search previewText(e, 400), the first prose block only. */
+  /* All of it with the title the lists show ("Voice note" where a voice note is all there is), lowercased, for the hub's
+     search (W36). One line per part, so a query never matches across two blocks. The hub used to search
+     previewText(e, 400), the first prose block only. */
   function searchText(entry) {
     if (!entry) return '';
     // accents off (i18n-text-n4): the hub folds its query the same way
-    return foldLower([entry.title, plainInline(entry.title)].concat(searchParts(entry).map(function(p) { return p.t; })).join('\n'));
+    return foldLower([entryDisplayTitle(entry), plainInline(entry.title)].concat(searchParts(entry).map(function(p) { return p.t; })).join('\n'));
   }
 
   /* id-datasafe 121: the text around a search hit, for the hub's cards. `typed` is what Found
