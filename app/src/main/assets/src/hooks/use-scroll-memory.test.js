@@ -1166,6 +1166,16 @@ describe('useScrollMemory — one journal entry, read and written', () => {
     expect(el.scrollTop).toBe(500);
     expect(document.body.classList.contains('scroll-restoring')).toBe(false);
   });
+  it('at once too where he has not moved since the app was opened again', () => {
+    tab.scrollPositions = { 'journal-viewer-e1': { y: 500, pct: 0, anchorKey: 'journal:e1:b', anchorOff: 420 } };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: { ...at('journal-viewer', 'e1') } });
+    settleRestoreRaf();
+    act(() => { vi.advanceTimersByTime(3000); });
+    rerender(at('journal-editor', 'e1'));
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(500);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
   it('another entry still opens at its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
     settleRestoreRaf();
