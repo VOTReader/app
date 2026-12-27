@@ -711,7 +711,7 @@ function App() {
       <AnnotationDomSync
         screen={screen}
         letterId={letterId} studiesLoading={studiesLoading}
-        placeKey={[screen, bookId, chapterNum, letterId, studyId, studyChapterId].join('|')}
+        placeKey={[screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId].join('|')}
         noteSheetTarget={noteSheetTarget}
         setNoteSheetTarget={setNoteSheetTarget}
       />
