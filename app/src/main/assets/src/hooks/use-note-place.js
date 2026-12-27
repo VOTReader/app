@@ -162,7 +162,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     const at = el.getBoundingClientRect();
     const under = at.bottom + CLEAR - card.offsetTop;
     // a phone on its side has no such air under the bar: the middle of what the card leaves
-    const room = at.top - Math.min(page.getBoundingClientRect().top + UNDER_BAR, (headOf(page, '.back-hint-row:not(.at-head)') + card.offsetTop - at.height) / 2);
+    const room = at.top - Math.min(page.getBoundingClientRect().top + UNDER_BAR, (headOf(page, '.back-hint-row:not(.at-head)') + card.offsetTop - at.bottom + at.top) / 2);
     if (under <= 0 || room <= 0) return;
     const by = Math.min(under, room);
     const to = page.scrollTop + by;
