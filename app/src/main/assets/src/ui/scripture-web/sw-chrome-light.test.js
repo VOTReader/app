@@ -176,4 +176,15 @@ describe('the Scripture Web chrome reads on its black canvas in the light theme 
       expect(onBlack(light), `light ink ${light.join(',')} on #000`).toBeGreaterThanOrEqual(4.5);
       expect(light).toEqual(dark);
     });
+
+  it('the line that says to turn the phone, outside the root, is the web\'s own dark in both themes', () => {
+    const line = document.body.appendChild(document.createElement('p'));
+    line.className = 'sw-turn-line';
+    const dark = inkOf(line);
+    document.body.classList.toggle('light', true);
+    const light = inkOf(line);
+    expect(onBlack(light), `light ink ${light.join(',')} on #000`).toBeGreaterThanOrEqual(4.5);
+    expect(light).toEqual(dark);
+    expect(ruleBody('.sw-turn-line'), 'its ground is the panel\'s, never the theme\'s sheet').toMatch(/background: var\(--sw-panel\)/);
+  });
 });
