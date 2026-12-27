@@ -35,6 +35,12 @@ describe('a topic in a wide window', () => {
   });
 });
 
+describe('Saved answers with bookmarked topics and marks', () => {
+  it('the count of the marks stands clear of the topics above it: it speaks of the list below', () => {
+    expect(body('section+.ans-saved-note')).toBe('margin-top:24px');
+  });
+});
+
 describe('an "Also see:" row of several names', () => {
   it('puts the names under its lead before one of them pushes the page sideways', () => {
     expect(body('.ans-reading .ans-alsosee.is-multi')).toBe('flex-wrap:wrap');
