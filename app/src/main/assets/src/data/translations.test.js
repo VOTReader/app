@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, tellShown, shownTranslations, saveShown, _translationLoaded, _translationPromises, pageRef } from './translations.js';
+import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, tellShown, shownTranslations, saveShown, _translationLoaded, _translationPromises, numberIn, pageRef } from './translations.js';
 
 beforeEach(() => {
   globalThis.BIBLE_KJV = {
@@ -125,6 +125,17 @@ describe('translateVerse — sparse overlay base chain', () => {
       expect(pageRef(r, code), JSON.stringify(p) + ' ' + code).toBe(r);
     }
     expect(pageRef(null, 'web')).toBeNull();
+  });
+
+  it('two verses that some Bibles print the other way round: each under the number it has there, and no other verse moves', () => {
+    const at = (/** @type {string} */ from, /** @type {string} */ to, book = 'philippians', ch = 1) => [15, 16, 17, 18].map((n) => numberIn(book, ch, n, from, to));
+    expect(at('kjv', 'bsb')).toEqual([15, 17, 16, 18]);
+    expect(at('net', 'nkjv')).toEqual([15, 17, 16, 18]);
+    for (const [from, to] of [['asv', 'ebr'], ['web', 'kjv'], ['bsb', 'bsb']]) expect(at(from, to), from + ' ' + to).toEqual([15, 16, 17, 18]);
+    expect(at('kjv', 'bsb', 'philippians', 2)).toEqual([15, 16, 17, 18]);
+    // Matthew by either of its names: the page's, and a recording's.
+    for (const book of ['matthew-plain', 'matthew']) expect([12, 13, 14, 15].map((n) => numberIn(book, 23, n, 'web', 'kjv')), book).toEqual([12, 14, 13, 15]);
+    expect(numberIn('matthew', 23, 13, 'vot-matthew', '')).toBe(13);
   });
 
   it('hnv: an EMPTY shipped verse is a miss, so 16:25 takes the alias, not the blank', () => {

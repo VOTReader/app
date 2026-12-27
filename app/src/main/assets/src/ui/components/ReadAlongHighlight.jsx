@@ -107,6 +107,7 @@ import { verseAt } from '../sheets/verse-tap.js';
 import { caretAt } from '../sheets/selection-drag.js';
 import { listenInPlan } from '../../utils/plan-mode.js';
 import { IconFrame } from './UiIcon.jsx';
+import { numberIn } from '../../data/translations.js';
 
 const HL_NAME = 'vot-reading';
 /** How long a deliberate user scroll suspends follow-scroll. */
@@ -166,18 +167,20 @@ function _altRowsFor(track) {
  * existing whole-block sentinel, and the "block index" column carries the
  * verse NUMBER rather than a positional index — verse number is stable across
  * translations where an index is not (WEB has no Acts 8:37, so its verse 38
- * sits at index 37). A verse the rendered chapter lacks simply fails to
- * resolve and paints nothing.
+ * sits at index 37). Where two verses change places between the Bible read and
+ * the one on the page, the number is the page's (numberIn). A verse the
+ * rendered chapter lacks simply fails to resolve and paints nothing.
  *
  * @param {string} bookId
  * @param {number} chapter
- * @param {string} volKey  e.g. 'bible-brm-kjv' — translated to its EDITION id
- *   by bibleSyncGlobalFor (utils/audio-track.js), never sliced by hand.
+ * @param {any} ed  the recording's edition (BIBLE_AUDIO_EDITIONS); its volKey is
+ *   translated to its EDITION id by bibleSyncGlobalFor, never sliced by hand.
+ * @param {string} [page]  the Bible on the page; left out, the recording's own
  * @returns {any[] | null}
  */
 const _bibleRowCache = new Map();
 
-function _bibleRowsFor(bookId, chapter, volKey) {
+function _bibleRowsFor(bookId, chapter, ed, page = ed.translation) {
   // The expanded rows are CACHED, and that is not an optimisation. `rows` is a
   // render-time value feeding the frags memo, which feeds the dependency array
   // of the rAF loop; handing back a freshly allocated array each render would
@@ -187,8 +190,8 @@ function _bibleRowsFor(bookId, chapter, volKey) {
   const g = /** @type {any} */ (globalThis);
   // A volKey no edition claims is not our problem to guess about — it reads
   // as "no table", the same as one that just hasn't loaded yet.
-  const table = g[bibleSyncGlobalFor(volKey) || ''];
-  const cacheKey = volKey + ':' + bookId + ':' + chapter;
+  const table = g[bibleSyncGlobalFor(ed.volKey) || ''];
+  const cacheKey = [ed.volKey, bookId, chapter, page].join(':');
   const hit = _bibleRowCache.get(cacheKey);
   // The cached rows are only valid for the TABLE they were expanded from.
   // Holding them by key alone would serve a previous table's timings after
@@ -200,7 +203,7 @@ function _bibleRowsFor(bookId, chapter, volKey) {
   if (!Array.isArray(cs) || !cs.length) return null;   // not loaded yet — do NOT cache the miss
   const rows = [];
   for (let i = 0; i < cs.length; i++) {
-    if (cs[i] > 0) rows.push([cs[i] / 100, i + 1, -1, -1, 0]);
+    if (cs[i] > 0) rows.push([cs[i] / 100, numberIn(bookId, chapter, i + 1, ed.translation, page), -1, -1, 0]);
   }
   const out = rows.length ? rows : null;
   _bibleRowCache.set(cacheKey, { table, rows: out });
@@ -246,9 +249,10 @@ function _partOf(key, track) {
  * @param {string} key
  * @param {any} track
  * @param {number} [chapter] - the VIEWED chapter, for Bible surfaces only
- * @param {string} [paintVolKey] - the volKey of the edition PLAYING, resolved
- *   from the recording's own asset name. Bible surfaces only; '' or absent
- *   means paint nothing rather than fall back to the Settings edition.
+ * @param {any} [paintEd] - the edition PLAYING, resolved from the recording's
+ *   own asset name. Bible surfaces only; '' or null means paint nothing rather
+ *   than fall back to the Settings edition.
+ * @param {string} [page] - the Bible on the page, for its verse numbers
  * @returns {any[] | null}
  */
 /**
@@ -265,7 +269,7 @@ function _sectionRowsFor(key, track, sectionKey) {
   return (table && table[key]) || null;
 }
 
-function _syncFor(key, track, chapter, paintVolKey, sectionKey) {
+function _syncFor(key, track, chapter, paintEd, sectionKey, page) {
   const g = /** @type {any} */ (globalThis);
   // Bible first, and never through the letters' primary-asset check below —
   // that reads AUDIO_MANIFEST, while Bible recordings live in
@@ -278,8 +282,8 @@ function _syncFor(key, track, chapter, paintVolKey, sectionKey) {
     // The table belongs to the RECORDING, never to the Settings edition. A
     // recording whose name claims no edition we know paints nothing rather
     // than borrowing whatever the setting happens to say.
-    if (!paintVolKey) return null;
-    return _bibleRowsFor(key.slice(key.indexOf(':') + 1), chapter, paintVolKey);
+    if (!paintEd) return null;
+    return _bibleRowsFor(key.slice(key.indexOf(':') + 1), chapter, paintEd, page);
   }
   const alt = _altRowsFor(track);
   if (alt) return alt;
@@ -325,7 +329,7 @@ export function liveBibleFragments(track) {
   if (!(chapter > 0)) return null;
   const ed = resolveBibleAudio({ track }).paint;
   if (!ed) return null;
-  return _bibleRowsFor(track.key.slice(track.key.indexOf(':') + 1), chapter, ed.volKey);
+  return _bibleRowsFor(track.key.slice(track.key.indexOf(':') + 1), chapter, ed);
 }
 
 /**
@@ -860,6 +864,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // id; a body that ships audio under none of our editions).
   const paintEd = chapter ? resolveBibleAudio({ track }).paint : null;
   const paintVolKey = paintEd ? paintEd.volKey : '';
+  const page = textKey.split(':')[0];   // the Bible on the page
   // A Bible track's key carries its own edition, so `track.key === key` asked
   // "is this book playing IN THE SETTINGS EDITION" — and answered no for a
   // library recording of the same book from any other edition, killing the wash
@@ -980,7 +985,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // off it), its verse is washed on that chapter too, which stands beside this one, so the page that slides in under the
   // thumb already has the wash, and stands at the voice (_standAtVoice). No glide, no hold, no pill.
   const nearCh = chapter && loaded && readAlongOn && track && track.key ? AudioPlayer.bibleChapterOfTrack(track) : 0;
-  const nearRows = nearCh && nearCh !== chapter && Math.abs(nearCh - chapter) === 1 ? _bibleRowsFor(letterId, nearCh, paintVolKey) : null;
+  const nearRows = nearCh && nearCh !== chapter && Math.abs(nearCh - chapter) === 1 ? _bibleRowsFor(letterId, nearCh, paintEd, page) : null;
   const nearAt = nearRows ? fragmentAt(nearRows, st.time) : -1;
   React.useEffect(() => {
     if (!nearRows || nearAt < 0 || typeof document === 'undefined') return undefined;
@@ -1039,7 +1044,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       if (id != null) { try { cancelAnimationFrame(id); } catch (_e) { /* frame source gone */ } }
     };
   }, [nearLetterFrags, nearLetterPlaying, nearLetterId, hlKeyFn, st.time, readAlongFollow]);
-  const rows =(loaded && readAlongOn) ? _syncFor(key, track, chapter, paintVolKey, sectionKey) : null;
+  const rows = (loaded && readAlongOn) ? _syncFor(key, track, chapter, paintEd, sectionKey, page) : null;
   // An alternate rendition's rows are keyed by ASSET, so they describe exactly
   // one recording and are always part 0 — the queue-position part index means
   // nothing to them. Bible rows are per CHAPTER and likewise always part 0, and
