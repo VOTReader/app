@@ -70,7 +70,7 @@ export function canDrawInBackground(tab) {
 
 /** The tab fields the route deps carry under the same name (use-tabs Tab). */
 const TAB_FIELDS = ['screen', 'bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'journalEntryId',
-  'fromStudies', 'genreId', 'audioColKey', 'mode', 'showStudy', 'surpriseAnchor', 'titleFocusHidden',
+  'genreId', 'audioColKey', 'mode', 'showStudy', 'surpriseAnchor', 'titleFocusHidden',
   'headingsFocusHidden', 'fromWtlb', 'fromSearch', 'fromSurprise', 'fromSearchIndex', 'searchLanding', 'searchQuery',
   'searchScope', 'searchContext', 'navOrigin', 'gardenPage'];
 /**

@@ -339,19 +339,17 @@ describe('screen-routes — matthew-idx onBack mirrors hardware-back (hub parity
     return { el, props };
   };
 
-  it('plain back goes to Scriptures (its parent hub), not Home', () => {
-    const { el, props } = idxProps();
-    el.props.onBack();
-    expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
-    expect(props.goHome).not.toHaveBeenCalled();
-    expect(el.props.backLabel).toBe('The Bible');
-  });
-
-  it('back with an active genre returns to scripture-genre', () => {
-    const { el, props } = idxProps({ genreId: 'gospels' });
-    el.props.onBack();
-    expect(props.setScreen).toHaveBeenCalledWith('scripture-genre');
-    expect(props.goScripturesHome).not.toHaveBeenCalled();
+  // 2026-12-27: the Bible lists a Matthew of its own, so the Study Bible's chapters are Studies' however the reader came: opened
+  // from Home's Continue they said "Back to The Bible", where Matthew is the other one.
+  it('plain back goes to Studies, where the Study Bible is listed, with a part of the Bible open before or not', () => {
+    for (const over of [undefined, { genreId: 'gospels' }]) {
+      const { el, props } = idxProps(over);
+      el.props.onBack();
+      expect(props.goStudiesHome).toHaveBeenCalledTimes(1);
+      expect(props.goScripturesHome).not.toHaveBeenCalled();
+      expect(props.goHome).not.toHaveBeenCalled();
+      expect(el.props.backLabel).toBe('Studies');
+    }
   });
 
   it('back from a study still goes to Studies (regression guard)', () => {
