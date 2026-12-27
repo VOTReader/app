@@ -6086,6 +6086,12 @@
     body.light .picker-footer { background: var(--bg); }
     .picker-footer > .ui-btn { flex: 1 1 auto; padding: 0 12px; }
     .picker-footer > .picker-footer-whole { padding: 0 10px; font-size: var(--ts-value); }
+    /* On a wide screen the words keep a page's measure, and the bar and the buttons stand over them. */
+    @media (min-width: 768px) {
+      .picker-screen { --gutter: max(20px, calc((100% - 40rem) / 2)); }
+      .picker-header.rd-vpick-bar { padding-inline: calc(var(--gutter) - 12px); }
+      .picker-footer { padding-inline: var(--gutter); }
+    }
 
     /* ── AUTO-SCROLL transport pill (AutoScrollControl) ──
        Portaled to <body>, so the strip of pages never carries it off. width:max-content defeats the left:50% shrink-to-fit
