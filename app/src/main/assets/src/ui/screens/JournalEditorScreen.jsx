@@ -603,6 +603,10 @@ export function JournalEditorScreen(props) {
       var eid = entryIdRef.current;
       if (!eid) return;
       noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
+      // Nothing here the disk does not hold: no draft. After "Delete all my data" in another tab, that draft put the
+      // entry back when this tab was loaded again.
+      var kept = keptRef.current;
+      if (kept && kept === seenRef.current && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })) return;
       var n = writeDown();
       if (n) _markJournalDraftDurableWhenSaved(eid, n);
     }
