@@ -11,13 +11,37 @@ import { SectionLabel } from './UiParts.jsx';
 /** Recent searches shown (the store keeps more). */
 const RECENTS = 4;
 
-/** "Try one of these": what people search most, and topics of the Volumes (index.html SRCH_QUICK_PICKS). @param {{ onPick: (q: string) => void }} props */
-export function SrchPicks({ onPick }) {
+const SIX_HOURS = 6 * 3600000;
+
+/**
+ * The ten offered at a moment: seven of the Volumes and three of the Bible, or ten of the side searched. Others take
+ * their place at midnight, six, noon and six; each pool goes round in its own order (index.html SRCH_QUICK_PICKS).
+ * @param {number} now @param {string} [side] @returns {string[]}
+ */
+export function picksAt(now, side) {
+  const turn = Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / SIX_HOURS);
+  const next = (/** @type {string} */ pool, /** @type {number} */ n) => {
+    const all = SRCH_QUICK_PICKS[pool].split('|');
+    return Array.from({ length: n }, (_, k) => all[(turn * n + k) % all.length]);
+  };
+  if (side === 'volumes' || side === 'scriptures') return next(side, 10);
+  const bible = next('scriptures', 3);
+  return next('volumes', 7).flatMap((q, k) => (k % 2 ? [q, bible[(k - 1) / 2]] : [q]));
+}
+
+/** "Try one of these". The ten change when the page is opened or come back to, never under a finger. @param {{ side: string, onPick: (q: string) => void }} props */
+export function SrchPicks({ side, onPick }) {
+  const [now, setNow] = React.useState(Date.now);
+  React.useEffect(() => {
+    const back = () => { if (!document.hidden) setNow(Date.now()); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
   return (
     <>
       <SectionLabel>Try one of these</SectionLabel>
       <div className="srch-quick-row">
-        {SRCH_QUICK_PICKS.map((q) => <button key={q} type="button" className="srch-quick-chip" onClick={() => onPick(q)}>{q}</button>)}
+        {picksAt(now, side).map((q) => <button key={q} type="button" className="srch-quick-chip" onClick={() => onPick(q)}>{q}</button>)}
       </div>
     </>
   );
@@ -50,16 +74,16 @@ function Recents({ recents, setRecents, onPick }) {
 }
 
 /**
- * @param {{ title: string, recents: string[], setRecents: (r: string[]) => void, onPick: (q: string) => void, doors: Array<[string, string, (() => void) | null]> }} props
+ * @param {{ title: string, side: string, recents: string[], setRecents: (r: string[]) => void, onPick: (q: string) => void, doors: Array<[string, string, (() => void) | null]> }} props
  *   doors: an icon, a name and what it opens (null: not offered)
  */
-export function SrchStart({ title, recents, setRecents, onPick, doors }) {
+export function SrchStart({ title, side, recents, setRecents, onPick, doors }) {
   return (
     <>
       <h2 className="sr-only">{title}</h2>
       <p className="srch-hint">A word, a question, half a verse, or a place such as John 3:16.</p>
       {recents.length ? <Recents recents={recents} setRecents={setRecents} onPick={onPick} /> : null}
-      <SrchPicks onPick={onPick} />
+      <SrchPicks side={side} onPick={onPick} />
       <SectionLabel>Go to</SectionLabel>
       <div className="ui-group srch-goto">
         {doors.map(([icon, name, open]) => (open ? (

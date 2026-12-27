@@ -972,7 +972,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         {state.error && <div className="srch-error">Search didn’t work: {state.error}</div>}
 
         {(!query || (chars(qTrim) === 1 && !suggestOpen && !place)) && buildInfo.ready ? (
-          <SrchStart title={PLACEHOLDER[tab]} recents={settings.historyEnabled === false ? [] : recents} setRecents={setRecents} onPick={searchFor}
+          <SrchStart title={PLACEHOLDER[tab]} side={tab} recents={settings.historyEnabled === false ? [] : recents} setRecents={setRecents} onPick={searchFor}
             doors={[['shuffle', 'Surprise me', () => { if (onCommand) onCommand('random'); }], ['cal', 'Reading plans', onOpenPlans ? () => onOpenPlans() : null],
               ['music', 'Songs of the Letters', onOpenSongs ? () => onOpenSongs('') : null]]} />
         ) : null}
@@ -1091,7 +1091,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {nothing ? (
           <>
-            <SrchPicks onPick={searchFor} />
+            <SrchPicks side={tab} onPick={searchFor} />
             {/* WA3 (s-none, X-hidden 96): nothing found offers Answers as well as the picks. */}
             {typeof onOpenAnswers === 'function' ? (
               <ListGroup label="Or ask">
