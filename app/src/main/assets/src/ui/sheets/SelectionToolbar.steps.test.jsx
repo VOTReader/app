@@ -11,6 +11,7 @@ import { PassageDoor } from '../components/PassageDoor.jsx';
 import { openPassage } from '../../utils/passage-pick.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
+import { _resetToasts } from '../../utils/toast.js';
 
 const V = ['There was a man of the Pharisees named Nicodemus.', 'This man came to Jesus by night.', 'Jesus answered and said to him.'];
 const KEY = (/** @type {number} */ n) => 'bible:john:3:' + n;
@@ -49,8 +50,9 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  _resetToasts();
   const s = window.getSelection(); if (s) s.removeAllRanges();
-  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'snapSelectionRange']) delete g[k];
+  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'snapSelectionRange', 'hlId']) delete g[k];
   vi.useRealTimers();
 });
 
@@ -152,6 +154,27 @@ describe('a verse chosen by keyboard', () => {
     verse.focus();
     fireEvent.keyDown(verse, { key: 'Enter' });
     expect(said()).toBe('John 3:3: ' + V[2]);
+  });
+
+  // 2026-12-27: the second Enter fell on the verse the focus had come back to: chosen, with no toolbar for it
+  it('Enter pressed twice on a color: the second one chooses nothing', async () => {
+    Object.assign(g.AnnotationStore, { add: vi.fn(), all: () => ({}) });
+    g.hlId = () => 'hl_1';
+    render(<Reader />);
+    openDoor();
+    const yellow = /** @type {HTMLElement} */ (document.querySelector('.sel-color-btn[data-color="yellow"]'));
+    fireEvent.keyDown(document.activeElement || document.body, { key: 'Tab' });
+    act(() => { yellow.focus(); });
+    act(() => { yellow.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(g.AnnotationStore.add).toHaveBeenCalledTimes(1);
+    const verse = /** @type {HTMLElement} */ (document.activeElement);
+    expect(verse.className).toBe('verse');
+    fireEvent.keyDown(verse, { key: 'Enter' });
+    expect(words()).toBe('');
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    fireEvent.keyDown(verse, { key: 'Enter' });
+    expect(said(), 'a moment later it is asked for').toBe('John 3:1: ' + V[0]);
   });
 });
 
