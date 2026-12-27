@@ -172,6 +172,9 @@ describe('sweep v49: an element boundary before a text-less child', () => {
     for (const [html, said] of [
       ['<div class="poetry-line">Those who die in Messiah will</div><div class="poetry-line">Indeed look on</div>', 'Those who die in Messiah will Indeed look on'],
       ['Wait on the Lord<br>and be of good courage', 'Wait on the Lord and be of good courage'],
+      // a note of Matthew's study under its verses, at the chapter's end and in the text (StudyPanels, InlineNotes)
+      ['<span class="scripture-ref-tag">5:22, 29</span><span class="scripture-ref-text">Regarding Gei-Hinnom</span>', '5:22, 29 Regarding Gei-Hinnom'],
+      ['<span class="inline-note-tag">5:22, 29</span><span class="inline-note-cite">Regarding Gei-Hinnom</span>', '5:22, 29 Regarding Gei-Hinnom'],
     ]) {
       const block = document.createElement('div');
       block.dataset.hlKey = 'letter:poem:1';
