@@ -16,6 +16,7 @@ import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder,
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 import { psalmName } from '../../utils/chapter-name.js';
+import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
 
 export function _linkEndpointCategory(ep) {
@@ -124,7 +125,7 @@ export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, o
   var half = function(ep, word, open) {
     var label = endName(ep);
     var cat = _linkEndpointCategory(ep);
-    var preview = (ep && (ep.text || ep.preview)) || '';
+    var preview = normalizeExcerptDisplay(ep && (ep.text || ep.preview));
     return (
       <button type="button" className="link-half" onClick={function() { if (open) open(lnk); }} aria-label={word + ': ' + label + ', open it'}>
         <span className="link-half-word"><span>{word}</span>{cat && <span className="link-half-cat">{cat}</span>}</span>

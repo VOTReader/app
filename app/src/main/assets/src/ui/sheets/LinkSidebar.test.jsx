@@ -87,6 +87,15 @@ describe('LinkSidebar on a Bible verse (mw17 s29.4)', () => {
     delete window.LinkCard; delete window.resolveVerseText;
   });
 
+  it('a space stands where a chosen line ended', async () => {
+    window.LinkCard = (await import('../components/LinkCard.jsx')).LinkCard;
+    window.resolveVerseText = () => '';
+    stubStore([{ id: 'r1', created: 1, source: { type: 'letter', key: 'letter:wide-path:2', label: 'The Wide Path', text: 'have chosen!Repent, and kiss The' }, target: { type: 'bible', key: 'bible:john:3:16', label: 'John 3:16' } }]);
+    render(<LinkSidebar hlKey="bible:john:3:16" onClose={() => {}} onNavigate={() => {}} />);
+    expect(document.querySelector('.link-card-preview').textContent).toBe('have chosen! Repent, and kiss The');
+    delete window.LinkCard; delete window.resolveVerseText;
+  });
+
   it('at a later verse of a typed range the card shows the other passage, not the range itself', async () => {
     window.LinkCard = (await import('../components/LinkCard.jsx')).LinkCard;
     window.resolveVerseText = () => '';

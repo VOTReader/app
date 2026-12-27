@@ -32,6 +32,11 @@ describe('LinkRow (intuit-fix #26)', () => {
   });
 });
 
+it('a space stands where a chosen line ended, on the row as in "Links here"', () => {
+  const { container } = render(<LinkRow lnk={{ ...LNK, source: { type: 'letter', label: 'The Wide Path', text: 'have chosen!Repent, and kiss The' } }} />);
+  expect(container.querySelector('.link-half-quote').textContent).toBe('have chosen! Repent, and kiss The');
+});
+
 describe('LinkRowActionSheet', () => {
   it('keeps See in My Web in the menu (intuit-fix #26), and opens both ends with one icon (intuit-fix #85)', () => {
     render(<LinkRowActionSheet lnk={LNK} onClose={vi.fn()} onNavigateSource={vi.fn()} onNavigateTarget={vi.fn()} onMyWeb={vi.fn()} onDelete={vi.fn()} />);

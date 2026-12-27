@@ -9,6 +9,7 @@ import { useCutText } from '../../hooks/use-cut-text.js';
 import { relativeDate } from '../../utils/dates.js';
 import { endTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
+import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { UiIcon } from './UiIcon.jsx';
 import { quotesKept } from './VerseLines.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
@@ -31,7 +32,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   // empty when one side has an excerpt and the other doesn't.
   const otherText = other.text || preview || '';
   const usingFromFallback = !otherText && !!thisSide.text;
-  const rawText = otherText || thisSide.text || '';
+  const rawText = normalizeExcerptDisplay(otherText || thisSide.text);
   const [quoteRef, cut] = useCutText(rawText, expanded, 150);   // "Show more" by what the three lines cut
   const where = other.type === 'bible' ? bookCategory(other.bookId) :
     other.type === 'study' ? 'Matthew Study Bible' :
