@@ -26,6 +26,8 @@ import { JournalEditorScreen, restoreJournalDrafts } from './JournalEditorScreen
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
 import { JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
+import { setRemoteWriteFence, isStoreWriteFenced } from '../../stores/cached-store.js';
+import { IDBAdapter } from '../../stores/idb-adapter.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
@@ -222,6 +224,62 @@ describe('JournalEditorScreen — background-kill data safety', () => {
 
     expect(document.querySelector('.jrn-editor-title').value).toBe('current title');
     expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+  });
+});
+
+// Refuter, 2026-12-27: a tab opened while another one restores is held from its start (utils/other-tabs.js), so no save of
+// its own ever told it what is on the disk. An entry only open there left a draft all the same: it put the entry back after
+// the other tab had deleted it, and its old words over those written there since.
+describe('JournalEditorScreen — in a tab held from its start', () => {
+  const part = (id, text) => ({ id, type: 'p', text });
+  const entry = (...blocks) => ({ id: 'j_1', title: 'A', blocks, mood: null, created: 1, updated: 2 });
+  const words = () => (JournalStore.get('j_1') || { blocks: [] }).blocks.map((b) => b.text);
+  /** This tab loaded, with these entries on the disk. */
+  const load = async (list) => {
+    setRemoteWriteFence(false);
+    await JournalStore.whenSaved();   // an earlier test's save
+    await IDBAdapter.put('vot-journal', 'v', { list });
+    JournalStore._resetForTests();
+    await JournalStore._hydrate();
+  };
+  /** The entry stands open in the held tab and `typed` is written there, one after the other; then the tab is loaded again,
+   *  with what the other tab left on the disk. */
+  const held = async (typed, left) => {
+    await load([entry(part('b_1', 'a body'))]);
+    setRemoteWriteFence(true);
+    const page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    await act(async () => { await JournalStore.whenSaved(); });
+    for (const value of [null, ...typed]) {
+      if (value !== null) fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } });
+      await act(async () => { window.dispatchEvent(new Event('pagehide')); await JournalStore.whenSaved(); });
+    }
+    page.unmount();
+    await load(left);
+    restoreJournalDrafts();
+    await JournalStore.whenSaved();
+  };
+  beforeEach(() => { globalThis.isStoreWriteFenced = isStoreWriteFenced; });
+  afterEach(() => { setRemoteWriteFence(false); delete globalThis.isStoreWriteFenced; });
+
+  it('an entry only open there: deleted in the other tab it stays deleted, and what was written there stays', async () => {
+    await held([], []);
+    expect(JournalStore.get('j_1')).toBeFalsy();
+    await held([], [entry(part('b_1', 'a body, and there'))]);
+    expect(words()).toEqual(['a body, and there']);
+    expect(JournalStore.get('j_1').updated).toBe(2);
+  });
+
+  it('words typed there and taken back are nothing new either', async () => {
+    await held(['a body, and more', 'a body'], []);
+    expect(JournalStore.get('j_1')).toBeFalsy();
+    await held(['a body, and more', 'a body'], [entry(part('b_1', 'a body, and there'))]);
+    expect(words()).toEqual(['a body, and there']);
+    expect(JournalStore.get('j_1').updated).toBe(2);
+  });
+
+  it('new words there are joined to those written in the other tab', async () => {
+    await held(['a body, and here'], [entry(part('b_1', 'a body'), part('b_2', 'And there.'))]);
+    expect(words()).toEqual(['a body, and here', 'And there.']);
   });
 });
 
