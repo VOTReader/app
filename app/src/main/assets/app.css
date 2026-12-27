@@ -3830,6 +3830,7 @@
     .garden-loading.is-left { left:auto; right:50%; width:min(50cqw, 100cqh * 0.773); }
     .garden-loading.is-right { left:50%; width:min(50cqw, 100cqh * 0.773); }
     .garden-small.is-dim { opacity:0.14; }
+    .garden-small.is-done { visibility:hidden; transition:visibility 0s 0.3s; }   /* once the photograph has faded in over it (GardenView) */
     .garden-loading-text { padding:6px 14px; border-radius:var(--r-pill); background:rgba(0,0,0,0.72); animation:garden-late 0.3s 1.5s both; }
     @keyframes garden-late { from { opacity:0; } }
     /* ═══ end WS6 garden ═══ */
