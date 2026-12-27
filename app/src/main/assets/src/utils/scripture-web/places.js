@@ -2,7 +2,7 @@
    scripture-web/places — what a place of the web is called and where it opens
    in the reader: a verse, a stretch of them, a chapter, a link's end. Below
    describe.js, shelves.js and panel-model.js, which all name places
-   (Cluster F, bundle-d). resolveVerseText is a free global, asked at call time.
+   (Cluster F, bundle-d).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { chapterName } from '../chapter-name.js';
@@ -11,15 +11,6 @@ import { chapterName } from '../chapter-name.js';
 export function endpointLabel(ep) {
   if (!ep) return '';
   return ep.label || ep.key || '';
-}
-
-/** Verse text via the app's own resolver, once the Bible corpus has landed. */
-export function verseTextFor(ref) {
-  if (typeof resolveVerseText !== 'function') return '';
-  try {
-    const t = resolveVerseText({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse });
-    return t || '';
-  } catch (_e) { return ''; }
 }
 
 /**

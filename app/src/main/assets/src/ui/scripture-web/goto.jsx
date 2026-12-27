@@ -124,18 +124,18 @@ const NO_GOTO = Object.freeze({
 /**
  * The go-to. `web` is what it needs from the screen (CONTRACTS.md section 9): the graph, flyTo,
  * seekTo, openPanel, the journey, lightThreads, the live region's setAnnounce and the start prop; and
- * closePanel (a book opens nothing), openRow (the verse mode's own row, for [ and ]), the density and
- * mode, the camera's refs, the frame loop's onFrame and the root.
+ * closePanel (a book opens nothing), openRow (the verse mode's own row, for [ and ]), the density,
+ * the reader's translation and the mode, the camera's refs, the frame loop's onFrame and the root.
  * @param {{ graph?: any, flyTo?: Function, seekTo?: Function, openPanel?: Function, journey?: any,
  *   lightThreads?: Function, setAnnounce?: Function, start?: any, closePanel?: Function, openRow?: Function,
- *   density?: any, mode?: string, camRef?: any, viewRef?: any, focusRef?: any,
+ *   density?: any, translation?: string, mode?: string, camRef?: any, viewRef?: any, focusRef?: any,
  *   onFrame?: Function, rootRef?: any }} web
  * @returns {GoTo}
  */
 export function useGoTo(web) {
   const {
     graph, flyTo, seekTo, openPanel, journey, lightThreads, setAnnounce, start, closePanel, openRow,
-    density, mode, camRef, viewRef, focusRef, onFrame, rootRef,
+    density, translation, mode, camRef, viewRef, focusRef, onFrame, rootRef,
   } = web || {};
   const live = !!(camRef && viewRef && focusRef && flyTo && openPanel);
   const [isOpen, setOpen] = React.useState(false);
@@ -284,17 +284,17 @@ export function useGoTo(web) {
 
   // a verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes
   // the text when it does (review 2026-10-18; the signal hooks/use-lazy-bundles.js reads). The
-  // version is a dependency the memo's body never names: verseTextFor reads the corpus itself
+  // version is a dependency the memo's body never names: verseText reads the corpus itself
   const bibleVersion = React.useSyncExternalStore(subscribeBible, bibleCorpusVersion);
   const rows = React.useMemo(() => {
     if (!isOpen || !graph) return [];
     const v = viewRef && viewRef.current;
     const compact = !!(v && v.H && v.H / (v.DPR || 1) <= 500);
     const limit = compact ? GOTO_ROWS_COMPACT : GOTO_ROWS;
-    if (query.trim()) return goToRows(graph, query, { density, limit });
+    if (query.trim()) return goToRows(graph, query, { density, limit, translation });
     const been = journey && journey.trail ? journey.trail.stops.map((s) => s.label).reverse() : [];
-    return restRows(graph, { been, density, limit: compact ? limit : limit - 1 });
-  }, [isOpen, graph, query, density, viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+    return restRows(graph, { been, density, limit: compact ? limit : limit - 1, translation });
+  }, [isOpen, graph, query, density, translation, viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // with nothing typed the rows are offers: none is chosen until the arrows or the pointer choose it
   const selAt = rows.length && (moved || query.trim()) ? Math.min(sel, rows.length - 1) : -1;
   // the chosen row stays in view: a keyboard that leaves less than three rows scrolls the list
