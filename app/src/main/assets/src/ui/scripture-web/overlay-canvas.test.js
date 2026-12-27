@@ -782,6 +782,17 @@ describe('the deep band (r3-03): chapter numerals, verse ticks and numerals, the
     expect(hit).toEqual({ kind: 'chapter', book: ISA, chapter: 53 });
   });
 
+  // 1 John's last verse cut by the right edge: the edge named 3 John, over 2 John's head
+  it('the book named at the right edge is the next one, also where the edge cuts the last verse of a book', () => {
+    const v = FRAMES.pc, zoom = 300, half = v.W / 2 / (zoom * geo.fitPPV({ total: g.total }, v.W));
+    const bi = g.books.findIndex((b) => b.id === '1john'), end = g.chapters.filter((c) => c[0] === bi).reduce((n, c) => Math.max(n, c[2] + c[3]), 0);
+    for (const cut of [0.1, 0.6, 0.95, 1.4]) {
+      const t = paint('pc', zoom, end - cut - half).rec.texts(), to = t.find((c) => c.t === '›');
+      expect(to, 'the arrow at ' + cut).toBeTruthy();
+      expect(t.filter((c) => c.t === '2 JOHN' || c.t === '3 JOHN').map((c) => c.t), 'cut ' + cut).toEqual(['2 JOHN']);
+    }
+  });
+
   it('phone 300x on Isaiah 53: verse numerals every 5th, later every verse; no text under 12 CSS px anywhere', () => {
     for (const [zoom, every] of [[300, 5], [zMax('phone'), 1]]) {
       const { rec, fs } = paint('phone', zoom, ISA53_6);
