@@ -503,15 +503,17 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
 export function findNoteIconInsertionPoint(mark) {
   const container = mark.closest('[data-hl-key]');
   let after = mark;
-  if (!container || /\s$/.test(mark.textContent) || blockBoundaryOffsets(container).has(_markCharEnd(mark))) return after;
+  if (!container || /\s$/.test(mark.textContent)) return after;
+  const lineEnds = blockBoundaryOffsets(container);
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   walker.currentNode = mark;
-  let tn;
-  while ((tn = /** @type {Text} */ (walker.nextNode()))) {
+  let tn, at = _markCharEnd(mark);
+  while (!lineEnds.has(at) && (tn = /** @type {Text} */ (walker.nextNode()))) {
     if (mark.contains(tn)) continue;
     const n = tn.parentElement.closest(ANNOTATION_CHROME) ? 0 : /^[^\s.,;:!?…)\]"”’—-]*[.,;:!?…)\]"”’]*/.exec(tn.data)[0].length;
     if (n) after = tn;
     if (n < tn.length) { if (n) tn.splitText(n); break; }
+    at += n;   // a poem's line ends in a comma: behind it is the next line
   }
   return after;
 }

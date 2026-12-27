@@ -1333,6 +1333,8 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     expect(past(line('.<sup class="fn-ref">3</sup> Then'))).toBe('.');
     expect(past(line('<br>Then'))).toBe('');
     expect(past('<div data-hl-key="k"><div><mark id="m">captive</mark></div><div>That day</div></div>')).toBe('');
+    expect(past(line(',<br>Has touched'))).toBe(',');                    // the line ends behind the comma, not at the mark
+    expect(past('<div data-hl-key="k"><div><mark id="m">My chest</mark><em>,</em></div><div>Has touched</div></div>')).toBe(',');
   });
 
   it('applyNoteIcons: two groups ending together badge into one icon that opens the multi sheet', () => {
