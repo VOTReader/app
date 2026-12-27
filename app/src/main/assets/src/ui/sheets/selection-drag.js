@@ -574,8 +574,8 @@ export function startSelectionDrag(deps = {}) {
     setDragging(true);
     if (gecko) { armLease(); return; }
     // The browser scrolled the column far, in one go, to show an end it put somewhere else: undo it. (An iPhone's own
-    // scroll is put back whatever its size: onScroll.)
-    if (silent()) onScroll(null);
+    // scroll is put back whatever its size: onScroll. So is Safari's for a mouse, told only after this.)
+    if (silent() || mouseDown) onScroll(null);
     else if (Math.abs(c.scrollTop - knownTop) > c.clientHeight * 0.6) c.scrollTop = knownTop;
     knownTop = c.scrollTop;
     scrolled = 0;
@@ -603,8 +603,8 @@ export function startSelectionDrag(deps = {}) {
     const edge = dir > 0 ? e.bottom : e.top;
     if (mouseDown) {
       // The pointer tells where a mouse is (onPointerMove), and a mouse drag survives an end set from here: one the
-      // browser put off the column's text goes onto the text at the edge it went past at once.
-      if (gone) { const back = caretNear(c, edge, finger.x); if (back) setEnd(sel, back); }
+      // browser put off the column's text goes at once onto the text at the edge it went past; past a side, at the mouse's line.
+      if (gone) { const back = caretNear(c, finger.y, finger.x); if (back) setEnd(sel, back); }
       return;
     }
     lost = gone;

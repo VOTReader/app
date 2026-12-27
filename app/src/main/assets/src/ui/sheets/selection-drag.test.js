@@ -1005,17 +1005,41 @@ describe('a mouse and the keyboard', () => {
   it('an end a mouse drag loses (over the top bar the browser takes the hero) goes onto the top line at once', () => {
     col.scrollTop = 1000;
     mouseDown(46);
+    mouseTo(60, COL_TOP - 30);           // the page is told of the move before the browser moves the end
     browserMovesEnd(lineText[0], 2);
     flush();
     const line = lineOf(sel.focusNode);
     expect(yOf(line)).toBeGreaterThanOrEqual(COL_TOP);
     expect(yOf(line)).toBeLessThan(COL_TOP + 2 * LINE);
     expect(sel.anchorNode).toBe(textOn(46));
-    mouseTo(60, COL_TOP - 30);           // over the top bar: up, gently
-    runFrames(30);
+    runFrames(30);                       // over the top bar: up, gently
     expect(col.scrollTop).toBeLessThan(1000);
     expect(col.scrollTop).toBeGreaterThan(1000 - SPEED_MAX / 2);
     expect(yOf(lineOf(sel.focusNode))).toBeLessThan(COL_TOP + 2 * LINE);
+  });
+
+  // 2026-12-27, Safari with a mouse past the window's foot or head: it scrolls the column and moves the end before the page
+  // is told of either, and the page took the place the column had come to for its own: 1100 px in half a second.
+  it('Safari\'s own scroll, told only after the end it moved, is undone too', () => {
+    col.scrollTop = 1000;
+    mouseDown(46);
+    mouseTo(60, 300);
+    for (let i = 0; i < 5; i++) {
+      col.scrollTop += 110;
+      browserMovesEnd(textOn(lineAt(300)), 2);
+      col.dispatchEvent(new Event('scroll'));
+    }
+    expect(col.scrollTop).toBe(1000);
+  });
+
+  it('an end lost past a side of the window stays at the mouse\'s line', () => {
+    col.scrollTop = 1000;
+    mouseDown(46);
+    const line = lineAt(300);
+    mouseTo(WIDTH + 40, 300);
+    browserMovesEnd(lineText[0], 2);     // Safari: the first words of the page, or the last line that shows
+    flush();
+    expect(Math.abs(lineOf(sel.focusNode) - line)).toBeLessThanOrEqual(1);
   });
 
   it('an end over the player at the release lands on the last line that shows', () => {
