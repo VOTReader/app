@@ -27,7 +27,8 @@ import {
   runStatus, dayItems, planDays, itemsWords, minutesFor, dayNum, dateOf, todayKey, isReadingDay, missedDates, nthReadingDay, readingDaysBetween,
   schedule, dayDoneOn, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds, finishIfDone,
 } from '../data/plan-engine.js';
-import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.js';
+import { bookTitle, bookAt, chapterCount, runName, nounOf } from '../data/plan-catalog.js';
+export { nounOf };
 import { listOf } from '../data/plan-builder.js';
 import { placeOfKey, placeName } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
@@ -90,17 +91,6 @@ export function readingName(it) {
 
 /** @param {PlanRun} run @param {PlanItem} it @returns {Reading} */
 const readingOf = (run, it) => ({ k: it.k, ...readingName(it), minutes: minutesFor(Number(it.w) || 1), done: it.k in (run.ticks || {}), own: (run.own || {})[it.k] || '' });
-
-/** The collections of short pieces the app calls entries, by read key (SrchGroup.jsx says the same). */
-const ENTRIES = new Set(['wtlb-one', 'wtlb-two', 'the-blessed']);
-
-/** What to call some titled pages together: letters, entries (Words To Live By), topics (Answers) or readings. @param {PlanItem[]} items */
-export function nounOf(items) {
-  const bids = new Set(items.map(bidOf));
-  if (bids.has('answers') && bids.size === 1) return 'topic';
-  if (bids.size && [...bids].every((b) => ENTRIES.has(b))) return 'entry';
-  return [...bids].some((b) => b === 'answers' || b === 'matthew' || b.startsWith('bible-study-')) ? 'reading' : 'letter';
-}
 
 /** Chapters, or psalms when they are nothing else. @param {PlanItem[]} items */
 const chapterNoun = (items) => (items.every((it) => bidOf(it) === 'psalms') ? 'psalm' : 'chapter');
