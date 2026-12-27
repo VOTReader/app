@@ -434,9 +434,9 @@ let _save = () => {};
  * @param {any} [chosen] settings.shownTranslations: a list of ids; anything else is all of them, and so is a library from before
  * @param {string} [reads] the one he reads @param {(chosen: string[] | 'all') => void} [save]
  */
-export function tellShown(chosen, reads = 'nkjv', save = () => {}) {
+export function tellShown(chosen, reads, save = () => {}) {
   _chosen = Array.isArray(chosen) ? chosen : null;
-  _reads = reads;
+  _reads = reads || 'nkjv';
   _save = save;
 }
 

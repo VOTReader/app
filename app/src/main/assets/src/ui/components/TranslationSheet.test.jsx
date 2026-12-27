@@ -82,6 +82,11 @@ describe('the translations in the list', () => {
     expect([codes(), lit()]).toEqual([['NKJV', label(MORE[0])], []]);
   });
 
+  it('a library that names no translation is read in the NKJV, which stays in the list', () => {
+    start({ translation: null, shownTranslations: [MORE[0]] });
+    expect(codes()).toEqual(['NKJV', label(MORE[0])]);
+  });
+
   it('the one he reads stays in it, whatever he taps', () => {
     start({ translation: MORE[1] });
     fireEvent.click(chip('Recommended'));
@@ -173,6 +178,33 @@ describe('what closing it says', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect([settings.translation, settings.shownTranslations.map(label)]).toEqual(['xa', ['NKJV', 'XA', label(MORE[0])]]);
     expect(toast()).toBe('');
+  });
+
+  it('Undo, with the sheet open again under it, is what the sheet shows and goes on from', () => {
+    start({ translation: 'nkjv' });
+    fireEvent.click(chip('Recommended'));
+    close();
+    open();
+    expect(codes()).toEqual(SET);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect([codes(), lit()]).toEqual([ALL, ['All ' + ALL.length]]);
+    press('Edit');
+    fireEvent.click(row(MORE[0]));
+    expect(settings.shownTranslations.map(label)).toEqual(ALL.filter((c) => c !== label(MORE[0])));
+    close();
+    expect(toast(), 'and what this visit changed is that one').toBe(label(MORE[0]) + ' removedUndo');
+  });
+
+  it('Undo takes back that visit alone: what he puts in before he presses it stays', () => {
+    start({ translation: 'nkjv', shownTranslations: ['nkjv', 'xa', MORE[0]] });
+    press('Edit');
+    fireEvent.click(row(MORE[0]));
+    close();
+    open();
+    press('Edit');
+    fireEvent.click(row(MORE[1]));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(settings.shownTranslations.map(label)).toEqual(['NKJV', 'XA', label(MORE[0]), label(MORE[1])]);
   });
 
   it('Undo for a reader who had all of them is all of them, those to come too', () => {
