@@ -607,7 +607,7 @@ describe('bottom dock stack (cz1)', () => {
   it('Google’s search bar has its own foot on the sheet of the chosen words, and none where nothing sets it', () => {
     expect(decl('\n    .sel-toolbar {', 'border-bottom')).toBe('var(--google-sheet, 0px) solid transparent');
     // that much higher too, as far as the screen goes
-    expect(bare).toMatch(/\.sel-toolbar, \.vot-large-text \.sel-toolbar\.rd-sheet \{ max-height: calc\(60vh \+ min\(var\(--google-sheet, 0px\), max\(0px, 100dvh - 60vh - var\(--dock-nav-bottom\) - 72px\)\)\); \}/);
+    expect(bare).toMatch(/\.sel-toolbar\.rd-sheet, \.vot-large-text \.sel-toolbar\.rd-sheet \{ max-height: calc\(60vh \+ min\(var\(--google-sheet, 0px\), max\(0px, 100dvh - 60vh - var\(--dock-nav-bottom\) - 72px\)\)\); \}/);
   });
   it('each control stands on the rows under it', () => {
     expect(decl('\n    .ascroll-pill {', 'bottom')).toBe('calc(var(--dock-floor) + var(--dock-player))');

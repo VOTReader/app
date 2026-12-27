@@ -124,7 +124,7 @@ describe('app.css: a window with room', () => {
   // and the sheet lay on the words it was for.
   it('the sheet of the chosen words keeps its limit there, so that they stay in sight above it', () => {
     expect(block).toMatch(/\.rd-sheet \{[^}]*max-height:/);
-    expect(CSS).toMatch(/\n\s*\.sel-toolbar\.rd-sheet, [^{}]*\{ max-height: 60vh; \}/);
+    expect(CSS).toMatch(/\n\s*\.sel-toolbar\.rd-sheet, [^{}]*\{ max-height: calc\(60vh \+ [^{}]*\}/);
   });
   it('sheets to pick from or answer stand in the middle, over a keyboard', () => {
     expect(block).toMatch(/\.select-sheet \{ top: 0; bottom: var\(--keyboard-height, 0px\); height: fit-content;[^}]*margin: auto;/);
