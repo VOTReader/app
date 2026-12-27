@@ -44,6 +44,8 @@
        bug where popstate consumes an entry, handleAndroidBack mutates
        state, the effect fires, and a new pushState restores the
        entry — back navigation now requires two presses.
+     - noteStep(): a link followed to a passage of the page he is on opens
+       no page and is a step all the same, with one entry of its own.
 
    DOES NOT OWN:
      - The popstate listener (W1.5(d), in useAndroidBack).
@@ -84,6 +86,8 @@ import { openingUp, plainAddress, whenOpened } from '../utils/opening.js';
 // by the next effect run. Persists across renders intentionally; the
 // effect always reads-and-clears in one step so a stale flag can't strand.
 let _suppressNextPush = false;
+// A link was followed that opens no page (noteStep), consumed by the next effect run too.
+let _stepDue = false;
 
 // W38: entries this page pushed above its own that no popstate has used yet.
 // The browser's Back reaches the app only while one is left; at the page's own
@@ -147,6 +151,15 @@ export function clearSuppressNextHistoryPush() {
  */
 export function isHistoryPushSuppressed() {
   return _suppressNextPush;
+}
+
+/**
+ * He followed a link to a passage of the page he is on: a step for the browser's Back like any other, though no page moves.
+ *
+ * @returns {void}
+ */
+export function noteStep() {
+  _stepDue = true;
 }
 
 /**
@@ -226,7 +239,7 @@ function appIsBehind() {
 
 /** Test seam: forget the page's entry count and number, boot seed and flag. @returns {void} */
 export function _resetHistoryEntries() {
-  _suppressNextPush = false;
+  _suppressNextPush = _stepDue = false;
   _ownEntries = _at = 0;
   _bootSeeded = false;
 }
@@ -299,23 +312,22 @@ export function useHistorySync({
       return;
     }
 
-    if (lastKeyRef.current === key) {
-      // Same key as last commit — StrictMode re-invocation, or a
-      // re-render that didn't actually change the watched deps. No-op.
-      return;
-    }
-
+    // Every commit, whether a page moved or not. A re-render (StrictMode's second run too) is nothing; a link within the page
+    // is one entry, with what else it moves; and the Back that undoes it leaves the flag to nobody: it waited for the
+    // next page he opened and took that one's entry.
+    const step = _stepDue || lastKeyRef.current !== key, back = _suppressNextPush;
     lastKeyRef.current = key;
+    _stepDue = _suppressNextPush = false;
     if (openingUp()) return;   // the app going to the link's words, under the opening page: the page's own entry is theirs
 
-    if (_suppressNextPush) {
+    if (back) {
       // This nav was triggered by Escape or popstate via handleAndroidBack
       // (W1.5(c)/(d)). Don't double-push or back would require N+1 presses.
       // W38: but where it lands with no entry left, add the one its Back needs.
-      _suppressNextPush = false;
       keepBackEntry(screen);
       return;
     }
+    if (!step) return;
 
     // Forward navigation about to push → disarm any pending root-exit
     // toast per the TIMER-CLEAR-ON-FORWARD-NAV invariant
@@ -329,13 +341,5 @@ export function useHistorySync({
     // the app continues to work, just without browser-back support
     // (handleAndroidBack still routes via the in-app back affordances).
     pushHistoryEntry();
-  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, genreId, gardenPage, journalEntryId]);
-
-  // A Back that moved the app but no page (a link inside one page undone): the effect above did not run, and the flag
-  // would wait for the next page he opens and take its entry.
-  React.useEffect(() => {
-    if (!_suppressNextPush) return;
-    _suppressNextPush = false;
-    keepBackEntry(screen);
   });
 }

@@ -42,6 +42,8 @@
                                   still unwinds to History with no pill.
      (A page turn that carries the way back along writes the top entry's
       destSnapshot itself, in its one patch: utils/reading-list.js turnPatch.)
+     (The place an entry's page was left at, `leftAt`, is written and read by
+      useScrollMemory: one page can stand on the way back twice.)
 
    DOES NOT OWN:
      - _navToLinkRef / navigateToLink / the deferred `_navToLinkRef.current
@@ -90,9 +92,8 @@ import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
-import { PlatformBridge } from '../utils/platform-bridge.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
-import { pushHistoryEntry } from './use-history-sync.js';
+import { noteStep } from './use-history-sync.js';
 import { markedWordsDrawn } from '../renderer/mark-keys.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
@@ -203,7 +204,7 @@ export function useFromLetterStack({
     if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
       const el = column();
       if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
-      if (!PlatformBridge.isAndroid) pushHistoryEntry();   // a step like any other for the browser's Back
+      noteStep();
       markedWordsDrawn();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });

@@ -1292,6 +1292,41 @@ describe('useAndroidBack + useHistorySync — W38 browser Back never runs out on
       expect(r.current.nav.screen).toBe('bible-idx');
     });
 
+    // An entry opened out of Matthew's study has the study's chapter still beside it on the tab. A link in it to its own words takes
+    // that away: the address moves, the page does not, and it is one step.
+    it('a link that also takes the study from beside the page is one step, not two', () => {
+      const beside = at('vot-one-letter', { letterId: 'the-wide-path', bookId: 'matthew', chapterNum: 5 }), alone = at('vot-one-letter', { letterId: 'the-wide-path' });
+      const r = app(at('home'));
+      r.current.go(beside);
+      act(() => {
+        r.current.links.pushFromLetter({ sourceScreen: 'vot-one-letter', sourceLetterId: 'the-wide-path', sourceBookId: 'matthew', sourceChapterNum: 5, sourceLetterTitle: 'The Wide Path', destSnapshot: alone });
+        r.current.go(alone);
+      });
+      expect(pushes).toBe(2);
+      act(() => pop());
+      expect(r.current.nav).toEqual(beside);
+      expect(pushes).toBe(2);
+      r.current.go(at('settings'));
+      expect(pushes).toBe(3);
+    });
+
+    // A page a friend's link opened has no entry of its own: its Back goes back to the chat. A link followed in it is his own step.
+    it('in a page a friend’s link opened, a link has its own Back; the friend’s link has none, also to the page he had open', () => {
+      const w = /** @type {any} */ (window);
+      try {
+        w.__votOpening = { el: document.createElement('div') };
+        const r = app(at('home'));
+        r.current.go(john3);
+        act(() => r.current.links.pushFromLetter(inJohn3));   // a second link of his, to the chapter now open
+        expect(pushes).toBe(0);
+        w.__votOpening.el = null;
+        act(() => r.current.links.pushFromLetter(inJohn3));
+        expect(pushes).toBe(1);
+        act(() => pop());
+        expect(r.current.nav).toEqual(john3);
+      } finally { delete w.__votOpening; }
+    });
+
     // The entry is part of what the browser is told (use-history-sync), so this is a page like any other. The flag was
     // cleared for it all the same, and Back added an entry no touch had made: Chrome on a computer passes over those,
     // so the next Back left the app.
