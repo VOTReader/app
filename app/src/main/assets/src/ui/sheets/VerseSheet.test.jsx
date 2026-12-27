@@ -107,7 +107,7 @@ describe('the lists around a verse', () => {
     tapped('bible:john:3:16', 'For God so loved the world');
     fireEvent.click(tile(/^Related verses$/));
     fireEvent.click(inSheet().getByRole('button', { name: 'See it in the Scripture Web' }));
-    expect(open).toHaveBeenCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16 } });   // to go there: no check
+    expect(open).toHaveBeenCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 16 } });   // to go there: no check
     expect(sheet()).toBeNull();
   });
 
