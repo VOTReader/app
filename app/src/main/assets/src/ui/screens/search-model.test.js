@@ -60,6 +60,9 @@ describe('search-model', () => {
     try {
       expect([at(43, 43), at(44, 44), at(43, 45)]).toEqual(['BSB', 'NKJV', 'BSB; 44 NKJV']);
       expect(at(41, 48)).toBe('BSB; 41 NKJV');   // of the three it quotes
+      // on a slow line, or with no signal: refQuote gives the NKJV's words until the edition's file has come, and the card said BSB under them
+      delete g.BIBLE_BSB;
+      expect(at(43, 43)).toBe('NKJV');
     } finally { [g.TRANSLATION_OPTIONS, g.BIBLE_BSB] = had; }
   });
 
