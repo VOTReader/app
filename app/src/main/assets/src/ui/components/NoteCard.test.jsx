@@ -324,17 +324,26 @@ describe('the card and the page', () => {
     over.remove();
   });
   it('a number the card would cover is lifted clear of it, and pageLifted() says how far (autoscroll asks)', () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    const rest = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    let up = 0, grown = () => {};
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
-      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690, bottom: 710 } : { top: 0, bottom: 800 });
+      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690 - up, bottom: 710 - up } : { top: 0, bottom: 800 });
     });
+    vi.stubGlobal('ResizeObserver', class { constructor(f) { grown = f; } observe() { grown(); } disconnect() {} });   // as a browser's: heard once at once
     const before = pageLifted();
     render(<Page />);
     const page = $('.screen-scroll');
     page.scrollBy = vi.fn();
     fireEvent.click(num(1));
     expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 128 }));
-    expect(pageLifted() - before).toBe(128);
+    expect(pageLifted() - before).toBe(128);                                                  // asked twice before the glide began: one lift
+    page.scrollTop = up = 100; rest.mockReturnValue(560);                                     // "Compare" opens in it while the page still glides
+    grown();
+    expect(pageLifted() - before).toBe(168);
+    page.scrollTop = up = 168; rest.mockReturnValue(540);
+    grown();
+    expect(pageLifted() - before).toBe(188);
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
   it('a tap that only lifted the page changes nothing', () => {
