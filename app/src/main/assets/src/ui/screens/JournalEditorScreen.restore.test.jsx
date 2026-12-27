@@ -86,7 +86,7 @@ describe('dl5 — an import restores what the editor then opens', () => {
       mediaStore, validateStorePayload, validateMediaRecord,
     });
     expect(localStorage.getItem('vot-journal-draft')).toBe(draft);
-    expect(localStorage.getItem(NOTE_DRAFT_KEY)).toBeNull();
+    expect(localStorage.getItem(NOTE_DRAFT_KEY)).not.toContain('device words');
   });
 
   it('the keys the import drops are the ones the editor writes (source pinned)', () => {

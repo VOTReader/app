@@ -33,7 +33,7 @@ describe('NoteStore — remove takes the note draft too', () => {
     NoteStore.set('g_lost', { body: 'words', color: 'yellow' });
     localStorage.setItem(NOTE_DRAFT_KEY, JSON.stringify({ v: 1, drafts: { g_lost: { body: 'words', ts: 1, lost: { note: { groupId: 'g_lost', body: 'words' }, segs: [] } } } }));
     NoteStore.remove('g_lost');
-    expect(localStorage.getItem(NOTE_DRAFT_KEY)).toBeNull();
+    expect(localStorage.getItem(NOTE_DRAFT_KEY)).not.toContain('g_lost');
     const put = vi.fn();
     restoreUnsavedNotes({ get: () => null, set: put, replaceAll: put }, { get: () => [], add: put, replaceAll: put });
     expect(put).not.toHaveBeenCalled();

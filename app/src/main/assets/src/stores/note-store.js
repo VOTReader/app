@@ -7,7 +7,6 @@
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeNotesStore } from './store-merge.js';
-// note-draft is a leaf (no imports, no module state: localStorage only), so a copy in this bundle is the same one.
 import { clearNoteDraft } from '../utils/note-draft.js';
 
 /**
