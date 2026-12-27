@@ -172,32 +172,52 @@ describe('Find in this letter: the field feeds the same pill', () => {
   });
 });
 
-describe('Find in this topic: a folded section', () => {
-  it('is read, and opens for the place in it before the page goes there', () => {
-    const FoldHost = () => {
-      const mainRef = React.useRef(null);
-      return (
-        <div className="screen-scroll">
-          <div ref={mainRef}>
-            <p data-hl-key="wtlb:pride:0">an opening line</p>
-            <div className="ans-fold" style={{ display: 'none' }} ref={(el) => el && el.setAttribute('hidden', 'until-found')}><p data-hl-key="wtlb:pride:1">the flood came</p></div>
-          </div>
-          <FindInUnit anchor={null} unitId="pride" mainRef={mainRef} noun="topic" keyPrefix="wtlb:pride:" />
+describe('Find in this topic: its folded sections', () => {
+  /** A topic's page as AnswersTopic draws it folded: each section behind its button. */
+  function FoldHost({ folds = true }) {
+    const mainRef = React.useRef(null);
+    const [open, setOpen] = React.useState(/** @type {number[]} */ ([]));
+    const on = ' and the word went on.'.repeat(10);
+    const words = ['', 'the flood came' + on, 'then the flood went' + on, 'and it was dry' + on];
+    return (
+      <div className="screen-scroll">
+        <div ref={mainRef}>
+          <p data-hl-key="wtlb:pride:0">an opening line</p>
+          {[1, 2, 3].map((k) => (folds ? (
+            <React.Fragment key={k}>
+              <button type="button" onClick={() => setOpen((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]))}>Show</button>
+              <div className="ans-fold" ref={(el) => { if (el && open.includes(k)) el.removeAttribute('hidden'); else if (el) el.setAttribute('hidden', 'until-found'); }}><p data-hl-key={'wtlb:pride:' + k}>{words[k]}</p></div>
+            </React.Fragment>
+          ) : <p key={k} data-hl-key={'wtlb:pride:' + k}>{words[k]}</p>))}
         </div>
-      );
-    };
+        <FindInUnit anchor={null} unitId="pride" mainRef={mainRef} noun="topic" keyPrefix="wtlb:pride:" />
+      </div>
+    );
+  }
+  const shut = () => [...document.querySelectorAll('.ans-fold')].map((f) => f.hasAttribute('hidden'));
+
+  it('one opens for the place in it before the page goes there, and folds again when the find goes on', () => {
+    /** @type {boolean[][]} */ const at = [];
+    Element.prototype.scrollTo = vi.fn(() => { at.push(shut()); });
     render(<FoldHost />);
-    const fold = /** @type {HTMLElement} */ (document.querySelector('.ans-fold'));
-    const asked = vi.fn();
-    fold.addEventListener('beforematch', asked);
     openFromMenu();
     typeIn('flood');
-    expect(count()).toBe('1 of 1');
-    expect(asked).toHaveBeenCalledTimes(1);
-    expect(Element.prototype.scrollTo).not.toHaveBeenCalled();   // still shut: there is nowhere to go yet
-    fold.removeAttribute('hidden');   // the page opens the section (AnswersTopic toggleSec)
-    act(() => { vi.advanceTimersByTime(50); });
-    expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(1);
+    expect(count()).toBe('1 of 2');
+    fireEvent.click(document.querySelector('[aria-label="Next place"]'));
+    expect(at).toEqual([[false, true, true], [true, false, true]]);
+    expect(shut()).toEqual([true, false, true]);
+    fireEvent.click(document.querySelector('.find-pill-done'));
+    expect(shut()).toEqual([true, false, true]);   // the one he ended at stays open
+  });
+
+  it('"Fold sections" switched off under the find: it goes on', () => {
+    const r = render(<FoldHost />);
+    openFromMenu();
+    typeIn('flood');
+    r.rerender(<FoldHost folds={false} />);
+    act(() => { vi.advanceTimersByTime(200); });
+    fireEvent.click(document.querySelector('[aria-label="Next place"]'));
+    expect(count()).toBe('2 of 2');
   });
 });
 

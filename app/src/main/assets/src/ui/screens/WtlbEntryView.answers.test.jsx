@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { WtlbEntryView } from './WtlbEntryView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
+import { answersFoldable, answersTocRows } from '../../utils/answers-topic.js';
 
 vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; } }; });
 vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: () => null }));
@@ -78,6 +79,29 @@ describe('WtlbEntryView — an Answers topic has one Back (U5)', () => {
     expect(backs().map((b) => b.getAttribute('aria-label'))).toEqual(['Back to Answers']);
     fireEvent.click(backs()[0]);
     expect(onHome).toHaveBeenCalled();
+  });
+});
+
+describe('WtlbEntryView — a folded topic opened from a search', () => {
+  const FE = A.find((e) => answersFoldable(M[e.id]) && answersTocRows(e, M[e.id]).length >= 3);
+  const at = answersTocRows(FE, M[FE.id])[2].at + 1;
+  const hit = { type: 'excerpt', letterId: FE.id, para: at, text: FE.paragraphs[at].text.replace(/[*_{}]/g, '').slice(0, 60), find: { terms: ['lord'], label: 'lord' } };
+  const shut = () => [...document.querySelectorAll('.ans-fold')].map((f) => f.hasAttribute('hidden'));
+  afterEach(() => { localStorage.removeItem('vot-answers-fold'); });
+
+  it('stays folded, but for the section of the words he came for', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: [] }));
+    topic({ entry: FE, surpriseAnchor: hit });
+    expect(shut().length).toBeGreaterThan(2);
+    expect(shut().filter((x) => !x).length).toBe(1);
+    expect(document.querySelector('[data-hl-key="wtlb:' + FE.id + ':' + at + '"]').closest('.ans-fold').hasAttribute('hidden')).toBe(false);
+  });
+
+  it('"Fold sections" folds it there too: the switch went on and nothing moved', () => {
+    topic({ entry: FE, surpriseAnchor: hit });
+    expect(shut()).toEqual([]);
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+    expect(shut().length).toBeGreaterThan(2);
   });
 });
 

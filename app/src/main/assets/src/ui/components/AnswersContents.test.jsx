@@ -106,7 +106,7 @@ describe('AnswersTopic — a Contents jump (U4)', () => {
     const act2 = { cite: () => {}, source: () => {}, letter: () => {}, jump: (i, o) => seen.push({ i, pulse: o && o.pulse, el: o && o.el, sheetOpen: !!document.querySelector('.ans-sheet') }) };
     const mainRef = { current: null };
     render(<AnswersTopic entry={HD} entries={A} meta={M[HD.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-      mainRef={mainRef} isRead={() => false} pathOn={true} findOn={false} act={act2} nav={{}} />);
+      mainRef={mainRef} isRead={() => false} pathOn={true} act={act2} nav={{}} />);
     fireEvent.click(document.querySelector('.ans-contents-line'));
     const sh = document.querySelector('.ans-sheet');
     expect(sh).toBeTruthy();
@@ -130,7 +130,7 @@ describe('AnswersTopic — a Contents jump (U4)', () => {
 describe('AnswersTopic — the Contents door says its name (intuit-fix #41)', () => {
   it('the hero line is a button that says Contents; the sheet counts the same pieces as parts', () => {
     render(<AnswersTopic entry={HD} entries={A} meta={M[HD.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-      mainRef={{ current: null }} isRead={() => false} pathOn={true} findOn={false} act={{ cite: () => {}, source: () => {}, letter: () => {}, jump: () => {} }} nav={{}} />);
+      mainRef={{ current: null }} isRead={() => false} pathOn={true} act={{ cite: () => {}, source: () => {}, letter: () => {}, jump: () => {} }} nav={{}} />);
     const btn = document.querySelector('button.ans-contents-line');
     expect(btn.querySelector('.ans-more').textContent).toBe('Contents');
     expect(btn.textContent.replace(/\u00a0/g, ' ')).toContain(' parts · Contents');
