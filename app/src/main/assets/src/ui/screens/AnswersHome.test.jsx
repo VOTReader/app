@@ -842,6 +842,27 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
       expect(screen.getByRole('dialog').querySelector('.ans-meta').textContent).toBe('Scroll or double-click to zoom');
     } finally { vi.unstubAllGlobals(); _resetDeviceWord(); }
   });
+
+  // A phone upright: the sheet's head is over the stage, the chart lies in the stage's middle. A double tap brought up a place 169 px above the finger.
+  it('a double tap zooms at the finger, and leaves no empty band while there is more of the chart', () => {
+    render(<AnswersMedia {...base} />);
+    fireEvent.click(document.querySelector('.ans-thumb'));
+    const sheet = screen.getByRole('dialog'), stage = sheet.querySelector('.ans-zoom'), img = stage.querySelector('img');
+    const tall = () => (sheet.querySelector('.ans-meta') ? 556 : 584);   // the line under the stage goes with the first zoom, and the chart stands lower
+    for (const [k, v] of Object.entries({ offsetLeft: 24, offsetWidth: 342, offsetHeight: 302 })) Object.defineProperty(img, k, { value: v });
+    Object.defineProperty(img, 'offsetTop', { get: () => (tall() - 302) / 2 });   // measured from the stage
+    stage.getBoundingClientRect = () => ({ left: 0, top: 168, right: 390, bottom: 168 + tall(), width: 390, height: tall() });
+    const at = () => { const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(img.style.transform); return { left: 24 + Number(m[1]), top: 168 + (tall() - 302) / 2 + Number(m[2]) }; };
+    const tap = (x, y) => { for (const type of ['pointerDown', 'pointerUp']) fireEvent[type](stage, { pointerId: 1, clientX: x, clientY: y }); };
+    tap(195, 476); tap(195, 476);                                        // 171, 181 of the chart
+    expect(at().left + 171 * 2.5).toBeCloseTo(195, 0);
+    expect(at().top + 181 * 2.5).toBeCloseTo(476, 0);
+    const drag = (by) => { fireEvent.pointerDown(stage, { pointerId: 2, clientX: 200, clientY: 400 }); fireEvent.pointerMove(stage, { pointerId: 2, clientX: 200, clientY: 400 + by }); fireEvent.pointerUp(stage, { pointerId: 2 }); };
+    drag(900);
+    expect(at().top).toBe(168);                                          // its top edge at the stage's
+    drag(-1900);
+    expect(at().top + 302 * 2.5).toBe(752);                              // its foot at the stage's foot
+  });
   it('the chart follows the finger left of a pinch, and two quick drags are no double tap', () => {
     render(<AnswersMedia {...base} />);
     fireEvent.click(document.querySelector('.ans-thumb'));
