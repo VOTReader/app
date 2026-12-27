@@ -1445,6 +1445,13 @@ describe('JournalEditorScreen — writing on the page', () => {
       expect(caret()).toBe('three 5');
     });
 
+    it('or a press beside the buttons at the bottom takes no caret away: at a desktop\u2019s size a double click on New entry ends there', () => {
+      open([P('one', 'a')]);
+      const bar = document.querySelector('.jrn-ebar');
+      expect(fireEvent.mouseDown(bar), 'kept from taking the focus').toBe(false);
+      expect(fireEvent.mouseDown(bar.querySelector('.jrn-ebar-insert')), 'a button takes it').toBe(true);
+    });
+
     it('that ends a selection drawn with the mouse leaves the words selected', () => {
       open([P('one', 'a'), P('two', 'b')]);
       stand();

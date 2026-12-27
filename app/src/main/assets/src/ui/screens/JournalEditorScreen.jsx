@@ -1486,16 +1486,16 @@ export function JournalEditorScreen(props) {
   // It stands in the bottom bar's place, at the thumb and above the keyboard: under its block it lay far below the
   // words in a long paragraph.
   function formatBar() {
-    // Pressing a button must not take focus (and the selection) from the textarea.
+    // Pressing a button, or beside one, must not take focus (and the selection) from the textarea.
     var keep = function(e) { e.preventDefault(); };
     var press = function() { fmtPressRef.current = true; };
     var lift = function() { setTimeout(function() { fmtPressRef.current = false; }, 0); };
     return (
       <div className="jrn-ebar jrn-fmt-row" role="toolbar" aria-label="Mark the selected words"
-        onPointerDown={press} onPointerUp={lift} onPointerCancel={lift}>
-        <button type="button" className="jrn-fmt-btn jrn-fmt-bold" onMouseDown={keep} onClick={function() { applyFormat('bold'); }} aria-label="Bold" title="Bold">B</button>
-        <button type="button" className="jrn-fmt-btn jrn-fmt-italic" onMouseDown={keep} onClick={function() { applyFormat('italic'); }} aria-label="Italic" title="Italic">I</button>
-        <button type="button" className="jrn-fmt-btn jrn-fmt-ref" onMouseDown={keep} onClick={function() { applyFormat('ref'); }} title="Mark as a Scripture reference">Scripture</button>
+        onMouseDown={keep} onPointerDown={press} onPointerUp={lift} onPointerCancel={lift}>
+        <button type="button" className="jrn-fmt-btn jrn-fmt-bold" onClick={function() { applyFormat('bold'); }} aria-label="Bold" title="Bold">B</button>
+        <button type="button" className="jrn-fmt-btn jrn-fmt-italic" onClick={function() { applyFormat('italic'); }} aria-label="Italic" title="Italic">I</button>
+        <button type="button" className="jrn-fmt-btn jrn-fmt-ref" onClick={function() { applyFormat('ref'); }} title="Mark as a Scripture reference">Scripture</button>
       </div>
     );
   }
@@ -1933,7 +1933,9 @@ export function JournalEditorScreen(props) {
           <button type="button" className="ui-btn is-primary is-small" onClick={function() { setArranging(false); }}>Done</button>
         </div>
       ) : fmtSel ? formatBar() : (
-        <div className="jrn-ebar" role="toolbar" aria-label="Add to the entry">
+        <div className="jrn-ebar" role="toolbar" aria-label="Add to the entry"
+          onMouseDown={function(e) { if (e.target === e.currentTarget) e.preventDefault(); }}>
+          {/* pressed beside the buttons (the second of a double click on New entry), it leaves the caret where it is */}
           <button type="button" className="ui-btn is-primary is-small jrn-ebar-insert" onClick={openInsertSheet}><UiIcon name="plus" size="sm" />Insert</button>
           <button type="button" className="ui-btn is-small" onClick={handleInsertImage}><UiIcon name="img" size="sm" />Photo</button>
           <button type="button" className="ui-btn is-small jrn-ebar-voice" onClick={handleInsertAudio}><UiIcon name="mic" size="sm" />Voice</button>
