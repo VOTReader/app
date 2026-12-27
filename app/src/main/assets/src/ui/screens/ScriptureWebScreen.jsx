@@ -614,7 +614,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const { onKeyDown, goBack } = useWebKeys({
     filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack,
     graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
-    camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
+    camRef, camVRef, lastRailRef, viewRef, focusRef, modeRef, personalRef, zoomCapFor, yFrameFor,
     resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo,
   });
   backRef.current = goBack;

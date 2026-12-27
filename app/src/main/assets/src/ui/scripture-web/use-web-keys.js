@@ -20,7 +20,7 @@
    the go-to before anything else. WEB_KEYS_HELP is the screen's help text,
    naming every key. */
 
-import { clampCamera, zoomAbout } from '../../utils/scripture-web/geometry.js';
+import { clampCamera, verseToX, zoomAbout } from '../../utils/scripture-web/geometry.js';
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
 import { votNodeName, ZOOM_MAX_MESSAGE } from '../../utils/scripture-web/describe.js';
 import { railPosition } from '../../utils/scripture-web/personal-graph.js';
@@ -43,7 +43,7 @@ const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
 
 /**
  * @param {any} p  what is open (the guide, the notice, the cards and chip)
- *   and how each closes; the cameras' refs and callbacks; My Web's
+ *   and how each closes; the cameras' refs and callbacks, and focusRef (what is chosen); My Web's
  *   personalRef; resetView and onBack; dropHover, the live region and the
  *   frame loop; goTo (additive, the navigation stream): goto.jsx's answer, whose
  *   box Escape closes first and whose open, selectCentre and step the keys call;
@@ -54,7 +54,7 @@ const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
  */
 export function useWebKeys({
   graph, guideOpen, emptyShown, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
-  camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
+  camRef, camVRef, lastRailRef, viewRef, focusRef, modeRef, personalRef, zoomCapFor, yFrameFor,
   resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo, filtersOpen, closeFilters,
   trailBack,
 }) {
@@ -142,6 +142,11 @@ export function useWebKeys({
     const step = (v.W / cam.ppv) * 0.12;
     const ceiling = zoomCapFor(cam);
     const yf = yFrameFor(cam);
+    // + and - hold still what is chosen while it is in view, a verse, or a thread's nearer one (`far`,
+    // commitFound): about the middle of the view, one press took John 3:16 off the screen. Else the middle
+    const r = focusRef.current.range;
+    const held = verseToX(cam, v.W, 0.5 + (r ? (r[0] + r[1]) / 2 : detail && detail.far ? (detail.far === 'to' ? detail.from : detail.to) : NaN));
+    const at = held > 0 && held < v.W ? held : v.W / 2;
     let atCeiling = false;
     if (e.key === 'ArrowLeft') { cam.x -= step; }
     else if (e.key === 'ArrowRight') { cam.x += step; }
@@ -153,10 +158,10 @@ export function useWebKeys({
     }
     else if (e.key === '+' || e.key === '=') {
       const before = cam.ppv;
-      zoomAbout(cam, v.W, v.W / 2, 1.6, ceiling, yf || undefined);
+      zoomAbout(cam, v.W, at, 1.6, ceiling, yf || undefined);
       atCeiling = cam.ppv === before;
     }
-    else if (e.key === '-' || e.key === '_') { zoomAbout(cam, v.W, v.W / 2, 1 / 1.6, ceiling, yf || undefined); }
+    else if (e.key === '-' || e.key === '_') { zoomAbout(cam, v.W, at, 1 / 1.6, ceiling, yf || undefined); }
     else if (e.key === '0') { resetView(); return; }
     else if (e.key === 'Escape') {
       // The notice is an overlay like the five below and goes first for the
@@ -189,7 +194,7 @@ export function useWebKeys({
     }
     else if (graph && centre >= 0 && centre < graph.total) setAnnounce(refOfVerse(graph, centre).label);
     schedule();
-  }, [viewRef, lastRailRef, camVRef, camRef, zoomCapFor, yFrameFor, graph, schedule, resetView, closeTopOverlay, onBack, dropHover,
+  }, [viewRef, focusRef, detail, lastRailRef, camVRef, camRef, zoomCapFor, yFrameFor, graph, schedule, resetView, closeTopOverlay, onBack, dropHover,
     personalRef, modeRef, setAnnounce, cancelFly, goTo]);
 
   return { onKeyDown, goBack };
