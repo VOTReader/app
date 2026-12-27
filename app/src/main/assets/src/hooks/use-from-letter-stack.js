@@ -256,9 +256,9 @@ export function useFromLetterStack({
   const _detourFrom = (dest) => {
     if (!dest) return false;
     if (searchOrigin && _matchesAt(dest, searchOrigin)) return true;
-    // A contents page opened from Search, with one of its letters or studies open: Back returns to it.
+    // A contents page opened from Search, with one of its letters or studies open (or a list of its own, in Answers): Back returns to it.
     const col = COL_BY_LETTER_SC.get(screen);
-    if (col ? col.indexScreen === dest.screen : dest.screen === 'studies-home' && /^bible-study-/.test(screen)) return true;
+    if (col ? col.indexScreen === dest.screen : screen.startsWith({ 'studies-home': 'bible-study-', 'answers-home': 'answers-' }[dest.screen] || ' ')) return true;
     // An entry being edited: Save and Back both return to it.
     if (screen === 'journal-editor' && dest.screen === 'journal-viewer' && dest.journalEntryId === journalEntryId) return true;
     for (let o = navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) {
