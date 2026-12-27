@@ -612,7 +612,7 @@ export function JournalEditorScreen(props) {
       noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
       // Words the disk holds need no draft. And where he has deleted or replaced everything in another tab, this one saves nothing any more
       // (utils/other-tabs.js): the draft of an entry that was only open here was never known to be on the disk, and the next start put it back.
-      var kept = keptRef.current, last = _readJournalDraft(eid);
+      var kept = goneOnFrom(), last = _readJournalDraft(eid);
       if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })
         && (_journalStoreSettled() || !last || last.n !== draftRef.current)) return;   // a held tab's draft of words taken back since is written over
       var n = writeDown();
@@ -670,9 +670,7 @@ export function JournalEditorScreen(props) {
   var keptRef = useRef(/** @type {any} */ (null));
   function keepSeen() {
     var store = /** @type {any} */ (JournalStore), seen = seenRef.current, write = store._lastWrite;   // that store, though the wait lands late
-    // While another tab restores nothing is saved here; what the store last read from the disk, or wrote there, still tells.
-    function onDisk() { var is = ((store._base || {}).list || []).find(function(e) { return e.id === seen.id; }); return !!is && _journalSig(is) === _journalSig(seen); }
-    if (seen && store.whenSaved) store.whenSaved().then(function(ok) { if (store._lastWrite === write && (_journalStoreSettled(store) ? ok : onDisk())) keptRef.current = seen; });
+    if (seen && store.whenSaved) store.whenSaved().then(function(ok) { if (ok && store._lastWrite === write && _journalStoreSettled(store)) keptRef.current = seen; });
   }
   useEffect(keepSeen, []);
   function takeIn(eid) {
@@ -691,12 +689,18 @@ export function JournalEditorScreen(props) {
     keepSeen();
   }
 
+  /** What the words on the page go on from, when that is known to be on the disk. A tab another one's restore holds saves
+   *  nothing and takes nothing in: there it is what its store last read from the disk, or wrote there, and no words at all
+   *  for an entry the disk never had. */
+  function goneOnFrom() {
+    var base = /** @type {any} */ (JournalStore)._base;
+    if (!base || _journalStoreSettled()) return keptRef.current === seenRef.current ? keptRef.current : null;
+    return (base.list || []).find(function(e) { return e.id === entryIdRef.current; }) || keptRef.current || { title: '', blocks: [] };
+  }
   /** The words on the page into this entry's draft, now. @returns {string} its token */
   function writeDown() {
     clearTimeout(beatRef.current); beatRef.current = 0;
-    // A held tab's own saves reach no disk, and nothing comes in: its words go on from the last that was there.
-    var was = keptRef.current === seenRef.current || !_journalStoreSettled() ? keptRef.current : null;
-    return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, was));
+    return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, goneOnFrom()));
   }
 
   function commitSave() {

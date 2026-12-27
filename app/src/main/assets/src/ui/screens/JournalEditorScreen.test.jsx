@@ -281,6 +281,31 @@ describe('JournalEditorScreen — in a tab held from its start', () => {
     await held(['a body, and here'], [entry(part('b_1', 'a body'), part('b_2', 'And there.'))]);
     expect(words()).toEqual(['a body, and here', 'And there.']);
   });
+
+  it('one the other tab had deleted before leaves no draft either', async () => {
+    await load([entry(part('b_1', 'a body'))]);
+    const page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    await act(async () => { await JournalStore.whenSaved(); });
+    await IDBAdapter.put('vot-journal', 'v', { list: [] });
+    await act(async () => { JournalStore.add({ title: 'Another', blocks: [] }); await JournalStore.whenSaved(); });   // this save takes the deletion in
+    expect(JournalStore.get('j_1')).toBeFalsy();
+    setRemoteWriteFence(true);
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+    expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+    page.unmount();
+  });
+
+  it('so is an entry begun there, which the other tab found in its draft and wrote on in', async () => {
+    await load([]);
+    setRemoteWriteFence(true);
+    const begun = JournalStore.add({ title: '', blocks: [part('b_n', 'Begun here')] });
+    render(<JournalEditorScreen entryId={begun.id} onBack={() => {}} />);
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+    await load([{ ...begun, blocks: [part('b_n', 'Begun here, and written on there.')], updated: Date.now() }]);
+    restoreJournalDrafts();
+    await JournalStore.whenSaved();
+    expect(JournalStore.get(begun.id).blocks.map((b) => b.text)).toEqual(['Begun here, and written on there.']);
+  });
 });
 
 /* sweep mw13 (T3 data loss): JRNL-1 kept ONE draft slot for every entry. The WebView is
