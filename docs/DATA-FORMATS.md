@@ -196,6 +196,20 @@ Song of Solomon names who speaks (`<Friends>` in a verse's code): drawn above hi
 the code of a verse, "1TA18A25"); `tools/gen-verse-lines.test.js` fails when a verse's words change under its lines: run
 the generator again, or that verse's lines may begin at the wrong word. No CORPUS_VERSION bump: the texts are untouched.
 
+### One translation more, or one less
+
+The app's translations are one list, `TRANSLATION_OPTIONS` in `index.html`, a line each. The sheet "Bible translation", Compare, the
+downloads and their size, the credits on About, the service worker, the tools and the tests all read it.
+
+- **One less:** delete its line, then `npx vitest run tools/translation-lines.test.js`. The test names every file that is left of it.
+- **One more:** put its text in `src/data/bible-<id>.js`, in the shape of the others and with the KJV's verse numbers, and add its line.
+  The same test names what is still missing, each with the command that makes it.
+- **Both:** then `npm run build`. Nobody downloads anything again: a text that only came or went leaves CORPUS_VERSION as it is.
+- **A line:** `id`; `label`, its short name; `desc`, "Name of the translation — what it is"; `mb`, the size of its files. Where they apply:
+  `base`, it holds only the verses that differ from that one; `lang`, it is in another language; `credit`, what About says of it, where
+  `[words](https://…)` is a link (the NET's is what netbible.com/copyright asks for, word for word).
+- The NKJV and the KJV stay: the letters quote the one; the other is read aloud, and the KJV-R and search are built on it.
+
 ### What was wrong in a Bible, and stays mended (tools/bible-mends/)
 
 Every verse of every edition was held against its publisher on 2026-12-24, the Geneva word by word against BibleGateway's

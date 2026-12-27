@@ -15,7 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { translationLabel, translationName, translationLang } from '../../data/translations.js';
-import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/offline-editions.js';
+import { OfflineEditions, editionsSize } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { citedLabel } from '../../utils/passage-copy.js';
@@ -74,7 +74,7 @@ function CompareAll({ missing }) {
     <p className="sc-compare-note">
       {phase === 'stopped' ? 'The download stopped. Check your connection, then try again. ' : null}
       <button type="button" className="note-card-link" onClick={() => { void OfflineEditions.downloadAll(); }}>
-        {(phase === 'stopped' ? 'Try again' : 'Download all') + ' (' + formatEditionBytes(editionBytes(missing)) + ')'}
+        {(phase === 'stopped' ? 'Try again' : 'Download all') + ' (' + editionsSize(missing) + ')'}
       </button>
     </p>
   );

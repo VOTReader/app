@@ -16,15 +16,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { recordedBookId, resolveBibleAudio } from './audio-track.js';
-import { translationOptions } from '../data/translations.js';
-
-/** 'rnkjv' -> 'nkjv', 'rkjv' -> 'kjv', anything else -> itself. */
-function _family(code) {
-  const opt = translationOptions().find((o) => o.id === code);
-  if (opt && opt.base) return opt.base;
-  if (/^r(nkjv|kjv)$/.test(code)) return code.slice(1);
-  return code;
-}
+import { baseOf, translationOptions } from '../data/translations.js';
 
 /**
  * The text edition to show, given the reader's choice and the playing
@@ -37,12 +29,10 @@ function _family(code) {
 export function textForRecording(reading, audio) {
   const mine = reading || 'nkjv';
   if (!audio) return mine;
-  const ids = translationOptions().map((o) => o.id);
-  if (ids.length && !ids.includes(audio)) return mine;
-  if (_family(mine) === audio) return mine;
-  const restored = mine !== _family(mine);
-  if (restored && ids.includes('r' + audio)) return 'r' + audio;
-  return audio;
+  const all = translationOptions(), base = baseOf(mine);
+  if (base === audio || (all.length && !all.some((o) => o.id === audio))) return mine;
+  const restored = base && all.find((o) => o.base === audio);
+  return restored ? restored.id : audio;
 }
 
 /**

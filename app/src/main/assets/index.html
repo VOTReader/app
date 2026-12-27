@@ -643,22 +643,27 @@ const READING_SCREENS = new Set([
 'garden-view']
 );
 
+// The app's translations, and the only list of them: a line is one, in every place that shows or keeps translations.
+// To add one or take one out: docs/DATA-FORMATS.md, "One translation more, or one less"; tools/translation-lines.test.js
+// says what a line still lacks. desc: its name, a dash, what it is. mb: the size of its files. base: it holds only the
+// verses that differ from that one. lang: its language, where that is not English. credit: its card on About, [words](link).
 const TRANSLATION_OPTIONS = [
-{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version — default' },
-{ id: 'rnkjv', label: 'NKJV-R', desc: 'NKJV Restored Name — His true Name restored in the New Testament: YahuShua HaMashiach' },
-{ id: 'web', label: 'WEB', desc: 'World English Bible — modern, public domain · ~2% shorter than NKJV' },
-{ id: 'bsb', label: 'BSB', desc: 'Berean Standard Bible — modern literal · ~6% shorter than NKJV' },
-{ id: 'net', label: 'NET', desc: 'NET Bible — modern, plain English · ~2% shorter than NKJV' },
-{ id: 'hnv', label: 'HNV', desc: 'Hebrew Names Version — Hebrew names (Yeshua, Miriam, Yochanan) · ~2% shorter than NKJV' },
-{ id: 'kjv', label: 'KJV', desc: 'King James Version 1769 — traditional · ~2% longer than NKJV' },
-{ id: 'rkjv', label: 'KJV-R', desc: 'KJV Restored Name — His true Name restored in the New Testament: YahuShua HaMashiach', base: 'kjv' },
-{ id: 'gnv', label: 'GNV', desc: 'Geneva Bible 1599 — the English Bible before the King James, in its old spelling · ~2% longer than NKJV' },
-{ id: 'asv', label: 'ASV', desc: 'American Standard Version 1901 — classical literal · ~2% longer than NKJV' },
-{ id: 'lsv', label: 'LSV', desc: 'Literal Standard Version — uses YHWH for the Name · ~3% longer than NKJV' },
-{ id: 'ylt', label: 'YLT', desc: 'Young’s Literal Translation 1898 — hyper-literal · ~3% longer than NKJV' },
-{ id: 'ebr', label: 'EBR', desc: 'Rotherham’s Emphasized Bible 1902 — very literal, uses Yahweh for the Name; commas mark the stressed words · ~2% longer than NKJV' },
-{ id: 'rvr', label: 'RVR1960', lang: 'es', desc: 'Reina-Valera 1960 (Español) — the Spanish Bible most Spanish-speaking churches read · book names, headings and menus stay in English' },
-{ id: 'orig', label: 'HEB/GK', desc: 'Hebrew and Greek — tap a word for its meaning' }];
+  { id: 'nkjv', label: 'NKJV', desc: 'New King James Version — default' },
+  { id: 'rnkjv', label: 'NKJV-R', mb: 0.18, base: 'nkjv', desc: 'NKJV Restored Name — His true Name restored in the New Testament: YahuShua HaMashiach', credit: 'Prepared with AI assistance and machine-checked against the Greek.' },
+  { id: 'web', label: 'WEB', mb: 4.59, desc: 'World English Bible — modern, public domain · ~2% shorter than NKJV' },
+  { id: 'bsb', label: 'BSB', mb: 4.44, desc: 'Berean Standard Bible — modern literal · ~6% shorter than NKJV' },
+  { id: 'net', label: 'NET', mb: 4.62, desc: 'NET Bible — modern, plain English · ~2% shorter than NKJV', credit: 'Scripture quoted by permission. Quotations designated (NET) are from the [NET Bible®](https://netbible.org) copyright ©1996, 2019 by Biblical Studies Press, L.L.C. [netbible.com](https://netbible.com) All rights reserved.' },
+  { id: 'hnv', label: 'HNV', mb: 4.6, desc: 'Hebrew Names Version — Hebrew names (Yeshua, Miriam, Yochanan) · ~2% shorter than NKJV' },
+  { id: 'kjv', label: 'KJV', mb: 4.7, desc: 'King James Version 1769 — traditional · ~2% longer than NKJV' },
+  { id: 'rkjv', label: 'KJV-R', mb: 0.18, base: 'kjv', desc: 'KJV Restored Name — His true Name restored in the New Testament: YahuShua HaMashiach', credit: 'Prepared with AI assistance and machine-checked against the Greek.' },
+  { id: 'gnv', label: 'GNV', mb: 4.74, desc: 'Geneva Bible 1599 — the English Bible before the King James, in its old spelling · ~2% longer than NKJV' },
+  { id: 'asv', label: 'ASV', mb: 4.71, desc: 'American Standard Version 1901 — classical literal · ~2% longer than NKJV' },
+  { id: 'lsv', label: 'LSV', mb: 4.72, desc: 'Literal Standard Version — uses YHWH for the Name · ~3% longer than NKJV' },
+  { id: 'ylt', label: 'YLT', mb: 4.73, desc: 'Young’s Literal Translation 1898 — hyper-literal · ~3% longer than NKJV' },
+  { id: 'ebr', label: 'EBR', mb: 4.98, desc: 'Rotherham’s Emphasized Bible 1902 — very literal, uses Yahweh for the Name; commas mark the stressed words · ~2% longer than NKJV' },
+  { id: 'rvr', label: 'RVR1960', mb: 4.48, lang: 'es', desc: 'Reina-Valera 1960 (Español) — the Spanish Bible most Spanish-speaking churches read · book names, headings and menus stay in English' },
+  { id: 'orig', label: 'HEB/GK', mb: 20.31, desc: 'Hebrew and Greek — tap a word for its meaning' },
+];
 
 const ARROW_LAYOUT_OPTIONS = [
 { id: 'split', label: 'Split · Left + Right', desc: 'Arrows on opposite edges of the content. Default.' },

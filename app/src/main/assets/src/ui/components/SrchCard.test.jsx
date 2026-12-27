@@ -61,7 +61,7 @@ describe('SrchCard translation badge (W0: registry label, never a raw id)', () =
   beforeEach(() => {
     /** @type {any} */ (globalThis).TRANSLATION_OPTIONS = [
       { id: 'nkjv', label: 'NKJV', desc: 'New King James Version — default' },
-      { id: 'rnkjv', label: 'NKJV-R', desc: 'NKJV Restored Name — His true Name restored in the New Testament' },
+      { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv', desc: 'NKJV Restored Name — His true Name restored in the New Testament' },
       { id: 'kjv', label: 'KJV', desc: 'King James Version 1769 — traditional' },
     ];
   });
