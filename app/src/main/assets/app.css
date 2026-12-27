@@ -6199,7 +6199,7 @@
        so the control is never invisible-but-live. */
     /* cz7: the surface stays opaque; only its controls fade. */
     .ascroll-pill > * { transition: opacity 260ms ease; }
-    .ascroll-pill.is-dim > * { opacity: 0.35; }
+    .ascroll-pill.is-dim:not(:has(:focus-visible)) > * { opacity: 0.35; }   /* a key on it: the ring stays to be seen */
     /* ── W2h readers (r-find): the find row (FindInUnit) in the bar's place at the foot of the reader: the field with
        its count, then up, down and Done in words. Opaque and full width, docked like the autoscroll pill (the page
        pads under it: --dock-find), one layer above it (196). Chrome, so its type names the --fsc-* px twins. ── */
@@ -6331,7 +6331,7 @@
       box-sizing: border-box; min-width: min(152px, calc(100vw - 212px)); text-align: center;   /* room for its longest words: the pill keeps its width as they change, and its buttons their place under the finger */
     }
     .ascroll-readout-wide { padding: 0 4px 0 12px; }
-    @media (max-width: 350px) { .ascroll-readout { white-space: normal; text-wrap: balance; } }   /* "About 113 words a minute" ran off the glass, and the row's first button with it */
+    @media (max-width: 359px) { .ascroll-readout { white-space: normal; text-wrap: balance; } }   /* "About 113 words a minute" ran off the glass, and the row's first button with it */
     /* The pill is a COLUMN of rows so the dwell stepper can appear below the
        transport instead of competing with it for width — the always-visible
        row is already four controls wide on a phone. */
