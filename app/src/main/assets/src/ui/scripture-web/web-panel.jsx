@@ -346,9 +346,10 @@ export function WebPanel(props) {
   const bar = pathBarOver(journey, webMode, detail, listOpen);
   const atHere = !!here && showsStop(here, detail, listOpen);
 
-  // no trap (digest #46): useFocusTrap's modal:false only hands focus back on close. It is called
+  // no trap (digest #46): useFocusTrap's modal:false only hands focus back on close (to the web where the path's
+  // pill opened it, which goes as it does). It is called
   // BEFORE the panel's own focus below, so it remembers where the reader was, not the panel.
-  const ref = useFocusTrap(true, { modal: false });
+  const ref = useFocusTrap(true, { modal: false, returnFocus: () => document.querySelector('.sw-root') });
   const bodyRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // the body scrolled off its top: app.css lays a band under the pinned close X (w4 review). It
   // comes in with the scroll (--sw-scrolled, 0 to 1), whole once the head has scrolled the band's
