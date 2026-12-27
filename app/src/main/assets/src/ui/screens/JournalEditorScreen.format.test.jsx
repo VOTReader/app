@@ -70,6 +70,7 @@ describe('JournalEditorScreen — B / I / Scripture row (id-datasafe2 161)', () 
     select(ta, 2, 6);
     expect(row()).not.toBeNull();
     expect(row().getAttribute('role')).toBe('toolbar');
+    for (const el of [row(), ...row().querySelectorAll('button')]) expect(fireEvent.mouseDown(el), 'on a button or beside it: the words stay selected').toBe(false);
     select(ta, 4, 4);
     expect(row()).toBeNull();
   });
