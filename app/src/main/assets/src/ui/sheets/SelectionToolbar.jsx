@@ -1232,7 +1232,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // are scrolls or long-presses; both should be ignored here. Also skip
       // if ScreenLayout already flagged this lift as a scroll.
       const isBriefTap = (performance.now() - pointerDownTime) < 300;
-      if (isCollapsed && isBriefTap && !window.__scrollLiftPending && tapTarget && routeAnnotationTap(tapTarget, pos.x, pos.y)) {
+      // A right click has the browser's menu, a middle one nothing.
+      if (isCollapsed && isBriefTap && !(e.button > 0) && !window.__scrollLiftPending && tapTarget && routeAnnotationTap(tapTarget, pos.x, pos.y)) {
         spentClick = { at: performance.now(), x: pos.x, y: pos.y };
         return;
       }

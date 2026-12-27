@@ -421,6 +421,17 @@ describe('SelectionToolbar — long-press / right-click raises the toolbar (sele
     } finally { delete g.AnnHintDismissedFlagStore; }
   });
 
+  it('a right click and a middle click on a highlight open nothing of ours; a left one its sheet', () => {
+    const c = readingContainer('bible:test:1:2', '<mark class="hl-mark" data-group-id="g1" data-kind="highlight">witness</mark> to God');
+    const mark = c.querySelector('mark.hl-mark');
+    mount();
+    stubSelection(null);
+    for (const [button, times] of [[2, 0], [1, 0], [0, 1]]) {
+      act(() => { for (const type of ['pointerdown', 'pointerup']) mark.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 100, clientY: 200, button })); });
+      expect(window.__showAnnChip, 'button ' + button).toHaveBeenCalledTimes(times);
+    }
+  });
+
   it('a long-press on a highlight mark with NO selection does not open the chip', () => {
     const c = readingContainer(
       'bible:test:1:2',
