@@ -117,11 +117,6 @@ export function tracksSeconds(tracks) {
  *   onBack: () => void,
  *   backLabel?: string,
  *   onOpenText: (track: any) => void,
- *   onSearch: () => void,
- *   onHistory: () => void,
- *   onSettings: () => void,
- *   theme: any,
- *   onThemeChange: (theme: any) => void,
  *   isItemRead?: ((itemId: string, chapterNum?: number) => boolean) | null,
  * }} props isItemRead: read, or heard to the end (one mark for both, not shown while a hearing is begun); null while the reader keeps no marks
  */
