@@ -263,6 +263,13 @@ describe('buildSourceEndpoint — where the link was made FROM', () => {
     expect(ep.label).toBe('study:matthew-5:3');   // falls back to the key, not to ''
   });
 
+  // several verses chosen in the text: the shape VersePickerScreen keeps for a chosen range, so every verse is marked on arrival
+  it('keeps the last verse of a key that covers several', () => {
+    expect(buildSourceEndpoint('bible:john:3:16-18', 'John 3:16-18')).toMatchObject({ key: 'bible:john:3:16-18', chapter: 3, verse: 16, verseEnd: 18 });
+    expect(buildSourceEndpoint('study:matthew-5:3-5', 'Matthew 5:3-5')).toMatchObject({ chapter: 5, verse: 3, verseEnd: 5 });
+    expect('verseEnd' in buildSourceEndpoint('study:matthew-5:12-s0', null)).toBe(false);   // a study note, not a range
+  });
+
   it('reads a study verse of 0 as "no verse", not verse zero', () => {
     expect(buildSourceEndpoint('study:matthew-5:0', null).verse).toBeNull();
   });

@@ -28,7 +28,7 @@ const K15 = 'bible:john:3:15', K16 = 'bible:john:3:16', K17 = 'bible:john:3:17';
 
 let _origGetSelection;
 const g = /** @type {any} */ (globalThis);
-let onNoteRequest;
+let onNoteRequest, onLinkRequest;
 
 function chapter() {
   const wrap = document.createElement('div');
@@ -104,7 +104,8 @@ beforeEach(() => {
   g.ConfirmStrip = ConfirmStrip;   // the real strip: the test presses its Yes
   chapter();
   onNoteRequest = vi.fn();
-  render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={onNoteRequest} />);
+  onLinkRequest = vi.fn();
+  render(<SelectionToolbar onLinkRequest={onLinkRequest} onNoteRequest={onNoteRequest} />);
 });
 
 afterEach(() => {
@@ -130,6 +131,25 @@ describe('SelectionToolbar — multi-verse actions use the selection the toolbar
     const gid = onNoteRequest.mock.calls[0][0];
     expect(spansOf(gid)).toEqual([[K15, 5, V15.length], [K16, 0, V16.length], [K17, 0, 7]]);
     expect(NoteStore.get(gid).keys).toEqual([K15, K16, K17]);
+  });
+
+  // Three verses chosen, and the link was "From John 3:15": opened from its other end, only that verse was marked.
+  it('Link: verses are one passage, "John 3:15-17", with all of their words', () => {
+    selectAndRaise(K15, 5, K17, 7);
+    tapCollapsing(button('Link'));
+    expect(onLinkRequest).toHaveBeenCalledTimes(1);
+    expect(onLinkRequest.mock.calls[0][0]).toMatchObject({ hlKey: 'bible:john:3:15-17', start: 5, end: V15.length,
+      text: [V15.slice(5), V16, V17.slice(0, 7)].join(' ') });
+  });
+
+  // "...this age of men.Peoples of the earth": a letter's paragraphs have no space between them in the page's text.
+  it('Link: a letter\'s paragraphs keep a space between two, and the place where they begin', () => {
+    const letter = document.createElement('div');
+    letter.innerHTML = '<p data-hl-key="letter:a:1">this age of men.</p><p data-hl-key="letter:a:2">Peoples of the earth, hear.</p>';
+    document.body.appendChild(letter);
+    selectAndRaise('letter:a:1', 5, 'letter:a:2', 7);
+    tapCollapsing(button('Link'));
+    expect(onLinkRequest.mock.calls[0][0]).toMatchObject({ hlKey: 'letter:a:1', start: 5, end: 16, text: 'age of men. Peoples' });
   });
 
   it('Remove: a noted highlight in 3:15 OUTSIDE the selection survives ✕ → Yes, and the confirm does not count its note', () => {

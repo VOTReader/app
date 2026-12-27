@@ -13,6 +13,7 @@ import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils/answers-extras.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
+import { verseKeyParts } from '../../utils/hl-keys.js';
 import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf, plainText } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
@@ -1322,10 +1323,14 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     offerFocusReturn(selectionPlace(selInfo));
     dropSelection();
     setVisible(false);
-    // For multi-container selections anchor the link to the first hl-key container
-    var linkInfo = selInfo;
-    if (selInfo.multiVerse && selInfo.multiContainers && selInfo.multiContainers.length > 0) {
-      linkInfo = Object.assign({}, selInfo, { hlKey: selInfo.multiContainers[0].dataset.hlKey });
+    // Several verses are one passage, "John 3:16-18", keyed as the verse picker keys one. Several paragraphs have no
+    // key of their own: the link stands where they begin, and keeps their words with a space between two of them.
+    const spans = (selInfo.multiVerse && selInfo.multiSpans || []).filter((s) => s.start < s.end);
+    let linkInfo = selInfo;
+    if (spans.length) {
+      const { key, start, end } = spans[0], a = verseKeyParts(key), b = verseKeyParts(spans[spans.length - 1].key);
+      linkInfo = { ...selInfo, hlKey: a && b && b[0] === a[0] && b[1] > a[1] ? key + '-' + b[1] : key, start, end,
+        text: spans.map((s) => hlDisplayText(s.container, s.container.textContent, s.start, s.end).trim()).join(' ') };
     }
     onLinkRequest && onLinkRequest(linkInfo);
   }, [selInfo, onLinkRequest]);
