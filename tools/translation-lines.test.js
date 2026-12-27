@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { inTheApp, translationLines, wholeBibles } from './translation-lines.js';
+import { booksOf, inTheApp, translationLines, wholeBibles } from './translation-lines.js';
 import { versesOf } from './bible-mends.mjs';
 import { editionFiles } from '../app/src/main/assets/src/utils/offline-editions.js';
 import { numberIn } from '../app/src/main/assets/src/data/translations.js';
@@ -125,6 +125,7 @@ describe('the one list of translations (TRANSLATION_OPTIONS, index.html)', () =>
   it('a Bible that is only an Old Testament has to say so, and a whole one not', () => {
     const one = lines.find((o) => o.id !== 'nkjv' && !o.base && !o.ot);
     expect(missing(lines.map((o) => (o === one ? { ...o, ot: true } : o)))).toContain(`${one.label} (${one.id}): it says ot: true, and its text has a New Testament`);
+    expect([booksOf(one).length, booksOf({ ot: true }).at(-1)]).toEqual([66, 'malachi']);
   });
 
   it('a wrong line is told what is wrong with it', () => {

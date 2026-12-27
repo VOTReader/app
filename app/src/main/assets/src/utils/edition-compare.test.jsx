@@ -13,7 +13,7 @@ import { passageCopy } from './passage-copy.js';
 import { bibleReady, compareParts, compareText, compareEditions, readCompare, parseEditionFile, _resetCompareForTests } from './edition-compare.js';
 import { OfflineEditions, editionUrl } from './offline-editions.js';
 import { EditionCompare } from '../ui/components/EditionCompare.jsx';
-import { translationLines, wholeBibles } from '../../../../../../tools/translation-lines.js';
+import { booksOf, translationLines, wholeBibles } from '../../../../../../tools/translation-lines.js';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OPTIONS = [
@@ -469,9 +469,9 @@ describe('parseEditionFile', () => {
     const books = readFileSync(resolve(ASSETS, 'src/data/books.js'), 'utf8');
     const ids = ['matthew', ...[...books.matchAll(/^ {2}"?([a-z0-9]+)"?: \{$/gm)].map((m) => m[1])];
     expect(ids.length).toBe(66);
-    for (const code of wholeBibles()) {
-      const data = parseEditionFile(readFileSync(resolve(ASSETS, 'src/data/bible-' + code + '.js'), 'utf8'));
-      expect(ids.filter((b) => !data[editionBookId(b)]), code).toEqual([]);
+    for (const line of translationLines().filter((o) => wholeBibles().includes(o.id))) {
+      const data = parseEditionFile(readFileSync(resolve(ASSETS, 'src/data/bible-' + line.id + '.js'), 'utf8')), books = booksOf(line);
+      expect(ids.map(editionBookId).filter((b) => books.includes(b) !== !!data[b]), line.id).toEqual([]);
     }
   });
 });
