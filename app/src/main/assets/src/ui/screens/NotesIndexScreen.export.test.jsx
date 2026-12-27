@@ -64,6 +64,16 @@ const fromMenu = (utils, menuName, label) => {
 };
 const menuLabels = () => [...document.querySelectorAll('.ui-sheet .ui-row-title')].map((t) => t.textContent);
 
+describe('NotesIndexScreen: a notebook\u2019s menu', () => {
+  // lane marks 12-27: a note in two notebooks stays in the other one; "Its notes stay, in Not in a notebook" sent him to look there
+  it('Delete says where its notes go, as the picker does', () => {
+    const utils = renderScreen();
+    drillInto(utils, 'Devotional');
+    fromMenu(utils, 'Notebook options', 'Delete notebook');
+    expect(document.body.textContent).toContain('Its notes stay. Those in no other notebook go to Not in a notebook.');
+  });
+});
+
 describe('NotesIndexScreen Share as text', () => {
   it('a notebook’s bar menu offers Share as text (with Rename, Colour, Delete) and exports that notebook', () => {
     const utils = renderScreen();
