@@ -256,7 +256,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
           var own = byKey.get(cand.key);
           if (!own) {
             var w = countTextWords(cand.el.textContent);
-            var n = Math.max(1, Math.round(w / PIECE_WORDS));
+            // A verse is one: the store keeps a chapter's record by their number, and that is the same in every translation.
+            var n = cand.key.startsWith('bible:') ? 1 : Math.max(1, Math.round(w / PIECE_WORDS));
             own = Array.from({ length: n }, (_, k) => ({ words: Math.floor(w * (k + 1) / n) - Math.floor(w * k / n), since: 0 }));
             byKey.set(cand.key, own);
             totalWords += w;
