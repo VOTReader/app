@@ -150,10 +150,10 @@ export function useKept(name, first) {
 export function pushPlanView(view) { _set([..._stack, view], _stack.length); }
 /** Replace everything (a plan just started: Back from its page leaves Reading plans). @param {PlanView[]} views */
 export function resetPlanViews(views) { _set(views); }
-/** Back one page; false when there is none (the screen's own Back then leaves Reading plans). */
-export function popPlanView() {
-  if (_stack.length <= 1) return false;
-  _set(_stack.slice(0, -1), _stack.length - 1);
+/** Back one page, or `n` that are one page by now; false when nothing is under them (the screen's own Back then leaves Reading plans). */
+export function popPlanView(n = 1) {
+  if (_stack.length <= n) return false;
+  _set(_stack.slice(0, -n), _stack.length - n);
   return true;
 }
 
