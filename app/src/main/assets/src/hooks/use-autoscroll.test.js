@@ -2256,7 +2256,7 @@ describe('useAutoScroll hook', () => {
     });
 
     describe('with a voice', () => {
-      const reads = (url, more) => vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'playing', queue: [{ url }], ...more }));
+      const reads = (url, more) => vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'playing', queue: [{ url }], qi: 0, ...more }));
       /** Words chosen while the page runs, `then` what he does with them. */
       const words = (then) => {
         run();
@@ -2285,9 +2285,14 @@ describe('useAutoScroll hook', () => {
         words(() => {});
         expect(st()).toBe('running');
       });
-      it('nor does a song started meanwhile: it moves no page', () => {
-        words(() => reads('song.mp3', { sourceMode: 'songs' }));
+      it('nor does a song started meanwhile, from its list or put in by "Play next": it moves no page', () => {
+        words(() => reads('song.mp3', { queue: [{ url: 'song.mp3', key: 'song:0123456789ab' }], sourceMode: 'custom' }));
         expect(st()).toBe('running');
+      });
+      it('another recording started meanwhile does', () => {
+        reads('john-3.mp3');
+        words(() => reads('john-4.mp3'));
+        expect(st()).toBe('paused');
       });
     });
   });
