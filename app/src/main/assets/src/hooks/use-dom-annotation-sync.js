@@ -72,6 +72,7 @@ import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
 import { landingRange, scrollLandingIntoView, fillsPage, markPlace } from '../utils/landing-mark.js';
 import { announceLanding } from '../utils/scroll-place.js';
+import { markedBlock } from '../renderer/mark-keys.js';
 
 /** What a jump has left for the page it opens (utils/nav-handoff.js), and the slot with the key it goes to. */
 const left = () => window.navHandoff;
@@ -149,7 +150,7 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   if (waiting && miss.place !== here) { endScrollWait(sk, missRef); return; }
   let el = null;
   try {
-    el = document.querySelector('[data-hl-key="' + sk.replace(/"/g, '\\"') + '"]');
+    el = markedBlock(document, sk);
   } catch (_e) { /* DOM access — selector unsupported */ }
   if (el) {
     if (!waiting || loaded) {
