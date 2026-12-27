@@ -23,10 +23,7 @@ export const ANSWERS_SUBJECT_GROUP = Object.freeze({
 
 /** The shelves 'answers-group' opens: the twelve groups by number, and Other Topics. */
 export function isAnswersGroupKey(key) {
-  const k = String(key == null ? '' : key);
-  if (k === 'other') return true;
-  const n = Number(k);
-  return String(n) === k && Number.isInteger(n) && n >= 1 && n <= 12;
+  return /^(other|[1-9]|1[0-2])$/.test(String(key));
 }
 
 /**
@@ -39,13 +36,13 @@ export function isAnswersGroupKey(key) {
 export function answersRetiredPlace(s) {
   if (!s) return s;
   if (s.screen === 'answers-subject') {
-    const g = /** @type {Record<string, string>} */ (ANSWERS_SUBJECT_GROUP)[String(s.letterId || '')];
-    if (g) { s.screen = 'answers-group'; s.letterId = g; } else { s.screen = 'answers-home'; s.letterId = null; }
-  } else if (s.screen === 'answers-az') {
-    s.screen = 'answers-home';
-  } else if (s.screen === 'answers-group' && !isAnswersGroupKey(s.letterId)) {
-    s.screen = 'answers-home';
+    s.screen = 'answers-group';
+    s.letterId = /** @type {Record<string, string>} */ (ANSWERS_SUBJECT_GROUP)[String(s.letterId)];
+  }
+  if (s.screen === 'answers-group' && !isAnswersGroupKey(s.letterId)) {
+    s.screen = 'answers-az';
     s.letterId = null;
   }
+  if (s.screen === 'answers-az') s.screen = 'answers-home';
   return s;
 }

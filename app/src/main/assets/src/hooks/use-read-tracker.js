@@ -85,9 +85,6 @@
 import { countTextWords } from '../utils/word-count.js';
 import { atTextEnd } from '../utils/scroll-place.js';
 
-// Nowhere: a block in a closed section of an Answers topic (hidden="until-found") has a box as if it were open.
-var SHUT = { top: NaN, bottom: NaN };
-
 // Tunables — one place, documented above.
 var SEGMENT_CREDIT_MS = 800;      // continuous meaningful visibility to credit
 var SWEEP_MS = 500;               // sweep cadence (single interval per screen)
@@ -287,7 +284,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         var b = cands[i];
         var from = b.el === root ? 0 : at;   // the page as one segment stands still while its content scrolls
         if (measure) {
-          var r = b.el.closest('[hidden]') ? SHUT : b.el.getBoundingClientRect();
+          // In a closed section of an Answers topic (hidden="until-found") it has a box as if it were open, and stands nowhere (NaN).
+          var r = b.el.closest('[hidden]') ? /** @type {any} */ ({}) : b.el.getBoundingClientRect();
           b.top = r.top - rootRect.top + from;
           b.bottom = r.bottom - rootRect.top + from;
         }

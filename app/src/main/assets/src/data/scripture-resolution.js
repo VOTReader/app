@@ -423,9 +423,9 @@ export function findEntryContext(id, kindHint) {
   // route fetches the topics. `entry` stays null — callers treat that as
   // "not loaded yet".
   if (!kindHint || kindHint === 'wtlb') {
-    const titles = typeof window !== 'undefined' ? window.__answersTitles : null;
-    const t = titles && Object.prototype.hasOwnProperty.call(titles, id) ? titles[id] : null;
-    const aCol = t && COL_BY_KEY && COL_BY_KEY.get ? COL_BY_KEY.get('answers') : null;
+    const titles = /** @type {any} */ (globalThis).__answersTitles || {};
+    const t = Object.hasOwn(titles, id) && titles[id];
+    const aCol = t && COL_BY_KEY.get('answers');
     if (aCol) return { kind: aCol.kind, screen: aCol.letterScreen, collection: aCol.label, title: t, entry: null, id };
   }
   if (kindHint && kindHint !== 'letter') return null;

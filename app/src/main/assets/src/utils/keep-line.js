@@ -53,18 +53,15 @@ function putBack({ column, line, keys, off }) {
   else {
     /** @type {Map<string | null, Element>} */
     const now = new Map();
-    for (const el of column.querySelectorAll(BLOCKS)) if (el.getBoundingClientRect().height > 0) now.set(el.getAttribute('data-hl-key'), el);
-    let i = keys.length - 1;
-    // Closed in with its section (an Answers topic's): that one's heading, over its button.
-    const shut = [...column.querySelectorAll('[hidden] > [data-hl-key]')].find((el) => el.getAttribute('data-hl-key') === keys[i]);
-    let to = shut && shut.parentElement.previousElementSibling && shut.parentElement.previousElementSibling.previousElementSibling;
-    if (!to) {
-      while (i >= 0 && !now.has(keys[i])) i -= 1;
-      if (i < 0) return;
-      to = /** @type {Element} */ (now.get(keys[i]));
+    for (const el of column.querySelectorAll('[data-hl-key]:not([role="button"])')) {
+      // Closed in with its section (an Answers topic's): that one's heading, over its button, stands for it.
+      const at = el.closest('[hidden]')?.previousElementSibling?.previousElementSibling || el;
+      if (at.getBoundingClientRect().height > 0) now.set(el.getAttribute('data-hl-key'), at);
     }
+    const own = keys.at(-1), to = now.get(keys.filter((k) => now.has(k)).at(-1) ?? null);
+    if (!to) return;
     // The block itself is gone: what stands for it, or the one before it, at the top.
-    moved = to.getBoundingClientRect().top - top - (shut || i < keys.length - 1 ? 0 : off);
+    moved = to.getBoundingClientRect().top - top - (to.getAttribute('data-hl-key') === own ? off : 0);
   }
   if (Math.abs(moved) >= 1) column.scrollTop += moved;
   column.votLine = line && box ? { ...line, y: column.scrollTop } : null;
