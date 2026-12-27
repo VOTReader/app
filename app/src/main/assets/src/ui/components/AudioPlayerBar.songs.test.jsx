@@ -617,6 +617,45 @@ describe('one letter that several people sing, each by a title of their own (12-
     expect(AudioPlayer.getState().queue.map((t) => t.key.slice(5, 9))).toEqual(['ddd0', 'ccc0', 'bbb0', 'aaa0', 'aaa0']);   // it stands in the queue: nothing changes places
   });
 
+  const nextUp = (/** @type {any} */ desk) => (desk.querySelector('.sp-next') || { textContent: null }).textContent;
+
+  it('says what Next will bring: its name, or by the same name who made it, or how it sounds and how long it is', async () => {
+    const desk = await open('ddd000000001');
+    const said = [];
+    for (let i = 0; i < 5; i++) {
+      said.push(nextUp(desk));
+      if (i < 4) fireEvent.click(within(desk).getByRole('button', { name: 'Next song' }));
+    }
+    expect(said).toEqual(['Next: I am The I AM...', 'Next: I Am The Amen', 'Next: I AM', 'Next: Metal · 3:59', null]);
+    act(() => { AudioPlayer.setRepeat('all'); });
+    expect(nextUp(desk)).toBe('Next: And He Shall Be Called I AM');
+    fireEvent.click(desk.querySelector('.sp-next'));
+    expect(screen.getByRole('dialog', { name: 'Up next' })).toBeTruthy();
+    cleanup();
+    AudioPlayer.stop();
+    AudioPlayer.setRepeat('off');
+    expect(nextUp(await open('ddd000000001', { songs: TAKES_FIXTURE.songs.map((s) => ({ ...s, f: 'i-am', t: 'I AM' })), version: 'same' }))).toBe('Next: YahuShua & The Volumes of Truth');
+  });
+
+  it('with no signal, what Next will bring is the next one on this phone', async () => {
+    const { SongKeep } = await import('../../utils/song-keep.js'), { NetStatus } = await import('../../utils/net-status.js');
+    const kept = vi.spyOn(SongKeep, 'isKept').mockImplementation((id) => id === 'bbb000000001');
+    try {
+      const desk = await open('ddd000000001');
+      act(() => { NetStatus.reportFailure(); });
+      expect(nextUp(desk)).toBe('Next: I Am The Amen');
+      kept.mockReturnValue(false);
+      act(() => { NetStatus._reset(); NetStatus.reportFailure(); });
+      expect(nextUp(desk)).toBeNull();
+    } finally { kept.mockRestore(); NetStatus._reset(); }
+  });
+
+  it('Up next tells two of the same name apart by how they sound', async () => {
+    const desk = await open('bbb000000001');
+    fireEvent.click(desk.querySelector('.sp-next'));
+    expect([...document.querySelectorAll('.np-upnext-list .audio-manager-queue-main')].map((r) => r.querySelector('strong').textContent + ' | ' + r.querySelector('small').textContent)).toEqual(['I AM | Yah’s Beats · Rock · 3:22', 'I AM | Yah’s Beats · Metal · 3:59']);
+  });
+
   it('after the words: what is not a version of it, by whose words they are, and the other song of its name', async () => {
     const desk = await open('aaa000000001');
     expect([...desk.querySelectorAll('.sp-beside')].map((g) => [g.previousElementSibling.textContent, ...[...g.querySelectorAll('.ui-row')].map((r) => r.querySelector('.ui-row-title').textContent + ' | ' + r.querySelector('.ui-row-meta').textContent.replaceAll('\u00a0', ' '))])).toEqual([

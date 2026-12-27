@@ -32,6 +32,7 @@ export { chapterTitleOf };
 import { formatClock } from './AudioSeekSlider.jsx';
 import { NextIcon, songwriterOf } from './SongParts.jsx';
 import { songById } from '../../utils/song-catalog.js';
+import { versionWord } from '../../utils/song-people.js';
 import { UiIcon } from './UiIcon.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceWord } from '../../utils/device-word.js';
@@ -275,11 +276,12 @@ function trackSeconds(track) {
 /**
  * A row's two lines: a song "I AM" over its songwriter and length, as every song row reads (its sounds and its volume
  * filled the row, with no length); "Christmas, part 2" over "Volume One · 7:08"; a chapter "Genesis 3" over "The Fall · 4:40".
- * @param {any} track @returns {{ title: string, sub: string }}
+ * @param {any} track @param {boolean} [twin] a song beside one of the same name: how it sounds tells them apart
+ * @returns {{ title: string, sub: string }}
  */
-export function queueRowWords(track) {
-  const secs = trackSeconds(track);
-  if (songIdOfKey(track.key)) return { title: trackLabel(track.title), sub: [songwriterOf(track), secs ? formatClock(secs) : ''].filter(Boolean).join(' · ') };
+export function queueRowWords(track, twin = false) {
+  const secs = trackSeconds(track), id = songIdOfKey(track.key), song = twin && id ? songById(id) : null;
+  if (id) return { title: trackLabel(track.title), sub: [songwriterOf(track), song && versionWord(song), secs ? formatClock(secs) : ''].filter(Boolean).join(' · ') };
   const part = typeof track.partLabel === 'string' ? track.partLabel : '';
   const n = part.match(/^Part (\d+)$/);
   const title = trackLabel(track.title) + (n && Number(n[1]) > 1 ? ', part ' + n[1] : '');
@@ -321,14 +323,14 @@ function rowHeights(li, dir) {
 
 /**
  * One upcoming (or played) row; `fixed` in a queue the player has not rebuilt yet, which can be played from, not edited.
- * @param {{ track: any, index: number, qi: number, count: number, played: boolean, fixed: boolean, nowSub?: string, onRemove: (index: number) => void,
+ * @param {{ track: any, index: number, qi: number, count: number, played: boolean, fixed: boolean, twin: boolean, nowSub?: string, onRemove: (index: number) => void,
  *   onMove: (index: number, to: number, by: string) => void }} props
  */
-function QueueRow({ track, index, qi, count, played, fixed, nowSub, onRemove, onMove }) {
+function QueueRow({ track, index, qi, count, played, fixed, twin, nowSub, onRemove, onMove }) {
   // On a phone the grip is a finger's: a double tap on it did nothing, and the two Move buttons do its work.
   const keys = deviceWord() === 'computer';
   // The collection the playing one is from is said once, on it; a row repeats only what differs (au-upnext: "3:19").
-  const words = queueRowWords(nowSub && track.sub === nowSub && !chapterTitleOf(track) ? { ...track, sub: '' } : track);
+  const words = queueRowWords(nowSub && track.sub === nowSub && !chapterTitleOf(track) ? { ...track, sub: '' } : track, twin);
   const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null));
   const drag = React.useRef(/** @type {null | { x: number, y: number, mode: 'grip' | 'swipe', id: number }} */ (null));
   const [shift, setShift] = React.useState({ x: 0, y: 0 });
@@ -533,7 +535,8 @@ export function UpNextSheet({ state, onClose }) {
   };
   /** @param {any} track @param {number} index */
   const row = (track, index) => (
-    <QueueRow key={track.url + ':' + index} track={track} index={index} qi={qi} count={queue.length} played={index < qi} fixed={restoring} nowSub={current.sub} onRemove={remove} onMove={move} />
+    <QueueRow key={track.url + ':' + index} track={track} index={index} qi={qi} count={queue.length} played={index < qi} fixed={restoring} nowSub={current.sub} onRemove={remove} onMove={move}
+      twin={[index - 1, index + 1].some((i) => queue[i] && queue[i].title === track.title)} />
   );
   return (
     <PlayerSheet
