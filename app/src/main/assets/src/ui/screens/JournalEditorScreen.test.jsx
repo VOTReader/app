@@ -32,6 +32,7 @@ import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
+import { holdUpdateReload, updateHolds } from '../../utils/update-hold.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
@@ -879,6 +880,46 @@ describe('JournalEditorScreen — an image insert keeps edits made while it save
     // The writing caret still lands in the new trailing paragraph below the photo.
     const tas = document.querySelectorAll('.jrn-block-textarea');
     expect(document.activeElement).toBe(tas[tas.length - 1]);
+  });
+});
+
+/* 12-27 (a refuter's): an update reloaded the page while the photo picker stood open, or while the photos were being made smaller, and none
+   of them came into the entry, with nothing said. */
+describe('JournalEditorScreen — an update waits for a photo', () => {
+  const photo = () => [...document.querySelectorAll('.jrn-ebar button')].find((b) => /Photo/.test(b.textContent || ''));
+  const input = () => /** @type {HTMLInputElement} */ (document.querySelector('input[type="file"]'));
+  beforeEach(() => {
+    vi.useFakeTimers();
+    globalThis.holdUpdateReload = holdUpdateReload;
+    render(<JournalEditorScreen entryId={JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'first' })] }).id} onBack={() => {}} />);
+  });
+  afterEach(() => { vi.useRealTimers(); delete globalThis.holdUpdateReload; });
+
+  it('from the tap on Photo until the last one picked is in the entry, the editor left meanwhile or not', async () => {
+    for (const leave of [false, true]) {
+      const done = [];
+      globalThis.JournalMediaStore.compressImage.mockImplementation(() => new Promise((res) => { done.push(() => res({ blob: new Blob(['y']), width: 1, height: 1 })); }));
+      globalThis.JournalMediaStore.put.mockImplementation(() => Promise.resolve('m_' + leave + done.length));
+      fireEvent.pointerDown(photo()); fireEvent.click(photo());
+      expect(updateHolds()).toEqual(['photo']);                       // the picker is open
+      fireEvent.change(input(), { target: { files: [new File(['x'], '1.jpg'), new File(['x'], '2.jpg')] } });
+      fireEvent.pointerDown(document.body);                            // he goes on in the entry
+      if (leave) cleanup();
+      for (let i = 0; i < 2; i++) { expect(updateHolds()).toEqual(['photo']); await act(async () => { done[i](); await vi.advanceTimersByTimeAsync(1); }); }
+      await act(() => vi.advanceTimersByTimeAsync(600));
+      expect(updateHolds()).toEqual([]);
+      expect(JournalStore.all()[0].blocks.filter((b) => b.type === 'image').length).toBe(leave ? 4 : 2);
+    }
+  });
+
+  it('and no longer than the picker is open when he picks none', async () => {
+    fireEvent.click(photo());
+    fireEvent(input(), new Event('cancel'));
+    expect(updateHolds()).toEqual([]);
+    fireEvent.click(photo());                                          // a browser that says nothing about it
+    expect(updateHolds()).toEqual(['photo']);
+    fireEvent.pointerDown(document.body);
+    expect(updateHolds()).toEqual([]);
   });
 });
 

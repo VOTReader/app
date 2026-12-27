@@ -1328,8 +1328,22 @@ export function JournalEditorScreen(props) {
   function handleBlockInsert(block) {
     insertBlockBelow(block);
   }
+  // An app update waits for a photo (B14, 12-27): the picker of a page that has gone hands it to nobody, and while it is made smaller it
+  // is in memory alone. From the tap on Photo until the last one picked is in the entry, or until the picker has closed without one:
+  // it says so itself since Chrome 113, and before that the next touch of the page does.
+  var photoHoldRef = useRef(/** @type {(() => void) | null} */ (null));
+  function letUpdateGo() {
+    if (photosInFlightRef.current || !photoHoldRef.current) return;
+    photoHoldRef.current();
+    photoHoldRef.current = null;
+  }
   function handleInsertImage() {
-    if (fileInputRef.current) fileInputRef.current.click();
+    var input = fileInputRef.current;
+    if (!input) return;
+    if (!photoHoldRef.current) photoHoldRef.current = holdUpdateReload('photo');
+    input.oncancel = letUpdateGo;
+    window.addEventListener('pointerdown', letUpdateGo, { capture: true, once: true });
+    input.click();
   }
   function handleInsertAudio() {
     setShowRec(true);
@@ -1394,7 +1408,7 @@ export function JournalEditorScreen(props) {
     var files = Array.from(e.target.files || []);
     e.target.value = '';  // reset so same file can be re-picked later
     photosInFlightRef.current += files.length;
-    var nextPhoto = function() { var file = files.shift(); if (file) addPhoto(file).then(nextPhoto); };
+    var nextPhoto = function() { var file = files.shift(); if (file) addPhoto(file).then(nextPhoto); else setTimeout(letUpdateGo, 500); };   // the last one's save has begun by then, and the reload waits for that
     nextPhoto();
   }
 
