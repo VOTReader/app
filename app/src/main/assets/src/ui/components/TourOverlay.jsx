@@ -181,13 +181,13 @@ export function TourOverlay() {
           {rings.map((b, i) => <rect key={i} className="tour-ring" x={b.left} y={b.top} width={b.width} height={b.height} rx={R} />)}
         </svg>
       </div>
-      <div className={'tour-card' + (view && view.top < window.innerHeight / 3 ? ' is-high' : '')} ref={setCard} role="dialog" aria-modal="true" aria-labelledby="tour-title" onMouseDown={stay}
+      <div className={'tour-card' + (view && view.top < window.innerHeight / 3 ? ' is-high' : '')} ref={setCard} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text" onMouseDown={stay}
         style={view ? { left: view.left, top: view.top } : { opacity: 0 }}>
         {task ? null : <span className="tour-count">{index + 1} of {n}</span>}
         {task ? null : <button type="button" className="tour-btn quiet tour-skip" onClick={() => once(ctl.skip)}>Skip</button>}
         <div className="tour-say" aria-live="polite">
           <h2 className="tour-title" id="tour-title">{step.title}</h2>
-          <p className="tour-text">{deviceCopy(step.text || (view && view.words) || '')}</p>
+          <p className="tour-text" id="tour-text">{deviceCopy(step.text || (view && view.words) || '')}</p>
         </div>
         <div className="tour-row">
           {index ? <button type="button" className="tour-btn" onClick={() => once(ctl.back)}>Back</button> : null}
