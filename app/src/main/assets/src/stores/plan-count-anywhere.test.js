@@ -63,6 +63,14 @@ describe('noteRead', () => {
     ReadingPlanStore.noteRead('genesis', 1, undefined, { run: off.id });
     expect([Object.keys(got(off).ticks), got(other).ticks]).toEqual([['genesis:1'], {}]);
   });
+  it("a paused plan's own Listen counts, as its pages do when they are read; what is heard elsewhere does not", () => {
+    const paused = pauseRun(mk(['genesis:1', 'genesis:2']), new Date());
+    put(paused);
+    ReadingPlanStore.noteRead('genesis', 1, undefined, { run: 'another' });
+    expect(got(paused).ticks).toEqual({});
+    ReadingPlanStore.noteRead('genesis', 1, undefined, { run: paused.id });
+    expect([Object.keys(got(paused).ticks), ReadingPlanStore.get(paused.id)?.status]).toEqual([['genesis:1'], 'paused']);
+  });
   it('holds() names a chapter of any plan, so the read detector stays on for it with Mark as read off', () => {
     put(mk(['genesis:1', 'genesis:2'], { ...OFF, start: '2020-01-01' }));
     expect([ReadingPlanStore.holds('genesis', 1), ReadingPlanStore.holds('exodus', 1)]).toEqual([true, false]);
