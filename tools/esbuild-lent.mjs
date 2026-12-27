@@ -47,7 +47,6 @@ export const LENT = [
   'utils/fold-accents.js',
   'utils/format-bytes.js',
   'utils/hl-keys.js',
-  'utils/import-validators.js',
   'utils/install-offer.js',
   'utils/ipad.js',
   'utils/keep-line.js',
@@ -165,11 +164,12 @@ function namesSet(file) {
 /** Those of them that are functions, where the source asks for that. */
 export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', 'colPreface', 'colLetterArr', 'splitCompoundRef', 'lookupVersesFromBooks', 'resolveVerseText',
   'findBook', 'parseRefStr', '_matthew', '_allBooks', '_studies', 'getBuildVersion', 'fetchServerBuildVersion', 'setStoreWriteFence', 'isStoreWriteFenced', 'heldByOtherTab',
-  'announceLibraryChange', 'isNewerBackup', 'suppressNextHistoryPush', 'useModalRegistry', 'bkmId',
+  'announceLibraryChange', 'suppressNextHistoryPush', 'useModalRegistry', 'bkmId',
   // bundle-d's own
   'loadBibleStudies', '_bookmarkSourceEndpoint', '_bookmarkSourceLabel', 'countItemWords', 'relativeDate', 'readingMinutes', '_bookTitle', 'noteSourceNav',
   'loadTranslation', 'bookCategory', 'noteSourceLabel', 'groupWordStats', 'releaseTranslationsExcept', 'bibleAudioOffered', 'noteSourceSegments',
   'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongFamilies', 'translateVerse', 'getRecentSearches', 'addRecentSearch', 'withImportLock',
+  'isNewerBackup',
   ...OF_THE_PAGE.slice(1)];
 /** What some of them can do, where the source asks for it: a test's stand-in has only what that test needs. */
 export const HANDED_METHODS = ['AnnotationStore.get', 'AudioLengths.lengthsReady', 'AudioLibraryStore.saved', 'AudioPlayer.getPreciseTime', 'AudioPlayer.hasAudio',
