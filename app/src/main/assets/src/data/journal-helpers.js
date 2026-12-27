@@ -455,7 +455,8 @@ export var JournalHelpers = (function() {
      cards that have their own embed flow (Card / Excerpt buttons). */
   function isEmbeddableBlock(block) {
     if (!block) return false;
-    return ['p', 'h2', 'quote', 'image', 'audio'].indexOf(block.type) >= 0;
+    if (block.type === 'image' || block.type === 'audio') return true;
+    return ['p', 'h2', 'quote'].indexOf(block.type) >= 0 && !!(block.text || '').trim();   // an empty one has nothing to give
   }
 
   /* Build the inserted-block shape for a journal-block embed. `source`
