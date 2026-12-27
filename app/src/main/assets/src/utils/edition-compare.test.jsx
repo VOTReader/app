@@ -107,6 +107,33 @@ describe('compareParts', () => {
   });
 });
 
+describe('the Septuagint among them', () => {
+  const lxx = { daniel: { 7: [{ n: 13, text: 'LXX 7:13' }] } };
+  beforeEach(() => { vi.stubGlobal('TRANSLATION_OPTIONS', [...OPTIONS, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint — in English' }]); });
+
+  it('says which verses it has not, a run once, and never another\u2019s words', () => {
+    expect(compareText(compareParts('Daniel 7:13-16'), 'lxx', { lxx })[0].verses).toEqual([
+      { n: 13, text: 'LXX 7:13' }, { n: 14, text: null, gap: { from: 14, to: 16, words: 'Not in the Septuagint' } }]);
+  });
+
+  it('has no row beside the New Testament alone, and one where a part of the cite is of the Old', () => {
+    vi.stubGlobal('BIBLE_LXX', lxx);
+    const rows = (cite) => compareEditions(false, compareParts(cite)).shown;
+    expect(rows('Romans 16:25')).not.toContain('lxx');
+    expect(rows('Daniel 7:13')).toContain('lxx');
+    expect(rows('Romans 16:25; Daniel 7:13')).toContain('lxx');
+  });
+
+  it('on the page: the words it has, then its line, with the numbers it stands for', async () => {
+    vi.stubGlobal('BIBLE_LXX', lxx);
+    render(<EditionCompare cite="Daniel 7:13-14" />);
+    await waitFor(() => expect(document.querySelector('[data-ed="lxx"] .sc-compare-text').textContent).toBe('13LXX 7:13 14Not in the Septuagint'));
+    cleanup();
+    render(<EditionCompare cite="Daniel 7:14" />);
+    await waitFor(() => expect(document.querySelector('[data-ed="lxx"] .sc-compare-text').textContent).toBe('Not in the Septuagint'));
+  });
+});
+
 describe('EditionCompare', () => {
   it('shows each edition on the device under its name, then the one not here by its whole name, fetching only device files', async () => {
     render(<EditionCompare cite="Daniel 7:13" />);

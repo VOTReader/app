@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SEPTUAGINT_LACKS } from '../../../../../../tools/validate-schemas.js';
-import { bibleFor, editionVerse, gapWords, loadTranslation, releaseTranslationsExcept, translateVerse, whoseWords, wordsAt, wordsOf, _translationLoaded, _translationPromises } from './translations.js';
+import { bibleFor, editionVerse, gapWords, loadTranslation, pageRef, releaseTranslationsExcept, translateVerse, whoseWords, wordsAt, wordsOf, _translationLoaded, _translationPromises } from './translations.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), g = globalThis;
-const OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'rkjv', label: 'KJV-R', base: 'kjv' }, { id: 'bsb', label: 'BSB' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint — in English (Brenton 1851), Old Testament only' }];
+const OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'rkjv', label: 'KJV-R', base: 'kjv' }, { id: 'bsb', label: 'BSB' }, { id: 'web', label: 'WEB' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint — in English (Brenton 1851), Old Testament only' }];
 let lxx;
 const reads = (translation, bibleBefore) => { g.StateStore = { get: () => ({ settings: { translation, bibleBefore } }) }; };
 const at = (ref) => { const [, b, c, n] = /^(\S+) (\d+):(\d+)$/.exec(ref); return [b, Number(c), Number(n)]; };
@@ -81,6 +81,14 @@ describe('whose words stand at a verse', () => {
     g.BIBLE_BSB = { mark: { 9: [{ n: 43, text: 'bsb 9:43' }] } };
     expect([wordsAt('mark', 9, 43, 'bsb', 'nkjv').code, wordsAt('mark', 9, 44, 'bsb', 'nkjv').code]).toEqual(['bsb', 'nkjv']);
   });
+});
+
+it('a place typed in its New Testament goes by the numbers of the Bible read there', () => {
+  const typed = { kind: 'ref-bible', bookId: 'romans', chapter: 14, verseStart: 24, verseEnd: 24 };
+  reads('lxx', 'web');
+  expect(pageRef(typed, 'lxx')).toMatchObject({ chapter: 16, verseStart: 25, verseEnd: 25 });
+  reads('lxx', 'kjv');
+  expect(pageRef(typed, 'lxx')).toBe(typed);
 });
 
 describe('the Bible beside it is loaded and kept with it', () => {

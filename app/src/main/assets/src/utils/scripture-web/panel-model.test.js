@@ -11,7 +11,7 @@
  * at render time; it is stubbed per test so the "fills in when the Bible
  * lands" contract (digest B5) is visible: '' before, the words after.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +21,6 @@ import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pic
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
 import { rowOf } from './ref-parse.js';
 import * as pm from './panel-model.js';
-import { translateVerse } from '../../data/translations.js';
 import * as ds from './describe.js';
 import { verseToX, fitPPV, maxZoomFor, END_GUTTER } from './geometry.js';
 
@@ -55,13 +54,11 @@ const arcInfo = () => ds.describeFound(
 
 let saved;
 beforeEach(() => {
-  saved = { r: globalThis.resolveVerseText, t: globalThis.translateVerse };
+  saved = { r: globalThis.resolveVerseText };
   globalThis.resolveVerseText = (ep) => 'TEXT ' + ep.bookId + ' ' + ep.chapter + ':' + ep.verse;
-  delete globalThis.translateVerse;
 });
 afterEach(() => {
   globalThis.resolveVerseText = saved.r;
-  globalThis.translateVerse = saved.t;
 });
 
 describe('the words (digest item 22)', () => {
@@ -335,17 +332,30 @@ describe('shared pieces', () => {
   });
 
   it('reads the chosen translation when it has the verse, the base when it does not', () => {
-    globalThis.translateVerse = (bookId, ch, v, tr) => (tr === 'kjv' ? 'KJV ' + v.text : null);
+    vi.stubGlobal('BIBLE_KJV', { john: { 3: [{ n: 16, text: 'KJV TEXT john 3:16' }] } });
     const ref = { bookId: 'john', chapter: 3, verse: 16 };
     expect(pm.verseText(ref, 'kjv')).toBe('KJV TEXT john 3:16');
     expect(pm.verseText(ref, 'web')).toBe('TEXT john 3:16');
     expect(pm.verseText(ref, 'nkjv')).toBe('TEXT john 3:16');
-    globalThis.translateVerse = () => 'οὕτως γὰρ ἠγάπησεν';
+    vi.stubGlobal('BIBLE_ORIG', { john: { 3: [{ n: 16, text: 'οὕτως γὰρ ἠγάπησεν' }] } });
     expect(pm.verseText(ref, 'orig'), 'beside the Hebrew and Greek the web stays in English').toBe('TEXT john 3:16');
+    vi.unstubAllGlobals();
+  });
+
+  it('the Septuagint\u2019s reader: another Bible\u2019s words by its name, and what stands for a verse that is nobody\u2019s', () => {
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint — in English' }]);
+    vi.stubGlobal('StateStore', { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'kjv' } }) });
+    vi.stubGlobal('BIBLE_KJV', { john: { 3: [{ n: 16, text: 'kjv 16' }, { n: 17, text: 'kjv 17' }] } });
+    vi.stubGlobal('BIBLE_LXX', { jeremiah: { 33: [{ n: 13, text: 'lxx 13' }] } });
+    const JER = vid('jeremiah', 33, 13), text = (from, to) => pm.passageText(g, from, to, 'lxx');
+    expect([text(JOHN_3_16, JOHN_3_16), text(JOHN_3_16, JOHN_3_16 + 1)]).toEqual(['(KJV) kjv 16', '(KJV) 16 kjv 16 17 kjv 17']);
+    expect(pm.passageText(g, JOHN_3_16, undefined, 'lxx', true), 'for what names them itself').toBe('kjv 16');
+    expect([text(JER, JER), text(JER, JER + 1), text(JER + 1, JER + 1), text(JER + 1, JER + 3)]).toEqual(['lxx 13', '13 lxx 13', 'Not in the Septuagint', 'Not in the Septuagint']);
+    expect(pm.verseText({ bookId: 'jeremiah', chapter: 33, verse: 14 }, 'lxx'), 'no words, and never the NKJV\u2019s').toBe('');
+    vi.unstubAllGlobals();
   });
 
   it('a verse his Bible leaves out says whose words it has, on the card and in Go to; what is sent has the words alone', () => {
-    globalThis.translateVerse = translateVerse;
     globalThis.BIBLE_BSB = { mark: { 9: [43, 45].map((n) => ({ n, text: 'BSB ' + n })) } };
     const at = vid('mark', 9, 43);
     try {

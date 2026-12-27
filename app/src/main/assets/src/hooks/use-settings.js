@@ -327,9 +327,9 @@ export function useSettings({ savedSettings, theme }) {
   // the reader's choice from a default they never looked at.
   const touch = (prev, key) => ({ ...(prev.touched || {}), [key]: true });
   const toggleSetting = (key) => setSettings((prev) => ({ ...prev, [key]: !prev[key], touched: touch(prev, key) }));
-  // The Bible he read before is the one the Septuagint's New Testament is read in (data/translations.js otherBible).
+  // The Bible he read before is the one the Septuagint's New Testament is read in (data/translations.js otherBible): one he reads both in.
   const updateSetting = (key, val) => setSettings((prev) => ({ ...prev, [key]: val, touched: touch(prev, key),
-    ...(key === 'translation' && val !== prev.translation && { bibleBefore: prev.translation }) }));
+    ...(key === 'translation' && !/lxx|orig/.test(prev.translation) && { bibleBefore: prev.translation }) }));
 
   // ── Body-class + AndroidBridge effect ─────────────────────────────────
   // Mirrors theme + every settings flag that has a CSS body-class or a

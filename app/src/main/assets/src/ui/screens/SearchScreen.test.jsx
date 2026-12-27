@@ -788,7 +788,7 @@ describe('a place typed', () => {
 
   it('a verse quotes itself in the reader’s edition, a range its first verses, a chapter its title, a book its length', async () => {
     window.resolveVerseText = (x) => (x.bookId === 'john' && x.chapter === 3 ? ({ 16: 'For God so loved the world', 17: 'For God did not send His Son', 18: 'He who believes' })[x.verse] || '' : '');
-    window.translateVerse = (b, c, v, t) => (t === 'kjv' ? 'KJV ' + v.text : v.text);
+    window.BIBLE_KJV = { john: { 3: [{ n: 16, text: 'KJV For God so loved the world' }] } };
     const had = globalThis.BOOKS;
     globalThis.BOOKS = { john: { id: 'john', chapters: [{ num: 1, title: 'The Word' }, { num: 2, title: '' }, { num: 3, title: 'You Must Be Born Again' }, { num: 14 }] } };
     const john = { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3 };
@@ -810,7 +810,7 @@ describe('a place typed', () => {
         r.unmount();
       }
     } finally {
-      delete window.resolveVerseText; delete window.translateVerse;
+      delete window.resolveVerseText; delete window.BIBLE_KJV;
       if (had) globalThis.BOOKS = had; else delete globalThis.BOOKS;
     }
   });
@@ -818,7 +818,6 @@ describe('a place typed', () => {
   it('typed with its translation, it quotes that one and opens in it; one the app has not says so', async () => {
     const g = /** @type {any} */ (globalThis);
     window.resolveVerseText = () => 'And behold, I am coming quickly';
-    window.translateVerse = (b, c, v, t) => (t === 'kjv' ? 'And, behold, I come quickly' : v.text);
     g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }, { id: 'kjv', label: 'KJV', desc: 'King James Version 1769' }];
     g.BIBLE_KJV = { revelation: { 22: [{ n: 12, text: 'And, behold, I come quickly' }] } };
     const shown = g.SrchCard, said = [];
@@ -836,7 +835,7 @@ describe('a place typed', () => {
         expect(p.onSelect.mock.calls[0][0].ref.edition, q).toBe(edition);
         r.unmount();
       }
-    } finally { delete window.resolveVerseText; delete window.translateVerse; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_KJV; }
+    } finally { delete window.resolveVerseText; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_KJV; }
   });
 
   it('a verse typed by the number his own Bible prints is found where the page has it: the WEB’s Romans 14:24', async () => {

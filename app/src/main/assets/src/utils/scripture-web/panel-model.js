@@ -14,8 +14,8 @@
    render and re-renders when a corpus lands (web-panel.jsx). The words
    (plurals, the meta line) come from describe.js.
 
-   Free globals (resolveVerseText, translateVerse) are resolved at call
-   time, the free-global pattern the rest of bundle-d uses.
+   resolveVerseText is a free global, resolved at call time, the pattern
+   the rest of bundle-d uses.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { refOfVerse, threadsTouching, chapterRange } from './pick.js';
@@ -24,12 +24,13 @@ import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, letterKeyOf, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
 import { psalmName } from '../chapter-name.js';
-import { whoseWords } from '../../data/translations.js';
+import { bibleFor, gapWords, translateVerse, translationLabel, whoseWords } from '../../data/translations.js';
 
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
  * panel re-renders when it does). The NKJV base comes from the app's resolver; translateVerse
- * swaps in the chosen edition when it is loaded and falls back to that base when it is not.
+ * swaps in the chosen edition when it is loaded and falls back to that base when it is not. '' too
+ * where the words are nobody's (the Septuagint lacks the verse): passageText says that.
  * @param {{ bookId: string, chapter: number, verse: number }} ref
  * @param {string} [translation]  settings.translation ('nkjv' when absent, and for the Hebrew and Greek)
  * @returns {string}
@@ -40,24 +41,27 @@ export function verseText(ref, translation) {
   try {
     base = resolveVerseText({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse }) || '';
   } catch (_e) { return ''; }
-  if (!base || !translation || translation === 'nkjv' || translation === 'orig' || typeof translateVerse !== 'function') return base;
-  try { return translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base; } catch (_e) { return base; }
+  return !base || translation === 'orig' ? base : translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation);
 }
 
 /**
  * A passage in full, as the web shows it: a verse's own words, or each verse of a range ("16 For God so loved ... 17 For
- * God did not send ..."); one his Bible leaves out says whose they are ("44 (NKJV) where Their worm ...").
+ * God did not send ..."); one his Bible leaves out says whose they are ("44 (NKJV) where Their worm ..."), and so does all of a
+ * New Testament passage beside the Septuagint ("(KJV) For God so loved ..."). One that is nobody's there: "Not in the Septuagint".
  * @param {any} g @param {number} verse @param {number} [verseEnd] @param {string} [translation]
  * @param {boolean} [bare]  without that, for what names them itself
  */
-export function passageText(g, verse, verseEnd, translation, bare) {
+export function passageText(g, verse, verseEnd, translation = 'nkjv', bare) {
   const last = Math.min(g.total - 1, Number(verseEnd) > verse ? Number(verseEnd) : verse);
+  const first = refOfVerse(g, verse), read = bibleFor(translation, first.bookId);
+  const whose = (/** @type {any} */ r) => whoseWords(r.bookId, r.chapter, r.verse, translation);
   const parts = [];
   for (let v = verse; v <= last; v++) {
     const r = refOfVerse(g, v), text = verseText(r, translation);
-    if (text) parts.push((last > verse ? r.verse + ' ' : '') + (translation && translation !== 'nkjv' && !bare && whoseWords(r.bookId, r.chapter, r.verse, translation) === 'nkjv' ? '(NKJV) ' : '') + text);
+    if (text) parts.push((last > verse ? r.verse + ' ' : '') + (!bare && read !== 'nkjv' && whose(r) === 'nkjv' ? '(NKJV) ' : '') + text);
   }
-  return parts.join(' ');
+  if (!parts.length) return whose(first) === null ? gapWords(first.bookId, first.chapter, first.verse, translation) : '';
+  return (!bare && read !== translation ? '(' + translationLabel(read) + ') ' : '') + parts.join(' ');
 }
 
 /**

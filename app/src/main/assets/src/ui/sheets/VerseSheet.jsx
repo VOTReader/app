@@ -17,7 +17,7 @@ import { OriginalWords } from '../components/OriginalWords.jsx';
 import { EditionCompare, VerseWords } from '../components/EditionCompare.jsx';
 import { ensureVerseRelated, relatedVerses, partLabel } from '../../utils/verse-about.js';
 import { bibleReady, compareText, MAX_VERSES } from '../../utils/edition-compare.js';
-import { isTranslationLoaded, numberIn, translationLabel } from '../../data/translations.js';
+import { bibleFor, isTranslationLoaded, numberIn, readersBible, translationLabel } from '../../data/translations.js';
 import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
@@ -49,14 +49,15 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
   const rows = React.useMemo(() => (data ? relatedVerses(data, parts) : []), [data, parts]);
   if (failed) return <EmptyState title="Couldn’t load the related verses" text="Check your connection, then try again." action={{ label: 'Try again', onClick: load }} />;
   if (!data) return <p className="sc-compare-note">Loading…</p>;
-  const code = edition !== 'orig' && isTranslationLoaded(edition) ? edition : 'nkjv';   // beside the Hebrew and Greek, in English
+  const mine = readersBible(), reads = bibleFor(mine, parts[0].bookId) === edition ? mine : edition;   // the Septuagint again, from its reader's New Testament
+  const code = reads !== 'orig' && isTranslationLoaded(reads) ? reads : 'nkjv';   // beside the Hebrew and Greek, in English
   return (
     <>
       {rows.map((r) => {
         const to = Math.min(r.verseEnd, r.verse + VERSES_SHOWN - 1);
-        const verses = bibleReady() ? compareText([{ label: r.label, bookId: r.bookId, chapter: r.chapter, from: r.verse, to }], code)[0].verses : [];
+        const its = [bibleFor(code, r.bookId)].find(isTranslationLoaded) || 'nkjv', verses = bibleReady() ? compareText([{ label: r.label, bookId: r.bookId, chapter: r.chapter, from: r.verse, to }], its)[0].verses : [];
         return (
-          <ListRow key={r.label} className="verse-sheet-row" title={r.label} meta={verses.length ? <><VerseWords verses={verses} />{to < r.verseEnd ? ' …' : null}</> : null} chevron={false}
+          <ListRow key={r.label} className="verse-sheet-row" title={r.label} meta={verses.length ? <><VerseWords verses={verses} />{to < r.verseEnd ? ' …' : null}{its === code ? null : ' (' + translationLabel(its) + ')'}</> : null} chevron={false}
             onClick={() => onOpen({ type: 'bible', bookId: r.bookId, chapter: r.chapter, verse: r.verse, verseEnd: r.verseEnd })} />
         );
       })}

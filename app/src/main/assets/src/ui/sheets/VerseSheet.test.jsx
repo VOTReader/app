@@ -116,6 +116,23 @@ describe('the lists around a verse', () => {
     expect(screen.getByRole('dialog').querySelector('.sc-compare-note').textContent).toMatch(/^BSB · /);
   });
 
+  it.each([
+    ['a verse of the Septuagint', 'bible:genesis:1:1', /^John 1:1-3/, /kjv 3 \(KJV\)$/, /^Isaiah 45:18/, /lxx 18$/],
+    ['his New Testament, which is another Bible', 'bible:john:1:1', /^John 1:14/, /kjv 14 \(KJV\)$/, /^Genesis 1:1/, /lxx 1$/],
+  ])('beside %s, one of the New Testament says whose words it is in, and one of the Old is the Septuagint’s', (_beside, key, inNew, newWords, inOld, oldWords) => {
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'x' }, { id: 'kjv', label: 'KJV', desc: 'x' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint — in English' }]);
+    vi.stubGlobal('StateStore', { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'kjv' } }), subscribe: () => () => {} });
+    vi.stubGlobal('BIBLE_KJV', { john: { 1: [{ n: 1, text: 'kjv 1' }, { n: 2, text: 'kjv 2' }, { n: 3, text: 'kjv 3' }, { n: 14, text: 'kjv 14' }] } });
+    vi.stubGlobal('BIBLE_LXX', { genesis: { 1: [{ n: 1, text: 'lxx 1' }] }, isaiah: { 45: [{ n: 18, text: 'lxx 18' }] } });
+    tapped(key, 'words');
+    fireEvent.click(tile(/^Related verses$/));
+    const words = (/** @type {RegExp} */ name) => screen.getByRole('button', { name }).textContent;
+    expect(words(inNew)).toMatch(newWords);
+    expect(words(inOld)).toMatch(oldWords);
+    expect(screen.getByRole('dialog').querySelector('.sc-compare-note:last-child').textContent).toMatch(/^LXX · /);
+    vi.unstubAllGlobals();
+  });
+
   it('Back from it opens the sheet again: the same list, as far down as it was', () => {
     tapped('bible:john:3:16', 'For God so loved the world');
     fireEvent.click(tile(/^Related verses$/));

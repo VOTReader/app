@@ -119,12 +119,13 @@ describe('the rows, live as you type', () => {
   });
   it("in the reader's own translation, typed or offered, as the panel it opens has it", () => {
     globalThis.resolveVerseText = (ep) => 'NKJV ' + ep.chapter + ':' + ep.verse;
-    globalThis.translateVerse = (_book, ch, v, tr) => (tr === 'rvr' ? 'RVR ' + ch + ':' + v.n : null);
+    const chapters = new Proxy({}, { get: (_t, ch) => Array.from({ length: 180 }, (_, i) => ({ n: i + 1, text: 'RVR ' + String(ch) + ':' + (i + 1) })) });
+    globalThis.BIBLE_RVR = new Proxy({}, { get: () => chapters });
     try {
       expect(goToRows(g, 'John 3:16', { translation: 'rvr' })[0].text).toBe('RVR 3:16');
       expect(restRows(g, { translation: 'rvr' }).map((r) => r.text.slice(0, 4))).toEqual(['RVR ', 'RVR ', 'RVR ']);
       expect(goToRows(g, 'John 3:16')[0].text, 'none chosen: the base').toBe('NKJV 3:16');
-    } finally { delete globalThis.translateVerse; }
+    } finally { delete globalThis.BIBLE_RVR; }
   });
   it("by the number his own Bible prints: the WEB's Romans 14:24", () => {
     expect(goToRows(g, 'romans 14:24', { translation: 'web' })[0].label).toBe('Romans 16:25');

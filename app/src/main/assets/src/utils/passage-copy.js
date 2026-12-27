@@ -375,7 +375,7 @@ export function passageSourceFor(keys, quote) {
   // the verses as the page shows them, or, shared from a list, as the reader's own Bible has them
   const has = list.map((key) => {
     const [, bookId, ch, v] = key.split(':'), chapter = Number(ch), verse = Number(v), el = keyedBlock(document, key);
-    if (!el && !isTranslationLoaded(own)) lent = true;
+    if (!el && !isTranslationLoaded(bibleFor(own, bookId))) lent = true;
     return bare(el ? el.textContent : translateVerse(bookId, chapter, { n: verse, text: verseText({ bookId, chapter, verse }) }, own));
   }).join('');
   if (!quote.every((words) => has.includes(bare(words.join(''))))) source.translation = '';

@@ -244,7 +244,6 @@ describe('the go-to box (spec 4.5)', () => {
   it('and turns to the chosen Bible when that lands (the app draws again then)', () => {
     const W = /** @type {any} */ (window);
     vi.stubGlobal('resolveVerseText', () => 'In the beginning');
-    vi.stubGlobal('translateVerse', (_b, _ch, v, code) => (code === 'kjv' && W.BIBLE_KJV ? 'KJV' : v.text));
     const { container, get, redraw } = mountWeb({ translation: 'kjv' });
     act(() => { get().goTo.open(); });
     fireEvent.change(input(container), { target: { value: 'Gen 1:1' } });

@@ -36,6 +36,7 @@ import { getBuildVersion, fetchServerBuildVersion } from './build-version.js';
 import { PlatformBridge } from './platform-bridge.js';
 import { isIpad } from './ipad.js';
 import { timeAgo } from './dates.js';
+import { bibleFor } from '../data/translations.js';
 
 export const MAIL_URL = 'https://mail.votreader.workers.dev/v1/message';
 export const MAIL_DB = 'votreader-mail';
@@ -322,7 +323,7 @@ function _place(origin, settings, last) {
   const key = [o.screen, o.bookId, o.chapterNum, o.letterId, o.studyChapterId].join(), was = _draft.from;
   if (!d.resolved && was && was[0] === key) return was[1];
   // a chapter by its translation, not its Testament
-  const name = [d.title, o.screen === 'bible-ch' && settings.translation ? String(settings.translation).toUpperCase() : d.subtitle].filter(Boolean).join(' · ');
+  const name = [d.title, o.screen === 'bible-ch' && settings.translation ? bibleFor(settings.translation, o.bookId).toUpperCase() : d.subtitle].filter(Boolean).join(' · ');
   if (d.resolved) _draft = { ..._draft, from: [key, name] };
   return name;
 }
