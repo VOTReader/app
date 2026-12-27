@@ -15,7 +15,7 @@ import { lensRange, labelFeed, chapterRange, arcsTouching } from '../../utils/sc
 import { areaOf, webFrame, webViewArgs, centreOf } from '../../utils/scripture-web/web-frame.js';
 import { citationsForVerse } from '../../utils/scripture-web/vot-citations.js';
 import { css, TAP_CONTEXT } from '../../utils/scripture-web/sw-ink.js';
-import { paintCanonOverlay, paintMyWebOverlay, hitOverlay, stackRows, citedVerses, chipKeepers, DEEP_FULL, LABEL_RECEDE, TAP_MIN, COMB_FROM, COMB_FULL, COMB_LEAD } from './overlay-renderer.js';
+import { paintCanonOverlay, paintMyWebOverlay, chromeMoved, hitOverlay, stackRows, citedVerses, chipKeepers, DEEP_FULL, LABEL_RECEDE, TAP_MIN, COMB_FROM, COMB_FULL, COMB_LEAD } from './overlay-renderer.js';
 vi.setConfig({ testTimeout: 60000 });
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -368,6 +368,17 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
       }
     });
   }
+
+  it('phone: a key grown by a line within the half second its place is kept has the names off it, once it said it moved', () => {
+    const { canvas } = chromeRoot('phone');
+    const key = canvas.closest().querySelector('.sw-legend');
+    const foot = () => { const { rec, fs } = paint('phone', 1, g.total / 2, { canvas }); return Math.max(...bookTexts(rec).map((c) => c.y)) / fs.v.DPR; };
+    foot();
+    key.offsetTop -= 27; key.offsetHeight += 27;   // the credit broke into two lines, and the cues above it went up
+    expect(foot(), 'the place read a moment ago').toBeGreaterThan(key.offsetTop);
+    chromeMoved(/** @type {any} */ (canvas));
+    expect(foot()).toBeLessThanOrEqual(key.offsetTop);
+  });
 
   /* w4 review: at 667x375 Revelation (404 verses, about 8.7 px of the rail) went unnamed: its
      name (about 29 px in the web's face) was over three times its span. The canon's end book,
