@@ -16,7 +16,7 @@
 
    Free-variable deps resolved from window at call time (same contract
    as note-source.js): BOOKS (guarded behind progressCorporaReady),
-   _matthew, _studies, findEntryContext.
+   _matthew, _studies, findEntryContext, studyShortTitle.
    =================================================================== */
 
 import { COL_BY_KEY, COL_BY_READ_KEY, READING_CHAIN, colLetterArr, colPreface } from '../data/scripture-resolution.js';
@@ -335,7 +335,7 @@ export function annotationSourceForKey(hlKey) {
     if (!id) return null;
     const ctx = (typeof findEntryContext === 'function') ? findEntryContext(id, kind) : null;
     if (!ctx || !ctx.title) return null;
-    return { key: kind + ':' + id, label: ctx.title, collection: ctx.collection || '' };
+    return { key: kind + ':' + id, label: ctx.title, collection: (ctx.studyId ? studyShortTitle(ctx.collection) : ctx.collection) || '' };
   }
   // journal:<entryId>:<blockIdx> + unknown kinds — not a book/letter.
   return null;
