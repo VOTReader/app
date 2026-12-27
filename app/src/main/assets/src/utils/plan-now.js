@@ -154,12 +154,11 @@ const leftWords = (/** @type {PlanRun} */ run, /** @type {number} */ day) => ite
 /** The days it takes at so many words a day, and no more than there are readings. @param {PlanRun} run @param {number} day @param {number} words */
 const daysAt = (run, day, words) => { const left = leftOf(run, day); return Math.max(1, Math.min(left.length, Math.round(itemsWords(left) / words))); };
 
-/** Whether what is left fits before `date` at no more than twice `words` a day. @param {PlanRun} run @param {string} date @param {number} words @param {Date} now */
+/** The days left to read until `date`; 0 when what is left would ask for more than twice `words` on each. @param {PlanRun} run @param {string} date @param {number} words @param {Date} now */
 function fits(run, date, words, now) {
   const a = dayNum(firstRecutDate(run, now)), b = dayNum(date);
-  if (a == null || b == null || b < a) return false;
-  const days = readingDaysBetween(run, a, b);
-  return days > 0 && leftWords(run, runStatus(run, now).day) / days <= 2 * words;
+  const days = a == null || b == null || b < a ? 0 : readingDaysBetween(run, a, b);
+  return days && leftWords(run, runStatus(run, now).day) / days <= 2 * words ? days : 0;
 }
 
 /**
@@ -178,13 +177,33 @@ export function settle(run, now) {
   if (!pace || pace.mode !== 'by' || !pace.date) return out;
   const st = runStatus(out, now);
   if (st.finished || st.notStarted || st.projected <= pace.date) return out;
-  const words = setWords(out);
-  if (fits(out, pace.date, words, now)) return changePace(out, { ...pace, words }, now);
-  return changePace(out, { mode: 'minutes', n: minutesFor(words), gave: pace.date, on: today }, now, daysAt(out, st.day, words));
+  const words = setWords(out), said = saidBefore(out, now);
+  if (fits(out, pace.date, words, now)) return changePace(out, { ...pace, words, ...said }, now);
+  return changePace(out, { mode: 'minutes', n: minutesFor(words), ...said }, now, daysAt(out, st.day, words));
 }
 
 /** The date of the last reading made in the plan; '' when none has a date. @param {PlanRun} run */
 export const lastRead = (run) => Object.values(run.ticks || {}).reduce((a, b) => (b > a ? b : a), '');
+/** The last day before one can be missed: that one, the last of a pause since, or the one before he changed the plan himself. @param {PlanRun} run */
+const since = (run) => [...(run.pauses || []).map((p) => p && p[1]), run.pace && run.pace.on].reduce((/** @type {string} */ a, b) => (b && b > a ? b : a), lastRead(run));
+
+/**
+ * The finish the page named on that day (or on the next, when he went on or changed the plan). Cut anew after missed days the
+ * plan does not show it any more, so its pace keeps both. @param {PlanRun} run @param {Date} now @returns {{ was?: string, on?: string }}
+ */
+function saidBefore(run, now) {
+  const on = since(run), { pace } = run;
+  if (pace && pace.was && pace.on === on) return { was: pace.was, on };
+  if (!on || !missedDates(run, now, on).length) return {};
+  const day = dateOf(/** @type {number} */ (dayNum(on)) + (on > lastRead(run) ? 1 : 0));
+  return { was: standing(run, new Date(day + 'T12:00')).projected, on };
+}
+
+/** The plan as he changed it himself: that answers the days missed before it. @param {PlanRun} run @param {Date} now @returns {PlanRun} */
+export function answered(run, now) {
+  const { was: _was, ...pace } = run.pace || {};
+  return run.pace ? { ...run, pace: /** @type {PlanPace} */ ({ ...pace, on: dateOf(/** @type {number} */ (dayNum(todayKey(now))) - 1) }) } : run;
+}
 
 /**
  * What the page says on the day a reader comes back after missing days, and the other way it could go; null on every
@@ -198,32 +217,25 @@ export function missedNote(run, now) {
   if (!last || last >= todayKey(now)) return null;
   const st = runStatus(run, now);
   if (st.finished || st.notStarted) return null;
-  // A plan that was paused or stopped and goes on: the days before that are settled, only what was missed since is said.
-  const on = (run.pauses || []).reduce((a, p) => (p && p[1] > a ? p[1] : a), last), missed = missedDates(run, now, on);
-  if (!missed.length) return null;
-  const n = missed.length, you = 'You missed ' + (n === 1 ? 'a day' : count(n, 'day'));
+  const n = missedDates(run, now, since(run)).length;
+  if (!n) return null;
+  const you = 'You missed ' + (n === 1 ? 'a day' : count(n, 'day'));
   const date = (/** @type {string} */ k) => nearDate(k, now);
-  const by = run.pace && run.pace.mode === 'by' ? run.pace.date : '';
-  // Read ahead, it is done before that date: a missed day moves the finish as in any other plan, and nothing has to give way.
-  if (by && st.projected >= by) {
-    const min = minutesFor(st.perDay.words), was = minutesFor(setWords(run));
-    // With a day or more for each reading left, no day asks for more than it did.
-    if (min <= was || leftOf(run, st.day).length <= st.total - st.day) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
-    const keep = daysAt(run, st.day, setWords(run));
-    const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was, gave: by, on: todayKey(at) }, at, keep);
-    return { days: n, text: you + '. To finish by ' + date(by) + ' it is ' + count(min, 'minute') + ' a day now.',
-      other: { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(runStatus(stay(run, now), now).projected), change: stay } };
+  const { mode = '', date: by = '', was: cut } = run.pace || {}, { was = '', on } = saidBefore(run, now), words = st.perDay.words;
+  // Its date held by longer days. With a day for each reading left no day asks for more than it did.
+  if (mode === 'by' && cut && on === /** @type {any} */ (run.pace).on && leftOf(run, st.day).length > st.total - st.day) {
+    const min = minutesFor(words), set = minutesFor(setWords(run)), keep = daysAt(run, st.day, setWords(run));
+    const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: set, was, on }, at, keep);
+    const then = runStatus(stay(run, now), now).projected;
+    if (min > set) return { days: n, text: you + '. To finish by ' + date(by) + ' it is ' + count(min, 'minute') + ' a day now.',
+      other: then > st.projected ? { text: 'Stay at ' + count(set, 'minute') + ', finish ' + date(then), change: stay } : null };
   }
-  // Where it would have finished without them: by the days left, or on the finish date that gave way since he last read (an earlier
-  // absence had made the days longer, so there are more of them now than there were).
-  const { gave = '', on: gaveOn = '' } = run.pace || {};
-  let before = hasEmptyDays(run) ? run.target : dateOf(nthReadingDay(run, /** @type {number} */ (dayNum(missed[0])), st.total - st.day - 1));
-  if (gaveOn > last && gave < before) before = gave;
-  const later = /** @type {number} */ (dayNum(st.projected)) - /** @type {number} */ (dayNum(before));
-  if (later <= 0) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
-  const words = st.perDay.words;
+  const later = /** @type {number} */ (dayNum(st.projected)) - /** @type {number} */ (dayNum(was));
+  if (later <= 0) return { days: n, text: you + (later ? '. It finishes ' : '. It still finishes ') + date(st.projected) + '.', other: null };
+  const days = mode === 'by' ? 0 : fits(run, was, words, now);
+  const hold = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'by', date: was, words, was, on }, at, days);
   return { days: n, text: you + ', so it finishes ' + (later === n ? (n === 1 ? 'a day' : count(n, 'day')) + ' later.' : date(st.projected) + ' now.'),
-    other: !by && fits(run, before, words, now) ? { text: 'Finish ' + date(before) + ' instead', change: (r, at) => changePace(r, { mode: 'by', date: before, words }, at) } : null };
+    other: days ? { text: 'Finish ' + date(runStatus(hold(run, now), now).projected) + ' instead', change: hold } : null };
 }
 
 // ── the plan today ───────────────────────────────────────────────────────

@@ -4,8 +4,8 @@
    same checks. Then the one rule of a missed day, both ways. */
 import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
-import { settle, planNow, planDaysView, missedNote, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead, lengthText } from './plan-now.js';
-import { newRun, runStatus, tickItem, dayItems, todayKey, totalDays, markDay, planDays, changeWeekdays, missedDates } from '../data/plan-engine.js';
+import { settle, planNow, planDaysView, missedNote, answered, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead, lengthText } from './plan-now.js';
+import { newRun, runStatus, tickItem, dayItems, todayKey, totalDays, markDay, planDays, changeWeekdays, changePace, pauseRun, resumeRun, missedDates } from '../data/plan-engine.js';
 import { bibleItems, startPlan, collectionItems } from '../data/plan-catalog.js';
 
 const NOW = new Date(FIX.now);
@@ -163,6 +163,74 @@ describe('a missed day: what you set stays, the other gives way', () => {
     for (let d = 0; d < 6; d++) run = markDay(run, d, true, at(0));
     expect(planNow(settle(run, at(1)), at(1))).toMatchObject({ finish: key(4), missed: null });
     expect(planNow(settle(run, at(3)), at(3))).toMatchObject({ finish: key(6), missed: { days: 2, text: 'You missed 2 days, so it finishes 2 days later.', other: null } });
+  });
+
+  describe('it counts from the finish the page named on the last evening he read', () => {
+    const books = (ids, pace, more) => newRun({ plan: 'custom', name: 'x', tracks: [{ kind: 'bible', by: 'count', items: ids.flatMap((id) => bibleItems(id)) }], pace, ...more }, at(0));
+    const evening = (run, n) => planNow(settle(run, at(n)), at(n)).finish;
+    const back = (run, n) => { const { finish, missed } = planNow(settle(run, at(n)), at(n)); return [finish, missed?.text, missed?.other && missed.other.text]; };
+    const said = (n, now) => nearDate(key(n), at(now));
+
+    it('a chapter a day, done before its date: missed days that use up what was to spare', () => {
+      const run = read(books(['ruth', 'james'], { mode: 'by', date: key(11) }), 0);
+      expect(evening(run, 0)).toBe(key(8));
+      expect(back(run, 4)).toEqual([key(11), 'You missed 3 days, so it finishes 3 days later.', null]);
+    });
+
+    it('its date gone by', () => {
+      const run = read(books(['jonah'], { mode: 'by', date: key(3) }), 0);
+      expect(evening(run, 0)).toBe(key(3));
+      expect(back(run, 5)).toEqual([key(6), 'You missed 4 days, so it finishes ' + said(6, 5) + ' now.', null]);
+    });
+
+    it('the last day only half read', () => {
+      let run = read(books(['john'], { mode: 'items', n: 2 }), 0);
+      run = tickItem(run, 'john:3', key(1), 1);
+      expect(evening(run, 1)).toBe(key(10));
+      expect(back(run, 3)).toEqual([key(12), 'You missed a day, so it finishes ' + said(12, 3) + ' now.', 'Finish ' + said(10, 3) + ' instead']);
+    });
+
+    it('a plan an earlier version cut with days to spare, which one reading a day finishes sooner', () => {
+      const run = read({ ...books(['ruth'], { mode: 'days', n: 12 }), pace: { mode: 'by', date: key(11) } }, 0);
+      expect(evening(run, 0)).toBe(key(10));
+      expect(back(run, 7)).toEqual([key(9), 'You missed 4 days. It finishes ' + said(9, 7) + '.', null]);
+      const long = settle(read(books(['ruth'], { mode: 'days', n: 12 }), 0), at(4)), { other } = missedNote(long, at(4));
+      expect([other.text, planNow(other.change(long, at(4)), at(4)).finish]).toEqual(['Finish ' + said(9, 4) + ' instead', key(9)]);
+    });
+
+    it('whatever the pace, the weekdays and the days away', () => {
+      const kinds = [[['john'], { mode: 'by', date: key(17) }], [['john'], { mode: 'by', date: key(30) }], [['john'], { mode: 'minutes', n: 12 }], [['ruth', 'jude', 'james'], { mode: 'days', n: 8 }], [['ephesians', 'jonah'], { mode: 'items', n: 3 }]];
+      for (const [ids, pace] of kinds) for (const weekdays of [undefined, [true, true, false, true, true, true, false]]) {
+        let run = read(books(ids, pace, { weekdays }), 0), before = evening(run, 0);
+        for (const n of [2, 5, 9, 10, 16]) {
+          run = settle(run, at(n));
+          const v = planNow(run, at(n)), later = Math.round((new Date(v.finish) - new Date(before)) / 864e5), who = JSON.stringify([ids, pace, weekdays, n]);
+          if (v.missed && !/\. To finish by/.test(v.missed.text)) {
+            const missed = v.missed.days === 1 ? 'a day' : v.missed.days + ' days', finish = nearDate(v.finish, at(n));
+            expect([who, v.missed.text]).toEqual([who, 'You missed ' + missed + (!later ? '. It still finishes ' + finish + '.' : ', so it finishes ' + (later === v.missed.days ? missed + ' later.' : finish + ' now.'))]);
+          }
+          if (v.state !== 'today') continue;
+          run = read(run, n);
+          if (runStatus(run, at(n)).finished) break;
+          before = evening(run, n);
+        }
+      }
+    });
+
+    it('a plan he went on with, or changed himself, since: from what it said then', () => {
+      const run = read(books(['john'], { mode: 'days', n: 21 }), 0);
+      const went = resumeRun(pauseRun(run, at(2)), at(6));
+      expect([evening(went, 6), ...back(went, 8)]).toEqual([key(25), key(27), 'You missed 2 days, so it finishes 2 days later.', 'Finish ' + said(25, 8) + ' instead']);
+      const away = settle(run, at(4));
+      expect(back(away, 4)[1]).toBe('You missed 3 days, so it finishes 3 days later.');
+      for (const [change, finish] of [[(r) => changePace(r, { mode: 'days', n: 11 }, at(4), 10), 13], [(r) => changePace(r, { mode: 'by', date: key(28) }, at(4)), 23]]) {
+        const his = answered(change(away), at(4));
+        expect(back(his, 4)).toEqual([key(finish), undefined, undefined]);
+        expect(back(his, 6).slice(0, 2)).toEqual([key(finish + 2), 'You missed 2 days, so it finishes 2 days later.']);
+        const { other } = missedNote(his, at(6));
+        if (other) expect(back(other.change(his, at(6)), 6).slice(0, 2)).toEqual([key(finish), expect.stringMatching(/^You missed 2 days\. To finish by /)]);
+      }
+    });
   });
 
   it('a weekday plan says the date, since its days are not the calendar\'s', () => {

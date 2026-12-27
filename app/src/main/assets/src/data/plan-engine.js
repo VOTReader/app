@@ -51,8 +51,9 @@ export const WORDS_PER_MIN = 200;
  * @typedef {{ kind: string, by: 'count' | 'words', items: PlanItem[] }} PlanTrack
  * @typedef {{ day0: number, from: number[], to: number[], days: number, even?: boolean, level?: boolean }} PlanSeg
  *   level: cut by levelCuts (every stretch made since 2026-12-24); even: how an app before that cuts it
- * @typedef {{ mode: 'days' | 'minutes' | 'items' | 'by', n?: number, date?: string, words?: number, gave?: string, on?: string }} PlanPace
- *   gave, on: for minutes a day, the finish date that gave way to them, and the day it did (utils/plan-now.js settle, missedNote)
+ * @typedef {{ mode: 'days' | 'minutes' | 'items' | 'by', n?: number, date?: string, words?: number, was?: string, on?: string }} PlanPace
+ *   on: a day up to which none counts as missed, set when the days are cut anew; was: the finish the plan had then, when the app
+ *   did that after missed days and not the reader (utils/plan-now.js saidBefore, answered)
  *   words: for a finish date, the words a day the plan had before keeping the date asked for more (utils/plan-now.js settle)
  * @typedef {{ id: string, plan: string, name?: string, created?: number, updated?: number, start: string,
  *   status: 'running' | 'paused' | 'finished' | 'stopped', tracks: PlanTrack[], share?: 'side' | 'serial',
