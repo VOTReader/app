@@ -141,11 +141,13 @@ function _underWay(key) {
 }
 
 /** Another tab's restore may sleep, and say nothing: the backup lock taken at two looks a second apart is one under way
- *  (a tab that tidies up holds it for a moment). @param {number} [first] */
+ *  (a tab that tidies up holds it for a moment), and free it is none. @param {number} [first] */
 function _look(first) {
   void backupLockBusy().then((busy) => {
-    if (!busy || !_stop) return;
-    if (first) setTimeout(_look, 1000); else { _underWay('lock'); _sync(); }
+    if (!_stop) return;
+    if (!busy) _changing.delete('lock');
+    else if (first) { setTimeout(_look, 1000); return; } else _underWay('lock');
+    _sync();
   });
 }
 
@@ -161,7 +163,7 @@ function _onMessage(data) {
   };
   if (data.kind === 'changing') _underWay(key);
   else if (data.kind === 'changed') { end(); _changed = true; }
-  else if (data.kind === 'unchanged') { end(); if (_changing.delete('lock')) _look(1); }   // it was that one's, or not
+  else if (data.kind === 'unchanged') { end(); if (_changing.has('lock')) _look(1); }   // that one's, or another's
   else return;
   _sync();
 }
