@@ -938,7 +938,7 @@ Structure mirrors the page engine (§18.19): a **pure controller factory** (`cre
 
 **THE SCROLLTOP LEASE.** Five writers touch this container's `scrollTop`: the user's finger, `use-scroll-memory`'s `startRestore` (up to 90 rAF attempts, flagged by `body.scroll-restoring`), the reader placing a page beside before it can be seen (never the page being read), and this controller; read-along's follow is the fifth (§23.11). **At most one may write at a time.** Every pause rule is that one invariant applied to a different revoker — which is why the restore interlock, the pointer yield and the external-nav stop are the same mechanism rather than three special cases.
 
-**Speed is stored in LINES per minute, never px/second.** The app has a continuous 80–160% text-size slider; a px/s speed would silently change reading pace by up to 2× when the reader resizes text. `measureLineHeight(el)` probes `[data-hl-key]` — the annotation engine's marker, carried by body text on all four reading screens — and `lineHeightOf(node)` resolves one node's px line height (with a font-size fallback, because `getComputedStyle` can return the keyword `normal`). Range `MIN_LPM 4` … `MAX_LPM 40`, default 16, via `clampLpm`.
+**Speed is stored in LINES per minute, never px/second.** The app has a continuous 80–300% text-size slider; a px/s speed would silently change reading pace by up to 3.75× when the reader resizes text. `measureLineHeight(el)` probes `[data-hl-key]` — the annotation engine's marker, carried by body text on all four reading screens — and `lineHeightOf(node)` resolves one node's px line height (with a font-size fallback, because `getComputedStyle` can return the keyword `normal`). Range `MIN_LPM 4` … `MAX_LPM 40`, default 16, via `clampLpm`.
 
 **Motion model:** rAF + a float position accumulator written straight to `scrollTop` (`scrollTo({behavior:'smooth'})` is browser-owned and uninterruptible; `scrollBy()` on an interval quantizes and visibly steps). **Read-first, then write** — reading `scrollTop` back after writing is a forced sync layout 60×/s on the same thread that owns the scroll. `dt` is clamped (`MAX_DT`): a dropped frame must LOSE motion, never bank it. Constant velocity in the steady state; easing lives only in the ramps and the end brake.
 
@@ -954,7 +954,7 @@ Structure mirrors the page engine (§18.19): a **pure controller factory** (`cre
 
 **A touch on the page leaves the run owed.** Any touch, click, key or wheel inside `viewRef` pauses it as `'touch'`, and it goes on `RESUME_IDLE_MS` (1.2 s) after the last of what the touch began: the lift, and the end of whatever it opened (a note, a verse's sheet, the words chosen and their toolbar), however long that took. `look()` asks again whenever `modalRegistry`, the selection or the phone's share sheet (`watchShareSheet`, `utils/copy-share.js`) changes. Where the touch was is what tells, so there is no list of sheets: what opens after a press on the bar, the page arrows or the player, or by a shortcut, ends the run (`'modal'`). So do the pause button (`'user'`), another page (`'nav'`), leaving the app (`'hidden'`), and a voice started meanwhile (`'voice'`: read-along's own follow gives way to `body.autoscroll-running`). What comes over a running page by itself, and words chosen without touching it, are waited for as a touch is. A note's card may lift the page past the end of the text (`pageLifted()`, `hooks/use-note-place.js`): that counts as the end, not as a wish to read the footnotes. The note card beside the page on a wide window is open but covers nothing (`pageCovered()`, same file, which the desktop keys ask too): play runs with it standing there, until the next touch on the page.
 
-States: `idle | running | paused | enddwell | ended | advancing`. Side effects on the active states: `body.autoscroll-running` and the native keep-screen-on flag (released back to the user's own `keepScreenOn` preference, never blindly to false).
+States: `idle | running | paused | enddwell | ended | advancing`. Side effects on the active states: `body.autoscroll-running` and `PlatformBridge.holdScreenOn`, which adds its hold to the reader's own `keepScreenOn` setting, so neither drops the other.
 
 ### 20.2 The pill (`ui/components/AutoScrollControl.jsx`)
 
@@ -974,7 +974,7 @@ Counting the LINES is the subtle part, because `data-hl-key` is not always on th
 
 ### 20.3 Settings keys
 
-Read in `ui/components/ReadingChromeProvider.jsx`, which builds the `AutoScrollContext` value: `autoScroll` (master enable) · `autoScrollLpm` (speed, clamped by `clampLpm`) · `autoScrollNext` (auto-continue; also gates whether the dwell knob exists at all) · `autoScrollEndMs` (dwell, clamped by `clampEndDwell`) · `keepScreenOn` (the user's global preference the controller must restore to, not override). Config is app-wide and arrives via context; per-screen wiring (the scroll container ref, the pager) arrives as props.
+Read in `ui/components/ReadingChromeProvider.jsx`, which builds the `AutoScrollContext` value: `autoScroll` (master enable) · `autoScrollLpm` (speed, clamped by `clampLpm`) · `autoScrollNext` (auto-continue; also gates whether the dwell knob exists at all) · `autoScrollEndMs` (dwell, clamped by `clampEndDwell`). Config is app-wide and arrives via context; per-screen wiring (the scroll container ref, the pager) arrives as props.
 
 ---
 
