@@ -1954,6 +1954,18 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
+    it('a flick still gliding is not stillness yet: it goes on 1.2 s after the page has come to rest', () => {
+      run();
+      tap(page.querySelector('p'));
+      const glides = () => act(() => { page.dispatchEvent(new Event('scroll')); });
+      timers(700); glides(); timers(700); glides(); timers(1199);
+      expect(st()).toBe('paused');
+      timers(1);
+      expect(st()).toBe('running');
+      glides(); timers(100);                                  // its own motion is heard too, and is no hand
+      expect(st()).toBe('running');
+    });
+
     it('chosen words dragged with the mouse: their drop is the lift', () => {
       run();
       act(() => { page.querySelector('p').dispatchEvent(new Event('mousedown', { bubbles: true })); });

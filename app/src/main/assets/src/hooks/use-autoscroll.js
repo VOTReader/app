@@ -61,8 +61,9 @@
    the screens carrying the most annotations. So: POINTER EVENTS OWN
    PAUSE; scroll deltas own resync only.
 
-   A TOUCH ON THE PAGE LEAVES THE RUN OWED. It goes on RESUME_IDLE_MS after the last of what the touch began: the lift,
-   and the end of whatever it opened (a note, a verse's sheet, the words chosen and their toolbar), however long that took.
+   A TOUCH ON THE PAGE LEAVES THE RUN OWED. It goes on RESUME_IDLE_MS after the last of what the touch began: the lift, the
+   glide of a flick (two would write at once), and the end of whatever it opened (a note, a verse's sheet, the words chosen
+   and their toolbar), however long that took.
    Where the touch was is what tells, so there is no list of sheets here: the page is viewRef; what opens from the bar over
    it or from the player ends the run. So do the pause button, another page, and leaving the app. What comes over the page
    by itself is waited for the same way.
@@ -690,6 +691,10 @@ export function createAutoScroll(io) {
         // Chosen without a touch on the page: with the keys, or from the card beside it.
         if (state === 'running') owe();
       }
+      this.moved();
+    },
+    /** The page moves and the run does not: a flick still glides, or a key's own scroll. That is no stillness yet. */
+    moved() {
       if (!down && owed()) resumeSoon();
     },
     /**
@@ -846,6 +851,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     hear(el, 'touchstart mousedown', onDown);
     hear(document, 'touchend touchcancel mouseup dragend', onUp);   // chosen words dragged with the mouse end in no mouseup
     hear(document, 'visibilitychange', onVis);
+    hear(el, 'scroll', () => ctrl.moved());
     // Wheel means the reader took over deliberately (desktop). So does a key; and a note opened with
     // the keyboard or by TalkBack makes no touch, only these.
     hear(el, 'wheel click keydown', () => { ctrl.pointerDown(); ctrl.pointerUp(); });
