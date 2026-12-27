@@ -1498,13 +1498,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
 
   // The Scripture Web's door: the web opens on the selection (webDoorOf, above); Back returns here.
   const webDoor = webDoorOf(selInfo);
-  const handleWeb = React.useCallback(() => {
-    const d = webDoorOf(selInfo);
-    if (!d) return;
+  const handleWeb = () => {
     dropSelection();
     setVisible(false);
-    /** @type {any} */ (window).__openScriptureWeb(d.start);
-  }, [selInfo]);
+    /** @type {any} */ (window).__openScriptureWeb(webDoor && webDoor.start);
+  };
 
   const closeSheet = () => { dropSelection(); setVisible(false); };
   const openAbout = (/** @type {string} */ tab) => {
