@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { OriginalText } from '../../utils/original-words.js';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { translationLines } from '../../../../../../../tools/translation-lines.js';
@@ -26,7 +27,7 @@ const BOOKS = {
 const w = /** @type {any} */ (window), g = /** @type {any} */ (globalThis);
 /** What words-<book>.js and strongs-<tongue>.js put on window. */
 const shipped = (/** @type {string[]} */ ...names) => { const on = /** @type {any} */ ({}); for (const n of names) new Function('window', readFileSync(DATA + '/' + n + '.js', 'utf8'))(on); return on; };
-const NAMES = ['BIBLE_BSB', 'ORIGINAL_WORDS', 'STRONGS', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM', 'TRANSLATION_OPTIONS'];
+const NAMES = ['BIBLE_BSB', 'TRANSLATION_OPTIONS', 'snapSelectionRange', 'ORIGINAL_WORDS', 'STRONGS', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM'];
 /** @type {Record<string, PropertyDescriptor | undefined>} */
 let saved = {};
 /** @type {any} */
@@ -96,6 +97,23 @@ describe('the lists around a verse', () => {
     fireEvent.click(tile(/^Related verses$/));
     const row = within(screen.getByRole('dialog', { name: /^Isaiah 66:24$/ })).getByRole('button', { name: /^Mark 9:4/ });
     expect(row.querySelector('.ui-row-meta').textContent).toBe('43BSB 43 44Not in this translation 45BSB 45 46Not in this translation …');
+  });
+
+  it.each([
+    ['the Study Bible’s page', () => tapped('study:matthew-5:3', 'Blessed are the poor in spirit')],
+    ['a passage that begins with a verse his Bible leaves out', () => {
+      render(<><div className="screen-scroll"><div className="verses-block">{[44, 45].map((n) => <span key={n} className="verse"><span data-hl-key={'bible:mark:9:' + n}>verse {n}</span></span>)}</div></div>
+        <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const [from, to] = [...document.querySelectorAll('[data-hl-key]')].map((e) => /** @type {Text} */ (e.firstChild)), r = document.createRange();
+      r.setStart(from, 0); r.setEnd(to, 5);
+      act(() => { const s = /** @type {Selection} */ (window.getSelection()); s.removeAllRanges(); s.addRange(r); document.querySelector('.verses-block').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); vi.advanceTimersByTime(600); });
+    }],
+  ])('from %s they are in his own Bible', (_where, choose) => {
+    w.BIBLE_BSB = { mark: { 9: [{ n: 45, text: 'BSB 45' }] } };
+    Object.assign(g, { snapSelectionRange, TRANSLATION_OPTIONS: [{ id: 'nkjv', label: 'NKJV' }, { id: 'bsb', label: 'BSB' }], StateStore: { get: () => ({ settings: { translation: 'bsb' } }) } });
+    choose();
+    fireEvent.click(tile(/^Related verses$/));
+    expect(screen.getByRole('dialog').querySelector('.sc-compare-note').textContent).toMatch(/^BSB · /);
   });
 
   it('Back from it opens the sheet again: the same list, as far down as it was', () => {
