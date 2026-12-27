@@ -244,6 +244,7 @@ async function _writeNew(key, rec) {
     if (ls) for (const k of Object.keys(ls)) await put(db, key + PART + 'ls:' + k, ls[k] === undefined ? null : ls[k]);
     /** @type {Record<string, any>} */ const head = { [HEAD]: 2, tok: rec.token, at: rec.at, names: rec.names.slice(), kind: rec.kind || 'merge', seq: rec.seq, file: rec.file || null, status: rec.status, tries: rec.tries };
     if (ls) head.lsKeys = Object.keys(ls);
+    if (rec.took) head.took = rec.took;
     await put(db, key, head);
   }).catch((e) => _takeBack(wrote, e));
 }
@@ -270,7 +271,9 @@ function _writePart(key, name, v) {
    is answered; closed, the library is the reader's as it stands, and the copy goes as a landed one's does.
    The old single record (key 'pre', builds before lw-data-16) reads as a landed record with its token as id. */
 
-/** @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed' | 'undoing' | 'cut', tries: number, note?: any }} UndoRecord */
+/** `took`: his entries and notes in whose place an Add put the backup's newer copy, by id; not there where that is not
+ *  known (a Replace, a copy an older build made): it may be every one.
+ *  @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed' | 'undoing' | 'cut', tries: number, note?: any, took?: string[] }} UndoRecord */
 
 /** @param {UndoRecord | null | undefined} r @param {number} [now] */
 export const isFreshUndo = (r, now = Date.now()) => !!r && now - (+r.at || 0) < MERGE_UNDO_KEEP_MS;
@@ -318,41 +321,47 @@ async function _dropWhere(which) {
 /** The parts a reader writes in. The rest (places, streaks, settings) goes back as it was. */
 const WRITTEN = ['vot-annotations', 'vot-notes', 'vot-bookmarks', 'vot-links', 'vot-notebooks', 'vot-journal', 'vot-journal-notebooks', 'vot-reading-plans'];
 
-/** Of a part as it stands, what was written after `t`, in the part's own shape (a list, or a map of records or lists);
- *  null when nothing was. A restore writes the backup's records with the times they came with; only a plan of the oldest
- *  kind is dated by the start after it, which makes a run of it (plan-catalog.js migrateRp1).
- *  @param {any} v @param {number} t @returns {any} */
-function _since(v, t) {
-  const later = (/** @type {any} */ r) => (r && (+r.updated || +r.created)) > t && !(r.from === 'rp1' && r.created > t);
-  if (Array.isArray(v)) return v.some(later) ? v.filter(later) : null;
+/** Of a part as it stands, the records `is` says yes to, in the part's own shape (a list, or a map of records or lists);
+ *  null when there are none.
+ *  @param {any} v @param {(r: any, id: string) => boolean} is @returns {any} */
+function _those(v, is) {
+  if (Array.isArray(v)) { const got = v.filter((r) => r && is(r, r.id)); return got.length ? got : null; }
   /** @type {Record<string, any>} */ const out = {};
   for (const [k, r] of Object.entries(v && typeof v === 'object' ? v : {})) {
-    const got = r && (r.updated || r.created) ? (later(r) ? r : null) : _since(r, t);
+    const got = r && (r.updated || r.created) ? (is(r, k) ? r : null) : _those(r, is);
     if (got) out[k] = got;
   }
   return Object.keys(out).length ? out : null;
 }
 
+/** What was written after `t`. A restore writes the backup's records with the times they came with; only a plan of the
+ *  oldest kind is dated by the start after it, which makes a run of it (plan-catalog.js migrateRp1).
+ *  @param {any} v @param {number} t */
+const _since = (v, t) => _those(v, (r) => (+r.updated || +r.created) > t && !(r.from === 'rp1' && r.created > t));
+
 /** What the reader wrote since this restore's latest try began is his, not the backup's: it is joined to the library
  *  the copy holds, as one he picks himself is (`join`: data-safety.js mergeForRestore), before a retry writes over it and
- *  before an Undo does. After a Replace he may have written on in an older copy of an entry: the words of both stay.
- *  @param {MergeUndoCopy & { seq?: number }} rec its `pre` changes
+ *  before an Undo does. Where the backup's copy of an entry or a note stood in the place of his own, he wrote on in that
+ *  one: the words of both stay. In one the restore never touched, his last word on it does.
+ *  @param {MergeUndoCopy & { seq?: number, took?: string[] }} rec its `pre` changes
  *  @param {{ idb: { get: (s: string, k: string) => Promise<any> }, join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
  *  @returns {Promise<string[]>} the parts that changed */
 async function _keepWritten(rec, env) {
   /** @type {string[]} */ const changed = [];
   if (!env.join) return changed;
-  const has = (/** @type {string} */ name) => rec.names.indexOf(name) >= 0;
-  /** @param {string} name @param {any} mine */
-  const put = (name, mine) => {
+  const has = (/** @type {string} */ name, among = rec.names) => among.indexOf(name) >= 0;
+  /** @param {string} name @param {any} mine @param {boolean} [before] */
+  const put = (name, mine, before) => {
     if (!mine) return;
-    rec.pre[name] = /** @type {any} */ (env).join(name, mine, rec.pre[name], { before: rec.kind === 'replace' });
-    changed.push(name);
+    rec.pre[name] = /** @type {any} */ (env).join(name, mine, rec.pre[name], { before });
+    if (!has(name, changed)) changed.push(name);
   };
+  const theirs = (/** @type {any} */ _r, /** @type {string} */ id) => !rec.took || has(id, rec.took);
   for (const name of WRITTEN) {
     if (!has(name)) continue;
     const mine = _since(await env.idb.get(name, 'v'), rec.seq || rec.at);
-    put(name, mine);
+    put(name, _those(mine, theirs), true);
+    put(name, _those(mine, (r, id) => !theirs(r, id)));
     if (name !== 'vot-journal' || !mine || !has('vot-journal-index')) continue;
     // The letters and chapters these entries name go on naming them.
     const ids = new Set(mine.list.map((/** @type {any} */ e) => e.id));
@@ -374,7 +383,7 @@ async function _keepWritten(rec, env) {
  * @param {readonly string[]} names
  * @param {{ idb: { get: (s: string, k: string) => Promise<any> }, mediaStore: { allIds: () => Promise<string[]> }, join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
  * @param {number} now
- * @param {{ kind?: 'merge' | 'replace', lsKeys?: readonly string[], file?: string | null }} [opts]
+ * @param {{ kind?: 'merge' | 'replace', lsKeys?: readonly string[], file?: string | null, took?: string[] }} [opts]
  * @returns {Promise<UndoRecord>}
  */
 export async function beginRestoreUndo(names, env, now, opts = {}) {
@@ -402,8 +411,9 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
         all.push(name);
         await addPart('pre:' + name, pre[name]);
       }
-      /** @type {UndoRecord} */ const rec = { ...top, pre, names: all, kind: opts.kind || top.kind || 'merge', status: 'running', seq: Math.max(now, top.seq + 1), tries: top.tries + 1 };
-      /** @type {Record<string, any>} */ const st = { ...(topEntry.st || {}), names: all, kind: rec.kind, status: 'running', seq: rec.seq, tries: rec.tries, file: top.file };
+      const took = top.took && opts.took && [...new Set([...top.took, ...opts.took])];
+      /** @type {UndoRecord} */ const rec = { ...top, pre, names: all, kind: opts.kind || top.kind || 'merge', status: 'running', seq: Math.max(now, top.seq + 1), tries: top.tries + 1, took };
+      /** @type {Record<string, any>} */ const st = { ...(topEntry.st || {}), names: all, kind: rec.kind, status: 'running', seq: rec.seq, tries: rec.tries, file: top.file, took };
       if (opts.lsKeys) {
         const have = rec.ls && typeof rec.ls === 'object' ? rec.ls : {};
         const got = readLsKeys(opts.lsKeys.filter((k) => !(k in have)));
@@ -416,7 +426,7 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
     } catch (e) { return _takeBack(added, e); }
   }
   const copy = await takeMergeUndo(names, env, now, opts);
-  /** @type {UndoRecord} */ const rec = { ...copy, id: copy.token, seq: Math.max(now, top ? top.seq + 1 : 0), file, status: 'running', tries: 1 };
+  /** @type {UndoRecord} */ const rec = { ...copy, id: copy.token, seq: Math.max(now, top ? top.seq + 1 : 0), file, status: 'running', tries: 1, took: opts.took };
   await _writeNew(rec.id, rec);
   return rec;
 }

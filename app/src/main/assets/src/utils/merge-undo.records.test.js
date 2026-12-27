@@ -29,13 +29,28 @@ describe('lw-data-16 records', () => {
   it('what was written between the two tries joins the copy, by the kind of restore it was; the rest of the half state does not', async () => {
     const at = (id, body, updated) => ({ [id]: { groupId: id, body, created: 1, updated } });
     LIB = { 'vot-notes': at('mine', 'my note', 5), 'vot-state': 'orig' };
-    const first = await beginRestoreUndo(['vot-notes', 'vot-state'], env, T + 1000, { kind: 'merge', file: 'F' });
+    const first = await beginRestoreUndo(['vot-notes', 'vot-state'], env, T + 1000, { kind: 'merge', file: 'F', took: [] });
     await endRestoreUndo(first.id, 'failed');
     LIB = { 'vot-notes': { ...at('mine', 'my', T + 1500), ...at('theirs', 'from the file', 7), ...at('new', 'since', T + 1600) }, 'vot-state': 'half' };
     const joined = { ...at('mine', 'my', T + 1500), ...at('new', 'since', T + 1600) };
-    const again = await beginRestoreUndo(['vot-state'], { ...env, join: mergeForRestore }, T + 2000, { kind: 'merge', file: 'F' });
+    const again = await beginRestoreUndo(['vot-state'], { ...env, join: mergeForRestore }, T + 2000, { kind: 'merge', file: 'F', took: [] });
     expect(again.pre).toEqual({ 'vot-notes': joined, 'vot-state': 'orig' });
     expect((await readUndoRecords())[0].pre).toEqual({ 'vot-notes': joined, 'vot-state': 'orig' });
+  });
+
+  it('where the backup\'s newer copy stood in the place of his own note, or the copy does not say (an older build made it), the words of both stay', async () => {
+    const at = (body, updated) => ({ mine: { groupId: 'mine', body, created: 1, updated } });
+    for (const took of [['mine'], undefined]) {
+      LIB = { 'vot-notes': at('his own words', 5) };
+      const first = await beginRestoreUndo(['vot-notes'], env, T + 1000, { kind: 'merge', file: 'F', took });
+      expect((await readUndoRecords())[0].took).toEqual(took);
+      await endRestoreUndo(first.id, 'failed');
+      LIB = { 'vot-notes': at('from the file, and more', T + 1500) };
+      const again = await beginRestoreUndo(['vot-notes'], { ...env, join: mergeForRestore }, T + 2000, { kind: 'merge', file: 'F', took: [] });
+      expect(again.took).toEqual(took);
+      for (const words of ['his own words', 'from the file, and more']) expect(again.pre['vot-notes'].mine.body).toContain(words);
+      await dropMergeUndo();
+    }
   });
 
   it('a try that died (still running) is continued the same way; one that landed, or another file, starts its own record on top', async () => {

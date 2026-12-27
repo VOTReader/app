@@ -77,7 +77,8 @@ const later = (phone, file) => (stamp(file) > stamp(phone) ? file : phone);
  * @typedef {{ recordings: number, songs: number, playlists: number, places: number }} MergeFull
  *   what the file held that a full shelf had no room for (the phone's own all stay; lw-data-21)
  * @typedef {{ added: MergeAdded, already: number, newer: number, twins: number, full?: MergeFull }} MergeCounts
- * @typedef {{ stores: Record<string, any>, counts: MergeCounts, missingMedia: string[], skipped: string[] }} MergeResult
+ * @typedef {{ stores: Record<string, any>, counts: MergeCounts, missingMedia: string[], skipped: string[], took: string[] }} MergeResult
+ *   took: the phone's entries and notes whose place the file's newer copy took (rule 3), by id
  */
 
 /* ── highlights and notes (rules 2-4) ────────────────────────────────── */
@@ -462,7 +463,10 @@ export function mergeBackup(phone, file, opts) {
       if (b && (b.type === 'image' || b.type === 'audio') && b.mediaId && !media.has(b.mediaId) && missingMedia.indexOf(b.mediaId) < 0) missingMedia.push(String(b.mediaId));
     }
   }
-  return { stores, counts, missingMedia, skipped };
+  const notes = obj(P['vot-notes']), entries = new Set(arr(obj(P['vot-journal']).list).map(idField));
+  const took = journalFromFile.map(idField).filter((id) => entries.has(id))
+    .concat(Object.keys(obj(merged['vot-notes'])).filter((id) => id in notes && !same(merged['vot-notes'][id], notes[id])));
+  return { stores, counts, missingMedia, skipped, took };
 }
 
 /**
