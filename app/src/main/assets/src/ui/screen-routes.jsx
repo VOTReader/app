@@ -1239,7 +1239,7 @@ export function buildScreenRoutes({
     searchLibrary: (q) => { if (searchDoor) { setSearchQuery(q); searchDoor(); } else { openAnswersLandingWith(q); setScreen('answers-home'); } },
     goToRef: (ref) => {
       const m = /^Exodus 20:(\d+)$/.exec(ref);
-      if (m) navigateToLink({ type: 'bible', bookId: 'exodus', chapter: 20, verse: Number(m[1]) }, { sourceLetterTitle: 'Answers' });
+      if (m) navigateToLink({ type: 'bible', bookId: 'exodus', chapter: 20, verse: Number(m[1]) }, { sourceLetterTitle: fromTitle || 'Answers' });
     },
   });
 
