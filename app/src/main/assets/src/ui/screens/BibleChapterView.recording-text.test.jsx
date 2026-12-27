@@ -301,19 +301,29 @@ describe('BibleChapterView — a translation picked over a loaded recording show
     expect(document.getElementById('vot-toast-audio').textContent).toBe('Back to the NKJV text.');
   });
 
-  it('another Bible picked over the recording\'s: the notice waits for its words and names it', async () => {
+  it('his own Bible, its words still on their way as the recording\'s text goes: the notice waits for them and names it', async () => {
     globalThis.TRANSLATION_OPTIONS.push({ id: 'ylt', label: 'YLT', desc: 'x' });
-    const { rerender } = render(view());
+    const own = () => view({ translation: 'ylt' });
+    const { rerender } = render(own());
     await landKjv();
     const said = () => document.getElementById('vot-toast-audio').textContent;
-    const own = () => rerender(<BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="ylt" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} />);
-    act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); own(); });
+    act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); rerender(own()); });
     expect(said()).toBe('Showing the KJV text, to match the recording.');
     globalThis.BIBLE_YLT = { john: { 3: [{ n: 16, text: 'For God so loved (ylt)' }] } }; _translationLoaded.ylt = true;
     try {
-      own();                                           // the app draws again when they are here (use-translation-loader)
+      rerender(own());                                 // the app draws again when they are here (use-translation-loader)
       expect(screen.getByText('For God so loved (ylt)')).toBeTruthy();
       expect(said()).toBe('Back to the YLT text.');
     } finally { delete globalThis.BIBLE_YLT; delete _translationLoaded.ylt; }
+  });
+
+  it.each(['web', 'kjv'])('another Bible picked there (%s) is no way back: nothing is said, neither of it nor of the NKJV that stands in for it', async (own) => {
+    const { rerender } = render(view());
+    await landKjv();
+    const said = document.getElementById('vot-toast-audio').textContent;
+    act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); rerender(view({ translation: own })); });
+    rerender(view({ translation: own }));
+    expect(banner()).toBeNull();
+    expect(document.getElementById('vot-toast-audio').textContent).toBe(said);
   });
 });
