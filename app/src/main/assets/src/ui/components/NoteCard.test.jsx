@@ -92,7 +92,7 @@ describe('what the card shows', () => {
     expect([...document.querySelectorAll('.note-card .verse-sup')].map((s) => s.textContent)).toEqual(['15', '16', '17']);
     expect(acts()).toEqual(['Read chapter', 'Compare', 'Scripture Web']);
     press('Scripture Web');
-    expect(window.__openScriptureWeb.mock.calls.filter((c) => c.length === 1)).toEqual([[{ verse: { bookId: 'john', chapter: 14, verse: 15 } }]]);   // the others only asked
+    expect(window.__openScriptureWeb.mock.calls.filter((c) => c.length === 1)).toEqual([[{ verse: { bookId: 'john', chapter: 14, verse: 15, verseEnd: 17 } }]]);   // the others only asked
     expect(card()).toBeNull();
   });
   it('several passages: each under its own name, which opens its chapter', () => {

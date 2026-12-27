@@ -157,11 +157,13 @@ describe('the start prop (CONTRACTS.md section 8)', () => {
 });
 
 describe("a reader's reference as the web's start (the doors in)", () => {
-  it('a verse, a chapter; a translation tag and a compound tail read past; words are nothing', () => {
+  it('a verse, a passage, a chapter; a translation tag and a compound tail read past; words are nothing', () => {
     expect(webStartOfRef('Isaiah 13:11')).toEqual({ verse: { bookId: 'isaiah', chapter: 13, verse: 11 } });
     expect(webStartOfRef('1 Kings 22')).toEqual({ book: '1kings', chapter: 22 });
     expect(webStartOfRef('John 14:6 (CJB); Acts 4:12')).toEqual({ verse: { bookId: 'john', chapter: 14, verse: 6 } });
-    expect(webStartOfRef('Exodus 12:18\u201320')).toEqual({ verse: { bookId: 'exodus', chapter: 12, verse: 18 } });
+    expect(webStartOfRef('Exodus 12:18\u201320')).toEqual({ verse: { bookId: 'exodus', chapter: 12, verse: 18, verseEnd: 20 } });
+    expect(startPlace(g, webStartOfRef('Exodus 12:18-20'))).toEqual(place('Exodus 12:18-20'));
+    expect(startPlace(g, webStartOfRef('Matthew 5:3-7:9')), 'over a chapter\'s end: its first verse').toMatchObject({ kind: 'verse', label: 'Matthew 5:3' });
     expect(webStartOfRef('Romans')).toEqual({ book: 'romans' });
     expect(webStartOfRef('love one another')).toBeNull();
     expect(webStartOfRef('')).toBeNull();
