@@ -223,7 +223,9 @@ export function JournalInsertSheet(props) {
         </div>
         <div className="jrn-ins-label">Or one part of it</div>
         {picks((fresh.blocks || []).filter(JournalHelpers.isEmbeddableBlock).map(function(b) {
-          return pick(b.id, b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Words', JournalHelpers.describeBlock(b), function() { chooseEntryBlock(fresh, b); });
+          var what = b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : '';
+          var more = what ? [b.duration && JournalHelpers.formatDuration(b.duration), b.caption].filter(Boolean).join(' \xB7 ') : JournalHelpers.describeBlock(b);
+          return pick(b.id, what || 'Words', more, function() { chooseEntryBlock(fresh, b); });
         }), 'This entry has nothing in it yet.')}
       </>
     );
