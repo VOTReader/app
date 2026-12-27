@@ -76,6 +76,8 @@ import { setWriteDoor } from '../utils/write-door.js';
 import { studiesInOrder } from './screens/StudiesHome.jsx';
 import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-visit.js';
 import { PANEL_MODES } from './scripture-web/use-web-selection.js';
+import { onTheWeb } from '../utils/scripture-web/verse-cites.js';
+import { showToast } from '../utils/toast.js';
 import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
 import { keepView } from '../utils/tab-view.js';
@@ -866,7 +868,13 @@ export function buildScreenRoutes({
     // a letter is a door only once the web's panel has letter mode (PANEL_MODES): before that the
     // web would open at its old place and name nothing of the letter, so the toolbar hides it
     if (to.letterKey && !PANEL_MODES.letter) return false;
-    if (opts && opts.check) return true;
+    // nor is one the web has nothing of; one shown before that was known (onTheWeb) says so when it is tapped
+    const there = !to.letterKey || onTheWeb(to.letterKey);
+    if (opts && opts.check) return there;
+    if (!there) {
+      showToast({ id: 'vot-toast-web', className: 'vot-toast', text: 'Nothing from this page is on the Scripture Web.' });
+      return false;
+    }
     window.navHandoff.set('webStart', to);
     setNavOrigin(_hereOrigin());
     setScreen('scripture-web');

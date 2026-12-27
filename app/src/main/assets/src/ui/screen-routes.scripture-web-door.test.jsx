@@ -120,6 +120,21 @@ describe('window.__openScriptureWeb: a door from the reader', () => {
     expect(window.__openScriptureWeb(JOHN_3_16, { check: true }), 'a verse still has its door').toBe(true);
   });
 
+  it('a page the web holds nothing of has no door; tapped before that was known, it says so and stays', () => {
+    window.VERSE_CITES = { books: [], verses: [], mirrors: {}, votCites: [{ c: 'two', id: 'the-wide-path', t: '', s: [[0, 0, 0]] }] };
+    document.querySelectorAll('.vot-toast').forEach((t) => t.remove());
+    try {
+      makeRoutes({ screen: 'vot-letter', activeVolKey: 'two', activeLetter: { id: 'the-wide-path' }, letterId: 'the-wide-path' });
+      expect(window.__openScriptureWeb('this-letter', { check: true })).toBe(true);
+      const { props } = makeRoutes({ screen: 'wtlb-one-entry', activeVolKey: 'wtlb1', activeLetter: { id: 'crowning-glory' }, letterId: 'crowning-glory' });
+      expect(window.__openScriptureWeb('this-letter', { check: true })).toBe(false);
+      expect(document.querySelector('.vot-toast'), 'asking says nothing').toBeNull();
+      expect(window.__openScriptureWeb('this-letter')).toBe(false);
+      expect(document.querySelector('.vot-toast').textContent).toBe('Nothing from this page is on the Scripture Web.');
+      expect(props.setScreen).not.toHaveBeenCalled();
+    } finally { delete window.VERSE_CITES; }
+  });
+
   it('nothing to open is no door: no letter on a Bible chapter, no start at all', () => {
     const { props } = makeRoutes();
     expect(window.__openScriptureWeb('this-letter')).toBe(false);
