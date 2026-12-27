@@ -65,7 +65,7 @@ import { usePageMenu } from '../../utils/page-menu.js';
 import { markStopWords } from '../screens/search-model.js';
 import { UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
-import { openCardOf } from '../../utils/landing-mark.js';
+import { openCardOf, turnCard } from '../../utils/landing-mark.js';
 import { focusPlace, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
 const HL_ALL = 'vot-find';
@@ -391,15 +391,21 @@ function viewOf(root, sc) {
   return { sr, top, bottom: Math.max(top, bottom) };
 }
 
+/** The folded card opened for the place before: folded again when the find goes on from it ("beth" on the way to "bethlehem"),
+ *  so the reader's folds stay as he left them but for the card he ends at. */
+let lent = /** @type {Element | false} */ (false);
+
 /**
  * Scroll a place 40% down the reading view (one reader-initiated write).
  * @param {Element} root
- * @param {{ ranges: Range[] }} place
+ * @param {{ ranges: Range[] }} place  none: the words typed are not here
+ * @param {boolean} [far]  only when it is out of the comfortable view
  */
-function reveal(root, place) {
-  const sc = root.closest('.screen-scroll');
-  if (!sc || !place || !place.ranges.length) return;
-  openCardOf(place.ranges[0].startContainer.parentElement);
+function reveal(root, place, far) {
+  const sc = root.closest('.screen-scroll'), el = place && place.ranges.length ? place.ranges[0].startContainer.parentElement : null;
+  if (lent && !lent.contains(el)) { if (!lent.classList.contains('collapsed')) turnCard(lent); lent = false; }
+  lent = openCardOf(el) || lent;
+  if (!sc || !el || (far && inView(root, place))) return;
   const r = rectOf(place.ranges[0]);
   if (!r || (r.top === 0 && r.bottom === 0)) return;
   const v = viewOf(root, sc);
@@ -487,6 +493,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     setQ('');
     setTyped(null);
     setAsking(true);
+    lent = false;
   };
   const openAskRef = React.useRef(openAsk);
   openAskRef.current = openAsk;
@@ -524,6 +531,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     const sm = /** @type {any} */ (window).VotSearchMini;
     if (!root || !sm || typeof sm.findPlaces !== 'function') return undefined;
     let first = true;
+    if (fromSearch) lent = false;
     steppedRef.current = false;
     // a landing whose excerpt this text does not hold: where the page came to rest says which place it is on (below)
     let unplaced = false;
@@ -552,7 +560,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         first = false;
         const at = places.findIndex((p) => p.start + p.span >= fromRef.current);
         curRef.current = places.length ? Math.max(0, at) : 0;
-        show = places.length > 0;
+        show = true;
       } else if (first) {
         // A landing at the unit's top (a title named, search200 B5) is on no place: none is current until a step.
         // Nor is one on a passage holding none of the words: it was found by its meaning, and the page stays on it.
@@ -567,7 +575,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       passageRef.current = passage >= 0 ? passageAt(flat, segs, passage) : null;
       mark(places, curRef.current, asideRef.current, passageRef.current);
       // the reader's own typing: one write, and only when the place is out of the comfortable view
-      if (show && !inView(root, places[curRef.current])) reveal(root, places[curRef.current]);
+      if (show) reveal(root, places[curRef.current], true);
     };
     build();
 
@@ -605,7 +613,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         }
         // (or the passage it was found by, where the page has not landed on it itself: a card of a study)
         const place = placesRef.current[curRef.current] || (passageRef.current && { ranges: [passageRef.current] });
-        if (place && !inView(root, place)) reveal(root, place);
+        if (place) reveal(root, place, true);
       } else if (tries > 40) {
         clearInterval(settle);   // it never came to rest: leave it where it is
       }
