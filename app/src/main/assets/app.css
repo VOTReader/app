@@ -7781,6 +7781,7 @@ span.ans-metarow{display:block} /* the header of a paragraph that holds its pass
 /* Ask block: label, field, chips */
 .ans-ask{margin-top:24px}
 .ans-textbtn{display:flex;width:fit-content} /* block-level (each stands on its own line): at Text Size 3 an inline-flex one sat ~20px low in a line box */
+.ans-fold:not([hidden]){margin-top:var(--sp-4)}
 .ans-search{position:relative;margin-top:4px}
 .ans-search-input{display:block;width:100%;height:56px;padding:0 56px 0 16px;border:1px solid var(--border);border-radius:12px;background:var(--bg3);color:var(--input-text);outline:none;-webkit-appearance:none}
 .ans-search-input:focus{border-color:var(--cream-muted);box-shadow:inset 0 0 0 1px var(--cream-muted)} /* r2: a 2px muted edge, no gold box */
