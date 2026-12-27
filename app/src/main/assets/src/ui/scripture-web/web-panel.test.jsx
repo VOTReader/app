@@ -228,6 +228,17 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     expect(props.onOpen.mock.calls[0][0]).toBeTruthy();
   });
 
+  // On the card of John 3:16-18 a letter that cites verse 16 alone said nothing, and the one that cites all three said so
+  it('on a passage a letter says what it cites, unless it is that very passage', () => {
+    const { panel } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16, verseEnd: JOHN_3_16 + 2 }) });
+    fireEvent.click(panel.querySelector('.sw-sec-cited .sw-sec-toggle'));
+    const more = panel.querySelector('.sw-sec-cited .sw-more');
+    if (more) fireEvent.click(more);
+    const cites = pm.verseModel(g, JOHN_3_16, { verseEnd: JOHN_3_16 + 2 }).cited.map((c) => c.cites);
+    expect(cites).toContain('John 3:16');
+    expect([...panel.querySelectorAll('.sw-cite-source')].map((x) => (/cites (.*)$/.exec(x.textContent) || ['', 'John 3:16-18'])[1])).toEqual(cites);
+  });
+
   // matthew-10: the Matthew study sets letters beside a verse they do not cite, and the panel said "cites" of them
   it('a letter the study set beside the verse is its study note, never "cites"', () => {
     const { panel } = mount({ detail: found({ kind: 'verse', verse: vid('matthew-plain', 24, 30) }) });
