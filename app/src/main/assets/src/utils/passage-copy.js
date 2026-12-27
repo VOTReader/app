@@ -92,7 +92,7 @@ import { liveSettings, quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange, fromFirstWord, toWholeWords } from './reading-range.js';
 import { tongueAt } from './book-category.js';
-import { readersBible, translateVerse, translationOptions, wordsOf } from '../data/translations.js';
+import { isTranslationLoaded, readersBible, translateVerse, translationOptions, wordsOf } from '../data/translations.js';
 import { verseText } from './scripture-web/panel-model.js';
 import { placeInMended } from './verse-was.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
@@ -359,7 +359,7 @@ function hostKey(range) {
  * that is not a selection on screen: a note's, a mark's. null for words no reader can open (the journal).
  * @param {string[]} keys  the blocks' keys, in reading order
  * @param {string[][]} [quote]  the words, block by block: for a website link's text fragment (Highlight the passage), and a
- *   mark's or a note's may be another Bible's than the page's, which is then not named
+ *   mark's or a note's may be another Bible's than the page's, which is named only when all of them are its own
  * @returns {import('./share-ending.js').PassageSource | null}
  */
 export function passageSourceFor(keys, quote) {
@@ -368,18 +368,23 @@ export function passageSourceFor(keys, quote) {
   const origin = passageOrigin(list);
   const site = siteUrl(origin.target, quote && highlightLinks() ? quote : undefined);
   const source = sourceOf(origin, site, list[0]);
-  const [type, bookId, ch, v] = list[0].split(':'), chapter = Number(ch), verse = Number(v);
-  // the verse as the page shows it, or, shared from a list, as the reader's own Bible has it
-  const has = quote && type === 'bible' && (document.querySelector('[data-hl-key="' + CSS.escape(list[0]) + '"]')?.textContent
-    || translateVerse(bookId, chapter, { n: verse, text: verseText({ bookId, chapter, verse }) }, readersBible()));
-  const bare = (/** @type {string} */ s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-  if (source && has && !bare(has).includes(bare(quote[0].join('')))) source.translation = '';
+  if (!source || !quote || !isVerseKey(list[0]) || !list[0].startsWith('bible:')) return source;
+  const own = readersBible(), bare = (/** @type {string | null | undefined} */ s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  let lent = false;   // his Bible is not at hand, and the NKJV's words stand for it
+  // the verses as the page shows them, or, shared from a list, as the reader's own Bible has them
+  const has = list.map((key) => {
+    const [, bookId, ch, v] = key.split(':'), chapter = Number(ch), verse = Number(v), el = document.querySelector('[data-hl-key="' + CSS.escape(key) + '"]');
+    if (!el && !isTranslationLoaded(own)) lent = true;
+    return bare(el ? el.textContent : translateVerse(bookId, chapter, { n: verse, text: verseText({ bookId, chapter, verse }) }, own));
+  }).join('');
+  if (!quote.every((words) => has.includes(bare(words.join(''))))) source.translation = '';
+  else if (lent) source.translation = 'NKJV';
   return source;
 }
 
 /** The same for a mark or a note: from its first block to its last, with the words it was made on, as they are kept (' … ' between blocks).
  *  @param {string[]} keys @param {string} [words] */
-export const markSource = (keys, words) => passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined);
+export const markSource = (keys, words) => passageSourceFor(keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined);
 
 /** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation
     entry's section, an Answers topic's own page; '' where the site has none, as for the Bible), which "Copy website
