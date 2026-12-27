@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    LinkCard — Cluster D (esbuild bundle-d.js)
    r-links (the UI pass, mock v2 readers): one link in "Links here". A card on surface-2 says which way
-   it runs (To / From), the place, where it sits and when, and its words; under it Open <place> (gold),
+   it runs (To / From), the place, where it sits and when, and its words; under it Open (gold),
    My Web, and Remove (asks first, then offers Undo).
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -70,7 +70,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
       ) : (
         <div className={'link-card-actions' + (onMyWeb ? '' : ' is-2')}>
           <button type="button" className="ui-btn is-primary is-small link-card-open" onClick={open}
-            aria-label={'Open ' + name}><span className="link-card-open-label">Open {name}</span></button>
+            aria-label={'Open ' + name}>Open</button>
           {onMyWeb && (
             <button type="button" className="ui-btn is-small link-card-web" onClick={onMyWeb}>
               <UiIcon name="web" size="sm" />My Web

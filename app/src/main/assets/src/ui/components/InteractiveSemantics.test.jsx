@@ -69,7 +69,9 @@ describe('LinkCard controls', () => {
       onNavigate={onNavigate}
     />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open John 3:16' }));
+    const open = screen.getByRole('button', { name: 'Open John 3:16' });
+    expect(open.textContent).toBe('Open');   // the place is the card's title: on a phone "Open Psalm 122:1" was cut to "Open Psalm 1…"
+    fireEvent.click(open);
     expect(onNavigate).toHaveBeenCalledWith(target);
     fireEvent.click(screen.getByRole('button', { name: 'Delete link' }));
     expect(screen.getByText('Delete this link?')).toBeTruthy();
