@@ -198,7 +198,7 @@ export function JournalInsertSheet(props) {
     var entries = JournalStore.all().filter(function(e) { return e.id !== excludeJournalId; });
     var name = function(e) { return said(function() { return JournalHelpers.entryDisplayTitle(e); }); };
     var preview = function(e, most) { return said(function() { return JournalHelpers.previewText(e, most); }); };
-    return found(filterByText(entries, function(e) { return name(e) + ' ' + preview(e, 400) + ' ' + (e.tags || []).join(' '); }).map(function(e) {
+    return found(filterByText(entries, function(e) { return name(e) + ' ' + said(function() { return JournalHelpers.searchText(e); }); }).map(function(e) {
       var words = preview(e, 80);
       return pick(e.id, name(e) || 'Untitled', said(function() { return JournalHelpers.shortDate(e.created); }) + (words ? ' · ' + words : ''), function() { chooseJournal(e); });
     }), entries.length, 'No other journal entries yet.');
