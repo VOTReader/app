@@ -465,7 +465,9 @@ async function _run(opts) {
     if (unreadable.length) await _carryUnreadable(sink, stores, unreadable);
     const meta = await _collectMeta();
     const summary = summarize(stores);
-    const list = await sink.list();
+    // All my data is all of it: a tab still open from before the web's copies had a bucket (snapshot-sink.js) could not delete them
+    // there, and a delete can fail. What is still there goes now.
+    const list = skipToken === SKIP_CLEAR_ALL && await sink.clear() ? [] : await sink.list();
     /** The snapshot this boot is measured against: the newest that reads (W9). */
     let newest = list[0] || null;
     let allBroken = false;                         // every snapshot is broken for good: save a good one

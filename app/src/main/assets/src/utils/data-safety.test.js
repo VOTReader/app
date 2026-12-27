@@ -1225,16 +1225,26 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       }
     });
 
-    it("Clear All's own token holds on the fresh database Clear All made (when its snapshot delete failed)", async () => {
-      const sink = memorySink();
-      await snapshotYesterday(sink);
-      await wipe();
-      localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
-      vi.mocked(IDBAdapter.openInfo).mockReturnValue({ oldVersion: 0, newVersion: 13, dataLoss: 'none', dataLossMessage: '', at: 1 });
-      const reload = vi.fn();
-      expect(await DataSafety.run({ sink, reload })).toBe('snapshotted');
-      expect(reload).not.toHaveBeenCalled();
-      expect(StorageHealth.getReport().dataMissing).toBeNull();
+    it("Clear All's own token holds on the fresh database Clear All made: a copy its delete left goes now, or is no more the newest", async () => {
+      for (const goes of [true, false]) {
+        const sink = memorySink();
+        await snapshotYesterday(sink);
+        if (!goes) sink.clear = async () => false;
+        await wipe();
+        localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
+        vi.mocked(IDBAdapter.openInfo).mockReturnValue({ oldVersion: 0, newVersion: 13, dataLoss: 'none', dataLossMessage: '', at: 1 });
+        const reload = vi.fn();
+        expect(await DataSafety.run({ sink, reload }), String(goes)).toBe(goes ? 'empty' : 'snapshotted');
+        expect(sink.files.size, String(goes)).toBe(goes ? 0 : 2);
+        expect(reload).not.toHaveBeenCalled();
+        expect(StorageHealth.getReport().dataMissing).toBeNull();
+        vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
+        DataSafety._resetForTests();
+        // and the start after it brings nothing back
+        expect(['empty', 'fresh'], String(goes)).toContain(await DataSafety.run({ sink, reload }));
+        expect(reload).not.toHaveBeenCalled();
+        localStorage.clear(); DataSafety._resetForTests();
+      }
     });
 
     /* 12-27: one journal entry weighs 3, and under 5 nothing was ever called a loss: after Chrome's clearing the copy stood there and the
