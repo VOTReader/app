@@ -1,8 +1,26 @@
-/* The page after a finished visit, as a History row (utils/next-visit.js). */
+/* A page, and the page after a finished visit, as a History row (utils/next-visit.js). */
 import { describe, it, expect } from 'vitest';
-import { nextVisit } from './next-visit.js';
+import { nextVisit, visitOf } from './next-visit.js';
+import { placeOfNav } from './reading-order.js';
 
 const bible = (bookId, chapterNum) => ({ type: 'chapter', bookId, bookTitle: 'x', chapterNum });
+
+describe('visitOf', () => {
+  const of = (/** @type {any} */ nav) => visitOf(placeOfNav(nav));
+  it('the page on show, with the name and the screen its row is opened by', () => {
+    expect(of({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 3 })).toEqual({ type: 'chapter', bookId: 'genesis', bookTitle: 'Genesis', chapterNum: 3 });
+    expect(of({ screen: 'matthew-ch', chapterNum: 5 })).toEqual({ type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5 });
+    expect(of({ screen: 'vot-letter', letterId: 'the-wide-path' }))
+      .toEqual({ type: 'letter', letterId: 'the-wide-path', letterTitle: 'The Wide Path', volumeScreen: 'vot-index' });
+    expect(of({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'purity-ch1' }))
+      .toMatchObject({ type: 'study-chapter', studyId: 'purity', studyChapterId: 'purity-ch1' });
+  });
+  it('nothing for a page that is not one to read', () => {
+    expect(of({ screen: 'bible-study-index', studyId: 'purity' })).toBeNull();
+    expect(of({ screen: 'garden-door' })).toBeNull();
+    expect(visitOf(null)).toBeNull();
+  });
+});
 
 describe('nextVisit', () => {
   it('the next chapter, and past a book\'s last the next book', () => {

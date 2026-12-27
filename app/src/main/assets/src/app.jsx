@@ -37,6 +37,7 @@ import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
 import { useOneReadMark } from './hooks/use-one-read-mark.js';
+import { openHistoryEntry } from './utils/open-history-entry.js';
 
 const { useState, useEffect } = React;
 
@@ -186,7 +187,7 @@ function App() {
   });
   // Single global "you are here" dot — tracks the ONE most recently read book/volume
   /* prophecyCardStatesRef + saveProphecyCardStates + setLastReadForVol +
-     selectMatthewCh/BibleCh + goToLastRead → src/hooks/use-reading-position-nav.js
+     selectMatthewCh/BibleCh + lastReadPlace → src/hooks/use-reading-position-nav.js
      (P7h, called below — needs setActiveReadKey from useReadingDwell). */
   /* goToLetterFromMatthew + openInAppLetter → src/hooks/use-tap-through.js (P7f).
      The useTapThrough() call is below useFromLetterStack (which returns
@@ -331,9 +332,8 @@ function App() {
 
   /* Bible Studies domain — STUDIES + lookups + study
      nav. Called HERE (right after useReadingDwell, so setActiveReadKey
-     is in scope) so its returned getStudyById / selectStudy /
-     selectStudyChapter are available as PARAMS for useReadingPositionNav
-     (just below — goToLastRead uses them for the 'bible-study-' branch).
+     is in scope) so its returned getStudyById is available as a PARAM
+     for useReadingPositionNav (just below).
      Moved here from "right after useNav" in P7h to clear the TDZ for
      useReadingPositionNav. */
   const {
@@ -345,25 +345,25 @@ function App() {
   });
 
   /* Reading-cursor coordination (P7h). Owns setLastReadForVol +
-     selectMatthewCh/BibleCh + goToLastRead + prophecyCardStatesRef +
+     selectMatthewCh/BibleCh + lastReadPlace + prophecyCardStatesRef +
      saveProphecyCardStates. Called HERE (between useBibleStudies and
      useTapThrough) because:
-       - needs setActiveReadKey from useReadingDwell + getStudyById /
-         selectStudy / selectStudyChapter from useBibleStudies (above)
+       - needs setActiveReadKey from useReadingDwell + getStudyById from
+         useBibleStudies (above)
        - returns setLastReadForVol which useTapThrough (just below)
          consumes as a PARAM. */
   const {
     prophecyCardStatesRef, saveProphecyCardStates,
     setLastReadForVol,
     selectMatthewCh, selectBibleCh, selectScriptureBook: handleScriptureSelect,
-    goToLastRead, lastReadPlace, searchLanding, setSearchLanding, searchLook,
+    lastReadPlace, searchLanding, setSearchLanding, searchLook,
   } = useReadingPositionNav({
     bookId, screen, chapterNum, letterId, studyId, studyChapterId,
     activeReadKey, lastReadLetterMap, lastReadChapters,
-    setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
+    setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: onTour || !!under, aside, pushFromLetter,
+    getStudyById, tabField, fromSearch, inList: onTour || !!under, aside,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
@@ -662,7 +662,7 @@ function App() {
         (top nav, ResumeReadingNavBtn owns its eligibility list) and the
         autoscroll transport (portaled pill). Config only — per-screen wiring
         reaches the pill from ScreenLayout, where it exists. */}
-    <ReadingChromeProvider screen={screen} dotEnabled={!!(settings.showReadingDot && activeReadKey)} onGo={goToLastRead} dotPlace={activeReadKey ? lastReadPlace() : null} settings={settings} updateSetting={updateSetting} nav={{ theme, onThemeChange: setTheme, onSettings: goSettings, onHistory: goHistory, onPlans: goReadingPlans }}>
+    <ReadingChromeProvider screen={screen} history={readHistory} lastRead={lastReadPlace} onContinue={(e) => openHistoryEntry(_routeDeps, e)} settings={settings} updateSetting={updateSetting} nav={{ theme, onThemeChange: setTheme, onSettings: goSettings, onHistory: goHistory, onPlans: goReadingPlans }}>
       {null}
 
       {/* The app's own notices: see AppShellOverlays.jsx. */}
