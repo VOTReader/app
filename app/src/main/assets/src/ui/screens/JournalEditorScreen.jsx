@@ -126,10 +126,12 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
 /** At start (AppShellOverlays), what the editor does when an entry is opened, for every draft whose words are not in
  *  the store: they go into their entry, and an entry begun while nothing could be stored (a full phone, 2026-12-23),
  *  which no list could show, is there again. One that was on disk and is gone was deleted: its draft is `durable`, or the
- *  phone died before the disk had that, and the deletion is the later of the two. */
+ *  phone died before the disk had that, and the deletion is the later of the two. "Delete all my data" takes the journal's
+ *  record too, so the start after it, with no draft left, writes it down anew (data-safety.js takes the word away next). */
 export function restoreJournalDrafts() {
-  var drafts = readJournalDrafts();
-  Object.keys(drafts).forEach(function(id) { try {
+  var drafts = readJournalDrafts(), ids = Object.keys(drafts);
+  try { if (!ids.length && localStorage.getItem('vot-health-skip') === 'clear-all') JournalStore.allGone(); } catch (_e) { /* no storage */ }
+  ids.forEach(function(id) { try {
     if (!_journalStoreSettled()) return;
     var d = drafts[id], entry = JournalStore.get(id);
     if (d.durable || !d.n || !Array.isArray(d.blocks)) return;
