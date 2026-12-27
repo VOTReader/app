@@ -27,7 +27,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLabel, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
 import { ShuffleIcon, RepeatIcon, NextIcon, PrevIcon } from './SongParts.jsx';
-import { SongPlayer } from './SongPlayer.jsx';
+import { SongNext, SongPlayer } from './SongPlayer.jsx';
 import { AudioSeekSlider, formatClock as formatTime } from './AudioSeekSlider.jsx';
 import { useDragToClose } from './SheetHandle.jsx';
 import { hasTextDestination, PlayIcon, PauseIcon, SpinnerIcon } from './AudioShelf.jsx';
@@ -228,9 +228,9 @@ function Tool({ label, word, value = '', onClick, children, on = false, disabled
 
 /**
  * The scrubber with elapsed time and the time it still takes at the speed it plays; a compilation's letters are ticks along it.
- * @param {{ state: any, marks: Array<{ key: string, start: number, title: string | null }> | null }} props
+ * @param {{ state: any, marks: Array<{ key: string, start: number, title: string | null }> | null, children?: any }} props children: what stands between the two times
  */
-function Scrubber({ state, marks }) {
+function Scrubber({ state, marks, children }) {
   const duration = Math.max(0, Number(state.duration) || 0);
   const time = Math.max(0, Number(state.time) || 0);
   // The clock stays hidden until the length is known (brief 3g): no "0:00 / 0:00" while it loads.
@@ -249,9 +249,10 @@ function Scrubber({ state, marks }) {
         </div>
       ) : null}
       <AudioSeekSlider className="audio-manager-seek" ariaLabel="Playback position" time={state.time} duration={state.duration} playing={state.status === 'playing'} />
-      <div className="audio-manager-time np-times" aria-hidden="true">{/* the slider says them */}
-        <span>{word || (known ? formatTime(time) : '')}</span>
-        <span>{known && !word ? '−' + formatTime(Math.max(0, duration - time) / (state.rate || 1)) : ''}</span>
+      <div className="audio-manager-time np-times">{/* the slider says them */}
+        <span aria-hidden="true">{word || (known ? formatTime(time) : '')}</span>
+        {children}
+        <span aria-hidden="true">{known && !word ? '−' + formatTime(Math.max(0, duration - time) / (state.rate || 1)) : ''}</span>
       </div>
       <p className="sr-only" role="status">{word}</p>
     </div>
@@ -370,7 +371,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const nextRepeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
   const songDock = songId ? (
     <div className="np-dock">
-      <Scrubber state={state} marks={null} />
+      <Scrubber state={state} marks={null}>{known ? <SongNext song={song} queue={queue} qi={qi} round={repeat === 'all'} onOpen={() => setSheet('upnext')} /> : null}</Scrubber>
       <div className="audio-manager-transport np-transport is-song" aria-label="Playback controls">
         <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
         <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label="Previous song"><PrevIcon /></button>

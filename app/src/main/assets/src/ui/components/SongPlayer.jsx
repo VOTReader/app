@@ -554,6 +554,22 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   );
 }
 
+/**
+ * What Next will bring, between the two times: by its name, or where that is the one playing, by who made it, or how it sounds
+ * and how long it is. With no signal it is the next one on this phone, as the player passes over the rest. A tap shows Up next.
+ * @param {{ song: Song | null, queue: any[], qi: number, round: boolean, onOpen: () => void }} props round: after the last comes the first
+ */
+export function SongNext({ song, queue, qi, round, onOpen }) {
+  const online = useSongsOnline();
+  useStoreVersion(SongKeep);
+  const t = queue.slice(qi + 1).concat(round ? queue.slice(0, qi) : []).find((x) => online || SongKeep.isKept(songIdOfKey(x.key) || ''));
+  if (!t) return null;
+  const next = SongCatalog.songById(songIdOfKey(t.key) || ''), title = next ? SongCatalog.songTitle(next) : t.title || 'Untitled song';
+  const word = !next || !song || plainTitle(title) !== plainTitle(SongCatalog.songTitle(song)) ? title
+    : next.cr !== song.cr ? personName({ name: next.cr || '' }) : [versionWord(next), songClock(next.d)].filter(Boolean).join(' · ');
+  return <button type="button" className="sp-next" aria-haspopup="dialog" onClick={onOpen}>{'Next: ' + word}<UiIcon name="chev" size="sm" /></button>;
+}
+
 /* ── its sheets ─────────────────────────────────────────────────────────── */
 
 /**
