@@ -1187,6 +1187,19 @@ describe('useScrollMemory — one journal entry, read and written', () => {
     settleRestoreRaf();
     expect(el.scrollTop).toBe(300);
   });
+  it('at once: the fields he writes in do not carry the name of the words he was at, and nothing looks for it', () => {
+    const box = (/** @type {any} */ e, /** @type {() => number} */ top, /** @type {number} */ height) => Object.defineProperty(e, 'getBoundingClientRect', { configurable: true, value: () => ({ top: top(), left: 0, width: 400, height, bottom: top() + height, right: 400 }) });
+    const p1 = document.createElement('p'); p1.setAttribute('data-hl-key', 'journal:e1:b'); el.appendChild(p1);
+    box(el, () => 0, 600); box(p1, () => 80 - el.scrollTop, 1900);
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
+    settleRestoreRaf();
+    act(() => { scrollTo(500); vi.advanceTimersByTime(150); });
+    p1.remove();
+    rerender(at('journal-editor', 'e1'));
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(500);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
   it('another entry still opens at its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
     settleRestoreRaf();
