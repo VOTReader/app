@@ -144,8 +144,9 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
     return;
   }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }
-  const top = sc.scrollTop + (r.top + r.height / 2) - (sc.getBoundingClientRect().top + sc.clientHeight / 2);
-  sc.scrollTo({ top: Math.max(0, top), behavior });
+  // The words in the middle, but their first line under the band: a mark can be longer than the page.
+  const from = sc.scrollTop + r.top - sc.getBoundingClientRect().top;
+  sc.scrollTo({ top: Math.max(0, Math.min(from + (r.height - sc.clientHeight) / 2, from - (over ? over.offsetHeight : 0) - 16)), behavior });
 }
 
 /** @returns {any} the highlight registry, or null on an engine without one */

@@ -91,6 +91,22 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
     expect(sc.scrollTo.mock.calls).toEqual(fromTop ? [[{ top: 1200 - 53 - 16, behavior: 'instant' }]] : []);
   });
 
+  // Saved answers, a highlight over the whole of a long paragraph: opened in its middle, its first line 2,600 px above the screen
+  it.each([[3000, 1200 - 50 - 16], [700, 1200 - 50 - 16], [300, 1200 - 250]])('words of %i px in it, under a band of 50: in the middle, but never begun above the page or behind the band', (height, top) => {
+    document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.mini-title'), 'offsetHeight', { value: 50 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 1266, bottom: 5266, height: 4000 });
+    sc.scrollTo = vi.fn();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.getBoundingClientRect = () => /** @type {any} */ ({ top: 1266, bottom: 1266 + height, height });
+    scrollLandingIntoView(el, range, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual([[{ top, behavior: 'instant' }]]);
+  });
+
   const tall = (top) => {
     document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
     const sc = /** @type {any} */ (document.querySelector('.screen-scroll'));
