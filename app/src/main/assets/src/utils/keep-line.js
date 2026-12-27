@@ -18,12 +18,12 @@
    for as long as the reader has not scrolled, so it ends where it began, at the very end of a page as well.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BLOCKS, firstLine, boxAt } from './page-line.js';
+import { BLOCKS, unfolded, firstLine, boxAt } from './page-line.js';
 
 /** @typedef {import('./page-line.js').Line} Line */
 
-/** Words in a section he has folded (hidden="until-found", an Answers topic) have a box all the same, over what follows them. @param {Element} el */
-const drawn = (el) => el.getBoundingClientRect().height > 0 && !el.closest('[hidden]');
+/** @param {Element} el */
+const drawn = (el) => el.getBoundingClientRect().height > 0 && unfolded(el);
 
 /**
  * Where a column stands: its first line, and the blocks from its top down to that line (for a text drawn anew).

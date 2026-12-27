@@ -404,6 +404,10 @@ describe('invisible to a touch or mouse reader, and never a thief', () => {
     expect(placeOnGlass(root)).toBe(null);
     Object.defineProperty(col, 'scrollTop', { value: 300 });
     expect(placeOnGlass(root).getAttribute('data-hl-key')).toBe('v-3');
+    const fold = document.createElement('div');                           // a section folded away: its words have boxes, over what follows
+    fold.setAttribute('hidden', 'until-found'); fold.innerHTML = '<p data-hl-key="shut">verse</p>';
+    at(fold.firstElementChild, 90, 230); col.prepend(fold);
+    expect(placeOnGlass(root).getAttribute('data-hl-key')).toBe('v-3');
     root.remove();
   });
 

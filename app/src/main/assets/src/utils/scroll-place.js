@@ -20,7 +20,7 @@
    bar on every return (the cut top, 2026-12-22).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BLOCKS, lineNow } from './page-line.js';
+import { BLOCKS, unfolded, lineNow } from './page-line.js';
 
 /** Less than this far down is the top (px): Home's title stands in its first 34, twice that at the largest text. */
 const TOP_PX = 48;
@@ -140,7 +140,7 @@ export function captureAnchor(el) {
   if (!el) return { anchorKey: null, anchorOff: 0 };
   var cRect = el.getBoundingClientRect();
   if (!cRect.height) return { anchorKey: null, anchorOff: 0 };
-  var list = el.querySelectorAll(PLACES);
+  var list = [...el.querySelectorAll(PLACES)].filter(unfolded);
   var n = list.length;
   if (!n) return { anchorKey: null, anchorOff: 0 };
   var top = cRect.top + 1;
