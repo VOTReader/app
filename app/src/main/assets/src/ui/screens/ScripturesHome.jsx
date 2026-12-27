@@ -48,8 +48,8 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
 
   const drawn = React.useContext(BgDrawContext);
   const last = Array.isArray(history) ? history.find((e) => e && e.type === 'chapter' && e.bookId) : null;
-  const [half, setHalf] = React.useState(() => (group ? (SCRIPTURE_GENRES.nt.some((g) => g.id === group) ? 'nt' : 'ot')
-    : keptHalf(drawn) || picked || (last ? testamentOf(last.bookId) : 'ot')));
+  const [half, setHalf] = React.useState(() => keptHalf(drawn) || (group ? (SCRIPTURE_GENRES.nt.some((g) => g.id === group) ? 'nt' : 'ot')
+    : picked || (last ? testamentOf(last.bookId) : 'ot')));
   /** @param {any} id */
   const pick = (id) => { picked = id; keepView('scriptures-home', { half: id }); setHalf(id); };
   const canPick = typeof onTranslation === 'function'

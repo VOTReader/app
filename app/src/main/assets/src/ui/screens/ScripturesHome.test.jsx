@@ -90,8 +90,15 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
-  it('a tab left on a group, from before the groups moved in here, opens on that group\'s testament', () => {
-    expect(books(renderAt({ group: 'gospels' }).container)).toEqual(['Matthew', 'John', 'Acts']);
+  it('a tab left on a group, from before the groups moved in here, opens on that group\'s testament, until he picks the other', () => {
+    setReadingHost({ tab: () => ({ id: 't1', screen: 'scriptures-home', genreId: 'gospels' }), patch: () => {} });
+    try {
+      const page = renderAt({ group: 'gospels' });
+      expect(books(page.container)).toEqual(['Matthew', 'John', 'Acts']);
+      act(() => { fireEvent.click(page.getByRole('radio', { name: 'Old Testament' })); });
+      cleanup();   // to another tab and back
+      expect(books(renderAt({ group: 'gospels' }).container)).toEqual(['Genesis', 'Exodus']);
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
   it('Continue is the newest Bible chapter, whatever was read since; none without History', () => {
