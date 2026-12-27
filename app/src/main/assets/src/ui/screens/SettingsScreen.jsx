@@ -867,7 +867,7 @@ const ELSEWHERE = [
   { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year reminder remind notification notifications alarm' },
   { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
   { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
-  { title: 'The order of the cards', where: 'At the foot of the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
+  { title: 'The order of the cards', where: byHand('Press and hold a card', 'Drag a card') + ' on the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
   { title: 'Notes, highlights and journal', where: 'In the Yours tab', opens: null, find: 'see find list all bookmarks notebooks diary entries saved' },
   { title: 'Highlight colors', where: byHand('Press and hold', 'Drag across') + ' words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
