@@ -165,6 +165,17 @@ describe('moving the old ones', () => {
     });
   });
 
+  it('a delete whose way to the old place is slow is one all the same: the mark outlives the whole run', async () => {
+    await before(b, rec('a', 9));
+    const p = await b.page(), q = await b.page({ late: true });
+    const gone = q.store.delete('a');
+    await new Promise((r) => setTimeout(r, 20));
+    await p.move(0);
+    q.letIn();
+    await gone;
+    expect(await p.store.allIds()).toEqual([]);
+  });
+
   it('a recording that grows meanwhile keeps its length', async () => {
     await atEveryMoment(() => [rec('a', 9, { type: 'audio' })], (_p, q) => q.store.put(rec('a', 14, { type: 'audio' })), async (p, when) => {
       expect((await p.store.get('a')).blob.size, when).toBe(14);
