@@ -450,8 +450,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const [choosingLink, setChoosingLink] = React.useState(false);   // Share's row of choices is open
   const shareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   // A sheet that goes takes its questions along: one before Remove left unanswered stood in the next sheet for a frame, and on
-  // an iPhone it took the words.
-  React.useEffect(() => { setConfirmingRemove(false); setChoosingLink(false); }, [selInfo, visible]);
+  // an iPhone it took the words. The same words chosen again (onFocus) leave it open.
+  React.useEffect(() => { setConfirmingRemove(false); setChoosingLink(false); }, [words, visible]);
 
   // W1.5(a.2) — register with the central modal registry while the toolbar
   // is visible so Escape dismisses the selection (via __hideSelectionToolbar's
@@ -528,6 +528,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const resize = (step, button) => {
     if (!stepPassage(step, selInfo, false)) return;
     const r = /** @type {Selection} */ (window.getSelection()).getRangeAt(0), on = findHlContainer(r.endContainer);
+    shownRangeRef.current = r.cloneRange();   // the words a moved focus chooses again (onFocus)
     // At one verse the - goes: the focus it had goes to the + beside it.
     if (step === 'less' && document.activeElement === button && on && on.contains(r.startContainer)) focusKeepingWords(/** @type {HTMLElement} */ (button.nextElementSibling));
     chosenByPage();
@@ -1616,7 +1617,12 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   return (
     <div
       ref={toolbarRef}
-      onFocus={() => { focusInRef.current = true; placeInfoRef.current = selInfo; }}
+      onFocus={() => {
+        focusInRef.current = true; placeInfoRef.current = selInfo;
+        // Safari lets go of the words as Tab goes from button to button (focusKeepingWords): the sheet went at the first.
+        const s = window.getSelection(), r = shownRangeRef.current;
+        if (s && s.isCollapsed && r) { s.removeAllRanges(); s.addRange(r.cloneRange()); }
+      }}
       onBlur={(e) => { if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) focusInRef.current = false; }}
       className={'sel-toolbar rd-sheet' + (handRef.current === 'touch' ? ' by-touch' : '') + (adjusting ? ' is-adjusting' : '')}
       role="toolbar"

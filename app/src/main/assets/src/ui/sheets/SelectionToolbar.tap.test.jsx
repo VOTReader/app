@@ -698,6 +698,18 @@ describe('what a tap already does stays as it was', () => {
     expect(words()).toBe(V[1]);
   });
 
+  it('the question before Remove stays when the same words are chosen again: Safari lets go of them as the focus goes to it', () => {
+    g.HighlightStore.get = (/** @type {string} */ k) => (k === KEY(2) ? [{ start: 0, end: V[1].length - 1, groupId: 'g', kind: 'highlight', color: 'green' }] : []);
+    render(<Reader />);
+    tap(verse(2), { wait: 1000 });
+    fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Remove highlight' }));
+    act(() => { document.dispatchEvent(new Event('selectionchange')); vi.advanceTimersByTime(600); });
+    expect(has('Yes, remove')).toBe(true);
+    tap(verse(3));
+    expect(name()).toBe('John 3:3');
+    expect(has('Yes, remove')).toBe(false);
+  });
+
   it('a verse all in one color: its sheet has Remove, and the color it has is lit', () => {
     const ann = { start: 0, end: V[1].length - 1, groupId: 'g', kind: 'highlight', color: 'green' };   // as it is kept: without the full stop
     g.HighlightStore.get = (/** @type {string} */ k) => (k === KEY(2) ? [ann] : []);
