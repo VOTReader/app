@@ -314,6 +314,20 @@ describe('the lists around a verse', () => {
       expect(onWord()).toBe('κόσμον, world,');
     });
 
+    it('a word far down a long passage stands under the whole of it, which its words are', async () => {
+      Object.assign(g, shipped('words-john', 'strongs-greek'));
+      const text = OriginalText.verses({ bookId: 'john', chapter: 3, verse: 1, verseEnd: 36 }).flatMap((v) => v.words).map((x) => x.text).join(' ');
+      render(<><div>{quotesKept(text, 'bible:john:3:1-36')}</div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const run = /** @type {HTMLElement} */ (document.querySelector('[data-ow]')), title = () => document.querySelector('.verse-sheet h2')?.textContent;
+      /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: run.firstChild, offset: text.lastIndexOf('ζωήν') + 1 });
+      fireEvent.click(run);
+      await settled();
+      expect(onWord()).toMatch(/^ζωήν/);
+      expect(title()).toBe('John 3:1-36');
+      fireEvent.click(screen.getByRole('radio', { name: 'Compare' }));
+      expect(title(), 'the first twelve are compared').toBe('John 3:1-12');
+    });
+
     it('in its chapter a verse opens with Enter; Space goes on paging', async () => {
       Object.assign(g, shipped('words-john', 'strongs-greek'));
       render(<><span className="verse" lang="el" tabIndex={0}><sup>16</sup><span data-hl-key="bible:john:3:16">{john()}</span></span>
