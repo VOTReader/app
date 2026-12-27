@@ -27,6 +27,7 @@ describe('mergeResultWords', () => {
   it('nothing new says so; a cut-off merge offers Undo', () => {
     expect(mergeResultWords({ counts: { added: {}, already: 5, twins: 0, newer: 0 } }).lines).toEqual(['Nothing new: everything in the backup was already on this phone.']);
     expect(mergeResultWords({ failed: true }).title).toBe('Not all of the backup was added');
+    for (const kind of [undefined, 'replace']) expect(mergeResultWords({ kind, failed: true, undo: true }).title).toBe('Undo didn’t finish');
   });
 
   it('lw-data-21: a full shelf says, in one line, what from the backup did not fit; nothing else moves', () => {
