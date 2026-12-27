@@ -55,9 +55,10 @@ function mine() {
   return views;
 }
 
-/** What the screen was showing in the tab on screen, or null. @param {string} screen @returns {Record<string, any> | null} */
-export function viewOf(screen) {
-  const v = tabNow() ? mine()[screen] : null;
+/** What the screen was showing in the tab on screen, or null. On a page drawn for another tab's card, what it was showing in that one.
+ * @param {string} screen @param {{ views?: any } | null} [drawn] BgDrawContext's value (ui/components/bg-draw.js) @returns {Record<string, any> | null} */
+export function viewOf(screen, drawn = null) {
+  const v = drawn ? (drawn.views || {})[screen] : tabNow() ? mine()[screen] : null;
   return isRecord(v) ? v : null;
 }
 
