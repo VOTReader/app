@@ -19,7 +19,8 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
 import { ContentsHero, ListGroup, ListRow, NextCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { showReadersRow } from '../../utils/reader-row.js';
+import { BgDrawContext } from '../components/bg-draw.js';
+import { useReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 import { Headings } from '../components/Headings.jsx';
 import { restoredBook } from '../../utils/chapter-heading.js';
@@ -39,10 +40,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     return !!BookmarkStore.ofPage(bookmarkKeyFor(num));
   };
   // The chapter the reader is in is on the screen on the way in.
-  React.useEffect(() => {
-    const timer = setTimeout(() => showReadersRow(pageRef.current), 120);
-    return () => clearTimeout(timer);
-  }, []);
+  useReadersRow(pageRef, book.id, currentChapter, { glide: true, drawn: !!React.useContext(BgDrawContext) });
   // The chapter's heading and the book's own line: the restored ones when Restored Names is on; no heading when Chapter Titles is off.
   const restored = restoredBook(restoredNames, book.id);
   const titleOf = (ch) => (showChapterTitle === false ? null : (restored && (restored.chapters.find((c) => c.num === ch.num) || {}).title) || ch.title || null);
