@@ -334,9 +334,7 @@ describe('quotation marks that close one inside the other', () => {
   });
 
   it('and so wherever a verse is drawn as it stands: the Scripture Web\'s rows, a link\'s card, the lists of marks', () => {
-    globalThis.resolveVerseText = () => SAID;
-    globalThis.bookCategory = () => 'Gospel';
-    const end = (verse) => ({ type: 'bible', key: 'bible:luke:4:' + verse, label: 'Luke 4:' + verse, bookId: 'luke', chapter: 4, verse });
+    const end = (verse) => ({ type: 'bible', key: 'bible:luke:4:' + verse, label: 'Luke 4:' + verse, bookId: 'luke', chapter: 4, verse, preview: SAID });
     const { container } = render(<>
       <ul className="a"><VerseRow title="Luke 4:11" text={SAID} open={false} onToggle={() => {}} /></ul>
       <ul className="b"><VerseRow title="Luke 4:11" text={SAID} open onToggle={() => {}} /></ul>
@@ -348,7 +346,6 @@ describe('quotation marks that close one inside the other', () => {
       expect(together(container.querySelector(at)), at).toHaveLength(3);
       expect(container.querySelector(at).textContent, at).toBe(SAID);
     }
-    delete globalThis.resolveVerseText; delete globalThis.bookCategory;
   });
 
   it('and so in a poem\'s lines, whose places stay', () => {

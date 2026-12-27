@@ -307,6 +307,16 @@ export function readersBible() {
   try { return String((typeof StateStore !== 'undefined' && StateStore.get().settings.translation) || 'nkjv'); } catch (_e) { return 'nkjv'; }
 }
 
+/**
+ * How a chapter's verses read in the reader's own Bible, for what quotes them beside the page. For a reader of the Hebrew
+ * and Greek that is the NKJV, as in Search and on My Web. Trimmed: the KJV has a space after a chapter's last verse.
+ * @param {string} bookId @param {number|string} chNum @returns {(verse: any) => string}
+ */
+export function inReadersBible(bookId, chNum) {
+  const code = readersBible();
+  return (verse) => (code === 'orig' ? verse.text : translateVerse(bookId, chNum, verse, code).trim());
+}
+
 /* Sparse overlays whose base is the NKJV itself (no registry `base`): a verse
    they do not carry reads as the NKJV verse. */
 const _NKJV_OVERLAYS = new Set(['rnkjv']);

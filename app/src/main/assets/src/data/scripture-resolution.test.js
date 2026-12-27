@@ -473,6 +473,7 @@ describe('resolveVerseText', () => {
   });
   it('reads a bible endpoint from BOOKS', () => {
     expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 16 })).toBe('For God so loved the world');
+    expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 16, verseEnd: 17 }, (v) => 'said ' + v.n)).toBe('said 16 said 17');
   });
   it('falls back to preview when the bible verse is missing', () => {
     expect(resolveVerseText({ type: 'bible', bookId: 'john', chapter: 3, verse: 99, preview: 'PV' })).toBe('PV');
