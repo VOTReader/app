@@ -78,6 +78,8 @@ import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-v
 import { PANEL_MODES } from './scripture-web/use-web-selection.js';
 import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
+import { keepView } from '../utils/tab-view.js';
+import { continueEntry, continueLabel } from './screens/HomeScreen.jsx';
 import { readKind, countedReads } from '../utils/read-kind.js';
 import { deviceCopy } from '../utils/device-word.js';
 import { chapterName } from '../utils/chapter-name.js';
@@ -1265,6 +1267,7 @@ export function buildScreenRoutes({
         historyCount={readHistory.length}
         theme={theme} onThemeChange={setTheme}
         onAbout={goAbout}
+        onTasks={() => { keepView('about', { page: 'features', straight: true }); goAbout(); }}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
         onOpenPlans={() => { _goFrom({ screen: 'settings' }, 'reading-plans'); }}
         onOpenGarden={() => handleVolumeSelect('garden')}
@@ -1342,6 +1345,7 @@ export function buildScreenRoutes({
         /* "Show me around first" ends the welcome; the tour begins on Home a moment later, so Home is where it ends too. */
         onTour={() => { AboutSeenFlagStore.set(); goHome(); setTimeout(TourController.start, 0); }}
         onYourData={() => { openYourData(); goSettings(); }}
+        able={{ search: settings.searchEnabled !== false, continue: settings.historyEnabled !== false && !!continueLabel(continueEntry(readHistory || [])) }}
         /* "I have used VOTReader before": Settings, Your data with the steps of moving open; Back is the Read tab. */
         onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); setNavOrigin({ screen: 'home', returnOrigin: null }); setScreen('settings'); }}
       />

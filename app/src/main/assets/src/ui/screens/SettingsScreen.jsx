@@ -464,16 +464,20 @@ function AboutRootRow({ onAbout, Row = ListRow }) {
 /** The root's three Help rows as settings rows, so Find finds each by its own words (by icon: the tour, install, About). */
 const HELP_WORDS = {
   help: 'help guide short few stops minutes tutorial learn how it works tips hints tricks new start introduction',
-  phone: 'install download app icon home screen add put computer phone',
+  list: 'help what can you do how to tasks things tips hints learn features',
+  phone: 'install download app icon home screen add put computer phone video youtube iphone ipad safari android chrome windows',
   info: 'about version update updates new changes changed what whats credits privacy policy source website canonical official who made this',
   mail: 'contact feedback message email write complain complaint suggest suggestion idea wish request bug broken wrong mistake typo report problem support ask question developer maker anonymous screenshot',
 };
 /** Send feedback, on the root and among what Find finds. @param {{ Row?: any }} props */
 const WriteRow = ({ Row = ListRow }) => <Row icon="mail" title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />;
-/** @param {{ icon: 'help' | 'phone' | 'info' | 'mail', title: string, meta: string, onClick: () => void }} props */
+/** @param {{ icon: 'help' | 'list' | 'phone' | 'info' | 'mail', title: string, meta: string, onClick: () => void }} props */
 function HelpRow({ icon, title, meta, onClick }) {
   return <SettingsNavRow icon={icon} label={title} desc={meta} find={HELP_WORDS[icon]} onClick={onClick} />;
 }
+
+/** What you can do (AboutScreen), from the root and what Find finds. @param {{ onTasks: () => void, Row?: any }} props */
+const TasksRow = ({ onTasks, Row = ListRow }) => <Row icon="list" title="What you can do" meta="Tap one to see where it is" onClick={onTasks} />;
 
 /* The Growth row's line (BACKLOG [30]: the sentence is the feature). The mock draws the line and the size, no bars. */
 function growthLine(samples) {
@@ -868,7 +872,7 @@ const ELSEWHERE = [
   { title: 'Highlight colors', where: byHand('Press and hold', 'Drag across') + ' words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
-export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
+export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
   const bibleVer = useStoreVersionByName('__bibleCorpus');
   const votVer = useStoreVersionByName('__votCorpus');
   // The Studies rows count Matthew and the Bible studies (mw17 A09.3).
@@ -2027,6 +2031,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {mode !== 'root' && <SettingsGroup sub={glance.help} {...groupProps('help')}>
           <div className="settings-card">
             <HelpRow icon="help" title="Show me around" meta={TOUR_LENGTH} onClick={startTour} />
+            {onTasks ? <TasksRow Row={HelpRow} onTasks={onTasks} /> : null}
             <InstallRow Row={HelpRow} />
             <WriteRow Row={HelpRow} />
             {onAbout ? <AboutRootRow Row={HelpRow} onAbout={onAbout} /> : null}
@@ -2040,6 +2045,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <section className="settings-section is-root open" data-settings-group="help">
             <div className="ui-group ws1-root-card">
               <ListRow icon="help" title="Show me around" onClick={startTour} meta={TOUR_LENGTH} />
+              {onTasks ? <TasksRow onTasks={onTasks} /> : null}
               {/* PO2 19: the one place to install. It lived only in the Help group below, which the root never
                   opens, so since st-root (2026-11-11) no reader could reach it (found 2026-11-20). */}
               <InstallRow />

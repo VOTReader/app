@@ -5922,9 +5922,6 @@
     .ws3-credit-title { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:var(--lh-headline); }
     .ws3-credit-link { color:var(--accent); }
     .ws3-credit-text { margin:var(--sp-2) 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-    .ws3-check-row { display:flex; align-items:flex-start; gap:var(--sp-3); padding:var(--sp-3) var(--card-pad); border-bottom:1px solid var(--hairline); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-    .ws3-check-row:last-child { border-bottom:0; }
-    .ws3-check-row > svg { flex:none; margin-top:2px; color:var(--text-2); }
     .ws3-new-empty { padding:0 var(--gutter) var(--sp-5); }
     .ws3-about .ui-row-meta, .ws3-new-empty .ui-row-meta { white-space:normal; overflow:visible; }
     /* ── end WS3 settings ── */
@@ -7678,6 +7675,8 @@
          ══════════════════════════════════════════════════════════════════ */
       .tour-shade { position: fixed; inset: 0; z-index: 320; touch-action: none; }
       .tour-shade svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+      .tour-shade.is-live { pointer-events: none; }
+      .tour-shade.is-live .tour-dim { pointer-events: fill; }
       .tour-dim { fill: rgba(0,0,0,0.62); fill-rule: evenodd; }
       body.light .tour-dim { fill: rgba(20,14,4,0.5); }
       .tour-ring { fill: none; stroke: var(--accent); stroke-width: 2px; }
