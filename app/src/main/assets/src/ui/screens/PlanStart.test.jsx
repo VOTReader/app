@@ -3,13 +3,21 @@
    Days held "entries" (12-25). */
 import { describe, it, expect, afterEach } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
-import { PlanChoose } from './PlanStart.jsx';
+import { PlanChoose, newDraft, runOfDraft } from './PlanStart.jsx';
 import { collectionItems } from '../../data/plan-catalog.js';
+import { totalDays } from '../../data/plan-engine.js';
 
 function Choose({ from = [] }) { const [picks, setPicks] = React.useState(from); return <PlanChoose picks={picks} onPicks={setPicks} />; }
 const amount = (name) => screen.getByRole('checkbox', { name }).closest('.pl-box-row').querySelector('.pl-box-amount').textContent;
 const of = (volKey) => collectionItems(volKey).map((it) => it.k.slice(it.k.indexOf(':') + 1));
 afterEach(cleanup);
+
+describe('runOfDraft', () => {
+  it('a link that asks for more days than there are readings gives a day to each', () => {
+    const days = (n) => totalDays(runOfDraft({ ...newDraft(), kind: 'john', pace: { mode: 'days', n } }, new Date(2026, 11, 22), () => false));
+    expect([days(7), days(38)]).toEqual([7, 21]);
+  });
+});
 
 describe('PlanChoose counts as the pages do', () => {
   it('a preface is no letter, The Holy Days hold letters, and a study has parts unless it is itself in parts', () => {
