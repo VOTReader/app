@@ -1039,7 +1039,7 @@ export function markOn(run, dateKey, now) {
 }
 
 /** A run whose every day is read is finished on `dateKey`; `seen: false` until its finish page is opened (FIXB). */
-function finishIfDone(run, dateKey) {
+export function finishIfDone(run, dateKey) {
   if (run.status === 'finished' || run.status === 'stopped') return run;
   // Every reading stands on a day, so this needs no cut (and bundle-b, where the store ticks, holds none).
   if (!run.tracks.every((t) => t.items.every((it) => it.k in run.ticks))) return run;
