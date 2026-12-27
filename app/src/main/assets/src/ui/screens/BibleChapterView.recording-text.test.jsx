@@ -143,6 +143,34 @@ describe('BibleChapterView — the edition switch is announced (RC.12)', () => {
     expect(toast()).toBe('Back to the NKJV text.');
   });
 
+  /* 2026-12-27: Psalm 119 read in the NET, "Listen from here" at verse 105, Stop: the page stood five verses farther on. */
+  it('the line he reads stays where it is as the recording closes', async () => {
+    const BOOK = { ...JOHN, chapters: [{ num: 3, title: 'Ch 3', sections: [{ heading: null, verses: [1, 2, 3].map((n) => ({ n, text: 'His own words. '.repeat(20) })) }] }] };
+    globalThis.ScreenLayout = ({ children }) => <div className="screen-scroll">{children}</div>;
+    globalThis.HighlightableText = ({ text, hlKey }) => <span data-hl-key={hlKey}>{text}</span>;
+    const page = () => <BibleChapterView book={BOOK} chapter={BOOK.chapters[0]} translation="nkjv" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} />;
+    globalThis.BIBLE_KJV = { john: { 3: [1, 2, 3].map((n) => ({ n, text: 'The words of the recording, which are longer. '.repeat(20) })) } };
+    _translationLoaded.kjv = true;
+    const { container, rerender } = render(page());
+    const col = container.querySelector('.screen-scroll');
+    const verse = (n) => col.querySelector('[data-hl-key="bible:john:3:' + n + '"]');
+    // one pixel a letter: a verse stands below what the verses before it say
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const n = this.getAttribute && Number((this.getAttribute('data-hl-key') || '').split(':')[3]);
+      if (!n) return { top: 0, bottom: this === col ? 600 : 0, height: this === col ? 600 : 0, left: 0, right: 0, width: 0 };
+      let top = -col.scrollTop;
+      for (let i = 1; i < n; i++) top += verse(i).textContent.length;
+      return { top, bottom: top + this.textContent.length, height: this.textContent.length, left: 0, right: 0, width: 0 };
+    });
+    expect(verse(3).textContent).toMatch(/^The words/);
+    col.scrollTop = verse(1).textContent.length + verse(2).textContent.length;   // verse 3 at the top of the screen
+    recording = '';
+    rerender(page());
+    expect(verse(3).textContent).toMatch(/^His own/);
+    expect(verse(3).getBoundingClientRect().top).toBe(0);
+    vi.restoreAllMocks();
+  });
+
   it('a chapter that opens already in KJV leaves it to the hero line', () => {
     globalThis.BIBLE_KJV = { john: { 3: [{ n: 16, text: 'For God so loved (kjv)' }] } };
     _translationLoaded.kjv = true;
