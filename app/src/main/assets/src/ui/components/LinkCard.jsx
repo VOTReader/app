@@ -5,6 +5,7 @@
    My Web, and Remove (asks first, then offers Undo).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useCutText } from '../../hooks/use-cut-text.js';
 import { relativeDate } from '../../utils/dates.js';
 import { endTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
@@ -31,7 +32,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const otherText = other.text || preview || '';
   const usingFromFallback = !otherText && !!thisSide.text;
   const rawText = otherText || thisSide.text || '';
-  const isLong = rawText.length > 150;
+  const [quoteRef, cut] = useCutText(rawText, expanded, 150);   // "Show more" by what the three lines cut
   const where = other.type === 'bible' ? bookCategory(other.bookId) :
     other.type === 'study' ? 'Matthew Study Bible' :
     other.type === 'study-letter' ? (other.collection || 'Bible Study') :
@@ -49,12 +50,12 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
         <div className="link-card-ref">{name}</div>
         {meta && <div className="link-card-cat">{meta}</div>}
         {rawText && (
-          <div className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
+          <div ref={quoteRef} className={'rd-quote link-card-preview' + (expanded ? ' is-open' : '')}>
             {usingFromFallback && <span className="link-card-from-label">From: </span>}
             {quotesKept(rawText)}
           </div>
         )}
-        {isLong && (
+        {(cut || expanded) && (
           <button type="button" className="ui-btn is-text is-small link-card-show-more" aria-expanded={expanded}
             onClick={() => setExpanded(x => !x)}>{expanded ? 'Show less' : 'Show more'}</button>
         )}
