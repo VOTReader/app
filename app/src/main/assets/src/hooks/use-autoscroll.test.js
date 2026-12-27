@@ -2179,6 +2179,16 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
+    it('a lift the guard against double taps stops on its way is heard: the mouse is up', () => {
+      run();
+      const stopped = new AbortController();
+      window.addEventListener('mouseup', (e) => e.stopPropagation(), { capture: true, signal: stopped.signal });
+      act(() => { for (const type of ['mousedown', 'mouseup']) page.querySelector('p').dispatchEvent(new MouseEvent(type, { bubbles: true })); });
+      stopped.abort();
+      timers(1200);
+      expect(st()).toBe('running');
+    });
+
     it('a copy made as the words are chosen is no shortcut that opens something: the run is still owed', () => {
       run();
       act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true })); });
