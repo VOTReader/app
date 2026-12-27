@@ -68,7 +68,7 @@ export function useNewTabClick({ tabState, switchToTab, cancelDwell, max, on }) 
       setTabs((/** @type {any[]} */ prev) => {
         const i = prev.findIndex((t) => t.id === was.id);
         if (i < 0 || prev.length !== tabs.length || prev.length >= now.current.max || tabContentKey({ ...prev[i], plansAt: was.plansAt }) === tabContentKey(was)) return prev;   // a page inside Reading plans is the screen's own (plan-nav.js)
-        opened = { ...prev[i], id, pinned: false, customTitle: null };
+        opened = { ...prev[i], id, pinned: false, customTitle: null, title: null, subtitle: null };   // the names were the page's it left (useTabTitleMemo)
         if (front) setActiveTabIdx(prev.length);
         return [...prev.map((t) => (t === prev[i] ? was : t)), opened];
       });

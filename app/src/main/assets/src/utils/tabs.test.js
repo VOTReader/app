@@ -355,6 +355,16 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     expect(describeTab({ screen: 'blessed-index' })).toEqual({ title: 'The Blessed', subtitle: 'Contents', resolved: true });
   });
 
+  it('names an answer before its file is loaded: its titles are known apart (a tab opened behind this one)', () => {
+    g.colLetterArr = () => [];
+    g.COL_BY_LETTER_SC = new Map([['answers-entry', { kind: 'wtlb', label: 'Answers Only God Can Give' }]]);
+    window.__answersTitles = { 'regarding-pride': 'Regarding Pride' };
+    try {
+      expect(describeTab({ screen: 'answers-entry', letterId: 'regarding-pride' })).toMatchObject({ title: 'Regarding Pride', resolved: true });
+      expect(describeTab({ screen: 'answers-entry', letterId: 'gone' })).toMatchObject({ title: 'Entry', resolved: false });
+    } finally { delete window.__answersTitles; }
+  });
+
   it('names the remaining Listen shelves and the Scripture Web', () => {
     expect(describeTab({ screen: 'audio-library-volumes' }).subtitle).toBe('The Volumes of Truth');
     expect(describeTab({ screen: 'audio-library-collection' }).subtitle).toBe('The recordings');
