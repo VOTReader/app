@@ -79,8 +79,10 @@ const HL_PASSAGE = 'vot-find-passage';
 const SKIP = '.fn-ref, sup, button, svg, [aria-hidden="true"], script, style';
 /** A study's headings and its cards' names: words of the unit, though no highlight can be put on them. */
 const NAMES = '.study-heading, .prophecy-group-label, .prophecy-card-sublabel';
-/** A prophecy card the reader has folded: its words are the page's, and a step to them opens it (openCardOf). */
-const FOLDED = '.prophecy-card-body.collapsed';
+/** A folded section of an Answers topic. */
+const FOLD = '[hidden="until-found"]';
+/** What the reader has folded, a prophecy card too: its words are the page's, and a step to them opens it (reveal). */
+const FOLDED = '.prophecy-card-body.collapsed, ' + FOLD;
 const PLACE_LEN = 120;
 const LETTER = /\p{L}/u;
 
@@ -436,11 +438,18 @@ let lent = /** @type {Element | false} */ (false);
  * @param {Element} root
  * @param {{ ranges: Range[] }} place  none: the words typed are not here
  * @param {boolean} [far]  only when it is out of the comfortable view
+ * @param {number} [tries]  the frames a topic's folded section has to open in
  */
-function reveal(root, place, far) {
+function reveal(root, place, far, tries = 30) {
   const sc = root.closest('.screen-scroll'), el = place && place.ranges.length ? place.ranges[0].startContainer.parentElement : null;
   if (lent && !lent.contains(el)) { if (!lent.classList.contains('collapsed')) turnCard(lent); lent = false; }
   lent = openCardOf(el) || lent;
+  const fold = el && el.closest(FOLD);
+  if (fold && tries) {   // it opens as it does for the browser's own find, and the page goes there once it stands open
+    if (tries === 30) fold.dispatchEvent(new Event('beforematch'));
+    requestAnimationFrame(() => reveal(root, place, far, tries - 1));
+    return;
+  }
   if (!sc || !el || (far && inView(root, place))) return;
   const r = rectOf(place.ranges[0]);
   if (!r || (r.top === 0 && r.bottom === 0)) return;
