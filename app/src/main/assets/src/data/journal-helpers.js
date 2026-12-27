@@ -568,8 +568,9 @@ export var JournalHelpers = (function() {
   function shortDate(ts) {
     if (!ts) return '';
     var d = new Date(ts);
-    // an earlier year is named, or it reads as this spring (relativeDate's own rule)
-    return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() + (d.getFullYear() === new Date().getFullYear() ? '' : ', ' + d.getFullYear());
+    // an earlier year is named, or it reads as this spring (relativeDate's own rule); a stamp that is no date (a backup
+    // file made elsewhere) has no month, and must not take the whole Journal down with it
+    return (MONTHS[d.getMonth()] || '').slice(0, 3) + ' ' + d.getDate() + (d.getFullYear() === new Date().getFullYear() ? '' : ', ' + d.getFullYear());
   }
 
   /* Concise 12-hour time, e.g. "4:53 PM" / "11:08 AM" — shown subtly next to

@@ -24,6 +24,13 @@ describe('a day in words', () => {
     expect(JournalHelpers.longDate(at(4))).toBe(`May 14, ${year}`);
     expect(JournalHelpers.shortDate(0) + JournalHelpers.longDate(0)).toBe('');
   });
+
+  it('a stamp that is no date stops nothing: the Journal lists the other entries too', () => {
+    for (const bad of ['a word', '1798380000000', NaN, {}]) {
+      expect(typeof JournalHelpers.shortDate(/** @type {any} */ (bad))).toBe('string');
+      expect(typeof JournalHelpers.longDate(/** @type {any} */ (bad))).toBe('string');
+    }
+  });
 });
 
 describe("a day's key", () => {
