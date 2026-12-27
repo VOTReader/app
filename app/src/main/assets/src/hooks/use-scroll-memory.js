@@ -717,7 +717,8 @@ export function useScrollMemory({
     const sameEntry = !switchedRef.current && prevKey !== key && !!journalEntryId
       && String(prevKey).replace('journal-viewer-', 'journal-editor-') === key.replace('journal-viewer-', 'journal-editor-');
     const places = activeTab && activeTab.scrollPositions;
-    const own = sameEntry && live ? live : places && places[sameEntry ? prevKey : key];
+    // (By its depth: the fields he writes in carry no words' names, and the page did not follow him while one was looked for.)
+    const own = sameEntry && live ? { ...live, anchorKey: null } : places && places[sameEntry ? prevKey : key];
     // Back, another tab and the app opened again find the page as this tab had it. Opened any other way, a page that is
     // read opens where he was in it last, in whichever tab (utils/tab-places.js).
     const { was, now } = wayRef.current;
