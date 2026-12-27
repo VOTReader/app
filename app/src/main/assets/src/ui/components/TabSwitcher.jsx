@@ -309,8 +309,9 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       else if (Math.abs(a.left - r.left) > 0.5 || Math.abs(a.top - r.top) > 0.5) move(c, [{ transform: `translate(${a.left - r.left}px, ${a.top - r.top}px)` }, { transform: 'none' }], { duration: GLIDE_MS, fill: 'none' });
     }
     e.paint();
-    // The page of a tab that came on screen under the switcher (Home in place of the last tab) is there to be taken.
-    if (active && !pictureOf(active)) whenPageStands(() => { if (now.current.active && now.current.active.id === active.id && !pictureOf(active)) takeLive(active, now.current.look); });
+    // The page of a tab that came on screen under the switcher (Home in place of the last tab, one brought back after the phone was turned) is there to be taken.
+    const wants = () => { const p = pictureOf(active); return !p || p.w !== glassW(); };
+    if (active && wants()) whenPageStands(() => { if (now.current.active && now.current.active.id === active.id && wants()) takeLive(active, now.current.look); });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the list and the tab on screen are what it follows
   }, [tabs, activeTabIdx]);
 
