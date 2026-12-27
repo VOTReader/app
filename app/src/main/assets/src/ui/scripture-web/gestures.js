@@ -342,7 +342,11 @@ export function attachWebGestures(el, deps) {
     if (pointers.size >= 2) seedPinch();
     else handOff();
   };
-  const click = (e) => { if (stray && e.detail) { e.stopPropagation(); e.preventDefault(); } };   // (the keyboard's has no detail)
+  // Nor is the click of a tap on the web a press on the card that has come under the finger since (at once, where motion
+  // is reduced). The keyboard's click has no detail.
+  const click = (e) => {
+    if (e.detail && (stray || second(e, lastTap) && isChromeTarget(e.target))) { e.stopPropagation(); e.preventDefault(); }
+  };
   const up = (e) => {
     if (pressed) pressed.e = e;
     if (!pointers.has(e.pointerId)) return;

@@ -539,6 +539,24 @@ describe('the second tap of a double on a control is no press on what the first 
     tap(button('sw-whole'), 1600, 760);
     expect(heard.mock.calls.flat()).toEqual(['sw-path-back', 'sw-path-back', 'sw-path-back', 'sw-whole']);
   });
+  /* With "reduce motion" on, the card stands at once where the finger still is, and Chrome gives the tap's own click to it:
+     a tap on a line went to another verse, folded a section, or opened the reader */
+  it('nor is the click of a tap on the web, when the card it opened has come under the finger', () => {
+    const { root, heard, button, handlers } = setup();
+    const finger = (/** @type {any} */ on, /** @type {string} */ type, /** @type {number} */ ms, more = {}) => on.dispatchEvent(at(ms, type, { clientX: 700, clientY: 200, ...more }));
+    finger(root, 'pointerdown', 1000);
+    finger(root, 'pointerup', 1060);
+    expect(handlers.tap).toHaveBeenCalledTimes(1);
+    const read = button('sw-act');
+    finger(read, 'click', 1060, { detail: 1 });
+    expect(heard).not.toHaveBeenCalled();
+    finger(read, 'click', 1070, { detail: 0 });
+    expect(heard, 'the keyboard\'s own').toHaveBeenCalledTimes(1);
+    finger(read, 'pointerdown', 1500);
+    finger(read, 'pointerup', 1560);
+    finger(read, 'click', 1560, { detail: 1 });
+    expect(heard, 'and the next tap').toHaveBeenCalledTimes(2);
+  });
   it('the keyboard\'s own press after one that was not taken is heard', () => {
     const { heard, button, tap } = setup();
     tap(button('sw-sheet-close'), 1000);
