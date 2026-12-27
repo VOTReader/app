@@ -202,12 +202,13 @@ describe('_bookmarkWords', () => {
     ], 'letter:x')).toEqual(['“In the beginning was the Word and the”', '“For Anna”', 'place 3']);
   });
 
-  it('two in one paragraph are one place, and one name is not given twice', () => {
-    expect(named([{ hlKey: 'letter:x:4:0-9', label: 'a' }, { hlKey: 'letter:x:4', label: 'b' }], 'letter:x')).toEqual(['“a”']);
+  it('two on one verse are one place, two in one paragraph are two (it can be three screens long), and one name is not given twice', () => {
+    expect(named([{ hlKey: 'letter:x:4:0-9', label: 'a' }, { hlKey: 'letter:x:4', label: 'b' }], 'letter:x')).toEqual(['“a”', '“b”']);
+    expect(named([{ hlKey: 'bible:john:3:16:0-9', label: 'a' }, { hlKey: 'bible:john:3:16', label: 'b' }], 'bible:john:3')).toEqual(['verse 16']);
     expect(named([{ hlKey: 'letter:x:4', label: 'Mine' }, { hlKey: 'letter:x:5', label: 'Mine' }], 'letter:x')).toEqual(['“Mine”', 'place 2']);
   });
 
-  it('a place keeps what was said there, of two in one paragraph both: Search opens it by that', () => {
+  it('a place keeps what was said there, of two on one verse both: Search opens it by that', () => {
     const { places } = _bookmarkWords([
       { hlKey: 'bible:john:3:30', label: 'Less of me', thought: '' },
       { hlKey: 'bible:john:3:3', label: 'Born again', thought: 'Read with mother' },
