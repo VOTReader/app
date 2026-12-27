@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, pageEdition, sheetReference, quotedPassage, citedLabel, plainText, markedWords, mendedWords } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
+import { resolveVerseText } from '../data/scripture-resolution.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
 const V38 = 'He who believes in Me, as the Scripture has said, out of his heart will flow rivers of living water.”';
@@ -449,6 +450,26 @@ describe('labels', () => {
     expect(named(['bible:john:3:17'], 'sent not')).toMatchObject({ place: 'John 3:17', translation: 'KJV' });
     expect(named(['bible:john:3:16', 'bible:john:3:17'], 'For God so loved the world that He gave … For God did not send')).toMatchObject({ place: 'John 3:16-17', translation: 'KJV' });
     expect(named(['bible:john:3:17', 'bible:john:3:17'], 'For God did not send')).toMatchObject({ translation: '' });
+  });
+
+  it('shared from a list, its verse on no page, a mark’s words are held against the reader’s own Bible', () => {
+    g.__ALL_BOOKS = { mark: { chapters: [{ num: 9, sections: [{ verses: [{ n: 44, text: 'where ‘Their worm does not die And the fire is not quenched.’' }] }] }] } };
+    g.BIBLE_KJV = { mark: { 9: [{ n: 44, text: 'Where their worm dieth not, and the fire is not quenched.' }] } };
+    g.BIBLE_BSB = { mark: { 9: [43, 45].map((n) => ({ n, text: 'verse ' + n })) } };
+    g.TRANSLATION_OPTIONS.push({ id: 'bsb', label: 'BSB' });
+    g.resolveVerseText = resolveVerseText;
+    const named = (/** @type {string} */ translation, /** @type {string} */ words) => {
+      g.StateStore = { get: () => ({ settings: { translation } }) };
+      return /** @type {any} */ (passageSourceFor(['bible:mark:9:44'], [words.split(' ')])).translation;
+    };
+    try {
+      expect(named('kjv', 'where ‘Their worm does not die'), 'made in the BSB, which has the NKJV’s words here').toBe('');
+      expect(named('kjv', 'Where their worm dieth not')).toBe('KJV');
+      expect(named('bsb', 'Their worm does not die')).toBe('NKJV');
+      expect(named('nkjv', 'Their worm does not die')).toBe('NKJV');
+      delete g.__ALL_BOOKS; delete g.BIBLE_KJV;
+      expect(named('kjv', 'where ‘Their worm does not die'), 'no text at hand to hold them against').toBe('KJV');
+    } finally { delete g.__ALL_BOOKS; delete g.BIBLE_KJV; delete g.BIBLE_BSB; delete g.resolveVerseText; }
   });
 
   /* cp1 follow-up: Matthew is "matthew-plain" in the Bible reader, and the old
