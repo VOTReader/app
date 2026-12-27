@@ -19,7 +19,7 @@ import { pl, NBSP, answersSourceNamed, answersInlinePieces, answersWordCount } f
 import { answersSiteOrder } from './answers-site.js';
 import { answersSectionOf } from './answers-sections.js';
 import { sourceCloses } from './answers-contents.js';
-import { isAttribution } from './answers-shelves.js';
+import { isAttribution, isDateHead } from './answers-shelves.js';
 import { isMarkKind } from './mark-kinds.js';
 import { blockIndexOf } from './hl-keys.js';
 
@@ -167,7 +167,9 @@ export function answersSavedSum(s) {
  */
 export function answersParaSource(item, index, sections) {
   if (item && !item.prose) {
-    const p = item.passages.find((/** @type {any} */ x) => x.src === index || x.paras.some((/** @type {any} */ q) => q.index === index));
+    const of = (/** @type {number} */ i) => item.passages.find((/** @type {any} */ x) => x.src === i || x.paras.some((/** @type {any} */ q) => q.index === i));
+    const line = item.entry && item.entry.paragraphs[index];
+    const p = of(index) || (line && isDateHead(line.text) && of(index + 1));   // the dated line over a passage is of its letter too
     if (p && (p.src === index || sourceCloses(item.entry.paragraphs, index, p.src))) return { index, src: p.src, date: p.date || '', sec: '' };
   }
   const s = answersSectionOf(sections || null, index);
