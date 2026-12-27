@@ -145,7 +145,7 @@ describe('the ink table', () => {
   });
 
   it('the panel and every chrome fill are black or a neutral grey, never cream (#18, Q4), never brown (Corbin 12-22)', () => {
-    for (const name of ['panel', 'controlFill', 'activeFill', 'gotoFill', 'gotoRow', 'chipFill', 'centreWash']) {
+    for (const name of ['panel', 'controlFill', 'activeFill', 'chipFill', 'centreWash']) {
       expect(INK[name].hex.slice(1), name).toMatch(/^([0-9a-f]{2})\1\1$/i);
       if (name !== 'centreWash') expect(luminance(INK[name].hex), name).toBeLessThan(0.05);
     }
@@ -220,7 +220,7 @@ describe('the helpers', () => {
   });
 
   it('rgba01 gives straight-alpha floats for GLSL, scaled and clamped', () => {
-    expect(rgba01('gotoRow')).toEqual([36 / 255, 36 / 255, 36 / 255, 1]);
+    expect(rgba01('activeFill')).toEqual([36 / 255, 36 / 255, 36 / 255, 1]);
     expect(rgba01('cited')).toEqual([214 / 255, 179 / 255, 95 / 255, 0.70]);
     expect(rgba01('lit', TAP_CONTEXT)[3]).toBeCloseTo(0.85 * 0.60, 10);
     expect(rgba01('gold', 3)[3]).toBe(1);
