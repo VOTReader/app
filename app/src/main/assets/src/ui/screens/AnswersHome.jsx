@@ -437,10 +437,12 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   /* RANKED BY THE MAIN ENGINE (search200 h8): once its index is ready, the engine kept to Answers orders the
      topics (utils/answers-ranked.js); the box's own groups stand in while it builds, or when a search fails.
      While the engine answers, the title matches show as they do while typing ("Searching…").
-     Asked once for the words typed: an index ready a moment later changed the list as he tapped it (the field's
-     blur draws the page again), and the tap opened nothing. */
+     Asked once for the words typed, and again at Enter: an index ready a moment later changed the list as he
+     tapped it (the field's blur draws the page again), and the tap opened nothing. */
   const dq = deferred.trim();
-  const engineOn = React.useMemo(() => loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq]);
+  const [entered, setEntered] = React.useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `entered` is the asking again, not a value read
+  const engineOn = React.useMemo(() => loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
   const [ranked, setRanked] = React.useState(/** @type {{ q: string, r: any } | null} */ (null));
   React.useEffect(() => {
     if (!engineOn) return undefined;
@@ -560,7 +562,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
         onChange={(e) => { hadFocus.current = true; setQuery(e.target.value); }}
         onFocus={() => { hadFocus.current = true; setRecent(readRecent()); setFocused(true); }}
         onBlur={() => { hadFocus.current = false; setFocused(false); }}
-        onKeyDown={(e) => { if (e.key === 'Enter') rememberQuery(query); }} />
+        onKeyDown={(e) => { if (e.key === 'Enter') { rememberQuery(query); setEntered((n) => n + 1); } }} />
       {query ? (
         <button type="button" className="ans-search-btn" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={() => { hadFocus.current = true; setQuery(''); }}><AnsIcon name="close" /></button>
       ) : (

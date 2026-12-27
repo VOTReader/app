@@ -429,6 +429,10 @@ describe('AnswersHome — search (f06)', () => {
       view.rerender(<AnswersHome {...base} />);
       expect(search).not.toHaveBeenCalled();
       expect(document.querySelector('.ans-results .ans-res')).toBe(row);
+      // Enter asks again: nothing is under his finger then
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(search.mock.calls.map((c) => c[0])).toEqual(['sabbath']);
+      search.mockClear();
       // the next words: the title matches while the engine answers, then the engine's order
       fireEvent.change(field(), { target: { value: 'is sunday' } });
       expect(search).toHaveBeenCalledTimes(1);
