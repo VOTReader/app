@@ -2,6 +2,7 @@
 /* AnswersHome / AnswersShelf / AnswersMedia — the Answers browse screens on the real corpus and its
    sidecars (AOGCG final design f01-f06, f12, f13; Browse stage 2026-10-22). */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { _resetDeviceWord } from '../../utils/device-word.js';
 import { render, cleanup, fireEvent, screen, act, within } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { readFileSync } from 'node:fs';
@@ -743,6 +744,16 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     expect(img.style.transform).toBe('');
     fireEvent.wheel(stage, { deltaY: -400, clientX: 0, clientY: 0 });
     expect(img.style.transform).toMatch(/scale\(2\.71/);
+  });
+  it('at a computer the open chart says what a mouse does, as the page before it does', () => {
+    vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(pointer: fine)', media: q, addEventListener() {}, removeEventListener() {} }));
+    _resetDeviceWord();
+    try {
+      render(<AnswersMedia {...base} />);
+      expect(NB(texts('.ans-sechead .ans-count')[0])).toBe('Open here · scroll to zoom');
+      fireEvent.click(document.querySelector('.ans-thumb'));
+      expect(screen.getByRole('dialog').querySelector('.ans-meta').textContent).toBe('Scroll or double-click to zoom');
+    } finally { vi.unstubAllGlobals(); _resetDeviceWord(); }
   });
   it('the chart follows the finger left of a pinch, and two quick drags are no double tap', () => {
     render(<AnswersMedia {...base} />);
