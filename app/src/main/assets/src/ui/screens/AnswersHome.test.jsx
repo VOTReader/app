@@ -745,6 +745,18 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     fireEvent.wheel(stage, { deltaY: -400, clientX: 0, clientY: 0 });
     expect(img.style.transform).toMatch(/scale\(2\.71/);
   });
+  it('the lists he opened stand open after a reload: a phone drops the page while a video plays', async () => {
+    const opened = () => [...document.querySelectorAll('.ans-media-page button[aria-expanded]')].map((b) => NB(b.textContent).replace(/\d.*/, '').trim() + ' ' + b.getAttribute('aria-expanded'));
+    render(<AnswersMedia {...base} />);
+    expect(opened()).toEqual(['All false', 'Playlists false', 'Audio & PDF false']);
+    fireEvent.click(screen.getByRole('button', { name: /^All 4.videos/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Playlists/ }));
+    const rows = document.querySelectorAll('a.ans-media').length;
+    await reload();
+    render(<AnswersMedia {...base} />);
+    expect(opened()).toEqual(['Playlists true', 'Audio & PDF false']);
+    expect(document.querySelectorAll('a.ans-media').length).toBe(rows);
+  });
   it('at a computer the open chart says what a mouse does, as the page before it does', () => {
     vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(pointer: fine)', media: q, addEventListener() {}, removeEventListener() {} }));
     _resetDeviceWord();
