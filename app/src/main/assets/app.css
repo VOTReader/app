@@ -2297,7 +2297,7 @@
       :is(.vot-note-ref, .inline-vot-ref):has(+ :is(.vot-note-vol, .inline-vot-vol))::after { content: '\00a0\00b7  '; }   /* (the first space ends the escape) one running line: the volume's name goes on where the verses end, and breaks between its words */
       .vot-note-chevron, .inline-vot-chevron { position: absolute; right: 0; top: 0; height: calc(var(--lh-meta) * 1em); color: var(--accent); }
       .vot-note-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
-      .vot-note-excerpt { white-space: pre-line; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
+      .vot-note-excerpt { white-space: pre-line; overflow-wrap: break-word; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
       .footnote-list-item.is-letter { grid-template-columns: 0 minmax(0, 1fr) 24px; padding-inline: var(--card-pad); }
       .is-letter .footnote-list-name { grid-column: 1 / -1; }   /* the letter's name goes on under the arrow, as wide as its words: at large text the longest words need it */
       .is-letter .footnote-list-fold { height: calc(var(--ts-meta) * var(--lh-meta)); }
@@ -2444,6 +2444,7 @@
     .study-heading-l3 { font-size:var(--fs-13); margin:2rem 0 0.85rem; }
     /* The heading a letter has inside it ("Addendum"): a smaller title over the header lines that follow, in its own letters. */
     .letter-heading { font-family:var(--font-serif); font-size:var(--fs-24); font-weight:500; line-height:1.2; color:var(--text-1); margin:3rem 0 0.9rem; }
+    .vot-large-text .letter-heading { font-size:min(var(--fs-24), 16.5vw); }   /* "Addendum" stays whole on a phone */
     /* Studies pass 3 (hub, 2026-11-18): a chart the study sets as paragraphs reads as a table. The Odds Chart is 46
        lines "N prophecies = 1 chance in X"; as body paragraphs they ran five screens with a blank line between each.
        A row keeps its own paragraph (its highlight key, its words); the figure floats right, so a long one drops
