@@ -455,9 +455,11 @@ export function WebPanel(props) {
     ? () => { setStudiesFailed(false); setStudiesTry((n) => n + 1); } : null;
 
   // the lit set this mode keeps: every thread it lists, so what is written beside the web is what is
-  // gold on it
+  // gold on it. A prophecy's is its own line's id, for the thread between its verses may be filtered out
+  const lineOf = (/** @type {any} */ r) => (r.prophecyIndex >= 0 ? g.count + r.prophecyIndex : r.index);
   const listed = React.useMemo(() => {
-    return mode === 'list' && webMode !== 'personal' ? listItems.filter((r) => r.kind === 'arc' && r.index >= 0).map((r) => r.index) : null;
+    return mode === 'list' && webMode !== 'personal' ? listItems.filter((r) => r.kind === 'arc').map(lineOf) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lineOf reads g alone, and listItems follow it
   }, [mode, listItems, webMode]);
   const base = model && model.threads ? model.threads.ids : listed;
   const light = React.useCallback((/** @type {ArrayLike<number> | null} */ ids) => {
@@ -511,8 +513,8 @@ export function WebPanel(props) {
     <Section title={also.length === 1 ? '1 more thread here' : also.length + ' more threads here'} className="sw-sec-plain">
       <ul className="sw-rows sw-choice-list">
         {also.map((/** @type {any} */ c) => (
-          <ConnectionRow key={c.kind + c.index} title={connectionTitle(c)} quote={quoteOf(c, -1)} mainClass="sw-choice-row"
-            onMain={() => among(c)} onLight={(on) => light(on ? [c.index] : null)} />
+          <ConnectionRow key={c.kind + lineOf(c)} title={connectionTitle(c)} quote={quoteOf(c, -1)} mainClass="sw-choice-row"
+            onMain={() => among(c)} onLight={(on) => light(on ? [lineOf(c)] : null)} />
         ))}
       </ul>
     </Section>
@@ -564,7 +566,7 @@ export function WebPanel(props) {
                 {rest.map((item, i) => (
                   <ConnectionRow key={i} title={connectionTitle(item)} text={connectionMeta(item)} mainClass="sw-choice-row"
                     quote={quoteOf(item, chapter ? chapter.chapterIndex : -1)} onMain={() => onChoose(item)}
-                    onLight={item.kind === 'arc' ? (on) => light(on ? [item.index] : null) : undefined} />
+                    onLight={item.kind === 'arc' ? (on) => light(on ? [lineOf(item)] : null) : undefined} />
                 ))}
               </ul>
             ) : <div className="sw-list-empty">{(chapter || span).filtered ? 'Nothing in view passes your filters.' : 'No connections in view.'}</div>}

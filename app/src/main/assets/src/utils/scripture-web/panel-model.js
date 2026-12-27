@@ -20,6 +20,7 @@
 
 import { refOfVerse, threadsTouching, chapterRange } from './pick.js';
 import { threadEnds, strengthOf, prophecyIndexOf } from './focus-state.js';
+import { prophecySet } from './frame-set.js';
 import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
@@ -122,6 +123,16 @@ export function threadsFrom(g, lo, hi, density) {
   const span = (/** @type {ThreadRow} */ r) => Math.abs(r.otherVerse - r.hereVerse);
   rows.sort((x, y) => y.votes - x.votes || span(x) - span(y) || x.otherVerse - y.otherVerse);
   return { rows, ids };
+}
+
+/** The prophecies [lo, hi] touches that a set of masks keeps, each once, strongest first: what the
+ * List reads where the filters leave no other thread. @param {any} g @param {number} lo
+ * @param {number} hi @param {{ pairs: Uint8Array }} masks @returns {number[]} indices into g.prophecy */
+export function propheciesFrom(g, lo, hi, masks) {
+  const ps = prophecySet(g), at = (/** @type {number} */ v) => v >= lo && v <= hi;
+  const votes = (/** @type {number} */ k) => strengthOf(g, ps.arcOf[k] >= 0 ? ps.arcOf[k] : g.count + k);
+  return Array.from(ps.twin).filter((t, k) => t === k && masks.pairs[k] === 1 && (at(ps.from[k]) || at(ps.to[k])))
+    .sort((j, k) => votes(k) - votes(j) || j - k);
 }
 
 /** A chapter's name for the zoom row: "Isaiah 7". @param {any} g @param {number} ci */
