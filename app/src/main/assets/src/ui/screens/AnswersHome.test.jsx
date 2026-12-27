@@ -421,9 +421,16 @@ describe('AnswersHome — search (f06)', () => {
       fireEvent.change(field(), { target: { value: 'sabbath' } });
       expect(search).not.toHaveBeenCalled();
       expect(texts('.ans-results .ans-row-title')[0]).toBe('God Speaks About The Sabbath');
-      // ready: the title matches while the engine answers, then the engine's order
+      // ready now: the list he is about to tap stays as it is, though the field's blur draws the page again
       current = true;
+      const row = document.querySelector('.ans-results .ans-res');
+      fireEvent.focus(field());
+      fireEvent.blur(field());
       view.rerender(<AnswersHome {...base} />);
+      expect(search).not.toHaveBeenCalled();
+      expect(document.querySelector('.ans-results .ans-res')).toBe(row);
+      // the next words: the title matches while the engine answers, then the engine's order
+      fireEvent.change(field(), { target: { value: 'is sunday' } });
       expect(search).toHaveBeenCalledTimes(1);
       fireEvent.change(field(), { target: { value: 'is sunday the sabbath' } });
       expect(search).toHaveBeenCalledTimes(2);
