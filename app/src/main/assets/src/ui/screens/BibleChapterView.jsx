@@ -36,6 +36,8 @@ import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 let pickedOver = '';
 /** The landings, by their verses (the same list when a chapter is drawn anew), whose found edition he left for his own. */
 const ownAgain = new WeakSet();
+/** He leaves the visit for his own edition. @param {{ from: number[] } | null} visit */
+const leaveVisit = (visit) => { if (visit) ownAgain.add(visit.from); return null; };
 
 export function BibleChapterView(props) {
   const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
@@ -52,19 +54,15 @@ export function BibleChapterView(props) {
   // FIXC: a translation the reader picks here (the ⋯ menu's "Bible translation", which says so with
   // vot:translation-pick) is shown at once, though this book's recording is loaded or a search showed the KJV: the
   // pick did nothing while either held the page. It holds while that recording stays loaded, from chapter to chapter.
-  const [visit, setVisit] = React.useState(/** @type {{ key: string, ed: string, verse: number } | null} */ (null));
+  const [visit, setVisit] = React.useState(/** @type {{ key: string, ed: string, verse: number, from: number[] } | null} */ (null));
   const recId = recording ? book.id + ':' + recording : '';
   const [, setPicked] = React.useState(0);
   const ownPick = !!recId && pickedOver === recId;
-  const leaveVisit = React.useCallback(() => {
-    if (surpriseAnchor && surpriseAnchor.verses) ownAgain.add(surpriseAnchor.verses);
-    setVisit(null);
-  }, [surpriseAnchor]);
   const pickOwn = React.useCallback(() => {
     pickedOver = recId;
-    leaveVisit();
+    setVisit(leaveVisit);
     setPicked((n) => n + 1);
-  }, [recId, leaveVisit]);
+  }, [recId]);
   React.useEffect(() => {
     if (inert) return undefined;
     document.addEventListener('vot:translation-pick', pickOwn);
@@ -139,7 +137,7 @@ export function BibleChapterView(props) {
   const readOwnEdition = () => {
     const el = visit && bodyRef.current ? /** @type {HTMLElement | null} */ (bodyRef.current.querySelector('#v-' + visit.verse)) : null;
     keepRef.current = el && visit ? { n: visit.verse, top: el.getBoundingClientRect().top } : null;
-    leaveVisit();
+    setVisit(leaveVisit);
   };
   React.useLayoutEffect(() => {
     const keep = keepRef.current;
@@ -193,7 +191,7 @@ export function BibleChapterView(props) {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
     // idea A: the edition the search found the verse in, for this visit of this chapter
-    const found = surpriseAnchor.edition && !ownAgain.has(vs) ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null;
+    const found = surpriseAnchor.edition && !ownAgain.has(vs) ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0], from: vs } : null;
     setVisit(found);
     if (surpriseAnchor.landed) { visitCentredRef.current = found; return; }   // made before: the page opens where it was left (utils/scroll-key.js)
     setHighlightedVerses(vs);
