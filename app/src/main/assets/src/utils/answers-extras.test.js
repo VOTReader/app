@@ -11,6 +11,7 @@ import {
 } from './answers-extras.js';
 import { answersIndexOf, answersSearch } from './answers-search.js';
 import { answersSiteOrder } from './answers-site.js';
+import { answersHitSource } from './answers-browse.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const ctx = {};
@@ -98,6 +99,18 @@ describe('Share as a card (O6)', () => {
     const card = answersCardFor(fd, itemOf(fd), 10, 'x', META[fd.id].sections);
     expect(card.cite).toBe('Capital Punishment · ' + fd.title);
     expect(card.date).toBe('');
+  });
+
+  it('gives no letter\'s name to a verse the site quotes, or to words of its own, between two letters', () => {
+    const of = (id, says) => {
+      const e = byId(id), at = e.paragraphs.findIndex((p) => p.text.includes(says)), item = itemOf(e), sections = META[id].sections;
+      const { cite, date } = answersCardFor(e, item, at, 'x', sections);
+      return [cite, date, answersHitSource(e, answersParaSource(item, at, sections), (t) => t)];   // the card, its date, the line in Saved answers
+    };
+    expect(of('regarding-spiritual-gifts', 'For as in one body we have many members')).toEqual(['Romans 12:4-8 · Regarding Spiritual Gifts', '', 'Romans 12:4-8']);
+    expect(of('the-name-of-the-lord', '** means:')).toEqual(['YahuShua · The Name of The Lord', '', 'YahuShua']);
+    expect(of('regarding-what-is-an-abomination-to-the-lord', 'Study to show yourself approved')[0]).not.toMatch(/Volume/);
+    expect(of('regarding-spiritual-gifts', 'And what is a prophet? Is he not a man')[0]).toBe('“Gnashing Children” · The Lord\'s Rebuke');   // the letter's own words keep it
   });
 
   it('shows a paragraph as the page draws it: marks out, a cite as (X), its breaks kept', () => {

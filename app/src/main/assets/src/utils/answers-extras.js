@@ -18,6 +18,7 @@
 import { pl, NBSP, answersSourceNamed, answersInlinePieces, answersWordCount } from './answers-browse.js';
 import { answersSiteOrder } from './answers-site.js';
 import { answersSectionOf } from './answers-sections.js';
+import { sourceCloses } from './answers-contents.js';
 import { isAttribution } from './answers-shelves.js';
 import { isMarkKind } from './mark-kinds.js';
 import { blockIndexOf } from './hl-keys.js';
@@ -158,7 +159,7 @@ export function answersSavedSum(s) {
 /**
  * Where a paragraph's words come from, in the shape a search hit carries (answersHitSource):
  * the source line that closes its passage and the date its header carries, or on a page of
- * prose (and words outside every passage) the section it sits in.
+ * prose (and words outside every passage, or between two) the section it sits in.
  * @param {any} item the topic's buildAnswersIndex entry
  * @param {number} index
  * @param {any[] | null} [sections] the topic's sidecar sections
@@ -166,9 +167,8 @@ export function answersSavedSum(s) {
  */
 export function answersParaSource(item, index, sections) {
   if (item && !item.prose) {
-    for (const p of item.passages) {
-      if (p.src === index || p.paras.some((q) => q.index === index)) return { index, src: p.src, date: p.date || '', sec: '' };
-    }
+    const p = item.passages.find((/** @type {any} */ x) => x.src === index || x.paras.some((/** @type {any} */ q) => q.index === index));
+    if (p && (p.src === index || sourceCloses(item.entry.paragraphs, index, p.src))) return { index, src: p.src, date: p.date || '', sec: '' };
   }
   const s = answersSectionOf(sections || null, index);
   return { index, src: -1, date: '', sec: s ? (s.parent || s.section).title || '' : '' };

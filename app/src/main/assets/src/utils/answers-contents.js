@@ -34,6 +34,18 @@ function headingOf(p, text) {
   return h && !ALL_ITALIC_RE.test(h[1]) ? h[1] : null;
 }
 
+/** A line that parts two passages: the ✦ between them, or a section heading. @param {any} p @param {string} text */
+const parts = (p, text) => text === '✦' || !!headingOf(p, text);
+
+/**
+ * Does the source line at `src` close the passage paragraph `from` stands in? Not with a ✦ or a heading between them:
+ * such words are the site's own, or a verse it quotes (Romans 12:4-8 in Regarding Spiritual Gifts), and no letter's.
+ * @param {any[]} paragraphs @param {number} from @param {number} src @returns {boolean}
+ */
+export function sourceCloses(paragraphs, from, src) {
+  return !paragraphs.slice(from + 1, src).some((p) => p && typeof p.text === 'string' && parts(p, p.text.trim()));
+}
+
 /**
  * @typedef {{ index: number, title: string, collection: string }} ContentsPassage
  *   index: the paragraph the passage starts at; title / collection: its source line's parts.
@@ -105,8 +117,8 @@ export function answersSource(text) {
  * The letter paragraphs `from`..`to` of a topic quote (cp2: a copy names it and
  * links to it): the source line closing their passage, the first at or after
  * `from`. null when they run past it (they span passages, each from its own
- * letter) or a section heading comes first (words no source line claims), or
- * the site credits a whole page of which the named entry holds only a part.
+ * letter) or a ✦ or a section heading comes first (words no source line claims),
+ * or the site credits a whole page of which the named entry holds only a part.
  * @param {Array<{ text?: string, align?: string, site?: string }> | null | undefined} paragraphs
  * @param {number} from
  * @param {number} to
@@ -122,7 +134,7 @@ export function passageSource(paragraphs, from, to) {
       const src = i >= to ? answersSource(text) : null;
       return src && p.site ? (p.site.includes(src.title) ? { ...src, site: p.site } : null) : src;
     }
-    if (i > from && headingOf(p, text)) return null;
+    if (i > from && parts(p, text)) return null;
   }
   return null;
 }
@@ -135,7 +147,7 @@ export function passageSource(paragraphs, from, to) {
  */
 export function isQuotedWords(p) {
   const text = p && typeof p.text === 'string' ? p.text.trim() : '';
-  return !!text && !isAttribution(text) && text !== '✦' && !headingOf(p, text);
+  return !!text && !isAttribution(text) && !parts(p, text);
 }
 
 
@@ -156,7 +168,7 @@ export function passageTextBefore(paragraphs, sourceIndex) {
     const p = paras[i];
     const text = p && typeof p.text === 'string' ? p.text.trim() : '';
     if (!text) continue;
-    if (isAttribution(text) || text === '✦' || headingOf(p, text)) break;
+    if (isAttribution(text) || parts(p, text)) break;
     const words = afterDateHead(text);
     if (words) out.unshift(words);
   }
