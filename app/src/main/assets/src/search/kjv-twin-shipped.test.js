@@ -9,6 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { parseKjvTwin, TWIN_GAP } from './kjv-twin.js';
 import { kjvEncode } from './tokenize.js';
 import { tokensKey, keyNumber } from './warm-read.js';
+import { inTheApp } from '../../../../../../tools/translation-lines.js';
+
+/** The best-known verses' modern wording is the BSB's: without it they are the KJV's alone. */
+const MODERN = inTheApp('bsb');
 
 const FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../../search-kjv-twin.json');
 const J = JSON.parse(readFileSync(FILE, 'utf8'));
@@ -28,13 +32,13 @@ describe('the shipped KJV wording (search-kjv-twin.json)', () => {
   });
 
   it('reads its verses as kjvEncode reads them, Matthew by the plain chapter’s name', () => {
-    expect(verse('genesis:1:3')).toEqual(kjvEncode('And God said, Let there be light: and there was light.').concat(TWIN_GAP, kjvEncode('And God said, “Let there be light,” and there was light.')));
+    expect(verse('genesis:1:3')).toEqual(kjvEncode('And God said, Let there be light: and there was light.').concat(MODERN ? [TWIN_GAP, ...kjvEncode('And God said, “Let there be light,” and there was light.')] : []));
     expect(verse('genesis:10:3')).toEqual(kjvEncode('And the sons of Gomer; Ashkenaz, and Riphath, and Togarmah.'));
     expect(verse('matthew-plain:1:2')).toContain('begat');
     expect(T.chapters.has('matthew:1')).toBe(false);
   });
 
-  it('holds a modern wording of the best-known verses, found but never scored', () => {
+  it.skipIf(!MODERN)('holds a modern wording of the best-known verses, found but never scored', () => {
     expect(verse('proverbs:3:6').join(' ')).toMatch(/ direct your paths (\| ){12}in all your ways acknowledge him and he will make your paths straight$/);
     const w = T.words.indexOf('straight');
     const at = T.chapters.get('proverbs:3')[0] + 5;

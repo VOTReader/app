@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BIBLE_BOOKS } from '../app/src/main/assets/src/data/canon-books.js';
 
 const INDEX = resolve(dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/index.html');
 
@@ -23,6 +24,9 @@ export function translationLines(html = readFileSync(INDEX, 'utf8')) {
 /** Whether all of these are in the list: a test of one translation's words stands down with its line. @param {...string} ids */
 export const inTheApp = (...ids) => ids.every((id) => translationLines().some((o) => o.id === id));
 
-/** Those that are a whole Bible in a file of their own: every line but the NKJV, which is built into the app, and the
+/** The books a line's Bible has: all 66, or the Old Testament's 39 where it says `ot`. @param {{ ot?: boolean }} line @returns {string[]} */
+export const booksOf = (line) => BIBLE_BOOKS.map(([id]) => id).slice(0, line.ot ? 39 : 66);
+
+/** Those that are a Bible in a file of their own: every line but the NKJV, which is built into the app, and the
  *  ones that only hold what differs from another (`base`). @param {TranslationLine[]} [lines] */
 export const wholeBibles = (lines = translationLines()) => lines.filter((o) => o.id !== 'nkjv' && !o.base).map((o) => o.id);

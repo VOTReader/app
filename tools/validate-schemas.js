@@ -33,7 +33,7 @@ import { deltaRuns } from './scripture-web-lib.mjs';
 // The SAME counting module the app ships (word-count.js) — the baseline gate
 // and every in-app display derive from one definition, so they cannot drift.
 import { countItemWords, countTextWords } from '../app/src/main/assets/src/utils/word-count.js';
-import { translationLines } from './translation-lines.js';
+import { booksOf, translationLines } from './translation-lines.js';
 
 // Consume Format B inline markup the SAME way WtlbEntryView.renderLine does
 // (same splitter → no drift), returning the VISIBLE text. A leftover `_` or `**`
@@ -2118,7 +2118,7 @@ const FORMAT_D_FILES = [
 // base is a Restored-Name NT overlay (tools/gen-restored-nt.mjs) — sparse: only changed verses; completeness is
 // skipped, subset-vs-reference is enforced.
 const FORMAT_E_TRANSLATIONS = translationLines().filter((o) => o.id !== 'nkjv')
-  .map((o) => ({ file: `bible-${o.id}.js`, varName: 'BIBLE_' + o.id.toUpperCase(), sparse: !!o.base }));
+  .map((o) => ({ file: `bible-${o.id}.js`, varName: 'BIBLE_' + o.id.toUpperCase(), sparse: !!o.base, books: booksOf(o) }));
 
 /**
  * Load a Format A data file via vm.runInNewContext and return the
@@ -2421,11 +2421,12 @@ function runCli() {
     // and get the inverse subset check instead). Merged into `result` so it
     // counts + prints on the same line.
     if (fullVsRef) {
-      const comp = validateTranslationCompleteness(map, xlatRef, { fileName: label });
+      const ref = Object.fromEntries(entry.books.map((book) => [book, xlatRef[book]]));
+      const comp = validateTranslationCompleteness(map, ref, { fileName: label });
       result.errors.push(...comp.errors);
       result.warnings.push(...comp.warnings);
       // c43: the verse SET, both chapter edges, allowlisted only with a reason.
-      const vs = validateTranslationVerseSet(map, xlatRef, { fileName: label });
+      const vs = validateTranslationVerseSet(map, ref, { fileName: label });
       result.errors.push(...vs.errors);
       result.warnings.push(...vs.warnings);
       verseSetNote = `, verse set vs KJV: ${vs.checked} checked, ${vs.allowed} allowlisted`;
