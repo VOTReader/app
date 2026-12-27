@@ -782,6 +782,16 @@ describe('the deep band (r3-03): chapter numerals, verse ticks and numerals, the
     }
   });
 
+  // a phone on its side, + to nine steps and dragged to the start: "‹ GENESIS", where nothing comes before it
+  it('the sticky arrow stands only where its book goes on past the edge: not at the start of the Bible', () => {
+    for (const name of ['pc', 'phone']) {
+      const v = FRAMES[name], zoom = 40, half = v.W / 2 / (zoom * geo.fitPPV({ total: g.total }, v.W));
+      const arrows = (verse) => { const t = paint(name, zoom, verse).rec.texts(); expect(t.some((c) => /^GEN/.test(c.t)), name + ': named').toBe(true); return t.filter((c) => c.t === '‹').length; };
+      expect(arrows(half), name + ': the start').toBe(0);
+      expect(arrows(half + 200), name + ': further in').toBe(1);
+    }
+  });
+
   it('phone 300x on Isaiah 53: verse numerals every 5th, later every verse; no text under 12 CSS px anywhere', () => {
     for (const [zoom, every] of [[300, 5], [zMax('phone'), 1]]) {
       const { rec, fs } = paint('phone', zoom, ISA53_6);

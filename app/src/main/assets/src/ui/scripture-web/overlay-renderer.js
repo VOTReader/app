@@ -1215,7 +1215,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
         }
         if (!box) continue;
         grid.add(box);
-        list.push({ bi, text, w, box, arrow: 'left' });
+        list.push({ bi, text, w, box, arrow: startX < 0 ? 'left' : null });   // the Bible begins at the edge: nothing before
         stuck = true;
         break;
       }
