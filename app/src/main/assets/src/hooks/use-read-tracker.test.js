@@ -335,6 +335,15 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       sit(6, 10, 60000);
       expect(complete).not.toHaveBeenCalled();
     });
+
+    // Exodus 3 has 22 verses in every translation, and 24 pieces of 40 words in the KJV: "59% read" fell to 5% there.
+    it('a verse is one piece whatever its length: the chapter\'s record has as many in every translation', () => {
+      const kept = store(null);
+      root = buildContent(0, 0);
+      [30, 70, 90].forEach((words, i) => root.appendChild(makePara('bible:exodus:3:' + (i + 1), words)));
+      sit(0, 2, 30000);
+      expect(kept.recordProgress).toHaveBeenLastCalledWith('v1:test:item', 3, [0, 1], [30, 70, 90]);
+    });
   });
 
   /* 2026-12-27: Mark as read clears the frontier (useReadProgress), and the way out of the page wrote it again: the
