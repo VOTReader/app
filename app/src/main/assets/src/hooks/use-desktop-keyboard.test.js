@@ -118,6 +118,19 @@ describe('useDesktopKeyboard — Ctrl+F finds on this page', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
   });
 
+  /* 2026-12-27: opened anew from its own page, Search forgot where he had come from: Back led to Search itself, then Home. */
+  it.each([['/', {}], ['f', { ctrlKey: true }]])('on the Search page "%s" goes to its box, the words ready to be typed over', (key, held) => {
+    page('<button>Open Romans 8</button>');
+    const row = document.querySelector('button'), box = document.body.appendChild(document.createElement('input'));
+    box.className = 'search-input'; box.value = 'romans 8:28';
+    mount();
+    row.focus();
+    press(key, { ...held, target: row });
+    expect(window.__goSearch).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(box);
+    expect([box.selectionStart, box.selectionEnd]).toEqual([0, 11]);
+  });
+
   /* 2026-12-27: after a press on "Next place" the keys that scroll did nothing, and Ctrl+F opened the browser's own find beside the app's. */
   it('its bar covers nothing: the keys stay with the page, and Ctrl+F goes back to the words', () => {
     page('');
