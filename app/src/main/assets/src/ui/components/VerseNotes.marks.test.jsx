@@ -86,4 +86,16 @@ describe('one study note, one set of marks', () => {
     applyDOMHighlights(); applyNoteIcons();
     for (const k of ['study:matthew-16:18-s0', 'study:matthew-16:panel-s0']) expect(block(k).querySelectorAll('.hl-note-icon').length, k).toBe(1);
   });
+
+  it('a note over two study notes in a row has one sign after the chapter, at its end, and one at the verses', () => {
+    draw(MATTHEW.chapters[10]);
+    const run = blocks().map((b) => b.getAttribute('data-hl-key')).filter((k) => k.includes(':panel-s')).slice(0, 2);
+    run.forEach((k, i) => mark(k, block(k).textContent.slice(0, 12), 'm' + i));
+    run.forEach((k) => { marks[k][0].groupId = 'g'; });
+    notes.g = { body: 'mine' };
+    applyDOMHighlights(); applyNoteIcons();
+    const signs = [...document.querySelectorAll('.hl-note-icon')].map((s) => s.closest('[data-hl-dom]').getAttribute('data-hl-key'));
+    expect(signs.filter((k) => k.includes(':panel-'))).toEqual([run[1]]);
+    expect(signs.length).toBe(2);
+  });
 });
