@@ -86,6 +86,7 @@ import { withBackupLockWithin } from './backup-lock.js';
 import { applyBackupMeta, readBackupMeta, SONG_VOTES_META } from './song-votes-backup.js';
 import { deviceCopy } from './device-word.js';
 import { storeLabel, storeNames } from './store-labels.js';
+import { pagesMarked } from './hl-keys.js';
 
 /** Set (localStorage) by an import or Clear All just before its reload: the next boot's
  *  smaller library is the reader's own doing, so it is not compared. In LS_SKIP_LIST.
@@ -130,17 +131,17 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const arr = (v) => (Array.isArray(v) ? v : []);
 
 /**
- * What a library holds, in reader terms.
+ * What a library holds, in reader terms: a highlight over five verses is one, a page's bookmark is one, however many an older version kept on it.
  * @param {Record<string, any>} stores raw store records by name
  */
 export function summarize(stores) {
   const s = obj(stores);
   const state = obj(s['vot-state']);
   return {
-    highlights: Object.values(obj(s['vot-annotations'])).reduce((n, list) => n + arr(list).length, 0),
+    highlights: new Set(Object.values(obj(s['vot-annotations'])).flatMap(arr).map((a) => a && (a.groupId || a.id))).size,
     notes: Object.keys(obj(s['vot-notes'])).length,
     links: arr(s['vot-links']).length,
-    bookmarks: arr(s['vot-bookmarks']).length,
+    bookmarks: pagesMarked(s['vot-bookmarks']).size,
     journal: arr(obj(s['vot-journal']).list).length,
     notebooks: arr(obj(s['vot-notebooks']).list).length + arr(obj(s['vot-journal-notebooks']).list).length,
     readMarks: Object.keys(obj(state.readItems)).length,
@@ -466,7 +467,7 @@ async function _run(opts) {
       }
       newest = found.entry;
       allBroken = !newest;
-      const then = found.snap ? (found.snap.summary || summarize(found.snap.stores)) : null;
+      const then = found.snap ? summarize(found.snap.stores) : null;   // counted here: its own `summary` may be an older version's count
       // A progress reset took read marks on purpose: everything else is still judged (W9).
       // A database thrown away takes a small library as whole as a big one, and what it held is beside it (5).
       if (then && newest && (looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary)

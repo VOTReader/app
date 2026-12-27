@@ -72,6 +72,12 @@ describe('summarize / score / looksDamaged', () => {
     expect(score(m)).toBe(2 + 2 + 1 + 3 + 3);
   });
 
+  it('a highlight over five verses is one, and so are the bookmarks an older version kept on one page', () => {
+    const over = Object.fromEntries([14, 15, 16, 17, 18].map((v) => ['bible:john:3:' + v, [{ id: 's' + v, groupId: 'g', kind: 'highlight', color: 'gold', start: 0, end: 9 }]]));
+    const old = ['bible:john:3:16', 'bible:john:3:30', 'bible:john:3:3', 'letter:x:4'].map((hlKey, i) => ({ id: 'b' + i, hlKey, label: 'x' }));
+    expect(summarize({ 'vot-annotations': { ...over, 'letter:x:1': ANN['letter:x:1'] }, 'vot-bookmarks': old })).toMatchObject({ highlights: 2, bookmarks: 2 });
+  });
+
   it('10-02 on the owner phone (55 highlights, 6 notes ... -> 0) is damage; a small library is never judged', () => {
     const then = { highlights: 55, notes: 6, links: 3, bookmarks: 0, journal: 0, notebooks: 1, readMarks: 627, history: 1755 };
     const now = { highlights: 0, notes: 0, links: 0, bookmarks: 0, journal: 0, notebooks: 0, readMarks: 96, history: 172 };
@@ -96,6 +102,18 @@ describe('run(): the boot pass', () => {
   it('waits while any store is not loaded', async () => {
     stores[0]._resetForTests();                   // pending
     expect(await DataSafety.run({ sink: memorySink() })).toBe('not-loaded');
+  });
+
+  it('one highlight over five verses taken away is one, against a copy an older version counted by the verse too', async () => {
+    const sink = memorySink();
+    await seed({ 'vot-annotations': Object.fromEntries([14, 15, 16, 17, 18].map((v) => ['bible:john:3:' + v, [{ id: 's' + v, groupId: 'g', kind: 'highlight', color: 'gold', start: 0, end: 9 }]])), 'vot-history': [{ key: 'h1', ts: 1 }] });
+    expect(await DataSafety.run({ sink })).toBe('snapshotted');
+    const [name] = sink.files.keys(), copy = JSON.parse(sink.files.get(name));
+    sink.files.set(name, JSON.stringify({ ...copy, summary: { ...copy.summary, highlights: 5 } }));
+    DataSafety._resetForTests();
+    await seed({ 'vot-annotations': {} });
+    expect(await DataSafety.run({ sink })).toBe('fresh');
+    expect(StorageHealth.getReport().dataMissing).toBeNull();
   });
 
   it('a library much smaller than the newest snapshot raises data-missing and is NOT snapshotted', async () => {
