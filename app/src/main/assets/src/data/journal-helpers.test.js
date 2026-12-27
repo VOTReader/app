@@ -244,6 +244,14 @@ describe('entryAsText', () => {
     expect(JournalHelpers.entryAsText(cards, (b) => (b.type === 'letter-card' ? 'The Letter\nhttps://a.b/c' : ''))).toBe('January 3, 2026\n\nThe Letter\nhttps://a.b/c\n\n[Bookmark]');   // a card in its caller's words, else its label
     expect(JournalHelpers.entryAsText(list)).toBe('January 3, 2026\n\nPraying for\nMom\nthe new house');   // written as lines, copied as lines
   });
+  it('a card for another entry says its name, as it does in the entry; a deleted one says what it was', () => {
+    const had = g.JournalStore;
+    g.JournalStore = { get: (/** @type {string} */ id) => (id === 'j1' ? { title: 'The trip', blocks: [] } : id === 'j2' ? { title: '', blocks: [] } : null) };
+    try {
+      const blocks = ['j1', 'j2', 'gone'].map((entryId) => ({ type: 'journal-card', entryId }));
+      expect(JournalHelpers.entryAsText({ title: 'T', blocks }, null, inQuotes)).toBe(['T', '[Journal entry: The trip]', '[Journal entry: Untitled]', '[Journal entry]'].join('\n\n'));
+    } finally { g.JournalStore = had; }
+  });
   it('the words are the ones the entry shows: an address keeps its _, a mark over two lines and a part of another entry lose their signs, a link says its title', () => {
     g.findEntryContext = (/** @type {string} */ id) => (id === 'the-wide-path' ? { title: 'The Wide Path' } : null);
     try {
