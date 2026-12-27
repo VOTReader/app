@@ -403,15 +403,18 @@ function _paintEditionOf(track, manifest) {
   if (divider < 1 || divider >= key.length - 1) return null;
   const rows = manifest && manifest[key];
   if (!Array.isArray(rows)) return null;
-  const asset = _assetIdOfTrack(track);
+  const asset = assetIdOf(track.url);
   if (!asset || !rows.some((row) => row && row[0] === asset)) return null;
   return bibleSyncEditionFor(key.slice(0, divider));
 }
 
-/** The asset id inside a track's stream URL, or ''. */
-function _assetIdOfTrack(track) {
-  const url = (track && typeof track.url === 'string') ? track.url : '';
-  const tail = url.slice(url.lastIndexOf('/') + 1);
+/**
+ * The recording a stream URL names: its file name without `.mp3`, or ''. Every VOT audio URL is
+ * `<releasePrefix><assetId>.mp3`, the id in `[A-Za-z0-9_-]+`.
+ * @param {unknown} url @returns {string}
+ */
+export function assetIdOf(url) {
+  const tail = typeof url === 'string' ? url.slice(url.lastIndexOf('/') + 1) : '';
   return tail.slice(-4).toLowerCase() === '.mp3' ? tail.slice(0, -4) : '';
 }
 
