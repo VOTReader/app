@@ -129,13 +129,15 @@ export function PlanDayPage({ place, active }) {
   usePlanVersion();
   const now = useNow(), store = planStore(), run = store ? store.get(place.runId) : null;
   const finished = !!run && run.status === 'finished', other = usePlanLine(place.runId);
-  React.useEffect(() => { if (active && run && finished && run.seen === false) saveRun({ ...run, seen: true }); }, [active, finished, run]);
+  // Said here, whichever day was left for the end: the plan is over with it.
+  const news = finished && /** @type {any} */ (run).seen === false, [told, setTold] = React.useState(false);
+  React.useEffect(() => { if (active && run && news) { setTold(true); saveRun({ ...run, seen: true }); } }, [active, news, run]);
   // The plan was deleted, here or in another tab: its page has nothing to show, so back to where the reading was opened.
   const gone = active && planDayList(planListId(place.runId, place.day)) === null;
   React.useEffect(() => { const h = gone ? planHost() : null; if (h && !h.leave()) h.openPlans([{ v: 'home' }]); }, [gone]);
   if (!run) return null;
   const host = planHost(), d = dayOf(run, place.day), day = 'day ' + (place.day + 1).toLocaleString('en-US');
-  const left = d.readings.filter((r) => !r.done), last = finished && place.day >= totalDays(run) - 1;
+  const left = d.readings.filter((r) => !r.done), last = finished && (news || told || place.day >= totalDays(run) - 1);
   const v = planNow(run, now), next = last ? null : nextDay(run, place.day, now);
   const list = (
     <DayReadings key={place.day} readings={d.readings} now={now} onOpen={(r) => openReading(run.id, place.day, r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
