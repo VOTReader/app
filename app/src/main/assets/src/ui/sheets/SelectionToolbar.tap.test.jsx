@@ -466,6 +466,25 @@ describe('what a tap already does stays as it was', () => {
     });
   });
 
+  it('the next verse is taken while the page still comes to rest for the first; a touch that stops his own scroll leaves the one chosen', () => {
+    room({ top: 500, bottom: 560 }, (col) => {
+      const rolls = () => act(() => { col.dispatchEvent(new Event('scroll')); });
+      tap(verse(2), { wait: 440 });
+      expect(col.scrollTop).toBe(1292);
+      rolls();   // the sheet's own move of it
+      tap(verse(3), { wait: 440 });
+      expect(name()).toBe('John 3:3');
+      col.scrollTop = 400;
+      rolls();
+      tap(verse(4), { wait: 440 });
+      expect(name()).toBe('John 3:3');
+      expect(words().trim()).toBe(V[2]);
+      act(() => { vi.advanceTimersByTime(1000); });
+      tap(verse(4), { wait: 440 });
+      expect(name()).toBe('John 3:4');
+    });
+  });
+
   it('two taps for full screen on another verse, the page moved for the first: it is at his line at once (review of batch 51)', () => {
     room({ top: 500, bottom: 560 }, (col) => {
       tap(verse(2), { wait: 440 });
