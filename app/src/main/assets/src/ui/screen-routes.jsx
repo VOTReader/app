@@ -1270,7 +1270,7 @@ export function buildScreenRoutes({
         onAbout={goAbout}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
         onOpenPlans={() => { _goFrom({ screen: 'settings' }, 'reading-plans'); }}
-        onOpenGarden={() => handleVolumeSelect('garden')}
+        onOpenGarden={() => { _goFrom({ screen: 'settings', garden: true }, 'garden-view'); }}
         onOpenProgress={() => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
         history={readHistory}
         onMarkItem={(bid, cid) => markRead(bid, cid)}
