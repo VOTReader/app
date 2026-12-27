@@ -1115,6 +1115,21 @@ describe('useScrollMemory — one journal entry, read and written', () => {
     settleRestoreRaf();
     expect(el.scrollTop).toBe(700);
   });
+  it('from the line he is at now, not the one the tab was told of last', () => {
+    // As App draws it: the tab in hand is the one from before the turn, without the scrolling since.
+    const drawn = (screen) => ({ ...at(screen, 'e1'), activeTab: { ...tab } });
+    tab.scrollPositions = { 'journal-viewer-e1': { y: 40, pct: 0, anchorKey: null, anchorOff: 0 }, 'journal-editor-e1': { y: 990, pct: 0, anchorKey: null, anchorOff: 0 } };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: drawn('journal-viewer') });
+    settleRestoreRaf();
+    act(() => { scrollTo(500); vi.advanceTimersByTime(150); });
+    rerender(drawn('journal-editor'));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(500);
+    act(() => { scrollTo(300); vi.advanceTimersByTime(150); });
+    rerender(drawn('journal-viewer'));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(300);
+  });
   it('another entry still opens at its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
     settleRestoreRaf();
