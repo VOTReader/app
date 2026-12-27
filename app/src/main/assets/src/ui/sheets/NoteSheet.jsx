@@ -81,6 +81,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const bodyRef = React.useRef(body); bodyRef.current = body;
   const modeRef = React.useRef(mode); modeRef.current = mode;
   const discardedRef = React.useRef(false);   // Cancel's discard or Delete: the words go on purpose
+  const foundRef = React.useRef(/** @type {{ kind: any, color: string, next: { style: string, color: string } | null } | null} */ (null));   // the look he found, while he edits
   const keepDraft = React.useCallback(() => {
     if (discardedRef.current || modeRef.current !== 'edit') return;
     const cur = NoteStore.get(groupId);
@@ -143,11 +144,24 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     if (edited) setMode('read'); else { onClose(); sayNoteSaved(); }
   };
 
+  // The style and the colors change the text at once, so that he sees them on it: Cancel puts back the look he found.
+  if (mode !== 'edit') foundRef.current = null;
+  else if (!foundRef.current) foundRef.current = { kind: segs[0].ann.kind, color, next: typeof NoteDefaultStore !== 'undefined' ? NoteDefaultStore.get() : null };
+  const putLookBack = () => {
+    const was = foundRef.current;
+    if (!was || (was.kind === segs[0].ann.kind && was.color === color)) return;
+    AnnotationStore.recolorGroup(groupId, was.color);
+    AnnotationStore.convertGroup(groupId, was.kind);
+    NoteStore.update(groupId, { color: was.color });
+    if (was.next) NoteDefaultStore.set(was.next.style, was.next.color);
+  };
+
   /** @param {'cancel' | 'close'} intent */
   function performDiscard(intent) {
     discardedRef.current = true;   // the words go on purpose; editing again re-arms the draft (below)
     clearNoteDraft(groupId);
     setConfirmingDiscard(null);
+    if (intent === 'cancel' || dirty) putLookBack();   // a tap beside the sheet with nothing typed leaves what he chose
     setBody(note.body || '');
     if (freshUnsaved) {
       if (freshGroup) AnnotationStore.removeGroup(groupId);
