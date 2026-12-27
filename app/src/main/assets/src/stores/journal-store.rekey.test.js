@@ -79,7 +79,7 @@ describe('JournalStore.rekeyMarks()', () => {
     expect(AnnotationStore.get(id('b_b'))[0].id).toBe('nt_b');
     expect(NoteStore.get('g_b').keys).toEqual([id('b_b')]);
     expect(NoteStore.get('g_b').body).toBe('gratitude');
-    expect(BookmarkStore.get('bk_b').hlKey).toBe(id('b_b') + ':2-7');
+    expect(BookmarkStore.records().find((b) => b.id === 'bk_b').hlKey).toBe(id('b_b') + ':2-7');
     expect(LinkStore.all()[0].source.key).toBe(id('b_a'));
     expect(LinkStore.all()[0].target.key).toBe('bible:philippians:1:2');
 
@@ -121,7 +121,7 @@ describe('JournalStore.rekeyMarks()', () => {
     ] });
     expect(JournalStore.rekeyMarks()).toEqual({ moved: 1, left: 2 });
     expect(AnnotationStore.get(pos(2))[0].id).toBe('hl_x');            // still where it was, painted nowhere
-    expect(BookmarkStore.get('bk_x').hlKey).toBe(pos(3));
+    expect(BookmarkStore.records().find((b) => b.id === 'bk_x').hlKey).toBe(pos(3));
     expect(AnnotationStore.get('journal:' + e.id + ':b_e')[0].id).toBe('hl_y');   // its words found it
   });
 
@@ -258,7 +258,7 @@ describe('JournalStore.rekeyMarks() on hydrated stores (refutation F1, F8)', () 
     await AnnotationStore._hydrate();
     await vi.waitFor(() => expect(Object.keys(AnnotationStore.all())).toEqual(['journal:j_1:b_a']));
     expect(NoteStore.get('g1').keys).toEqual(['journal:j_1:b_a']);
-    expect(BookmarkStore.get('bk1').hlKey).toBe('journal:j_1:b_a:0-5');
+    expect(BookmarkStore.records().find((b) => b.id === 'bk1').hlKey).toBe('journal:j_1:b_a:0-5');
     await settle();
     expect(Object.keys(disk('vot-annotations'))).toEqual(['journal:j_1:b_a']);
   });

@@ -67,11 +67,12 @@ own bridges — this section mirrors them for greppability.
 
 ### `__openBookmarkPopover`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:136` — `delete` on cleanup
-- **Consumers:** `renderer/dom-bookmarks.js:154,155` (multi-bookmark icon tap), `ui/components/ChapterBookmarkBtn.jsx:26,27`, `ui/components/BookmarkIcon.jsx:30,31`
+- **Signature:** `(id)`, any record of the page's bookmark (BookmarkStore.get)
+- **Consumers:** `ui/components/ChapterBookmarkBtn.jsx` (a tap on the lit ribbon, and the plan bar's Bookmark options)
 
 ### `__bookmarkEdit`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:153` — has a follow-up call at :226 on the same hook
-- **Consumers:** `renderer/dom-bookmarks.js:130` (single-bookmark inline icon tap), `ui/components/BookmarkIcon.jsx:19,20`
+- **Consumers:** `ui/sheets/BookmarkPopover.jsx` (Edit)
 
 ---
 

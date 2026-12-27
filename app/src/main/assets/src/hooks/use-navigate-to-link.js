@@ -82,6 +82,7 @@
 import { showToast } from '../utils/toast.js';
 import { noteLoading, noteDone, noteGaveUp } from '../utils/wait-notice.js';
 import { findEntryContext } from '../data/scripture-resolution.js';
+import { pageKeyOf } from '../utils/hl-keys.js';
 
 /* sweep v059: what a Bible jump says when its corpus cannot load. */
 const BIBLE_LOAD_FAILED_MSG = 'Couldn’t load the Bible. Check your connection, then tap again.';
@@ -219,9 +220,10 @@ export function useNavigateToLink({
     // already scrolled to that mark — no animation, just there. The
     // post-render apply-DOM effect consumes this. Non-Library tap-throughs
     // (footnote letter-links etc.) have no hlKey → null → no behavior change.
-    const scrollKey = (endpoint && endpoint.key)
-      ? String(endpoint.key).replace(/:\d+-\d+$/, '')
-      : null;
+    // A page's own key (a bookmark, 12-26) names no place in it: it opens as
+    // any page does, where the reader left off or at its top.
+    const markKey = endpoint && endpoint.key ? String(endpoint.key).replace(/:\d+-\d+$/, '') : null;
+    const scrollKey = markKey === pageKeyOf(markKey || '') ? null : markKey;
     // Compute the destination snapshot based on the endpoint type. Used by
     // backHint + the pruning effect (useFromLetterStack) to detect "user
     // has moved on".

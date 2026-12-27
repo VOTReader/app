@@ -1647,7 +1647,7 @@ export function buildScreenRoutes({
           // Fix list 25: the reader's Chapter Titles and Restored Names reach this index as they reach bible-idx.
           restoredNames={settings.restoredNames}
           showChapterTitle={settings.showChapterTitle !== false}
-          bookmarkKeyFor={(num) => 'bible:matthew:' + num}
+          bookmarkKeyFor={(num) => 'study:matthew-' + num}
         />
       );
     },

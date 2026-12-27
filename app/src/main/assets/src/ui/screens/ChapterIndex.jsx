@@ -29,16 +29,14 @@ import { LetterWebLinks } from '../components/LetterSongs.jsx';
 
 export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, study = false, onInAppLink = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  // A chapter holding a bookmark (the whole chapter or any verse in it) says so in its facts (owner report
-  // 2026-08-09). Indicator only; the reading view's header button manages the bookmark.
+  // A bookmarked chapter says so in its facts (owner report 2026-08-09). Indicator only; the reading view's header button manages the bookmark.
   React.useSyncExternalStore(
     React.useCallback((cb) => (bookmarkKeyFor && typeof BookmarkStore !== 'undefined') ? BookmarkStore.subscribe(cb) : () => {}, [bookmarkKeyFor]),
     () => (bookmarkKeyFor && typeof BookmarkStore !== 'undefined') ? BookmarkStore.getVersion() : 0
   );
   const hasBookmark = (num) => {
     if (!bookmarkKeyFor || typeof BookmarkStore === 'undefined') return false;
-    try { return BookmarkStore.getForKeyPrefix(bookmarkKeyFor(num)).length > 0; }
-    catch (_e) { return false; }
+    return !!BookmarkStore.ofPage(bookmarkKeyFor(num));
   };
   // The chapter the reader is in is on the screen on the way in.
   React.useEffect(() => {

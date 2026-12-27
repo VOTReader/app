@@ -1,32 +1,25 @@
-// @ts-nocheck — tests construct partial link / bookmark records + DOM fixtures
-/* W48 — link and bookmark icons follow their words, as highlights do.
+// @ts-nocheck — tests construct partial link records + DOM fixtures
+/* W48 — link icons follow their words, as highlights do.
    ─────────────────────────────────────────────────────────────────────
    applyDOMHighlights re-finds a mark's recorded words in the text on screen
    (v05-02, dom-reanchor.test.js), so text typed in front of a mark in a journal
-   entry, or a corpus correction, leaves it on its words. applyDOMLinks and
-   applyDOMBookmarks placed their icons at the raw stored end offset, so the
-   same edit put the chain or flag icon on other words while the highlight
-   beside it stayed put. Both now re-find the recorded words the same way
-   (anchor-view.js chromeAwareView + anchor-resolve.js resolveAnchor) and keep
-   the stored offset when there are no words or the words are gone. A bookmark
-   records its words (`text`) from now on; an older bookmark has only its
-   offsets and keeps them. */
+   entry, or a corpus correction, leaves it on its words. applyDOMLinks placed
+   its icons at the raw stored end offset, so the same edit put the chain icon on
+   other words while the highlight beside it stayed put. It re-finds the recorded
+   words the same way (anchor-view.js chromeAwareView + anchor-resolve.js
+   resolveAnchor) and keeps the stored offset when there are no words or the
+   words are gone. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { applyDOMLinks } from './dom-links.js';
-import { applyDOMBookmarks } from './dom-bookmarks.js';
 
 let links;
-let bookmarks;
 beforeEach(() => {
   links = [];
-  bookmarks = [];
   window.LinkStore = { getForKeyPrefix: () => links };
-  window.BookmarkStore = { getForKeyPrefix: () => bookmarks };
 });
 afterEach(() => {
   document.body.innerHTML = '';
   delete window.LinkStore;
-  delete window.BookmarkStore;
 });
 
 const setup = (html) => {
@@ -44,7 +37,6 @@ function textBefore(c, selector) {
   return frag.textContent;
 }
 const LINK = '.inline-link-icon';
-const FLAG = '.inline-bookmark-icon';
 
 describe('link icons follow their words (W48)', () => {
   it("a link's source end stays on its words after text is typed in front of it", () => {
@@ -109,39 +101,5 @@ describe('link icons follow their words (W48)', () => {
       return range.toString();
     });
     expect(before).toEqual(['Hello', 'Hello world']);
-  });
-});
-
-describe('bookmark icons follow their words (W48)', () => {
-  it('a bookmark with recorded words stays on them after text is typed in front', () => {
-    bookmarks = [{ id: 'b1', hlKey: 'k:0-9', text: 'Be strong', created: 1 }];
-    const c = setup('<p>Today I read Joshua. Be strong and of good courage.</p>');
-    applyDOMBookmarks();
-    expect(textBefore(c, FLAG)).toBe('Today I read Joshua. Be strong');
-  });
-
-  it('a bookmark across a footnote moves with its words', () => {
-    bookmarks = [{ id: 'b1', hlKey: 'k:4-15', text: 'Lord is my', created: 1 }];
-    const c = setup('<p>Now the Lord<sup class="fn-ref">1</sup> is my shepherd</p>');
-    applyDOMBookmarks();
-    expect(textBefore(c, FLAG)).toBe('Now the Lord is my');
-  });
-
-  it('a link icon already in the block does not throw a bookmark off its words', () => {
-    links = [{ source: { key: 'k', start: 21, end: 30, text: 'Be strong' }, target: { key: 'x:1' } }];
-    bookmarks = [{ id: 'b1', hlKey: 'k:21-30', text: 'Be strong', created: 1 }];
-    const c = setup('<p>Today I read Joshua. Be strong and of good courage.</p>');
-    applyDOMLinks();
-    applyDOMBookmarks();
-    expect(textBefore(c, FLAG)).toBe('Today I read Joshua. Be strong');
-    expect(textBefore(c, LINK)).toBe('Today I read Joshua. Be strong');
-  });
-
-  it('an older bookmark with offsets only keeps them (its label is never searched for)', () => {
-    // A label can be the reader's own words; finding it would move an icon that was right.
-    bookmarks = [{ id: 'b1', hlKey: 'k:0-3', label: 'world', created: 1 }];
-    const c = setup('<p>Say Hello world</p>');
-    applyDOMBookmarks();
-    expect(textBefore(c, FLAG)).toBe('Say');
   });
 });

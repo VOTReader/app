@@ -1243,8 +1243,8 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       if (sw && now <= sw.until && Math.hypot(e.clientX - sw.x, e.clientY - sw.y) <= MAX_TAP_DISTANCE_PX) return;   // the double-tap's second click
       if (downHadSelection || selectionLive()) return;           // selecting, or dismissing one
       if (Math.abs(e.clientX - downX) > 10 || Math.abs(e.clientY - downY) > 10) return;   // drag/scroll
-      // The three icon classes are NOT decoration. LinkIcon, BookmarkIcon and
-      // the annotation engine's note icon each render a bare <span onClick>
+      // The icon classes are NOT decoration. LinkIcon and the
+      // annotation engine's note icon each render a bare <span onClick>
       // with no role, and their stopPropagation runs on the REACT synthetic
       // event — dispatched from React's root container, long after the native
       // click has bubbled past this listener. So the seek fires first and
@@ -1254,7 +1254,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       // SelectionToolbar's routeAnnotationTap on the document, after this
       // listener. `mark.hl-mark` is the selector that router matches.
       if (e.target && e.target.closest
-          && e.target.closest('a, button, [role="button"], [role="link"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .verse-link-icon, .inline-bookmark-icon, .hl-note-icon, mark.hl-mark:not(.hl-approx)')) return;
+          && e.target.closest('a, button, [role="button"], [role="link"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .verse-link-icon, .hl-note-icon, mark.hl-mark:not(.hl-approx)')) return;
       // Paused, the voice reads nothing: a tap on a verse chooses it (verse-tap.js), and Listen from here is on its sheet.
       if (AudioPlayer.getState().status === 'paused' && verseAt(e.target, e.clientX, e.clientY)) return;
       const i = fragmentAtPoint(frags, el, letterId, hlKeyFn, e.clientX, e.clientY, offsetMapFn);

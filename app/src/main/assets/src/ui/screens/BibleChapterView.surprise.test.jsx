@@ -17,7 +17,7 @@ const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry',
   'OT_BOOK_IDS', 'HighlightableText', 'translateVerse', 'bibleHlKey',
-  'LinkIcon', 'BookmarkIcon',
+  'LinkIcon',
 ];
 let priorScrollIntoView;
 
@@ -36,7 +36,6 @@ beforeEach(() => {
   globalThis.translateVerse = (v) => v && v.text;
   globalThis.bibleHlKey = (bid, ch, n) => `bible:${bid}:${ch}:${n}`;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   priorScrollIntoView = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = () => {};
 });

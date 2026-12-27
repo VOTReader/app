@@ -128,7 +128,8 @@ export function jrnRenderInline(text, callbacks) {
         var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], 'letter') : null;
         if (ctx && ctx.title) label = ctx.title;
       } else if (kind === 'bookmark') {
-        var b = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.get(data) : null;
+        // the words the link had when it was written (journal-mark-rekey.js counts on them), a new name once he gives one
+        var b = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.records().find(function(r) { return !!r && r.id === data; }) : null;
         if (b) label = b.label || 'Bookmark';
       } else if (kind === 'journal') {
         var je = JournalStore.get(data);

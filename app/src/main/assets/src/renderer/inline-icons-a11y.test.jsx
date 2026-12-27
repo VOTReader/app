@@ -1,15 +1,13 @@
 // @ts-nocheck — partial stores and DOM fixtures
-/* W65 (sweep 2026-10-13): the inline note, bookmark and link icons in the reading text were bare spans with a
+/* W65 (sweep 2026-10-13): the inline note and link icons in the reading text were bare spans with a
    click listener (no role, no Tab stop, no name, no Enter), so a keyboard or screen-reader reader could not open
-   any of them. Every one of the six builders now makes a named button: role=button, tabIndex 0, an aria-label
+   any of them. Every one of their builders now makes a named button: role=button, tabIndex 0, an aria-label
    that says what it opens, Enter and Space run the tap's own path, and the svg is out of the accessibility tree.
    Pattern: FootnoteListSection's number. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { applyDOMLinks } from './dom-links.js';
-import { applyDOMBookmarks } from './dom-bookmarks.js';
 import { applyNoteIcons, HighlightableText } from './annotation-engine.jsx';
-import { BookmarkIcon } from '../ui/components/BookmarkIcon.jsx';
 import { LinkIcon } from '../ui/components/LinkIcon.jsx';
 
 const key = (el, k) => fireEvent.keyDown(el, { key: k });
@@ -23,18 +21,16 @@ function expectNamedButton(el, label) {
   expect(el.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
 }
 
-let links, bookmarks;
+let links;
 beforeEach(() => {
   links = [];
-  bookmarks = [];
   window.LinkStore = { getForKeyPrefix: () => links, getForKey: () => links, getTouching: () => links, subscribe: () => () => {}, getVersion: () => 0 };
-  window.BookmarkStore = { getForKeyPrefix: () => bookmarks, subscribe: () => () => {}, getVersion: () => 0 };
 });
 afterEach(() => {
   cleanup();
   document.body.innerHTML = '';
-  delete window.LinkStore; delete window.BookmarkStore; delete window.AnnotationStore; delete window.NoteStore;
-  delete window.__openLinkSidebar; delete window.__bookmarkEdit; delete window.__openBookmarkPopover;
+  delete window.LinkStore; delete window.AnnotationStore; delete window.NoteStore;
+  delete window.__openLinkSidebar;
   delete window.__openNote; delete window.__showMultiNote;
 });
 
@@ -67,32 +63,6 @@ describe('W65: the DOM-built icons (letters, WTLB, journal)', () => {
     const c = block('<p>Be strong.</p>');
     applyDOMLinks();
     expectNamedButton(c.querySelector('.inline-link-icon'), 'Open link');
-  });
-
-  it('a bookmark icon is a named button; Enter opens the bookmark the way a tap does', () => {
-    bookmarks = [{ id: 'b1', hlKey: 'k:0-9', text: 'Be strong', created: 1 }];
-    const c = block('<p>Be strong and of good courage.</p>');
-    applyDOMBookmarks();
-    const icon = c.querySelector('.inline-bookmark-icon');
-    expectNamedButton(icon, 'Open bookmark');
-    window.__bookmarkEdit = vi.fn();
-    key(icon, 'Enter');
-    expect(window.__bookmarkEdit).toHaveBeenCalledWith('b1');
-  });
-
-  it('two bookmarks at one place: "Open 2 bookmarks", and Space opens the chooser under the icon', () => {
-    bookmarks = [
-      { id: 'b1', hlKey: 'k:0-9', created: 1 },
-      { id: 'b2', hlKey: 'k:0-9', created: 2 },
-    ];
-    const c = block('<p>Be strong and of good courage.</p>');
-    applyDOMBookmarks();
-    const icon = c.querySelector('.inline-bookmark-icon');
-    expectNamedButton(icon, 'Open 2 bookmarks');
-    window.__openBookmarkPopover = vi.fn();
-    key(icon, ' ');
-    expect(window.__openBookmarkPopover).toHaveBeenCalledTimes(1);
-    expect(window.__openBookmarkPopover.mock.calls[0][0]).toEqual(['b1', 'b2']);
   });
 
   it('a note icon is a named button; Enter opens the note', () => {
@@ -133,16 +103,6 @@ describe('W65: the React-rendered icons (Bible, Matthew Study, chapters)', () =>
     window.__openNote = vi.fn();
     key(icon, 'Enter');
     expect(window.__openNote).toHaveBeenCalledWith('g1');
-  });
-
-  it('BookmarkIcon is a named button; Enter opens the bookmark', () => {
-    bookmarks = [{ id: 'b1', hlKey: 'bible:john:3:16' }];
-    const { container } = render(<BookmarkIcon hlKey="bible:john:3:16" />);
-    const icon = container.querySelector('.inline-bookmark-icon');
-    expectNamedButton(icon, 'Open bookmark');
-    window.__bookmarkEdit = vi.fn();
-    key(icon, 'Enter');
-    expect(window.__bookmarkEdit).toHaveBeenCalledWith('b1');
   });
 
   it('LinkIcon is a named button; Space opens the links', () => {

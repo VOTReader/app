@@ -164,7 +164,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var out = [];
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i].closest && nodes[i].closest('[inert]')) continue;
-        // Annotation/bookmark icons can repeat their owner's data-hl-key.
+        // Annotation icons can repeat their owner's data-hl-key.
         // Only the outermost key-bearing node is reading content; nested
         // chrome would otherwise change block indices as marks come and go.
         var parent = nodes[i].parentElement && nodes[i].parentElement.closest(SEG_SEL);

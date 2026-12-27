@@ -7,7 +7,7 @@
    stale store data. Per [[test-the-suppresses]], every suppress is a
    hypothesis that tests must validate.
 
-   The pattern under test (lifted verbatim from BookmarkIcon, NoteSheet,
+   The pattern under test (lifted verbatim from NoteSheet,
    LibraryScreen, etc.):
 
        const x = React.useMemo(() => SomeStore.get(hlKey), [hlKey, hlTick]);
@@ -46,7 +46,7 @@ describe('AnnotationStore hlTick cache-bust regression (Bin 4 validation)', () =
     const { result, rerender } = renderHook(
       (/** @type {{ hlKey: string, hlTick: number }} */ { hlKey, hlTick }) => React.useMemo(
         () => AnnotationStore.get(hlKey),
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- cache-bust signal: this test EXERCISES the production Bin 4 pattern; the disable cite mirrors what BookmarkIcon/NoteSheet/etc. carry. (Removing the cite would lint-fail this very test that proves the pattern works.)
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- cache-bust signal: this test EXERCISES the production Bin 4 pattern; the disable cite mirrors what NoteSheet/etc. carry. (Removing the cite would lint-fail this very test that proves the pattern works.)
         [hlKey, hlTick]
       ),
       { initialProps: { hlKey: 'letter:test:0', hlTick: 0 } }

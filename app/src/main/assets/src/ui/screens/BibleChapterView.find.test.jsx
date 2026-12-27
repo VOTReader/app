@@ -15,7 +15,7 @@ const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry',
   'OT_BOOK_IDS', 'HighlightableText', 'translateVerse', 'bibleHlKey',
-  'LinkIcon', 'BookmarkIcon', 'Highlight',
+  'LinkIcon', 'Highlight',
 ];
 class FakeHighlight { constructor(...ranges) { this.ranges = ranges; } }
 const REAL_CSS = globalThis.CSS;
@@ -35,7 +35,6 @@ beforeEach(() => {
   globalThis.translateVerse = (v) => v && v.text;
   globalThis.bibleHlKey = (bid, ch, n) => `bible:${bid}:${ch}:${n}`;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   globalThis.Highlight = FakeHighlight;
   Object.defineProperty(globalThis, 'CSS', { value: { highlights: new Map() }, writable: true, configurable: true });
   window.VotSearchMini = { findPlaces };

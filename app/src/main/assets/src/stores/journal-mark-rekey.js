@@ -94,7 +94,7 @@ export function inlineLinkLabel(kind, data) {
       return ctx && ctx.title ? String(ctx.title) : data;
     }
     if (kind === 'bookmark') {
-      var b = typeof BookmarkStore !== 'undefined' ? BookmarkStore.get(data) : null;
+      var b = typeof BookmarkStore !== 'undefined' ? BookmarkStore.records().find(function(r) { return !!r && r.id === data; }) : null;
       return b ? String(b.label || 'Bookmark') : data;
     }
     if (kind === 'journal') {

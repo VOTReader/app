@@ -318,7 +318,7 @@ describe('journal marks: the second refutation', () => {
   it("B6: an inline link whose target is gone reads as its own data, as the view draws it", () => {
     const G = /** @type {any} */ (globalThis);
     const had = G.BookmarkStore;
-    G.BookmarkStore = { get: () => null };
+    G.BookmarkStore = { records: () => [] };
     try {
       expect(inlineLinkLabel('bookmark', 'deleted')).toBe('deleted');
       const blocks = [{ id: 'b_link', type: 'p', text: 'Read [[bookmark:deleted]] today' }, { id: 'b_same', type: 'p', text: 'Read deleted today' }];

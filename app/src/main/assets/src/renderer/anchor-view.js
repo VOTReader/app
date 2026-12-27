@@ -16,9 +16,9 @@
 import { resolveAnchor, resolveEdited } from './anchor-resolve.js';
 
 /** Decoration inside reading text that is not reading text: footnote marker
-    digits and the note / link / bookmark icon glyphs. One list for the
+    digits and the note and link icon glyphs. One list for the
     recorder (SelectionToolbar) and the re-finder (applyDOMHighlights). */
-export const ANNOTATION_CHROME = '.fn-ref, .hl-note-icon, .verse-link-icon, .inline-bookmark-icon, .inline-link-icon';
+export const ANNOTATION_CHROME = '.fn-ref, .hl-note-icon, .verse-link-icon, .inline-link-icon';
 
 /**
  * @param {Node} n
@@ -94,7 +94,7 @@ export function viewText(view, start, end) {
 
 /**
  * Where a stored range's recorded words sit in the container now: the marks of
- * applyDOMHighlights, and the link and bookmark icons (W48). Words an edit
+ * applyDOMHighlights, and the link icons (W48). Words an edit
  * changed are followed too (resolveEdited), so a mark never ends inside a word.
  * `start`/`end` are the textContent offsets it was made at, `text` the words in
  * hlDisplayText's form. Returns textContent offsets, or null when there are no
