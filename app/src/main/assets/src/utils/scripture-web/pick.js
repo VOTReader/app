@@ -37,7 +37,7 @@ import {
 import { bucketDrawCount, fansOf } from './decode.js';
 import { walkDrawnRuns } from './chunk-walk.js';
 import { prophecySet, frameSet, inFrame } from './frame-set.js';
-import { kept, pairKept } from './filters.js';
+import { kept, pairKept, filterMasksOf } from './filters.js';
 import { chapterName } from '../chapter-name.js';
 
 /** The most threads one pick returns: one past the eight a tap lists, so it can tell eight
@@ -133,11 +133,14 @@ export function pickArcs(g, cam, view, px, py, tol, limit) {
   // the frame's visible set (E1): a thread the renderer did not draw is not there to tap
   const set = frameSet(g, cam, view);
   const target = focusedPickFilter(view, g);
+  // but a lit one is drawn (frame-set.topSet) whatever the zoom, the strength and the filters leave out
+  const lit = litSetOf(view.lit);
 
   for (const bucket of g.buckets) {
-    walkDrawnRuns(bucket, bucketDrawCount(bucket, density), chunkSize, lo, hi, (start, end) => {
+    const drawn = bucket.off + bucketDrawCount(bucket, density);
+    walkDrawnRuns(bucket, bucketDrawCount(bucket, lit ? 'famous' : density), chunkSize, lo, hi, (start, end) => {
       for (let i = start; i < end; i++) {
-        if (!inFrame(set, i) || !kept(g, i)) continue;
+        if (!(lit && lit.has(i)) && (i >= drawn || !inFrame(set, i) || !kept(g, i))) continue;
         if (target && !target(i, g.from[i], g.to[i])) continue;
         // the feet as drawn: in their verses' cells, by rank (geometry.footX)
         const x0 = footX(cam, width, g.from[i], fanA[i]);
@@ -191,9 +194,11 @@ export function pickProphecy(g, cam, view, px, py, tol, limit) {
   const best = [];
   const target = focusedPickFilter(view, g);
   const chosen = view.focusProphecy != null ? view.focusProphecy : -1;
+  const lit = litSetOf(view.lit);
   for (let k = 0; k < ps.count; k++) {
     if (ps.twin[k] !== k) continue;   // a pair given twice is one thread, found as the first
-    if (!pairKept(g, k)) continue;    // a ghost is not there to tap (filters.js)
+    // a ghost is not there to tap (filters.js), unless it is lit
+    if (!pairKept(g, k) && !(lit && lit.has(ps.arcOf[k] >= 0 ? ps.arcOf[k] : g.count + k))) continue;
     if (target && k !== chosen && !target(ps.arcOf[k], ps.from[k], ps.to[k])) continue;
     const x0 = footX(cam, width, ps.from[k], ps.fanA[k]);
     const x1 = footX(cam, width, ps.to[k], ps.fanB[k]);
@@ -296,7 +301,8 @@ export function visibleArcs(g, cam, view, limit) {
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, inset?:number}} view
  * @param {{ flyovers?: boolean, limit?: number, only?: Set<number>|null }} [opts]  flyovers: include threads with
- *   neither foot on the frame; limit: a safety cap (default 50,000)
+ *   neither foot on the frame; limit: a safety cap (default 50,000); only: the lit threads, named whatever the
+ *   strength and the filters leave out
  * @returns {FeedThread[]}
  */
 export function labelFeed(g, cam, view, opts) {
@@ -338,9 +344,9 @@ export function eachLabelThread(g, cam, view, opts, visit) {
   const chunkSize = g.chunkSize;
   let n = 0;
   for (const bucket of g.buckets) {
-    const full = walkDrawnRuns(bucket, bucketDrawCount(bucket, density), chunkSize, lo, hi, (start, end) => {
+    const full = walkDrawnRuns(bucket, bucketDrawCount(bucket, only ? 'famous' : density), chunkSize, lo, hi, (start, end) => {
       for (let i = start; i < end; i++) {
-        if (!kept(g, i) || (only && !only.has(i))) continue;   // a ghost is not labelled (filters.js)
+        if (only ? !only.has(i) : !kept(g, i)) continue;   // a ghost is not labelled (filters.js)
         const x0 = footX(cam, width, g.from[i], fanA[i]);
         const x1 = footX(cam, width, g.to[i], fanB[i]);
         if (x1 < 0 || x0 > width) continue;
@@ -446,22 +452,22 @@ export function threadsTouching(g, lo, hi, density) {
 }
 
 /**
- * How many arcs touch a verse range (cheaper than materializing them).
- * @param {import('./decode.js').ScriptureGraph} g
- * @param {number} lo
- * @param {number} hi
- * @param {import('./decode.js').Density} density
+ * Of some threads (threadsTouching's), those the Filters sheet leaves on the web: its filters and its
+ * Strength. One that is a prophecy too stays while either its thread or its prophecy does.
+ * @param {any} g @param {number[]} ids @param {import('./decode.js').Density} density
+ * @param {import('./filters.js').FilterMasks | null} [masks]  the ones in force on the graph, unless given
+ * @returns {number[]} `ids` itself where nothing is left out
  */
-export function countTouching(g, lo, hi, density) {
-  let n = 0;
-  for (const bucket of g.buckets) {
-    const end = bucket.off + bucketDrawCount(bucket, density);
-    for (let i = bucket.off; i < end; i++) {
-      const a = g.from[i], b = g.to[i];
-      if ((a >= lo && a <= hi) || (b >= lo && b <= hi)) n++;
-    }
-  }
-  return n;
+export function threadsKept(g, ids, density, masks = filterMasksOf(g)) {
+  if (!masks && density !== 'essential') return ids;
+  const { pairOf } = prophecySet(g);
+  const out = ids.filter((i) => {
+    const k = i < g.count ? pairOf.get(i) : i - g.count;
+    if (k !== undefined && (!masks || masks.pairs[k] === 1)) return true;
+    return i < g.count && (!masks || masks.threads[i] === 1)
+      && g.buckets.some((/** @type {any} */ u) => i >= u.off && i < u.off + bucketDrawCount(u, density));
+  });
+  return out.length < ids.length ? out : ids;
 }
 
 /**

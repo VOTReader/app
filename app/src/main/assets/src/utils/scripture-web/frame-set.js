@@ -232,7 +232,7 @@ export function topSet(g, v, prev) {
   const ps = prophecySet(g);
   const range = spanOf(v.focusRange);
   const ranged = range[0] <= range[1];
-  // the filters in force (filters.js): a ghosted pair or lit arc is not drawn here
+  // the filters in force (filters.js): a ghosted pair is not drawn here, unless it is lit
   const masks = filterMasksOf(g);
   // the same ask, field by field: a frame that changes nothing builds no key (E3)
   if (prev && prev.pairs === ps && prev.masks === masks && prev.litKey === (v.litKey || '')
@@ -248,7 +248,8 @@ export function topSet(g, v, prev) {
     const bright = v.bright && v.bright.length ? new Set(Array.from(v.bright)) : null;
     for (let k = 0; k < v.lit.length; k++) {
       const i = v.lit[k], pair = i - count;   // a pair that is no arc: focus-state.threadEnds
-      if (isArc(i) ? !masks || masks.threads[i] : pair >= 0 && pair < ps.count && (!masks || masks.pairs[pair])) {
+      // whoever lights them leaves out what the filters hide (pick.threadsKept), so "Show all" can light it
+      if (isArc(i) || (pair >= 0 && pair < ps.count)) {
         (bright && !bright.has(i) ? arcs.faint : arcs.lit).push(pair >= 0 ? -1 - pair : i);
       }
     }
