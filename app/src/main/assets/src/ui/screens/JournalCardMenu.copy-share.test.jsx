@@ -8,7 +8,8 @@ import { JournalCardMenu } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { COL_BY_KEY, findEntryContext } from '../../data/scripture-resolution.js';
 import { NoteStore } from '../../stores/note-store.js';
-import { _bookTitle } from '../../utils/bookmark-source.js';
+import { BookmarkStore } from '../../stores/bookmark-store.js';
+import { _bookTitle, _bookmarkWords } from '../../utils/bookmark-source.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;
@@ -47,7 +48,7 @@ const labels = (m) => m.getAllByRole('button').map((b) => b.textContent.trim()).
 
 describe("a journal entry's menu: Copy as text and Share", () => {
   it('a card goes out as what it stands for, with the link that opens it (Settings > Sharing decides)', async () => {
-    const names = { COL_BY_KEY, findEntryContext, _bookTitle, NoteStore, BookmarkStore: { get: () => null }, LETTERS: [{ id: 'the-holy-spirit', num: 5, title: 'The Holy Spirit', blocks: [{ t: 'x' }] }] };
+    const names = { COL_BY_KEY, findEntryContext, _bookTitle, NoteStore, BookmarkStore: { own: () => null }, LETTERS: [{ id: 'the-holy-spirit', num: 5, title: 'The Holy Spirit', blocks: [{ t: 'x' }] }] };
     Object.assign(g, names);
     const note = vi.spyOn(NoteStore, 'get').mockReturnValue(/** @type {any} */ ({ keys: ['bible:john:3:16'], fullText: 'For God so loved the world', body: 'Read it aloud.' }));
     g.StateStore = { get: () => ({ settings: {} }) };
@@ -67,6 +68,15 @@ describe("a journal entry's menu: Copy as text and Share", () => {
     expect(cards.slice(0, 3).map((b) => cardText(b, 'share').split('\n').pop())).toEqual([
       'The Holy Spirit', 'https://votreader.github.io/app/exodus-12?p=bible:exodus:12:1', 'https://votreader.github.io/app/john-3?p=bible:john:3:16']);
     note.mockRestore();
+    [...Object.keys(names), 'StateStore'].forEach((n) => { delete g[n]; });
+  });
+
+  it('two old bookmarks of one page go out each as itself, not each with what was written on both', () => {
+    BookmarkStore._resetForTests({ forceLoaded: true });
+    BookmarkStore.replaceAll([{ id: 'a', hlKey: 'letter:the-holy-spirit:4', label: 'My turning point', thought: 'Read with mother', created: 1, updated: 1 }, { id: 'b', hlKey: 'letter:the-holy-spirit:9', label: 'Later', text: 'Come', created: 2, updated: 2 }]);
+    const names = { COL_BY_KEY, findEntryContext, _bookTitle, _bookmarkWords, BookmarkStore, LETTERS: [{ id: 'the-holy-spirit', num: 5, title: 'The Holy Spirit', blocks: [{ t: 'x' }] }] };
+    Object.assign(g, names, { StateStore: { get: () => ({ settings: {} }) } });
+    expect(['a', 'b'].map((id) => cardText({ type: 'bookmark-card', bookmarkId: id }, 'copy'))).toEqual(['Read with mother', '\u201cCome\u201d'].map((said) => 'The Holy Spirit\n' + said + '\nhttps://www.thevolumesoftruth.com/The_Holy_Spirit'));
     [...Object.keys(names), 'StateStore'].forEach((n) => { delete g[n]; });
   });
 
