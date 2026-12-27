@@ -306,7 +306,9 @@ export function ChartViewer({ chart, onClose }) {
     stage.addEventListener('pointercancel', onUp);
     stage.addEventListener('wheel', onWheel, { passive: false });
     stage.addEventListener('keydown', onKey);
+    window.addEventListener('resize', apply);   // the phone turned: a chart zoomed in stays over the stage
     return () => {
+      window.removeEventListener('resize', apply);
       stage.removeEventListener('wheel', onWheel);
       stage.removeEventListener('keydown', onKey);
       stage.removeEventListener('pointerdown', onDown);
