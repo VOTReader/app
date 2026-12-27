@@ -384,12 +384,9 @@ export function useGoTo(web) {
   const showBoth = React.useCallback((side) => {
     const e = edges[side];
     if (!e || !graph || !live) return;
-    // the name goes once that end is in view, and the keyboard with it to the body (review
-    // 2026-10-18): it goes home to the web first, which does not scroll the page
-    const root = rootRef && rootRef.current;
-    if (root && typeof root.focus === 'function') root.focus({ preventScroll: true });
+    // (the name goes once that end is in view; the keyboard is the web's then, use-web-keys.js onFocus)
     flyTo(connectionFrame(graph.from[e.arc], graph.to[e.arc]));
-  }, [edges, graph, live, flyTo, rootRef]);
+  }, [edges, graph, live, flyTo]);
 
   /** Backspace on the web: one step back along the trail (journey.back: the stop before, or the
    * stop the reader is at when the panel has moved on from it, its panel opened again there),
