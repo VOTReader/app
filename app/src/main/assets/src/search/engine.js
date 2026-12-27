@@ -66,6 +66,7 @@ import {
 import { loadKept, saveKept, KEPT_INDEX, clearCached, dataSignature } from './cache.js';
 import { messagesIn } from './bytes.js';
 import { onIdle } from '../utils/on-idle.js';
+import { foldAccents } from '../utils/fold-accents.js';
 import { whenLineFree } from '../utils/opening.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
@@ -758,7 +759,7 @@ function readers() {
   if (!READERS || READERS.of !== D.SYNONYM_MAP) {
     const all = [D.SYNONYM_MAP, D.EVERYDAY || {}, D.NAMED_PASSAGE_INDEX || {}].flatMap((m) => Object.keys(m));
     READERS = { of: D.SYNONYM_MAP, words: Object.create(null), lines: ' ' + all.filter((w) => w.includes(' ')).join(' | ') + ' ', names: new Map(), stands: new Map() };
-    for (const [to, about] of Object.values(D.EVERYDAY || {})) if (about && !READERS.stands.has(to)) READERS.stands.set(to, about);
+    for (const [to, about] of Object.values(D.EVERYDAY || {})) if (about && !READERS.stands.has(nameWords(to))) READERS.stands.set(nameWords(to), about);
     for (const name of new Set(all)) for (const [gap] of gaps(name)) READERS.names.set(gap, (READERS.names.get(gap) || []).concat(name));
     for (const w of all.concat(topicWords())) if (/^[a-z]{4,}$/.test(w)) READERS.words[w] = 1;
   }
@@ -766,7 +767,7 @@ function readers() {
 }
 /** A line without each of its words in turn, and that word ("the" before it aside); none for a word alone. @param {string} line @returns {string[][]} */
 function gaps(line) {
-  const words = line.toLowerCase().replace(/['\u2018\u2019.?!]/g, '').trim().replace(/^the\s+/, '').split(/\s+/);
+  const words = asName(line).replace(/^the /, '').split(' ');
   return words.length < 2 ? [] : words.map((w, i) => [words.map((x, k) => (k === i ? '_' : x)).join(' '), w]);
 }
 /* A NAME SEARCH KNOWS, ONE SLIP OFF (2026-12-25). "last super", "loins den" and "hose on the rock" are words of the texts, and
@@ -3061,8 +3062,10 @@ const SCOPE_LIFT = 60;
 /** A text's identity across two searches (each reshapes its own documents). @param {any} d */
 const docKey = (d) => (d.kind === 'verse' ? 'v|' + (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId) + ':' + d.chapterNum + ':' + d.verseNum
   : [d.kind, d.volumeId, d.letterId, d.studyChapterId, d.heading, d.title].join('|'));
-/** A title's words, lower case, apostrophes off. @param {string} t */
-const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
+/** A title's or a name's words, lower case, apostrophes and accents off, any other mark a space. @param {string} t */
+const nameWords = (t) => foldAccents(String(t || '').toLowerCase()).replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
+/** A line as the names search knows are looked up; none for one in quotes, which is those words alone. @param {string} q */
+const asName = (q) => (/["\u201C-\u201F]/.test(q) ? '' : nameWords(q));
 
 /**
  * EVERYDAY WORDS (2026-12-23). "horoscope", "gambling", "purgatory" are in no letter, which say new age, covetousness
@@ -3071,7 +3074,7 @@ const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '')
  * whole search only: inside a longer one the meaning reads the word.
  * @param {string} q @returns {[string, string?]|undefined}  the letters' word, and the verses' topic
  */
-const everyday = (q) => (searchData().EVERYDAY || {})[q.toLowerCase().replace(/['\u2018\u2019.?!]/g, '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ')];
+const everyday = (q) => (searchData().EVERYDAY || {})[asName(q)];
 /** Said by more letters than this, a word on the list is the letters' word as well, searched as typed. */
 const SAID_FEW = 5;
 
@@ -3233,12 +3236,14 @@ async function searchTopic(query, options) {
   if (free) await Promise.all([readerWords(), worthReady()]);
   const named = free ? nameSlip(plain) : null;
   const run = joinApostropheS(kjvEncode(plain));
-  if (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w]))) {
+  if (!(options && options._slip) && (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w])))) {
     await ensureReady(options);
     // (null: words too common to look for in a row)
     const texts = msIndex && (run.some((w) => !docFreq(w)) ? new Map() : runHolders(run, 2));
     const slip = texts && !texts.size ? named || heardSlip(run) : null;
-    if (slip) return { ...(await searchTopic(applyCorrections(plain, [slip]), options)), corrections: [slip] };
+    const mended = slip ? applyCorrections(plain, [slip]) : plain;
+    // (once, and only a line it changes: "saved," read as a slip of "saved" asked the same again for ever)
+    if (mended !== plain) return { ...(await searchTopic(mended, { ...options, _slip: true })), corrections: [slip] };
   }
   const self = free && !scope ? saidOf(plain) : undefined;
   const own = self && (await ownWords(query, plain, self, options));
@@ -3290,7 +3295,7 @@ async function searchTopic(query, options) {
   }
   // a subject's longer name no text says is a topic too ("god seems silent")
   // the letters' word typed itself has the verses of the everyday one it stands for ("holidays of men"), when it has none of its own
-  const stands = free && topicVerses(plain).length < 3 ? readers().stands.get(plain.toLowerCase().trim()) : '';
+  const stands = free && topicVerses(plain).length < 3 ? readers().stands.get(asName(plain)) : '';
   const about = known ? known.topic : stands ? stands : free && subjectOf(plain) && topicVerses(plain).length > 2 && msIndex && !(runHolders(joinApostropheS(kjvEncode(plain))) || { size: 1 }).size ? plain : '';
   const r = await searchNamed(query, about ? { ...options, _topic: true, _typed: about } : options);
   // a slip of an everyday word is searched as that word is ("horiscope")

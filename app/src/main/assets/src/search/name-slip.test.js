@@ -12,6 +12,7 @@ const VOT_DATA = {
   SYNONYM_MAP: { 'holy spirit': GHOST, 'holy ghost': GHOST },
   BOOK_ABBREVS: { matthew: 'matthew', daniel: 'daniel' }, BOOK_DISPLAY: { matthew: 'Matthew', daniel: 'Daniel' },
   ALIKE: { sun: ['son'], son: ['sun'], reins: ['reigns', 'rains'], rains: ['reigns', 'reins'] },
+  EVERYDAY: { 'mouse trap': ['goats'], 'goat cheese': ['goats'] },
   NAMED_PASSAGES: [LIONS, HOUSE], NAMED_PASSAGE_INDEX: { 'lions den': LIONS, 'house on the rock': HOUSE },
   COMMANDS: [], COMMAND_MAP: {}, VOLUME_TOKEN_MAP: {}, VOLUME_COLLECTIONS: [{ id: 'v1', screen: 'vot-one-letter', dataVar: 'LETTERS_V1', prefaceVar: null, label: 'Volume One' }],
   OT_BOOK_IDS: ['daniel'], NT_BOOK_IDS: ['matthew'], GENRE_GROUPS: {}, WORD_NUMS: {}, ROMAN_NUMS: {},
@@ -58,6 +59,26 @@ describe('a name search knows, a slip off', () => {
     expect((await read('sun and the clouds'))[1]).toEqual([]);
     expect((await read('he rains over all'))[1], 'a title holds its words').toEqual([]);
     expect((await read('the sun of david'))[1], 'no text says it either way').toEqual([]);
+  });
+  /* A MARK IS NO SLIP (2026-12-26). "Once saved, always saved" never came back: "saved," was a slip of "saved", the line put
+     right was the line itself, and it was searched again for ever; so did any such name no text says with a comma, a colon or an
+     opening quote in it ("climate change). */
+  it('a name with a mark in it is that name, and comes back: a comma, a colon, a quote just opened', async () => {
+    const plain = await VotSearchMini.search('mouse trap');
+    expect(plain.asked).toEqual({ topic: 'goats', side: null, from: 'mouse trap' });
+    for (const q of ['Mouse, trap', 'mouse trap,', 'mouse: trap', 'mouse \u2014 trap', 'mouse-trap']) {
+      const r = await VotSearchMini.search(q);
+      expect([q, r.asked && r.asked.topic, r.corrections]).toEqual([q, 'goats', []]);
+      expect(r.results.map((e) => e.doc.ref)).toEqual(plain.results.map((e) => e.doc.ref));
+    }
+    // (in quotes it is those words alone, as before)
+    for (const q of ['"mouse trap', '"mouse trap"', '\u201cmouse trap\u201d']) expect([q, (await VotSearchMini.search(q)).asked]).toEqual([q, undefined]);
+    expect(await read('lions, den')).toEqual(['named-passage', []]);
+  });
+  it('...and its slip is still put right beside the mark, a possessive too', async () => {
+    expect(await read('loins, den')).toEqual(['named-passage', [{ from: 'loins', to: 'lions' }]]);
+    expect(await read('the hose on the rock,')).toEqual(['named-passage', [{ from: 'hose', to: 'house' }]]);
+    expect(await read('loin\u2019s den')).toEqual(['named-passage', [{ from: 'loins', to: 'lions' }]]);
   });
   it('says which word fits: "holy goast" is the ghost, "goast" alone the goats', async () => {
     expect((await read('holy goast'))[1]).toEqual([{ from: 'goast', to: 'ghost' }]);
