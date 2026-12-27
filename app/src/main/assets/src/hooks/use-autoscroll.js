@@ -169,11 +169,17 @@ export function clampEndDwell(v) {
  *
  * Probes `[data-hl-key]` — the annotation engine's marker, carried by body
  * text on all four reading screens (verses, letter paragraphs, poetry
- * lines, WTLB entries) — so this is screen-agnostic.
+ * lines, WTLB entries) — so this is screen-agnostic. The longest of the first
+ * twenty, not the first: a letter's header, or the question over an answer,
+ * stands there in small lines of its own.
  */
 export function measureLineHeight(el) {
-  if (!el || typeof el.querySelector !== 'function') return null;
-  return lineHeightOf(el.querySelector('[data-hl-key]'));
+  if (!el || typeof el.querySelectorAll !== 'function') return null;
+  /** @type {Element | null} */ let text = null;
+  for (const node of [...el.querySelectorAll('[data-hl-key]')].slice(0, 20)) {
+    if (!text || node.textContent.length > text.textContent.length) text = node;
+  }
+  return lineHeightOf(text);
 }
 
 /** One node's rendered line height in px, or null. "normal" is no number: a poem's block has none of its own, its lines have. */

@@ -199,6 +199,18 @@ describe('measured reading rate', () => {
     await says(40);
   });
 
+  it('measures again as the page starts: its text may have come after the pill', async () => {
+    const { scrollRef } = mount(makeCfg({ speedLpm: 20 }), { spans: [] });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByRole('status').textContent).toBe('20 lines a minute');
+    Object.defineProperty(scrollRef.current, 'scrollHeight', { value: 90000 });
+    paintSpans(scrollRef.current, [['a b c d e f g h', 2]]);
+    fireEvent.click(screen.getByLabelText('Start auto-scroll'));
+    await new Promise((r) => setTimeout(r, 50));
+    fireEvent.click(screen.getByLabelText('Pause auto-scroll'));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('About 80 words a minute'));
+  });
+
   it('measures nothing for a reader who has the pill switched off', async () => {
     const { scrollRef } = mount(makeCfg({ enabled: false }));
     const asked = vi.spyOn(scrollRef.current, 'querySelectorAll');
