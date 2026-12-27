@@ -13,7 +13,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useSongsOnline } from './SongKeepParts.jsx';
 import { ActionSheet } from './SelectField.jsx';
 import { ListGroup, ListRow, UiButton } from './UiParts.jsx';
-import { UiIcon } from './UiIcon.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { NetStatus } from '../../utils/net-status.js';
 import { sayDone } from './queue-menu.js';
 import { networkType } from '../../utils/metered-link.js';
@@ -21,9 +21,9 @@ import { networkType } from '../../utils/metered-link.js';
 /** A music file. */
 export function FileIcon() {
   return (
-    <svg className="song-keep-svg" viewBox="0 0 24 24" aria-hidden="true">
+    <IconFrame className="song-keep-svg">
       <path d="M7 3.5h7l4 4V20.5H7zM14 3.5v4h4" /><path d="M12.5 17V11.5l3-1" /><circle cx="11" cy="17" r="1.5" />
-    </svg>
+    </IconFrame>
   );
 }
 

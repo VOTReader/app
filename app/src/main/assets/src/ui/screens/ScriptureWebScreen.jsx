@@ -57,7 +57,7 @@ import { useWebSelection } from '../scripture-web/use-web-selection.js';
 import { usePanelLayout, usePanelCover, coverOf, paintCover } from '../scripture-web/use-panel-layout.js';
 import { areaOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { measureLegend } from '../scripture-web/legend-fit.js';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
@@ -713,7 +713,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         {/* one step back, as the phone's own Back takes it (use-web-keys.js goBack) */}
         <button type="button" className="sw-btn sw-btn-icon" data-sw-goto-back=""
           onClick={goBack} aria-label="Back">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          <IconFrame w="1.5" size="20"><path d="M15 18l-6-6 6-6" /></IconFrame>
         </button>
         <div className="sw-title">
           <h1 className="sw-sr-only">{mode === 'personal' ? 'My Web' : 'The Scripture Web'}</h1>
@@ -777,9 +777,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         {collapse ? (
           <button type="button" ref={moreBtnRef} className={'sw-btn sw-btn-icon sw-more-btn' + (menuOpen ? ' is-on' : '')}
             aria-label="More controls" aria-expanded={menuOpen} aria-controls="sw-menu" onClick={() => setMenuOpen(!menuOpen)}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <IconFrame solid size="20">
               <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
-            </svg>
+            </IconFrame>
           </button>
         ) : null}
       </div>
@@ -802,13 +802,13 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {chromeHidden ? <button type="button" className="sw-btn sw-btn-icon sw-hide-all"
         aria-label={chromeHidden ? 'Show controls' : 'Hide controls'}
         title={chromeHidden ? undefined : 'Hide controls'} onClick={toggleChrome}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <IconFrame w="1.5" size="20">
           {/* an eye: shut to hide the controls, open to bring them back (the fullscreen brackets
               read as fullscreen; ideas audit A10.8) */}
           <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
           <circle cx="12" cy="12" r="2.75" />
           {chromeHidden ? null : <path d="M4 4l16 16" />}
-        </svg>
+        </IconFrame>
         <span className="sw-hide-label">{chromeHidden ? 'Show controls' : 'Hide controls'}</span>
       </button> : null}
       {goTo.box}

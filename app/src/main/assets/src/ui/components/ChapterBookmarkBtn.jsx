@@ -4,6 +4,7 @@
 
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { showUndoToast } from '../../utils/toast.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /* A bookmark is the whole page (Corbin 2026-12-26: "Bookmarks should be just a letter or a chapter, not a portion of
    either"). One tap saves it under its title; a toast says where it went, with Undo. The lit ribbon opens the
@@ -58,7 +59,7 @@ export function ChapterBookmarkBtn({ chapterBookmark, room = false }) {
 
 /** The ribbon. Its fill comes and goes with the button's class (app.css), softly: as a page turns, the bar says what the new page has. */
 const ribbon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+  <IconFrame w="1.6" round>
     <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-  </svg>
+  </IconFrame>
 );

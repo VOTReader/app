@@ -20,6 +20,7 @@ import { connectedWords, goToVerseLabel, openInReaderLabel } from '../../utils/s
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { IconFrame } from '../components/UiIcon.jsx';
 
 /** A list longer than this can be put in the Bible's order; a shorter one is seen whole. */
 export const ORDER_FROM = 9;
@@ -42,10 +43,9 @@ export function useKept(name, first) {
 /** The mark of a row that opens in place: down, and up when it is open. */
 export function RowChevron({ open }) {
   return (
-    <svg className={'sw-vr-chev' + (open ? ' is-open' : '')} viewBox="0 0 24 24" width="18" height="18" fill="none"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame className={'sw-vr-chev' + (open ? ' is-open' : '')} w="1.6" round size="18">
       <path d="M6 9l6 6 6-6" />
-    </svg>
+    </IconFrame>
   );
 }
 
@@ -173,7 +173,7 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
           <button type="button" className="sw-vlist-order" onClick={() => setInOrder(!inOrder)}
             aria-label={(inOrder ? 'Bible order' : 'Strongest first') + ', change the order'}>
             {inOrder ? 'Bible order' : 'Strongest first'}
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3" /></svg>
+            <IconFrame w="1.6" round size="16"><path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3" /></IconFrame>
           </button>
         ) : null}
       </div>

@@ -26,6 +26,7 @@
    `data-read-seg` stays absent — annotation on, measurement off. */
 
 import { letterHlKey, blockId } from '../../utils/hl-keys.js';
+import { IconFrame } from './UiIcon.jsx';
 
 export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, statesRef, onSaveStates, expandSignal }) {
   // Read initial state from persistent ref, default to expanded (true)
@@ -57,7 +58,7 @@ export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, stat
         <span className="prophecy-card-tag">{tag}</span>
         {/* The chevron the "Collapse all cards" control draws (studies pass, 2026-11-12). */}
         <span className={`prophecy-card-chevron${expanded ? "" : " collapsed"}`} aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><polyline points="6 9 12 15 18 9" /></svg>
+          <IconFrame w="1.8"><polyline points="6 9 12 15 18 9" /></IconFrame>
         </span>
       </button>
       <div className={`prophecy-card-body${expanded ? "" : " collapsed"}`}>

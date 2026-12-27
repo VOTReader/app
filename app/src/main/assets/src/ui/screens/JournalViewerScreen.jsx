@@ -13,7 +13,7 @@ import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { pressAt, isSliding } from '../../hooks/use-slider.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
 import { JournalCardMenu } from './JournalHubScreen.jsx';
@@ -563,10 +563,10 @@ export function JournalAudioBlock(props) {
       onClick={function(e) { e.stopPropagation(); props.onRequestDelete && props.onRequestDelete(); }}
     >
       {/* intuit-fix #68: the same × every other block wears (it was a trash can) */}
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <IconFrame w="2" cap>
         <line x1="18" y1="6" x2="6" y2="18" />
         <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
+      </IconFrame>
     </button>
   ) : null;
 
@@ -636,11 +636,11 @@ export function JournalAudioBlock(props) {
       ) : (
         <>
           <button className="jrn-aud-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
-            <svg viewBox="0 0 24 24" fill="currentColor">
+            <IconFrame solid>
               {playing
                 ? <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
                 : <path d="M6 3v18l16-9z" />}
-            </svg>
+            </IconFrame>
           </button>
           <div className="jrn-aud-body">
             <div

@@ -17,6 +17,7 @@
 
 import { describeTab } from '../../utils/tabs.js';
 import { sectionOf } from '../../utils/app-sections.js';
+import { IconFrame } from './UiIcon.jsx';
 
 export const ReadingDotContext = React.createContext(null);
 
@@ -42,12 +43,12 @@ export function ResumeReadingNavBtn() {
       title={'Continue reading' + (where ? ' ' + where : '')}
       aria-label={'Continue reading' + (where ? ': ' + where : '')}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <IconFrame round>
         <path d="M11 5h10" opacity="0.5" />
         <path d="M11 12h10" />
         <path d="M11 19h7" opacity="0.5" />
         <path d="M2.5 7.5l6 4.5-6 4.5z" fill="currentColor" stroke="none" />
-      </svg>
+      </IconFrame>
     </button>
   );
 }

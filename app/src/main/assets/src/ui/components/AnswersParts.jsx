@@ -14,6 +14,7 @@ import { answersLeadSplit } from '../../utils/answers-browse.js';
 import { loadAnswersMeta } from '../../utils/sync-loaders.js';
 import { keepReadersLine } from '../../utils/keep-line.js';
 import { answersSaved } from '../../utils/answers-extras.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** 24 × 24 outline paths (§2.4). */
 export const ANS_ICONS = Object.freeze({
@@ -44,10 +45,9 @@ export const ANS_ICONS = Object.freeze({
 export function AnsIcon({ name, className = 'ans-ico' }) {
   const sw = className.startsWith('ans-chev') ? '1.6' : className === 'ans-ext' ? '1.6' : className ? '1.5' : '1.8';
   return (
-    <svg className={className || undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw}
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame className={className || undefined} w={sw} round>
       <path d={ANS_ICONS[name]} />
-    </svg>
+    </IconFrame>
   );
 }
 

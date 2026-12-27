@@ -62,6 +62,7 @@ import { showsStop } from './use-web-selection.js';
 import { CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
+import { IconFrame } from '../components/UiIcon.jsx';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -127,10 +128,9 @@ export function cardOnWay(way, key) {
 
 function Chevron({ open }) {
   return (
-    <svg className={'sw-chev' + (open ? ' is-open' : '')} viewBox="0 0 24 24" width="18" height="18" fill="none"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame className={'sw-chev' + (open ? ' is-open' : '')} w="1.6" round size="18">
       <path d="M9 6l6 6-6 6" />
-    </svg>
+    </IconFrame>
   );
 }
 
@@ -182,7 +182,7 @@ const BOOK_PATH = (
   </React.Fragment>
 );
 function BookIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{BOOK_PATH}</svg>;
+  return <IconFrame className="sw-act-icon" w="1.6" round size="16">{BOOK_PATH}</IconFrame>;
 }
 /** A section head with a quiet note at its right (WA5: "12 of 266", "7 places"). */
 function SplitTitle({ words, note }) {
@@ -190,11 +190,11 @@ function SplitTitle({ words, note }) {
 }
 /** Three lines, the mark of "Verses it cites" and of the list (WA5). */
 function ListIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></svg>;
+  return <IconFrame className="sw-act-icon" w="1.6" cap size="16"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></IconFrame>;
 }
 /** A mortarboard, the mark of "Open study" (WA5, w-cited). */
 function StudyIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z" /><path d="M6.5 11v5c3 2.2 8 2.2 11 0v-5" /></svg>;
+  return <IconFrame className="sw-act-icon" w="1.6" round size="16"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z" /><path d="M6.5 11v5c3 2.2 8 2.2 11 0v-5" /></IconFrame>;
 }
 
 /**
@@ -722,9 +722,9 @@ export function WebPanel(props) {
       data-mode={mode} data-lens-on={mode === 'list' ? (lensOn ? '1' : '0') : undefined}
       data-scrolled={scrolled ? '1' : undefined} data-trail={bar ? '1' : undefined}>
       <button type="button" className="sw-sheet-close" onClick={onClose} aria-label={closeLabel}>
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <IconFrame w="1.6" size="24">
           <path d="M18 6L6 18M6 6l12 12" />
-        </svg>
+        </IconFrame>
       </button>
       {bar ? <PathBar journey={journey} atHere={bar.atHere} inPath={bar.inPath} onPath={() => openPanel({ mode: 'path' })} /> : null}
       {/* a document inside the dialog (w4 quality hunt): the screen's root is role="application"

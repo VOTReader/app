@@ -18,6 +18,7 @@ import { filterMasks, filterLabels, filtersOn, setFilterMasks, NO_FILTERS, DISTA
   from '../../utils/scripture-web/filters.js';
 import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 import { bucketDrawCount } from '../../utils/scripture-web/decode.js';
+import { IconFrame } from '../components/UiIcon.jsx';
 
 /** @typedef {import('../../utils/scripture-web/filters.js').WebFilters} WebFilters */
 
@@ -148,9 +149,9 @@ export function FilterPill({ web, chooseDensity }) {
         <span className="sw-filter-pill-count">{web.shown.toLocaleString()}</span>
       </button>
       <button type="button" className="sw-filter-pill-clear" onClick={clear} aria-label="Clear the filters">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <IconFrame w="1.8" size="14">
           <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        </IconFrame>
       </button>
     </div>
   );
@@ -235,9 +236,9 @@ export function FilterSheet({ web, graph, density, chooseDensity, total }) {
         <button type="button" className="sw-filter-clear" disabled={!web.on && density === 'famous'} onClick={clearAll}>Clear all</button>
         <button type="button" className="sw-btn sw-btn-icon sw-filter-close" aria-label="Close the filters"
           onClick={() => web.setSheetOpen(false)}>
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <IconFrame w="1.6" size="24">
             <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          </IconFrame>
         </button>
       </div>
       {/* WA6 (w-filters): one row per choice, Distance first with each band's colour, Show only and the books last */}

@@ -53,6 +53,7 @@ import { SheetGrab } from './SheetHandle.jsx';
 import { MenuRow } from './MenuRow.jsx';
 import { QuickSettingsRows, QuickSettingsLive, stepFontScale } from './QuickSettings.jsx';
 import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
+import { IconFrame } from './UiIcon.jsx';
 
 // The text-size step moved to QuickSettings.jsx with the block it serves (GEAR1); kept importable from here.
 export { stepFontScale };
@@ -181,9 +182,9 @@ export function MoreMenuBtn() {
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <IconFrame solid>
           <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
-        </svg>
+        </IconFrame>
       </button>
       {place ? ReactDOM.createPortal(
         <>

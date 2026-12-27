@@ -18,7 +18,7 @@
    oldest first, the entry on screen last. */
 import { pickupBuzz } from '../../utils/press-drag.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EntryDate } from '../components/EntryDate.jsx';
 import { NOTE_DRAFT_DELAY_MS } from '../../utils/note-draft.js';
@@ -1598,10 +1598,10 @@ export function JournalEditorScreen(props) {
         title="Delete this part"
         aria-label="Delete this part"
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <IconFrame w="2" cap>
           <line x1="18" y1="6" x2="6" y2="18" />
           <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
+        </IconFrame>
       </button>
     );
   }
@@ -1646,11 +1646,11 @@ export function JournalEditorScreen(props) {
         aria-label="Drag to reorder"
         aria-keyshortcuts="ArrowUp ArrowDown"
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <IconFrame solid stroke="none">
           <circle cx="9" cy="6" r="1.7" /><circle cx="15" cy="6" r="1.7" />
           <circle cx="9" cy="12" r="1.7" /><circle cx="15" cy="12" r="1.7" />
           <circle cx="9" cy="18" r="1.7" /><circle cx="15" cy="18" r="1.7" />
-        </svg>
+        </IconFrame>
       </button>
     );
   }

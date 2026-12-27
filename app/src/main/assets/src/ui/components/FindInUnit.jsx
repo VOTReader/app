@@ -63,7 +63,7 @@
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { markStopWords } from '../screens/search-model.js';
-import { UiIcon } from './UiIcon.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
@@ -710,9 +710,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     return ReactDOM.createPortal(
       <div className="find-pill find-pill-ask" role="search" aria-label={where}>
         <div className="find-pill-field">
-        <svg className="find-pill-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+        <IconFrame className="find-pill-glyph" w="1.8" cap>
           <circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" />
-        </svg>
+        </IconFrame>
         <input
           ref={inputRef}
           className="find-pill-input"

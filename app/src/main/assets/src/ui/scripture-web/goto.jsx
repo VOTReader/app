@@ -47,6 +47,7 @@ import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/f
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { spendPress } from './gestures.js';
+import { IconFrame } from '../components/UiIcon.jsx';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -440,9 +441,9 @@ export function useGoTo(web) {
     <button type="button" ref={buttonRef} className="sw-btn sw-goto-btn"
       aria-label="Go to a book, chapter or verse" title="Go to ( / )" aria-haspopup="dialog" aria-expanded={isOpen}
       onClick={() => (isOpen ? close() : open())}>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <IconFrame w="1.6" size="20">
         <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" />
-      </svg>
+      </IconFrame>
       Go to
     </button>
   );
@@ -460,9 +461,9 @@ export function useGoTo(web) {
     <div className={'sw-goto' + (compact ? ' is-compact' : '')} ref={boxRef} role="dialog" aria-modal="true" aria-label="Go to"
       style={boxStyle}>
       <div className="sw-goto-field">
-        <svg className="sw-goto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <IconFrame className="sw-goto-icon" w="1.6">
           <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" />
-        </svg>
+        </IconFrame>
         <input ref={inputRef} className="sw-goto-input" type="search" value={query}
           placeholder="Book, chapter or verse" aria-label="Go to a book, chapter or verse"
           role="combobox" aria-expanded={rows.length > 0} aria-controls="sw-goto-list" aria-autocomplete="list"
@@ -473,7 +474,7 @@ export function useGoTo(web) {
         {query ? (
           <button type="button" className="sw-goto-clear" aria-label="Clear" onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setQuery(''); setSel(0); if (inputRef.current) inputRef.current.focus(); }}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M17 7L7 17M7 7l10 10" /></svg>
+            <IconFrame w="1.6" cap size="18"><path d="M17 7L7 17M7 7l10 10" /></IconFrame>
           </button>
         ) : null}
       </div>
@@ -493,8 +494,7 @@ export function useGoTo(web) {
                 {row.sub ? <span className="sw-goto-sub">{row.sub.charAt(0).toUpperCase() + row.sub.slice(1)}</span> : null}
                 {row.text ? <span className="sw-goto-text">{row.text}</span> : null}
               </span>
-              <svg className="sw-goto-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              <IconFrame className="sw-goto-chev" w="1.6" round size="18"><path d="M9 6l6 6-6 6" /></IconFrame>
             </li>,
           ])}
         </ul>
