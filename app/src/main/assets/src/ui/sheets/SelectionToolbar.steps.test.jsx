@@ -92,6 +92,18 @@ describe('a verse chosen by keyboard', () => {
     expect(document.activeElement).toBe(step('Add the next verse'));
   });
 
+  it('on through the sheet with Tab: Safari lets go of the words at each button, and the sheet stays with them', () => {
+    vi.useFakeTimers();
+    render(<Reader />);
+    openDoor();
+    fireEvent.click(step('Next verse'));
+    for (const name of ['Add the next verse', 'Close', 'Note', 'Copy']) {
+      act(() => { step(name).focus(); document.dispatchEvent(new Event('selectionchange')); vi.advanceTimersByTime(600); });
+      expect(document.activeElement, name).toBe(step(name));
+      expect(words(), name).toBe(V[1]);
+    }
+  });
+
   // lane marks 12-27: at the foot of a letter the door chose its first paragraph, off the glass, and marked it unseen
   it('with every verse above the glass it takes the last one, and brings it back', () => {
     const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(/** @this {Element} */ function () {
