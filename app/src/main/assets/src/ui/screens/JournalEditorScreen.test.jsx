@@ -1419,6 +1419,47 @@ describe('JournalEditorScreen — writing on the page', () => {
     expect(areas()).toHaveLength(1);
   });
 
+  describe('a tap on the blank paper', () => {
+    /** Each part 80 high, 20 apart; the finger takes the focus with it before its click. */
+    const paper = (sel, y) => { act(() => { document.activeElement.blur(); fireEvent.click(document.querySelector(sel), { clientY: y }); }); };
+    const stand = () => [...document.querySelectorAll('.jrn-block')].forEach((part, i) => {
+      for (const el of [part, ...part.querySelectorAll('textarea')]) el.getBoundingClientRect = () => ({ top: 100 * i, bottom: 100 * i + 80 });
+    });
+    const caret = () => { const on = document.activeElement; return on.value + ' ' + on.selectionStart; };
+
+    it('goes to the words nearest to it, not to the end of the entry; under the page too, where a second tap on New entry lands', () => {
+      open([P('one', 'a'), { id: 'q', type: 'quote', text: 'two' }, P('three', 'c')]);
+      stand();
+      paper('.jrn-blocks', 85);
+      expect(caret()).toBe('one 3');
+      paper('.jrn-blocks', 95);
+      expect(caret()).toBe('two 0');
+      paper('[data-block-id="a"]', 81);   // a part's own margin
+      expect(caret()).toBe('one 3');
+      paper('.jrn-editor', 700);
+      expect(caret()).toBe('three 5');
+    });
+
+    it('that ends a selection drawn with the mouse leaves the words selected', () => {
+      open([P('one', 'a'), P('two', 'b')]);
+      stand();
+      areas()[0].focus(); areas()[0].setSelectionRange(1, 3);
+      act(() => { fireEvent.click(document.querySelector('.jrn-blocks'), { clientY: 85 }); });
+      expect(document.activeElement).toBe(areas()[0]);
+      expect([areas()[0].selectionStart, areas()[0].selectionEnd]).toEqual([1, 3]);
+    });
+
+    it('under a photo that stands last begins a line there', () => {
+      open([P('one', 'a'), { id: 'x', type: 'image', mediaId: 'm' }]);
+      stand();
+      paper('.jrn-blocks', 90);   // over the photo: the words above it
+      expect(caret()).toBe('one 3');
+      paper('.jrn-blocks', 300);
+      expect(areas().map((t) => t.value)).toEqual(['one', '']);
+      expect(document.activeElement).toBe(areas()[1]);
+    });
+  });
+
   it('Enter in a heading starts the paragraph under it', () => {
     open([{ id: 'h', type: 'h2', text: 'Hosea' }, P('later', 'p')]);
     fireEvent.change(areas()[0], { target: { value: 'Hos\nea' } });
