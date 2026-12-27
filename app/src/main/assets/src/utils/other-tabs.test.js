@@ -12,6 +12,8 @@ import { IDBAdapter } from '../stores/idb-adapter.js';
 import { CachedStore, _resetStoreRegistry, setStoreWriteFence } from '../stores/cached-store.js';
 import { StorageHealth } from './storage-health.js';
 import { watchOtherTabs, announceLibraryChange, heldByOtherTab, _resetOtherTabsForTests } from './other-tabs.js';
+import { BACKUP_LOCK } from './backup-lock.js';
+import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
 
 /** An in-memory BroadcastChannel: a message reaches every OTHER channel of the same name, a task later. */
 const bus = new Set();
@@ -290,6 +292,43 @@ describe('W8: two operations from one page', () => {
   });
 });
 
+/** The backup lock as the browser tells of it: held, until free(). @param {string | null} by */
+function lockOf(by) {
+  let held = by ? [{ name: BACKUP_LOCK, clientId: by }] : [];
+  vi.stubGlobal('navigator', Object.create(navigator, { locks: { value: Object.assign(Object.create(navigator.locks), {
+    request: navigator.locks.request.bind(navigator.locks), query: () => Promise.resolve({ held, pending: [] }) }) } }));
+  return { free() { held = []; } };
+}
+
+/* Refuter of that review: the tab that changed the library was closed in the middle of it. No word came any more, and this
+   tab said "is being changed" for good and saved nothing. */
+describe('the tab that was changing the library is gone', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('once nobody holds the backup lock any more, this tab asks for a reload', async () => {
+    const locks = lockOf('tab-a');
+    vi.useFakeTimers();
+    other.postMessage({ kind: 'changing', from: 'tab-a', op: 'restore' });
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(StorageHealth.getReport().libraryElsewhere, 'as long as it runs').toBe('changing');
+    locks.free();                             // the browser lets it go with the tab
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changed');
+    expect(heldByOtherTab()).toBe(true);
+  });
+
+  it('one that stopped before writing anything, and said so, leaves nothing behind', async () => {
+    const locks = lockOf('tab-a');
+    vi.useFakeTimers();
+    other.postMessage({ kind: 'changing', from: 'tab-a', op: 'restore' });
+    await vi.advanceTimersByTimeAsync(3000);
+    other.postMessage({ kind: 'unchanged', from: 'tab-a', op: 'restore' });
+    locks.free();
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(StorageHealth.getReport().libraryElsewhere).toBeFalsy();
+  });
+});
+
 /* Review of wave-b (2026-12-27): a tab opened while another one's restore ran was never told. An entry written and saved
    in it went under the restore's own write, and since 0f306ec the editor, which had seen it on the disk, kept no copy. */
 describe('a tab that starts while another one changes the library', () => {
@@ -309,6 +348,37 @@ describe('a tab that starts while another one changes the library', () => {
     await tick();
     await history.whenSaved();
     expect(ids(await onDisk('vot-history')), 'what it held is saved once the other tab stopped').toEqual(['h1', 'h2', 'h3']);
+  });
+
+  it('is held too when that one sleeps and answers nothing: its marker and its lock say it', async () => {
+    watchOtherTabs()();
+    const locks = lockOf('tab-a');
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore'));
+    watchOtherTabs();
+    await tick(); await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
+    tabBSaves('h3');
+    await tick();
+    expect(ids(await onDisk('vot-history'))).toEqual(['h1', 'h2']);
+    other.postMessage({ kind: 'changed', from: 'tab-a', op: 'restore' });   // it woke, and ended
+    locks.free();
+    await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changed');
+  });
+
+  it('is not held by a marker alone (that restore died), nor by the lock alone (a tab that tidies up)', async () => {
+    watchOtherTabs()();
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore'));
+    lockOf(null);
+    watchOtherTabs();
+    await tick(); await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBeFalsy();
+    watchOtherTabs()();
+    localStorage.removeItem(RESTORE_INFLIGHT_KEY);
+    lockOf('tab-a');
+    watchOtherTabs();
+    await tick(); await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBeFalsy();
   });
 
   it('this page answers with each operation it has running, and with nothing when it has none', async () => {
