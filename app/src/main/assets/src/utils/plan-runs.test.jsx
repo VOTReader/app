@@ -86,6 +86,13 @@ describe('a plan read to its end is finished, however it got there', () => {
     keep();
     expect(over()).toEqual(END);
   });
+  it('its last reading read in one window, and the plan paused in another that had not seen it', () => {
+    const was = read(psalms(), 0, 149), read1 = read(was, 149, 150), waits = pauseRun(was, new Date(NOW.getTime() + 5000)), [both] = mergePlanStore([was], [waits], [read1]);
+    expect([both.status, Object.keys(both.ticks).length]).toEqual(['paused', 150]);
+    ReadingPlanStore.replaceAll([both]);
+    keep();
+    expect(over()).toEqual(END);
+  });
 });
 
 describe('planLine: Home\'s own row for the plan', () => {
