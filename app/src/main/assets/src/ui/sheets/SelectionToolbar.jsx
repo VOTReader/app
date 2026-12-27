@@ -412,10 +412,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const el = e.target instanceof Element ? e.target : null, tap = e.type === 'click';
       if (!el || (tap ? held || chosen() : e.key !== 'Enter' && e.key !== ' ')) return;
       const run = el.closest('[data-ow]') || (e.key === 'Enter' && el.matches('.verse[tabindex="0"]') ? el.querySelector('[data-hl-key]') : null);
-      if (!run) return;
+      const word = run && wordAbout(run, e.clientX, e.clientY);
+      if (!word || !word.parts.length) return;
       e.preventDefault();
       e.stopPropagation();
-      const word = wordAbout(run, e.clientX, e.clientY);
       setAbout((a) => (a ? { ...a, tab: 'words', run: word.run, offset: word.offset } : word));
     };
     document.addEventListener('pointerdown', onDown, true);
