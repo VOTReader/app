@@ -596,10 +596,11 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const { setSheetOpen } = web;
   const closeFilters = React.useCallback(() => setSheetOpen(false), [setSheetOpen]);
   // Filters and the docked panel share the right edge: a card or the list that opens (or
-  // changes) while Filters is up takes its place, so the panel is never slid over a sheet still open
+  // changes) while Filters is up takes its place, so the panel is never slid over a sheet still open;
+  // My Web has none, and they do not spring open on the way back from it
   React.useEffect(() => {
-    if (listOpen || detail) setSheetOpen(false);
-  }, [listOpen, detail, setSheetOpen]);
+    if (listOpen || detail || mode === 'personal') setSheetOpen(false);
+  }, [listOpen, detail, mode, setSheetOpen]);
 
   // Escape, Android Back and the web's own keys (use-web-keys.js): one layer
   // closes a press, then the keys pan, climb, zoom and reset
