@@ -23,6 +23,7 @@ import { BIBLE_CHAPTER_WORDS } from './plan-bible-words.js';
 import { READING_WORDS } from './reading-words.js';
 import { COL_BY_KEY, OWN_LETTER_COLS, READING_CHAIN } from './scripture-resolution.js';
 import { readingOrder, readingSections, placeKey, placeName, MATTHEW_STUDY } from '../utils/reading-order.js';
+import { psalmName } from '../utils/chapter-name.js';
 import { newRun, runStatus, todayKey, startFrom } from './plan-engine.js';
 
 /** @typedef {import('./plan-engine.js').PlanItem} PlanItem */
@@ -135,9 +136,23 @@ const OLD_PLANS = {
   'together-year': { name: 'Volumes and Scriptures in a year', whole: LETTER_CHAIN }, 'everything': { name: 'Everything', whole: OWN_LETTER_COLS },
 };
 
-/** A run's name: its own, else its plan's. @param {any} run */
+/** The collections of short pieces the app calls entries, by read key (SrchGroup.jsx says the same). */
+const ENTRIES = new Set(['wtlb-one', 'wtlb-two', 'the-blessed']);
+
+/** What to call some titled pages together: letters, entries (Words To Live By), topics (Answers) or readings. @param {PlanItem[]} items */
+export function nounOf(items) {
+  const bids = new Set(items.map((it) => it.k.slice(0, it.k.lastIndexOf(':'))));
+  if (bids.has('answers') && bids.size === 1) return 'topic';
+  if (bids.size && [...bids].every((b) => ENTRIES.has(b))) return 'entry';
+  return [...bids].some((b) => b === 'answers' || b === 'matthew' || b.startsWith('bible-study-')) ? 'reading' : 'letter';
+}
+
+/** A run's name: its own, else its plan's. One given before 12-27 said "Psalms 23", and letters of entries. @param {any} run */
 export function runName(run) {
-  if (run.name) return String(run.name);
+  if (run.name) {
+    const name = psalmName(run.name);
+    return / letters$/.test(name) && nounOf(run.tracks.flatMap((/** @type {PlanTrack} */ t) => t.items.filter((it) => it.t))) === 'entry' ? name.replace(/letters$/, 'entries') : name;
+  }
   const old = OLD_PLANS[run.plan];
   return old ? old.name : 'Reading plan';
 }

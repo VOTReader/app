@@ -15,9 +15,10 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { BIBLE_BOOKS } from './canon-books.js';
-import { bibleItems, collectionItems, studyItems, bookTitle, chapterCount, bookAt, planStudies, LETTER_CHAIN } from './plan-catalog.js';
+import { bibleItems, collectionItems, studyItems, bookTitle, chapterCount, bookAt, planStudies, LETTER_CHAIN, nounOf } from './plan-catalog.js';
 import { COL_BY_KEY, COL_BY_READ_KEY, OWN_LETTER_COLS } from './scripture-resolution.js';
 import { MATTHEW_STUDY } from '../utils/reading-order.js';
+import { chapterName } from '../utils/chapter-name.js';
 
 /** @typedef {import('./plan-engine.js').PlanItem} PlanItem */
 /** @typedef {import('./plan-engine.js').PlanTrack} PlanTrack */
@@ -92,7 +93,7 @@ export function picksName(picks) {
     let j = i;
     while (!p.some && j + 1 < books.length && !books[j + 1].some && bookAt(books[j + 1].id) === bookAt(books[j].id) + 1 && !said.has(books[j + 1].id)) j++;
     if (j - i >= 2) { parts.push(bookTitle(p.id) + ' to ' + bookTitle(books[j].id)); i = j; continue; }
-    parts.push(bookTitle(p.id) + (p.some ? ' ' + chapterRanges(p.some.map(Number)) : ''));
+    parts.push(p.some ? chapterName(bookTitle(p.id), chapterRanges(p.some.map(Number))) : bookTitle(p.id));
   }
   const rest = list.filter((p) => p.t !== 'b');
   if (OWN_LETTER_COLS.every((v) => rest.some((p) => p.t === 'l' && p.id === v && !p.some))) { parts.push('The Volumes of Truth'); for (const v of LETTER_CHAIN) said.add(v); }
@@ -101,7 +102,7 @@ export function picksName(picks) {
     if (p.t === 'l' && said.has(p.id)) continue;
     if (p.some) loose.push(...pickItems(p)); else parts.push(p.t === 'l' ? COL_BY_KEY.get(p.id).label : (planStudies().find((s) => s.id === p.id) || { name: '' }).name);
   }
-  if (loose.length === 1) parts.push(String(loose[0].t || 'Matthew ' + itemId(loose[0]))); else if (loose.length) parts.push(loose.length + ' ' + (rest.every((p) => p.t === 'l' && p.id !== 'answers') ? 'letters' : 'readings'));
+  if (loose.length === 1) parts.push(String(loose[0].t || 'Matthew ' + itemId(loose[0]))); else if (loose.length) parts.push(loose.length + ' ' + (nounOf(loose) === 'entry' ? 'entries' : rest.every((p) => p.t === 'l' && p.id !== 'answers') ? 'letters' : 'readings'));
   return parts.length > 3 ? parts[0] + ', ' + parts[1] + ' and ' + (parts.length - 2) + ' more' : listOf(parts);
 }
 
