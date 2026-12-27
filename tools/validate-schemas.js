@@ -2124,7 +2124,7 @@ const FORMAT_E_TRANSLATIONS = [
   { file: 'bible-ylt.js', varName: 'BIBLE_YLT' },
   // Reina-Valera 1960, Spanish (tools/regen-rvr.js, es1 2026-10-14): KJV verse numbering, every verse.
   { file: 'bible-rvr.js', varName: 'BIBLE_RVR' },
-  // The NET Bible, Geneva 1599 and Rotherham 1902 (tools/regen-net-ebr-gnv.py, 2026-12-23): KJV verse numbering.
+  // The NET Bible, Geneva 1599 and Rotherham 1902 (tools/regen-bsb-web-net.mjs, tools/regen-ebr-gnv.py): KJV verse numbering.
   { file: 'bible-net.js', varName: 'BIBLE_NET' },
   { file: 'bible-gnv.js', varName: 'BIBLE_GNV' },
   { file: 'bible-ebr.js', varName: 'BIBLE_EBR' },

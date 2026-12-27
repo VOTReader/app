@@ -1,6 +1,6 @@
 // @ts-nocheck — reads the shipped edition files and index.html as text
 /* The NET Bible, Rotherham's Emphasized Bible and the Geneva Bible of 1599 as shipped (2026-12-23,
-   tools/regen-net-ebr-gnv.py). validate-schemas owns the verse set. This file pins what that gate cannot see: the
+   tools/regen-bsb-web-net.mjs, tools/regen-ebr-gnv.py). validate-schemas owns the verse set. This file pins what that gate cannot see: the
    registry rows, the verses Geneva and the NET divide elsewhere standing at the KJV's numbers, and the slips the
    sources carry (the NET's Hebrew numbers, "Babel[=" Confusion"]", "his way., or not.", "toAsaph"). */
 import { describe, it, expect } from 'vitest';
@@ -65,7 +65,8 @@ describe('the words', () => {
 
   it('carries none of the slips the sources have', () => {
     expect(verse('net', 'zechariah', 1, 18)).toMatch(/^Once again I looked/);        // "(2:1 ) Once again"
-    expect(verse('net', 'proverbs', 28, 1).charCodeAt(0)).toBe(65);                  // a Greek capital alpha stood for the A
+    expect(verse('net', 'ezra', 2, 68)).toContain('leaders offered');                // two words run together where a note stood, five times
+    expect(verse('net', 'luke', 22, 42) + ' ' + verse('net', 'luke', 22, 43)).toContain('be done.” [Then an');   // the bracket of the verse stood before its number
     expect(verse('ebr', 'genesis', 11, 9)).toContain('Babel [=“Confusion”]; because');
     expect(verse('ebr', 'revelation', 9, 11)).toContain('Abaddon [=“Destroyer”]');
     expect(verse('ebr', 'genesis', 24, 21)).toContain('had prospered his way, or not.');
