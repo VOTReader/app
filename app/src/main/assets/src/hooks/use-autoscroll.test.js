@@ -246,6 +246,30 @@ describe('transport', () => {
     ctrl.destroy();
   });
 
+  it('the phone turned upright past the middle of a page: it reads on at its line, and turns no page', () => {
+    // The scroll memory puts the page at its line in the resize itself; the end of the text was the old layout's
+    // for up to 250 ms, and the run took the page for finished.
+    const { io, state } = makeIo();
+    state.autoNext = true;
+    const side = makeEl({ scrollHeight: 4000, clientHeight: 390, endTop: 2524 });      // its text ends at 2264
+    side.scrollTop = 1600;
+    const upright = makeEl({ scrollHeight: 6700, clientHeight: 844, endTop: 3901 });   // and here at 3338
+    const page = { ...side, now: side };
+    for (const k of ['scrollHeight', 'clientHeight']) Object.defineProperty(page, k, { get: () => page.now[k] });
+    for (const k of ['querySelector', 'getBoundingClientRect']) page[k] = (sel) => page.now[k](sel);
+    Object.defineProperty(page, 'scrollTop', { get: () => page.now.scrollTop, set: (y) => { page.now.scrollTop = y; } });
+    state.el = /** @type {any} */ (page);
+    const ctrl = createAutoScroll(io);
+    ctrl.start();
+    runFrames(state, 40);
+    page.now = upright;
+    upright.scrollTop = 2400;
+    runFrames(state, 60);
+    expect(ctrl.getState().state).toBe('running');
+    expect(state.el.scrollTop).toBeGreaterThan(2400);
+    ctrl.destroy();
+  });
+
   it('YIELDS THE LEASE while use-scroll-memory is restoring', () => {
     // startRestore writes scrollTop every frame for up to 90 frames. Two
     // writers = the documented fight-the-finger failure class.
