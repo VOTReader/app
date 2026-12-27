@@ -365,6 +365,21 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(verses(chainTo(past, past.at)), 'the verse after it is another place').toEqual([100, 103, 900]);
   });
 
+  // And the way back in: the row "John 3:16, you came from here" made the passage's stop John 3:16 alone, and that of verse 17 a third stop.
+  it('a thread back to any verse of the passage he left is a step back, and the passage stays whole', () => {
+    const on = at(100, { label: 'the passage', open: { mode: 'verse', verse: 100, verseEnd: 102 } });
+    const off = arrive(arrive(EMPTY_TRAIL, on), at(900, { via: { arc: 7 } }), at(102));
+    for (const v of [100, 101, 102]) {
+      const t = arrive(off, at(v, { open: { mode: 'verse', verse: v }, via: { arc: 7 } }), at(900));
+      expect(verses(t.stops), 'to ' + v).toEqual([100, 900]);
+      expect(hereOf(t)).toMatchObject({ verse: 100, label: 'the passage', open: { verse: 100, verseEnd: 102 } });
+    }
+    const past = arrive(off, at(103, { via: { arc: 8 } }), at(900));
+    expect(verses(past.stops), 'the verse after it is another place').toEqual([100, 900, 103]);
+    const typed = arrive(off, at(100, { label: 'the verse', open: { mode: 'verse', verse: 100 } }));
+    expect(hereOf(typed), 'Go to names the verse alone, and gets it').toMatchObject({ label: 'the verse', open: { mode: 'verse', verse: 100 } });
+  });
+
   it(`keeps at most ${TRAIL_CAP} stops: the oldest branch ends go first, never the way to where the reader is`, () => {
     let t = arrive(EMPTY_TRAIL, at(2, { via: { arc: 1 } }), at(1));
     for (let v = 3; v <= 100; v++) t = arrive(t, at(v, { via: { arc: v } }), at(v - 1));
@@ -533,6 +548,18 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     act(() => { get().sel.followThread(Object.assign({}, get().sel.detail, { far: 'to' })); });
     expect(verses(get().journey.stack)).toEqual([20100]);
     expect(get().journey.trail.stops).toHaveLength(2);
+  });
+
+  it('back along a line into the passage he left: the passage is on show again, not the one verse', () => {
+    const { get, setAnnounce } = mount();
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 199, verseEnd: 201 }); });
+    act(() => { get().sel.followRow({ index: 1, hereVerse: 200, otherVerse: 300 }); });
+    expect(verses(get().journey.stack)).toEqual([199, 300]);
+    act(() => { get().sel.followRow({ index: 1, hereVerse: 300, otherVerse: 200 }); });
+    expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 199, verseEnd: 201 });
+    expect(verses(get().journey.stack)).toEqual([199]);
+    expect(get().journey.trail.stops).toHaveLength(2);
+    expect(setAnnounce.mock.calls.at(-1)[0], 'and is said').toContain(get().journey.here.label);
   });
 
   it('three hops: Back walks them one by one, each a fly; a stop with open null closes the panel', async () => {
