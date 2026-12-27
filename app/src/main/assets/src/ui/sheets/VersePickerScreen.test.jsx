@@ -462,7 +462,7 @@ describe('VersePickerScreen drag across a filtered seam (sweep v079)', () => {
     expect(target.verseEnd).toBe(4);
     expect(target.label).toBe('Genesis 1:3-4');
     expect(target.key).toBe('bible:genesis:1:3-4:2-20');
-    expect(target.text).toBe('lamp shines here.\n4 Also a lamp in four.');
+    expect(target.text, 'the words, without the number beside them').toBe('lamp shines here.\nAlso a lamp in four.');
   });
 
   it('with no filter every verse is shown, so the same drag spans 3-10 as before', () => {
