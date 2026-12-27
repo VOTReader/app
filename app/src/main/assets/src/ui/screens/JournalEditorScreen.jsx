@@ -226,6 +226,11 @@ function _showCaret(field, at) {
   column.scrollTop += Math.max(low - box.bottom + bar, Math.min(0, low - line - box.top - 8));
 }
 
+/** The caret into a field, its line in sight; to `end` the words are selected. @param {any} field @param {number} at @param {number} [end] */
+function _putCaret(field, at, end) {
+  try { field.focus(); field.setSelectionRange(at, end != null ? end : at); _showCaret(field, at); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
+}
+
 /** A card in the entry being written. That of a page brings the page up over the entry, to look at (JournalPageSheet); closed,
  *  the caret is back (the sheet's focus trap) and its line in sight. The others do nothing here. @param {{ block: any, still: boolean }} props */
 function WrittenCard({ block, still }) {
@@ -1270,9 +1275,7 @@ export function JournalEditorScreen(props) {
     var part = box && (pf.id === 'title' ? box.parentNode.querySelector('.jrn-grow-title') : box.querySelector('[data-block-id="' + pf.id + '"]'));
     if (pf.look) { if (part && part.scrollIntoView) part.scrollIntoView({ block: 'nearest' }); return; }
     var el = part && part.querySelector('textarea');
-    if (el) {
-      try { el.focus(); el.setSelectionRange(pf.caret || 0, pf.end != null ? pf.end : (pf.caret || 0)); _showCaret(el, pf.caret || 0); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
-    }
+    if (el) _putCaret(el, pf.caret || 0, pf.end);
   });
 
   // ─── Insert sheet ───────────────────────────────────────────
@@ -1819,19 +1822,21 @@ export function JournalEditorScreen(props) {
     );
   }
 
-  // ─── Body click → focus last text block ─────────────────────
-  function focusLastTextBlock(e) {
-    // Only fire when the user taps blank space (not a block child).
-    if (e.target !== e.currentTarget || arranging) return;
-    var container = blocksContainerRef.current;
-    if (!container) return;
-    var tas = container.querySelectorAll('.jrn-block-textarea');
-    if (tas.length > 0) {
-      var last = tas[tas.length - 1];
-      try { last.focus(); last.setSelectionRange(last.value.length, last.value.length); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
-      return;
+  // ─── A tap on the blank paper → the words nearest to it ─────
+  function focusNearest(e) {
+    // The paper only: a part of the entry takes its own taps. Words still selected were drawn with the mouse, which was let
+    // go over the paper: they stay.
+    var on = /** @type {any} */ (document.activeElement), parts = blocksContainerRef.current;
+    if (arranging || !parts || !e.target.matches('.jrn-editor, .jrn-blocks, .jrn-block.is-text') || (on && on.selectionStart !== on.selectionEnd)) return;
+    var last = blocks[blocks.length - 1], near = /** @type {any} */ (null), far = Infinity;
+    if (last && (/^(p|h2|quote)$/.test(last.type) || e.clientY <= parts.lastElementChild.getBoundingClientRect().bottom)) {
+      parts.querySelectorAll('.jrn-grow > textarea').forEach(function(ta) {
+        var box = ta.getBoundingClientRect(), over = box.top - e.clientY, under = e.clientY - box.bottom;
+        if (Math.max(over, under) <= far) { far = Math.max(over, under); near = { field: ta, at: over > under ? 0 : ta.value.length }; }
+      });
     }
-    // No text block exists — append a fresh paragraph.
+    if (near) { _putCaret(near.field, near.at); return; }
+    // Nothing to write on there (no words at all, or a photo or card stands last): a fresh paragraph under it.
     var newId = JournalHelpers.blockId();
     pendingFocusRef.current = { id: newId, caret: 0 };
     setBlocks(function(arr) { return arr.concat([{ id: newId, type: 'p', text: '' }]); });
@@ -1869,7 +1874,7 @@ export function JournalEditorScreen(props) {
 
   return (
     <ScreenLayout hideTabsBtn utility={utility}>
-      <div className="jrn-editor" onKeyDown={stepKeys}>
+      <div className="jrn-editor" onKeyDown={stepKeys} onClick={focusNearest}>
         <input ref={fileInputRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onFileChosen} />
         <div className="jrn-editor-meta">
           {/* The screen's heading for a screen reader's heading list; the title
@@ -1917,7 +1922,7 @@ export function JournalEditorScreen(props) {
             })}
           </div>
         ) : null}
-        <div ref={blocksContainerRef} className={'jrn-blocks jrn-body-surface' + (arranging ? ' is-arranging' : '')} onClick={focusLastTextBlock}>
+        <div ref={blocksContainerRef} className={'jrn-blocks jrn-body-surface' + (arranging ? ' is-arranging' : '')}>
           {blocks.map(function(b, idx) { return renderEditableBlock(b, idx); })}
         </div>
       </div>
