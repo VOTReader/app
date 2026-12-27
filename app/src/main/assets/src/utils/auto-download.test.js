@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { markDay, newRun, pauseRun } from '../data/plan-engine.js';
 import { AUDIO_RELEASE_PREFIX } from './audio-track.js';
-import { _resetAutoDownload, autoDownloadPass, planWeekRefs, starredTracks, unmeteredNow, upNextTracks } from './auto-download.js';
+import { _resetAutoDownload, askedByHand, autoDownloadPass, planWeekRefs, starredTracks, unmeteredNow, upNextTracks } from './auto-download.js';
 
 const at = (key) => new Date(key + 'T09:00:00');
 /** A 30-day plan of one chapter a day: Psalms 1..30. */
@@ -380,13 +380,23 @@ describe('auto-download - the watcher (dl-d5)', () => {
     off.status[track(21).url] = 'downloading';
     changed({ name: 'Renamed' });
     expect(off.cancels).toEqual([]);
-    changed({ autoAudio: false });
-    expect(off.cancels).toEqual([urls(22, 23, 24, 25, 26, 27)]);   // the one on its way finishes
+    run = { ...run, autoAudio: false }; planSubs[0]();
+    expect(off.cancels).toEqual([urls(22, 23, 24, 25, 26, 27)]);   // at once (the app may be closed next); the one on its way finishes
+    flush();
     expect(off.downloads.slice(1).flat().map((it) => it.url)).toEqual(urls(22));
     changed({ autoAudio: true });
     expect(off.downloads.slice(2).flat().map((it) => it.url)).toEqual(urls(23, 24, 25, 26, 27));
     changed({ status: 'paused', paused: '2026-10-20' });
     expect(off.cancels.slice(1)).toEqual([urls(22, 23, 24, 25, 26, 27)]);
+  });
+
+  it('what the listener has asked for himself since is his: the switch leaves it (Volume One, chosen whole in Downloads)', () => {
+    run = psalms(new Date());
+    /** @type {any} */ (globalThis).ReadingPlanStore = { all: () => [run], subscribe: (cb) => { planSubs.push(cb); return () => {}; } };
+    startWatcher(false);
+    askedByHand([track(22).url, track(23).url, track(99).url]);
+    run = { ...run, autoAudio: false }; planSubs[0]();
+    expect(off.cancels).toEqual([[21, 24, 25, 26, 27].map((x) => track(x).url)]);
   });
 
   it('a hand-over that throws waits for the next pass', () => {
