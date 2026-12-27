@@ -541,6 +541,12 @@ function chromeBoxes(ctx, v) {
   return val;
 }
 
+/** The key took another size under the same class and the same view: the next frame reads its place anew. @param {Element | null} el  in the root */
+export function chromeMoved(el) {
+  const root = el && el.closest('.sw-root');
+  if (root) CHROME.delete(root);
+}
+
 /* ── the frame's layout ────────────────────────────────────────────────── */
 
 function layoutOf(ctx, fs) {
