@@ -15,6 +15,7 @@ import { relativeDate } from '../../utils/dates.js';
 import { readerName } from '../../utils/download-tree.js';
 import { psalmName } from '../../utils/chapter-name.js';
 import { chapterHeading } from '../../utils/chapter-heading.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** AudioLibraryStore lives in bundle-b; resolved at call time, never imported. */
 export function audioLibraryStore() { return /** @type {any} */ (globalThis).AudioLibraryStore || null; }
@@ -170,19 +171,19 @@ export function hasTextDestination(track) {
 }
 
 export function PlayIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7.2 4.4v15.2L19.4 12 7.2 4.4z" /></svg>;
+  return <IconFrame solid><path d="M7.2 4.4v15.2L19.4 12 7.2 4.4z" /></IconFrame>;
 }
 
 export function PauseIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.6 4.5h4.2v15H6.6zM13.2 4.5h4.2v15h-4.2z" /></svg>;
+  return <IconFrame solid><path d="M6.6 4.5h4.2v15H6.6zM13.2 4.5h4.2v15h-4.2z" /></IconFrame>;
 }
 
 /** On the play button while a recording is on its way, in the bar and in the full player. */
 export function SpinnerIcon() {
   return (
-    <svg className="audio-bar-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+    <IconFrame className="audio-bar-spinner" w="2.4" cap>
       <path d="M12 4.5a7.5 7.5 0 1 1-7.1 5.1" />
-    </svg>
+    </IconFrame>
   );
 }
 

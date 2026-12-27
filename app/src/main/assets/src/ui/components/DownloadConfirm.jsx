@@ -16,12 +16,13 @@ import { DownloadIcon, formatBytes } from './OfflineAudioControls.jsx';
 import { VoicePickSheet } from './VoicePicker.jsx';
 import { networkType } from '../../utils/download-gate.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** On mobile data, a download past this asks about Wi-Fi first (brief 3e). */
 export const MOBILE_ASK_BYTES = 100e6;
 
 export function TrashIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14" /><path d="M9 7V5h6v2" /><path d="M7 7l1 12h8l1-12" /><path d="M10.5 10.5v5.5" /><path d="M13.5 10.5v5.5" /></svg>;
+  return <IconFrame className="offline-icon"><path d="M5 7h14" /><path d="M9 7V5h6v2" /><path d="M7 7l1 12h8l1-12" /><path d="M10.5 10.5v5.5" /><path d="M13.5 10.5v5.5" /></IconFrame>;
 }
 
 /**

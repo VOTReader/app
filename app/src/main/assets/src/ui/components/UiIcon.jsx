@@ -109,6 +109,19 @@ export const PLACE_ICONS = {
   'read-on': [["path",{"d":"M15.2 9.2C12.2 6.9 8 6.3 3 7.1v17.6c5-.8 9.2-.2 12.2 2.1zM16.8 9.2c3-2.3 7.2-2.9 12.2-2.1v17.6c-5-.8-9.2-.2-12.2 2.1z"}]],
 };
 
+/**
+ * What a picture stands in that one place alone draws: the same 24 grid, and silent like the others. `w`: lines this
+ * thick in the color of the words around it, their ends and corners `round`, or the ends alone (`cap`). `solid`: filled
+ * with that color. Neither: its CSS draws it. Whatever else is given goes on the svg.
+ * @param {{ w?: string | number, round?: boolean, cap?: boolean, solid?: boolean, size?: string | number, children?: any, [attribute: string]: any }} props
+ */
+export function IconFrame({ w, round, cap, solid, size, ...rest }) {
+  const ends = round || cap ? 'round' : undefined;
+  const look = solid ? { fill: 'currentColor' }
+    : w || ends ? { fill: 'none', stroke: 'currentColor', strokeWidth: w, strokeLinecap: ends, strokeLinejoin: round ? 'round' : undefined } : null;
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...look} {...rest} />;
+}
+
 /** @param {{ name: string, size?: 'sm' | 'md', filled?: boolean, className?: string }} props */
 export function UiIcon({ name, size = 'md', filled = false, className = '' }) {
   const place = PLACE_ICONS[name];

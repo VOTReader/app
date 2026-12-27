@@ -106,6 +106,7 @@ import { keyedBlock } from '../../renderer/mark-keys.js';
 import { verseAt } from '../sheets/verse-tap.js';
 import { caretAt } from '../sheets/selection-drag.js';
 import { listenInPlan } from '../../utils/plan-mode.js';
+import { IconFrame } from './UiIcon.jsx';
 
 const HL_NAME = 'vot-reading';
 /** How long a deliberate user scroll suspends follow-scroll. */
@@ -610,9 +611,9 @@ function _holdRelease(h) {
 /** @param {{ up: boolean }} props */
 function ArrowGlyph({ up }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame w="1.8" round>
       {up ? <path d="M12 19V5M6 11l6-6 6 6" /> : <path d="M12 5v14M6 13l6 6 6-6" />}
-    </svg>
+    </IconFrame>
   );
 }
 

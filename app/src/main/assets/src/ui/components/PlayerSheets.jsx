@@ -32,7 +32,7 @@ export { chapterTitleOf };
 import { formatClock } from './AudioSeekSlider.jsx';
 import { NextIcon, songwriterOf } from './SongParts.jsx';
 import { songById } from '../../utils/song-catalog.js';
-import { UiIcon } from './UiIcon.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceWord } from '../../utils/device-word.js';
 import { offerMs, TOAST_SAY_MS } from '../../utils/toast.js';
@@ -374,7 +374,7 @@ function QueueRow({ track, index, qi, count, played, fixed, nowSub, onRemove, on
               const by = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
               if (by && index + by > qi && index + by < count) { e.preventDefault(); onMove(index, index + by, '.np-grip'); }
             }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M5 9h14M5 15h14" /></svg>
+            <IconFrame w="1.7" cap><path d="M5 9h14M5 15h14" /></IconFrame>
           </button>
         )}
         <button

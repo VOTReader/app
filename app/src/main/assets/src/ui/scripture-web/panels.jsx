@@ -17,7 +17,7 @@ import { connectionTitle, arcLine, plural, connectionsText, WEB_CREDIT, loadErro
 import { endpointLabel } from '../../utils/scripture-web/places.js';
 import { LINK_KIND_NAMES } from '../../utils/scripture-web/palette.js';
 import { ink } from '../../utils/scripture-web/sw-ink.js';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { Glyph } from './Glyph.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
 
@@ -197,7 +197,7 @@ export function loadErrorPanel(message, onRetry, onBack, compact = false) {
   return (
     <div className={'sw-fallback' + (compact ? ' sw-compact' : '')} data-detail={message || undefined}>
       <button type="button" className="sw-btn sw-btn-icon sw-fallback-back" onClick={onBack} aria-label="Back">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        <IconFrame w="1.5" size="20"><path d="M15 18l-6-6 6-6" /></IconFrame>
       </button>
       <div className="sw-fallback-title">The Scripture Web couldn’t load.</div>
       <div className="sw-fallback-body">{loadErrorWords(message)}</div>

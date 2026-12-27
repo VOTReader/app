@@ -4,6 +4,7 @@
 
 import { GearMenuBtn } from './GearMenu.jsx';
 import { deviceWord } from '../../utils/device-word.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /* `hide` drops individual icons: ['settings'|'history'|'search'|'theme'].
    Settings/About/History used to hand-copy these SVGs inline purely to omit
@@ -36,19 +37,19 @@ export function NavButtons({ onSettings, onHistory, onSearch, theme, onThemeChan
       <NavGearHost.Consumer>{(gearHost) => (gearHost ? (gearHost.host ? ReactDOM.createPortal(gear, gearHost.host) : null) : gear)}</NavGearHost.Consumer>
       {off('history') ? null : (
       <button className={reading ? "nav-search-btn nav-history-reading" : "nav-search-btn"} onClick={onHistory} title="History" aria-label="History">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <IconFrame w="1.6">
           <polyline points="1 4 1 10 7 10" />
           <path d="M3.51 15a9 9 0 1 0 .49-5.01" />
-        </svg>
+        </IconFrame>
       </button>
       )}
       {/* product-3: no onSearch (Search switched off in Settings) draws no Search button, as RootNav already did */}
       {off('search') || !onSearch ? null : (
       <button className="nav-search-btn" onClick={onSearch} title={searchTitle()} aria-label="Search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <IconFrame w="1.6">
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
+        </IconFrame>
       </button>
       )}
       {(chapterBookmark || reading) && <ChapterBookmarkBtn chapterBookmark={chapterBookmark} room={!!reading} />}
