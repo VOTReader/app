@@ -8,9 +8,11 @@
    pace override, the absent-counter guard (no chip, no crash), and the
    entry rows (Words To Live By) keep their chip too. */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { VolumeLetterIndex } from './VolumeLetterIndex.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import { countItemWords, readingMinutes } from '../../utils/word-count.js';
 
 const GLOBALS = ['countItemWords', 'readingMinutes', 'ReadingStatsStore'];
@@ -199,4 +201,34 @@ describe('VolumeLetterIndex — smart-resume progress chip ([26])', () => {
       expect(chip.textContent).toMatch(/^\d+ min read$/);
     } finally { delete /** @type {any} */ (globalThis).ReadingStatsStore; }
   });
+});
+
+// In Safari a reload of a volume's contents put the reader where he had stood, then brought in the letter he had last read (2026-12-27).
+it("the reader's row comes on the screen while it is news: a list he comes back to stands where he left it", () => {
+  if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+  const moves = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+  const letters = [LETTER_A, { ...LETTER_A, id: 'letter-b', num: 2 }];
+  const visit = (props) => { moves.mockClear(); renderIndex({ letters, ...props }).unmount(); return moves.mock.calls.length; };
+  setReadingHost({ tab: () => ({ id: 't1' }), patch: () => {} });
+  try {
+    expect(visit({ currentLetter: LETTER_A.id })).toBe(1);
+    expect(visit({ currentLetter: LETTER_A.id })).toBe(0);
+    expect(visit({ currentLetter: 'letter-b' })).toBe(1);
+    expect(visit({ currentLetter: 'letter-b', volumeTitle: 'Volume Two' })).toBe(1);
+  } finally { moves.mockRestore(); setReadingHost(null); _forgetViewsForTests(); }
+});
+
+// He taps letter 10, reads on to 19 and goes Back: the place he left the list at was put back over the row, or under it, by the engine.
+it('after a place that is being put back, the list goes to the letter he is in now', () => {
+  vi.useFakeTimers();
+  if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+  const moves = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+  document.body.classList.add('scroll-restoring');
+  try {
+    renderIndex({ currentLetter: LETTER_A.id });
+    expect(moves).not.toHaveBeenCalled();
+    document.body.classList.remove('scroll-restoring');
+    vi.advanceTimersByTime(1000);
+    expect(moves).toHaveBeenCalledTimes(1);
+  } finally { document.body.classList.remove('scroll-restoring'); moves.mockRestore(); vi.useRealTimers(); }
 });
