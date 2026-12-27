@@ -165,7 +165,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var readBefore = false;   // when the visit began
 
     // Current candidates in document order, excluding [inert] subtrees
-    // (portaled peek clones must never contribute). Falls back to the
+    // (portaled peek clones must never contribute) and the study notes opened
+    // at a verse, no part of the chapter (word-count.js). Falls back to the
     // whole container as one segment for any future view shape, but not
     // while all of it is inert: under the start's cover nothing is read.
     //
@@ -183,16 +184,17 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var candidates = (/** @type {Element} */ root) => {
       /** @type {Block[]} */
       var out = [];
-      for (var el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(SEG_SEL))) {
+      var nodes = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(SEG_SEL));
+      for (var el of nodes) {
         // Annotation icons can repeat their owner's data-hl-key.
         // Only the outermost key-bearing node is reading content; nested
         // chrome would otherwise change block indices as marks come and go.
-        if (el.closest('[inert]') || el.parentElement?.closest(SEG_SEL)) continue;
+        if (el.closest('[inert], .inline-notes') || el.parentElement?.closest(SEG_SEL)) continue;
         // Read-only segments get a namespaced key so they can never collide
         // with an annotation key (which is what the frontier records under).
         out.push({ el, key: el.dataset.hlKey ?? 'seg:' + el.dataset.readSeg, top: 0, bottom: 0 });
       }
-      if (out.length === 0 && !root.closest('[inert]') && countTextWords(root.textContent) > 0) {
+      if (!nodes.length && !root.closest('[inert]') && countTextWords(root.textContent) > 0) {
         out.push({ el: root, key: '__root', top: 0, bottom: 0 });
       }
       return out;
