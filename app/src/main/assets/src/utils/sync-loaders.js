@@ -60,7 +60,7 @@ import { bibleSyncEditionFor, BIBLE_AUDIO_EDITIONS } from './audio-track.js';
 /**
  * @typedef {Object} LazyLoader
  * @property {LazyCorpus} corpus
- * @property {() => Promise<void>} load
+ * @property {(force?: boolean) => Promise<void>} load
  */
 
 /** @returns {boolean} whether index.html's factory is on the page */
@@ -296,7 +296,7 @@ function _answersLoader() {
   _answers = g.__makeLazyLoader('answers', 'src/data/answers.js', '__finishVotInit');
   g.__answersLoader = _answers;
   g.__answersCorpus = /** @type {LazyLoader} */ (_answers).corpus;
-  g.__loadAnswersCorpus = () => /** @type {LazyLoader} */ (_answers).load();
+  g.__loadAnswersCorpus = (/** @type {boolean} */ force) => /** @type {LazyLoader} */ (_answers).load(force);   // true: a reader's own Try again
   return _answers;
 }
 _answersLoader();
