@@ -220,8 +220,9 @@ export function missedNote(run, now) {
     if (min <= was || leftOf(run, st.day).length <= st.total - st.day) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
     const keep = daysAt(run, st.day, setWords(run));
     const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was }, at, keep);
+    const then = runStatus(stay(run, now), now).projected;
     return { days: n, text: you + '. To finish by ' + date(pace.date) + ' it is ' + count(min, 'minute') + ' a day now.',
-      other: { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(runStatus(stay(run, now), now).projected), change: stay } };
+      other: then > st.projected ? { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(then), change: stay } : null };
   }
   const before = hasEmptyDays(run) ? run.target : dateOf(nthReadingDay(run, /** @type {number} */ (dayNum(missed[0])), st.total - st.day - 1));
   const later = /** @type {number} */ (dayNum(st.projected)) - /** @type {number} */ (dayNum(before));

@@ -73,6 +73,7 @@ describe('Find a setting knows the words people type', () => {
     expect(screen.getByRole('status').textContent).toBe('That is not in Settings. It is here:');
     type('reorder home');
     expect(also()).toContain('The order of the cards');
+    expect(document.querySelector('.ws2-also').textContent, 'the button at the foot is for a keyboard, and unseen').toContain('Press and hold a card on the Read tab');
     type('my journal');
     expect(also()).toContain('Notes, highlights and journal');
     type('highlighter color');

@@ -788,6 +788,34 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeNull();
   });
 
+  // Find in the page went to its word, and at the next sentence the page was back at the voice, the word gone.
+  it('Find taking the page to its word holds it there like a hand; the voice’s own glide under Find goes on', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    const find = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'find-pill' }));
+    try {
+      rectIs(BELOW);
+      mount();
+      play();
+      clockTo(2);
+      frame(0);
+      fireEvent(scroller, new Event('scroll'));   // the glide's own
+      frame(100);
+      expect(pill()).toBeNull();
+      frame(GLIDE_END);
+      const read = scroller.scrollTop;
+      expect(read).toBeCloseTo(1200 - 280, 5);
+      nowSpy.mockReturnValue(t0 + 9000);
+      rectIs(ABOVE);
+      fireEvent(scroller, new Event('scroll'));   // Find's: no hand, no glide
+      frame(0);
+      expect(pill()).toBeTruthy();
+      clockTo(6);
+      runGlide();
+      expect(scroller.scrollTop, 'the page stays at the word').toBe(read);
+    } finally { find.remove(); }
+  });
+
   it('goes when the audio pauses', () => {
     rectIs(ON);
     mount();

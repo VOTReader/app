@@ -410,19 +410,20 @@ describe('useAndroidBack — journal-viewer back mirrors the viewer’s one pill
     expect(props.setScreen).not.toHaveBeenCalledWith('journal-home');
   });
 
-  it('from one entry to the one it was opened from: the browser is told no page changed', () => {
+  it('from one entry to the one it was opened from: its own browser entry goes with it; in one entry the browser is told no page changed', () => {
     const clear = vi.fn(); const g = /** @type {any} */ (globalThis); const was = g.clearSuppressNextHistoryPush;
     g.clearSuppressNextHistoryPush = clear;
     try {
-      const back = (/** @type {string} */ sourceScreen) => {
-        const h = renderHook(() => useAndroidBack(baseProps({ screen: 'journal-viewer', journalEntryId: 'e2', backActive: true, fromLetterRef: { current: [{ sourceScreen }] } })));
+      const back = (/** @type {string} */ sourceScreen, /** @type {string | null} */ sourceJournalEntryId) => {
+        const h = renderHook(() => useAndroidBack(baseProps({ screen: 'journal-viewer', journalEntryId: 'e2', backActive: true, fromLetterRef: { current: [{ sourceScreen, sourceJournalEntryId }] } })));
         clear.mockClear();
         window.handleAndroidBack();
         h.unmount();
         return clear.mock.calls.length;
       };
-      expect(back('journal-viewer')).toBe(1);
-      expect(back('bible-ch')).toBe(0);
+      expect(back('journal-viewer', 'e2')).toBe(1);
+      expect(back('journal-viewer', 'e1')).toBe(0);
+      expect(back('bible-ch', null)).toBe(0);
     } finally { g.clearSuppressNextHistoryPush = was; }
   });
 
@@ -472,8 +473,7 @@ describe('useAndroidBack — history-push suppress flag (navigation-tabs-2)', ()
   // handleAndroidBack has several branches that consume the press (return
   // "true") without touching any of the 8 fields useHistorySync watches:
   // the modal-registry dismiss, the tabs-overview
-  // close, window.__screenBack, and the journal-viewer-to-journal-viewer
-  // stack pop. Escape/popstate (W1.5(c)/(d)) arm suppressNextHistoryPush()
+  // close, window.__screenBack, and the way back within one page. Escape/popstate (W1.5(c)/(d)) arm suppressNextHistoryPush()
   // BEFORE calling handleAndroidBack, expecting useHistorySync's effect to
   // consume it — but that effect is gated on the nav-key dependency array,
   // so it never runs when the key doesn't move, and the flag strands onto
@@ -523,21 +523,32 @@ describe('useAndroidBack — history-push suppress flag (navigation-tabs-2)', ()
   });
 
   it('Back from a link to a passage of the page he is on moves no page, and says so', () => {
-    const john = { sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, sourceLetterId: 'chosen-by-god', destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null } };
-    const path = { sourceScreen: 'vot-one-letter', sourceLetterId: 'the-wide-path', sourceBookId: 'john', destSnapshot: { screen: 'vot-one-letter', letterId: 'the-wide-path', bookId: null } };
-    const armed = (/** @type {string} */ screen, /** @type {any} */ entry) => {
-      const h = renderHook(() => useAndroidBack(baseProps({ screen, bookId: 'john', backActive: true, fromLetterRef: { current: [entry] } })));
+    const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: 'chosen-by-god', studyId: null, studyChapterId: null, journalEntryId: null };
+    const path = { ...john, screen: 'vot-one-letter', letterId: 'the-wide-path' };
+    /** What a link followed on `from` leaves on the stack, as navigateToLink writes it: null is what its destination has no use for. */
+    const link = (/** @type {any} */ from, /** @type {any} */ to = from) => ({ sourceScreen: from.screen, sourceBookId: from.bookId, sourceChapterNum: from.chapterNum, sourceLetterId: from.letterId,
+      sourceStudyId: from.studyId, sourceStudyChapterId: from.studyChapterId, sourceJournalEntryId: from.journalEntryId,
+      destSnapshot: { ...to, ...(to.screen === 'bible-ch' ? { letterId: null } : { bookId: null, chapterNum: null }) } });
+    const armed = (/** @type {any} */ here, /** @type {any} */ entry) => {
+      const h = renderHook(() => useAndroidBack(baseProps({ ...here, backActive: true, fromLetterRef: { current: [entry] } })));
       suppressNextHistoryPush();
       expect(window.handleAndroidBack()).toBe('true');
       h.unmount();
       return isHistoryPushSuppressed();
     };
-    expect(armed('bible-ch', john), 'in one chapter').toBe(false);
-    expect(armed('vot-one-letter', path), 'in one letter').toBe(false);
+    expect(armed(john, link(john)), 'in one chapter').toBe(false);
+    expect(armed(path, link(path)), 'in one letter').toBe(false);
     // from another page, or from one he has turned to since, a page comes, and its commit takes the flag
-    expect(armed('bible-ch', { ...john, sourceChapterNum: 4 })).toBe(true);
-    expect(armed('vot-one-letter', { ...path, sourceScreen: 'bible-ch' })).toBe(true);
-    expect(armed('vot-one-letter', { ...path, turned: 1, destSnapshot: { screen: 'vot-one-letter', letterId: 'the-narrow-gate', bookId: null } })).toBe(true);
+    expect(armed(john, link({ ...john, chapterNum: 4 }, john))).toBe(true);
+    expect(armed(path, link(john, path))).toBe(true);
+    expect(armed({ ...path, letterId: 'the-narrow-gate' }, { ...link(path, { ...path, letterId: 'the-narrow-gate' }), turned: 1 })).toBe(true);
+    // The link moved the address though the page stayed: an entry opened from Matthew's study had its chapter still beside
+    // it, and a link in it takes that away; Back puts it back. Taken for "nothing moved", each such Back left a press at Home.
+    const entry = { ...path, bookId: null, chapterNum: null };
+    expect(armed(entry, link({ ...entry, bookId: 'matthew', chapterNum: 5 })), 'an entry opened from the study').toBe(true);
+    const day = { ...entry, screen: 'journal-viewer', letterId: null, journalEntryId: 'b' };
+    expect(armed(day, link({ ...day, journalEntryId: 'a' }, day)), 'from one journal entry to another').toBe(true);
+    expect(armed(day, link(day)), 'in one journal entry').toBe(false);
   });
 
   it('a registered modal dismiss does not strand the flag either', () => {
