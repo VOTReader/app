@@ -18,6 +18,7 @@ import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { pagesIn } from '../../utils/collection-pages.js';
 
 /* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
    globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
@@ -55,19 +56,14 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
   const off = useOfflineAudio();
   /** Recordings of this collection on the phone (counted by letter, as the rows are). @param {string} volKey */
   const onPhone = (volKey) => (off ? new Set(off.items().filter((it) => it.key.startsWith(volKey + ':')).map((it) => it.key)).size : 0);
-  /** Its recordings, counted as its screen counts them (the preface and each letter once), or 0 when unknown. @param {any} col */
-  const recorded = (col) => {
-    if (typeof colLetterArr !== 'function' || typeof AudioPlayer.hasAudio !== 'function') return 0;
-    const pre = typeof colPreface === 'function' ? colPreface(col) : null;
-    return [pre, ...(colLetterArr(col) || [])].filter((it) => it && it.id && AudioPlayer.hasAudio(col.volKey, it.id)).length;
-  };
+  /** What of it is recorded, as its screen counts it: the preface and each letter once; none while that is not known. @param {any} col */
+  const recorded = (col) => (typeof AudioPlayer.hasAudio === 'function' ? pagesIn(col).filter((it) => it && it.id && AudioPlayer.hasAudio(col.volKey, it.id)) : []);
 
   // Warm the lazy VOT corpus so the availability sub-lines can answer.
   /** U04.1: "30 recordings · 6 h 10 min" from the baked lengths, '' until they are known. @param {any} col */
   const sizeLine = (col) => {
-    if (typeof colLetterArr !== 'function' || typeof AudioPlayer.renditionsFor !== 'function') return '';
-    const pre = typeof colPreface === 'function' ? colPreface(col) : null;
-    const items = [pre, ...(colLetterArr(col) || [])].filter((it) => it && it.id && AudioPlayer.hasAudio(col.volKey, it.id));
+    if (typeof AudioPlayer.renditionsFor !== 'function') return '';
+    const items = recorded(col);
     let total = 0;
     // Volume One said only "30 recordings" (H-halfbaked line 30): its first reading of a letter can be one the build
     // has no baked length for while another reading of it has one. Any timed reading of a letter gives its length.
@@ -95,11 +91,11 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
           {collections.map((collection) => {
             const available = votReady && AudioPlayer.collectionHasAudio(collection.volKey);
             const here = available ? onPhone(collection.volKey) : 0;
-            const total = here ? recorded(collection) : 0;
+            const total = here ? recorded(collection).length : 0;
             const all = !!here && !!total && here >= total;
             const part = here && !all ? here + (total ? ' of ' + total : '') + deviceCopy(' on this phone') : '';
             const meta = !votReady ? (window.__votCorpus?.error ? null : 'Loading the recordings…') : !available ? 'No recordings yet'
-              : online ? [sizeLine(collection) || (recorded(collection) ? recorded(collection) + ' recordings' : 'Recordings available'), part].filter(Boolean).join(' · ')
+              : online ? [sizeLine(collection) || (recorded(collection).length ? recorded(collection).length + ' recordings' : 'Recordings available'), part].filter(Boolean).join(' · ')
                 : all ? 'All ' + total + deviceCopy(' on this phone') : here ? part + ' · go online for the rest' : 'Go online to listen';
             return (
               <ListRow key={collection.volKey} noLead title={collection.label} meta={meta}

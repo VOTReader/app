@@ -17,6 +17,7 @@ import { placeName } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
 import { planStore } from './plan-mode.js';
+import { pageIn } from './collection-pages.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -113,11 +114,7 @@ export function describeTab(tab) {
   // Volumes & letter collections (via COLLECTIONS registry)
   const _ltrCol = COL_BY_LETTER_SC.get(s);
   if (_ltrCol) {
-    // A volume's preface lives outside its letters array (colPreface); without
-    // it the preface tab kept the previous letter's name (lw1, 2026-09-26).
-    const _pref = typeof colPreface === 'function' ? colPreface(_ltrCol) : null;
-    const l = colLetterArr(_ltrCol).find(e => e.id === tab.letterId)
-      || (_pref && _pref.id === tab.letterId ? _pref : null);
+    const l = pageIn(_ltrCol, tab.letterId);
     return { title: l?.title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!l };
   }
   const _idxCol = COL_BY_INDEX_SC.get(s);

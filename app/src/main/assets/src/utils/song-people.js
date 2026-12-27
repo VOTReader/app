@@ -5,6 +5,7 @@
 
 import { bookTitle } from '../data/plan-catalog.js';
 import { basisOf, isSpokenSong, isVerbatimSong, songMixLabel, songSound } from './song-catalog.js';
+import { collectionOf, lettersOfKey, pageIn } from './collection-pages.js';
 
 /** @typedef {import('./song-catalog.js').Song} Song */
 /** @typedef {{ name: string, songs: Song[] }} SongPerson `name` '': nobody knows who made these */
@@ -57,12 +58,10 @@ export function songPlace(song) {
     return book ? { key: '', line: (book === 'Psalms' ? 'Psalm' : book) + ' ' + id, title: '' } : null;
   }
   if (src.k !== 'letter') return null;
-  const g = /** @type {any} */ (globalThis);
-  const col = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(head) : null;
-  const letters = col && typeof g.colLetterArr === 'function' ? g.colLetterArr(col) || [] : [];
+  const col = collectionOf(head), letters = lettersOfKey(head) || [];
   const at = letters.findIndex((/** @type {any} */ l) => l && l.id === id);
-  const opening = at < 0 && col && typeof g.colPreface === 'function' ? g.colPreface(col) : null;
-  if (opening && opening.id === id) return { key: src.id, line: col.label + ' · Preface', title: opening.title || '' };
+  const opening = at < 0 && pageIn(col, id);
+  if (opening) return { key: src.id, line: col.label + ' · Preface', title: opening.title || '' };
   if (at < 0) return null;
   const n = Number(letters[at].num) > 0 ? Number(letters[at].num) : at + 1;
   return { key: src.id, line: col.label + ' · ' + n, title: letters[at].title || '' };

@@ -14,6 +14,7 @@ import { refHeading, loneReference, isPointer, textFragment, passageOf } from '.
 import { noteLoading, noteDone, noteGaveUp } from './wait-notice.js';
 import { tabNow, placeOfTab } from './reading-list.js';
 import { placeKey } from './reading-order.js';
+import { collectionOf, pageIn } from './collection-pages.js';
 
 const ANSWERS_NAME = 'Answers Only God Can Give';
 
@@ -187,8 +188,8 @@ export function linkedPassage(fn, link) {
   const frag = textFragment(fn && fn.url);
   const excerpt = (link && link.excerpt) || '';
   const dest = link && (frag || excerpt) ? destOf(link) : null;
-  const col = dest && !dest.isStudy && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(dest.volKey) : null;
+  const col = dest && !dest.isStudy ? collectionOf(dest.volKey) : null;
   if (!col) return { words: [] };
-  const letter = [...colLetterArr(col), colPreface(col)].find((/** @type {any} */ l) => l && l.id === dest.id);
+  const letter = pageIn(col, dest.id);
   return { words: passageOf(letter && letter.blocks, { ...(frag || {}), excerpt }), from: col.kind + ':' + dest.id };
 }
