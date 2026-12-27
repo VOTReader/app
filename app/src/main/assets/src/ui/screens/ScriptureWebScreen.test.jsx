@@ -90,6 +90,7 @@ import { LEG_PPV_CSS } from '../scripture-web/overlay-renderer.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { useNewTabClick } from '../../hooks/use-new-tab-click.js';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { navHandoff } from '../../utils/nav-handoff.js';
 import { webFrame } from '../../utils/scripture-web/web-frame.js';
 import { footX, arcShape, squashFactor, deepZoomFor, maxZoomFor, fitPPV } from '../../utils/scripture-web/geometry.js';
 
@@ -826,6 +827,19 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         const anew = await mount({ tab: 'one' }, threaded);
         expect([title(anew.container), zoomText()]).toEqual([null, 'Overview']);
       } finally { setReadingHost(null); }
+    });
+
+    it('the door one tab\'s web was opened by is spent on it: the web in the tab looked at next opens on its own place', async () => {
+      const door = { verse: { bookId: 'genesis', chapter: 1, verse: 1 } };
+      window.navHandoff = navHandoff;
+      navHandoff.set('webStart', door);
+      const { container, rerender } = await mount({ tab: 'one', start: door }, threaded);
+      expect(title(container)).toBe('Genesis 1:1');
+      expect(navHandoff.has('webStart')).toBe(false);
+      rerender(<ScriptureWebScreen {...baseProps()} tab="one" />);   // the route's next build has none to give
+      await wait(20);
+      expect(title(container)).toBe('Genesis 1:1');
+      delete window.navHandoff;
     });
 
     // the click runs as ever and what it opened moves to a tab of its own (use-new-tab-click.js), whose Back found the
