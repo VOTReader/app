@@ -577,6 +577,15 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(container.querySelector('.sw-path-pill')).toBeNull();
       });
 
+      // "Whole web" goes once the web is whole: the keyboard was left on nothing, and + and the arrows did nothing more
+      it('a control that goes with its own press leaves the keyboard to the web', async () => {
+        const { container } = await gone();
+        const whole = screen.getByRole('button', { name: 'Whole web' });
+        whole.focus();
+        fireEvent.click(whole);
+        await until(() => !whole.isConnected);
+        expect(document.activeElement).toBe(container.querySelector('.sw-root'));
+      });
       it('"Whole web" moves the camera alone: the card stays open with its threads lit', async () => {
         const { container } = await gone();
         const chosen = () => { const d = lastDraw(); return { arc: d.focusArc, range: d.focusRange, lit: d.lit && [...d.lit] }; };

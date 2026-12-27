@@ -58,7 +58,8 @@ const closeTop = (how) => {
  *   filtersOpen, closeFilters: the Filters sheet (web-filters.jsx), the layer under the go-to;
  *   trailBack: the path bar's own way back (path-view.jsx), which the system Back takes; false when
  *   there is none
- * @returns {{ onKeyDown: (e: any) => void, goBack: () => void }}  goBack: the page's own Back arrow
+ * @returns {{ onKeyDown: (e: any) => void, onFocus: (e: any) => void, goBack: () => void }}  onKeyDown,
+ *   onFocus: the root's; goBack: the page's own Back arrow
  */
 export function useWebKeys({
   graph, guideOpen, emptyShown, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
@@ -67,6 +68,14 @@ export function useWebKeys({
   trailBack,
 }) {
   const goToOpen = !!(goTo && goTo.isOpen);
+  // a control that goes with its own press ("Whole web", the filter pill's ×, an edge's name) left the
+  // keyboard on nothing, + - and the arrows dead with it: the web has it again
+  const heldRef = React.useRef(/** @type {null | { on: any, root: any }} */ (null));
+  const onFocus = React.useCallback((e) => { heldRef.current = { on: e.target, root: e.currentTarget }; }, []);
+  React.useEffect(() => {
+    const h = heldRef.current;
+    if (h && !h.on.isConnected && document.activeElement === document.body) h.root.focus({ preventScroll: true });
+  });
   /** Close whatever is on top of the web, one layer a call: the guide, then
    * the empty-web notice, then the panels and the hover chip together.
    * Escape and Android Back both come here (v08-03), so they agree; but while
@@ -205,5 +214,5 @@ export function useWebKeys({
   }, [viewRef, focusRef, detail, lastRailRef, camVRef, camRef, zoomCapFor, yFrameFor, graph, schedule, resetView, closeTopOverlay, onBack, dropHover,
     personalRef, modeRef, setAnnounce, cancelFly, goTo]);
 
-  return { onKeyDown, goBack };
+  return { onKeyDown, onFocus, goBack };
 }
