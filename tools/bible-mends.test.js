@@ -81,7 +81,9 @@ describe('the Bibles taken anew', () => {
   });
 
   it('carry every wording their readers may have marked: the last, and those before it', () => {
-    const [bsb, ...none] = wordingsOf('bsb');
+    const [last, before] = wordingsOf('net'), [bsb, ...none] = wordingsOf('bsb');
+    expect(last.get('deuteronomy 6:4')).toMatch(/^Listen Israel/);
+    expect([before.get('numbers 31:35'), last.get('numbers 31:35')].map((t) => /women ?who/.exec(t)[0])).toEqual(['womenwho', 'women who']);
     expect(bsb.get('genesis 2:14')).toContain('Hiddekel');
     expect(none).toEqual([]);
   });
@@ -104,7 +106,7 @@ describe('the lists', () => {
 
   it('each names its source, and an edition taken whole from its publisher has none', () => {
     for (const code of TAKEN) expect(listOf(code), code).toEqual({});
-    for (const code of of('nkjv', 'kjv', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv', 'orig')) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
+    for (const code of of('nkjv', 'kjv', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'gnv', 'orig')) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
   });
 
   it('a verse that drifts, moves or goes changes its book\'s sum', () => {
