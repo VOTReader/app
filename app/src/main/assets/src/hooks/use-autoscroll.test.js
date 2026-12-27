@@ -1997,11 +1997,16 @@ describe('useAutoScroll hook', () => {
       ['a key that scrolls', (el) => key('PageDown')(el.firstChild)],
       ['Space on the page itself', key(' ')],
       ['a press on its scrollbar', press],
+      ['a finger that scrolls', (el) => ['touchstart', 'touchmove', 'touchend'].forEach((t) => el.firstChild.dispatchEvent(new Event(t, { bubbles: true })))],
     ])('beside a card, %s opens nothing: the run goes on with the card there', (_label, hand) => {
       beside(hand);
       expect(st()).toBe('running');
     });
-    it.each([['a click', (el) => press(el.firstChild)], ['Space', (el) => key(' ')(el.firstChild)]])('beside a card, %s on another number: he reads that note first', (_label, hand) => {
+    it.each([
+      ['a click', (el) => { press(el.firstChild); el.firstChild.dispatchEvent(new MouseEvent('click', { bubbles: true })); }],
+      ['a tap', (el) => tap(el.firstChild)],
+      ['Space', (el) => key(' ')(el.firstChild)],
+    ])('beside a card, %s on another number: he reads that note first', (_label, hand) => {
       beside(hand);
       timers(5000);
       expect(st()).toBe('paused');

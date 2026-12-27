@@ -850,8 +850,9 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     });
     ctrlRef.current = ctrl;
 
-    // The wheel, a key that scrolls, and a press on the column itself (its scrollbar, its margin) only move the page.
-    const opens = (/** @type {any} */ e) => e.target !== scrollRef.current && (e.key ? /^(Enter| )$/.test(e.key) : e.type !== 'wheel');
+    // Only a tap or a click opens something, or Enter and Space. The rest moves the page or chooses words, and so does a
+    // press on the column itself (its scrollbar, its margin).
+    const opens = (/** @type {any} */ e) => e.target !== scrollRef.current && (e.key ? /^(Enter| )$/.test(e.key) : e.type === 'click');
     const onDown = (/** @type {any} */ e) => ctrl.pointerDown(e.type === 'mousedown' ? 'mouse' : 'finger', opens(e));
     const onUp = (/** @type {any} */ e) => { if (touchLiftEnds(e)) ctrl.pointerUp(); }; // W45: not while a finger is still down
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
