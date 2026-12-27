@@ -616,6 +616,29 @@ describe('useScrollMemory — restore', () => {
     expect(document.body.classList.contains('scroll-restoring')).toBe(false); // force released
   });
 
+  it('a page shorter now than the place is deep moves under his finger at once', () => {
+    let _top = 0;
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get() { return _top; }, set(v) { _top = Math.min(v, Math.max(0, el.scrollHeight - el.clientHeight)); } });
+    tab.scrollPositions['letter-beta'] = { y: 1460, pct: 1, anchorKey: null, anchorOff: 0 };   // the page ends at 1400
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    expect(el.scrollTop).toBe(1400);
+    act(() => { el.dispatchEvent(new Event('touchmove', { bubbles: true })); scrollTo(1300); vi.advanceTimersByTime(200); });
+    expect(el.scrollTop).toBe(1300);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
+
+  it('a finger on a page whose words are not drawn yet does not lose the place', () => {
+    tab.scrollPositions['letter-beta'] = { y: 1234, pct: 0.5, anchorKey: 'beta:9', anchorOff: 0 };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    act(() => { el.dispatchEvent(new Event('touchmove', { bubbles: true })); vi.advanceTimersByTime(100); });
+    expect(document.body.classList.contains('scroll-restoring')).toBe(true);   // still looking for it
+    expect(el.scrollTop).toBe(1234);
+  });
+
   it('retries the restore until the scroll container mounts (cold-boot: __scrollEl null)', () => {
     // The real cold-boot failure: the restore runs while the lazy-corpus loading
     // view is up, so the chapter's scroll container (__scrollEl) hasn't mounted

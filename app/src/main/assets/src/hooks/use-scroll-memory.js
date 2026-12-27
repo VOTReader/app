@@ -98,7 +98,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
-import { captureAnchor, placeTarget, atTextEnd, announcePlaced } from '../utils/scroll-place.js';
+import { anchorContentTop, captureAnchor, placeTarget, atTextEnd, announcePlaced } from '../utils/scroll-place.js';
 import { lineToKeep } from '../utils/page-line.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { pageToTop } from '../utils/page-top.js';
@@ -228,7 +228,9 @@ function recordOf({ key: _key, ...rec }) { return rec; }
 var HOLD_MS = 6000;
 /** Told when a link lands on the page (the hook's own `vot:landing` listener), for the restore that still runs. */
 var __landRestore = function () {};
-var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
+var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'], MOVES = ['touchmove', 'wheel'];
+/** On the document, as they pass it. @param {'add' | 'remove'} way @param {string[]} types @param {() => void} fn */
+function hear(way, types, fn) { types.forEach(function (t) { document[/** @type {'addEventListener'} */ (way + 'EventListener')](t, fn, /** @type {any} */ ({ capture: true, passive: true })); }); }
 /** @param {any} saved @param {(() => void) | null} [onRead]  given for a page opened anew: one he had read to its end then opens at
  *  its top, and this is told so. */
 function startRestore(saved, onRead) {
@@ -278,7 +280,7 @@ function startRestore(saved, onRead) {
     if (moved) { moved.disconnect(); moved = null; }
     held.style.overflowAnchor = '';
     clearTimeout(lateTimer);
-    HANDS.forEach(function (t) { document.removeEventListener(t, release, true); });
+    hear('remove', HANDS, release);
   }
   function hold() {
     var el = __scrollEl;
@@ -300,13 +302,20 @@ function startRestore(saved, onRead) {
     for (var i = 0; i < el.children.length; i++) late.observe(el.children[i]);
     moved = new MutationObserver(keep);
     moved.observe(el, { childList: true, subtree: true });
-    HANDS.forEach(function (t) { document.addEventListener(t, release, { capture: true, passive: true }); });
+    hear('add', HANDS, release);
     lateTimer = setTimeout(release, HOLD_MS);
   }
+  // A page shorter now than the place is deep (an entry read, not written) is held at its end while more may still be drawn.
+  // His finger on what is there ends that: the page did not move under it for a second and a half.
+  var hand = false;
+  var onHand = function () { hand = !!__scrollEl && (!anchorKey || anchorContentTop(__scrollEl, anchorKey) != null); };
+  var over = function () { hear('remove', MOVES, onHand); document.body.classList.remove('scroll-restoring'); };
+  hear('add', MOVES, onHand);
   var land = function () {
-    if (landed) { settle(); return; }
+    if (landed) { hear('remove', MOVES, onHand); settle(); return; }
     tries += 1;
     var deadline = tries >= MAX_TRIES;
+    if (hand || (deadline && !__scrollEl)) { over(); return; }
     if (__scrollEl) {
       void __scrollEl.scrollHeight; // force real-geometry layout (cv lifted)
       var t = best();
@@ -318,19 +327,15 @@ function startRestore(saved, onRead) {
       var tallEnough = (__scrollEl.scrollHeight - __scrollEl.clientHeight) >= t.y - 2;
       // A list that has been drawn a while without the row he left at: the row is gone (a note deleted, a bookmark moved).
       var rowGone = tries > ROW_TRIES && !!__scrollEl.querySelector('[data-place]');
-      if (t.anchored || ((!anchorKey || rowGone) && tallEnough) || deadline) { settle(); return; }
-    } else if (deadline) {
-      document.body.classList.remove('scroll-restoring');
-      return;
+      if (t.anchored || ((!anchorKey || rowGone) && tallEnough) || deadline) { hear('remove', MOVES, onHand); settle(); return; }
     }
     raf = requestAnimationFrame(land);
   };
   land();
   return function () {
     release();
-    cancelAnimationFrame(raf);
-    if (raf2) cancelAnimationFrame(raf2);
-    document.body.classList.remove('scroll-restoring');
+    cancelAnimationFrame(raf); cancelAnimationFrame(raf2);
+    over();
   };
 }
 
