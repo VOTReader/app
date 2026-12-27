@@ -13,12 +13,12 @@ afterEach(() => { delete globalThis.COL_BY_KEY; delete globalThis.colLetterArr; 
 
 describe('who made a song', () => {
   const versions = [song({ id: '1', cr: 'keeljerry69' }), song({ id: '2' }), song({ id: '3', cr: 'hmarie777', g: 'country' }), song({ id: '4', cr: 'keeljerry69' }), song({ id: '5' })];
-  it('gives each person their own versions, in order, and the nameless last', () => {
-    expect(songPeople(versions).map((p) => [personName(p), p.songs.map((s) => s.id).join('')])).toEqual([['keeljerry69', '14'], ['hmarie777', '3'], ['Name not known', '25']]);
+  it('gives each person their own versions, in the order the versions stand; the nameless ones are together', () => {
+    expect(songPeople(versions).map((p) => [personName(p), p.songs.map((s) => s.id).join('')])).toEqual([['keeljerry69', '14'], ['Name not known', '25'], ['hmarie777', '3']]);
     expect(songPeople([])).toEqual([]);
   });
   it('says how many, or what the one is', () => {
-    expect(songPeople(versions).map(personWord)).toEqual(['2 versions', 'Country', '2 versions']);
+    expect(songPeople(versions).map(personWord)).toEqual(['2 versions', '2 versions', 'Country']);
     expect(versionWord(song({ lang: 'es' }))).toBe('Spanish');
     expect(versionWord(song({ dv: 'spoken-music' }))).toBe('Spoken');
     expect(versionWord(song({ g: '' }))).toBe('');
