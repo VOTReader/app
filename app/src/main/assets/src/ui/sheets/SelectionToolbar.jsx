@@ -156,7 +156,7 @@ function webDoorOf(selInfo) {
 function wordAbout(run, x, y) {
   const keys = (run.dataset.ow || run.dataset.hlKey).split(' '), on = caretAt(document, x, y), web = webDoorOf({ hlKey: keys[0] });
   return { tab: 'words', label: passageLabel(keys[0], keys[keys.length - 1]), parts: partsOf(keys), edition: 'orig', run: run.textContent,
-    offset: on ? offsetIn(run, on.node, on.offset) : 0, web: web && web.start };
+    offset: Math.max(0, on ? offsetIn(run, on.node, on.offset) : 0), web: web && web.start };
 }
 
 /* The reference a shared passage carries (passageLabel: "John
