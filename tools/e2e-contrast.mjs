@@ -481,8 +481,7 @@ async function runTheme(theme) {
     });
     await soft('link', async () => {
       await must(select(1, 0, 40), 'selection'); await sleep(1200); await tap('^link$'); await sleep(900); await tap('^browse$'); await tap('^search$');
-      await typeIn('input[type="search"], input', 'John 15'); await sleep(2000); await tap('john 15new testament'); await sleep(1500);
-      await tap('^select verse 5$'); await tap('^link to john 15'); await sleep(900); await tap('^done$');
+      await typeIn('input[type="search"], input', 'John 15:5'); await sleep(2000); await tap('^passagejohn 15:5'); await sleep(900); await tap('^done$');
     });
     await soft('bookmark', async () => { await ev(() => { if (window.__hideSelectionToolbar) window.__hideSelectionToolbar(); getSelection().removeAllRanges(); }); await tap('^bookmark$'); await sleep(900); /* bookmarks 2 (bc436b8b9): the top-bar bookmark saves on the tap, no sheet */ });
     // every colour in every mark style, as rows the Highlights list draws (copies of the real highlight's place)
