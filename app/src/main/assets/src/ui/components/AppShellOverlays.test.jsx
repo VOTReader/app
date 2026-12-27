@@ -47,7 +47,7 @@ describe('one tap to Your data goes to Settings once', () => {
     const goSettings = vi.fn();
     const tabState = { tabs: [{ screen: 'about' }], activeTabIdx: 0, setTabs: none, setActiveTabIdx: none };
     const App = () => {
-      useTour({ goHome: none, goScripturesHome: none, goJournalHub: none, setScreen: none, setLetterId: none, tabState, withLivePlace: (/** @type {any} */ t) => t, forgetLivePlace: none });
+      useTour({ goHome: none, goScripturesHome: none, goJournalHub: none, setScreen: none, setLetterId: none, pushFromLetter: none, tabState, withLivePlace: (/** @type {any} */ t) => t, forgetLivePlace: none });
       return <AppShellOverlays screen="about" setScreen={none} goSettings={goSettings} />;
     };
     render(<App />);
