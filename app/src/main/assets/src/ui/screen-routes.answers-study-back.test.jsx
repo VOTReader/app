@@ -154,6 +154,38 @@ describe('a link to a whole collection', () => {
   });
 });
 
+/* 12-27: "Browse all topics" in a plan's topic opened the landing with no way back: Back went Home, and the plan was left. */
+describe('the landing, from a topic', () => {
+  const prior = readingHost();
+  afterEach(() => { setReadingHost(prior); });
+  const leave = (tab, open) => {
+    setReadingHost({ tab: () => ({ screen: 'answers-entry', letterId: 'the-topic', ...tab }) });
+    const { props, nav } = topicNav({ settings: { searchEnabled: false } });
+    open(nav);
+    return [props.navigateToLink.mock.calls, props.setScreen.mock.calls];
+  };
+
+  it('in a plan it is a side trip, as what any link there opens is; in his own reading it is the way up', () => {
+    registerReadingList('pathplan', (id) => ({ id, next: () => null, prev: () => null, Bar: () => null }));
+    const side = [[{ screen: 'answers-home' }, { sourceLetterTitle: 'Who Is The Holy Spirit?' }]];
+    for (const open of [(n) => n.openLanding(), (n) => n.searchLibrary('new moon')]) {   // Search switched off: the landing's own finder
+      expect(leave({ listId: 'pathplan:1', listAt: 'answers:the-topic' }, open)).toEqual([side, []]);
+      expect(leave({}, open)).toEqual([[], [['answers-home']]]);
+    }
+  });
+
+  it('its Back returns there', () => {
+    const back = (over) => {
+      const { props } = topicNav({ screen: 'answers-home', letterId: null, tapThroughBack: vi.fn(), ...over });
+      const el = buildScreenRoutes(props)['answers-home']();
+      el.props.onBack();
+      return [el.props.backTo, props.tapThroughBack.mock.calls.length, props.goHome.mock.calls.length];
+    };
+    expect(back({ backHint: { title: 'Who Is The Holy Spirit?', volumeLabel: null } })).toEqual(['Who Is The Holy Spirit?', 1, 0]);
+    expect(back({ backHint: null })).toEqual([undefined, 0, 1]);
+  });
+});
+
 /* 12-27: a plan's topic, read to its end, moved the Answers page's "Continue" from the reader's own place to the topic
    after the plan's. A plan never moves the reader's own reading (utils/plan-mode.js). */
 describe('a topic read to its end', () => {
