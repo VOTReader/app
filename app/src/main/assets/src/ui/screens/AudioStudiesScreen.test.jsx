@@ -5,6 +5,9 @@
    COL_BY_KEY.get('study') false. The hub now carries one "Bible/Letter Studies" row (only once a study has a
    recording), the Studies screen lists every study in its reading order with an honest count and badge, and a
    study opens the same recordings screen a collection does, playing the study's chapters as one queue. */
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -186,6 +189,11 @@ describe('the Studies screen (listen.html au-studies)', () => {
 });
 
 describe('a study in the recordings screen', () => {
+  it('a text-only part whose name takes two lines starts at the edge, as the line it stands in: a button centers its own', () => {
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'app.css'), 'utf8');
+    expect(css.match(/\.audio-collection-text-only-link \{[^}]*\}/)?.[0]).toContain('text-align:left');
+  });
+
   it('lists the recorded chapters, counts the rest, and plays the study as one queue', () => {
     const onOpenText = vi.fn();
     render(<AudioCollectionScreen volKey="study:lamb-of-god" onBack={noop} onOpenText={onOpenText} {...common} />);
