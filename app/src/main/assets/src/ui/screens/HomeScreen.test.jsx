@@ -427,7 +427,7 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     const card = document.querySelector('.home-now');
     expect(card.textContent).toContain('John 16');
     fireEvent.click(card);
-    expect(onContinue).toHaveBeenCalledWith({ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 16 });
+    expect(onContinue).toHaveBeenCalledWith({ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 16, next: true });
     // Inside a place it stays in it: after Revelation comes a letter, which is not the Bible's to offer.
     const bible = (e) => e.type === 'chapter';
     expect(continueEntry([{ ...john, bookId: 'revelation', bookTitle: 'Revelation', chapterNum: 22 }], bible)).toMatchObject({ bookId: 'revelation', chapterNum: 22 });
