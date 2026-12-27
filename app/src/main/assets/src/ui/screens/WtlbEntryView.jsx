@@ -24,7 +24,7 @@ import { passageTextBefore } from '../../utils/answers-contents.js';
 import { answersAnchorPara, answersMetaFor } from '../../utils/answers-sections.js';
 import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
-import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
+import { MiniTitleBand, stickyCover, HAND } from '../components/MiniTitleBand.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
 import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
@@ -188,16 +188,25 @@ export function WtlbEntryView(props) {
     if (found < 0) return;
     setLandedPara(found);
     setLandedOff(off);
-    const timer = setTimeout(() => {
+    const land = () => {
       const el = wtlbMainRef.current && keyedBlock(wtlbMainRef.current, paraKey(keyId, entry.paragraphs, found));
       if (!el) return;
       // the landed words: a tall paragraph centres on them, and a landing that named its paragraph marks them (F1)
       const range = markRange(surpriseAnchor.mark, el) || landingRange(el, excerpt);
       scrollLandingIntoView(el, range, scrollBehavior());
       if (Number.isInteger(para)) markLanding(range);
-    }, 150);
-    const fadeTimer = setTimeout(() => { setLandedPara(-1); setLandedOff(null); clearLanding(); }, 4000);
-    return () => { clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); };
+    };
+    let timer = setTimeout(land, 150);
+    // A topic's sidecar that comes meanwhile (a slow line) lays the text anew and stops the page on its way: on to the words, unless he has taken it over.
+    const again = () => { clearTimeout(timer); timer = setTimeout(land, 150); };
+    const his = () => window.removeEventListener('vot-hl-dom', again);
+    window.addEventListener('vot-hl-dom', again);
+    HAND.forEach((t) => window.addEventListener(t, his, { capture: true, passive: true }));
+    const fadeTimer = setTimeout(() => { setLandedPara(-1); setLandedOff(null); clearLanding(); his(); }, 4000);
+    return () => {
+      clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); his();
+      HAND.forEach((t) => window.removeEventListener(t, his, true));
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.paragraphs is corpus data; entry.id identifies the entry (same contract as the refAnalysis memo above)
   }, [surpriseAnchor, entry.id, ansReady]);
   React.useEffect(() => {
