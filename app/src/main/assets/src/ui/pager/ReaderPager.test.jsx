@@ -198,6 +198,18 @@ describe('ReaderPager', () => {
     act(() => { turnPage('next'); }); await quiet();
     expect(live().querySelector('h1').textContent).toBe('genesis 6'); expect(told.auto.canTurn).toBe(false);   // nothing comes after it in this list
   });
+
+  // A plan with a finish date shares its days out anew while a reading of it lies open: a morning has more than the evening before.
+  it('turns to the page the list has next now, not to the one that waited there', async () => {
+    let last = 5;
+    registerReadingList('trial', () => ({ id: 'trial:1', next: (p) => (p.bookId === 'exodus' ? null : p.chapter < last ? nextPlace(p) : placeOfKey('exodus:1')), prev: (p) => (p.chapter > 5 ? prevPlace(p) : null) }));
+    await open({ ...TAB, listId: 'trial:1', listAt: 'genesis:5' });
+    const here = live(); expect(page('exodus:1')).toBeTruthy();
+    last = 7; act(() => { draw((t) => ({ ...t })); }); await quiet();
+    expect(page('exodus:1')).toBeNull(); expect(live()).toBe(here);
+    act(() => { turnPage('next'); }); await quiet();
+    expect(live().querySelector('h1').textContent).toBe('genesis 6');
+  });
 });
 
 describe('ReaderStill', () => {

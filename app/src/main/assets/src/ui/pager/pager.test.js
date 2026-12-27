@@ -44,6 +44,11 @@ describe('page-window', () => {
     const x = follow(w, /** @type {any} */ ({}), 'x', 'e'); expect(x.pages).toHaveLength(1); expect(x.at).toBe(0);
     expect(follow(w, /** @type {any} */ ({}), 'c', 'another tab').pages).toHaveLength(1);
   });
+  it('a page mounted where another waits takes its place; never the page being read, and not for the same page', () => {
+    let w = openWindow(/** @type {any} */ ({}), 'a', 'e'); w = mounted(w, { ...pg('b'), slot: 1 });
+    expect(mounted(w, { ...pg('b'), slot: 1 })).toBe(w); expect(mounted(w, { ...pg('c'), slot: 0 })).toBe(w);
+    const v = mounted(w, { ...pg('c'), slot: 1 }); expect(v.pages.map((p) => p.key)).toEqual(['a', 'c']); expect(v.pages[0]).toBe(w.pages[0]);
+  });
   it('at rest three pages stay, and counting anew moves none of them', () => {
     let w = openWindow(/** @type {any} */ ({}), 'a', 'e'); for (const [k, s] of /** @type {any} */ ([['b', 1], ['c', 2]])) w = turned(mounted(w, { ...pg(k), slot: s }), s, k);
     w = trimmed(w); expect(w.pages.map((p) => p.key)).toEqual(['b', 'c']); const ids = w.pages.map((p) => p.id);
