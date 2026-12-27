@@ -24,6 +24,7 @@
 import { showUndoToast } from '../utils/toast.js';
 import { tabContentKey, tabLabel } from '../utils/tabs.js';
 import { useRefMirror } from './use-ref-mirror.js';
+import { clearSuppressNextHistoryPush } from './use-history-sync.js';
 
 /** The new tab's id while a click is sent on for it. What it opens nobody reads yet, so it is no resume place and starts no
     reading day (the Contents page under it gained a "Continue" card of a letter never seen); once that tab is on screen,
@@ -73,6 +74,7 @@ export function useNewTabClick({ tabState, switchToTab, cancelDwell, withLivePla
         if (i < 0 || prev.length !== tabs.length || prev.length >= now.current.max || tabContentKey({ ...prev[i], plansAt: was.plansAt }) === tabContentKey(was)) return prev;   // a page inside Reading plans is the screen's own (plan-nav.js)
         opened = { ...prev[i], id, pinned: false, customTitle: null, title: null, subtitle: null };   // what this page was called is not the other's name
         if (prev[i].scrollPositions === was.scrollPositions) opened.scrollPositions = scrollPositions;   // else a turned page's own
+        clearSuppressNextHistoryPush();   // a way back opened there is no step back here
         if (front) setActiveTabIdx(prev.length);
         return [...prev.map((t) => (t === prev[i] ? was : t)), opened];
       });
