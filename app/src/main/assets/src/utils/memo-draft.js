@@ -73,12 +73,14 @@ export async function takeUp(id, own) {
   return !(await J.mediaIdsOnDisk()).concat(J.collectAllMediaIds()).includes(id);
 }
 /** Deletes a photo or recording that no entry names, unless another tab has it in hand. No tab saves its journal meanwhile. Where
- *  the disk does not say, it stays (and rejects). @param {string} id @param {boolean} [own] */
-export async function dropMedia(id, own) {
+ *  the disk does not say, it stays (and rejects). `eid`: the entry it was cut from. While that is open elsewhere too it stays for the
+ *  weekly sweep: a caption written under it there brings its part back. @param {string} id @param {boolean} [own] @param {string} [eid] */
+export async function dropMedia(id, own, eid) {
   const J = _app().JournalStore;
+  const drop = () => J.withSavesHeld(async () => { if (await takeUp(id, own)) await _app().JournalMediaStore.delete(id); });
   try {
     await J.whenSaved();
-    await J.withSavesHeld(async () => { if (await takeUp(id, own)) await _app().JournalMediaStore.delete(id); });
+    await (eid && navigator.locks ? navigator.locks.request(ENTRY + eid, { ifAvailable: true }, (alone) => alone && drop()) : drop());
   } finally { letTakeGo(id); }
 }
 /** The sheet is done with it. `kept`: it went without Save or Discard, and the take is offered back from now on.
