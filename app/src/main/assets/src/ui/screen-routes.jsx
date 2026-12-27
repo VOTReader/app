@@ -827,7 +827,7 @@ export function buildScreenRoutes({
     const draft = planOfLink(value);
     if (!draft) return false;
     const plansAt = planNavNow();
-    _openPlansAt([{ v: 'home' }, { v: 'start' }], draft);
+    _openPlansAt([{ v: 'start' }], draft);
     setNavOrigin(_hereOrigin({ plansAt }));
     return true;
   };
