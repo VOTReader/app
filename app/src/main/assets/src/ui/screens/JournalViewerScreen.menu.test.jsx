@@ -163,6 +163,19 @@ describe('JournalViewerScreen — decongested nav + ⋯ entry menu', () => {
     expect(window.JournalStore.remove).toHaveBeenCalledWith('e1');
     expect(onBack).toHaveBeenCalled();
   });
+
+  it.each([
+    ['1 link', '1 link in it is deleted too.'],
+    ['2 links', '2 links in it are deleted too.'],
+    ['1 note and 1 link', '1 note and 1 link in it are deleted too.'],
+  ])('its questions say what goes with the entry: %s', (kept, said) => {
+    setupGlobals();
+    window.JournalStore.associatedDataSummary = () => kept;
+    const { container } = render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Entry options'));
+    fireEvent.click(screen.getByText('Delete entry'));
+    expect((container.ownerDocument.querySelector('.jrn-tripledel-question') || container).textContent).toBe('Step 1 of 3. This deletes the whole entry. ' + said);
+  });
 });
 
 describe('JournalViewerScreen — inline {{ref:}} links actually navigate (dead-UI sweep 2026-07-12)', () => {
