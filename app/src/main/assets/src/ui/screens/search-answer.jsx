@@ -311,9 +311,16 @@ export function SrchAnswer({ a, card, direct, onSelect, onOpenCite, onTab, more 
   return (
     <>
       {buildInfo.error && <div className="srch-error">{buildInfo.error}</div>}
+      {suggest}
+
+      {state.error && <div className="srch-error">Search didn’t work: {state.error}</div>}
+
+      {start}
+
+      {/* Under what the page has of its own: that stands still when the bar goes. */}
       {buildInfo.building ? (
         <div className="srch-progress">
-          <span>Getting search ready…{buildInfo.progress ? ' ' + buildInfo.progress.done.toLocaleString() + ' of ' + buildInfo.progress.total.toLocaleString() : ''}</span>
+          <span>Getting search ready…</span>
           {buildInfo.progress ? (
             <div className="srch-progress-bar">
               <div className="srch-progress-bar-fill" style={{ width: 100 * buildInfo.progress.done / Math.max(1, buildInfo.progress.total) + '%' }} />
@@ -321,12 +328,6 @@ export function SrchAnswer({ a, card, direct, onSelect, onOpenCite, onTab, more 
           ) : null}
         </div>
       ) : null}
-
-      {suggest}
-
-      {state.error && <div className="srch-error">Search didn’t work: {state.error}</div>}
-
-      {start}
 
       {/* Nothing to search for: an emoji or punctuation alone left a blank screen. */}
       {q && !/[\p{L}\p{N}]/u.test(q) && !suggest ? <p className="srch-line">{TYPE_SOMETHING}</p> : null}

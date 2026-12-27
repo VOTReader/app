@@ -4047,13 +4047,12 @@
     .srch-place-go { flex-shrink:0; color:var(--gold-dim); font-size:var(--fs-15); }
     .srch-more-link { background:none; border:none; padding:0.6rem 0.15rem; margin:-0.6rem -0.15rem; color:var(--gold-bright); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:0.15em; }
     .srch-error { padding:1rem 1.2rem; color:#d98888; font-family:var(--font-ui); font-size:var(--fs-14); background:rgba(217,136,136,0.06); border-bottom:1px solid rgba(217,136,136,0.3); }
-    .srch-progress { padding:0.5rem 1rem; background:var(--bg2); color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; }
+    .srch-progress { margin:18px calc(var(--gutter) + 2px) 0; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; }
     .srch-progress-bar { height:2px; background:var(--gold-border); margin-top:0.35rem; border-radius:1px; overflow:hidden; }
     .srch-progress-bar-fill { height:100%; background:var(--gold); transition:width 0.2s; }
     /* a search under way: a line along the foot of the tabs, so nothing moves for it */
     .srch-busy { position:absolute; left:var(--r-field); right:var(--r-field); bottom:-1px; height:2px; overflow:hidden; pointer-events:none; }
     .srch-busy::after { content:""; display:block; width:38%; height:100%; background:var(--gold); animation:srch-indet 1.2s ease-in-out infinite; }
-    .srch-progress-bar-fill.srch-indeterminate { width:38%; animation:srch-indet 1.2s ease-in-out infinite; }
     @keyframes srch-indet { 0% { transform:translateX(-110%); } 100% { transform:translateX(270%); } }
     /* ── WA3 search (v2 search.html, sheets v2-search-1..3): the box a pill, the tabs a segmented control, rows and
        cards on the surfaces, labels in sentence case but the 12px section label. Tokens carry the light theme. ── */

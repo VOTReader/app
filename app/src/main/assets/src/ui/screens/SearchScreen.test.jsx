@@ -184,8 +184,26 @@ describe('the search', () => {
     const p = props({ onCommand: vi.fn(), settings: { translation: 'kjv' } });
     await typeIn(p, '/home');
     expect(engine().init).toHaveBeenCalledWith(expect.objectContaining({ translation: 'kjv' }));
-    expect(document.querySelector('.srch-progress').textContent).toBe('Getting search ready… 5 of 10');
+    expect(document.querySelector('.srch-progress').textContent).toBe('Getting search ready…');
+    expect(/** @type {any} */ (document.querySelector('.srch-progress-bar-fill')).style.width).toBe('50%');
     expect(p.onCommand).toHaveBeenCalledWith('home');
+  });
+
+  // The first visit builds the index for some seconds (Rook, Patch 12-26: a black page): the start page needs none of it.
+  it('the start page stands while the index is built, and does not move when it is', async () => {
+    let built = () => {};
+    engine().getState = () => ({ ready: false, building: true });
+    engine().init = vi.fn((o) => { o.onProgress(5, 10); return new Promise((r) => { built = () => r(true); }); });
+    const p = props();
+    const { container } = render(<SearchScreen {...p} />);
+    await settle(0);
+    const picks = container.querySelector('.srch-goto'), bar = container.querySelector('.srch-progress');
+    expect(picks).toBeTruthy();
+    expect(picks.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING, 'the bar is under it').toBeTruthy();
+    built();
+    await settle(0);
+    expect(container.querySelector('.srch-goto')).toBe(picks);
+    expect(container.querySelector('.srch-progress')).toBeNull();
   });
 
   it('an index ready for another edition is built again', async () => {
