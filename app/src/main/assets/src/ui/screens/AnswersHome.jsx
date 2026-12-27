@@ -78,9 +78,12 @@ export function openAnswersLandingWith(q) {
   keepLanding({ query: q || '' });
 }
 
-/* Recent searches: on this device only (f06c), the last five a reader went on to open. */
+/* Recent searches: on this device only (f06c), the last five a reader went on to open. History off keeps and shows none
+   (Settings › History), as in Search. */
 const RECENT_KEY = 'vot-answers-recent';
+const historyOff = () => typeof StateStore !== 'undefined' && StateStore.get().settings?.historyEnabled === false;
 function readRecent() {
+  if (historyOff()) return [];
   try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 5) : []; } catch (_e) { return []; }
 }
 function writeRecent(list) {
@@ -88,7 +91,7 @@ function writeRecent(list) {
 }
 function rememberQuery(q) {
   const t = String(q || '').trim();
-  if (t.length < 2) return;
+  if (t.length < 2 || historyOff()) return;
   writeRecent([t].concat(readRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())).slice(0, 5));
 }
 

@@ -567,6 +567,24 @@ describe('AnswersHome — search (f06)', () => {
     expect(localStorage.getItem('vot-answers-recent')).toBeNull();
   });
 
+  it('with History off no search is kept, and none shows: Settings says so of "your recent searches"', () => {
+    localStorage.setItem('vot-answers-recent', JSON.stringify(['sabbath']));
+    const settings = { historyEnabled: false };
+    vi.stubGlobal('StateStore', { get: () => ({ settings }) });
+    try {
+      const off = render(<AnswersHome {...base} />);
+      fireEvent.focus(field());
+      expect(document.querySelector('.ans-recent')).toBeNull();
+      fireEvent.change(field(), { target: { value: 'pride' } });
+      fireEvent.click(document.querySelector('.ans-res'));
+      off.unmount(); resetAnswersLanding();
+      settings.historyEnabled = true;
+      render(<AnswersHome {...base} />);
+      fireEvent.focus(field());
+      expect(texts('.ans-recent .ans-row-title')).toEqual(['sabbath']);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('×, Clear and a recent search keep the keyboard up without calling the finger off: Safari then sends no click', () => {
     localStorage.setItem('vot-answers-recent', JSON.stringify(['sabbath']));
     render(<AnswersHome {...base} />);
