@@ -64,6 +64,20 @@ describe('tabContentKey', () => {
       expect(tabContentKey({ screen: 'bible-ch', bookId: 'john', chapterNum: 1, searchQuery: 'grace', audioColKey: 'v2', journalEntryId: 'j1' })).toBe(plain);
       expect(plain).toBe('bible-ch|john|1|||||');
     });
+    it('nor does the page the tab was on before: Home from a letter, a study or the Garden is Home', () => {
+      const home = tabContentKey({ screen: 'home', gardenPage: 1 });
+      expect(home).toBe('home|||||||1');               // as its picture was kept until now
+      expect(tabContentKey({ screen: 'home', letterId: 'chosen-by-god', studyId: 'purity', studyChapterId: 'ch1', genreId: 'law', bookId: 'john', chapterNum: 3, gardenPage: 9 })).toBe(home);
+      const letter = tabContentKey({ screen: 'vot-letter', letterId: 'the-wide-path' });
+      expect(tabContentKey({ screen: 'vot-letter', letterId: 'the-wide-path', bookId: 'john', chapterNum: 3 })).toBe(letter);
+      expect(letter).not.toBe(tabContentKey({ screen: 'vot-letter', letterId: 'chosen-by-god' }));
+    });
+    it('and each page keyed by a field of its own stays apart by it', () => {
+      for (const [screen, field, a, b] of /** @type {[string, string, any, any][]} */ ([
+        ['bible-idx', 'bookId', 'john', 'mark'], ['matthew-ch', 'chapterNum', 5, 6], ['bible-study-index', 'studyId', 'purity', 'matthew-5'],
+        ['bible-study-chapter', 'studyChapterId', 'b1', 'b2'], ['answers-group', 'letterId', '1', '2'], ['garden-view', 'gardenPage', 8, 9],
+      ])) expect(tabContentKey({ screen, [field]: a }), screen).not.toBe(tabContentKey({ screen, [field]: b }));
+    });
     it('collection tabs on different collections stay apart', () => {
       expect(tabContentKey({ screen: 'audio-library-collection', audioColKey: 'v2' }))
         .not.toBe(tabContentKey({ screen: 'audio-library-collection', audioColKey: 'study:matthew' }));
