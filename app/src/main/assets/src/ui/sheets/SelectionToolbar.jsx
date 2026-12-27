@@ -1627,6 +1627,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         e.preventDefault();
         takeStep(step);
       }}
+      // Between the buttons it would take the focus, and Safari lets go of the words then: the verse was lit no more.
+      onMouseDown={(e) => { if (!(/** @type {Element} */ (e.target).closest('button'))) e.preventDefault(); }}
       onPointerDown={(e) => {
         e.stopPropagation();
         suppressRef.current = true;
