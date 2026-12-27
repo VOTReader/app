@@ -1137,7 +1137,8 @@ describe('useScrollMemory — journal viewer/editor keys are PER-ENTRY', () => {
 });
 
 describe('useScrollMemory — one journal entry, read and written', () => {
-  const at = (screen, id) => baseProps({ screen, letterId: null, journalEntryId: id });
+  // The tab as it is when the page is drawn: the place he leaves is not in it yet (the test read it there, and the app went to the top).
+  const at = (screen, id) => baseProps({ screen, letterId: null, journalEntryId: id, activeTab: { ...tab } });
   it('Edit and Done keep the page where it stands, whatever place the other view held', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-editor', 'e1') });
     settleRestoreRaf();
