@@ -138,6 +138,18 @@ describe('a Replace\'s result', () => {
     expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Keep it as it is' })).toBeTruthy();
   });
+  it('one that died before its marker reached the disk is known by its copy; one that runs in another tab is not shown', async () => {
+    await saveMergeUndo({ token: 'r9', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace', status: 'running' });
+    /** @type {any} */ let release; const isHeld = new Promise((r) => { void navigator.locks.request('votreader-backup-import', () => new Promise((go) => { release = go; r(undefined); })); });
+    await isHeld;
+    const { container, unmount } = render(<MergeResultSheet />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    expect(container.innerHTML).toBe('');
+    unmount(); release();
+    render(<MergeResultSheet />);
+    expect(await screen.findByText('The restore didn’t finish')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+  });
   it('a failed Undo names the restore', async () => {
     const toast = vi.fn(); /** @type {any} */ (globalThis).showToast = toast;
     const g = /** @type {any} */ (globalThis);
