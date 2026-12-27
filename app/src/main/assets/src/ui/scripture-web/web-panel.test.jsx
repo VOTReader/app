@@ -641,6 +641,17 @@ describe('verse mode: John 3:16', () => {
     expect(props.lightThreads).not.toHaveBeenCalled();
   });
 
+  // 1 Corinthians 13:1-13, opened first thing: five of its verses said "on your path"
+  it('a passage says nothing of its own verses: nobody has walked to them', () => {
+    const first = g.chapters.find((c) => g.books[c[0]].id === '1corinthians' && c[1] === 13)[2], last = first + 12;
+    const stop = { verse: first, label: '1 Corinthians 13:1-13', open: { mode: 'verse', verse: first, verseEnd: last } };
+    const notes = (/** @type {any} */ t) => { const { panel } = mount({ detail: found({ kind: 'verse', verse: first, verseEnd: last }), journey: journeyOf(t) }); const all = heads(panel).map((h) => (h.querySelector('.sw-vr-note') || { textContent: '' }).textContent); cleanup(); return all; };
+    expect(notes(arrive(EMPTY_TRAIL, stop)).filter((n) => n.includes('on your path'))).toEqual([]);
+    // a verse walked to before is still one of the path
+    const far = pm.threadsFrom(g, first, last, 'famous').rows.find((r) => r.otherVerse < first || r.otherVerse > last);
+    expect(notes(arrive(arrive(arrive(EMPTY_TRAIL, { verse: far.otherVerse, label: '', open: { mode: 'verse', verse: far.otherVerse } }), { verse: 5, label: '', open: { mode: 'verse', verse: 5 } }), stop)).join()).toContain('on your path');
+  });
+
   it('the list says which verse the reader came from, and which are on their path', () => {
     const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows;
     const at = (r, arc) => [r.otherVerse, r.other.label, arc];
