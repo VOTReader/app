@@ -111,6 +111,11 @@ function _report(what, ...args) {
   }
 }
 
+/** The visit that counts now, told that its page is not read after all. @type {((key: string) => void) | null} */
+var onUnread = null;
+/** Undo (useReadProgress): if it is the page on the screen, its counting begins anew. @param {string} key */
+export function readUndone(key) { if (onUnread) onUnread(key); }
+
 /**
  * The detector. Mounted by ScreenLayout on every screen; it self-arms
  * only while a reading view holds the __onReadingComplete bridge, so on
@@ -141,6 +146,20 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var begun = false;
     var trackKeySnapshot = /** @type {string | null} */ (null);
     var readBefore = false;   // when the visit began
+    var undone = false;
+    // After an Undo what this visit counted is void: with it the page marked itself read again a few seconds later. It counts
+    // anew once its end is off the screen: what he reads on is kept then, and gone through again it marks itself.
+    var unread = function(/** @type {string} */ key) {
+      var meta = window.__readTrackerMeta;
+      if (key !== (trackKeySnapshot || (meta && meta.key))) return;
+      trackKeySnapshot = key;
+      byKey.clear();
+      totalWords = creditedWords = activeMs = reportedCount = 0;
+      completedFired = begun = false;
+      readBefore = undone = true;
+      measuredAt = '';
+    };
+    onUnread = unread;
 
     // Current candidates in document order, excluding [inert] subtrees
     // (portaled peek clones must never contribute). Falls back to the
@@ -274,7 +293,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var rootRect = root.getBoundingClientRect();
       var rootH = rootRect.height || root.clientHeight || 0;
       var at = root.scrollTop;
-      if (!begun && at < rootH) begun = !atTextEnd(root, at);
+      if (!begun && (undone || at < rootH)) begun = !atTextEnd(root, at);
       var size = rootRect.width + ' ' + rootH + ' ' + root.scrollHeight;
       var measure = size !== measuredAt;
       measuredAt = size;
@@ -304,7 +323,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         }
       }
 
-      if (!completedFired && totalWords > 0) {
+      if (!completedFired && totalWords > 0 && (begun || !undone)) {
         var coverage = creditedWords / totalWords;
         if (coverage >= COVERAGE_REQUIRED && activeMs >= requiredMs) {
           completedFired = true;
@@ -324,6 +343,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
 
     return function() {
       clearInterval(interval);
+      if (onUnread === unread) onUnread = null;
       watch.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       // Leaving mid-read: persist the frontier (what was actually read this

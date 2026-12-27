@@ -120,6 +120,7 @@ export function useMarkAsRead(enabled, onMarkRead, trackKey) {
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
+import { readUndone } from './use-read-tracker.js';
 import { COL_BY_KEY } from '../data/scripture-resolution.js';
 import { ReadingStreakStore } from '../stores/reading-streak-store.js';
 import { allowProgressClear } from '../stores/store-merge.js';
@@ -303,6 +304,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
     const key = getReadKey(bid, cid);
     claimedRef.current.delete(key);
     window.__readClaimed = null;
+    readUndone(key);
     HistoryStore.finish(bid, cid, false);   // and Continue stays on the page
     setReadItems((prev) => { const next = { ...prev }; delete next[key]; return next; });
     // Symmetric with markRead's manual claim, which clears the frontier:
