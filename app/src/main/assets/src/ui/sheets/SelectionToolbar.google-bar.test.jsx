@@ -120,6 +120,44 @@ describe('the sheet stands clear of Google’s bar', () => {
   });
 });
 
+describe('Chrome widens the held word itself', () => {
+  // The words stand in the middle of the glass (jsdom draws nothing).
+  beforeEach(() => {
+    const box = /** @type {any} */ ({ left: 20, right: 60, width: 40, top: 300, bottom: 328, height: 28, x: 20, y: 300 });
+    /** @type {any} */ (Range.prototype).getClientRects = () => [box];
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(/** @this {Element} */ function () {
+      return /** @type {any} */ (this.matches('.screen-scroll') ? { left: 0, right: 400, width: 400, top: 0, bottom: 700, height: 700 } : { left: 0, right: 0, width: 0, top: 0, bottom: 0, height: 0 });
+    });
+  });
+  afterEach(() => { delete /** @type {any} */ (Range.prototype).getClientRects; vi.restoreAllMocks(); });
+
+  it('the sheet stays, and is for the new words', async () => {
+    render(<Reader />);
+    hold(verse(1), 12, 15);
+    changed();
+    await wait(200);
+    const t = /** @type {Text} */ (verse(1).firstChild);
+    act(() => { sel().setBaseAndExtent(t, 12, t, 32); });
+    changed();
+    expect(toolbar()?.classList.contains('is-adjusting')).toBe(false);
+    await wait(600);
+    expect(toolbar()?.classList.contains('is-adjusting')).toBe(false);
+    expect(barRoom()).toBe(70);
+  });
+
+  it('in another browser a change under the sheet still hides it till the words are still', async () => {
+    delete /** @type {any} */ (navigator).userAgentData;
+    render(<Reader />);
+    hold(verse(1), 12, 15);
+    changed();
+    await wait(200);
+    const t = /** @type {Text} */ (verse(1).firstChild);
+    act(() => { sel().setBaseAndExtent(t, 12, t, 32); });
+    changed();
+    expect(toolbar()?.classList.contains('is-adjusting')).toBe(true);
+  });
+});
+
 describe('the bar kept away', () => {
   beforeEach(() => {
     g.StateStore = { get: () => ({ settings: { googleBar: false } }), subscribe: () => () => {} };

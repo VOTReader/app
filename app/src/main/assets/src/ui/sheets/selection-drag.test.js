@@ -631,6 +631,59 @@ describe('a handle drag on a phone', () => {
 /* A reader's report, 2026-11-20: "I highlight, it brings up the pop up, I hit copy and nothing happens. Then the
    highlighted area is deselected." Where no contextmenu tells of the lift (iPhone Safari sends none), a press that
    slid to take in more words left the drag on for LEASE_MS: the sheet was up and took no touches. */
+/* Google's Chrome may widen the held word itself, once, about 0.3 s after the hold ("born" to "born again"): measured on
+   Chrome 158, 2026-12-26. Taken for a handle that was dragged, it kept the sheet away for LEASE_MS (8 s). */
+describe('Google’s Chrome on Android, which may widen the held word itself', () => {
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: { platform: 'Android', brands: [{ brand: 'Chromium', version: '158' }, { brand: 'Google Chrome', version: '158' }] } });
+  });
+  afterEach(() => { delete /** @type {any} */ (navigator).userAgentData; });
+
+  it('the first change after a hold, one end moved: the words are taken as they are, and nobody drags', () => {
+    longPress(10);
+    browserMovesEnd(textOn(10), 17);
+    expect(selectionDragging()).toBe(false);
+    expect(dragging()).toBe(false);
+    expect(runFrames(20).every((d) => d === 0)).toBe(true);
+    expect(sel.sets, 'the page chose nothing itself').toBe(0);
+  });
+
+  it('... to the front as well, where the start moves', () => {
+    longPress(10);
+    browserSelects(textOn(10), 0, textOn(10), 11);
+    expect(selectionDragging()).toBe(false);
+  });
+
+  it('a finger on a handle: its second step is the drag, and it scrolls and lifts as ever', () => {
+    longPress(10);
+    browserMovesEnd(textOn(11), 4);
+    expect(selectionDragging()).toBe(false);
+    browserMovesEnd(textOn(12), 4);
+    expect(selectionDragging()).toBe(true);
+    browserMovesEnd(textOn(lineAt(BAR_TOP - 10)), 4);
+    expect(runFrames(30).some((d) => d > 0)).toBe(true);
+    lift();
+    expect(selectionDragging()).toBe(false);
+    clock += 300;
+    browserMovesEnd(textOn(20), 4);
+    expect(selectionDragging(), 'taken up again: at once, Chrome widens a held word alone').toBe(true);
+  });
+
+  it('an end flung off the text that shows is a finger’s, at the first step', () => {
+    longPress(10);
+    browserMovesEnd(toastText, 3);
+    expect(selectionDragging()).toBe(true);
+  });
+
+  it('a new touch, and the next change is a drag at once', () => {
+    longPress(10);
+    pointer('pointerdown', textOn(12).parentElement, 'touch');
+    clock += 300;
+    browserMovesEnd(textOn(12), 4);
+    expect(selectionDragging()).toBe(true);
+  });
+});
+
 describe('a browser that sends no contextmenu for a touch', () => {
   /** A press that selects a word and slides on to a later line, with no contextmenu anywhere. */
   function pressAndSlide() {

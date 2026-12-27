@@ -30,7 +30,7 @@ import { lendPlace } from '../../utils/scroll-place.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
 import { startHoldAim } from './hold-aim.js';
-import { barRoom, keptAway, makeRoom, scrolled, wordsHeld } from './google-bar.js';
+import { barRoom, hasGoogleBar, keptAway, makeRoom, scrolled, wordsHeld } from './google-bar.js';
 import { allWords, marksDrawn, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
@@ -565,6 +565,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // the page scrolls under the sheet. Any other selection ends it (computeAndShow).
   const pickRef = React.useRef(/** @type {{ on?: HTMLElement | null, first: Node, words: string, at: number, held?: true | { col: HTMLElement, from: number, at: number, t: number } } | null} */ (null));
   const steppedRef = React.useRef('');   // the words of the passage a step chose: whole ones, as a tap's are
+  const widenedRef = React.useRef('');   // the words Chrome made of the held one (selection-drag.js): the page stays for them
   const pressedAtRef = React.useRef(0);
   const selInfoRef = React.useRef(/** @type {any} */ (null));
   selInfoRef.current = selInfo;
@@ -701,7 +702,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const col = /** @type {HTMLElement | null} */ (liveColumnOf(range.endContainer));
       if (!col) return;
       const words = String(sel), home = homeRef.current, stays = !!home && home.col === col && unmoved(home);
-      if (home && home.words === words && !(turned && pressedAtRef.current <= home.t)) return;   // the page moves once for them: held words sprang back at each lift of a finger that scrolled up the page
+      if (words === widenedRef.current || (home && home.words === words && !(turned && pressedAtRef.current <= home.t))) return;   // the page moves once for them: held words sprang back at each lift of a finger that scrolled up the page
       const rect = (pick && pick.on || range).getBoundingClientRect();   // a mark can be screens long: the verse he tapped stays in sight, not its first
       const room = hasRoom(), held = room && pick?.held;
       if (!rect || (!rect.width && !rect.height) || (room && !held && standsClear(rect, h))) return;
@@ -940,7 +941,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (chosen.existingHl && pickRef.current && !visibleRef.current) setActiveStyle(chosen.existingHl.kind || 'highlight');   // the mark's own style is the one lit
       setSelInfo({ ...chosen, text, copyText: selCopyText, shareText: selShareText, share: selShare, listen });
       shownRangeRef.current = live.cloneRange();
-      if (held) wordsHeld(/** @type {HTMLElement | null} */ (liveColumnOf(live.startContainer)), hasRoom());
+      if (held) { widenedRef.current = ''; wordsHeld(/** @type {HTMLElement | null} */ (liveColumnOf(live.startContainer)), hasRoom()); }
       if (!visibleRef.current && !takeFocusRef.current && handRef.current === 'touch') takeFocusRef.current = 'sheet';
       setAdjusting(false);
       setVisible(true);
@@ -1010,7 +1011,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         // running (pointerdown lowers it), so dragRef is not asked then: on
         // Android a long-press selection swallows the lift and leaves it true.
         const moved = visibleRef.current && !sameRange(sel.getRangeAt(0), shownRangeRef.current);
-        if (moved) setAdjusting(true);
+        // In Google's Chrome a change no finger dragged is Chrome's own (selection-drag.js): the sheet and the page stay as they are.
+        const widened = moved && hasGoogleBar() && !selectionDragging();
+        if (widened) widenedRef.current = String(sel);
+        else if (moved) setAdjusting(true);
         if (!moved && dragRef.current) return;
         if (selChangeTimerRef.current) clearTimeout(selChangeTimerRef.current);
         // rs1: a handle still held (selection-drag.js) waits for the lift, whose contextmenu raises the toolbar,

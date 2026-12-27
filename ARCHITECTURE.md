@@ -311,6 +311,7 @@ Google's own Chrome on Android lays a bar ("Touch to Search", 70 px at every wid
 
 - **Room** (the setting `googleBar`, on when unset): made in that `contextmenu`, before the sheet rises. `--google-sheet` is more foot on the selection sheet alone, as a transparent bottom border, so its rows never scroll under the bar; it lies over all the rest. Words that raise no sheet (a footnote's card, a heading) and a window where the sheet stands by its words use `--google-bar` instead, a part of `--dock-sys`: card, player, tab bar and bottom sheets all go up. Never both. Taken back when a finger that came down since scrolls the page, when the words are let go, and at a tap in the room itself (a touch on the bar never reaches the page, so there is none).
 - **Off**: Chrome has no bar for words in editable text. While words are chosen the column is `-webkit-user-modify: read-write` with `inputmode="none"`, every `beforeinput` is refused, and it holds the focus for 300 ms before the sheet has it. The file's header says what else was tried and failed.
+- **Chrome widens the held word itself** ("born" to "born again", about 0.3 s after the hold) for a reader who once pressed its "Include". `selection-drag.js` takes the first change after a hold for that (`fresh`): the sheet and the page stay.
 
 ### 17.9 CSS classes
 

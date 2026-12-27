@@ -79,6 +79,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { hasGoogleBar } from './google-bar.js';
 
 /** px inside the reading text's top or bottom edge where an end held there starts the scroll. */
 export const DRAG_BAND = 56;
@@ -312,6 +313,10 @@ export function startSelectionDrag(deps = {}) {
   let keyAt = -Infinity;            // a key went down: Shift+arrows move the end, leave them be
   let menuAt = -Infinity;           // the last contextmenu: the long-press's own, or the lift after a drag
   let touchMenus = false;           // this browser sends a contextmenu for a touch (so one will tell of a lift)
+  /** A hold's words stand as Chrome chose them. Google's Chrome may widen them itself, a third of a second later, once, to what
+      Search makes of the words around ("born" to "born again", when its reader let it: "Include surrounding text"). Taken for a
+      handle that was dragged, it hid the sheet for LEASE_MS. A finger's first step looks the same; its second one is the drag. */
+  let fresh = false;
   let wheelAt = -Infinity;          // the wheel turned: a mouse drag's column may move by it
   /** Where the finger is, as far as the page can know: the end the browser last put down, or the edge the end
       was lost past; for a mouse, the pointer. */
@@ -550,6 +555,12 @@ export function startSelectionDrag(deps = {}) {
     // Chromium sends the long-press's contextmenu, then its selectionchange.
     const handleDrag = pointer !== 'mouse' && now() - menuAt > 150;
     if (!handleDrag && !mouseDown) return;
+    if (fresh) {
+      fresh = false;
+      // Not an end flung off the text that shows: that is a finger's, over the bar or the player.
+      const b = inside(c, drag.moving.node) && caretBox(doc, drag.moving.node, drag.moving.offset), e = readingEdges(c);
+      if (b && b.y > e.top - 99 && b.y < e.bottom) return;
+    }
     if (kept) astray = kept;
     fixed = drag.fixed;
     if (shift) { unshift(sel, drag.moving); drag.moving = movingEnd(sel) || drag.moving; }
@@ -650,6 +661,7 @@ export function startSelectionDrag(deps = {}) {
   const onContextMenu = () => {
     menuAt = now();
     if (pointer !== 'mouse') touchMenus = true;
+    fresh = !dragging && hasGoogleBar();
     if (pointer === 'mouse' || !dragging) return;
     // The lift after a handle drag: the drag is over, so the end may be set now.
     lifted();
@@ -658,6 +670,7 @@ export function startSelectionDrag(deps = {}) {
     pointer = e.pointerType || 'mouse';
     pressAt = now();
     shift = null;
+    fresh = false;
     if (dragging) endDrag();          // a new touch: no lift was heard, and the drag is over
     if (pointer === 'mouse' && e.button === 0) {
       const c = liveColumnOf(/** @type {Node} */ (e.target));
