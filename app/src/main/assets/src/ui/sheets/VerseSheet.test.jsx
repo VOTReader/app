@@ -26,7 +26,7 @@ const BOOKS = {
 const w = /** @type {any} */ (window), g = /** @type {any} */ (globalThis);
 /** What words-<book>.js and strongs-<tongue>.js put on window. */
 const shipped = (/** @type {string[]} */ ...names) => { const on = /** @type {any} */ ({}); for (const n of names) new Function('window', readFileSync(DATA + '/' + n + '.js', 'utf8'))(on); return on; };
-const NAMES = ['ORIGINAL_WORDS', 'STRONGS', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM', 'TRANSLATION_OPTIONS'];
+const NAMES = ['BIBLE_BSB', 'ORIGINAL_WORDS', 'STRONGS', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM', 'TRANSLATION_OPTIONS'];
 /** @type {Record<string, PropertyDescriptor | undefined>} */
 let saved = {};
 /** @type {any} */
@@ -85,6 +85,17 @@ describe('the lists around a verse', () => {
     fireEvent.click(row);
     expect(onNavigate).toHaveBeenCalledWith({ type: 'bible', bookId: 'romans', chapter: 5, verse: 8, verseEnd: 8 }, expect.objectContaining({ sourceLetterTitle: 'John 3:16' }));
     expect(sheet()).toBeNull();
+  });
+
+  it('a related passage says at its number which verse his Bible leaves out', () => {
+    const mark = [43, 44, 45, 46].map((n) => ({ n, text: 'NKJV ' + n }));
+    w.__ALL_BOOKS = { ...BOOKS, isaiah: book('isaiah', 'Isaiah', 66, [{ n: 24, text: 'For their worm does not die' }]), mark: book('mark', 'Mark', 9, mark) };
+    w.BIBLE_BSB = { isaiah: { 66: [{ n: 24, text: 'for their worm will never die' }] }, mark: { 9: [{ n: 43, text: 'BSB 43' }, { n: 45, text: 'BSB 45' }] } };
+    g.StateStore = { get: () => ({ settings: { translation: 'bsb' } }) };
+    tapped('bible:isaiah:66:24', 'For their worm will not die');
+    fireEvent.click(tile(/^Related verses$/));
+    const row = within(screen.getByRole('dialog', { name: /^Isaiah 66:24$/ })).getByRole('button', { name: /^Mark 9:4/ });
+    expect(row.querySelector('.ui-row-meta').textContent).toBe('43BSB 43 44Not in this translation 45BSB 45 46Not in this translation …');
   });
 
   it('Back from it opens the sheet again: the same list, as far down as it was', () => {
