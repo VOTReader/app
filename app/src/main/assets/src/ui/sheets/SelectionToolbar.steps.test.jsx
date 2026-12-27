@@ -79,6 +79,19 @@ describe('a verse chosen by keyboard', () => {
     expect(words()).toBe(V[0]);
   });
 
+  it('the last one let go again: the button goes with it, and the focus to the one beside it', () => {
+    render(<Reader />);
+    openDoor();
+    fireEvent.click(step('Add the next verse'));
+    const less = step('Leave out the last verse');
+    less.focus();
+    fireEvent.click(less);
+    expect(said()).toBe('John 3:1: ' + V[0]);
+    expect(words(), 'still chosen after the focus moved').toBe(V[0]);
+    expect(less.isConnected).toBe(false);
+    expect(document.activeElement).toBe(step('Add the next verse'));
+  });
+
   /* access (12-23, TalkBack on the S22): two steps on, Back put the voice on the verse the first press had stood on. */
   it('closed after a step, it leaves the reader on the verse chosen last', async () => {
     render(<Reader />);

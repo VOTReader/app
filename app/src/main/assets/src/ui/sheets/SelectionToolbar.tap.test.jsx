@@ -299,6 +299,27 @@ describe('a tap on a verse', () => {
     expect(more().getAttribute('aria-disabled')).toBeNull();
   });
 
+  // Corbin 12-27: "what about a - to the verse sheet"
+  it('the - lets the last verse go again, and is there only while there is more than one', () => {
+    render(<Reader />);
+    tap(verse(2));
+    const button = (/** @type {string} */ n) => within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: n });
+    const press = (/** @type {string} */ n) => { act(() => { fireEvent.click(button(n)); }); act(() => { vi.advanceTimersByTime(400); }); };
+    expect(has('Leave out the last verse')).toBe(false);
+    press('Add the next verse');
+    press('Add the next verse');
+    expect(name()).toBe('John 3:2-4');
+    press('Leave out the last verse');
+    expect(name()).toBe('John 3:2-3');
+    expect(words()).not.toContain(V[3]);
+    press('Leave out the last verse');
+    expect(name()).toBe('John 3:2');
+    expect(words()).toBe(V[1]);
+    expect(has('Leave out the last verse')).toBe(false);
+    tap(verse(4));
+    expect(name(), 'and a tap still moves the sheet').toBe('John 3:4');
+  });
+
   it('the + goes past a study note between two verses, and has nothing to add where only notes follow', () => {
     render(<><div className="screen-scroll">
       <p data-hl-key="study:matthew-5:22">But I say to you.</p><p data-hl-key="study:matthew-5:22-s1">A note.</p>
@@ -309,6 +330,9 @@ describe('a tap on a verse', () => {
     act(() => { fireEvent.click(more()); });
     expect(name()).toBe('Matthew 5:22-23');
     expect(more().getAttribute('aria-disabled')).toBe('true');
+    act(() => { fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Leave out the last verse' })); });
+    expect(name(), 'and the - past it on the way back').toBe('Matthew 5:22');
+    expect(words()).toBe('But I say to you.');
   });
 
   it('a tap beside the verses puts the sheet away; the page can be scrolled under it', () => {
