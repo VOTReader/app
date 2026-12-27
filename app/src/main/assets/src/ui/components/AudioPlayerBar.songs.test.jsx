@@ -275,6 +275,7 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
       await settled();
       expect(playing()).toBe('song:aaaaaaaaaaa2');
       expect(AudioPlayer.getState().time).toBeCloseTo(40.85, 2);
+      expect(lit(desk)).toBe('The door is open wide');   // while it loads, too: not the line before
       at(41);
       expect(lit(desk)).toBe('The door is open wide');
     } finally { LYRICS.aaaaaaaaaaa2 = PLAIN; }
@@ -351,7 +352,7 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     expect(toast()).toBe('Not sung in this version');
     expect(el().currentTime).toBe(12.5);
     fireEvent.click(within(desk).getByText('Come, love awaits you.'));
-    expect(el().currentTime).toBe(5);
+    expect(el().currentTime).toBeCloseTo(4.85, 2);
   });
 
   it('"2 versions" lays all of them out by who made them; one plays, the sheet stays; a song\'s versions can all be played', async () => {
@@ -397,7 +398,8 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
       el().duration = 100;
       emit('durationchange');
       fireEvent.click(within(desk).getByText('The door is open wide'));
-      expect(el().currentTime).toBe(15);
+      expect(el().currentTime).toBeCloseTo(14.85, 2);   // a breath before it, and it is lit
+      expect(lit(desk)).toBe('The door is open wide');
     } finally { HTMLElement.prototype.scrollTo = prev; }
   });
 
