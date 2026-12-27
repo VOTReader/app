@@ -93,6 +93,7 @@ function openKey(win, key, navigateToLink, final) {
   };
   if (!openingUp(win)) say('Opening the shared words…', 4000);
   const settled = () => { if (final && _parkedSharedKey === key) _parkedSharedKey = null; };   // W41: by a mount nothing replaces
+  const closeSoon = () => win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));   // when the app has drawn where it went
   const go = () => {
     const ep = buildSourceEndpoint(key, null, null, null, null);
     let ok = !!ep;
@@ -108,7 +109,7 @@ function openKey(win, key, navigateToLink, final) {
     const [, bookId, chapter, verse] = key.split(':');
     if (_web[1] && kind === 'bible' && win.__openScriptureWeb
       && win.__openScriptureWeb(_web[1] === 'verse' ? { verse: { bookId, chapter: +chapter, verse: +verse, verseEnd: _web[2] && +verse + +_web[2] - 1 } } : { book: bookId, chapter: +chapter })) {
-      win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
+      closeSoon();
       return;
     }
     // U07.6: mark the passage a friend sent. A Bible verse flashes by its verse anchor; any other passage asks the
@@ -139,7 +140,14 @@ function openKey(win, key, navigateToLink, final) {
         text: 'Couldn’t load these words. Check your connection.',
         under: 'VOTReader did not finish loading. Check the connection and try again.',   // index.html's mount script says the same
         button: inside ? 'Open VOTReader' : 'Try again',
-        onTap: () => { if (inside) { settled(); closeOpening(win); } else ask(true); },
+        onTap: () => {
+          if (!inside) { ask(true); return; }
+          const ep = buildSourceEndpoint(key, null, null, null, null);
+          settled();
+          if (!ep || !ep.screen) { closeOpening(win); return; }
+          navigateToLink(ep, { silent: true });   // an answer: its own page says the same, and tries again
+          closeSoon();
+        },
       }, win);
       if (told) return;
       settled();

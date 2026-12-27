@@ -228,7 +228,7 @@ describe('openSharedPassage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('and where the answers do not come: Try again asks for them anew, and then there is a way into the app', async () => {
+  it('and where the answers do not come: Try again asks for them anew, and then there is a way into the app, to the answer\'s own page and its Try again', async () => {
     /** @type {any} */ (globalThis).findEntryContext = (id) => ({ kind: 'wtlb', screen: 'answers-entry', title: 'Regarding Pride', id });
     const nav = vi.fn(), o = cover(), answers = vi.fn(() => Promise.reject(new Error('offline')));
     openSharedPassage(winOf('?p=wtlb%3Aregarding-pride%3A4', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), __loadAnswersCorpus: answers }).win, nav);
@@ -239,6 +239,9 @@ describe('openSharedPassage', () => {
     expect(answers).toHaveBeenLastCalledWith(true);
     expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Open VOTReader');
     expect(nav).not.toHaveBeenCalled();
+    o.el.querySelector('button').click();   // it opened the Welcome page: the words were gone, and nothing named them any more
+    expect(nav).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ screen: 'answers-entry', key: 'wtlb:regarding-pride:4' }), { silent: true });
+    await vi.waitFor(() => expect(o.el).toBeNull());
   });
 
   /* The page index.html lays over the app for a link (utils/opening.js). */
