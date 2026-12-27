@@ -34,6 +34,8 @@ import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 
 /** FIXC: the loaded recording (book:edition) over which the reader picked his own translation here; '' for none. */
 let pickedOver = '';
+/** The landings, by their verses (the same list when a chapter is drawn anew), whose found edition he left for his own. */
+const ownAgain = new WeakSet();
 
 export function BibleChapterView(props) {
   const { book, chapter, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
@@ -54,11 +56,15 @@ export function BibleChapterView(props) {
   const recId = recording ? book.id + ':' + recording : '';
   const [, setPicked] = React.useState(0);
   const ownPick = !!recId && pickedOver === recId;
+  const leaveVisit = React.useCallback(() => {
+    if (surpriseAnchor && surpriseAnchor.verses) ownAgain.add(surpriseAnchor.verses);
+    setVisit(null);
+  }, [surpriseAnchor]);
   const pickOwn = React.useCallback(() => {
     pickedOver = recId;
-    setVisit(null);
+    leaveVisit();
     setPicked((n) => n + 1);
-  }, [recId]);
+  }, [recId, leaveVisit]);
   React.useEffect(() => {
     if (inert) return undefined;
     document.addEventListener('vot:translation-pick', pickOwn);
@@ -133,7 +139,7 @@ export function BibleChapterView(props) {
   const readOwnEdition = () => {
     const el = visit && bodyRef.current ? /** @type {HTMLElement | null} */ (bodyRef.current.querySelector('#v-' + visit.verse)) : null;
     keepRef.current = el && visit ? { n: visit.verse, top: el.getBoundingClientRect().top } : null;
-    setVisit(null);
+    leaveVisit();
   };
   React.useLayoutEffect(() => {
     const keep = keepRef.current;
@@ -187,7 +193,7 @@ export function BibleChapterView(props) {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
     // idea A: the edition the search found the verse in, for this visit of this chapter
-    const found = surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null;
+    const found = surpriseAnchor.edition && !ownAgain.has(vs) ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null;
     setVisit(found);
     if (surpriseAnchor.landed) { visitCentredRef.current = found; return; }   // made before: the page opens where it was left (utils/scroll-key.js)
     setHighlightedVerses(vs);
