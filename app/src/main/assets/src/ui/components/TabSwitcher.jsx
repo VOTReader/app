@@ -39,7 +39,7 @@ import { canDrawInBackground } from './TabStage.jsx';
 import { TabsNavBtn } from './TabsNavBtn.jsx';
 import { UiButton } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
-import { appBars, drawPicture, readyPictures } from '../../utils/page-picture.js';
+import { appBars, countIn, drawPicture, readyPictures } from '../../utils/page-picture.js';
 import { createPressDrag, pickupBuzz } from '../../utils/press-drag.js';
 import { fits, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive } from '../../utils/tab-pictures.js';
 import { setTabsOpen, useTabsOpen } from '../../utils/tab-switcher-state.js';
@@ -160,7 +160,11 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
         const box = pic(t.id); const host = /** @type {HTMLElement | null} */ (box && box.querySelector('.page-picture'));
         if (!box || !host) continue;
         // Undo brings a card back as a new one, still empty; and a card alone is wider than one of two.
-        if (had && had.p === want && had.host === host) { size(host, (box.clientWidth || 1) / want.w); continue; }
+        if (had && had.p === want && had.host === host) {
+          size(host, (box.clientWidth || 1) / want.w);
+          if (host.shadowRoot) countIn(host.shadowRoot, now.current.tabs.length);   // a tab closed since
+          continue;
+        }
         const mine = want ? { p: want, host } : null;
         drawn.set(t.id, mine);
         box.classList.toggle('has-picture', !!want);
