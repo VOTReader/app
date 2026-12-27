@@ -6346,6 +6346,7 @@
       font-family: var(--font-ui);
       color: var(--text-2);
       white-space: nowrap; padding-left: 4px;
+      box-sizing: border-box; min-width: min(152px, calc(100vw - 212px)); text-align: center;   /* room for its longest words: the pill keeps its width as they change, and its buttons their place under the finger */
     }
     .ascroll-readout-wide { padding: 0 4px 0 12px; }
     @media (max-width: 350px) { .ascroll-readout { white-space: normal; text-wrap: balance; } }   /* "About 113 words a minute" ran off the glass, and the row's first button with it */
