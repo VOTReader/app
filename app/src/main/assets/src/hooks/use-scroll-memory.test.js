@@ -636,6 +636,48 @@ describe('useScrollMemory — restore', () => {
     expect(document.body.classList.contains('scroll-restoring')).toBe(false); // released
   });
 
+  describe('a link lands on the page while its old place is still being put back (Safari draws its first frames late)', () => {
+    /** The landing: announced on the column, then the scroll (utils/landing-mark.js). */
+    const landAt = (/** @type {number} */ y, on = el) => { on.dispatchEvent(new Event('vot:landing')); el.scrollTop = y; };
+    const reopen = () => {
+      tab.scrollPositions['letter-beta'] = { y: 1234, pct: 0.5 };
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      rerender(baseProps({ letterId: 'beta' }));
+      return unmount;
+    };
+
+    it('the page stays where the link landed, and the restore still lets go of it', () => {
+      reopen();
+      expect(el.scrollTop).toBe(1234);
+      landAt(300);   // before the frame that puts the place back once more
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(300);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+      expect(el.style.overflowAnchor).toBe('');
+    });
+
+    it('also while the restore still waits for the page to be tall enough', () => {
+      Object.defineProperty(el, 'scrollHeight', { value: 700, configurable: true });
+      reopen();
+      settleRestoreRaf();
+      Object.defineProperty(el, 'scrollHeight', { value: 2000, configurable: true });
+      landAt(300);
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(el.scrollTop).toBe(300);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+    });
+
+    it('a landing in another column (a page beside, a sheet) leaves his place alone', () => {
+      reopen();
+      const beside = makeScrollEl();
+      el.scrollTop = 0;   // the content swapped under it
+      beside.dispatchEvent(new Event('vot:landing'));
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(1234);
+    });
+  });
+
   it('does not force real geometry for a to-top restore (no saved position)', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
