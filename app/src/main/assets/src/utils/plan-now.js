@@ -326,7 +326,7 @@ export function planDaysView(run, now) {
       let z = seen;
       while (z + 1 < missed.length && missed[z + 1] < before && /** @type {number} */ (dayNum(missed[z + 1])) === /** @type {number} */ (dayNum(missed[z])) + 1) z++;
       const a = dayWord(missed[seen], now), b = dayWord(missed[z], now);
-      rows.push({ gap: a === b ? a : a.slice(0, 3) === b.slice(0, 3) ? a + '-' + b.slice(4) : a + ' to ' + b });
+      rows.push({ gap: a === b ? a : missed[seen].slice(0, 7) === missed[z].slice(0, 7) ? a.split(',')[0] + '-' + b.slice(4) : a + ' to ' + b });
       seen = z + 1;
     }
   };
