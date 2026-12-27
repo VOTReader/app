@@ -159,6 +159,16 @@ describe('useReadProgress — a finished page is a finished visit in the History
     act(() => window.__votAudioListened('bible-brm-kjv', 'matthew', 5));
     expect(HistoryStore.list().map((e) => !!e.done)).toEqual([true, false, true]);
   });
+
+  it('Undo makes the visit unfinished again', () => {
+    HistoryStore._resetForTests({ forceLoaded: true });
+    HistoryStore.add({ type: 'chapter', bookId: 'jonah', chapterNum: 1 });
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => result.current.markRead('jonah', 1));
+    expect(HistoryStore.list()[0].done).toBe(true);
+    act(() => result.current.unmarkRead('jonah', 1));
+    expect(HistoryStore.list()[0].done).toBe(false);
+  });
 });
 
 describe('useReadProgress — a first read claimed, then measured, is one read (C4)', () => {
