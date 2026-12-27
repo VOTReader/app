@@ -448,9 +448,12 @@ function quoteLines(clips) {
 /** A cite in the running text ("(Colossians 1:16-17)"). The texts write most of them right against the word before, and the
     page keeps them apart with a margin, which plain text has not got. */
 const CITE = '.wtlb-cite, .inline-scrip-ref';
-/** The question a letter answers, the passage over a text (LetterView) and the KJV's title over a psalm: no mark is made on
-    them, so they have no key, but what is chosen from them into the text goes out over it. */
-const UNKEYED = '.is-question, .section-intro-quote p, .psalm-title';
+/** The question a letter answers, the passage over a text (LetterView) and the KJV's title over a psalm; in a journal entry the
+    passages and cards between its paragraphs, and the name under a quote: no mark is made on them, so they have no key, but
+    what is chosen from them with the text goes out where it stands. */
+const UNKEYED = '.is-question, .section-intro-quote p, .psalm-title, .jrn-passage-text, .jrn-source, .jrn-embed-words, .jrn-block-quote-cite, .jrn-img-caption';
+/** What is the next line of the words before it: a paragraph that is one, a name under a passage or a quote. */
+const TIGHT = '.is-tight, .jrn-source, .jrn-block-quote-cite';
 /** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several (NoteParts), on a line of
     their own over the words; a false doctrine, its truth and "Also See", a line each, and a video's name (AnswersTopic). */
 const NOTE_REF = NOTE_NUMBER + ', .note-card-passage, .ans-fd-line, .ans-fd-truth, .ans-media .ans-row-title';
@@ -533,6 +536,7 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
   toWholeWords(wide);
   document.querySelectorAll(UNKEYED).forEach(add(wide));
   (covered ? covered.blocks : readingBlocksIn(range)).forEach(add(range));
+  parts.sort((a, b) => (a.el.compareDocumentPosition(b.el) & 2 ? 1 : -1));
   // share-link (Corbin 2026-11-11, "Append only the link itself"): a named passage with a link is the quoted words,
   // a blank line, then the link alone; with no link the reference stays under the quote.
   // SHARE1 (Corbin 2026-11-12, "make it controllable"): what follows the words is the reader's Copy setting for
@@ -562,7 +566,7 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
       const at = frag.querySelector('.verse-num-at'), n = (numEl.textContent || '').trim() + ' ';
       if (at) at.replaceWith(n); else frag.prepend(n);
     }
-    if (i > 0) text += (isVerseKey(p.key) && isVerseKey(parts[i - 1].key ?? p.key)) || p.el.classList.contains('is-tight') ? '\n' : '\n\n';
+    if (i > 0) text += (isVerseKey(p.key) && isVerseKey(parts[i - 1].key ?? p.key)) || p.el.matches(TIGHT) ? '\n' : '\n\n';
     text += plainText(frag, numbers);
   });
   const isPublic = PUBLIC_KINDS.has(keys[0].split(':')[0]);
