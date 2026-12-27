@@ -25,6 +25,20 @@ describe('ReadingEndRow: a double tap on Mark as read', () => {
     expect(v.getByRole('button', { name: 'Mark as read' })).toBeTruthy();
   });
 
+  it('nor does a double tap on Undo mark it read again: "Mark as read" stands there by then', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const v = render(<Row />);
+    fireEvent.click(v.getByRole('button', { name: 'Mark as read' }));
+    vi.setSystemTime(Date.now() + 5000);
+    fireEvent.click(v.getByRole('button', { name: 'Undo: mark as not read' }));
+    vi.setSystemTime(Date.now() + 300);
+    fireEvent.click(v.getByRole('button', { name: 'Mark as read' }));
+    expect(v.container.querySelector('.mark-read-done')).toBeNull();
+    vi.setSystemTime(Date.now() + 800);
+    fireEvent.click(v.getByRole('button', { name: 'Mark as read' }));
+    expect(v.container.querySelector('.mark-read-done').textContent).toBe('✓ Read');
+  });
+
   it('a tap on its way to Mark as read when the page marks itself read takes nothing back either', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const onUndo = vi.fn();
