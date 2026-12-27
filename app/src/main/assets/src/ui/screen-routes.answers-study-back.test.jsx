@@ -60,6 +60,12 @@ afterEach(() => {
 });
 
 describe('reading2-1: a study link in an Answers topic keeps the way back', () => {
+  it("the commandment's sheet: the chapter it opens names the topic as its way back, not the Answers page", () => {
+    const { props, nav } = topicNav();
+    nav.goToRef('Exodus 20:8');
+    expect(props.navigateToLink).toHaveBeenCalledWith({ type: 'bible', bookId: 'exodus', chapter: 20, verse: 8 }, { sourceLetterTitle: 'Who Is The Holy Spirit?' });
+  });
+
   it('a study in parts: the entry names the topic and waits on the study index', () => {
     const { props, nav } = topicNav();
     nav.openStudy('in-parts', 'https://example.invalid/study');
