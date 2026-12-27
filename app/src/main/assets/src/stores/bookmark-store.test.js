@@ -301,9 +301,11 @@ describe('BookmarkStore — one bookmark for a page', () => {
 
   it('a new name goes on every record of the page, and keeps its date, its thoughts and its places', () => {
     seed();
-    const before = BookmarkStore.get('line');
+    const seen = () => { const b = BookmarkStore.get('line'); return { ...b, places: b.places.map(({ key, text, name }) => ({ key, text, name })) }; };
+    const before = seen();
     BookmarkStore.update('line', { label: 'The narrow gate' });
-    expect(BookmarkStore.get('page')).toEqual({ ...before, label: 'The narrow gate', updated: 31 });
+    expect(seen()).toEqual({ ...before, label: 'The narrow gate', updated: 31 });
+    expect(BookmarkStore.get('page')).toEqual(BookmarkStore.get('line'));
     expect(stored().filter((b) => b.label === 'The narrow gate').map((b) => [b.id, b.updated])).toEqual([['page', 11], ['line', 21], ['named', 31]]);
     expect(BookmarkStore.ofPage('bible:john:3').label).toBe('Born again');
   });

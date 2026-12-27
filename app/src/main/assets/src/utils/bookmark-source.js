@@ -124,9 +124,9 @@ function _said(b, title) {
 /**
  * A page's bookmark in words, from every record an older version may have kept on the page (stores/bookmark-store.js): the
  * names the reader gave them, or the page's title; what he wrote on them; and the lines and paragraphs they were made on,
- * for opening the page there. Two in one paragraph are one place.
+ * for opening the page there. Two in one paragraph are one place; `said`: the words each record had, for finding its place by them.
  * @param {any[]} recs newest first @param {string} hlKey the page's
- * @returns {{ label: string, thought: string, places: { key: string, text: string, name: string }[] }}
+ * @returns {{ label: string, thought: string, places: { key: string, text: string, name: string, said: string }[] }}
  */
 export function _bookmarkWords(recs, hlKey) {
   const title = _bookmarkSourceLabel(hlKey), said = recs.map((b) => _said(b, title));
@@ -135,9 +135,11 @@ export function _bookmarkWords(recs, hlKey) {
   /** @type {Map<string, any>} */ const places = new Map();
   recs.forEach((b, i) => {
     const parts = b.hlKey.replace(/:\d+-\d+$/, '').split(':'), at = parts.join(':'), verse = /^(bible|study)$/.test(parts[0]) && parseInt(parts[parts[0] === 'bible' ? 3 : 2], 10);
-    if (parts.length < (parts[0] === 'bible' ? 4 : 3) || places.has(at)) return;
+    if (parts.length < (parts[0] === 'bible' ? 4 : 3)) return;
+    const own = once([said[i].name, said[i].words, b.thought], '\n'), had = places.get(at);
+    if (had) { had.said = once([had.said, own], '\n'); return; }
     const words = _line(b.text || said[i].words || said[i].name).split(' ').slice(0, 8).join(' '), name = verse ? 'verse ' + verse : words && '“' + words + '”';
-    places.set(at, { key: b.hlKey, text: b.text || '', name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
+    places.set(at, { key: b.hlKey, text: b.text || '', name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1), said: own });
   });
   return { label: once(said.map((s) => s.name), '\u00a0· ') || title, thought: once(said.map((s) => s.words).concat(recs.map((b) => b.thought)), '\n'), places: [...places.values()] };
 }

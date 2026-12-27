@@ -76,14 +76,15 @@ export function findYours(query, kept) {
   if (q.length < 2 || !kept) return [];
   /** @type {YoursRow[]} */
   const rows = [];
+  const has = (/** @type {string} */ s) => typedWords(s || '').includes(typedWords(q));
   for (const b of kept.bookmarks || []) {
     if (!b || !b.hlKey) continue;
-    const label = typedWords(b.label || '').includes(typedWords(q)) ? psalmName(b.label).trim() : matchedLine(b.thought, q);
+    const label = has(b.label) ? psalmName(b.label).trim() : matchedLine(b.thought, q);
     if (!label) continue;
     const src = (_bookmarkSourceLabel(b.hlKey) || '') + studyTag(b.hlKey);
     const place = placeOf(b.hlKey);
     const where = [src && fold(src) !== fold(label) ? src : '', place === src ? '' : place].filter(Boolean).join(' · ');
-    rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: bookmarkEndpoint(b) });
+    rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: bookmarkEndpoint(b, (b.places || []).find((/** @type {any} */ p) => has(p.said))) });
   }
   for (const n of kept.notes || []) {
     if (!n || !n.body) continue;

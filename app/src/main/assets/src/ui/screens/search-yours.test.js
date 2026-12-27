@@ -51,6 +51,15 @@ describe('findYours', () => {
     expect(page.endpoint).toMatchObject({ key: 'bible:john:3', chapter: 3 });
     expect(page.endpoint.text).toBeUndefined();
   });
+  it('one of several on a page opens where the words that were typed were kept, not at the newest', () => {
+    const places = [{ key: 'bible:john:3:30', text: '', name: 'verse 30', said: 'Less of me' }, { key: 'bible:john:3:3', text: '', name: 'verse 3', said: 'Born again, Anna\u2019s verse\nRead with mother' }];
+    const b = { id: 'b', hlKey: 'bible:john:3', label: 'Less of me\u00a0\u00b7 Born again, Anna\u2019s verse', thought: 'Read with mother', places };
+    const at = (/** @type {string} */ typed) => findYours(typed, { bookmarks: [b] }).map((x) => x.endpoint.verse);
+    expect(at('Anna\u2019s verse')).toEqual([3]);
+    expect(at('read with mother')).toEqual([3]);
+    expect(at('less of')).toEqual([30]);
+    expect(at('me \u00b7 born')).toEqual([30]);
+  });
 
   /* stores/bookmark-store.js: a name given in an older version stands beneath the page's title where it cannot be told from the app's own words. */
   it('a bookmark is found by the words beneath its name too, and shows them', () => {
