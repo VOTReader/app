@@ -129,16 +129,14 @@ export function placeOfRef(g, r) {
     const lo = vs ? Math.min(chi, clo + vs - 1) : clo;
     const hi = ve ? Math.min(ehi, elo + ve - 1) : ehi;
     const label = r.kind === 'named-passage' ? passageLabel(title, r)
-      : chapterName(title, r.chapter + (vs ? ':' + vs : '') + '-' + r.chapterEnd + (ve ? ':' + ve : ''));
+      : chapterName(title, r.chapter + (vs ? ':' + (lo - clo + 1) : '') + '-' + r.chapterEnd + (ve ? ':' + (hi - elo + 1) : ''));
     return { kind: 'range', lo, hi, chapterIndex: ci, label };
   }
   if (vs) {
     const v = clo + vs - 1;
     if (v > chi) return null;
-    if (ve && ve > vs) {
-      return { kind: 'range', lo: v, hi: Math.min(chi, clo + ve - 1), chapterIndex: ci,
-        label: chapterName(title, r.chapter + ':' + vs + '-' + Math.min(ve, chi - clo + 1)) };
-    }
+    const hi = Math.min(chi, clo + ve - 1);
+    if (hi > v) return { kind: 'range', lo: v, hi, chapterIndex: ci, label: chapterName(title, r.chapter + ':' + vs + '-' + (hi - clo + 1)) };
     return versePlace(g, v);
   }
   return chapterPlace(g, ci);
