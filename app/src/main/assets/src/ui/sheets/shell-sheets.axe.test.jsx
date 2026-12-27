@@ -473,7 +473,7 @@ describe('axe — the shell’s nav cluster', () => {
       remaining: 9e8, risks: [], privateModeLikely: false, lastAssessedAt: Date.now(), writeFailedThisSession: false, storesDegraded: true,
     });
     try {
-      render(<StorageHealthBanner onNavigateSettings={noop} />);
+      render(<StorageHealthBanner />);
     } finally { StorageHealth.getReport = orig; }
     expect(document.querySelector('.sh-banner .ui-notice')).toBeTruthy();  // WS6: the one notice style; red (an alert) only when a change is lost
     expect(await seriousViolations(document)).toEqual([]);
