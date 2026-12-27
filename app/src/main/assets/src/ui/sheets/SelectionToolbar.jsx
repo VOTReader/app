@@ -30,7 +30,7 @@ import { lendPlace } from '../../utils/scroll-place.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
 import { startHoldAim } from './hold-aim.js';
-import { allWords, marksOn, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
+import { allWords, marksDrawn, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
@@ -50,7 +50,7 @@ function selectionPlace(info) {
 }
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
-import { alsoKeys, marksAt } from '../../renderer/mark-keys.js';
+import { alsoKeys } from '../../renderer/mark-keys.js';
 import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 
@@ -303,7 +303,7 @@ function recolourExactGroups(planned, kind, color) {
   const same = (h, p) => (h.apart ? p.whole : (h.start === p.start || (p.whole && h.start < p.start)) && (h.end === p.end || h.end === p.bare));
   const stay = new Set();
   let restyled = false;
-  const here = planned.map((p) => marksOn(p.container, marksAt(p.container, p.key)).filter((h) => !h.dotted && same(h, p)));
+  const here = planned.map((p) => marksDrawn(p.container, p.key).filter((h) => !h.dotted && same(h, p)));
   const fits = (/** @type {string} */ gid) => AnnotationStore.getByGroup(gid).length === planned.length && here.every((marks) => marks.some((h) => h.groupId === gid));
   const whole = new Set(here.flat().filter((h) => h.apart && fits(h.groupId)).map((h) => h.groupId));   // before any goes
   here.forEach((marks, i) => marks.forEach((h) => {
@@ -912,7 +912,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         if (start >= end) { setVisible(false); return; }
         // By its words, as a mark is kept: a tap chooses the verse with its full stop, which is in no mark, so a
         // highlighted verse had no Remove and none of its colors lit.
-        const marks = marksOn(container, marksAt(container, hlKey)), words = marks.length ? wordsChosen(container, container.textContent, start, end) : null;
+        const marks = marksDrawn(container, hlKey), words = marks.length ? wordsChosen(container, container.textContent, start, end) : null;
         const over = words ? marks.filter(h => covers(h, words)) : [], seen = over.filter(h => !h.dotted && annVisible(h));
         // The one that shows (mark-overlap.js): a verse of a noted passage colored anew lies over the passage's color.
         const existing = seen.length ? seen.reduce((a, b) => (annAbove(b, a) ? b : a)) : over[0];
@@ -1337,7 +1337,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // offsets measured when the toolbar rose (sweep v32): the confirm is a second
   // tap, and the live selection may be gone by then.
   const selectionGroups = React.useCallback(() => {
-    return new Set((selInfo ? marksFor(selInfo) : []).flatMap((p) => marksOn(p.container, marksAt(p.container, p.key))
+    return new Set((selInfo ? marksFor(selInfo) : []).flatMap((p) => marksDrawn(p.container, p.key)
       .filter((h) => h.start < p.end && h.end > p.start && (!h.dotted || p.whole)).map((h) => h.groupId)));
   }, [selInfo]);
 
@@ -1410,7 +1410,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // highlight in the middle verse took the whole passage's note, and the
     // note's quote and keys were that word. Otherwise create a new group over
     // the selection at the default. A dotted line's words are not the verse's: a note for the verse is not on them.
-    const over = planned.map((p) => marksOn(p.container, marksAt(p.container, p.key)).filter((h) => !h.dotted && covers(h, p)).map((h) => h.groupId));
+    const over = planned.map((p) => marksDrawn(p.container, p.key).filter((h) => !h.dotted && covers(h, p)).map((h) => h.groupId));
     groupId = over.length && over[0].find((gid) => !!gid && !_hasNote(gid) && over.every((gids) => gids.includes(gid)));
     if (!groupId) {
       groupId = addMarks(planned, def.style, def.color);
