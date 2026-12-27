@@ -55,6 +55,10 @@ describe('findInList with places', () => {
     const wrote = ['Read Isaiah 40:31 again', 'Isaiah 401', 'isaiah 4'];
     expect(findInList(wrote, 'isa 40', foldLower, { words: () => '', said: 'isaiah 40' })).toEqual([wrote[0]]);
   });
+  it('"ps 23" too, where he wrote Psalm 23', () => {
+    const wrote = ['We read Psalm 23 aloud', 'Psalms 23:1', 'Psalm 123:1', 'Psalm 231'];
+    expect(findInList(wrote, 'ps 23', foldLower, { words: () => '', said: 'psalms 23' })).toEqual(wrote.slice(0, 2));
+  });
   it('a place typed is a place looked for, never one of its words', () => {
     const rows = ['2 Chronicles 1:7', '1 Chronicles 7:14', 'we read 1 John 3:16', 'John 3:16'];
     expect(findInList(rows, '1 chronicles 7', foldLower, { words: () => '', said: '1 chronicles 7' })).toEqual([rows[1]]);
