@@ -135,7 +135,7 @@ function App() {
      Extracted to src/hooks/use-sheet-orchestration.js (P6h). */
   const {
     annChip, setAnnChip,
-    linkSidebarKey, openLinkSidebar, closeLinkSidebar,
+    linkSidebarKey, openLinkSidebar, closeLinkSidebar, closeForLink,
     linkPickerSource, openLinkPicker, closeLinkPicker,
     linkRefineRequest, setLinkRefineRequest,
     lastLinkCreated, setLastLinkCreated,
@@ -440,7 +440,7 @@ function App() {
      its params; its returned navigateToLink has no consumer before this
      point. P6j. */
   const { navigateToLink } = useNavigateToLink({
-    closeLinkSidebar, pushFromLetter,
+    closeLinkSidebar: closeForLink, pushFromLetter,
     screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
     setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId,
     setSurpriseAnchor, setJournalEntryId, setShowStudy, activeTabIdx, tabCount: tabs.length,
