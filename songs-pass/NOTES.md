@@ -81,7 +81,7 @@ All in `songs-catalog-findings.draft.tsv`, a line for each song with how it is k
 - **Letter missing, sure (11):** eight Spanish translations, and three songs that sing two entries and name one (`dabe84124a1d`, `5de8a286290a`, `a428d7d12961`). No song stands under a wrong letter.
 - **Words written down by ear, sure (20):** "I am here" for "I am He", "sun" for "Son". The recordings sing the letter's own words; the right ones are in `times-words/`. `1c8e2e3ff254` has no words file at all.
 - **Line times wrong, sure:** `6d9e521a88ab` from 1:10 on, `c9b8d720e76c` three lines; four stand early as a whole: `41928875b747` 1.9 s, `ed620a9bf28f` 0.85, `0f609ad04bae` 0.75, `5b7c92ef7535` 0.64. An `offset` would mend the last three, but only for app versions from `1518c8e` on.
-- **Times missing or impossible, sure:** 138 songs have one published line that holds several of the letter's; others have none, or begin before 0:00.
+- **Times missing or impossible, sure:** 142 songs have one published line that holds several of the letter's, 48 have no times at all, others begin before 0:00.
 - **Doubtful (22):** five whose music breaks off after the last word, four hidden though they are no double (three of them the only song of their letter), one plain reading called sung, eight about the letter named, three nameless ones that look like a known person's, one about its words.
 - **For whoever publishes the catalog:** copy the new field `pt` from the sorter's `sorted.json` onto each song, as with `w`, `k`, `g`.
 
