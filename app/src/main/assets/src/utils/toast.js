@@ -235,7 +235,7 @@ export function hideToast(id) {
  * A toast whose one button puts things back ("Stopped · Undo", "History cleared · Undo"). Toasts share one spot, and
  * this one carries an action, so any other toast up steps aside. The text goes in as text; the button is built.
  * @param {string} id @param {string} text @param {() => void} onUndo
- * @param {{ label?: string, durationMs?: number, onHide?: () => void }} [opts]
+ * @param {{ label?: string, durationMs?: number, onHide?: () => void }} [opts] onHide: showToast's, when Undo is no longer offered
  * @returns {void}
  */
 export function showUndoToast(id, text, onUndo, { label = 'Undo', durationMs = 5000, onHide } = {}) {
