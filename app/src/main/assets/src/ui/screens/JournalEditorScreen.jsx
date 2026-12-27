@@ -24,7 +24,7 @@ import { EntryDate } from '../components/EntryDate.jsx';
 import { NOTE_DRAFT_DELAY_MS } from '../../utils/note-draft.js';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
-import { dropMedia, letTakeGo, notInHand, takeUp } from '../../utils/memo-draft.js';
+import { dropMedia, holdEntry, letTakeGo, notInHand, takeUp } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { usePressOutside } from '../../hooks/use-press-outside.js';
@@ -470,8 +470,10 @@ export function JournalEditorScreen(props) {
     // initial state) and turns to 'Saved' once the store settles and its write lands.
     if (!_journalStoreSettled()) showSavedWhenDurable();
     var me = _writing = { eid: entryId, put: function(fn) { setBlocks(fn); scheduleSave(); } };
+    var letEntryGo = holdEntry(entryId);
     return function() {
       mountedRef.current = false;
+      letEntryGo();
       if (_writing === me) _writing = null;
       if (savedLookRef.current) { clearTimeout(savedLookRef.current); savedLookRef.current = null; }
       if (dragCtl.current) dragCtl.current.destroy();
@@ -862,8 +864,8 @@ export function JournalEditorScreen(props) {
       if ((p.type !== 'image' && p.type !== 'audio') || !p.mediaId || p.sourceJournalId) return;
       if (now.some(function(b) { return b.mediaId === p.mediaId; })) return;
       try {
-        // Or another tab has put it in an entry of its own, or written under it: the disk says so (dropMedia).
-        if (!JournalStore.isMediaReferencedElsewhere(p.mediaId, eid)) dropMedia(p.mediaId, true).catch(function() { /* the week's sweep has it */ });
+        // Or another tab has put it in an entry of its own, or written under it (the disk says so), or shows this entry still (dropMedia).
+        if (!JournalStore.isMediaReferencedElsewhere(p.mediaId, eid)) dropMedia(p.mediaId, true, eid).catch(function() { /* the week's sweep has it */ });
       } catch (_e) { /* best-effort */ }
     });
   }
@@ -1363,10 +1365,10 @@ export function JournalEditorScreen(props) {
     photoHoldRef.current();
     photoHoldRef.current = null;
   }
-  function handleInsertImage() {
-    var input = fileInputRef.current;
   function askTouch() { window.addEventListener('pointerdown', touched, { capture: true, once: true }); }
   function touched() { setTimeout(function() { if (document.hasFocus()) letUpdateGo(); else askTouch(); }, 10000); }
+  function handleInsertImage() {
+    var input = fileInputRef.current;
     if (!input) return;
     if (!photoHoldRef.current) photoHoldRef.current = holdUpdateReload('photo');
     input.oncancel = letUpdateGo;
