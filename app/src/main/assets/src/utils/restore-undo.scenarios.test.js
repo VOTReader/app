@@ -500,6 +500,56 @@ describe('what was written since a restore stays through its Undo', () => {
     const all = LIB['vot-journal'].list.flatMap((e) => e.blocks.map((b) => b.text || '')).join('\n');
     for (const words of ['Tuesday.', 'And more.']) expect(all.split(words)).toHaveLength(2);
   });
+
+  describe('an Add whose copy of his own entry and note was the newer one, and he wrote on in both', () => {
+    const NOTE = (body, updated) => ({ g1: { groupId: 'g1', body, keys: ['bible:john:3:16'], created: 1, updated } });
+    const THEIRS = { ...A, stores: { 'vot-journal': { list: [{ ...entry('mine', 'from backup', 9), created: 1 }] }, 'vot-notes': NOTE('theirs', 9) } };
+    const writtenOn = () => {
+      const e = LIB['vot-journal'].list.find((x) => x.id === 'mine');
+      expect([e.blocks[0].text, LIB['vot-notes'].g1.body]).toEqual(['from backup', 'theirs']);
+      LIB['vot-journal'].list = LIB['vot-journal'].list.map((x) => (x === e ? { ...entry('mine', 'from backup\nAnd more.'), created: 1 } : { ...x, blocks: [x.blocks[0]], updated: Date.now() + 1 }));
+      LIB['vot-notes'] = NOTE('theirs, and more', Date.now() + 1);
+    };
+    const all = () => LIB['vot-journal'].list.flatMap((e) => e.blocks.map((b) => b.text || '')).concat(LIB['vot-notes'].g1.body).join('\n');
+    beforeEach(() => {
+      LIB['vot-notes'] = NOTE('his note', 5);
+      LIB['vot-journal'].list.push({ ...entry('other', 'another', 1), blocks: [{ id: 'k', type: 'p', text: 'another' }, { id: 'gone', type: 'p', text: 'taken out since' }] });
+    });
+    const right = () => {
+      for (const words of ['his own', 'And more.', 'his note', 'theirs, and more', 'another']) expect(all().split(words)).toHaveLength(2);
+      expect(all()).not.toContain('taken out since');   // his own entry, which the Add never touched: his last word on it stands
+    };
+
+    it('Undo keeps the words of both; what he took out of another entry stays out', async () => {
+      await replace(THEIRS, 'merge');
+      writtenOn();
+      await undoFromSheet('Undo');
+      right();
+    });
+
+    it('the same when the phone died in the Add, he kept it, wrote on, and added the file again', async () => {
+      G.applyImportPayload.mockImplementationOnce(async (payload) => { await land(payload); throw new Error('power cut'); });
+      await replace(THEIRS, 'merge').catch(() => {});
+      await boot();
+      await tap('Keep it as it is');
+      writtenOn();
+      await replace(THEIRS, 'merge');
+      await undoFromSheet('Undo');
+      right();
+    });
+
+    it('and when a Replace that died brought them, and the file is added after', async () => {
+      G.applyImportPayload.mockImplementationOnce(async (payload) => { await land(payload); throw new Error('power cut'); });
+      await replace(THEIRS).catch(() => {});
+      await boot();
+      await tap('Keep it as it is');
+      await replace(THEIRS, 'merge');
+      LIB['vot-journal'].list = [{ ...entry('mine', 'from backup\nAnd more.'), created: 1 }];
+      LIB['vot-notes'] = NOTE('theirs, and more', Date.now() + 1);
+      await undoFromSheet('Undo');
+      for (const words of ['his own', 'And more.', 'his note', 'theirs, and more', 'another']) expect(all().split(words)).toHaveLength(2);
+    });
+  });
 });
 
 /* lw-data-17: the half-done states an OLD build's own restore flow leaves (tools/fixtures/restore-states/<build>/,

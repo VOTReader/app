@@ -251,6 +251,15 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     expect(res.counts).toMatchObject({ added: { bookmarks: 1 }, newer: 1, already: 1 });
   });
 
+  it('names the entries and notes of the phone whose place the file\'s newer copy took: an Undo has to know', () => {
+    const e = (/** @type {string} */ id, /** @type {string} */ text, updated = T0) => ({ id, title: '', created: T0, updated, blocks: [{ id: 'p', type: 'p', text }] });
+    const n = (/** @type {string} */ id, /** @type {string} */ body, updated = T0) => ({ [id]: { groupId: id, body, created: T0, updated } });
+    const res = mergeBackup({ 'vot-journal': { list: [e('older', 'mine'), e('newer', 'mine', T0 + 9), e('same', 'as here')] }, 'vot-notes': { ...n('g-older', 'mine'), ...n('g-same', 'as here') } },
+      { 'vot-journal': { list: [e('older', 'theirs', T0 + 5), e('newer', 'theirs', T0 + 5), e('same', 'as here'), e('new', 'theirs')] }, 'vot-notes': { ...n('g-older', 'theirs', T0 + 5), ...n('g-same', 'as here'), ...n('g-new', 'theirs') } });
+    expect(res.took).toEqual(['older', 'g-older']);
+    expect(mergeBackup({}, { 'vot-bookmarks': [] }).took).toEqual([]);
+  });
+
   it('a card in an entry follows its bookmark or note to the phone\'s copy of it', () => {
     const mark = (/** @type {string} */ id) => ({ 'bible:john:3:16': [{ id, groupId: id, kind: 'highlight', start: 0, end: 4, created: T0 }] });
     const note = (/** @type {string} */ id) => ({ [id]: { groupId: id, body: 'the same words', keys: ['bible:john:3:16'], created: T0 } });

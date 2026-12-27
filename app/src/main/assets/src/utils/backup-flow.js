@@ -46,7 +46,7 @@ export function _localStamp(d) {
  * lw-data-16: one restore's Undo record and its writes under ONE hold of the import lock (backup.js withImportLock, a
  * bundle-d global): the record before the first write (merge-undo.js beginRestoreUndo: a retry of the same file after a
  * try that did not finish keeps that try's copy), its outcome after the last. A refused lock writes neither.
- * @param {string[]} names @param {{ kind: 'merge' | 'replace', lsKeys?: readonly string[], file?: string | null }} opts
+ * @param {string[]} names @param {{ kind: 'merge' | 'replace', lsKeys?: readonly string[], file?: string | null, took?: string[] }} opts
  * @param {(rec: any) => void} onCopy @param {() => Promise<any>} apply
  * @returns {{ result: Promise<any>, copyFailed: () => boolean }}
  */
@@ -1115,7 +1115,7 @@ export function createBackupFlow(ctx) {
       // media (backup.js lands only ids the phone lacks), its Liked Songs; no counts (they describe the file).
       const merged = { ...parsed, exportVersion: Array.isArray(parsed.media) ? 3 : 2, stores: res.stores, data: {}, counts: undefined };
       let applied;
-      const run = _underImportLock(names, { kind: 'merge', file: parsed && parsed.exportDate }, (rec) => { undoToken = rec.id; },
+      const run = _underImportLock(names, { kind: 'merge', file: parsed && parsed.exportDate, took: res.took }, (rec) => { undoToken = rec.id; },
         () => applyFn(storesMap, flagMap, { manifest: merged, merge: { keepMediaIds: phoneMedia }, lockHeld: true }));
       try { applied = await run.result; }
       catch (e) {
