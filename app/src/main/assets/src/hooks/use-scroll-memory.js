@@ -135,6 +135,8 @@ export const SCROLL_DISK_MS = 3000;
 export const SCROLL_RUN_DISK_MS = 15000;
 /** How long a page a sheet moves may be on its way (SelectionToolbar's glide). */
 const LENT_MS = 1000;
+/** And one the app takes to the line it was opened at (`vot:landing`). */
+const LANDING_MS = 3000;
 
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
@@ -144,7 +146,7 @@ const LENT_MS = 1000;
  *
  * @param {object | undefined} map
  * @param {string} key
- * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number, 1?] }} record
+ * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number, 1?], onWay?: boolean }} record
  * @returns {object}
  */
 function mergeScrollPosition(map, key, record) {
@@ -413,6 +415,8 @@ export function useScrollMemory({
   const tabSwitchCount = switchCountRef.current.n;
   // Whether the stash holds scrolling no commit has carried into tab state yet.
   const liveDirtyRef = React.useRef(false);
+  // When the app set out for the line the page was opened at; 0 once the page stands, or his hand is on it.
+  const setOutRef = React.useRef(0);
   const setTabsRef = useRefMirror(setTabs);
   const openedRef = React.useRef(false);
   const flushRef = React.useRef(/** @type {() => void} */ (() => {}));
@@ -508,6 +512,7 @@ export function useScrollMemory({
     // heart-3: the settle re-measures into the stash only (s04.4's fresh anchor). No tab-state write, so a reading
     // pause renders nothing; the commit points above carry the stash into the tab.
     const settle = () => {
+      setOutRef.current = 0;
       if (document.documentElement.clientWidth !== width) return;
       const key = scrollKeyRef.current;
       const live = liveScrollRef.current;
@@ -522,13 +527,17 @@ export function useScrollMemory({
     const onInput = (/** @type {Event} */ e) => {
       if (e.type === 'pointermove' && !(/** @type {PointerEvent} */ (e).buttons)) return;   // a hover is not a drag
       lastInputAt = Date.now();
+      if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutRef.current = 0;
     };
+    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) { clearTimeout(timeout); setOutRef.current = Date.now(); } };
     const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('vot:lent', onLent, true);
+    document.addEventListener('vot:landing', onLanding, true);
     return () => {
+      document.removeEventListener('vot:landing', onLanding, true);
       document.removeEventListener('vot:lent', onLent, true);
       clearTimeout(lentTimer);
       window.removeEventListener('resize', onResize);
@@ -669,7 +678,10 @@ export function useScrollMemory({
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
     const left = live || (activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
     if (!switchedRef.current && prevKey !== key && left) {
-      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left) }));
+      // Not moved yet, or on its way to the line it was opened at: no place he has read to (landingMade).
+      const onWay = !live || Date.now() - setOutRef.current < LANDING_MS;
+      const rec = onWay && typeof left === 'object' ? { ...left, onWay } : left;
+      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }));
       if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
