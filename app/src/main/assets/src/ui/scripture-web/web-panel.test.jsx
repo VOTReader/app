@@ -770,7 +770,8 @@ describe('the path: its bar, its list, the way back to it', () => {
     expect(pathText(g, pathTree(t), 'nkjv', 'share').split('\n\n')[0]).toBe('Isaiah 7:14-15\n' + whole);
   });
 
-  // The web reads the Hebrew and Greek's readers the NKJV (panel-model.js verseText): a path came out as "John 3:16 (Greek)" over English
+  // The web reads the Hebrew and Greek's readers the NKJV (panel-model.js verseText): a path came out as "John 3:16 (Greek)" over English.
+  // A Bible whose file has not come is read in the NKJV as well, and its path came out as "John 3:16 (KJV)" over the NKJV's words
   it('a path is sent under the name of the words it holds', () => {
     const said = (/** @type {string} */ translation) => {
       globalThis.StateStore = { get: () => ({ settings: { copyScripture: 'translation', shareScripture: 'translation', translation } }) };
@@ -780,8 +781,10 @@ describe('the path: its bar, its list, the way back to it', () => {
     globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'orig', label: 'Hebrew & Greek' }];
     try {
       expect(said('orig')).toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
+      expect(said('kjv')).toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
+      /** @type {any} */ (window).BIBLE_KJV = { isaiah: { 7: [{ n: 14, text: 'Therefore' }] }, john: { 3: [{ n: 16, text: 'For God' }] } };
       expect(said('kjv')).toEqual(['Isaiah 7:14 (KJV)', 'John 3:16 (KJV)']);
-    } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; }
+    } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; delete /** @type {any} */ (window).BIBLE_KJV; }
   });
 
   it('a path kept by an earlier version, a book and the whole web among its stops, is listed as it was', () => {

@@ -22,6 +22,7 @@ import { refOfVerse } from '../../utils/scripture-web/pick.js';
 import { passageText } from '../../utils/scripture-web/panel-model.js';
 import { backToLabel, plural, stopName } from '../../utils/scripture-web/describe.js';
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
+import { isTranslationLoaded } from '../../data/translations.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { namedPassage } from '../../utils/share-ending.js';
 import { canShareText, copyText, shareText } from '../../utils/copy-share.js';
@@ -141,7 +142,7 @@ export function pathText(g, tree, translation, action) {
     if (!isVerseStop(s) || !(s.verse >= 0 && s.verse < g.total)) return stopName(s);
     const words = passageText(g, s.verse, endOf(s), translation);
     const src = passageSourceFor([s.verse, endOf(s)].map((v) => verseEndpoint(refOfVerse(g, v)).key));
-    if (src && translation === 'orig') src.translation = 'NKJV';   // whose words these are (panel-model.js verseText)
+    if (src && (translation === 'orig' || !isTranslationLoaded(translation || ''))) src.translation = 'NKJV';   // whose words these are (panel-model.js verseText)
     return src ? namedPassage(src, action, [words]) : stopName(s) + '\n' + words;
   }).join('\n\n');
 }
