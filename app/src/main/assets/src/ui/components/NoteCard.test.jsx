@@ -317,6 +317,24 @@ describe('the card and the page', () => {
     expect(card()).not.toBeNull();
     expect(seen.mock.calls.length).toBe(shown);
   });
+  /* A number low on the screen is glided clear of its card, and the second tap fell on what had come there: the card's ×, a
+     link, another number (both engines, 2026-12-27). */
+  it('the second tap of a double tap does nothing wherever the page has glided to; one elsewhere, or later, does its work', () => {
+    const onLink = vi.fn(), at = { detail: 1, clientX: 100, clientY: 700 };
+    render(<Page onLink={onLink} />);
+    for (const under of [() => $('.note-card-x'), () => $('.a-link'), () => num(1)]) {
+      fireEvent.click(num(2), at);
+      fireEvent.click(under(), { ...at, clientY: 706 });
+      expect($('.note-card-num').textContent).toBe('2');
+      expect(card()).not.toBeNull();
+      expect(onLink).not.toHaveBeenCalled();
+      later(() => fireEvent.click($('.note-card-x'), at));
+      expect(card()).toBeNull();
+    }
+    fireEvent.click(num(2), at);
+    fireEvent.click($('.note-card-x'), { ...at, clientY: 400 });
+    expect(card()).toBeNull();
+  });
   it('a link in the page does its own work, and the card goes', () => {
     const onLink = vi.fn();
     open(1, { onLink });
