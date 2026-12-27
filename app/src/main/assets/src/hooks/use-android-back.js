@@ -161,7 +161,7 @@ import { answersFromSearch } from '../utils/answers-from-search.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, LETTER_SCREEN_SET } from '../data/scripture-resolution.js';
 import {
   clearSuppressNextHistoryPush, suppressNextHistoryPush, isHistoryPushSuppressed,
-  keepBackEntry, noteHistoryPop, noteOwnBack, pushHistoryEntry,
+  hasWayOut, keepBackEntry, leaveApp, noteHistoryPop, noteOwnBack, pushHistoryEntry,
 } from './use-history-sync.js';
 
 /**
@@ -576,16 +576,16 @@ export function useAndroidBack({
        - First back at root (not armed):
            push REPLACEMENT entry (browser stack returns to one-deep
              so the next back has something to consume),
-           arm root-exit-toast for 2 seconds,
+           arm root-exit-toast for 2 seconds, where a second one
+             leads out (hasWayOut),
            clearSuppressNextHistoryPush (handleAndroidBack didn't
              change state → useHistorySync effect won't fire → flag
              would strand).
        - Second back at root within 2s (armed):
            disarm root-exit-toast,
-           DO NOT push a replacement — the popstate already consumed
-             an entry; without our intervention the browser exits the
-             PWA on the user's next gesture (or now, if the stack is
-             empty).
+           DO NOT push a replacement: leave, over every entry of the
+             app (leaveApp). Chrome on a phone never gets here: its own
+             Back passes over the entries the app added.
 
      The TIMER-CLEAR-ON-FORWARD-NAV invariant is enforced inside
      useHistorySync.js's effect: every legitimate forward pushState
@@ -596,7 +596,6 @@ export function useAndroidBack({
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     if (PlatformBridge.isAndroid) return;  // U14: via the bridge, not a direct AndroidBridge probe.
-    if (typeof window.addEventListener !== 'function') return;
 
     /** @param {PopStateEvent} e */
     function onPopState(e) {
@@ -637,11 +636,9 @@ export function useAndroidBack({
       clearSuppressNextHistoryPush();
 
       if (_rootExitIsArmed()) {
-        // Second back within 2-second window → let the exit happen.
-        // The popstate that triggered THIS call already consumed an
-        // entry from the browser stack; we deliberately do NOT push
-        // a replacement. The user's next gesture exits naturally.
+        // Second back within 2-second window → out, as the toast says.
         _rootExitDisarm();
+        leaveApp();
         return;
       }
 
@@ -650,7 +647,7 @@ export function useAndroidBack({
       // (iframe sandbox) the toast still arms (so a second back will exit
       // cleanly); root-back exits on first press there. Non-fatal.
       pushHistoryEntry();
-      _rootExitArm();
+      if (hasWayOut()) _rootExitArm();
     }
 
     window.addEventListener('popstate', onPopState);
