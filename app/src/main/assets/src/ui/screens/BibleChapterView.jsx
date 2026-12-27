@@ -109,12 +109,15 @@ export function BibleChapterView(props) {
   }, [inert, shownTranslation, book.id]);
   // RC.12: the hero line is the only sign of the switch, and a Listen started mid-chapter has it off-screen, so each
   // switch says so once (KJV on, the reader's own edition back on Close). A chapter that opens already switched
-  // leaves it to the hero line; a swipe peek never speaks.
-  const textShownBefore = React.useRef(recordingTextShown);
+  // leaves it to the hero line; a swipe peek never speaks. Nor does another Bible he has just picked himself: on its
+  // way, the NKJV stands in for it, and he read "Back to the NKJV text." of the WEB he had asked for.
+  const textShownBefore = React.useRef(recordingTextShown), ownBefore = React.useRef(readerTranslation);
   React.useEffect(() => {
+    const picked = ownBefore.current !== readerTranslation;
+    ownBefore.current = readerTranslation;
     if (textShownBefore.current === recordingTextShown) return undefined;
     textShownBefore.current = recordingTextShown;
-    if (inert) return undefined;
+    if (inert || picked) return undefined;
     const say = () => showToast({
       id: AUDIO_TOAST_ID, className: 'vot-toast', ariaLive: 'polite',
       text: recordingTextShown
@@ -125,7 +128,7 @@ export function BibleChapterView(props) {
     if (recordingTextShown || recording || (AudioPlayer.getState().status === 'idle' && !AudioPlayer.finished())) { say(); return undefined; }
     const t = setTimeout(say, 1500);
     return () => clearTimeout(t);
-  }, [recordingTextShown, recording, inert, translation, shownTranslation]);
+  }, [recordingTextShown, recording, inert, translation, shownTranslation, readerTranslation]);
   // ...and the visit's, the same way (idea A)
   const visitShown = !!visitEdition && isTranslationLoaded(visitEdition);
   /** Where the landed verse stood when the reader asked for their own edition: it stays there (idea A). */

@@ -77,8 +77,8 @@ afterEach(() => {
 const JOHN = { id: 'john', title: 'John', chapters: [{ num: 3, title: 'Ch 3', sections: [{ heading: null, verses: [
   { n: 16, text: 'For God so loved (nkjv)' },
 ] }] }] };
-const view = () => (
-  <BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
+const view = (own = 'nkjv') => (
+  <BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation={own} theme="dark"
     markAsReadEnabled={false} onNavigate={() => {}} />
 );
 const banner = () => document.querySelector('.hero-audio-text');   // the hero line (the RC.12 toast says it too)
@@ -246,5 +246,14 @@ describe('BibleChapterView — a translation picked over a loaded recording show
     expect(screen.getByText('For God so loved (nkjv)')).toBeTruthy();
     expect(banner()).toBeNull();
     expect(document.getElementById('vot-toast-audio').textContent).toBe('Back to the NKJV text.');
+  });
+
+  it.each(['web', 'kjv'])('another Bible picked there (%s) is no way back: nothing is said of the NKJV that stands in for it', async (own) => {
+    const { rerender } = render(view());
+    await landKjv();
+    const said = document.getElementById('vot-toast-audio').textContent;
+    act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); rerender(view(own)); });
+    expect(banner()).toBeNull();
+    expect(document.getElementById('vot-toast-audio').textContent).toBe(said);
   });
 });
