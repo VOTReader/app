@@ -9,10 +9,11 @@
    - A page is the screen plus, where a screen draws pages of its own (Settings' group screens), the page it
      names through useRouteSubpage(), plus the reading it shows (its unit: the letter, the book and chapter, the
      study's chapter; routeUnit() below). Every Bible chapter is one screen id, so without the unit Genesis 1 >
-     Search > a result in John 4 was taken for Back to Genesis 1 (hub review 12-03). A unit that changes on the
-     same screen (a chapter turn, the audio turning the page, Next letter) is the same page moved in place:
-     nothing is pushed, and this moves no focus. The reader itself gives the new page's heading the focus when
-     the page left behind held it (ui/pager/ReaderPager.jsx).
+     Search > a result in John 4 was taken for Back to Genesis 1 (hub review 12-03). A page turn (a swipe, Next
+     letter, the audio moving on) is the same page moved in place: nothing is pushed, and this moves no focus. The
+     reader itself gives the new page's heading the focus when the page left behind held it (ui/pager/ReaderPager.jsx).
+     Another reading on the same screen, and another place of the page a link led to (`inPage`), is a page of its own:
+     Back from it goes to the link; but what still has the focus there keeps it.
    - Open: focus goes to the new page's heading (its top bar's <h1>, given tabindex=-1), else its Back button.
    - Back: to the control that opened the page we left, found again by its name and place among controls of
      the same name, when it is still there; else the heading. "Back" is a return to the page just before
@@ -78,10 +79,15 @@ export const isFresh = (s) => !!s && fresh.screen === s && Date.now() - fresh.at
  * field as it was last set, so only the fields this screen reads count: a Search opened from a letter, then
  * Back to it, is the same page whatever chapter a result opened meanwhile.
  * @param {{ screen: string, isLetterScreen?: boolean, bookId?: string | null, chapterNum?: number | null,
- *   letterId?: string | null, studyId?: string | null, studyChapterId?: string | null }} nav
+ *   letterId?: string | null, studyId?: string | null, studyChapterId?: string | null, inPage?: number }} nav
  * @returns {string | null}
  */
 export function routeUnit(nav) {
+  const u = unitOf(nav);
+  return nav.inPage ? u + '~' + nav.inPage : u;
+}
+/** @param {Parameters<typeof routeUnit>[0]} nav @returns {string | null} */
+function unitOf(nav) {
   const s = nav.screen;
   const ch = nav.chapterNum == null ? '' : String(nav.chapterNum);
   if (s === 'bible-ch') return (nav.bookId || '') + ':' + ch;
@@ -96,6 +102,8 @@ export function routeUnit(nav) {
 const nameOf = (el) => ((el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim()).slice(0, 160);
 /** @param {Element} el */
 const signature = (el) => el.tagName + '|' + (el.getAttribute('role') || '') + '|' + nameOf(el);
+/** The reader's pages beside the one being read come and go: none of theirs is counted. @param {Element} el */
+const isLive = (el) => !el.closest('[inert]');
 
 /** Every screen's layout, and the pages drawn without it: the Garden and the Scripture Web (2026-12-22: both opened with
  *  the voice and the keyboard on nothing, the web's own keys dead until somebody tapped it). focus-return.js holds the same list. */
@@ -113,7 +121,7 @@ export function liveRouteRoot(doc) {
 export function describeOpener(el, root) {
   if (!el || !root || el === root || !root.contains(el) || el.matches(EDITABLE)) return null;
   const sig = signature(el);
-  const same = [...root.getElementsByTagName(el.tagName)].filter((e) => signature(e) === sig);
+  const same = [...root.getElementsByTagName(el.tagName)].filter((e) => signature(e) === sig && isLive(e));
   const n = same.indexOf(el);
   return n < 0 ? null : { sig, n };
 }
@@ -123,7 +131,7 @@ export function findOpener(desc, root) {
   if (!desc || !root) return null;
   const tag = desc.sig.slice(0, desc.sig.indexOf('|'));
   const all = [...root.getElementsByTagName(tag)];
-  const same = all.filter((e) => signature(e) === desc.sig);
+  const same = all.filter((e) => signature(e) === desc.sig && isLive(e));
   if (same[desc.n]) return /** @type {HTMLElement} */ (same[desc.n]);
   // A row's name can carry live meta that changed while the reader was away ("· 40% read"): take the control
   // of the same kind whose name shares the longest start with the old one, when that start is long and only one has it.
@@ -133,7 +141,7 @@ export function findOpener(desc, root) {
   let best = null; let bestLen = 0; let tie = false;
   for (const e of all) {
     const sig = signature(e);
-    if (!sig.startsWith(kind)) continue;
+    if (!sig.startsWith(kind) || !isLive(e)) continue;
     const name = sig.slice(kind.length);
     let k = 0; while (k < name.length && k < old.length && name[k] === old[k]) k++;
     if (k > bestLen) { best = e; bestLen = k; tie = false; } else if (k === bestLen && k > 0) tie = true;
@@ -187,8 +195,8 @@ export function createRouteFocus(doc) {
   const stacks = new Map();
   let screen = ''; let tab = ''; let overlay = false; /** @type {string | null} */ let sub = null; let unit = '';
   /** @type {string | null} */ let lastKey = null; let lastTab = '';
-  /** What last had focus on the live page: { key, desc } (desc null: focus left the page for the bar, the player). */
-  /** @type {{ key: string, desc: { sig: string, n: number } | null } | null} */ let lastFocus = null;
+  /** What last had focus on the live page: { key, n, desc } (n: which focus it was; desc null: focus left the page for the bar, the player). */
+  /** @type {{ key: string, n: number, desc: { sig: string, n: number } | null } | null} */ let lastFocus = null; let heard = 0;
   let interacted = false; let scheduled = false; let gen = 0; let attached = false; let pressed = 0;
   /** Where focus was as App named the change (its layout effect, before the new page's own effects run): a
    *  page that gives focus to a place of its own as it opens (an Answers entry at a section) moved it since. */
@@ -205,14 +213,15 @@ export function createRouteFocus(doc) {
     if (t.closest(DIALOG)) return; // a sheet over the page: keep what opened it
     const root = liveRouteRoot(doc);
     const key = lastKey; const tb = lastTab;
-    const rec = { key, desc: root && root.contains(t) ? describeOpener(t, root) : null };
-    if (!pageRoot || root === pageRoot) { lastFocus = rec; return; }
+    const rec = { key, n: ++heard, desc: root && root.contains(t) ? describeOpener(t, root) : null };
+    if ((!pageRoot || root === pageRoot) && t.matches(ROUTE_FOCUSABLE)) { lastFocus = rec; return; }
     // A layout drawn since the last settle: a field the new page focused on open (Search) fires here before App
-    // says the screen changed, and must not stand as the old page's opener. A frame later it is known: no page
+    // says the screen changed, and must not stand as the old page's opener. The same for a title: the reader keeps one
+    // layout, and the sheet whose link opened the page gives the new one's the focus. A frame later it is known: no page
     // change came (the same screen drew its layout anew), or the control went with the old page (a focus and
     // its click in one frame, as a screen reader's double tap): either way it was this page's.
     raf(() => {
-      if (lastKey !== key || lastTab !== tb) return;
+      if (lastKey !== key || lastTab !== tb || (lastFocus && lastFocus.n > rec.n)) return;
       const same = pageKey() === key && tab === tb;
       if (same) pageRoot = liveRouteRoot(doc);
       if (same || !t.isConnected) lastFocus = rec;
@@ -311,11 +320,11 @@ export function createRouteFocus(doc) {
     if (key === lastKey && tab === lastTab) return;
     const stack = stacks.get(tab) || [];
     const moved = Date.now() - fresh.moved < FRESH_MS; fresh.moved = 0;
-    if (tab === lastTab && (moved || bareKey(key) === bareKey(lastKey))) {
+    if (tab === lastTab && moved) {
       // The same page moved to another reading in place (a chapter turn): it keeps its place on the stack.
       const top = stack[stack.length - 1];
       if (top && top.key === lastKey) top.key = key;
-      if (lastFocus && lastFocus.key === lastKey) lastFocus = { key, desc: lastFocus.desc };
+      if (lastFocus && lastFocus.key === lastKey) lastFocus = { ...lastFocus, key };
       lastKey = key;
       return;
     }
@@ -343,9 +352,12 @@ export function createRouteFocus(doc) {
     if (at >= 0) { stack.length = at + 1; opener = stack[at].opener; } // a return: Back by any road
     else stack.push({ key, opener: null });
     stacks.set(tab, stack.length > STACK_CAP ? stack.slice(-STACK_CAP) : stack);
-    lastKey = key; lastFocus = null; pageRoot = liveRouteRoot(doc);
-    if (!interacted) return;
-    land(opener);
+    pageRoot = liveRouteRoot(doc);
+    // Another reading on the same screen: the bar and its buttons stayed, and the title has it where a sheet opened the page.
+    const kept = bareKey(key) === bareKey(lastKey) && !focusLost() && (!opener || doc.activeElement === routeHeading(pageRoot));
+    lastFocus = kept ? { key, n: heard, desc: describeOpener(doc.activeElement, pageRoot) } : null;
+    lastKey = key;
+    if (interacted && !kept) land(opener);
   };
   const schedule = () => { if (!scheduled) { scheduled = true; focusAtChange = doc.activeElement; raf(settle); } };
 
@@ -378,7 +390,8 @@ export function createRouteFocus(doc) {
     isReturn(s) {
       if (isFresh(s)) return false; // opened by its door, not by Back (lw-check-fix-8)
       const st = stacks.get(tab) || [];
-      const i = st.length && st[st.length - 1].key === lastKey ? st.length - 2 : st.length - 1;
+      let i = st.length && st[st.length - 1].key === lastKey ? st.length - 2 : st.length - 1;
+      while (i > 0 && bareKey(st[i].key) !== s && screenOf(st[i].key) === screenOf(lastKey)) i--;   // readings gone through on the way
       return lastKey !== null && bareKey(lastKey) !== s && i >= 0 && bareKey(st[i].key) === s;
     },
     /** For tests: what the tab's page stack holds. @param {string} t */

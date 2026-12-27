@@ -191,6 +191,18 @@ describe('the voice and the keyboard land where the eye does', () => {
     }
   });
 
+  it('from the icon of the link he followed to another place of the page, which its sheet gave the focus back to', () => {
+    for (const cls of ['verse-link-icon', 'inline-link-icon inline-link-icon-source']) {
+      const el = open();
+      const icon = document.createElement('span');
+      icon.className = cls; icon.tabIndex = 0;
+      el.before(icon);
+      icon.focus();
+      scrollLandingIntoView(el, null, 'instant');
+      expect(on()).toBe(el);
+    }
+  });
+
   it('in an entry that is one long block, on the line that holds the words', () => {
     const el = open('<div id="w"><p>First.</p><p id="line">Then the found words.</p><p>Last.</p></div>');
     scrollLandingIntoView(el, landingRange(el, 'the found words'), 'instant');

@@ -76,15 +76,16 @@ export function fillsPage(el) {
 
 /**
  * The voice and the keyboard land where the eye does (2026-12-22, TalkBack on the S22): a search result opened at its
- * sentence, and the voice began at the title, screens above it. Only focus that is nowhere, or on the page's heading as
- * route focus leaves it, is moved: never a field, a sheet, or a place the reader went to since. An entry that is one
+ * sentence, and the voice began at the title, screens above it. Only focus that is nowhere, on the page's heading as
+ * route focus leaves it, or on a link's icon (he followed it to another place of the page, and its sheet gave the focus
+ * back) is moved: never a field, a sheet, or a place the reader went to since. An entry that is one
  * block many screens tall gives it to the line that holds the words; opened whole, it leaves it on the title. Under the
  * page a shared link opens with, the app takes no focus: it is given when that page has gone (12-23).
  * @param {Element} el @param {Range | null} range
  */
 function focusLanding(el, range) {
   const on = document.activeElement;
-  if (on && on !== document.body && on.isConnected && on !== pageHeading()) return;
+  if (on && on !== document.body && on.isConnected && on !== pageHeading() && !on.matches('.verse-link-icon, .inline-link-icon')) return;
   if (!range && fillsPage(el)) return;
   const words = range && range.startContainer.parentElement;
   const line = words && words.closest('p, div, li, blockquote');
