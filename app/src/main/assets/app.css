@@ -5497,6 +5497,7 @@
     .rd-label { margin: 18px 2px 8px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; line-height: var(--lh-label); letter-spacing: var(--track-label); text-transform: uppercase; }
     .rd-note-sheet .rd-colors { margin: 12px 1px 14px; }
     .rd-note-nb, .nb-picker-list { margin: 0 0 14px; }
+    .note-sheet-grow + .rd-note-nb { margin-top: 14px; }   /* a note whose mark is gone has no look to choose between them */
     /* The Notebook row: "Notebook" is one short word and keeps its letters; the names beside it shrink with the row (.ui-row-value
        is flex: none) and break anywhere, so a notebook name with no space (40 letters, "Commandmentsofobedience") stays on the
        sheet. At large text the title is a bare .ui-row-title, not a .ui-row-text, so it takes the text row by name; without

@@ -3,7 +3,7 @@
    yellow highlight, "Add note", green, Wavy, Cancel, and the highlight stayed a green wavy line. */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
 import { NoteStore } from '../../stores/note-store.js';
@@ -60,5 +60,38 @@ describe('NoteSheet: Cancel puts back the look he found', () => {
     fireEvent.click(screen.getByText('Underline'));
     fireEvent.click(container.querySelector('.note-sheet-overlay'));
     expect(look()).toBe('underline green');
+  });
+});
+
+/* A highlight taken away in one window while its note is written in another leaves the note without a mark. It stands in
+   Notes, and a tap on it did nothing: the sheet drew nothing, and the next Back closed that nothing. */
+describe('NoteSheet: a note whose mark is gone', () => {
+  it('opens, reads, and keeps an edit; there is no look to choose', () => {
+    note('My words');
+    AnnotationStore.replaceAll({});
+    render(<NoteSheet groupId="g" startInEditMode={false} onClose={() => {}} />);
+    expect(screen.getByText('My words')).toBeTruthy();
+    fireEvent.click(screen.getByText('Edit'));
+    expect(screen.queryByText('How it looks in the text')).toBeNull();
+    fireEvent.change(document.querySelector('.note-sheet-textarea'), { target: { value: 'Other words' } });
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Yes, discard'));
+    expect(NoteStore.get('g').body).toBe('My words');
+    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.change(document.querySelector('.note-sheet-textarea'), { target: { value: 'Other words' } });
+    fireEvent.click(screen.getByText('Save'));
+    expect(NoteStore.get('g').body).toBe('Other words');
+    expect(AnnotationStore.all()).toEqual({});
+  });
+
+  it('Cancel leaves the marks as they are when they come back meanwhile (Undo in the other window)', () => {
+    note('My words');
+    const marks = JSON.parse(JSON.stringify(AnnotationStore.all()));
+    AnnotationStore.replaceAll({});
+    render(<NoteSheet groupId="g" startInEditMode={false} onClose={() => {}} />);
+    fireEvent.click(screen.getByText('Edit'));
+    act(() => { AnnotationStore.replaceAll(marks); });
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(look()).toBe('highlight yellow');
   });
 });
