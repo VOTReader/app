@@ -23,6 +23,7 @@ import * as routes from '../screen-routes.jsx';
 import { countItemWords, readingMinutes } from '../../utils/word-count.js';
 import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { captureAnchor, placeTarget } from '../../utils/scroll-place.js';
 import { BookmarkStore } from '../../stores/bookmark-store.js';
 
 const GLOBALS = ['ScreenLayout', 'HomeBtn', 'NavButtons', 'LibraryNav',
@@ -288,6 +289,24 @@ describe('ChapterIndex — the study Bible\'s opening pages and its recordings (
     unmount(); renderIndex({ book: STUDY, study: true });
     expect(document.querySelector('.std-intro-words')).not.toBeNull();
     expect(document.querySelector('a[href="https://soundcloud.com/x"]')).not.toBeNull();
+  });
+  it('Back from a letter it names finds the paragraph he left, not so many pixels above the chapters: Safari guesses the height of what he has not come to', () => {
+    const { container } = renderIndex({ book: { ...STUDY, preface: { ...STUDY.preface, blocks: [...STUDY.preface.blocks, ...['two', 'three', 'four'].map((v) => ({ type: 'para', segments: [{ t: 'text', v }] }))] } }, study: true });
+    fireEvent.click(document.querySelector('.std-intro .ui-row'));
+    const words = [...document.querySelector('.std-intro-words').children];
+    const cells = [document.querySelector('.std-intro .ui-row'), ...words, ...document.querySelectorAll('.sty-row:not(.std-intro *)')];
+    /** Lay the page out by hand: the last `guessed` paragraphs at 140, the others at 600. */
+    const lay = (guessed) => cells.reduce((top, c) => {
+      const i = words.indexOf(c), height = i < 0 ? 60 : i >= words.length - guessed ? 140 : 600;
+      c.getBoundingClientRect = () => ({ top: top - container.scrollTop, bottom: top + height - container.scrollTop, width: 300, height });
+      return top + height;
+    }, 0);
+    container.getBoundingClientRect = () => ({ top: 0, bottom: 800, width: 300, height: 800 });
+    lay(2);
+    container.scrollTop = 900;
+    const left = { y: 900, ...captureAnchor(container) };
+    lay(0);
+    expect(placeTarget(container, left)).toEqual({ y: 900, anchored: true });
   });
   it('a book of the Bible has neither', () => {
     renderIndex({ book: STUDY });
