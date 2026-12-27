@@ -35,6 +35,7 @@ import { segmentsDomText } from '../utils/segment-dom-text.js';
 import { formatBDomText, formatBOffsetMap } from '../utils/format-b-dom-text.js';
 import { srchGroupKey, srchSortCanonical, SRCH_CANONICAL_BOOK_INDEX } from '../utils/search.js';
 import { applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock } from '../utils/backup.js';
+import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from '../utils/import-validators.js';
 import { countTextWords, countItemWords, readingMinutes } from '../utils/word-count.js';
 import { writeContainer, readContainer, isContainerMagic } from '../utils/backup-container.js';
 import { runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries } from '../utils/backup-android.js';
@@ -239,6 +240,7 @@ Object.assign(window, {
   srchGroupKey, srchSortCanonical,
   SRCH_CANONICAL_BOOK_INDEX,
   applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock,
+  validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup,
   countTextWords, countItemWords, readingMinutes,
   writeContainer, readContainer, isContainerMagic,
   runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries,

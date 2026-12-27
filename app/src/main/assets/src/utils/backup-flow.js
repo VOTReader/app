@@ -346,8 +346,7 @@ export function createBackupFlow(ctx) {
   // offer overwrite whatever the export was telling the reader.
   const _ESCAPE_TOAST_ID = 'vot-toast-export-escape';
   // W10: a backup from a newer build was called "not a VOTReader backup", which
-  // tells a reader holding a good backup to throw it away. isNewerBackup is a
-  // bundle-b global (utils/import-validators.js).
+  // tells a reader holding a good backup to throw it away.
   const _envelopeRefusal = (parsed) => ((typeof isNewerBackup === 'function' && isNewerBackup(parsed))
     ? 'This backup was made by a newer version of VOTReader. Update the app, then try again.'
     : NOT_BACKUP_TEXT);
