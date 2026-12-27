@@ -12,5 +12,8 @@ describe('foldAccents (heart-2)', () => {
     expect(foldAccents('Ænon')).toBe('Ænon');
     expect(foldAccents('“quote”')).toBe('“quote”');
   });
-  it('foldLower lowercases first', () => { expect(foldLower('Unigénito')).toBe('unigenito'); expect(foldLower(null)).toBe(''); });
+  it('a capital İ is one letter in what is found too: "istanbul" finds İstanbul, and the marks after it stand right', () => {
+    expect(foldLower('İstanbul’da İman')).toBe("istanbul'da iman");
+  });
+  it('foldLower lowercases', () => { expect(foldLower('Unigénito')).toBe('unigenito'); expect(foldLower(null)).toBe(''); });
 });
