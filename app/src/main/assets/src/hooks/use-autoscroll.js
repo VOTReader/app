@@ -840,7 +840,9 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     /** @type {(() => void)[]} */ const offs = [];
     const hear = (/** @type {EventTarget} */ on, /** @type {string} */ types, /** @type {(e: any) => void} */ fn) => { offs.push(hearAll(on, types.split(' '), fn)); };
     hear(el, 'touchstart mousedown', onDown);
-    hear(document, 'touchend touchcancel mouseup dragend', onUp);   // chosen words dragged with the mouse end in no mouseup
+    // Chosen words dragged with the mouse end in no mouseup. On the window: the guard against double taps lets a press through
+    // and stops its lift there, when the page has moved on under it (utils/tap-guard.js).
+    hear(window, 'touchend touchcancel mouseup dragend', onUp);
     hear(el, 'contextmenu', () => ctrl.pointerUp('mouse'));         // on a Mac the browser's own menu takes the mouse's lift
     hear(document, 'visibilitychange', onVis);
     hear(el, 'scroll', () => ctrl.moved());
