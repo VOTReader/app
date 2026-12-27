@@ -39,6 +39,12 @@ describe('a row beside a long value keeps its words whole', () => {
     expect(block).toMatch(/\.has-num \+ \.ui-row-value \{[^}]*grid-area: val/);
     expect(block).toMatch(/\.has-num:has\(\+ \.ui-row-value\) \{[^}]*width: auto/);
   });
+  it('at large text the number, in the line, holds back the name\'s first line only: "Morning, The" stood in beside "29", "Feast of Firstfruits" did not', () => {
+    const block = CSS.slice(CSS.indexOf('@container vot-rows (max-width: 14.5rem)'), CSS.indexOf('@container vot-rows (max-width: 10.5rem)'));
+    expect(block).toMatch(/\.ui-row-num \{[^}]*float: left;[^}]*height: 1em;/);   // no taller than a smaller name's line, whatever its own line
+    // on a line of its own it takes its whole line again
+    expect(CSS.slice(CSS.indexOf('@container vot-rows (max-width: 9.5rem)'))).toMatch(/^[^}]*\.ui-row-num \{[^}]*float: none;[^}]*height: auto;/);
+  });
   it('below large text the value may shrink, wrapping at its spaces, right-aligned', () => {
     const b = rule(':where(:root:not(.vot-large-text)) .ui-row-value');
     expect(b).toMatch(/flex:\s*0 1 auto/);
