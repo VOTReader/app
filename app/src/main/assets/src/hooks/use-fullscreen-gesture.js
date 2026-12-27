@@ -14,7 +14,7 @@
 
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { showToast } from '../utils/toast.js';
-import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../utils/fullscreen-gesture-event.js';
+import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT, canFullScreen } from '../utils/fullscreen-gesture-event.js';
 import { byHand } from '../utils/device-word.js';
 import { useRefMirror } from './use-ref-mirror.js';
 import { sectionOf } from '../utils/app-sections.js';
@@ -83,7 +83,7 @@ export function isFullscreenGestureTarget(target) {
  * @param {{ enabled: boolean, paused?: boolean, screen?: string, hintCount: unknown, onHintShown: (count: number) => void }} args
  */
 export function useFullscreenGesture({ enabled, paused = false, screen, hintCount, onHintShown }) {
-  const active = !!enabled && !paused;
+  const active = !!enabled && !paused && canFullScreen();
   const previousTapRef = React.useRef(null);
   const pointerDownRef = React.useRef(null);
   // Android's bridge has no readback API. This ref stays correct because this
