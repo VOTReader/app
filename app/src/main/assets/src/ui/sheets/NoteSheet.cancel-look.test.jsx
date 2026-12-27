@@ -9,6 +9,7 @@ import { AnnotationStore } from '../../stores/annotation-store.js';
 import { NoteStore } from '../../stores/note-store.js';
 import { NoteDefaultStore } from '../../stores/note-default-store.js';
 import { NoteSheet } from './NoteSheet.jsx';
+import { AnnotationActionChip } from './AnnotationActionChip.jsx';
 
 const G = { ConfirmStrip, AnnotationStore, NoteStore, NoteDefaultStore, HL_COLORS: ['yellow', 'green'], NotebookStore: { get: () => null }, relativeDate: () => 'today' };
 beforeEach(() => {
@@ -35,6 +36,17 @@ describe('NoteSheet: Cancel puts back the look he found', () => {
     expect(look()).toBe('highlight yellow');
     expect(NoteStore.get('g')).toBeFalsy();
     expect(NoteDefaultStore.get()).toEqual({ style: 'highlight', color: 'blank' });
+  });
+
+  it.each([['Cancel', { style: 'highlight', color: 'blank' }], ['Save', { style: 'highlight', color: 'yellow' }]])('"Add note" on a yellow mark, then %s: what the next note looks like', (button, next) => {
+    const chip = render(<AnnotationActionChip chip={{ x: 1, y: 1, hlKey: 'bible:john:3:16', groupId: 'g' }} onClose={() => {}} onNoteRequest={() => {}} />);
+    fireEvent.click(screen.getByText('Add note'));
+    chip.unmount();
+    render(<NoteSheet groupId="g" startInEditMode={true} freshGroup={false} onClose={() => {}} />);
+    if (button === 'Save') fireEvent.change(document.querySelector('.note-sheet-textarea'), { target: { value: 'My words' } });
+    fireEvent.click(screen.getByText(button));
+    expect(NoteDefaultStore.get()).toEqual(next);
+    expect(look()).toBe('highlight yellow');
   });
 
   it('a note he had, edited: words and look both go back', () => {

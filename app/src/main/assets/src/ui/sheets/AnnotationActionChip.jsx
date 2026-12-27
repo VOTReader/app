@@ -93,10 +93,9 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const convertToNote = (/** @type {any} */ e) => {
     swallowFollowUpClicks(undefined, undefined, e);   // as the selection's Note does
     hideMarkToasts();   // an Undo of the mark would leave the note without its words
-    // Attach a note to this mark, keeping its style + colour; record it as the next note's default.
+    // Attach a note to this mark, keeping its style + colour. Saved, it is the next note's default (NoteSheet).
     const keys = [...new Set(segs.map(s => s.key))];
     NoteStore.set(groupId, { color: ann.color, fullText: words, keys, body: '' });
-    NoteDefaultStore.set(kind === 'note' ? 'highlight' : kind, ann.color);
     onClose();
     // freshGroup=false — the mark existed BEFORE the note; discarding the
     // never-saved note must remove only the NoteStore record, not the mark.
