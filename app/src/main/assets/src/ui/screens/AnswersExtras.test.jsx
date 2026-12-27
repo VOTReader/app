@@ -66,6 +66,16 @@ describe('Saved answers (O5)', () => {
     fireEvent.click(hits[1]);
     // the marked words themselves: a paragraph can be taller than the screen, and the mark is what he came for
     expect(onOpenTopic).toHaveBeenCalledWith('god-speaks-about-the-sabbath', '“Thus says The Lord', 'Saved answers', null, null, 2);
+    // a mark that runs on into the next paragraph: its words in the first, the only ones the landing finds there
+    cleanup();
+    stores({ 'wtlb:there-is-no-other:5': [mark('g3', 40, 'at the end.')], 'wtlb:there-is-no-other:6': [mark('g3', 0, 'And so on')] });
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
+    expect(document.querySelector('.ans-hit-snip').textContent).toBe('“at the end. And so on”');
+    fireEvent.click(document.querySelector('.ans-hit'));
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'at the end.', 'Saved answers', null, null, 5);
+    cleanup();
+    stores(MARKS, { n1: 'Read this again on the Sabbath.' });
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
     // WA2 (a-saved): each row has a menu that opens the same place
     fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[2]);
     fireEvent.click(screen.getByText('Open in the answer'));
