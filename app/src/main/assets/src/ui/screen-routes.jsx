@@ -1175,7 +1175,8 @@ export function buildScreenRoutes({
   // section instead (answers-sections.js, aogcg 1b).
   // find (U8): a passage search hit also presets find-in-topic to its query (FindInUnit's pill).
   // para (Saved answers, O5): the paragraph itself, so a mark on words a topic repeats lands on its own copy.
-  const _openAnswersTopic = (id, anchorText, fromTitle, section, find, para) => {
+  // mark: the saved mark itself (its group), found as it is painted there: its words can stand twice in one paragraph.
+  const _openAnswersTopic = (id, anchorText, fromTitle, section, find, para, mark) => {
     pushFromLetter({
       sourceScreen: screen, sourceLetterId: letterId,
       sourceBookId: null, sourceChapterNum: null, sourceStudyId: null, sourceStudyChapterId: null,
@@ -1184,7 +1185,7 @@ export function buildScreenRoutes({
     });
     window.navHandoff.clear('pendingHighlight');
     setSurpriseAnchor(section ? answersSectionAnchor(id, section)
-      : anchorText ? { type: 'excerpt', text: anchorText, letterId: id, ...(find ? { find } : {}), ...(Number.isInteger(para) ? { para } : {}) } : null);
+      : anchorText ? { type: 'excerpt', text: anchorText, letterId: id, ...(find ? { find } : {}), ...(Number.isInteger(para) ? { para } : {}), ...(mark ? { mark } : {}) } : null);
     setLetterId(id);
     setActiveReadKey('vol:answers', () => setLastReadForVol('answers', id));
     setScreen('answers-entry');
