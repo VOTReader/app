@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import { JournalBlockView } from './JournalViewerScreen.jsx';
+import { passageCopy } from '../../utils/passage-copy.js';
 import '../../components/ExpandableText.jsx';   // installs window.JrnExpandable, as bundle-b does
 
 const g = /** @type {any} */ (globalThis);
@@ -72,6 +73,28 @@ describe('a passage of Scripture in an entry', () => {
     g.__loadBibleCorpus = vi.fn();
     expect(numbers(show({ type: 'verse-block', ref: 'John 15:5', text: V5, bookId: 'john', chapter: 15, verse: 5, verseEnd: null }))).toEqual([]);
     expect(g.__loadBibleCorpus).not.toHaveBeenCalled();
+  });
+});
+
+describe('words chosen across what an entry holds', () => {
+  const BLOCKS = [
+    { type: 'p', text: 'I read this today.' },
+    { type: 'verse-block', ref: 'John 15:4-5', text: V4 + ' ' + V5, ...at },
+    { type: 'quote', text: 'Stay near.', cite: 'My father' },
+    { type: 'note-card', noteGroupId: 'n1' },
+    { type: 'p', text: 'And I went out.' },
+  ];
+  const callbacks = { onChapterCard() {}, onNoteCard() {} };
+  const entry = () => render(<>{BLOCKS.map((b, i) => <JournalBlockView key={i} block={{ id: 'b' + i, ...b }} callbacks={callbacks} entryId="e1" blockIndex={i} />)}</>).container;
+  const copied = (from, to) => { const r = document.createRange(); r.setStart(from.firstChild, 0); r.setEnd(to.firstChild, to.firstChild.length); return passageCopy(r).body; };
+  it('are copied with the passage, its place, a quote\u2019s name and the card between them, in their order', () => {
+    const [first, last] = entry().querySelectorAll('.jrn-p');
+    expect(copied(first, last)).toBe(['I read this today.', '4 ' + V4 + ' 5 ' + V5 + '\nJohn 15:4-5', 'Stay near.\nMy father', 'John 15:5\nNote\nStay.\nOnly stay.', 'And I went out.'].join('\n\n'));
+  });
+  it('and nothing of a passage they do not reach', () => {
+    const c = entry(), first = c.querySelector('.jrn-p');
+    expect(copied(first, first)).toBe('I read this today.');
+    expect(copied(c.querySelector('.jrn-block-quote-body'), c.querySelector('.jrn-block-quote-cite'))).toBe('Stay near.\nMy father');
   });
 });
 
