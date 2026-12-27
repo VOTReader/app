@@ -9,7 +9,6 @@ import { picksName, picksOfRun } from '../../data/plan-builder.js';
 import { saveRun, changeRun, stopped } from '../../utils/plan-runs.js';
 import { told } from '../../utils/plan-now.js';
 import { supported as canRemind } from '../../utils/plan-reminder.js';
-import { oneTap } from '../../utils/tap-guard.js';
 
 /** What the plan has left to read, and over how many days. @param {import('../../data/plan-engine.js').PlanRun} run @param {Date} now */
 function leftOf(run, now) {
@@ -35,7 +34,7 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
     return changePace(as, n ? { mode: 'days', n: runStatus(as, at).day + n } : p, at, n || undefined);
   });
   // Pause and Stop lead to the plan's page, whose own button ("Continue", "Start again from day 1") stands where the finger is.
-  const leave = (/** @type {any} */ e, /** @type {typeof run} */ next, /** @type {() => void} */ to) => { oneTap(e); saveRun(next); to(); };
+  const leave = (/** @type {typeof run} */ next, /** @type {() => void} */ to) => { saveRun(next); to(); };
   return (
     <div className="root-screen pl-page">
       <SectionLabel>How much a day</SectionLabel>
@@ -51,8 +50,8 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
       </ListGroup>
       <ListGroup className="pl-rows">
         <ListRow noLead title={paused ? 'Continue' : 'Pause'} chevron={false} meta={paused ? 'The days away don’t count as missed' : 'No day counts as missed'}
-          onClick={(e) => leave(e, paused ? resumeRun(run, new Date()) : pauseRun(run, new Date()), onDone)} />
-        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays under Earlier" onClick={(e) => leave(e, stopped(run, new Date()), onStopped)} />
+          onClick={() => leave(paused ? resumeRun(run, new Date()) : pauseRun(run, new Date()), onDone)} />
+        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays under Earlier" onClick={() => leave(stopped(run, new Date()), onStopped)} />
       </ListGroup>
     </div>
   );

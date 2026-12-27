@@ -5,7 +5,6 @@
 import { UiIcon } from '../components/UiIcon.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { bibleHlKey } from '../../utils/hl-keys.js';
-import { oneTap } from '../../utils/tap-guard.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { verseBegins } from '../../utils/passage-verses.js';
@@ -401,7 +400,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
           })}
         </div>
       </div>
-      <div className="picker-footer" onClickCapture={oneTap}>
+      <div className="picker-footer">
         {/* Opened on the verse he asked for, it is ready to add: a voice and a keyboard begin here, not at Back with the chapter to cross. */}
         <button
           type="button"

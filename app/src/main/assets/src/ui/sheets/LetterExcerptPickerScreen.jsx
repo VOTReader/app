@@ -12,7 +12,6 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { excerptBlocks, formatBFootnotesMode, piecesQuote } from '../../utils/excerpt-pieces.js';
 import { landingOf, placesOf, readPlaces, sentenceMeant } from '../../utils/excerpt-choice.js';
 import { markLanding, clearLanding } from '../../utils/landing-mark.js';
-import { oneTap } from '../../utils/tap-guard.js';
 import { rangeIn } from '../components/ReadAlongHighlight.jsx';
 import { chosenWords } from './selection-word.js';
 import { canHighlight } from '../../utils/css-highlight.js';
@@ -355,7 +354,6 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
         ))}
       </div>
       <div className="picker-footer"
-        onClickCapture={oneTap}
         onPointerDown={pressFooter}
         onPointerUp={releaseFooter}
         onPointerCancel={releaseFooter}

@@ -6,11 +6,13 @@ import * as ReactDOM from 'react-dom';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
 import { RouteFocusScope } from '../../hooks/use-route-focus.js';
+import { fingerTap } from '../pager/test-utils.jsx';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
 import { changePace, dayItems, newRun, tickItem, todayKey } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
 import { longDate } from '../../utils/plan-now.js';
+import { guardDoubleTaps } from '../../utils/tap-guard.js';
 import { PlansScreen } from './PlansScreen.jsx';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
@@ -105,14 +107,16 @@ describe('Pause and Stop, tapped twice by a finger', () => {
     ['stopped', /^Stop this plan/, /^Start again from day 1/, 610],
     ['paused', /^Pause/, /^(Continue|Start reading)/, 540],
   ])('it is %s, and the second tap is not the button that comes to stand there', async (status, row, there, y) => {
+    const off = guardDoubleTaps();
     render(<PlansScreen isRead={() => false} onBack={() => {}} />);
     await settle();
     await press(button(/^Start/)); await press(button('Change plan'));
-    fireEvent.click(button(row), { detail: 1, clientX: 180, clientY: y });
+    fingerTap(button(row), 180, y);
     await settle();
-    fireEvent.click(button(there), { detail: 1, clientX: 183, clientY: y - 4 });
+    fingerTap(button(there), 183, y - 4);
     await settle();
     expect(ReadingPlanStore.all().map((r) => r.status)).toEqual([status]);
+    off(); delete document.elementFromPoint;
   });
 });
 

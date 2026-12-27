@@ -30,7 +30,6 @@ import { cardsOf, PLACEHOLDER, SrchAnswer, SrchList, SrchTabs, useSearchAnswer }
 import { navItemOf, navItemPreview, readLately, refToNavItem } from '../../utils/nav-index.js';
 import { foundPlace } from '../../utils/found-place.js';
 import { stepResult } from '../../utils/result-keys.js';
-import { oneTap } from '../../utils/tap-guard.js';
 import { isTextKind } from '../../utils/bookmark-source.js';
 import { psalmName } from '../../utils/chapter-name.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
@@ -351,7 +350,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             <p className="rd-note navpick-success-text">
               {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + psalmName(sourceLabel) : '') + '.'}
             </p>
-            <div className="rd-link-done-foot" onClickCapture={oneTap}>
+            <div className="rd-link-done-foot">
               <button type="button" className="ui-btn is-text navpick-undo" onClick={undoLastLink} aria-label="Undo this link">Undo</button>
               <button type="button" className="ui-btn rd-link-another" onClick={linkAnother}>Link another</button>
               <button type="button" className="ui-btn is-primary navpick-close" onClick={onClose}>Done</button>
@@ -417,7 +416,6 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
         <span className="sr-only" role="status">{view === 'search' ? a.live() : ''}</span>
         <div className="navpick-body" ref={bodyRef} onKeyDown={(e) => { if (stepResult(e, bodyRef.current, inputRef.current)) e.preventDefault(); }}
           onClickCapture={(e) => {
-            oneTap(e);
             // the row has the focus, on an iPhone too, which leaves it in the box: Back comes to the row, and no keyboard with it
             const row = rowRef.current = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('button:not([role="option"])'));
             if (row) row.focus({ preventScroll: true });

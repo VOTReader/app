@@ -32,6 +32,7 @@ import { putPlanNav } from './utils/plan-nav.js';
 import { landingMade } from './utils/scroll-key.js';
 import { placesUnder } from './utils/reading-list.js';
 import { useTour, touring } from './hooks/use-tour.js';
+import { guardDoubleTaps } from './utils/tap-guard.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
@@ -232,6 +233,9 @@ function App() {
     hintCount: settings.fullscreenHintCount,
     onHintShown: (count) => updateSetting('fullscreenHintCount', count),
   });
+
+  // The second press of a double tap does nothing to what came under the finger meanwhile: another page, a sheet, a mark.
+  useEffect(() => guardDoubleTaps(), []);
 
   /* Mark-as-read state + helpers → src/hooks/useMarkAsRead.js (P7g
      `useReadProgress` export). Owns readItems + VERSION_ID +

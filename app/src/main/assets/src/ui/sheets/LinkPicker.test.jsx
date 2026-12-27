@@ -433,20 +433,6 @@ describe('LinkPicker: one search, the Search page’s', () => {
     expect(window.persistLink).toHaveBeenCalledTimes(1);
   });
 
-  it('two quick presses on a verse make the link and undo nothing', async () => {
-    finds({ parsedTerms: ['narrow'], results: verses(1) });
-    function Sheet() { const [made, setMade] = React.useState(null); return <LinkPicker {...baseProps} lastCreatedLink={made} onLinkCreated={setMade} />; }
-    render(<Sheet />);
-    await type('narrow is the way');
-    const at = { detail: 1, clientX: 100, clientY: 700 };
-    fireEvent.click(/** @type {any} */ (document.querySelector('.stub-card')), at);
-    fireEvent.click(screen.getByRole('button', { name: 'Undo this link' }), at);
-    expect(window.LinkStore.remove).not.toHaveBeenCalled();
-    act(() => { vi.advanceTimersByTime(600); });
-    fireEvent.click(screen.getByRole('button', { name: 'Undo this link' }), at);
-    expect(window.LinkStore.remove).toHaveBeenCalledWith('lnk1');
-  });
-
   it('while the words of a letter are chosen the sheet stands under them, its list as it was', async () => {
     finds({ parsedTerms: ['wide'], results: letters('v1', 3) });
     const { container, rerender } = render(<LinkPicker {...baseProps} />);

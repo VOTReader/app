@@ -1,28 +1,19 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tap-guard — tap-to-hide text that is also text
+   tap-guard — one press does one thing
    ═══════════════════════════════════════════════════════════════════════
-   Bundled into bundle-d (BibleChapterView, ChapterView; the two doors to the
-   note sheet, which rises under the finger; a mark's color and style, whose
-   sheet goes from under it). The reading
-   screens' section headings, chapter title and study summary hide on a tap:
-   they are readable words AND controls. Two ways that went wrong (cp1
-   sweep, 2026-09-26, measured on John 7 in desktop Chrome):
+   A double tap (and an older hand's double click) is two presses. By the
+   second one another page, the sheet that rose, or the words under a sheet
+   that closed may lie beneath the finger: Genesis tapped twice opened
+   chapter 2, "Delete" answered its own question, a color opened the mark it
+   had made. guardDoubleTaps() hears every press before the app does and
+   lets no such second one through (app.jsx puts it on).
 
-   - a double-click on "Rivers of Living Water" hid all 13 headings on its
-     FIRST click, and its SECOND click landed on the verse that slid up into
-     the heading's place: a word of it ("who") was selected and the
-     selection toolbar opened over the text. swallowFollowUpClicks() eats the
-     rest of that multi-click, so a double-click does what one click does.
-   - a drag across a heading's own words (to select them) ended in a click
-     on the heading, which hid them. clickEndedSelection() tells that apart
-     from a tap: the reader was selecting.
+   The reading screens' headings, chapter title and study summary are words
+   AND controls: a drag across them, to select them, ends in a click.
+   clickEndedSelection() tells it from a tap.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { MAX_TAP_DISTANCE_PX } from './fullscreen-gesture-event.js';
-
-/** How long the rest of a multi-click is swallowed after the control acted
-    (a double-click's second press lands well inside it). */
-const FOLLOW_UP_MS = 500;
+import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX } from './fullscreen-gesture-event.js';
 
 /**
  * True when the click that is ending now finished a text selection inside
@@ -41,53 +32,50 @@ export function clickEndedSelection(el) {
 }
 
 /**
- * Swallow the rest of a multi-click (the presses with detail > 1) for a
- * moment, so a control that removed itself on the first click cannot hand
- * the second one to whatever took its place. Single presses pass untouched;
- * where the first press is given (`at`), another one at its place does not:
- * an iPhone counts every tap as a single one.
- * @param {number} [ms]
- * @param {Document | null} [doc] the page it stands on; its timer takes off there what it put there, and never asks for
- *   `document` again (12-24: a test's page was gone by then, and a slow CI run went red)
- * @param {{ clientX: number, clientY: number } | null} [at]  where the first press was: one more there is the rest of it on a
- *   browser that counts every tap as a first one
- */
-export function swallowFollowUpClicks(ms = FOLLOW_UP_MS, doc = typeof document === 'undefined' ? null : document, at = null) {
-  if (!doc) return;
-  const until = Date.now() + ms;
-  const types = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick'];   // a finger's tap on a mark is read as it lifts
-  /** @param {Event} ev */
-  const eat = (ev) => {
-    if (Date.now() > until) { off(); return; }
-    const { detail, clientX, clientY } = /** @type {MouseEvent} */ (ev);
-    if (detail > 1 || (at && Math.hypot(clientX - at.clientX, clientY - at.clientY) <= MAX_TAP_DISTANCE_PX)) { ev.preventDefault(); ev.stopPropagation(); }
-  };
-  const off = () => types.forEach((t) => doc.removeEventListener(t, eat, true));
-  types.forEach((t) => doc.addEventListener(t, eat, true));
-  setTimeout(off, ms);
-}
-
-/**
  * A show/hide tap on reading chrome (a heading, the chapter title, the
  * summary, their "+ Show" pills): runs `act` for a tap, not for the end of a
- * selection, and keeps the rest of a double-click off the content that
- * slides into the control's place.
+ * selection.
  * @param {(() => void) | null | undefined} act
  * @returns {(e: { currentTarget: any }) => void}
  */
 export function tapToggle(act) {
-  return (e) => {
-    if (clickEndedSelection(e && e.currentTarget)) return;
-    if (act) act();
-    swallowFollowUpClicks();
-  };
+  return (e) => { if (act && !clickEndedSelection(e && e.currentTarget)) act(); };
 }
 
+/** What a press does something to. A heading too: a tap on one puts them all away. */
+const CONTROL = 'button, a, summary, label, ' + ['button', 'link', 'tab', 'radio', 'checkbox', 'switch', 'option', 'menuitem', 'heading'].map((r) => '[role=' + r + ']').join(', ');
+/** @param {any} on @returns {HTMLElement | null} */
+const controlOf = (on) => (on && on.closest ? on.closest(CONTROL) : null);
+/** Controls that do the same thing on two pages: Back wherever it leads, else the same look and the same name. @param {Element} el */
+const kindOf = (el) => { const name = el.getAttribute('aria-label') || el.textContent || ''; return name.startsWith('Back') ? 'Back' : el.className + ' ' + name; };
+const leftOf = (/** @type {Element} */ el) => el.getBoundingClientRect().left;
+
 /**
- * For a press that another screen, or another face of the sheet, takes the place of: a double tap on a verse made the
- * link and then undid it, by the button that stood there next.
- * @param {{ detail: number, clientX: number, clientY: number }} [e]  none: no finger pressed it
+ * The second press of a double tap acts only where what was pressed first still stands, or its like does: + and + again, the
+ * bar's arrow, Back and Back again. A card that slides away with its page does not stand. How many presses the browser
+ * counts says nothing: an iPhone counts every one as the first.
+ * @param {Window} [win] @returns {() => void} takes it off again
  */
-export function oneTap(e) {
-  if (e && e.detail) swallowFollowUpClicks(undefined, undefined, { clientX: e.clientX, clientY: e.clientY });
+export function guardDoubleTaps(win = window) {
+  const doc = win.document;
+  /** @type {{ control: HTMLElement, kind: string, left: number, x: number, y: number, at: number } | null} at: when what it did stood on the screen */
+  let first = null;
+  let second = false;
+  const stands = (/** @type {NonNullable<typeof first>} */ f) => {
+    const now = controlOf(doc.elementFromPoint(f.x, f.y));
+    return !!now && (now === f.control ? Math.abs(leftOf(now) - f.left) < 2 : kindOf(now) === f.kind);
+  };
+  const hear = (/** @type {MouseEvent} */ e) => {
+    if (e.type === 'pointerdown') second = !!first && e.timeStamp - first.at <= DOUBLE_TAP_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) <= MAX_TAP_DISTANCE_PX;
+    if (e.type === 'click' && !e.detail) return;   // a key's, a screen reader's or the app's own: no finger, no place
+    if (second && first && !stands(first)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (e.type !== 'click') return;
+    const control = controlOf(e.target);
+    const press = first = control && { control, kind: kindOf(control), left: leftOf(control), x: e.clientX, y: e.clientY, at: Infinity };
+    // Drawing the page it opened may keep a slow phone busy for a second: a tap made meanwhile was meant for what stood there.
+    if (press) setTimeout(() => { press.at = performance.now(); });
+  };
+  const off = new AbortController();
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick']) win.addEventListener(type, /** @type {any} */ (hear), { capture: true, signal: off.signal });
+  return () => off.abort();
 }
