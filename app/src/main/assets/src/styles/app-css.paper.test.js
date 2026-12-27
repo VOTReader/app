@@ -36,6 +36,9 @@ describe('on paper', () => {
   it('the room a screen keeps for its bar under the last line is no part of the paper: it printed one sheet more, an empty one', () => {
     expect(rule('.page-wrapper, .jrn-viewer, .jrn-viewer-blocks')).toContain('padding-bottom: 0 !important');
   });
+  it('a study leaves out what is only there to be pressed: "Collapse all cards", "Open chart · pinch to zoom", the arrows of its rows', () => {
+    expect(hidden.split(/[\s,]+/)).toEqual(expect.arrayContaining(['.prophecy-expand-row', '.study-figure-hint', '.prophecy-card-chevron', '.scripture-ref-chevron', '.vot-note-chevron', '.inline-vot-chevron']));
+  });
   it('the dot between two headings is written', () => {
     expect(rule('.heading-dot')).toMatch(/background: none/);
     expect(rule('.one-heading:not(:last-child)::after')).toContain('content: "\\00a0·"');
