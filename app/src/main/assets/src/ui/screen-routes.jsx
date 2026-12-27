@@ -1710,6 +1710,8 @@ export function buildScreenRoutes({
         book={book} chapter={chapter}
         bibleAudio={bibleAudioFor(book.id)}
         onIndex={_fromSearchIndex ? _backToIndex(goBibleIdx) : book?.chapters.length === 1 ? genreId ? () => setScreen('scripture-genre') : goScripturesHome : goBibleIdx}
+        // A one-chapter book has no contents of its own to go up to: its ‹ leads to the Bible's page, and says so.
+        indexLabel={!_fromSearchIndex && book.chapters.length === 1 ? 'The Bible' : ''}
         onPickChapter={(id, n) => _pickChapter(id, n, chapterName(book.title, chapter.num))}
         onMarkRead={(payload) => markRead(bookId, chapterNum, payload)}
         readTrackKey={getReadKey(bookId, chapterNum)}
