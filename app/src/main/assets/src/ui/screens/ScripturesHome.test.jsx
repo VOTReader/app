@@ -78,9 +78,9 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     expect(books(renderAt({ group: 'gospels' }).container)).toEqual(['Matthew', 'John', 'Acts']);
   });
 
-  it('Continue is the newest Bible chapter, whatever was read since; none without History', () => {
+  it('Continue is the newest Bible chapter, whatever was read since (a study, the Matthew Study Bible); none without History', () => {
     const onContinue = vi.fn();
-    const { container } = renderAt({ history: [{ type: 'study-chapter', studyTitle: 'Purity', chapterNum: 1 }, JOHN], onContinue });
+    const { container } = renderAt({ history: [{ type: 'study-chapter', studyTitle: 'Purity', chapterNum: 1 }, { type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5 }, JOHN], onContinue });
     const card = container.querySelector('.sty-next');
     expect(card.querySelector('.ui-row-title').textContent).toBe('John 3');
     act(() => { fireEvent.click(card); });
