@@ -795,7 +795,11 @@ function webNativeRecordStart() {
   _webRecorder.mime = mime;
 
   rec.ondataavailable = (/** @type {any} */ e) => {
-    if (e.data && e.data.size > 0) _webRecorder.chunks.push(e.data);
+    if (!(e.data && e.data.size > 0)) return;
+    // Kept as bytes: when iOS ends its storage process every Blob in the page is dead (storage-door.js), and new Blob()
+    // leaves dead pieces out without a word.
+    const own = _webRecorder.chunks, i = own.push(e.data) - 1;
+    e.data.arrayBuffer().then((/** @type {ArrayBuffer} */ b) => { own[i] = b; }, () => {});
   };
   rec.onstop = () => {
     // J3: hand the assembled Blob STRAIGHT to the consumer — no base64 round

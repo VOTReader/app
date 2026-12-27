@@ -1006,6 +1006,53 @@ describe('JournalMediaStore — compressImage() never upscales a source below th
 });
 
 describe('JournalMediaStore connection lifecycle', () => {
+  /* An iPhone ends Safari's storage process in the background (storage-door.js): a photo could not be saved, and one shown before
+     had a dead address, until the app was opened again. */
+  it('a connection the browser ended: photos are saved and read again, and what shows one is told to fetch its address anew', async () => {
+    const made = [], open = indexedDB.open.bind(indexedDB);
+    const spy = vi.spyOn(indexedDB, 'open').mockImplementation((...a) => { const r = open(...a); r.addEventListener('success', () => made.push(r.result)); return r; });
+    await new Promise((res) => { indexedDB.deleteDatabase('vot-journal-media').onsuccess = res; });   // so the connection is one seen here
+    let n = 0;
+    const real = [URL.createObjectURL, URL.revokeObjectURL];
+    URL.createObjectURL = () => 'blob:' + ++n;
+    URL.revokeObjectURL = () => {};
+    await JournalMediaStore.put({ id: 'before', type: 'image', blob: makeBlob(8, 'image/jpeg') });
+    const first = await JournalMediaStore.acquireUrl('before');
+    const told = vi.fn(), off = JournalMediaStore.subscribeUrls(told);
+    const live = made[0];
+    live.close();
+    live.onclose(new Event('close'));
+    live.onclose(new Event('close'));                            // said twice
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(told.mock.calls[0][0]).toContain('before');
+    expect(await JournalMediaStore.put({ id: 'after', type: 'image', blob: makeBlob(9, 'image/jpeg') })).toBeTruthy();
+    expect(await JournalMediaStore.objectUrl('before')).not.toBe(first);
+    expect((await JournalMediaStore.allIds()).sort()).toEqual(['after', 'before']);
+    expect(made.length).toBe(2);
+    made[1].close();                                             // dead again, and this time nothing says so
+    expect((await JournalMediaStore.get('after')).size).toBe(9);
+    off(); spy.mockRestore();
+    JournalMediaStore.releaseUrl('before');
+    [URL.createObjectURL, URL.revokeObjectURL] = real;
+  });
+
+  it('ended, and the database gone with the site’s data: no new, empty one is made under the open app (a backup would call it everything)', async () => {
+    const made = [], open = indexedDB.open.bind(indexedDB), gone = () => new Promise((res) => { indexedDB.deleteDatabase('vot-journal-media').onsuccess = res; });
+    const spy = vi.spyOn(indexedDB, 'open').mockImplementation((...a) => { const r = open(...a); r.addEventListener('success', () => made.push(r.result)); return r; });
+    await gone();
+    await JournalMediaStore.put({ id: 'before', type: 'image', blob: makeBlob(8, 'image/jpeg') });
+    const live = made[0], ended = live.onclose;
+    live.onversionchange = null; live.close();
+    await gone();
+    ended(new Event('close'));
+    await expect(JournalMediaStore.allIds()).rejects.toBeTruthy();
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('vot-journal-media');
+    // Another page makes it again: then it is there to be used, and Clear All may take it away.
+    await new Promise((res) => { const r = open('vot-journal-media', 2); r.onupgradeneeded = () => { r.result.createObjectStore('media', { keyPath: 'id' }); r.result.createObjectStore('import-staging', { keyPath: 'id' }); }; r.onsuccess = () => { r.result.close(); res(undefined); }; });
+    expect(await JournalMediaStore.allIds()).toEqual([]);
+    spy.mockRestore();
+  });
+
   it('closes on versionchange so Clear All can delete and then reopen the database', async () => {
     await JournalMediaStore.put({ id: 'before-clear', type: 'image', blob: makeBlob(8, 'image/jpeg') });
 

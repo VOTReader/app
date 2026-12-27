@@ -242,8 +242,6 @@ function _cloneSnapshot(v) {
  *   lsShim?: (full: any) => any,
  *   hydrationTimeoutMs?: number,
  *   legacyLsKey?: string | null,
- *   schemaVersion?: number,
- *   migrations?: Record<number, (old: any) => any>,
  *   crossTabMerge?: (base: any, ours: any, theirs: any) => any,
  *   discardQueueOnRebase?: boolean,
  *   baseIsOurs?: boolean,
@@ -286,9 +284,6 @@ function _cloneSnapshot(v) {
  *   _backgroundRetryDelays: number[],
  *   _unreadable: boolean,
  *   isUnreadable(): boolean,
- *   _schemaVersion: number,
- *   _migrations: Record<number, (old: any) => any>,
- *   _schemaMetaKey: string,
  *   _state: StoreState,
  *   _queue: Array<{ op: string, args: any[] }>,
  *   _replaying: boolean,
@@ -320,7 +315,6 @@ function _cloneSnapshot(v) {
  *   getState(): StoreState,
  *   whenSaved(): Promise<boolean>,
  *   _shouldDefer(opName: string, ...args: any[]): boolean,
- *   _migrateIfNeeded(loadedData: T | null | undefined): Promise<T | null | undefined>,
  *   _hydrate(): Promise<void>,
  *   _replayQueueOnto(): void,
  *   _rebaseAndPromote(loadedData: T | undefined | null): void,
@@ -399,19 +393,6 @@ export function CachedStore(storageKey, defaultVal, opts) {
    */
   const legacyLsKey = (opts.legacyLsKey === null) ? null : (opts.legacyLsKey || storageKey);
   /**
-   * Per-store data schema version (W7.1b). Default 1. When a store's persisted
-   * data shape changes, bump this and register a transform under `migrations`
-   * keyed by the NEW version. The framework is fully DORMANT while this stays
-   * 1 — `_migrateIfNeeded` short-circuits before any IDB read.
-   */
-  const schemaVersion = (typeof opts.schemaVersion === 'number' && opts.schemaVersion >= 1) ? opts.schemaVersion : 1;
-  /**
-   * Migration chain: `{ <toVersion>: (oldData) => newData, ... }`. Each entry
-   * is a PURE transform, run once and in ascending order during hydration when
-   * the persisted version trails `schemaVersion`. See `_migrateIfNeeded`.
-   */
-  const migrations = (opts.migrations && typeof opts.migrations === 'object') ? opts.migrations : {};
-  /**
    * STORE-1 cross-tab-safe flush strategy. When set (precious stores only),
    * `_save()` re-reads the freshly-committed IDB value and 3-way-merges the
    * local cache onto it under a per-store navigator.locks mutex, instead of
@@ -454,8 +435,6 @@ export function CachedStore(storageKey, defaultVal, opts) {
    * @type {boolean}
    */
   const discardQueueOnRebase = opts.discardQueueOnRebase === true;
-  /** Meta-store key holding this store's persisted schema version. */
-  const schemaMetaKey = 'schema:' + idbStoreName;
   /** Linear-backoff schedule (ms) for background IDB retries when
    *  degraded. Exposed via `_backgroundRetryDelays` for test control. */
   const backgroundRetryDelays = [5000, 10000, 30000, 60000];
@@ -550,9 +529,6 @@ export function CachedStore(storageKey, defaultVal, opts) {
     _unreadable: false,
     /** data-3: true while this store could not be read because its record is broken. */
     isUnreadable() { return this._state !== 'loaded' && this._unreadable; },
-    _schemaVersion: schemaVersion,
-    _migrations: migrations,
-    _schemaMetaKey: schemaMetaKey,
     _crossTabMerge: crossTabMerge,
     _discardQueueOnRebase: discardQueueOnRebase,
     _warnedNoLocks: false,   // STOR5: one-shot guard for the locks-unavailable trace
@@ -767,7 +743,12 @@ export function CachedStore(storageKey, defaultVal, opts) {
         // v04-02: a merge queued behind this lock may run after the fence went
         // up; its get would reopen the deleted database and its put refill it.
         if (_fenced()) { _fencedDirty.add(self); return _NOT_WRITTEN; }
-        return IDBAdapter.get(name, 'v').then(function (theirsRaw) {
+        // Its pieces are gone (a save cut short in Safari, idb-chunks.js sweep): what this tab last knew to be there stands for
+        // it, so all this tab holds is written, instead of every save failing on a record that cannot be read.
+        return IDBAdapter.get(name, 'v').catch(function (err) {
+          if (!_isBrokenRecord(err)) throw err;
+          return _cloneSnapshot(self._base);
+        }).then(function (theirsRaw) {
           if (_fenced()) { _fencedDirty.add(self); return _NOT_WRITTEN; }
           const theirs = (theirsRaw === undefined) ? null : theirsRaw;
           // ── synchronous merge + adopt: no `await` between reading `_cache`
@@ -1034,79 +1015,6 @@ export function CachedStore(storageKey, defaultVal, opts) {
     },
 
     /**
-     * Schema-migration gate (W7.1b), run during hydration BEFORE the loaded
-     * blob is promoted to the live cache. Reads the store's recorded schema
-     * version from `meta` (absent ⇒ 1 = oldest); if it trails the declared
-     * `_schemaVersion`, runs the registered chain (`_migrations[from+1] …
-     * [target]`) and commits the result.
-     *
-     * Failure-safe by construction:
-     *   - DORMANT short-circuit: `_schemaVersion <= 1` returns immediately
-     *     with NO IDB read — the framework costs nothing until a real
-     *     migration is declared.
-     *   - The chain runs on a deep CLONE, so a migration that mutates its
-     *     input and then throws cannot corrupt the original blob.
-     *   - Any throw (or a missing step) ABORTS: the original blob is returned
-     *     unchanged and the version is NOT advanced, so the next boot retries.
-     *     Half-migrated data is never promoted or persisted.
-     *   - On success, data + new version commit in ONE atomic transaction
-     *     (`IDBAdapter.commitMigration`) — never data-advanced-but-version-
-     *     stale (would re-run a migration on migrated data) nor the inverse.
-     *   - A version NEWER than the app's (downgrade) is left as-is + warned.
-     *
-     * @param {T | null | undefined} loadedData
-     * @returns {Promise<T | null | undefined>} the data to promote
-     */
-    async _migrateIfNeeded(loadedData) {
-      if (!useIdb) return loadedData;
-      const target = this._schemaVersion;
-      if (target <= 1) return loadedData;   // dormant — no migration possible
-      let persisted;
-      try { persisted = await IDBAdapter.get('meta', this._schemaMetaKey); }
-      catch (e) { console.warn('schema-version read failed for', storageKey, e); return loadedData; }
-      const from = (typeof persisted === 'number' && persisted >= 1) ? persisted : 1;
-      if (from >= target) {
-        if (from > target) {
-          console.warn('store', storageKey, 'has schema v' + from + ' > app v' + target + '; using as-is (no downgrade)');
-        }
-        return loadedData;
-      }
-      // A migration is due (from < target).
-      if (loadedData === undefined || loadedData === null) {
-        // No data to transform — stamp the current version so a later write
-        // (already in the current shape) isn't later mistaken for old data.
-        try { await IDBAdapter.put('meta', this._schemaMetaKey, target); }
-        catch (e) { console.warn('schema-version stamp failed for', storageKey, e); }
-        return loadedData;
-      }
-      // Clone so a throwing/mutating migration can't corrupt the original.
-      let working;
-      try { working = JSON.parse(JSON.stringify(loadedData)); }
-      catch (e) {
-        console.warn('schema migration clone failed for', storageKey, '— keeping data at v' + from, e);
-        return loadedData;
-      }
-      try {
-        for (let v = from + 1; v <= target; v++) {
-          const fn = this._migrations[v];
-          if (typeof fn !== 'function') throw new Error('no migration registered for v' + v);
-          working = fn(working);
-        }
-      } catch (e) {
-        console.warn('schema migration v' + from + '->v' + target + ' failed for', storageKey, '— data left at v' + from + ', will retry next boot', e);
-        return loadedData;   // original untouched; version NOT advanced
-      }
-      // Success — commit migrated data + new version atomically.
-      try {
-        await IDBAdapter.commitMigration(idbStoreName, working, target);
-      } catch (e) {
-        console.warn('schema migration commit failed for', storageKey, '— data left at v' + from + ', will retry next boot', e);
-        return loadedData;   // atomic: neither data nor version advanced
-      }
-      return working;
-    },
-
-    /**
      * Begin async hydration. Idempotent — returns the same in-flight
      * promise if already running. Resolves when state transitions to
      * 'loaded' or 'degraded'. No-op for LS-only stores (resolves
@@ -1172,17 +1080,8 @@ export function CachedStore(storageKey, defaultVal, opts) {
               }
             } catch (e) { console.warn('legacy LS parse failed for', storageKey, e); }
           }
-          self._migrateIfNeeded(/** @type {any} */ (loadedData)).then(function (finalData) {
-            if (self._state === 'loaded') { settle(); return; }
-            self._rebaseAndPromote(/** @type {any} */ (finalData));
-            settle();
-          }, function (err) {
-            // _migrateIfNeeded resolves on all internal failures; this guards
-            // an unexpected rejection — promote the un-migrated data.
-            console.warn('schema migration rejected unexpectedly for', storageKey, err);
-            if (self._state !== 'loaded') self._rebaseAndPromote(/** @type {any} */ (loadedData));
-            settle();
-          });
+          self._rebaseAndPromote(/** @type {any} */ (loadedData));
+          settle();
         }).catch(function (err) {
           clearTimeout(timeoutId);
           if (self._state === 'loaded') { settle(); return; }
@@ -1353,10 +1252,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
               }
             } catch (_e) { /* unparseable — fall through with empty data */ }
           }
-          self._migrateIfNeeded(/** @type {any} */ (loadedData)).then(function (finalData) {
-            if (self._state === 'loaded') return;
-            self._rebaseAndPromote(/** @type {any} */ (finalData));
-          });
+          self._rebaseAndPromote(/** @type {any} */ (loadedData));
         }).catch(function (err) {
           // v04-03: a newer app's database never becomes openable; stop, do not loop.
           if (typeof IDBAdapter.isVersionError === 'function' && IDBAdapter.isVersionError(err)) {

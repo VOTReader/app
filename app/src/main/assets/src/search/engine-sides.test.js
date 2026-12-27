@@ -70,6 +70,11 @@ describe('one search, two sides', () => {
     expect(r).toContain('Matthew 9:36');
     expect(r).not.toContain('small');
     expect(r).not.toContain('Isaiah 37:5');
+    // ...nor when the word they stand beside is in no text ("the nephilim": 373 letters, for "the")
+    expect(refs(await E.search('of the nephilim'))).toEqual([]);
+    expect(refs(await E.search('astrology of the nephilim'))[0]).toBe('stars');
+    // a word in none is found by its other forms alone ("yahusha")
+    expect(refs(await E.search('the trouble'))).toEqual(['Matthew 24:21']);
   });
 
   it('a book named beside the words: its verse that holds them leads the verses, a letter that holds more still first', async () => {

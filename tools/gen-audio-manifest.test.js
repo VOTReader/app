@@ -28,6 +28,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { idMark } from './audio-renditions-lib.mjs';
 import { runInNewContext } from 'node:vm';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -293,7 +294,9 @@ describe('gen-audio-manifest', () => {
     expect(out.coverage.listingRecords).toBe(27);
     expect(out.coverage.totals.listing).toEqual({ B: 2, T: 4, V: 16 });
     expect(out.coverage.totals.unmapped).toEqual({ V: 2 });
-    expect(out.coverage.totals.unmappedIds).toEqual(['drv-unmatched', 'drv-unparseable']);
+    // By a mark of the id: the id itself would open the file on the flock's Drive for any reader of this repository.
+    expect(out.coverage.totals.unmappedMarks).toEqual(['drv-unmatched', 'drv-unparseable'].map(idMark).sort());
+    expect(JSON.stringify(out.coverage)).not.toContain('drv-unmatched');
     expect(out.coverage.totals.compilations).toEqual({ V: 1 });
     // Raw candidate counts, before the hash dedup: the ALL LETTERS twin
     // still counts as a V candidate for V1.001.

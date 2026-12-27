@@ -1102,8 +1102,10 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
         continue;
       }
       try {
+        // Its own bytes, never the slice of the picked file: Safari writes the whole file behind a slice into the
+        // database, and every photo of a restored backup was the backup itself.
         await mediaStore.stageImportRecord({
-          id: entry.id, type: m.type, blob: entry.blob,
+          id: entry.id, type: m.type, blob: new Blob([blob.arrayBuffer ? await blob.arrayBuffer() : blob], { type: m.mime || blob.type || '' }),
           mime: m.mime, size: m.size,
           width: m.width, height: m.height, duration: m.duration,
           created: m.created,

@@ -104,6 +104,8 @@ export function openThumbDB() {
           try { db.close(); } catch (_e) { /* best-effort close */ }
           if (_thumbDbPromise === self) _thumbDbPromise = null;
         };
+        // The browser ended the connection (storage-door.js): the next use opens it again.
+        db.onclose = db.onversionchange;
         resolve(db);
       };
       req.onerror = fail;

@@ -106,6 +106,8 @@ fixed in the data, never in the renderer.
   degraded` state machine. Writes made before hydration finishes are queued and rebased onto the loaded data, and
   never overwrite it. Read the header of `src/stores/cached-store.js` before touching persistence (ARCHITECTURE.md
   §18.2).
+- A connection the browser ends (an iPhone does it to an app in the background) is opened again, through a new frame's storage
+  (`src/stores/storage-door.js`), and only the same database is taken back: never a new or an empty one.
 - The `votreader` schema (`DB_VERSION` in `src/stores/idb-adapter.js`, 14 on 2026-10-23) only grows. Each bump adds object
   stores behind an `objectStoreNames.contains()` guard and never rewrites existing data. Real readers have
   depended on it since 2026-09-26, so a migration must be additive. A database already upgraded by a newer build

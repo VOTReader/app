@@ -95,6 +95,11 @@ describe('applyCorrections — the engine\'s corrected query', () => {
     expect(applyCorrections('sha’ul', [{ from: 'shaul', to: 'saul' }])).toBe('saul');
   });
 
+  it('rewrites a possessive by its word or with its "s", and leaves it one', () => {
+    expect(applyCorrections("isreal's king", [{ from: 'isreal', to: 'israel' }])).toBe("israel's king");
+    expect(applyCorrections('Loin\u2019s den', [{ from: 'loins', to: 'lions' }])).toBe("lion's den");
+  });
+
   it('leaves a word whose token is not in the corrections map', () => {
     expect(applyCorrections('grace mercy', [{ from: 'peace', to: 'shalom' }])).toBe('grace mercy');
   });

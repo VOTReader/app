@@ -471,13 +471,16 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     suppressRef.current = false;   // this press changes the words itself: held back, the old ones were said first
     if (raiseRef.current) raiseRef.current();
   };
-  /** The + beside the verses' name (Corbin 12-27): the next verse as well. What it chose is as a tap's: the sheet stays, the
-   *  page brings the verse just added clear of it, and a tap on any verse goes to that one alone. */
-  const addNext = () => {
-    if (!stepPassage('more', selInfo, hasRoom())) return;
+  /** The + beside the verses' name (Corbin 12-27): the next verse as well; the - (the same day): the last one let go. What
+   *  they chose is as a tap's: the sheet stays, the page brings the last verse clear of it, and a tap on any verse goes to
+   *  that one alone. @param {'more' | 'less'} step @param {HTMLElement} button */
+  const resize = (step, button) => {
+    if (!stepPassage(step, selInfo, hasRoom())) return;
+    const r = /** @type {Selection} */ (window.getSelection()).getRangeAt(0), on = findHlContainer(r.endContainer);
+    // At one verse the - goes: the focus it had goes to the + beside it.
+    if (step === 'less' && document.activeElement === button && on && on.contains(r.startContainer)) focusKeepingWords(/** @type {HTMLElement} */ (button.nextElementSibling));
     chosenByPage();
-    const r = /** @type {Selection} */ (window.getSelection()).getRangeAt(0);
-    pickRef.current = { on: findHlContainer(r.endContainer), first: r.startContainer, words: String(window.getSelection()), at: performance.now() - DOUBLE_TAP_MS };   // no second tap to wait for
+    pickRef.current = { on, first: r.startContainer, words: String(window.getSelection()), at: performance.now() - DOUBLE_TAP_MS };   // no second tap to wait for
     setSaid((s) => s || 'words');
     suppressRef.current = false;
     if (raiseRef.current) raiseRef.current();
@@ -1643,7 +1646,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       {verses && (
         <div className="sel-head">
           <span className="sel-head-ref">{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
-          {steps && <button type="button" className="sel-head-x is-more" onClick={steps.more ? addNext : undefined} aria-disabled={!steps.more || undefined} aria-label="Add the next verse"><UiIcon name="plus" /></button>}
+          {steps && steps.less && <button type="button" className="sel-head-x is-more" onClick={(e) => resize('less', e.currentTarget)} aria-label="Leave out the last verse"><UiIcon name="minus" /></button>}
+          {steps && <button type="button" className="sel-head-x is-more" onClick={steps.more ? (e) => resize('more', e.currentTarget) : undefined} aria-disabled={!steps.more || undefined} aria-label="Add the next verse"><UiIcon name="plus" /></button>}
           <button type="button" className="sel-head-x" onClick={closeSheet} aria-label="Close"><UiIcon name="x" /></button>
         </div>
       )}

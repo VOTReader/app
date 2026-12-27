@@ -215,10 +215,19 @@ function _ensureLoaded() {
       if (rec && isSongId(rec.id) && !_kept.has(rec.id)) _kept.set(rec.id, { blob: rec.blob, bytes: rec.bytes, keptAt: rec.keptAt });
     }
     _loaded = true;
+    window.addEventListener('vot-new-door', _readAgain);
     _notify();
     _refreshChanged();
   }, () => { _loading = null; });
   return _loading;
+}
+
+/** Safari ended its storage process and every song held here with it (stores/storage-door.js): their bytes anew. */
+function _readAgain() {
+  _live = null;
+  Promise.resolve().then(() => _store().all()).then((/** @type {any[]} */ list) => {
+    for (const { id, blob } of list) { const k = _kept.get(id); if (k) k.blob = blob; }
+  }).catch(() => { /* not opened again: they play from the internet */ });
 }
 
 /** @returns {boolean} this display is an installed app (Home Screen / standalone) */

@@ -35,7 +35,7 @@
      StorageHealth.getVersion()              → number
      StorageHealth.getPlatform()             → string
      StorageHealth.checkBeforeWrite(bytes)   → { ok, reason? }
-     StorageHealth.onWriteFailure(err, writer?, told?) → void
+     StorageHealth.onWriteFailure(err, writer?) → void
      StorageHealth.onWriteSuccess(writer?)   → void
      StorageHealth.requestPersistence()      → Promise<boolean>
      StorageHealth.checkFirstDataCreation()  → { shouldBlock, reason? }
@@ -48,6 +48,7 @@
 // W7.4: degraded-tier transitions are recorded to the JS DiagnosticLog so
 // quota pressure shows up in the diagnostic export. Clean one-way import —
 // diagnostic-log.js is a zero-dependency leaf in the same bundle.
+import { isEnded } from '../stores/storage-door.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { PlatformBridge } from './platform-bridge.js';
 import { showToast, hideToast } from './toast.js';
@@ -171,7 +172,7 @@ let _writeFailKind = null;
    A wrong guess costs one offline rebuild of the index (~10 s, then held off for a day). Not in the phone app, which
    reads its free space (diskNearlyFull) and calls a full disk 'full'. */
 let _unknownWriteFailure = false;
-/** lw-data-9: the browser force-closed the database this session (data-safety's onBrowserClose listener). */
+/** lw-data-9: the browser closed the database and it did not open again (data-safety's onBrowserClose listener). */
 let _dbClosed = false;
 /**
  * W11 (sweep 2026-10-13): who has a failed write not yet saved, by name (a store's storage key;
@@ -181,28 +182,8 @@ let _dbClosed = false;
  * @type {Set<string>}
  */
 let _failedWriters = new Set();
-/**
- * D5: timestamp of the last per-action write-failure toast. Used to
- * cooldown-dedup the toast so a BURST of failing writes (e.g. rapid edits
- * while storage is broken) surfaces ONE toast, re-armed at most every
- * WRITE_FAIL_TOAST_COOLDOWN_MS — not one toast per failed `_save()`.
- */
-let _lastWriteFailToastAt = 0;
-const WRITE_FAIL_TOAST_COOLDOWN_MS = 8000;
-/** Stable DOM id for the write-failure toast (so repeats coalesce). */
-const WRITE_FAIL_TOAST_ID = 'vot-toast-writefail';
 /** lw-data-7: the toast for a change refused because its store cannot be read. */
 const UNREADABLE_TOAST_ID = 'vot-toast-unreadable';
-/* Names the place the reader can act on, by the labels Settings really shows (A08.6 / s40.1: it said
-   "Settings → Storage", a section that never existed). ui/screens/SettingsScreen.toast-path.test.jsx pins each step
-   of the path to the rendered Settings screen. */
-export const WRITE_FAIL_TOAST_TEXT = "Your last change wasn’t saved: storage may be full. Free some space, or back up now in Settings, under Your data.";
-/** lw-data-9: the browser closed (or cleared) the database under the page: no save or retry lands until the app opens again.
- *  lw-engine-17: Back up now keeps what is on screen (backup.js exports a loaded store's own copy when the disk cannot be
- *  read), and on a full phone that is the library: the restart cannot open the database with no room. */
-export const WRITE_FAIL_CLOSED_TOAST_TEXT = "Your last change wasn’t saved: the browser closed this app’s storage. Back up now in Settings, under Your data, then close the app and open it again.";
-/** lw-data-9: any other refused write (not the quota): the same steps, without blaming a full disk. */
-export const WRITE_FAIL_OTHER_TOAST_TEXT = "Your last change wasn’t saved. Back up now in Settings, under Your data, then close the app and open it again.";
 /** @type {Set<string>} */
 let _sessionDismissals = new Set();
 /** @type {ReturnType<typeof setInterval> | null} */
@@ -630,42 +611,6 @@ function _checkBeforeWrite(bytes) {
 }
 
 /**
- * D5: show a cooldown-deduped per-action write-failure toast. The passive
- * StorageHealth banner says storage is unhealthy in general; this tells the
- * user THIS change didn't persist so they can re-try / export a backup.
- * Wording is generic because any store can be the failing writer
- * (annotation, note, journal, bookmark…). Coalesces by a stable toast id and
- * throttles by WRITE_FAIL_TOAST_COOLDOWN_MS so a burst of failed writes can't
- * spam a wall of toasts.
- */
-function _notifyWriteFailureToast(kind) {
-  var now = Date.now();
-  if (now - _lastWriteFailToastAt < WRITE_FAIL_TOAST_COOLDOWN_MS) return;
-  _lastWriteFailToastAt = now;
-  showToast({
-    id: WRITE_FAIL_TOAST_ID,
-    className: 'vot-toast',
-    text: kind === 'closed' ? WRITE_FAIL_CLOSED_TOAST_TEXT : kind === 'other' ? WRITE_FAIL_OTHER_TOAST_TEXT : WRITE_FAIL_TOAST_TEXT,
-    durationMs: 8000,
-    ariaLive: 'assertive',
-  });
-  // id-datasafe2 171: and one tap takes the reader there. The button is built here (the text
-  // stays textContent); showToast sets the class only on a toast's first showing, so the
-  // action class that lets a finger reach the button is added each time.
-  var el = typeof document !== 'undefined' ? document.getElementById(WRITE_FAIL_TOAST_ID) : null;
-  // lw-data-9 had no button here (the backup read the closed database too); lw-engine-17's backup holds what is on screen.
-  if (!el) return;
-  el.classList.add('vot-toast-action');
-  var btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'vot-toast-link';
-  btn.textContent = 'Open Your data';
-  btn.addEventListener('click', function () { hideToast(WRITE_FAIL_TOAST_ID); openYourData(); }, { once: true });
-  el.appendChild(document.createTextNode(' '));
-  el.appendChild(btn);
-}
-
-/**
  * Called from CachedStore._save()/_saveMerged() and the journal photo/memo catch
  * blocks when an IDB write fails. Immediately transitions the tier to
  * READONLY and kicks off a re-assessment for fresh quota numbers.
@@ -674,7 +619,9 @@ function _notifyWriteFailureToast(kind) {
  * @param {string} [writer] the store whose write failed (its storage key). A failure with no
  *   name (a journal photo or memo: the reader was told, nothing waits in memory) is cleared by
  *   any landed save, as before W11.
- * @param {boolean} [told] the writer says it itself, where the reader is looking (the recorder): no toast over its words
+ * The strip under the bar says it on every page until a save lands (StorageHealthBanner). A toast said the same words over
+ * the text, again every eight seconds while reading went on; now it speaks only over an open sheet, which dims the strip,
+ * and once until a save lands.
  */
 /**
  * lw-data-9: the cause of a refused write, in the three kinds the reader is told apart.
@@ -686,8 +633,7 @@ function _failKind(err) {
   // lw-data-10: a full disk under the phone app's WebView fails as UnknownError ("Internal error"), then the
   // browser closes the database: neither names the disk. The app knows its free space; the browser does not.
   if (diskNearlyFull()) return 'full';
-  // A transaction on a connection the browser closed throws InvalidStateError.
-  if (_dbClosed || name === 'InvalidStateError') return 'closed';
+  if (_dbClosed || isEnded(err)) return 'closed';
   return 'other';
 }
 
@@ -724,13 +670,11 @@ export function diskNearlyFull() {
   } catch (_e) { return false; }
 }
 
-function _onWriteFailure(err, writer, told) {
+function _onWriteFailure(err, writer) {
   _failedWriters.add(writer || '');
   _writeFailedThisSession = true;
   _writeFailKind = _failKind(err);
   if (err && /** @type {any} */ (err).name === 'UnknownError' && !(/** @type {any} */ (globalThis).AndroidBridge)) _unknownWriteFailure = true;
-  // v04-03: a newer app's database is not full storage; its own banner explains it.
-  if (!told && !(err && /** @type {any} */ (err).name === 'VersionError')) _notifyWriteFailureToast(_writeFailKind);
   if (_report) {
     var risks = _report.risks.includes(RISK.WRITE_FAILED)
       ? _report.risks
@@ -757,7 +701,12 @@ function _onWriteFailure(err, writer, told) {
   }
   _bump();
   _assess();
+  if (writer && !_told && document.querySelector('[aria-modal="true"]')) {
+    _told = true;
+    showToast({ id: 'vot-toast-writefail', className: 'vot-toast', text: 'Your last change wasn’t saved.', durationMs: 8000, ariaLive: 'assertive' });
+  }
 }
+let _told = false;
 
 /**
  * Called after a successful IDB write when a prior failure was recorded.
@@ -777,10 +726,7 @@ function _onWriteSuccess(writer) {
   _writeFailedThisSession = false;
   _writeFailKind = null;
   _unknownWriteFailure = false;
-  // D5: storage recovered — clear the error toast + reset the cooldown so a
-  // genuinely new failure surfaces immediately instead of waiting one out.
-  _lastWriteFailToastAt = 0;
-  hideToast(WRITE_FAIL_TOAST_ID);
+  _dbClosed = _told = false;                           // a save landed: the database is open
   return _assess();
 }
 
@@ -1096,9 +1042,8 @@ function _resetForTests(opts) {
   _writeFailedThisSession = false;
   _writeFailKind = null;
   _unknownWriteFailure = false;
-  _dbClosed = false;
+  _dbClosed = _told = false;
   _failedWriters = new Set();
-  _lastWriteFailToastAt = 0;
   _sessionDismissals = new Set();
   _lastAssessedAt = 0;
   _safariWarningShownThisSession = false;

@@ -82,7 +82,7 @@ import { announceLibraryChange, heldByOtherTab } from './other-tabs.js';
 import { withBackupLockWithin } from './backup-lock.js';
 import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
 import { deviceCopy } from './device-word.js';
-import { storeLabel } from './store-labels.js';
+import { storeLabel, storeNames } from './store-labels.js';
 
 /** Set (localStorage) by an import or Clear All just before its reload: the next boot's
  *  smaller library is the reader's own doing, so it is not compared. In LS_SKIP_LIST.
@@ -315,6 +315,50 @@ function _refundAutoRestore(token) {
   } catch (_e) { /* no storage */ }
 }
 
+/**
+ * A part whose pieces are gone (data-3: a save Safari cut short, idb-chunks.js sweep) comes back before the app opens (HydrationGate): from the
+ * newest copy that holds it, or, with no copy and not one piece left, empty. While it cannot be read it keeps no change, so left as it was the
+ * reader could never highlight again. A copy that cannot be read just now may be the one: then the part waits for the next start.
+ * @param {{ sink?: any }} [opts]
+ */
+export async function bringBack(opts) {
+  const sink = (opts && opts.sink) || snapshotSink();
+  /** @type {string[]} */ const back = [];
+  /** @type {string[]} */ const gone = [];
+  let at = 0, unsure = false;
+  try {
+    if (heldByOtherTab()) return;
+    /** @type {Record<string, any>} */ const found = {};
+    const names = [..._unreadableNames()];
+    for (const c of sink ? await sink.list() : []) {
+      if (names.every((n) => n in found)) break;
+      const text = await sink.read(c.name), snap = _parse(text);
+      if (!snap) { unsure = unsure || (!text && c.size !== 0); continue; }
+      for (const n of names) if (!(n in found) && snap.stores[n] !== undefined) { found[n] = snap.stores[n]; at = at || c.at || snapshotTime(c.name); }
+    }
+    for (const s of storesUnreadable()) {
+      const n = s._idbStoreName;
+      const err = await IDBAdapter.get(n, 'v').then(() => null, (e) => e);
+      if (err && (err.name !== 'DataError' || (!(n in found) && (unsure || err.left)))) continue;
+      if (err && n in found) { await IDBAdapter.put(n, 'v', found[n]); back.push(n); }
+      else if (err) { await IDBAdapter.delete(n, 'v'); gone.push(n); }
+      s._hydratePromise = null;
+      await s._hydrate();
+    }
+  } catch (e) { DiagnosticLog.warn('data-health', 'could not bring back a broken part: ' + ((e && /** @type {any} */ (e).name) || e)); }
+  if (!back.length && !gone.length) return;
+  DiagnosticLog.warn('data-health', 'pieces gone: ' + (back.join(', ') || 'none') + ' put back from a copy, ' + (gone.join(', ') || 'none') + ' begun anew');
+  const text = (back.length ? 'Your ' + storeNames(back) + ' came back from the copy saved ' + _whenSaid(at) + '. ' : '')
+    + (gone.length ? deviceCopy('This phone lost your ' + storeNames(gone) + ', and there is no copy here. A backup file you saved brings back what was in it.') : '');
+  try { showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: text.trim(), durationMs: gone.length ? 15000 : 8000 }); } catch (_e) { /* no document */ }
+}
+
+/** When a copy was saved, in words ('earlier' when it does not say). @param {any} at */
+function _whenSaid(at) {
+  try { if (at) return new Date(at).toLocaleString(undefined, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (_e) { /* a clock's nonsense */ }
+  return 'earlier';
+}
+
 /** The toast after a restore's reload: which copy came back. Shown once. */
 function _showRestoredNote() {
   /** @type {any} */ let note = null;
@@ -324,10 +368,8 @@ function _showRestoredNote() {
     localStorage.removeItem(RESTORED_NOTE_KEY);
     note = JSON.parse(raw);
   } catch (_e) { return; }
-  let when = 'earlier';
-  try { if (note && note.at) when = new Date(note.at).toLocaleString(undefined, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (_e) { /* keep 'earlier' */ }
   try {
-    showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: 'Your data was restored from the copy saved ' + when + '.', durationMs: 6000 });
+    showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: 'Your data was restored from the copy saved ' + _whenSaid(note && note.at) + '.', durationMs: 6000 });
   } catch (_e) { /* no document */ }
 }
 
@@ -387,7 +429,7 @@ async function _run(opts) {
     const stores = await collectStores();
     // data-3: a store whose record is broken does not stop the pass. Its last good copy rides
     // on from the newest snapshot that has it, so the library is judged whole and a broken
-    // store can never rotate its good copies out. Nothing here writes it back.
+    // store can never rotate its good copies out. bringBack puts it back before the app opens.
     const unreadable = [..._unreadableNames()];
     if (unreadable.length) await _carryUnreadable(sink, stores, unreadable);
     const meta = await _collectMeta();
@@ -906,15 +948,13 @@ async function _restoreLocked(sink, missing, snap, opts) {
     await Promise.all(registeredStores().map((s) => (typeof s.whenSaved === 'function' ? s.whenSaved() : true)));
     const live = await collectStores();
     const wiped = isWiped(summarize(live));
-    const unreadable = _unreadableNames();
     const before = !!(opts && opts.pick && opts.pick.before);
     const media = before && w.JournalMediaStore ? await w.JournalMediaStore.allIds().then((/** @type {string[]} */ ids) => new Set(ids), () => null) : null;
     // data-rest-n2: a part this build does not know (a snapshot a newer build wrote) has no place to go here: its write
     // threw and took the whole restore with it. It is left alone; the parts this build knows come back.
     const known = new Set(registeredStores().map((s) => s._idbStoreName).filter(Boolean));
     for (const name of Object.keys(snap.stores)) {
-      // data-3: a store whose record is broken is left as it is (putting a copy over it is the reader's call).
-      if (SKIP_STORES.has(name) || unreadable.has(name) || !known.has(name)) continue;
+      if (SKIP_STORES.has(name) || !known.has(name)) continue;
       const merged = mergeForRestore(name, live[name], snap.stores[name], { wiped, before, media });
       if (merged !== live[name]) { await IDBAdapter.put(name, 'v', merged); wrote = true; written.push(name); _syncShim(name, merged); }
     }
@@ -1101,4 +1141,4 @@ export async function weeklyCopy(p) {
   return 'failed';
 }
 
-export const DataSafety = { savePreImport, whenJudged, judgedHealthy, weeklyStatus, setWeeklyOn, clearWeeklyCopies, run, saveLatest, freshDatabase, restoreMissing, acceptCurrent, beginClear, abortClear, clearSnapshots, status, summarize, score, looksDamaged, mergeForRestore, HEALTH_SKIP_KEY, SKIP_CLEAR_ALL, PROGRESS_RESET_KEY, _resetForTests };
+export const DataSafety = { bringBack, savePreImport, whenJudged, judgedHealthy, weeklyStatus, setWeeklyOn, clearWeeklyCopies, run, saveLatest, freshDatabase, restoreMissing, acceptCurrent, beginClear, abortClear, clearSnapshots, status, summarize, score, looksDamaged, mergeForRestore, HEALTH_SKIP_KEY, SKIP_CLEAR_ALL, PROGRESS_RESET_KEY, _resetForTests };
