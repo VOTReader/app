@@ -1528,7 +1528,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     expect(container.querySelector('.sw-guide-btn'), 'no round ? any more').toBeNull();
     const rows = Array.from(container.querySelectorAll('.sw-menu#sw-menu > .sw-mrow'));
     expect(rows.map((b) => b.textContent)).toEqual([
-      'How to read this web', 'Hide the controlsA Show controls button stays', 'About the dataOpenBible.info, CC-BY',
+      'How to read this web', 'Hide the controls', 'About the dataOpenBible.info, CC-BY',
     ]);
   });
 

@@ -379,7 +379,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
           })}</div>
           <div className="ans-box ans-more-rows">
             {fdEntry ? (
-              <AnsRow title={ANSWERS_FD_INDEX_TEXT} sub={(fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : 'Categories') + ', each answered by The Truth'}
+              <AnsRow one={!fdMeta} title={ANSWERS_FD_INDEX_TEXT} sub={fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : null}
                 onClick={() => openTopic(ANSWERS_FD_INDEX_ID)} />
             ) : null}
             <AnsRow one title="Charts and videos" label={mediaLabel} onClick={() => onOpenMedia && onOpenMedia()} />

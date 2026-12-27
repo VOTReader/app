@@ -764,7 +764,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
             </button>
           ) : null}
           <button type="button" className="sw-mrow" onClick={fromMenu(toggleChrome)}>
-            <UiIcon name="full" /><span>Hide the controls<small>A Show controls button stays</small></span>
+            <UiIcon name="full" /><span>Hide the controls</span>
           </button>
           {/* My Web keeps its notes toggle (the canon's density is the Filters sheet's Strength row) */}
           {mode === 'canonical' ? null : (

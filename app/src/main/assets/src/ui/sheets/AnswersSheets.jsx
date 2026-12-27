@@ -190,9 +190,8 @@ export function AboutSheet({ site, onOpenTopic, onClose }) {
       ))}
       <p className="ans-credit">
         {site.copyright}<br />
-        The words, headings and order are the site’s. The app’s own are the short names of the groups and commandments, “Topics & Doctrines”, Charts & videos, the questions, Surprise me and the reading path.<br />
-        {'The site’s “Other Topics” is called ' + ANSWERS_OTHER_LABEL + ' here.'}<br />
-        A–Z files each topic under its first main word: “Regarding The Holy Days of God” is under H.
+        The words, headings and order are the site’s.<br />
+        {'The site’s “Other Topics” is called ' + ANSWERS_OTHER_LABEL + ' here.'}
       </p>
     </AnsSheet>
   );

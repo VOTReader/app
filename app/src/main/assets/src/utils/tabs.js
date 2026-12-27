@@ -122,7 +122,7 @@ export function describeTab(tab) {
   const _idxCol = COL_BY_INDEX_SC.get(s);
   if (_idxCol) return { title: _idxCol.label, subtitle: 'Contents', resolved: true };
   if (s === 'volumes-home') return { title: 'Volumes', subtitle: 'The Volumes of Truth', resolved: true };
-  if (s === 'audio-library') return { title: 'Listen', subtitle: 'What you saved and played last', resolved: true };   // the Listen tab's root (listen.html au-listen)
+  if (s === 'audio-library') return { title: 'Listen', subtitle: '', resolved: true };   // the Listen tab's root (listen.html au-listen)
   if (s === 'audio-library-volumes') return { title: 'Listen', subtitle: 'The Volumes of Truth', resolved: true };
   if (s === 'audio-library-collection') return { title: 'Listen', subtitle: 'The recordings', resolved: true };
   if (s === 'audio-library-saved') return { title: 'Listen', subtitle: 'Saved recordings', resolved: true };
@@ -134,7 +134,7 @@ export function describeTab(tab) {
   // The page after a plan day's last reading ('plan-end:<run>:<day>'). Its plan's name stays out: the reader's own words, and
   // "Send feedback" says this one (mailbox.js).
   if (s === 'plan-end') return { title: 'Reading plan', subtitle: 'Day ' + (Number(String(tab.letterId).split(':').pop()) + 1 || 1).toLocaleString('en-US'), resolved: true };
-  if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true };
+  if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: '', resolved: true };
 
   // Studies
   if (s === 'studies-home') return { title: 'Studies', subtitle: 'Bible/Letter Studies · Matthew Study Bible', resolved: true };
@@ -151,9 +151,9 @@ export function describeTab(tab) {
   // Meta
   if (s === 'garden-door') return { title: 'A Return to The Garden', subtitle: 'The Garden', resolved: true };
   if (s === 'garden-view') return { title: `The Garden · Page ${tab.gardenPage ?? 1}`, subtitle: 'A Return to The Garden', resolved: true };
-  if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: 'Every word of the library', resolved: true };
-  if (s === 'history') return { title: 'History', subtitle: 'What you opened last', resolved: true };
-  if (s === 'settings') return { title: 'Settings', subtitle: 'How the app looks and works', resolved: true };
+  if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: tab.searchQuery ? 'Search' : '', resolved: true };
+  if (s === 'history') return { title: 'History', subtitle: '', resolved: true };
+  if (s === 'settings') return { title: 'Settings', subtitle: '', resolved: true };
 
   // Personal content (P1-8). These used to fall through to the Home default —
   // AND because that default is resolved:true, useTabTitleMemo trusted the
@@ -167,12 +167,12 @@ export function describeTab(tab) {
   if (s === 'journal-home') return { title: 'Journal', subtitle: 'Your entries', resolved: true };
   if (s === 'journal-viewer') return { title: 'Journal entry', subtitle: 'Journal', resolved: true };
   if (s === 'journal-editor') return { title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true };
-  if (s === 'notes-index') return { title: 'Notes', subtitle: 'What you wrote as you read', resolved: true };
-  if (s === 'links-index') return { title: 'Links', subtitle: 'Passages you joined', resolved: true };
-  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Letters and chapters you marked', resolved: true };
-  if (s === 'highlights-index') return { title: 'Highlights', subtitle: 'The words you marked', resolved: true };
-  if (s === 'library') return { title: 'Yours', subtitle: 'What you wrote and marked', resolved: true };
-  if (s === 'my-progress') return { title: 'Progress', subtitle: 'How far you are', resolved: true };
+  if (s === 'notes-index') return { title: 'Notes', subtitle: '', resolved: true };
+  if (s === 'links-index') return { title: 'Links', subtitle: '', resolved: true };
+  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: '', resolved: true };
+  if (s === 'highlights-index') return { title: 'Highlights', subtitle: '', resolved: true };
+  if (s === 'library') return { title: 'Yours', subtitle: '', resolved: true };
+  if (s === 'my-progress') return { title: 'Progress', subtitle: '', resolved: true };
   if (s === 'about') return { title: 'About', subtitle: 'VOTReader', resolved: true };
   if (s === 'write') return { title: 'Send feedback', subtitle: 'About this app', resolved: true };
 

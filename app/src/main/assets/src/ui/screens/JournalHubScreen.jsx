@@ -374,7 +374,7 @@ export function JournalHubScreen(props) {
     if (!allEntries.length) {
       return (
         <EmptyState icon="journal" title="No entries yet"
-          text="Write what you are learning, with photos and voice notes."
+          text="Write what you are learning."
           action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
       );
     }
