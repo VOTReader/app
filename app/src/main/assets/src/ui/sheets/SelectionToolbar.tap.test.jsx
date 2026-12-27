@@ -419,6 +419,21 @@ describe('what a tap already does stays as it was', () => {
     expect(name()).toBe('John 3:2');
   });
 
+  it('with Find in this chapter open the verse found is taken; a finger first puts away the keyboard its field has up', () => {
+    render(<Reader />);
+    g.modalRegistry = { openIds: () => ['find-in-unit'] };
+    const field = vi.spyOn(Document.prototype, 'activeElement', 'get').mockReturnValue(document.createElement('input'));
+    tap(verse(2));
+    expect(sheet()).toBeNull();
+    tap(verse(2), { kind: 'mouse' });   // no keyboard to put away
+    expect(name()).toBe('John 3:2');
+    fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Close' }));
+    field.mockRestore();
+    act(() => { vi.advanceTimersByTime(1000); });
+    tap(verse(3));
+    expect(name()).toBe('John 3:3');
+  });
+
   it('the page makes room for the sheet once no second tap can come, and goes back when the sheet is closed', () => {
     const oh = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('sel-toolbar') ? window.innerHeight - 300 : 0; } });
