@@ -1381,6 +1381,19 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     expect(c.querySelector('.hl-keep')).toBeNull();
   });
 
+  // 2026-12-27: the lines of a poem meet with nothing between them, and the word was looked for over the seam: a note on
+  // "And" took "closely" out of the line above, and the two lines stood as five.
+  it('applyNoteIcons: the first word of a line is kept with its icon in its own line', () => {
+    document.body.innerHTML =
+      '<div data-hl-dom data-hl-key="letter:x:0"><div class="poetry-line">Listen closely</div>' +
+      '<div class="poetry-line"><mark class="hl-mark hl-note hl-yellow" data-group-id="g1">And</mark> take My words to heart,</div></div>' +
+      '<p data-hl-dom data-hl-key="wtlb:x:1">Listen closely<br><mark class="hl-mark hl-note hl-yellow" data-group-id="g2">And</mark> take</p>';
+    applyNoteIcons();
+    expect([...document.querySelectorAll('.poetry-line')].map((l) => l.textContent)).toEqual(['Listen closely', 'And take My words to heart,']);
+    expect([...document.querySelectorAll('.hl-keep')].map((k) => k.textContent)).toEqual(['And', 'And']);
+    expect(document.querySelectorAll('.hl-keep .hl-note-icon')).toHaveLength(2);
+  });
+
   it('applyNoteIcons: works in a data-hl-dom container with no data-hl-key', () => {
     document.body.innerHTML =
       '<p data-hl-dom><mark class="hl-mark hl-note hl-yellow" data-group-id="g1">noted</mark> tail</p>';
