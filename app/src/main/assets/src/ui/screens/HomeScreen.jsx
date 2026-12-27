@@ -71,14 +71,23 @@ function justRead(visits, visit) {
   return false;
 }
 
-/** The visit Continue goes on with: the newest, of the pages the app has. A page a link opened from the middle of another (aside,
- *  hooks/use-nav-history-tracking.js) was a look at something in the page he was reading: that page. A page he has just read
- *  to its end has nothing left to go on with: the page after it, while that one is `here` too.
+/** Did a link in the middle of another page open the page of a visit, and he has stayed on it (aside: false)? The visit says so, or
+ *  the one it goes on from, where Continue opened the page again. @param {any[]} visits newest first @param {any} visit */
+function stayed(visits, visit) {
+  const page = recordOf(visit);
+  const from = visits.slice(visits.indexOf(visit)).find((v) => (v.aside == null ? recordOf(v) !== page : recordOf(v) === page));
+  return !!from && from.aside === false;
+}
+
+/** The visit Continue goes on with: the newest that is `here` (a place's own Continue), of the pages the app has. A page a link
+ *  opened from the middle of another (aside, hooks/use-nav-history-tracking.js) was a look at something in the page he was
+ *  reading: that page, also once he has stayed on the other and read it. Any other page he has just read to its end has nothing
+ *  left to go on with: the page after it, while that one is `here` too.
  *  @param {any[]} visits @param {(entry: any) => boolean} [here] */
 export function continueEntry(visits, here = () => true) {
-  const kept = visits.filter((v) => v && !isGone(v));
-  let at = kept.find((v) => !v.aside) || kept[0] || null;
-  while (at && justRead(kept, at)) {
+  const all = visits.filter((v) => v && !isGone(v)), kept = all.filter((v) => here(v));
+  let at = kept.find((v) => !v.aside && !(stayed(all, v) && justRead(all, v))) || kept[0] || null;
+  while (at && justRead(all, at)) {
     const next = nextVisit(at);
     if (!next || !here(next)) break;
     at = next;

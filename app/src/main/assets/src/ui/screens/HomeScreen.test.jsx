@@ -448,6 +448,27 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(goesOnWith(read), 'what the tracker holds of it from before').toBe(16);
   });
 
+  it('a page a link opened is over once it is read, however long he stayed on it: the page he left for it', () => {
+    const visit = (bookId, chapterNum, more) => ({ type: 'chapter', bookId, bookTitle: bookId, chapterNum, ...more });
+    const john = visit('john', 3), look = visit('mark', 1, { aside: true }), stayed = visit('mark', 1, { aside: false });
+    const goesOnWith = (...visits) => { const e = continueEntry(visits); return e.bookId + ' ' + e.chapterNum; };
+    expect(goesOnWith(stayed, look, john), 'not read to its end').toBe('mark 1');
+    expect(goesOnWith({ ...stayed, done: true }, look, john)).toBe('john 3');
+    expect(goesOnWith(stayed, { ...look, done: true }, john), 'marked as read first, stayed on after').toBe('john 3');
+    expect(goesOnWith(look, { ...stayed, done: true }, look, john), 'the app opened again on it').toBe('john 3');
+    expect(goesOnWith(visit('mark', 2), { ...stayed, done: true }, look, john), 'a page turned from there').toBe('mark 2');
+    expect(goesOnWith(visit('mark', 1, { done: true }), john), 'opened by himself').toBe('mark 2');
+    const luke = visit('luke', 1, { aside: false, done: true });
+    expect(goesOnWith(luke, { ...luke, aside: true }, stayed, look, john), 'a link in the page a link opened').toBe('mark 1');
+    expect(goesOnWith({ ...stayed, done: true }, luke, { ...luke, aside: true }, stayed, look, john), 'and that one read as well').toBe('john 3');
+    expect(goesOnWith({ ...stayed, done: true }, look), 'the page he left is not in the History').toBe('mark 2');
+    const again = visit('mark', 1, { done: true });
+    expect(goesOnWith(again, stayed, look, john), 'opened again by Continue, and read there').toBe('john 3');
+    expect(goesOnWith(again, luke, { ...luke, aside: true }, stayed, look, john), 'with a look from it between').toBe('john 3');
+    expect(goesOnWith(again, visit('acts', 1), stayed, look, john), 'picked by himself after another page').toBe('mark 2');
+    expect(goesOnWith(again, look, john), 'picked by himself after a look').toBe('mark 2');
+  });
+
   it('a study part just read goes on with the next one too, and stays while he is part way through it once more', () => {
     const part = (more) => ({ type: 'study-chapter', studyId: 'purity', studySlug: 'purity', studyTitle: 'Purity', studyChapterId: 'purity-ch1', ...more });
     expect(continueEntry([part(), part({ done: true })]).studyChapterId).toBe('purity-ch2');

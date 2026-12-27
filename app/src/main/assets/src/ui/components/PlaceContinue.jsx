@@ -20,7 +20,7 @@ const HERE = {
 
 /** @param {{ place: 'bible' | 'volumes' | 'studies', history?: any[] | null, onOpen?: (entry: any) => void }} props */
 export function PlaceContinue({ place, history, onOpen }) {
-  const entry = Array.isArray(history) && onOpen ? continueEntry(history.filter((e) => e && HERE[place](e) && continueLabel(e)), HERE[place]) : null;
+  const entry = Array.isArray(history) && onOpen ? continueEntry(history, (e) => HERE[place](e) && !!continueLabel(e)) : null;
   if (!entry || !onOpen) return null;
   const lab = /** @type {{ title: string, place: string }} */ (continueLabel(entry));
   return (
