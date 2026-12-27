@@ -102,10 +102,10 @@ export function excerptLanding(excerpt, texts, terms) {
       // Neither 40-char end sits in one block: the two blocks it runs across, when the words pick a side.
       if (pair && more > 0) return { index: pair.j, off: 0 };
       // Else the sentence of the excerpt holding most of the marked words.
-      const pieces = ex.split(/(?<=[.!?]["”’)]?)\s+/).filter((x) => x.length >= LENGTHS[2]);
+      const pieces = ex.split(/(?<=[.!?]["”’)]?)\s+/);
       if (pieces.length > 1) {
-        const best = pieces.map((x) => ({ x, n: termsIn(x, words) })).sort((a, b) => b.n - a.n || b.x.length - a.x.length)[0];
-        const at = best.n > 0 ? find(best.x) : null;
+        const best = pieces.filter((x) => x.length >= LENGTHS[2]).map((x) => ({ x, n: termsIn(x, words) })).sort((a, b) => b.n - a.n || b.x.length - a.x.length)[0];
+        const at = best && best.n > 0 ? find(best.x) || find(best.x.replace(/\.$/, '')) : null;   // the index ends a prophecy's name with a stop
         if (at) return at;
       }
     }

@@ -24,9 +24,12 @@ import { runInNewContext } from 'node:vm';
 import { LetterView } from '../ui/screens/LetterView.jsx';
 import { LibraryNav } from '../ui/components/LibraryNav.jsx';
 import { Segments } from '../ui/components/Segments.jsx';
+import { ProphecyGroup } from '../ui/components/ProphecyGroup.jsx';
+import { ProphecyCard } from '../ui/components/ProphecyCard.jsx';
 import { renderTextWithScripRefs } from './render-text.jsx';
 import { segmentRenderText } from './segment-dom-text.js';
 import { blockId } from './hl-keys.js';
+import { chapterTitleParts, headingRepeatsName } from './study-titles.js';
 import { AudioPlayer } from './audio-player.js';
 import { formatBDomText, formatBRefScan } from './format-b-dom-text.js';
 import {
@@ -44,8 +47,8 @@ function load(file) {
 }
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
-  'FootnoteListSection', 'useMarkAsRead', 'useModalRegistry', 'Segments', 'ProphecyGroup', 'ProphecyExpandToggle',
-  'StaticSubtree', 'renderTextWithScripRefs', 'segmentRenderText'];
+  'FootnoteListSection', 'useMarkAsRead', 'useModalRegistry', 'Segments', 'ProphecyGroup', 'ProphecyCard', 'ProphecyExpandToggle',
+  'StaticSubtree', 'renderTextWithScripRefs', 'segmentRenderText', '_extends'];
 let realAudio;
 beforeEach(() => {
   realAudio = { hasAudio: AudioPlayer.hasAudio, playLetter: AudioPlayer.playLetter, prewarm: AudioPlayer.prewarm };
@@ -62,7 +65,9 @@ beforeEach(() => {
   globalThis.Segments = Segments;
   globalThis.renderTextWithScripRefs = renderTextWithScripRefs;
   globalThis.segmentRenderText = segmentRenderText;
-  globalThis.ProphecyGroup = () => null;
+  globalThis.ProphecyGroup = ProphecyGroup;
+  globalThis.ProphecyCard = ProphecyCard;
+  globalThis._extends = Object.assign;
   globalThis.ProphecyExpandToggle = () => null;
   globalThis.StaticSubtree = ({ children }) => <>{children}</>;
   window.navHandoff = { peek: () => null, clear: () => {} };
@@ -76,19 +81,22 @@ afterEach(() => {
   GLOBALS.forEach((k) => { delete globalThis[k]; });
 });
 
-/** Each annotatable block's live textContent, by block id, from a real LetterView render. */
-function readerBlocks(letter) {
+/** Each annotatable block's live textContent, by the end of its key, and the headings and names of prophecies over them, from
+ *  a real LetterView render. */
+function readerBlocks(letter, studyMode) {
   const shim = { footnotes: {}, nkjv: {}, prevLetter: null, nextLetter: null, ...letter };
   const { container } = render(
-    <LetterView letter={shim} volKey="one" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} onHome={() => {}} />,
+    <LetterView letter={shim} volKey="one" theme="dark" markAsReadEnabled={false} studyMode={studyMode} onNavigate={() => {}} onHome={() => {}} />,
   );
-  const out = new Map();
-  container.querySelectorAll('[data-hl-key][data-hl-dom]').forEach((el) => {
-    const m = /:(\d+)$/.exec(el.getAttribute('data-hl-key'));
-    if (m) out.set(m[1], el.textContent);
+  const live = new Map();
+  container.querySelectorAll('.letter-body [data-hl-key][data-hl-dom]').forEach((el) => {
+    const key = el.getAttribute('data-hl-key');
+    if (key.startsWith('letter:' + letter.id + ':')) live.set(key.slice(('letter:' + letter.id + ':').length), el.textContent);
   });
+  const heads = [...container.querySelectorAll('.study-heading, .letter-heading, .prophecy-group-label, .prophecy-card-sublabel, .prophecy-card-tag')].map((el) => el.textContent);
+  heads.push(...letter.blocks.filter((b) => b.type === 'heading' && headingRepeatsName(b.text, chapterTitleParts(letter.title, '').name)).map((b) => b.text));   // the page's own title said it
   cleanup();
-  return out;
+  return { live, heads };
 }
 
 describe("THE CONTRACT — each picker block holds the reader's textContent", () => {
@@ -111,19 +119,19 @@ describe("THE CONTRACT — each picker block holds the reader's textContent", ()
     const bad = [];
     let checked = 0;
     for (const letter of letters) {
-      const live = readerBlocks(letter);
+      const { live, heads } = readerBlocks(letter, name === 'Bible studies');
+      const seen = new Set();
       for (const b of excerptBlocks(letter)) {
         checked++;
-        const want = live.get(b.key);
+        const want = b.head ? heads.find((h) => h === piecesDomText(b.pieces)) : live.get(b.key);
         const got = piecesDomText(b.pieces);
+        seen.add(b.key);
         if (want !== got) bad.push(`${letter.id} #${b.key}\n    reader: ${JSON.stringify(String(want).slice(0, 90))}\n    picker: ${JSON.stringify(got.slice(0, 90))}`);
       }
       // Every block the reader lets you annotate, the picker offers (image
       // captions aside: the picker has never listed them).
-      letter.blocks.forEach((blk, i) => {
-        const key = String(blockId(blk, i));
-        if (live.has(key) && blk.type !== 'study-image' && live.get(key).trim() && !letterBlockPieces(blk).length) bad.push(`${letter.id} #${i} (${blk.type}) is annotatable but not offered`);
-      });
+      const pictures = new Set(letter.blocks.flatMap((blk, i) => (blk.type === 'study-image' ? [String(blockId(blk, i))] : [])));
+      live.forEach((text, key) => { if (text.trim() && !pictures.has(key) && !seen.has(key)) bad.push(`${letter.id} #${key} is annotatable but not offered`); });
     }
     expect(checked).toBeGreaterThan(40);
     expect(bad.slice(0, 5)).toEqual([]);
