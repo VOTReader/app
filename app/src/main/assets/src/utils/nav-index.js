@@ -173,7 +173,8 @@ function versesOf(it) {
 
 /**
  * A place in the Bible as a nav item: a verse, a run of verses, or a chapter. A run that goes on into another chapter
- * (`on`) keeps its whole name and is lit to the end of the chapter it opens in, as a search result is.
+ * (`on`) keeps its whole name and runs to the end of the chapter it opens in. Each verse of a run bears the link's icon:
+ * a chapter taken whole stands at its first verse alone.
  * @param {string} bookId  'matthew' is the Study Bible's, 'matthew-plain' the Bible's own
  * @param {number} chapter @param {number | null | undefined} verse @param {number | null | undefined} verseEnd
  * @param {string} label @param {string} [title] @param {boolean} [on]
@@ -185,7 +186,7 @@ function bibleItem(bookId, chapter, verse, verseEnd, label, title = label, on = 
     ? { kind: 'study-chapter', bookId, chapter, screen: 'matthew-ch', label, category: 'Study Bible', title: 'Matthew' }
     : { kind: 'bible-chapter', bookId, chapter, label, category: bookCategory(bookId), title };
   if (verse) it.verse = verse;
-  const end = on ? (versesOf(it).slice(-1)[0] || {}).n : verseEnd;
+  const end = !on ? verseEnd : verse && verse > 1 ? (versesOf(it).slice(-1)[0] || {}).n : null;
   if (verse && end > verse) it.verseEnd = end;
   return it;
 }
@@ -197,8 +198,8 @@ export function navItemOf(volKey, id) {
 
 /**
  * What a reference typed whole becomes, from the parse its card holds (search/ref-parser.js): "john 3:16", "love chapter",
- * "v2 l5". Null for a letter that is not there, for a book, which has no one place, and for a whole chapter not loaded yet.
- * @param {any} r @param {boolean} [whole]  a chapter is linked by its verses, first to last, so the link shows in it
+ * "v2 l5". Null for a letter that is not there, and for a book, which has no one place.
+ * @param {any} r @param {boolean} [whole]  a chapter is linked at its first verse, so the link shows in it
  * @returns {NavItem | null}
  */
 export function refToNavItem(r, whole = false) {
@@ -210,10 +211,8 @@ export function refToNavItem(r, whole = false) {
   const on = r.chapterEnd > r.chapter;
   const label = chapterName(r.bookTitle, r.chapter + (r.verseStart ? ':' + r.verseStart : '')
     + (on ? '-' + r.chapterEnd + (r.verseEnd ? ':' + r.verseEnd : '') : r.verseEnd ? '-' + r.verseEnd : ''));
-  const chapterOnly = whole && !r.verseStart;
-  const it = bibleItem(/^matthew/.test(r.bookId) ? (r.study ? 'matthew' : 'matthew-plain') : r.bookId, r.chapter,
-    chapterOnly ? 1 : r.verseStart, r.verseEnd, label, r.bookTitle, on || chapterOnly);
-  return chapterOnly && !it.verseEnd ? null : it;
+  return bibleItem(/^matthew/.test(r.bookId) ? (r.study ? 'matthew' : 'matthew-plain') : r.bookId, r.chapter,
+    r.verseStart || (whole ? 1 : null), r.verseEnd, label, r.bookTitle, on);
 }
 
 /**
