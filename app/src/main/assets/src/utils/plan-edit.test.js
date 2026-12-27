@@ -141,6 +141,19 @@ describe('What you read, changed on a running plan', () => {
     expect(ruth.pace).toEqual({ mode: 'by', date });
   });
 
+  it('today read in part: no day ahead is left without a reading', () => {
+    const picks = (...ids) => ids.map((id) => ({ t: id === 'answers' ? 'l' : 'b', id, some: null })), next = (n) => new Date(NOW.getTime() + n * 86400000);
+    for (const more of [['ruth', 'mark', 'answers'], ['ruth', 'mark', 'genesis'], ['mark']]) for (const days of [6, 10, 13]) {
+      let run = newRun({ plan: 'custom', name: 'Ruth and Mark', tracks: picksTracks(picks('ruth', 'mark')), share: 'side', pace: { mode: 'days', n: days } }, NOW);
+      run = markDay(markDay(run, 0, true, NOW), 1, true, next(1));
+      const st = runStatus(run, next(2)), to = picks(...more);
+      run = tickItem(run, st.todayItems[0].k, todayKey(next(2)), 1);
+      const now = changeContents(run, { name: 'x', tracks: picksTracks(to), share: 'side', whole: [] }, next(2));
+      expect(planDays(now).map((d, i) => (d.parts.length ? null : i)).filter((i) => i != null), more + ' in ' + days).toEqual([]);
+      expect(hasEmptyDays(now), more + ' in ' + days).toBe(false);
+    }
+  });
+
   it('is as long from day 1 again as it is now', () => {
     const john = markDay(startPlan('john', NOW), 0, true, NOW), again = (run) => totalDays(newRun({ plan: run.plan, tracks: run.tracks, pace: againPace(run) }, NOW));
     const more = change(john, (p) => p.concat({ t: 'b', id: 'genesis', some: null }));
