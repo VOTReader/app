@@ -60,6 +60,7 @@ vi.mock('../song-catalog.js', () => ({
   areTakes: (/** @type {any} */ a, /** @type {any} */ b) => !!a && !!b && a.f === b.f,
   cleanSongSwaps: (/** @type {any} */ s) => s || null,
   normalizeSongFilter: (/** @type {any} */ f) => f || {},
+  placeIn: (/** @type {any[]} */ list, /** @type {any} */ song) => list.findIndex((x) => x.f === song.f),
   seededShuffle: h.seededShuffle,
   songById: (/** @type {string} */ id) => h.songsById[id] || null,
   songQueue: (/** @type {any} */ desc) => {

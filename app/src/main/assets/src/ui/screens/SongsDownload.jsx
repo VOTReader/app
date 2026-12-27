@@ -101,10 +101,10 @@ export function TakeLine({ songs, noteKey }) {
 }
 
 /**
- * A list's size, and what a tap on it offers. @param {{ pkey: string, name: string, songs: Song[], library: any, noteKey: string,
- *   onMore: () => void }} props  songs: every version in the list; onMore: the page that has everything
+ * A list's size, and what a tap on it offers. @param {{ pkey: string, name: string, songs: Song[], n: number, library: any, noteKey: string,
+ *   onMore: () => void }} props  songs: every version in the list; n: how many songs they are; onMore: the page that has everything
  */
-export function SongsTake({ pkey, name, songs, library, noteKey, onMore }) {
+export function SongsTake({ pkey, name, songs, n, library, noteKey, onMore }) {
   const keep = useSongKeep();
   useStoreVersion(SongFiles);
   const online = useSongsOnline();
@@ -121,7 +121,7 @@ export function SongsTake({ pkey, name, songs, library, noteKey, onMore }) {
         <UiIcon name={here ? 'check' : 'dl'} size="sm" />{big}
       </UiButton>
       {sheet === 'ask' ? (
-        <ActionSheet open onClose={close} title={name} sub={songCountLabel(SongCatalog.leadsOf(songs).length) + ' · ' + big}
+        <ActionSheet open onClose={close} title={name} sub={[songCountLabel(n), p.total > n ? songCountLabel(p.total, 'version', 'versions') : '', big].filter(Boolean).join(' · ')}
           actions={[
             ...(can === 'ok' && (online || here) ? [row('phone', deviceCopy('On this phone'), here ? 'All downloaded' : 'Plays here offline')] : []),
             ...(files.length && online ? [row('mp3', 'MP3 files', 'For any music player')] : []),

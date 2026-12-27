@@ -11,9 +11,9 @@
 import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { deviceCopy } from './device-word.js';
 import { NetStatus } from './net-status.js';
-import { SongCatalog } from './song-catalog.js';
+import { SongCatalog, bySong, rowKeyOf, songsBySeveral } from './song-catalog.js';
 import { SongKeep } from './song-keep.js';
-import { NAME_UNKNOWN, plainTitle, songFromLine, songPart, songPeople, songPlace, songTongue, versionWord } from './song-people.js';
+import { NAME_UNKNOWN, plainTitle, songClock, songFromLine, songPart, songPeople, songPlace, songTongue, soundWord, versionWord } from './song-people.js';
 import { GENRES } from './song-sort.js';
 import { SongVotes } from './song-votes.js';
 
@@ -52,7 +52,7 @@ const WAYS = /** @type {Record<string, string[]>} */ ({ word: ['vol', 'st', 'by'
 const NOBODY = '?';
 /** Songs on New. */
 const NEW_SONGS = 60;
-const MAKER = 'set:maker:';
+const MAKER = 'set:maker:', SEVERAL = 'set:several';
 
 /** The letters' own version: their order and names arrive after the catalog. */
 const letters = () => { const c = /** @type {any} */ (globalThis).__votCorpus; return c && c.getVersion ? c.getVersion() : 0; };
@@ -215,8 +215,20 @@ function dayName(day) {
 /** What plays of a song: the first of these versions; with no signal, the first of them on the phone. @param {Song[]} list */
 export const leadNow = (list) => (NetStatus.isOffline() && list.find((s) => SongKeep.isKept(s.id))) || list[0];
 
-/** One version of each song of a list, in its order. @param {Song[]} list */
-export const leadsNow = (list) => bySong(list).map(leadNow);
+/** A list's songs as its page has them, a row each: sung by several, all the versions of a letter's words are one. @param {string} v @param {Song[]} [list] @returns {Song[][]} */
+const rowsOf = (v, list = songsOf(v)) => (v === SEVERAL ? together(several(), list) : bySong(list));
+const several = () => once('several', songsBySeveral);
+/** Those of `sets` that `list` still has. @param {Song[][]} sets @param {Song[]} list */
+function together(sets, list) {
+  const has = new Set(list);
+  return sets.map((l) => l.filter((s) => has.has(s))).filter((l) => l.length);
+}
+
+/** How many songs a list holds. @param {string} v @param {Song[]} [list] what is left of it */
+export const countOf = (v, list) => rowsOf(v, list).length;
+
+/** What plays of each song of a list, in its order. @param {string} v */
+export const leadsNow = (v) => rowsOf(v).map(leadNow);
 
 /** Songs that sing the words of several people's own takes stand as the letter's card; a row otherwise. @param {Song[]} list */
 export const bySeveral = (list) => list.length > 1 && songPeople(list).filter((p) => p.name).length > 1;
@@ -228,17 +240,17 @@ export const bySeveral = (list) => list.length > 1 && songPeople(list).filter((p
  * @returns {SongLine}
  */
 export function songLine(list, { group = '', label = '', one = false, several = false } = {}) {
-  const lead = leadNow(list), fam = SongCatalog.familyById(lead.f), takes = SongCatalog.takesOf(lead);
-  // Those of them that go by this name. How many there are is said where these are all: others have the letter by names of
-  // their own, in rows of their own, and its page counts every one.
-  const all = one ? list : takes.filter((s) => s.f === lead.f), count = all.length > 1 && all.length === takes.length ? all.length + '\u00a0versions' : '';
+  const lead = leadNow(list), takes = SongCatalog.takesOf(lead), mine = group === 'person', own = takes.filter((s) => s.f === lead.f);
+  // Those of them that go by this name; on a person's page, the ones they made. How many there are is said where these are
+  // all: others have the letter by names of their own, in rows of their own, and its page counts every one.
+  const all = one || mine ? list : own, count = all.length > 1 && (mine || all.length === takes.length) ? all.length + '\u00a0versions' : '';
   return {
-    id: one ? lead.id : lead.f || lead.id, lead, list, all, lit: one ? list : list.concat(fam ? SongCatalog.versionsOf(fam) : []), title: one ? lead.t : SongCatalog.songTitle(lead), label, count,
-    line: [group === 'person' ? '' : castLine(all), count].filter(Boolean).join(' · '),
+    id: one ? lead.id : rowKeyOf(lead), lead, list, all, lit: one ? list : own, title: one ? lead.t : SongCatalog.songTitle(lead), label, count,
+    line: [mine ? '' : castLine(all), count].filter(Boolean).join(' · '),
     // A letter's own songs (group '') all come from it: how each sounds is what tells them apart.
     sub: (group && songFromLine(lead) ? [songFromLine(lead) + (lead.pt ? ', in part' : ''), songTongue(lead)].filter(Boolean).join(' · ') : '') || (group === 'sound' ? '' : versionWord(lead)),
     part: all.every((s) => s.pt) ? songPart(lead) : '', word: versionWord,
-    others: takes.filter((s) => s !== lead).slice(0, 2), people: several && bySeveral(list),
+    others: (mine ? all : takes).filter((s) => s !== lead).slice(0, 2), people: several && bySeveral(list),
   };
 }
 
@@ -248,32 +260,38 @@ export function songLine(list, { group = '', label = '', one = false, several = 
  * @param {Song[]} list in the order Next has them @param {string} title the letter's @param {(s: Song) => string} [word] @returns {SongLine}
  */
 export function letterLine(list, title, word = versionWord) {
-  const row = songLine(list, { several: true }), names = new Set(list.map((s) => plainTitle(SongCatalog.songTitle(s)))).size;
-  const part = list.every((s) => s.pt) ? songPart(list[0]) : '', count = list.length > 1 ? list.length + '\u00a0versions' : '';
+  const row = songLine(list, { several: true }), all = SongCatalog.takesOf(row.lead);
+  const names = (/** @type {Song[]} */ of) => new Set(of.map((s) => plainTitle(SongCatalog.songTitle(s)))).size;
+  const part = all.every((s) => s.pt) ? songPart(all[0]) : '', count = all.length > 1 ? all.length + '\u00a0versions' : '';
   return {
-    ...row, all: list, lit: list, title: (names > 1 && title) || row.title, count, part, word, people: names > 1 || row.people,
-    line: [castLine(list), count].filter(Boolean).join(' · '), sub: [word(row.lead), part].filter(Boolean).join(' · '),
+    ...row, all, lit: all, title: (names(all) > 1 && title) || row.title, count, part, word, people: names(list) > 1 || row.people,
+    line: [castLine(all), count].filter(Boolean).join(' · '), sub: [word(row.lead), part].filter(Boolean).join(' · '),
   };
 }
 
-/** Rows of the same name get what else tells them apart: how each sounds. @param {SongLine[]} rows */
-export function tellApart(rows) {
-  /** @type {Map<string, number>} */
-  const seen = new Map(), name = (/** @type {SongLine} */ r) => plainTitle(r.title);
-  for (const r of rows) seen.set(name(r), (seen.get(name(r)) || 0) + 1);
-  for (const r of rows) {
-    const word = versionWord(r.lead);
-    if (/** @type {number} */ (seen.get(name(r))) > 1 && word && r.sub !== word) r.line = [r.line, word].filter(Boolean).join(' · ');
-  }
-  return rows;
+/** A letter's or a chapter's words, sung by several people. @param {Song[]} list its versions that belong here @param {string} [label] @returns {SongLine} */
+export function severalLine(list, label = '') {
+  const at = songPlace(list[0]);
+  return { ...letterLine(list, at ? at.title || at.line : ''), label };
 }
 
-/** Versions of the same song put together, in the order each song's first one stands. @param {Song[]} list @returns {Song[][]} */
-export function bySong(list) {
-  /** @type {Map<string, Song[]>} */
-  const by = new Map();
-  for (const s of list) { const own = by.get(s.f || s.id); if (own) own.push(s); else by.set(s.f || s.id, [s]); }
-  return [...by.values()];
+/** Rows of the same name get what else tells them apart: how each sounds (or its language), of those still alike whether
+ *  one is read aloud, and then how long each is. @param {SongLine[]} rows */
+export function tellApart(rows) {
+  const look = (/** @type {SongLine} */ r) => [plainTitle(r.title), r.line, r.sub].join('|');
+  const add = (/** @type {(r: SongLine) => string} */ keyOf, /** @type {(s: Song) => string} */ word) => {
+    /** @type {Map<string, SongLine[]>} */
+    const by = new Map();
+    for (const r of rows) { const k = keyOf(r), own = by.get(k); if (own) own.push(r); else by.set(k, [r]); }
+    for (const same of by.values()) if (same.length > 1) for (const r of same) {
+      const w = word(r.lead);
+      if (w && ![r.line, r.sub].join(' · ').split(' · ').includes(w)) r.line = [r.line, w].filter(Boolean).join(' · ');
+    }
+  };
+  add((r) => plainTitle(r.title), versionWord);
+  add(look, soundWord);
+  add(look, (s) => songClock(s.d));
+  return rows;
 }
 
 /**
@@ -288,12 +306,13 @@ export function listOf(f, library = null) {
   const songs = cut(all, '');
   const label = (/** @type {Song} */ s) => (group === 'word' ? volumeName(volumeOf(s)) || (volumeOf(s) === 'bible' ? 'Scripture' : 'More of the Letters')
     : group === 'sound' || group === 'person' ? RANKS[rankOf(s)] : v === 'top:new' ? dayName(s.fs) : '');
-  const rows = (one ? songs.map((s) => [s]) : bySong(songs)).map((l) => songLine(l, { group, label: label(l[0]), one, several: group === 'word' || !group }));
+  const rows = (one ? songs.map((s) => [s]) : rowsOf(v, songs)).map((l) => (v === SEVERAL ? severalLine(l, label(l[0]))
+    : songLine(l, { group, label: label(l[0]), one, several: group === 'word' || !group })));
   return {
     songs, rows: tellApart(rows),
     ways: ways.map((way) => ({
       way, any: ANY[way],
-      options: choices(way).map((c) => ({ ...c, n: SongCatalog.leadsOf(way === 'sp' ? cut(songsOf(v, c.k), '') : cut(all, way).filter((s) => CUT[way](s, c.k))).length })).filter((c) => c.n),
+      options: choices(way).map((c) => ({ ...c, n: countOf(v, way === 'sp' ? cut(songsOf(v, c.k), '') : cut(all, way).filter((s) => CUT[way](s, c.k))) })).filter((c) => c.n),
     })).filter((w) => w.options.length > 1 || cuts[w.way]),
   };
 }
@@ -342,7 +361,7 @@ const FIRST = { day: Date.UTC(2026, 11, 24) / 864e5, song: 'come-love-awaits-you
 
 /** The song of the day on Songs: of the Lord's Word only, sung by two or more, another each day. @param {Date} [now] @returns {Song[]} */
 export function songOfTheDay(now = new Date()) {
-  const all = once('several', () => bySong(songsOf('set:several')));
+  const all = several();
   if (!all.length) return [];
   const n = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5) - FIRST.day + Math.max(0, all.findIndex((l) => l[0].f === FIRST.song));
   return all[((n % all.length) + all.length) % all.length];

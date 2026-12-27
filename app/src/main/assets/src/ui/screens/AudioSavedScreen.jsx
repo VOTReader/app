@@ -16,7 +16,7 @@ import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { queueMenuItems } from '../components/queue-menu.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
 import { SongRows, starOff } from '../components/SongRows.jsx';
-import { songLine, songsOfIds } from '../../utils/song-places.js';
+import { songLine, songsOfIds, tellApart } from '../../utils/song-places.js';
 import { remainingLabel, textKeyOf } from '../components/AudioShelf.jsx';
 import { pageWord } from '../../utils/reading-order.js';
 import { formatClock } from '../components/AudioSeekSlider.jsx';
@@ -107,7 +107,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
 
   // The row a song has on every list, and its star, which takes it off this one.
   const songRows = shownSongs.length ? (
-    <SongRows single rows={shownSongs.map((s) => songLine([s], { group: 'yours', one: true }))} leads={songs} label="Saved" action={starOff}
+    <SongRows single rows={tellApart(shownSongs.map((s) => songLine([s], { group: 'yours', one: true })))} leads={songs} label="Saved" action={starOff}
       heading={() => <SectionLabel aside="Newest first">{shownTracks.length ? 'Songs' : savedLabel(shown, total)}</SectionLabel>} />
   ) : null;
   return (

@@ -38,12 +38,12 @@ const RAW = {
   schema: 1, version: 't', generated: '2026-12-24T00:00:00Z', styles: { spanish: 'Spanish' },
   songs: [
     song(1, 'come', 'Come', 'Ann', 'folk', { ...word, src: LETTER }), song(2, 'come', 'Come (take 2)', 'Ann', 'rock', { ...word, src: LETTER }),
-    song(3, 'come', 'Come', 'Ben', 'rock', { ...word, src: LETTER, lang: 'es' }), song(4, 'come', 'Come', null, 'folk', { ...word, src: LETTER }),
+    song(3, 'come', 'Come', 'Ben', 'rock', { ...word, src: LETTER }), song(4, 'come', 'Come', null, 'folk', { ...word, src: LETTER }),
     song(5, 'hear', 'Hear', 'Ann', 'rock', { ...word, src: SECOND }), song(6, 'said', 'Said', 'Ben', 'ambient', { ...word, src: SECOND, dv: 'spoken-music' }),
     song(7, 'verse', 'Verse', 'Ann', 'folk', { ...word, bs: 'bible-words', k: 'bible', src: { k: 'bible', id: 'psalms:23', c: 'h' } }),
     song(8, 'mixed', 'Mixed', 'Ben', 'rock', { bs: 'letter-words', bs2: 'inspired', w: 'part', k: 'letter', src: SECOND }),
     song(9, 'home-a', 'Home', 'Ann', 'rock', { fs: '2026-02-02' }), song(10, 'home-b', 'Home', 'Ann', 'folk', { fs: '2026-02-01' }),
-    song(11, 'about', 'About it', 'Cid', 'pop', { bs: 'letter-inspired', src: LETTER }),
+    song(11, 'about', 'About it', 'Cid', 'pop', { bs: 'letter-inspired', src: LETTER, lang: 'es' }),
   ],
   families: [['come', 'Come', 'one'], ['hear', 'Hear', 'two'], ['said', 'Said', 'two'], ['verse', 'Verse', 'bible'], ['mixed', 'Mixed', 'two'],
     ['home-a', 'Home', 'originals'], ['home-b', 'Home', 'originals'], ['about', 'About it', 'one']].map(([i, t, col]) => ({ id: i, t, col, src: { k: 'none' } })),
@@ -93,7 +93,7 @@ describe('the first page', () => {
     fireEvent.click(b('The Lord’s Word only'));
     expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'set:only' });
     const faces = within(screen.getByRole('group', { name: 'Versions of Come' })).getAllByRole('button');
-    expect(faces.map((f) => f.querySelector('.sg-face-name').textContent + ', ' + f.querySelector('.sg-face-word').textContent)).toEqual(['Ann, 2 versions', 'Ben, Spanish', 'Name not known, Folk']);
+    expect(faces.map((f) => f.querySelector('.sg-face-name').textContent + ', ' + f.querySelector('.sg-face-word').textContent)).toEqual(['Ann, 2 versions', 'Ben, Rock', 'Name not known, Folk']);
     fireEvent.click(faces[1]);
     expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [id(3)], label: 'Sung by several', startId: id(3) });
     expect(opened.n).toBe(1);
@@ -160,31 +160,52 @@ describe('a list', () => {
     list('snd:rock');
     expect(headings()).toEqual(['The Lord’s Word only', 'Partly the Word', 'In the flock’s own words']);
     expect(titles()).toEqual(['Come', 'Hear', 'Mixed', 'Home']);
-    expect(lines('Come')).toEqual(['Ann and another · 3 versions', 'Volume One · 1']);
+    expect(lines('Come')).toEqual(['Ann and others · 4 versions', 'Volume One · 1']);
     expect(lines('Mixed')).toEqual(['Ben', 'With words from Volume Two · 2']);
   });
 
   it('a song has one number of versions wherever it stands, the one its page says; what a list plays stays its own', () => {
-    // Ben sings it in Spanish, and a song of his own words by that name: neither is a version of the Letter's words in English.
-    adoptSongCatalog({ ...RAW, songs: RAW.songs.concat(song(20, 'come', 'Come', 'Ben', 'pop', { src: LETTER })) });
-    draw({ k: 'hub' });
-    expect(said(document.querySelector('.sg-card-n'))).toBe('3 versions');
-    expect([...document.querySelectorAll('.sg-face-word')].map(said)).toEqual(['2 versions', 'Spanish', 'Folk']);
-    fireEvent.click(b('Play The Lord’s Word only'));
+    list('set:only');
+    expect(said(document.querySelector('.sg-card-n'))).toBe('4 versions');
+    expect([...document.querySelectorAll('.sg-face-word')].map(said)).toEqual(['2 versions', 'Rock', 'Folk']);
+    fireEvent.click(b('Play all'));
     expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [1, 5, 6, 7].map(id), label: 'The Lord’s Word only', shuffle: false });
     cleanup(); list('snd:folk');
-    expect(lines('Come')[0]).toBe('Ann and another · 3 versions');
+    expect(lines('Come')[0]).toBe('Ann and others · 4 versions');
+  });
+
+  it('under one title the Letter sung, read aloud, in Spanish and a song about it are a row each, with the versions its own page has', () => {
+    const more = [song(20, 'come', 'Come', 'Ben', 'pop', { src: LETTER }), song(21, 'come', 'Come', 'Eva', 'pop', { ...word, src: LETTER, lang: 'es' }),
+      song(22, 'come', 'Come', 'Ann', 'ambient', { ...word, src: LETTER, dv: 'spoken-music' }), song(23, 'come', 'Come', null, 'ambient', { ...word, src: LETTER, dv: 'spoken-music' })];
+    adoptSongCatalog({ ...RAW, songs: RAW.songs.concat(more) });
+    list('set:only');
+    expect(titles().slice(0, 3)).toEqual(['Come', 'Come', 'Come']);
+    expect(said(document.querySelector('.sg-card-n'))).toBe('4 versions');
+    expect([...document.querySelectorAll('.sg-face-word')].map(said)).toEqual(['2 versions', 'Rock', 'Folk']);
+    expect([...document.querySelectorAll('.sg-row')].slice(0, 2).map((r) => [...r.querySelectorAll('.sg-row-line')].map(said))).toEqual([
+      ['Eva', 'Volume One · 1 · Spanish'], ['Ann and another · 2 versions · Spoken', 'Volume One · 1']]);
+    fireEvent.click(b('Play all'));
+    expect(player.playSongs.mock.lastCall[0].ids).toEqual([1, 21, 22, 5, 6, 7].map(id));
+    // His own words by that name are none of these, and stand with the flock's.
     cleanup(); list('set:maker:Ben');
-    expect(lines('Come')).toEqual(['Volume One · 1 · Spanish']);
-    // The one that is on lights its song's row, in this list or not.
-    cleanup(); player.on(id(20)); list('snd:folk');
-    expect([...document.querySelectorAll('.sg-row.is-current .sg-row-title')].map(said)).toEqual(['Come']);
+    expect([...document.querySelectorAll('.sg-row')].map((r) => said(r.querySelector('.is-quiet')))).toEqual(['Volume One · 1', 'Volume Two · 2', 'With words from Volume Two · 2', 'Inspired by Volume One · 1']);
+    // The one that is on lights its own row and no other.
+    cleanup(); player.on(id(21)); list('set:only');
+    expect([...document.querySelectorAll('.sg-row.is-current .is-quiet')].map(said)).toEqual(['Volume One · 1 · Spanish']);
+    expect(document.querySelector('.sg-face.is-current')).toBeNull();
+  });
+
+  it('a person’s page counts what they made of a song, not everybody’s', () => {
+    list('set:maker:Ann');
+    expect(lines('Come')).toEqual(['2 versions', 'Volume One · 1']);
+    cleanup(); list('set:maker:Ben');
+    expect(lines('Come')).toEqual(['Volume One · 1']);
   });
 
   it('the Letter sung by another name is in a row of its own: neither says a number its page does not, both show there is more', () => {
     adoptSongCatalog({ ...RAW, songs: RAW.songs.concat(song(20, 'call', 'The Call', 'Cid', 'pop', { ...word, src: LETTER })) });
     list('snd:folk');
-    expect(lines('Come')[0]).toBe('Ann and another');
+    expect(lines('Come')[0]).toBe('Ann and others');
     cleanup(); list('snd:pop');
     expect(lines('The Call')[0]).toBe('Cid');
     expect(line('The Call')[0].closest('.sg-row').querySelectorAll('.sg-edge').length).toBe(2);
@@ -239,6 +260,18 @@ describe('a list', () => {
     expect(screen.getByRole('group', { name: 'Versions of Come' })).toBeTruthy();
     cleanup(); list('set:several');
     expect(titles()).toEqual(['Come']);
+  });
+
+  it('sung by several: a Letter is one card, whatever each of them calls it, with everyone who sings it in English', () => {
+    globalThis.COL_BY_KEY.get('one').arr.push({ id: 'i-am', title: 'And He Shall Be Called I AM' });
+    adoptSongCatalog(TAKES_FIXTURE);
+    list('set:several');
+    expect(titles()).toEqual(['And He Shall Be Called I AM']);
+    expect(said(document.querySelector('.sg-card-n'))).toBe('5 versions');
+    expect([...document.querySelectorAll('.sg-face')].map((f) => said(f.querySelector('.sg-face-name')))).toEqual(['Name not known', 'YahuShua & The Volumes of Truth', 'SteadfastRepetition0776', 'Yah’s Beats']);
+    expect([...document.querySelectorAll('.sg-face-title')].map(said)).toEqual(['I am The I AM...', 'I Am The Amen', 'I AM']);
+    fireEvent.click(b(/^I Am The Amen/));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['bbb000000001'], label: 'Sung by several', startId: 'bbb000000001' });
   });
 
   it('a person’s page says where each song is from, not their name; two of one name say how they sound', () => {
@@ -413,6 +446,16 @@ describe('finding', () => {
 });
 
 describe('a list that holds two versions of one song', () => {
+  it('those of one name and one person are told apart: by their sound, one read aloud, and else by their length', async () => {
+    const own = (n, o) => song(n, 'come', 'Come', 'Eva', 'pop', { ...word, src: LETTER, ...o });
+    adoptSongCatalog({ ...RAW, songs: RAW.songs.concat([own(20, { d: 125 }), own(21, { d: 130 }), own(22, { g: 'rock', st: ['rock'] }), own(23, { lang: 'es' }), own(24, { lang: 'es', dv: 'spoken-music' })]) });
+    const saved = [20, 21, 22, 23, 24].map(id), rows = () => [...document.querySelectorAll('.sg-row')].map((r) => said(r.querySelector('.sg-row-line')));
+    await install({ saved });
+    list('saved');
+    expect(rows()).toEqual(['Eva · Pop · 2:05', 'Eva · Pop · 2:10', 'Eva · Rock', 'Eva · Pop', 'Eva · Spoken']);
+    expect([...document.querySelectorAll('.sg-row .is-quiet')].slice(3).map(said)).toEqual(['Volume One · 1 · Spanish', 'Volume One · 1 · Spanish']);
+  });
+
   it('a tap plays that very row, with every other row before and after it', async () => {
     await install({ saved: [1, 5, 2, 7].map(id) });
     list('saved');
@@ -431,6 +474,7 @@ describe('taking songs along', () => {
     list('set:words');
     fireEvent.click(b(/^Download, /));
     const ask = screen.getByRole('dialog', { name: 'The Letters, sung' });
+    expect(said(ask), 'four of the five are versions of one song').toContain('2 songs · 5 versions · 5');
     expect([...ask.querySelectorAll('.ui-row-title')].map((x) => x.textContent)).toEqual([expect.stringMatching(/^On this /), 'MP3 files', 'Everything, or another list']);
     fireEvent.click(b(/^On this /, within(ask)));
     fireEvent.click(b(/^One of each song/));

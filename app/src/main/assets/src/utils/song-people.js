@@ -54,9 +54,27 @@ export function songFaces(versions, title) {
 /** The language of a song that is not in English, '' for one that is. @param {Song} s */
 export const songTongue = (s) => (s.lang === 'es' ? 'Spanish' : s.lang === 'fr' ? 'French' : '');
 
+/** Read aloud, or how it sounds. @param {Song} s */
+export const soundWord = (s) => (isSpokenSong(s) ? 'Spoken' : songSound(s));
+
 /** A version told from the person's others: its language where that is not English, read aloud, or its sound. @param {Song} s */
 export function versionWord(s) {
-  return songTongue(s) || (isSpokenSong(s) ? 'Spoken' : songSound(s));
+  return songTongue(s) || soundWord(s);
+}
+
+/**
+ * A length in seconds as the pictures print it: 4:12 (1:02:05 past an hour).
+ * @param {unknown} value @returns {string}
+ */
+export function songClock(value) {
+  // Fix list 46: no length in the catalog prints nothing ('Collection · 0:00' read as a song of no length).
+  if (!(Number(value) > 0)) return '';
+  const total = Math.max(0, Math.round(Number(value) || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const ss = (s < 10 ? '0' : '') + s;
+  return h ? h + ':' + (m < 10 ? '0' : '') + m + ':' + ss : m + ':' + ss;
 }
 
 /** What the pages call the text a song is from: a letter, an entry, a chapter. @param {Song} s @returns {string} */

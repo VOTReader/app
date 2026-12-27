@@ -49,9 +49,8 @@ import { SongCatalog } from '../utils/song-catalog.js';
 // The one store of the votes; data-safety.js (bundle-b) reads it as a global.
 import { SongVotes } from '../utils/song-votes.js';
 // The shared song pieces, which the song screens read as globals.
-import {
-  songClock, playerIsActive, SongPlayButton, findSongFamilies,
-} from './components/SongParts.jsx';
+import { playerIsActive, SongPlayButton, findSongFamilies } from './components/SongParts.jsx';
+import { songClock } from '../utils/song-people.js';
 // The one store of the songs kept on the phone; the song screens and Settings read it as a global.
 import { SongKeep, formatSongBytes } from '../utils/song-keep.js';
 // Is the network there: the one store; screens read the NetStatus global.
