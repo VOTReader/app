@@ -381,6 +381,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const railBarRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const pinRef = React.useRef(0);
   const landRef = React.useRef(0);   // until when the page is on the app's own way to a landing (`vot:landing`), as MiniTitleBand has it
+  const landedRef = React.useRef(-1);   // the paragraph it led to
   // The two-frame wait landAfterClose takes: cancelled if the topic unmounts first, so no
   // jump or state update lands after it (leak hunt 2026-11-01).
   const landFrameRef = React.useRef(0);
@@ -458,7 +459,12 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     let at = sc.scrollTop, tall = sc.scrollHeight, down = 0, back = 0, reading = false;   // how far the page has moved each way, as MiniTitleBand counts it
     const head = () => setShown(!heroVis && !(reading && underRef.current));
     const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; down = back = 0; reading = false; };
-    const land = () => { landRef.current = Date.now() + 900; placed(); };
+    const land = (/** @type {any} */ e) => {
+      landRef.current = Date.now() + 900; placed();
+      const p = e.detail && e.detail.closest('[data-hl-key]'), key = p && p.getAttribute('data-hl-key');
+      landedRef.current = key ? entry.paragraphs.findIndex((/** @type {any} */ q, /** @type {number} */ i) => wtlbHlKey(entry.id, blockId(q, i)) === key) : -1;
+      ReactDOM.flushSync(() => unfoldFor(landedRef.current));   // before the page is measured and moved
+    };
     const hand = () => { landRef.current = 0; };
     const IO = typeof IntersectionObserver !== 'undefined' ? IntersectionObserver : null;
     const io1 = IO && heroRef.current ? new IO((es) => {
@@ -525,6 +531,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
 
   const setFold = (/** @type {boolean} */ on) => {
     const now = on ? new Set() : null;
+    landedRef.current = -1;
     writeFold(entry.id, now);
     keepReadersLine(() => ReactDOM.flushSync(() => putFold(now)));   // unfolded, the page stood screens away from the line he was at
   };
@@ -536,16 +543,16 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   });
   /** Fold: open the section an index sits in before anything lands there. */
   const unfoldFor = (/** @type {number} */ at) => {
-    if (!folded) return;
+    if (!folded || at < 0) return;
     let k = -1;
     rows.forEach((r, j) => { if (r.at <= at) k = j; });
     if (k >= 0 && !openSecs.has(k)) toggleSec(k, true);
   };
   // a saved mark, a shared passage or a link to a section lands in it as well: folded away, the page stayed at its top
-  React.useLayoutEffect(() => {
-    if (landedPara >= 0) unfoldFor(landedPara);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a landing (the sidecar may fold the page after it); he can close the section again
-  }, [landedPara, folded]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once a landing (the sidecar may fold the page after it); he can close the section again
+  React.useLayoutEffect(() => { unfoldFor(landedPara); }, [landedPara, folded]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the same, for a landing by a paragraph's key
+  React.useLayoutEffect(() => { unfoldFor(landedRef.current); }, [folded]);
   /** After the sheet has closed (and given focus back without scrolling): land under the head. */
   const landAfterClose = (/** @type {() => void} */ go) => {
     setSheet(null);
