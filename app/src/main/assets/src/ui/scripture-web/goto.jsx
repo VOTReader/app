@@ -45,6 +45,7 @@ import { connectionsText } from '../../utils/scripture-web/describe.js';
 import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
 import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { spendPress } from './gestures.js';
 import { Glyph } from './Glyph.jsx';
 
@@ -235,20 +236,11 @@ export function useGoTo(web) {
   // box's own way out on the phone, and its click closes it (w4: the press closed the box and the
   // click then left the web). On the dimmed web it does nothing more, as the guide's shade takes the
   // tap that closes the guide: it opened whatever thread lay under the finger
-  React.useEffect(() => {
-    if (!isOpen) return undefined;
-    const onDown = (e) => {
-      const t = e.target;
-      if (boxRef.current && boxRef.current.contains(t)) return;
-      if (buttonRef.current && buttonRef.current.contains(t)) return;
-      if (t && typeof t.closest === 'function' && t.closest('[data-sw-goto-back]')) return;
-      setOpen(false);
-      openerRef.current = null;
-      spendPress(e, rootRef && rootRef.current);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [isOpen, boxRef, rootRef]);
+  usePressOutside(isOpen, [boxRef, buttonRef, '[data-sw-goto-back]'], (e) => {
+    setOpen(false);
+    openerRef.current = null;
+    spendPress(e, rootRef && rootRef.current);
+  });
 
   /**
    * Take the reader to a place: the panel first (so it slides in while the camera flies and the fly

@@ -76,6 +76,7 @@ import { letterPassages, letterPicture, verseText, passageText } from '../../uti
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
+import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
 import { tabItOpensIn } from '../../hooks/use-new-tab-click.js';
 import { tabOnScreen } from '../../utils/tab-view.js';
@@ -450,20 +451,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const moreBtnRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   React.useEffect(() => { if (!collapse) setMenuOpen(false); }, [collapse]);
   React.useEffect(() => {
-    if (!menuOpen) return undefined;
     // the keyboard goes to the first row (MoreMenu.jsx, the same): the rows stand before the button, so Tab went past them
-    const first = /** @type {HTMLElement | null} */ (controlsRef.current && controlsRef.current.querySelector('.sw-mrow'));
+    const first = /** @type {HTMLElement | null} */ (menuOpen && controlsRef.current && controlsRef.current.querySelector('.sw-mrow'));
     if (first) first.focus();
-    // a press anywhere outside the controls closes the menu, and on the web does nothing more
-    const onDown = (/** @type {Event} */ e) => {
-      const el = controlsRef.current;
-      if (!el || !(e.target instanceof Node) || el.contains(e.target)) return;
-      setMenuOpen(false);
-      spendPress(e, wrapRef.current);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
   }, [menuOpen]);
+  // on the web such a press does nothing more
+  usePressOutside(menuOpen, [controlsRef], (e) => { setMenuOpen(false); spendPress(e, wrapRef.current); });
   // Android Back (and the app's Escape dispatcher) closes the open menu instead of leaving the web: the menu is the
   // only way to the guide and About the data, so it is a layer like the panels (use-web-keys.js registers those).
   useModalRegistry({ id: 'scripture-web-menu', dismiss: () => { setMenuOpen(false); if (moreBtnRef.current) moreBtnRef.current.focus(); }, active: collapse && menuOpen });
