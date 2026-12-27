@@ -27,7 +27,7 @@ import { tongueAt } from '../../utils/book-category.js';
 import { OriginalText } from '../../utils/original-words.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { linesBeside, linesKept, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
-import { keepReadersLine } from '../../utils/keep-line.js';
+import { keepReadersLine, holdReadersLine } from '../../utils/keep-line.js';
 import { HeroHeadings, Restore } from '../components/Headings.jsx';
 import { apostrophes, restoredBook } from '../../utils/chapter-heading.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -112,6 +112,17 @@ export function BibleChapterView(props) {
     if (inert || shownTranslation !== 'orig') return;
     OriginalText.load(book.id).catch(() => { /* the sheet asks again */ }).then(() => OfflineEditions.bringWords());
   }, [inert, shownTranslation, book.id]);
+  // The player closed, the reader's own words come back, longer or shorter: his line stays. The browser holds it through
+  // any other change of the words, but not where the room at the page's foot goes too, with the player's.
+  const heardRef = React.useRef(recordingTextShown), putBackRef = React.useRef(/** @type {(() => void) | null} */ (null));
+  if (heardRef.current !== recordingTextShown) {
+    heardRef.current = recordingTextShown;
+    putBackRef.current = recordingTextShown || inert ? null : holdReadersLine();
+  }
+  React.useLayoutEffect(() => {
+    if (putBackRef.current) putBackRef.current();
+    putBackRef.current = null;
+  }, [recordingTextShown]);
   // RC.12: the hero line is the only sign of the switch, and a Listen started mid-chapter has it off-screen, so each
   // switch says so once (KJV on, the reader's own edition back on Close). A chapter that opens already switched
   // leaves it to the hero line; a swipe peek never speaks.

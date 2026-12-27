@@ -64,12 +64,18 @@ function putBack({ column, line, keys, off }) {
   column.votLine = line && box ? { ...line, y: column.scrollTop } : null;
 }
 
+/** Notes the reader's line; what it returns puts it there again, once the page has changed. @returns {() => void} */
+export function holdReadersLine() {
+  const places = [...document.querySelectorAll('.screen-scroll')].map(placeOf);
+  return () => { for (const p of places) if (p) putBack(p); };
+}
+
 /**
  * Run `change` without moving the reader's line. With no column on the page (or nothing in it) it just runs.
  * @param {() => void} change  makes its change to the page before it returns (React state: inside flushSync)
  */
 export function keepReadersLine(change) {
-  const places = [...document.querySelectorAll('.screen-scroll')].map(placeOf);
+  const putItBack = holdReadersLine();
   change();
-  for (const p of places) if (p) putBack(p);
+  putItBack();
 }
