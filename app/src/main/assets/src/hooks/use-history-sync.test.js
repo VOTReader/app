@@ -27,6 +27,8 @@ import {
   useHistorySync,
   suppressNextHistoryPush,
   clearSuppressNextHistoryPush,
+  isHistoryPushSuppressed,
+  noteHistoryPop,
   _resetHistoryEntries,
 } from './use-history-sync.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
@@ -122,6 +124,18 @@ describe('useHistorySync — nav-key changes', () => {
     });
     rerender({ k: nav({ screen: 'journal-viewer', journalEntryId: 'b' }) });
     expect(_pushCalls.length).toBe(2); // the W38 boot seed + this nav
+  });
+
+  it('a link to another place of the same page has an entry for its Back, which leaves the page its own', () => {
+    const psalm = { screen: 'bible-ch', bookId: 'psalms', chapterNum: 119 };
+    const { rerender } = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: nav(psalm) } });
+    expect(_pushCalls.length).toBe(1);   // the app opened on it: the W38 boot seed
+    rerender({ k: nav({ ...psalm, inPage: 1 }) });
+    expect(_pushCalls.length).toBe(2);
+    noteHistoryPop(_pushCalls[0].state); suppressNextHistoryPush();   // Back
+    rerender({ k: nav(psalm) });
+    expect(_pushCalls.length).toBe(2);
+    expect(isHistoryPushSuppressed(), 'the next page is not taken for a Back').toBe(false);
   });
 
   it('pushes on chapterNum change', () => {

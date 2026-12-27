@@ -76,7 +76,7 @@
        source position.
 
    RETURNS: { fromLetterStack, setFromLetterStack, pushFromLetter,
-              tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside }
+              tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside, inPage }
 
    STORAGE: none directly. fromLetterStack is a tabField, so it rides along
             in the vot-state tab persistence (usePersistedState, P6k+1).
@@ -92,7 +92,6 @@ import { anchorAfterBack, getScrollKey } from '../utils/scroll-key.js';
 import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { openingUp } from '../utils/opening.js';
-import { keepBackEntry } from './use-history-sync.js';
 import { hlDomChanged } from '../utils/hl-dom-changed.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
@@ -177,6 +176,7 @@ export function reopenFrom(entry) {
  *   fromLetterRef: { current: any[] },
  *   backHint: any,
  *   backActive: boolean,
+ *   inPage: number,
  *   backAt: (place: any, top?: any) => { backHint: any, backActive: boolean },
  *   aside: boolean
  * }}
@@ -205,10 +205,7 @@ export function useFromLetterStack({
       const el = column();
       // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
       if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
-      else {
-        if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
-        keepBackEntry(screen);   // no page opens, so none is pushed for it: a page a friend's link opened had none left, and Back left the app
-      }
+      else if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
       hlDomChanged();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
@@ -313,6 +310,10 @@ export function useFromLetterStack({
   const _hintOf = (e) => (e && !e.silent ? { title: e.sourceLetterTitle || "previous", volumeLabel: e.sourceVolumeLabel || null, ...(e.turned ? { turned: true } : null) } : null);
   const backHint = _hintOf(_liveTop);
   const backActive = !!_liveTop;
+  // A link to another place of the same page opens none, yet it has a Back, and the browser's needs an entry for it
+  // (use-history-sync): how deep it stands in the stack, so that one after another counts too; 0 where a page was opened.
+  const to = _liveTop && _liveTop.destSnapshot;
+  const inPage = to && Object.keys(to).every((k) => to[k] == null || to[k] === _liveTop['source' + k[0].toUpperCase() + k.slice(1)]) ? fromLetterStack.length : 0;
   // A page a link opened from the middle of another, not turned from since: a look at something in the page he is reading.
   const look = _liveTop && _liveTop.midway && !_liveTop.turned ? _liveTop : null;
   // A look that lasts is reading: after three minutes on it, the app on the screen, it is the page he is on, and
@@ -335,6 +336,6 @@ export function useFromLetterStack({
 
   return {
     fromLetterStack, setFromLetterStack, pushFromLetter,
-    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside,
+    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside, inPage,
   };
 }

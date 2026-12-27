@@ -39,7 +39,6 @@ import { renderHook, act } from '@testing-library/react';
 import { useFromLetterStack, reopenFootnoteOf } from './use-from-letter-stack.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { navHandoff } from '../utils/nav-handoff.js';
-import { _resetHistoryEntries } from './use-history-sync.js';
 
 let _prevHandoff;
 beforeEach(() => {
@@ -125,21 +124,6 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
     follow({ screen: 'links' }, john);
     follow(john, null);
     expect(heard).toHaveBeenCalledTimes(1);
-  });
-
-  // The browser's Back reaches the app only while the page has an entry of its own left. A page a friend's link opened has
-  // none (Back goes to the chat), and a link inside it opened no page that would push one: Back left the app at once.
-  it('leaves the browser’s Back an entry where there is none; a page that opens pushes its own', () => {
-    _resetHistoryEntries();
-    const push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
-    try {
-      follow(john, { ...john, chapterNum: 4 });
-      expect(push).toHaveBeenCalledTimes(0);
-      follow(john, john);
-      expect(push).toHaveBeenCalledTimes(1);
-      follow(john, john);
-      expect(push).toHaveBeenCalledTimes(1);
-    } finally { push.mockRestore(); _resetHistoryEntries(); }
   });
 
   // The page never changed, so no restore ran: "Back to John 3:16" took its line away and left him at verse 36.
@@ -246,6 +230,23 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
 
   it('a page turned to from there is reading on', () => {
     expect(follow(john, { turned: true }).aside).toBe(false);
+  });
+});
+
+describe('useFromLetterStack — a link to another place of the same page', () => {
+  it('is a step of its own (use-history-sync), as often as one is followed; a page opened is none', () => {
+    const psalm = { screen: 'bible-ch', bookId: 'psalms', chapterNum: 119, letterId: null }, letter = { screen: 'vot-letter', letterId: 'the-wide-path' };
+    const h = setup(psalm);
+    const follow = (/** @type {any} */ destSnapshot) => act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'psalms', sourceChapterNum: 119, destSnapshot })); });
+    expect(h.result.current.inPage).toBe(0);
+    follow(psalm);
+    expect(h.result.current.inPage).toBe(1);
+    follow(psalm);
+    expect(h.result.current.inPage).toBe(2);
+    act(() => { h.result.current.tapThroughBack(); });
+    expect(h.result.current.inPage).toBe(1);
+    act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'psalms', sourceChapterNum: 119, destSnapshot: letter })); h.rerender(letter); });
+    expect(h.result.current.inPage).toBe(0);
   });
 });
 
