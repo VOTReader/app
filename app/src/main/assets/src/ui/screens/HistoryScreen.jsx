@@ -1,17 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   HistoryScreen — Cluster G (bundle-d since lz1; lazy bundle-g before)
-   ═══════════════════════════════════════════════════════════════════════
-   Lazy since 2026-09-22 (landing 23). ReadingMinChip stays in bundle-d —
-   HistoryEntryCard, VolumeLetterIndex and ChapterIndex all render it on the
-   reading path — so this screen reads its two helpers from the window slots,
-   the cross-bundle contract every lazy bundle keeps. */
+   HistoryScreen — Cluster G (bundle-d)
+   ═══════════════════════════════════════════════════════════════════════ */
 
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { ListNone, ListSearch, monthOf, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
+import { findInList, typedWords } from '../../utils/list-find.js';
 import { entryReadRef, headingOf, historyEntryWords } from '../components/HistoryEntryCard.jsx';
+import { readingProgress } from '../components/ReadingMinChip.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { usePlans } from '../../utils/plan-runs.js';
@@ -155,13 +153,8 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   // Half-baked 23: a row's second line is one form, "N% read · when" ("Read · when" at 100%), from the same tracker
   // record the index card reads. A row with no reading recorded shows only when; no reading-time estimate, no visit count.
   const progressText = (key) => {
-    if (!key || typeof ReadingStatsStore === 'undefined' || typeof ReadingStatsStore.getProgress !== 'function') return null;
-    let p = null;
-    try { p = ReadingStatsStore.getProgress(key); } catch (_e) { /* stats optional */ }
-    if (!(p && p.b > 0 && p.c && p.c.length > 0)) return null;
-    if (p.c.length >= p.b) return 'Read';
-    const fraction = p.tw > 0 && p.w >= 0 && p.w < p.tw ? p.w / p.tw : p.c.length / p.b;
-    return Math.min(99, Math.round(fraction * 100)) + '% read';
+    const at = readingProgress(key);
+    return !at ? null : at.done ? 'Read' : at.pct + '% read';
   };
   const sourceItemCache = new Map();
   const sourceItem = (sourceId, itemKey) => {

@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersMedia — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -11,7 +9,6 @@
    opens outside the app. Nothing is embedded and no thumbnail is fetched.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { answersShortTitle } from '../../utils/answers-shelves.js';
 import {
   SEP, pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain, answersCopiedOn,
@@ -19,6 +16,7 @@ import {
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsIcon, Chev, slashBreaks, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { ChartViewer, AboutSheet } from '../sheets/AnswersSheets.jsx';
+import { useListView } from '../components/LibraryList.jsx';
 import { byHand } from '../../utils/device-word.js';
 
 const DISC = { video: 'play', playlist: 'play', channel: 'play', audio: 'audio', pdf: 'doc', download: 'download' };
@@ -51,7 +49,7 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
   const idx = React.useMemo(() => (meta ? answersMediaIndex(entries, meta) : null), [entries, meta]);
   const [chart, setChart] = React.useState(/** @type {any} */ (null));
   const [about, setAbout] = React.useState(false);
-  const [open, setOpen] = React.useState(/** @type {{ v?: boolean, l?: boolean, f?: boolean }} */ ({}));
+  const [open, setOpen] = useListView('answers-media', { v: false, l: false, f: false });   // the lists he opened stay open, as the page keeps its place: a phone drops it while a video plays
   const place = (id) => answersMediaPlace(entries, id, answersShortTitle);
   const closeChart = React.useCallback(() => setChart(null), []);
   const closeAbout = React.useCallback(() => setAbout(false), []);
@@ -79,18 +77,18 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
             <div className="ans-box">
               {(open.v ? idx.videos : idx.videos.slice(0, 3)).map((m, i) => <MediaRow key={'v' + i} m={m} place={place(m.id)} />)}
               {idx.videos.length > 3 && !open.v ? (
-                <button type="button" className="ui-link ans-textbtn ans-media-all" aria-expanded="false" onClick={() => setOpen({ ...open, v: true })}>{'All ' + pl(idx.videos.length, 'video')}<Chev /></button>
+                <button type="button" className="ui-link ans-textbtn ans-media-all" aria-expanded="false" onClick={() => setOpen({ v: true })}>{'All ' + pl(idx.videos.length, 'video')}<Chev /></button>
               ) : null}
             </div>
             <div className="ans-sechead"><h2 className="ans-h2">Playlists, audio and PDFs</h2></div>
             <div className="ans-box">
-              <button type="button" className="ans-row" aria-expanded={!!open.l} onClick={() => setOpen({ ...open, l: !open.l })}>
+              <button type="button" className="ans-row" aria-expanded={!!open.l} onClick={() => setOpen({ l: !open.l })}>
                 <span className="ans-disc" aria-hidden="true"><AnsIcon name="list" /></span>
                 <span className="ans-row-body"><span className="ans-row-title">Playlists</span><span className="ans-row-sub">{pl(playlists, 'playlist') + (channels ? SEP + pl(channels, 'channel') : '')}</span></span>
                 <Chev dir={open.l ? 'down' : 'chev'} />
               </button>
               {open.l ? idx.lists.map((m, i) => <MediaRow key={'l' + i} m={m} place={place(m.id)} />) : null}
-              <button type="button" className="ans-row" aria-expanded={!!open.f} onClick={() => setOpen({ ...open, f: !open.f })}>
+              <button type="button" className="ans-row" aria-expanded={!!open.f} onClick={() => setOpen({ f: !open.f })}>
                 <span className="ans-disc" aria-hidden="true"><AnsIcon name="doc" /></span>
                 <span className="ans-row-body"><span className="ans-row-title">Audio &amp; PDF</span><span className="ans-row-sub">{pl(idx.files.length, 'item') + SEP + 'By topic'}</span></span>
                 <Chev dir={open.f ? 'down' : 'chev'} />

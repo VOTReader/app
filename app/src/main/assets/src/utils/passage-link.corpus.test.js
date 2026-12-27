@@ -69,6 +69,12 @@ describe('passage-link: every corpus passage may travel', () => {
   const keys = corpusKeys();
   const HOLY_DAYS_LONG = 'letter:i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly:0';
 
+  it('a study’s part is told by its id: a link to one waits for the studies (use-shared-passage-link.js)', () => {
+    const parts = globalsOf('bible-studies.js').BIBLE_STUDIES.flatMap((s) => idsOf(s.chapters || []));
+    expect(parts.length).toBeGreaterThan(60);
+    expect(parts.filter((id) => !/-ch\d+$/.test(id))).toEqual([]);
+  });
+
   it('reads the whole corpus, the long ids included', () => {
     expect(VOLUME_FILES.length).toBe(7);
     expect(keys.length).toBeGreaterThan(800);

@@ -113,7 +113,7 @@ export function TourOverlay() {
         const bar = nav && !nav.contains(el) && !el.closest('.tabbar') ? nav.getBoundingClientRect().bottom + stickyCover(el) : 0;
         // Too tall a pair to leave the card any room, even at the top of the page: the first of them stands for both.
         if (rings.length > 1 && !placeTourCard({ vw, vh, ring: { ...ring, top: Math.min(ring.top, bar) }, w, h }).clear) { rings = [rings[0]]; ring = rings[0]; }
-        const seen = ring.top >= bar && ring.top + ring.height <= vh;
+        const seen = ring.top >= bar && ring.top + ring.height <= footOf(els, vh);
         if (bar && !(seen && placeTourCard({ vw, vh, ring, w, h }).clear) && Date.now() - scrolledAt > SCROLL_EVERY_MS) {
           scrolledAt = Date.now();
           moved = el;
@@ -191,6 +191,13 @@ export function TourOverlay() {
       </div>
     </>
   );
+}
+
+/** Where the page ends: at the foot of the screen, or at what is docked over it (the tab bar, a recording's bar), unless
+    the thing stands in that. @param {Element[]} els @param {number} vh */
+function footOf(els, vh) {
+  const tops = [...document.querySelectorAll('.tabbar, .audio-bar')].filter((d) => !els.some((e) => d.contains(e))).map((d) => d.getBoundingClientRect().top);
+  return Math.min(vh, ...tops.filter((t) => t > vh / 2));   // a rail beside the page is no foot
 }
 
 /** The top edge of what scrolls it. @param {Element} el */

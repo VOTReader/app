@@ -481,8 +481,7 @@ async function runTheme(theme) {
     });
     await soft('link', async () => {
       await must(select(1, 0, 40), 'selection'); await sleep(1200); await tap('^link$'); await sleep(900); await tap('^browse$'); await tap('^search$');
-      await typeIn('input[type="search"], input', 'John 15'); await sleep(2000); await tap('john 15new testament'); await sleep(1500);
-      await tap('^select verse 5$'); await tap('^link to john 15'); await sleep(900); await tap('^done$');
+      await typeIn('input[type="search"], input', 'John 15:5'); await sleep(2000); await tap('^passagejohn 15:5'); await sleep(900); await tap('^done$');
     });
     await soft('bookmark', async () => { await ev(() => { if (window.__hideSelectionToolbar) window.__hideSelectionToolbar(); getSelection().removeAllRanges(); }); await tap('^bookmark$'); await sleep(900); /* bookmarks 2 (bc436b8b9): the top-bar bookmark saves on the tap, no sheet */ });
     // every colour in every mark style, as rows the Highlights list draws (copies of the real highlight's place)
@@ -604,7 +603,7 @@ async function runTheme(theme) {
     await ev(() => { const i = document.getElementById('settings-find-input'); if (!i) return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'keep'); i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(1000); await stop('st-find');
     await ev(() => { const i = document.getElementById('settings-find-input'); if (!i) return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(600);
     await tap('^reading'); await stop('st-reading'); await scrollTo('end'); await stop('st-reading-2'); await top();
-    await tap('^bible translation'); await stop('st-translation'); await tap('^about the restored name'); await stop('st-restored'); await esc();
+    await tap('^bible translation'); await stop('st-translation'); await tap('^edit$'); await stop('st-translation-edit'); await tap('^done$'); await tap('^about the restored name'); await stop('st-restored'); await esc();
     await tap('^previous and next arrows'); await stop('st-arrows'); await esc();
     await tap('^auto-scroll'); await stop('st-auto'); await tap('^back to reading'); await back();
     await tap('^the garden'); await stop('st-garden-quality'); await esc();

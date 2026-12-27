@@ -1,57 +1,52 @@
 // @ts-nocheck
 /* Every Bible keeps its publisher's words: the sums, the lists, and a text that drifts is found (tools/bible-mends.mjs). */
 import { describe, it, expect } from 'vitest';
-import { EDITIONS, problems, versesOf, sumsOf, listOf, mendVerse, unmend } from './bible-mends.mjs';
+import { EDITIONS, TAKEN, placesBetween, problems, versesOf, sumsOf, listOf, mendVerse, unmend, wordingsOf } from './bible-mends.mjs';
+import { inTheApp, translationLines } from './translation-lines.js';
+
+/** Those of these that the app has: a test of one translation's words stands down with its line. */
+const of = (...codes) => codes.filter((code) => inTheApp(code));
 
 describe('the Bibles as shipped', () => {
   it('every book of every Bible has the words it was given, and every mend stands', () => {
-    expect(EDITIONS).toHaveLength(15);
+    expect(EDITIONS).toEqual(translationLines().map((o) => o.id));
     expect(problems()).toEqual([]);
   }, 60_000);
 
-  it('a few of them, read', () => {
-    const asv = versesOf('asv'), nkjv = versesOf('nkjv'), web = versesOf('web'), hnv = versesOf('hnv');
-    expect(asv.get('job 21:5')).toBe('Mark me, and be astonished, And lay your hand upon your mouth.');
-    expect(asv.get('deuteronomy 13:4')).toMatch(/^Ye shall walk after Jehovah your God, and fear him/);
-    expect(nkjv.get('psalms 129:1')).toMatch(/^A Song of Ascents\. “Many a time/);
-    expect(nkjv.get('psalms 96:13')).toMatch(/^before the LORD\. For He is coming/);
-    expect(web.get('psalms 119:9')).toMatch(/^BET How can a young man/);
-    expect(web.get('psalms 119:8')).toMatch(/utterly forsake me\.$/);
-    expect(hnv.get('songofsolomon 5:1')).not.toContain('Friends Eat');
-    const ylt = versesOf('ylt'), gnv = versesOf('gnv'), net = versesOf('net');
-    expect(ylt.get('genesis 1:1')).toBe("In the beginning of God's preparing the heavens and the earth —");
-    expect(ylt.get('1samuel 16:12')).toMatch(/saith, 'Rise, anoint him/);
-    expect(gnv.get('genesis 32:9')).toContain('Returne vnto thy countrey and to thy kinred');
-    expect(gnv.get('exodus 3:16')).toContain('thou shalt say vnto them, The Lord God');
-    expect(gnv.get('numbers 32:29')).toMatch(/ye shall giue them the land of Gilead for a possession:$/);
-    expect(gnv.get('1john 5:20')).toMatch(/that Sonne of God is come.* in that his Sonne Iesus Christ/);
-    expect(gnv.get('isaiah 52:1')).toMatch(/^Arise, arise:/);
-    expect(net.get('genesis 29:35')).toContain('praise the LORD.” That is why');
-    expect(net.get('numbers 16:3')).toMatch(/the community of the LORD\?”$/);
-    expect(net.get('numbers 16:30')).toMatch(/despised the LORD!”$/);
-    expect(net.get('leviticus 19:37')).toMatch(/I am the LORD\.’”$/);
-    expect(net.get('2samuel 15:31')).toMatch(/with Absalom\.” So David prayed, “.*O LORD\.”$/);
-    expect(net.get('luke 22:42') + ' ' + net.get('luke 22:43')).toContain('but yours be done.” [Then an angel');
-    expect(web.get('hosea 4:3')).toContain('will waste away, with all living things in her,');
-    expect(versesOf('kjv').get('psalms 68:4')).toContain('by his name JAH,');
-    // the 1898 print, where every electronic copy of Young slipped
-    expect(ylt.get('ezekiel 27:33')).toMatch(/Thou hast made rich kings of earth\.$/);
-    expect(ylt.get('deuteronomy 29:16')).toContain('how we dwelt in the land of Egypt');
-    expect(ylt.get('joshua 6:23')).toContain('the young men, the spies, go in');
-    expect(versesOf('ebr').get('genesis 4:14')).toMatch(/^Lo! thou hast driven me out,/);
+  // The verses that went wrong once, as their publisher has them: all of a verse, or what of it to find.
+  const READ = {
+    asv: { 'job 21:5': 'Mark me, and be astonished, And lay your hand upon your mouth.', 'deuteronomy 13:4': /^Ye shall walk after Jehovah your God, and fear him/ },
+    nkjv: { 'psalms 129:1': /^A Song of Ascents\. “Many a time/, 'psalms 96:13': /^before the LORD\. For He is coming/ },
+    web: { 'psalms 119:9': /^BETH How can a young man/, 'psalms 119:8': /utterly forsake me\.$/, 'hosea 4:3': /will waste away, with all living things in her,/ },
+    hnv: { 'songofsolomon 5:1': /^(?!.*Friends Eat)/ },
+    // the last three: the 1898 print, where every electronic copy of Young slipped
+    ylt: { 'genesis 1:1': "In the beginning of God's preparing the heavens and the earth —", '1samuel 16:12': /saith, 'Rise, anoint him/,
+      'ezekiel 27:33': /Thou hast made rich kings of earth\.$/, 'deuteronomy 29:16': /how we dwelt in the land of Egypt/, 'joshua 6:23': /the young men, the spies, go in/ },
+    gnv: { 'genesis 32:9': /Returne vnto thy countrey and to thy kinred/, 'exodus 3:16': /thou shalt say vnto them, The Lord God/,
+      'numbers 32:29': /ye shall giue them the land of Gilead for a possession:$/, '1john 5:20': /that Sonne of God is come.* in that his Sonne Iesus Christ/,
+      'isaiah 52:1': /^Arise, arise:/ },
+    net: { 'genesis 29:35': /praise the LORD\.” That is why/, 'numbers 16:3': /the community of the LORD\?”$/, 'numbers 16:30': /despised the LORD!”$/,
+      'leviticus 19:37': /I am the LORD\.’”$/, '2samuel 15:31': /with Absalom\.” So David prayed, “.*O LORD\.”$/, 'luke 22:42': /but yours be done\.”$/, 'luke 22:43': /^\[Then an angel/ },
+    kjv: { 'psalms 68:4': /by his name JAH,/ },
+    ebr: { 'genesis 4:14': /^Lo! thou hast driven me out,/ },
+  };
+  it.each(of(...Object.keys(READ)))('a few of them, read: %s', (code) => {
+    const verses = versesOf(code);
+    for (const [at, words] of Object.entries(READ[code])) expect(verses.get(at), at).toMatch(typeof words === 'string' ? new RegExp('^' + words.replace(/[.]/g, '\\.') + '$') : words);
   });
 
   it('no Bible holds a typewriter\'s dash or a misspelling its publisher has mended', () => {
-    const wrong = [...versesOf('ylt')].filter(([, t]) => /--|`/.test(t)).map(([k]) => 'ylt ' + k);
+    const wrong = [], look = (codes, at) => { for (const code of of(...codes)) for (const [k, t] of versesOf(code)) if (at.test(t)) wrong.push(code + ' ' + k); };
+    look(['ylt'], /--|`/);
     // the stroke over a vowel for an n or m, lost: "coutrey", "childre", "whe"
-    for (const [k, t] of versesOf('gnv')) if (/(?<!\p{L})(whe|childre|brethre|amog|coutrey|hudreth|theselues|foud|seruats?|roud|aud|sones?|com(?:au?n|en|un)\p{L}+|baners|dume)(?!\p{L})/iu.test(t)) wrong.push('gnv ' + k);
-    for (const code of ['web', 'ylt']) for (const [k, t] of versesOf(code)) if (/(?<=[\p{L}]\.) \p{Ll}|posession|gulit|siezed/u.test(t)) wrong.push(code + ' ' + k);
+    look(['gnv'], /(?<!\p{L})(whe|childre|brethre|amog|coutrey|hudreth|theselues|foud|seruats?|roud|aud|sones?|com(?:au?n|en|un)\p{L}+|baners|dume)(?!\p{L})/iu);
+    look(['web', 'ylt'], /(?<=[\p{L}]\.) \p{Ll}|posession|gulit|siezed/u);
     // "a another raid", "it’s farthest extent": no such article, and "it’s" is "it is"
-    for (const code of ['nkjv', 'web', 'bsb', 'net', 'hnv']) for (const [k, t] of versesOf(code)) if (/\b(?:a an?other|a a|an an|the the)\b|\bit’s (?:farthest|sound)\b/i.test(t)) wrong.push(code + ' ' + k);
+    look(['nkjv', 'web', 'bsb', 'net', 'hnv'], /\b(?:a an?other|a a|an an|the the)\b|\bit’s (?:farthest|sound)\b/i);
     expect(wrong).toEqual([]);
   });
 
-  it('in the NET no bracket stays open, and none closes that was not opened', () => {
+  it.skipIf(!inTheApp('net'))('in the NET no bracket stays open, and none closes that was not opened', () => {
     /** @type {Record<string, number>} */ const open = {};
     const wrong = [];
     for (const [k, t] of versesOf('net')) for (const [sign] of t.matchAll(/[()[\]]/g)) {
@@ -65,10 +60,32 @@ describe('the Bibles as shipped', () => {
   it('no Bible holds a number where a word was, or a stray space', () => {
     for (const code of EDITIONS.filter((c) => c !== 'orig')) {
       // Young's dash stands free ("rest — !"); everywhere else a space before a mark, or inside a hyphened word, was cut in by a machine.
-      const stray = code === 'ylt' ? /[^—] [,.;:?!]|\] -\p{L}/u : / [,.;:?!)\]]|[([] |\p{L}- \p{Ll}|\p{L} -\p{L}/u;
+      const stray = code === 'ylt' ? /[^—] [,.;:?!]|\] -\p{L}/u : / [,.;:?!)\]]|[([] |\p{L}- (?!or )\p{Ll}|\p{L} -\p{L}/u;
       const wrong = [...versesOf(code)].filter(([, t]) => (code === 'asv' && /\d/.test(t)) || stray.test(t)).map(([k]) => code + ' ' + k);
       expect(wrong, code).toEqual([]);
     }
+  });
+});
+
+describe('the Bibles taken anew', () => {
+  it('the places between two wordings are the words that differ, and lead back to the older one', () => {
+    const was = (a, b) => placesBetween(a, b);
+    expect(was('Listen, Israel: he is one!', 'Hear, O Israel: he is one!')).toEqual([[0, 'Listen', 'Hear, O']]);
+    expect(was('He said to them, Go', 'He said, “Go')).toEqual([[10, 'to them ', '']]);
+    expect(was('a man of war', 'a man at war')).toEqual([[6, 'of', 'at']]);
+    expect(was('he came', 'He came')).toEqual([[0, 'he', 'He']]);
+    expect(was('he came', 'Then he came')).toEqual([[0, '', 'Then ']]);
+    expect(was('land — he', 'land—he.')).toBe(null);      // a mark is found without its commas
+    const words = (s) => s.match(/\p{L}+/gu);
+    for (const [a, b] of [['the man and the ox and the ass', 'the ox, the man and an ass'], ['one two', 'three'], ['x', 'x y z'], ['x y z', 'z']]) expect(words(unmend(b, was(a, b)))).toEqual(words(a));
+  });
+
+  it('carry every wording their readers may have marked: the last, and those before it', () => {
+    const [last, before] = wordingsOf('net'), [bsb, ...none] = wordingsOf('bsb');
+    expect(last.get('deuteronomy 6:4')).toMatch(/^Listen Israel/);
+    expect([before.get('numbers 31:35'), last.get('numbers 31:35')].map((t) => /women ?who/.exec(t)[0])).toEqual(['womenwho', 'women who']);
+    expect(bsb.get('genesis 2:14')).toContain('Hiddekel');
+    expect(none).toEqual([]);
   });
 });
 
@@ -87,8 +104,9 @@ describe('the lists', () => {
     expect(() => mendVerse('a man', [['ox', 'cow']], 'x')).toThrow(/once/);
   });
 
-  it('each names its source', () => {
-    for (const code of ['nkjv', 'kjv', 'web', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'net', 'gnv', 'orig']) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
+  it('each names its source, and an edition taken whole from its publisher has none', () => {
+    for (const code of TAKEN) expect(listOf(code), code).toEqual({});
+    for (const code of of('nkjv', 'kjv', 'hnv', 'asv', 'lsv', 'ylt', 'ebr', 'rvr', 'gnv', 'orig')) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
   });
 
   it('a verse that drifts, moves or goes changes its book\'s sum', () => {

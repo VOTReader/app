@@ -136,9 +136,10 @@ export function wikiAnchor(heading) {
   return out;
 }
 
-/** One term of a text fragment, its syntax characters ("-", "," and "&") escaped. @param {string} s */
+/** One term of a text fragment, its syntax characters ("-", "," and "&") escaped, and without quotation marks at its ends:
+ *  an answer sets its quotation in marks the letter's page does not have, and the page stayed at its top. @param {string} s */
 function fragmentTerm(s) {
-  return encodeURIComponent(s).replace(/-/g, '%2D');
+  return encodeURIComponent(s.replace(/^["“”‘’]+|["“”‘’]+$/g, '')).replace(/-/g, '%2D');
 }
 
 /**

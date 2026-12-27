@@ -96,6 +96,9 @@ const STORE_SHAPES = {
 // The flag stores a backup carries (backup-flow.js _flagStores): restored with set()/clear(), no shape to check.
 const FLAG_PARTS = ['vot-welcomed', 'vot-about-seen', 'vot-garden-warning-acked', 'vot-ann-hint-dismissed', 'vot-tour-done'];
 
+/** Every part of a backup's stores block, by the name of its store: what the reader's own data is (user-data-size.js). */
+export const BACKUP_PARTS = Object.keys(STORE_SHAPES).concat(FLAG_PARTS);
+
 /**
  * data-4: whether this build has a place for a part of a backup's stores block. A part it has none for was written
  * by a newer build (no store has ever been retired), and the restore leaves it out.
@@ -103,7 +106,7 @@ const FLAG_PARTS = ['vot-welcomed', 'vot-about-seen', 'vot-garden-warning-acked'
  * @returns {boolean}
  */
 export function isKnownBackupPart(name) {
-  return Object.prototype.hasOwnProperty.call(STORE_SHAPES, name) || FLAG_PARTS.indexOf(name) >= 0;
+  return BACKUP_PARTS.includes(name);
 }
 
 /**

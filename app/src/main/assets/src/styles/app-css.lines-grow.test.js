@@ -15,3 +15,12 @@ describe('line heights', () => {
     expect(bad).toEqual([]);
   });
 });
+/* The way back at 180 % on a phone stood as "The Scripture â€¦" on a line of its own, a third of it empty: its name kept
+   the width it has beside "Back to". */
+describe('the name in the way back', () => {
+  it('may use the whole row at large text', () => {
+    const rule = /\.vot-large-text \.back-hint-pill \.back-hint-title\s*\{([^}]*)\}/.exec(CSS);
+    expect(rule && rule[1]).toMatch(/max-width:\s*100%/);
+    expect(CSS.indexOf('.vot-large-text .back-hint-pill .back-hint-title')).toBeGreaterThan(CSS.indexOf('.back-hint-pill .back-hint-title {'));
+  });
+});

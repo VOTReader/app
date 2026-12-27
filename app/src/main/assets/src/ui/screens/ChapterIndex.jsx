@@ -12,6 +12,7 @@
    leave it to the cards themselves"), and nothing says what has been read. The
    Psalms alone, 150 rows, have a button that opens their numbers in a sheet. */
 
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -31,10 +32,7 @@ import { LetterWebLinks } from '../components/LetterSongs.jsx';
 export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, study = false, onInAppLink = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // A bookmarked chapter says so in its facts (owner report 2026-08-09). Indicator only; the reading view's header button manages the bookmark.
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (bookmarkKeyFor && typeof BookmarkStore !== 'undefined') ? BookmarkStore.subscribe(cb) : () => {}, [bookmarkKeyFor]),
-    () => (bookmarkKeyFor && typeof BookmarkStore !== 'undefined') ? BookmarkStore.getVersion() : 0
-  );
+  useStoreVersionByName('BookmarkStore');
   const hasBookmark = (num) => {
     if (!bookmarkKeyFor || typeof BookmarkStore === 'undefined') return false;
     return !!BookmarkStore.ofPage(bookmarkKeyFor(num));

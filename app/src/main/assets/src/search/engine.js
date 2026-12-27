@@ -2521,8 +2521,8 @@ function loadCorpora(/** @type {string} */ code, background = false) {
   const w = /** @type {any} */ (globalThis);
   const call = (/** @type {any} */ fn, /** @type {any[]} */ args) => inTurn(() => Promise.resolve().then(() => fn(...args)).then((r) => r !== false, () => false));
   const loads = CORPUS_LOADERS.filter((n) => typeof w[n] === 'function').map((n) => call(w[n], []));
-  if (code !== 'nkjv' && typeof w.loadTranslation === 'function') {
-    loads.push(call(w.loadTranslation, [code]).then((ok) => ok && !!w['BIBLE_' + code.toUpperCase()]));
+  if (code !== 'nkjv' && typeof loadTranslation === 'function') {
+    loads.push(call(loadTranslation, [code]).then((ok) => ok && !!w['BIBLE_' + code.toUpperCase()]));
   }
   // the alignment's lexicon (B7), the KJV wording (kjv-twin.js), what readers type (search-data.js), which verses matter most
   // (worth.js): a text search waits for them, not the build

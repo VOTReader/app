@@ -35,7 +35,7 @@ function page(k, day) {
   nav = { openLanding: vi.fn(), openGroup: vi.fn(), openTopic: vi.fn(), go: vi.fn() };
   const entry = A.find((e) => 'answers:' + e.id === k);
   render(<AnswersTopic entry={entry} entries={A} meta={M[entry.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-    mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={nav} />);
+    mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={nav} />);
   return [...document.querySelectorAll('.ans-foot-nav button, .ans-foot-nav a')];
 }
 const words = (rows) => rows.map((r) => (r.querySelector('.ans-row-title') || r).textContent);

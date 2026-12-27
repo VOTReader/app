@@ -68,18 +68,16 @@ import { LinkStore } from '../stores/link-store.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
-import { landingRange, scrollLandingIntoView, fillsPage, markPlace } from '../utils/landing-mark.js';
+import { clearLanding, landingRange, scrollLandingIntoView, fillsPage, markLanding, markPlace } from '../utils/landing-mark.js';
 import { announceLanding } from '../utils/scroll-place.js';
 import { markedBlock } from '../renderer/mark-keys.js';
+import { hearAll, PAGE_MOVED } from '../utils/reader-hand.js';
 
 /** What a jump has left for the page it opens (utils/nav-handoff.js), and the slot with the key it goes to. */
 const left = () => window.navHandoff;
 const TO = 'pendingScrollHlKey';
 
 /** @typedef {{ key: string, place: string, stop: () => void }} ScrollWait */
-
-/** Gestures that mean the reader is scrolling the page themselves. */
-const READER_SCROLL = ['wheel', 'touchmove'];
 
 /**
  * End a Library jump's wait: clear the slot if it still holds `sk` and stop
@@ -104,10 +102,7 @@ function endScrollWait(sk, missRef) {
  * @returns {() => void} stops watching
  */
 function watchReaderScroll(sk, missRef) {
-  const opts = { capture: true, passive: true };
-  const onScroll = () => endScrollWait(sk, missRef);
-  READER_SCROLL.forEach((t) => window.addEventListener(t, onScroll, opts));
-  return () => READER_SCROLL.forEach((t) => window.removeEventListener(t, onScroll, opts));
+  return hearAll(window, PAGE_MOVED, () => endScrollWait(sk, missRef));
 }
 
 /**
@@ -151,11 +146,13 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
     el = markedBlock(document, sk);
   } catch (_e) { /* DOM access — selector unsupported */ }
   if (el) {
+    const lit = left().peek('pendingScrollFlash') === sk, at = lit && left().take('pendingScrollAt');
+    const words = landingRange(el, left().peek('pendingScrollText'), at || 0);
     if (!waiting || loaded) {
       // A whole Blessed or WTLB entry is one block, many screens tall: its middle is not the mark.
-      try { scrollLandingIntoView(el, landingRange(el, left().peek('pendingScrollText'))); } catch (_e) { /* scrollIntoView unsupported */ }
+      try { scrollLandingIntoView(el, words, undefined, at === -1); } catch (_e) { /* scrollIntoView unsupported */ }
     }
-    if (left().peek('pendingScrollFlash') === sk) { left().clear('pendingScrollFlash'); flashBlock(el); }
+    if (lit) { left().clear('pendingScrollFlash'); flashBlock(el, words); }
     endScrollWait(sk, missRef);
   } else if (!waiting) {
     if (miss) miss.stop();
@@ -171,9 +168,13 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   }
 }
 
-/** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace). @param {Element} el */
-function flashBlock(el) {
-  try { if (!fillsPage(el)) markPlace([el]); } catch (_e) { /* the jump itself already happened */ }
+/** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace) or a link's end, and that end's own words
+ *  as a landing shows them. @param {Element} el @param {Range | null} words */
+function flashBlock(el, words) {
+  try {
+    if (!fillsPage(el)) markPlace([el]);
+    if (words) { markLanding(words); setTimeout(() => clearLanding(words), 4000); }
+  } catch (_e) { /* the jump itself already happened */ }
 }
 
 /**
@@ -226,7 +227,8 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
   // A reading view whose keyed paragraphs mount after the screen did, or are replaced, says so
   // (window.__hlDomV + a 'vot-hl-dom' event): an Answers topic paints its body once its sidecar is
   // in (or 300 ms on, plain) and again decorated when it lands (AOGCG Topic stage). The pass re-runs
-  // over the new paragraphs, so the reader's marks are on them.
+  // over the new paragraphs, so the reader's marks are on them. A link to another place of the page
+  // he is on says so too (use-navigate-to-link): nothing else here changes with it.
   const hlDomV = React.useSyncExternalStore(
     React.useCallback((cb) => { window.addEventListener('vot-hl-dom', cb); return () => window.removeEventListener('vot-hl-dom', cb); }, []),
     () => /** @type {any} */ (window).__hlDomV || 0
@@ -234,6 +236,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
 
   // The Library jump's scroll key waits for its mark (scrollToPendingMark).
   const placeRef = React.useRef(placeKey);
+  const loadRef = React.useRef('');
   const scrollMissRef = React.useRef(/** @type {ScrollWait | null} */ (null));
   // The load signals as the last pass that ran saw them: a pass whose signals
   // differ is one a load triggered (the only kind a waiting jump may scroll on).
@@ -260,6 +263,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
 
   React.useEffect(() => {
     placeRef.current = placeKey;
+    loadRef.current = loadSig;
     const t = setTimeout(() => {
       const loaded = passLoadSigRef.current !== loadSig;
       passLoadSigRef.current = loadSig;
@@ -293,7 +297,9 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
       // (see scrollToPendingMark), so a pass over a "Loading…" placeholder
       // leaves it for the re-run the corpus load triggers (sweep v010).
       const sk = left().peek(TO);
-      if (sk) followUp(() => scrollToPendingMark(sk, placeRef, scrollMissRef, loaded), 70);
+      // What has loaded since this pass counts for its look: on a busy page a look planned before the words had mounted was
+      // taken after them, held them for old ones and dropped the jump (a shared answer opened at its title, 1 in 4 on WebKit).
+      if (sk) followUp(() => scrollToPendingMark(sk, placeRef, scrollMissRef, loaded || loadRef.current !== loadSig), 70);
       else { // slot empty (scrolled, goHome, or a jump with no mark): forget any wait
         const w = scrollMissRef.current;
         scrollMissRef.current = null;

@@ -44,6 +44,18 @@ export function offerUndoRemoved(snaps, text) {
   showUndoToast(MARK_TOASTS[1], text || 'Highlight removed', () => restoreGroups(snaps));
 }
 
+/** Take these marks off, the notes on them with them, and offer them back. @param {Iterable<string>} groupIds @param {string} [text] */
+export function removeGroupsWithUndo(groupIds, text) {
+  const snaps = snapshotGroups(groupIds), ann = _ann();
+  // the store itself, even a partial one (a screen's test stub has remove without get): the note must go
+  const notes = /** @type {any} */ (globalThis).NoteStore;
+  for (const { gid } of snaps) {
+    if (ann) ann.removeGroup(gid);
+    if (notes && typeof notes.remove === 'function') notes.remove(gid);
+  }
+  offerUndoRemoved(snaps, text);
+}
+
 /**
  * held4 #32 (Corbin 11-28, the hub's ruling): whether deleting a note can leave its words highlighted. A note on a
  * no-colour highlight (the icon-only note) has nothing to leave, so its delete takes both.
@@ -64,7 +76,6 @@ export function noteCanKeepHighlight(note, segs) {
  * @param {string} groupId @param {boolean} keep
  */
 export function deleteNoteWithUndo(groupId, keep) {
-  // the store itself, even a partial one (a screen's test stub has remove without get): the note must go
   const notes = /** @type {any} */ (globalThis).NoteStore || null;
   const ann = _ann();
   const snaps = snapshotGroups([groupId]);
@@ -80,10 +91,7 @@ export function deleteNoteWithUndo(groupId, keep) {
     });
     return;
   }
-  if (ann) ann.removeGroup(groupId);
-  if (notes && typeof notes.remove === 'function') notes.remove(groupId);
-  const visible = noteCanKeepHighlight(snaps[0].note, segs);
-  offerUndoRemoved(snaps, visible ? 'Note and highlight deleted' : 'Note deleted');
+  removeGroupsWithUndo([groupId], noteCanKeepHighlight(snaps[0].note, segs) ? 'Note and highlight deleted' : 'Note deleted');
 }
 
 /**
@@ -93,7 +101,7 @@ export function deleteNoteWithUndo(groupId, keep) {
  * @param {string[]} keys where it happens @param {string} text @param {() => string | void} change does it; a new mark's groupId, or nothing
  */
 export function changeMarks(keys, text, change) {
-  const ann = _ann(), notes = _notes(), on = () => keys.flatMap((key) => ann.get(key).map((/** @type {any} */ h) => ({ key, h })));
+  const ann = _ann(), notes = _notes(), on = () => [...new Set(keys)].flatMap((key) => ann.get(key).map((/** @type {any} */ h) => ({ key, h })));
   const was = on().map(({ key, h }) => ({ key, h: { ...h }, tint: ((notes && notes.get(h.groupId)) || {}).color }));   // recolorGroup writes into the record itself
   const added = change(), now = new Map(on().map(({ h }) => [h.id, h]));
   const lost = was.filter(({ h }) => { const is = now.get(h.id); return !is || is.color !== h.color || is.kind !== h.kind; });

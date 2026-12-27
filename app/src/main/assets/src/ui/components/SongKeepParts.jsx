@@ -25,6 +25,7 @@ import { SongCatalog } from '../../utils/song-catalog.js';
 import { NetStatus } from '../../utils/net-status.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { sayDone } from './queue-menu.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** Re-render on every keep change and every catalog change. @returns {typeof SongKeep} */
 export function useSongKeep() {
@@ -45,11 +46,11 @@ export function useSongsOnline() {
 }
 
 export function KeepIcon() {
-  return <svg className="song-keep-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></svg>;
+  return <IconFrame className="song-keep-svg"><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></IconFrame>;
 }
 
 export function KeptIcon() {
-  return <svg className="song-keep-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
+  return <IconFrame className="song-keep-svg"><path d="M5 12.5l4.5 4.5L19 7.5" /></IconFrame>;
 }
 
 /**

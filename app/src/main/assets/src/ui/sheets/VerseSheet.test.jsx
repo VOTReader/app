@@ -10,10 +10,11 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { OriginalText } from '../../utils/original-words.js';
-import { OriginalWords } from '../components/OriginalWords.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
+import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const fileGlobal = (/** @type {string} */ name, /** @type {string} */ id) => new Function(readFileSync(DATA + '/' + name, 'utf8') + '; return ' + id + ';')();
@@ -26,7 +27,7 @@ const BOOKS = {
 const w = /** @type {any} */ (window), g = /** @type {any} */ (globalThis);
 /** What words-<book>.js and strongs-<tongue>.js put on window. */
 const shipped = (/** @type {string[]} */ ...names) => { const on = /** @type {any} */ ({}); for (const n of names) new Function('window', readFileSync(DATA + '/' + n + '.js', 'utf8'))(on); return on; };
-const NAMES = ['ORIGINAL_WORDS', 'STRONGS', 'OriginalText', 'OriginalWords', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM'];
+const NAMES = ['BIBLE_BSB', 'TRANSLATION_OPTIONS', 'snapSelectionRange', 'ORIGINAL_WORDS', 'STRONGS', 'StateStore', 'VERSE_RELATED', 'VERSE_CITES', '__ALL_BOOKS', '__openScriptureWeb', 'HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'ReactDOM'];
 /** @type {Record<string, PropertyDescriptor | undefined>} */
 let saved = {};
 /** @type {any} */
@@ -36,10 +37,10 @@ beforeEach(() => {
   vi.useFakeTimers();
   saved = Object.fromEntries(NAMES.map((n) => [n, Object.getOwnPropertyDescriptor(w, n)]));
   Object.assign(g, {
-    VERSE_RELATED: RELATED, VERSE_CITES: CITES, __ALL_BOOKS: BOOKS, ReactDOM, HL_COLORS: ['yellow'], HighlightStore: { get: () => [] },
+    VERSE_RELATED: RELATED, VERSE_CITES: CITES, __ALL_BOOKS: BOOKS, TRANSLATION_OPTIONS: translationLines(), ReactDOM, HL_COLORS: ['yellow'], HighlightStore: { get: () => [] },
     AnnotationStore: { get: () => [], getByGroup: () => [], subscribe: () => () => {} }, NoteStore: { get: () => null },
     SheetHandle: (/** @type {any} */ { onClose }) => <button type="button" onClick={onClose}>Close</button>,
-    useFocusTrap: () => ({ current: null }), useModalRegistry: () => {}, OriginalText, OriginalWords,
+    useFocusTrap: () => ({ current: null }), useModalRegistry: () => {},
   });
   onNavigate = vi.fn();
   vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});   // jsdom drops the selection as focus moves
@@ -85,6 +86,34 @@ describe('the lists around a verse', () => {
     fireEvent.click(row);
     expect(onNavigate).toHaveBeenCalledWith({ type: 'bible', bookId: 'romans', chapter: 5, verse: 8, verseEnd: 8 }, expect.objectContaining({ sourceLetterTitle: 'John 3:16' }));
     expect(sheet()).toBeNull();
+  });
+
+  it('a related passage says at its number which verse his Bible leaves out', () => {
+    const mark = [43, 44, 45, 46].map((n) => ({ n, text: 'NKJV ' + n }));
+    w.__ALL_BOOKS = { ...BOOKS, isaiah: book('isaiah', 'Isaiah', 66, [{ n: 24, text: 'For their worm does not die' }]), mark: book('mark', 'Mark', 9, mark) };
+    w.BIBLE_BSB = { isaiah: { 66: [{ n: 24, text: 'for their worm will never die' }] }, mark: { 9: [{ n: 43, text: 'BSB 43' }, { n: 45, text: 'BSB 45' }] } };
+    g.StateStore = { get: () => ({ settings: { translation: 'bsb' } }) };
+    tapped('bible:isaiah:66:24', 'For their worm will not die');
+    fireEvent.click(tile(/^Related verses$/));
+    const row = within(screen.getByRole('dialog', { name: /^Isaiah 66:24$/ })).getByRole('button', { name: /^Mark 9:4/ });
+    expect(row.querySelector('.ui-row-meta').textContent).toBe('43BSB 43 44Not in this translation 45BSB 45 46Not in this translation …');
+  });
+
+  it.each([
+    ['the Study Bible’s page', () => tapped('study:matthew-5:3', 'Blessed are the poor in spirit')],
+    ['a passage that begins with a verse his Bible leaves out', () => {
+      render(<><div className="screen-scroll"><div className="verses-block">{[44, 45].map((n) => <span key={n} className="verse"><span data-hl-key={'bible:mark:9:' + n}>verse {n}</span></span>)}</div></div>
+        <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const [from, to] = [...document.querySelectorAll('[data-hl-key]')].map((e) => /** @type {Text} */ (e.firstChild)), r = document.createRange();
+      r.setStart(from, 0); r.setEnd(to, 5);
+      act(() => { const s = /** @type {Selection} */ (window.getSelection()); s.removeAllRanges(); s.addRange(r); document.querySelector('.verses-block').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); vi.advanceTimersByTime(600); });
+    }],
+  ])('from %s they are in his own Bible', (_where, choose) => {
+    w.BIBLE_BSB = { mark: { 9: [{ n: 45, text: 'BSB 45' }] } };
+    Object.assign(g, { snapSelectionRange, TRANSLATION_OPTIONS: [{ id: 'nkjv', label: 'NKJV' }, { id: 'bsb', label: 'BSB' }], StateStore: { get: () => ({ settings: { translation: 'bsb' } }) } });
+    choose();
+    fireEvent.click(tile(/^Related verses$/));
+    expect(screen.getByRole('dialog').querySelector('.sc-compare-note').textContent).toMatch(/^BSB · /);
   });
 
   it('Back from it opens the sheet again: the same list, as far down as it was', () => {
@@ -207,6 +236,19 @@ describe('the lists around a verse', () => {
     expect(sheet().textContent).toContain('STEPBible.org (CC BY)');
   });
 
+  it.each([['bsb', 'ἀγάπης', /^Philippians 2:3/], ['kjv', 'ἐριθείας', /^2 Corinthians 2:17/]])('the Greek and the related verses of the words on the page: Philippians 1:16 of the %s, whose 16 and 17 may change places', async (translation, word, related) => {
+    Object.assign(g, shipped('words-philippians', 'strongs-greek'));
+    w.__ALL_BOOKS = { ...BOOKS, philippians: book('philippians', 'Philippians', 1, [{ n: 16, text: 'The former' }, { n: 17, text: 'but the latter' }]) };
+    g.StateStore = { get: () => ({ settings: { translation } }) };
+    tapped('bible:philippians:1:16', 'The latter do so in love');
+    fireEvent.click(tile(/Greek$/));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const list = within(screen.getByRole('dialog', { name: /^Philippians 1:16$/ }));
+    expect(list.getAllByRole('radio', { name: /^(ἀγάπης|ἐριθείας) / }).map((e) => e.querySelector('span').textContent)).toEqual([word]);
+    fireEvent.click(list.getByRole('radio', { name: 'Related verses' }));
+    expect(document.querySelector('.verse-sheet-row').textContent).toMatch(related);
+  });
+
   it('Hebrew: from the right, and a word Strong gives no number has only its grammar', async () => {
     Object.assign(g, shipped('words-genesis', 'strongs-hebrew'));
     tapped('bible:genesis:4:15', 'And the LORD said to him');
@@ -270,6 +312,22 @@ describe('the lists around a verse', () => {
       expect(row).not.toHaveBeenCalled();
       fireEvent.click(document.querySelector('.there'));
       expect(row).toHaveBeenCalledTimes(1);
+    });
+
+    it('on the card of a link of several verses it opens the word in its own verse', async () => {
+      Object.assign(g, shipped('words-john', 'strongs-greek'));
+      const text = OriginalText.verses({ bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 }).flatMap((v) => v.words).map((x) => x.text).join(' ');
+      render(<><div>{quotesKept(text, 'bible:john:3:16 bible:john:3:18')}</div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const run = /** @type {HTMLElement} */ (document.querySelector('[data-ow]'));
+      /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: run.firstChild, offset: text.indexOf('πιστεύων εἰς αὐτὸν οὐ') + 1 });
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await settled();
+      expect(document.querySelector('.verse-sheet h2')?.textContent).toBe('John 3:16-18');
+      expect(onWord()).toMatch(/^πιστεύων/);
+      expect([...document.querySelectorAll('.sc-compare-vn')].map((n) => n.textContent)).toEqual(['16', '17', '18']);
+      cleanup();
+      render(<><div>{quotesKept(text, 'bible:john:3')}</div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      expect(document.querySelector('[data-ow]'), 'words that name no verse open nothing').toBeNull();
     });
 
     it('Enter and Space open its first word; another key is not taken', async () => {

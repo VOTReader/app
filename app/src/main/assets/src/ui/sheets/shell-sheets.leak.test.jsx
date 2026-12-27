@@ -111,7 +111,7 @@ describe('leaks — LinkPicker', () => {
   it('searched, then browsed', async () => {
     stub({
       RecentNavStore: { list: () => [], add: vi.fn() },
-      searchNavIndex: () => [{ item: { kind: 'bible-chapter', category: 'New Testament', label: 'John 3' } }],
+      StateStore: { get: () => ({ settings: {} }) },
       navItemToEndpoint: (item) => ({ type: 'bible', key: 'k', label: item.label, verse: 1 }),
       LinkStore: { ...subs(), remove: vi.fn(), all: () => [] },
       buildSourceEndpoint: () => ({ key: 's', label: 'src' }),
@@ -120,7 +120,7 @@ describe('leaks — LinkPicker', () => {
       contentDocToNavItem: () => null,
     });
     await leakFree('LinkPicker', () => render(<LinkPicker {...linkProps} />), () => {
-      fireEvent.change(screen.getByRole('searchbox', { name: 'Search titles and references' }), { target: { value: 'John' } });
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: 'John' } });
       fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
     });
   });

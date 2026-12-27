@@ -83,7 +83,7 @@ function _edge(items, root, back) {
  *   Tab; it only returns focus on close (see _returnFocusOnClose). `returnFocus` (a modal
  *   trap's) is asked on close where focus goes in place of the element focused when the
  *   dialog opened; null or undefined keeps that element. Read at close, so it may change
- *   from render to render.
+ *   from render to render. A non-modal panel's is asked only where the element it was opened from is gone.
  * @returns {{ current: HTMLDivElement | null }} ref to attach to the dialog root
  *   (every dialog root in the app is a <div>)
  */
@@ -99,7 +99,7 @@ export function useFocusTrap(active, opts) {
     if (!root) return undefined;
 
     const prev = /** @type {HTMLElement | null} */ (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    if (!modal) return _returnFocusOnClose(root, prev);
+    if (!modal) return _returnFocusOnClose(root, prev, returnRef);
     const spot = spotOf(prev);
     // lw-check-6: an opener that goes as it opens this (the selection toolbar) offered the place it was about.
     const offered = takeFocusReturn();
@@ -187,9 +187,10 @@ export function useFocusTrap(active, opts) {
    nothing, but closing it makes it inert, and focus inside an inert panel falls to <body>: the reader
    loses their place in the Tab order. So when it closes with focus inside it (or lost from inside it),
    focus goes back to where it was when the panel opened (the marker that opened it). Focus the reader
-   moved elsewhere is left alone.
-   @param {HTMLElement} root @param {HTMLElement | null} prev @returns {() => void} */
-function _returnFocusOnClose(root, prev) {
+   moved elsewhere is left alone; so are words chosen in the page.
+   @param {HTMLElement} root @param {HTMLElement | null} prev
+   @param {{ current: (() => (HTMLElement | null | undefined)) | undefined }} returnRef @returns {() => void} */
+function _returnFocusOnClose(root, prev, returnRef) {
   let inside = root.contains(document.activeElement);
   const onIn = () => { inside = true; };
   /** @param {FocusEvent} e */
@@ -199,10 +200,14 @@ function _returnFocusOnClose(root, prev) {
   return () => {
     root.removeEventListener('focusin', onIn);
     root.removeEventListener('focusout', onOut);
+    // Words being chosen in the page put the note card away (use-note-place.js): a focus that moves now lets go of them.
+    const chosen = document.getSelection();
+    if (chosen && !chosen.isCollapsed && !root.contains(chosen.anchorNode)) return;
     const cur = document.activeElement;
     const lost = !cur || cur === document.body || root.contains(cur);
-    if (inside && lost && prev && prev !== document.body && prev.isConnected && !root.contains(prev)) {
-      try { prev.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
+    const to = prev && prev !== document.body && prev.isConnected && !root.contains(prev) ? prev : returnRef.current && returnRef.current();
+    if (inside && lost && to) {
+      try { to.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
     }
   };
 }

@@ -21,7 +21,7 @@ function makeParams(over) {
     studyId: null, studyChapterId: null,
     setScreen: vi.fn(), setBookId: vi.fn(), setChapterNum: vi.fn(),
     setLetterId: vi.fn(), setStudyId: vi.fn(), setStudyChapterId: vi.fn(),
-    setSurpriseAnchor: vi.fn(), setJournalEntryId: vi.fn(),
+    setSurpriseAnchor: vi.fn(), setJournalEntryId: vi.fn(), setShowStudy: vi.fn(),
     ...over,
   };
 }
@@ -305,6 +305,22 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     expect(p.closeLinkSidebar).toHaveBeenCalledTimes(1);
   });
 
+  it('a link’s end (meta.lit) hands over its words, to be shown there; any other opening shows none', () => {
+    navHandoff.clear('pendingScrollFlash');
+    const { result } = renderHook(() => useNavigateToLink(makeParams()));
+    const end = { type: 'letter', letterId: 'v2-l7', screen: 'vot-letter', key: 'letter:v2-l7:p3:12-40', start: 12, text: 'Turn back.' };
+    act(() => { result.current.navigateToLink(end); });
+    expect(navHandoff.peek('pendingScrollFlash')).toBeNull();
+    act(() => { result.current.navigateToLink(end, { lit: true }); });
+    const left = () => ['pendingScrollFlash', 'pendingScrollText', 'pendingScrollAt'].map((k) => navHandoff.peek(k));
+    expect(left()).toEqual(['letter:v2-l7:p3', 'Turn back.', 12]);
+    act(() => { result.current.navigateToLink({ ...end, key: 'letter:v2-l7:0', text: undefined, start: undefined }, { lit: true }); });
+    expect(left(), 'the whole of it').toEqual(['letter:v2-l7:0', null, -1]);
+    act(() => { result.current.navigateToLink({ type: 'study', bookId: 'matthew', chapter: 5, verse: 1, key: 'study:matthew-5:1' }, { lit: true }); });
+    expect(left()[2], 'a verse is a place of its own').not.toBe(-1);
+    navHandoff.clear('pendingScrollFlash');
+  });
+
   it('stashes null when the endpoint has no key (footnote tap-throughs)', () => {
     navHandoff.set('pendingScrollHlKey', 'stale');
     const p = makeParams();
@@ -325,6 +341,17 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     expect(p.setSurpriseAnchor).toHaveBeenCalledWith({ type: 'verse', verses: [12] });
     expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toEqual(
       { screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5, letterId: null, studyId: null, studyChapterId: null });
+  });
+
+  // 2026-12-27: with "Study notes" Off, a highlight in them opened Matthew 11 at its title and showed nothing.
+  it('a mark on a study note shows the notes, off or not; a mark on a verse leaves them as they are', () => {
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'study', key: 'study:matthew-11:23', bookId: 'matthew', chapter: 11, verse: 23 }); });
+    expect(p.setShowStudy).not.toHaveBeenCalled();
+    act(() => { result.current.navigateToLink({ type: 'study', key: 'study:matthew-11:panel-s5', bookId: 'matthew', chapter: 11, verse: null }); });
+    act(() => { result.current.navigateToLink({ type: 'study', key: 'study:matthew-11:23-v0', bookId: 'matthew', chapter: 11, verse: 23 }); });
+    expect(p.setShowStudy.mock.calls).toEqual([[true], [true]]);
   });
 
   it('a study chapter endpoint with no verse sets no verse anchor', () => {
@@ -374,19 +401,19 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
   it('a screen-driven endpoint opens that screen with its letterId', () => {
     const p = makeParams();
     const { result } = renderHook(() => useNavigateToLink(p));
-    act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'v2-l7', entryId: 'v2-l7', screen: 'letter' }); });
+    act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'v2-l7', entryId: 'v2-l7', screen: 'vot-letter' }); });
     expect(p.setLetterId).toHaveBeenCalledWith('v2-l7');
-    expect(p.setScreen).toHaveBeenCalledWith('letter');
+    expect(p.setScreen).toHaveBeenCalledWith('vot-letter');
     expect(p.setStudyId).toHaveBeenCalledWith(null);
-    expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toMatchObject({ screen: 'letter', letterId: 'v2-l7' });
+    expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toMatchObject({ screen: 'vot-letter', letterId: 'v2-l7' });
   });
 
   it('a screen-driven endpoint with only an entryId uses it as the letterId', () => {
     const p = makeParams();
     const { result } = renderHook(() => useNavigateToLink(p));
-    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'w-3', screen: 'wtlb-entry' }); });
+    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'w-3', screen: 'wtlb-one-entry' }); });
     expect(p.setLetterId).toHaveBeenCalledWith('w-3');
-    expect(p.setScreen).toHaveBeenCalledWith('wtlb-entry');
+    expect(p.setScreen).toHaveBeenCalledWith('wtlb-one-entry');
     expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toMatchObject({ letterId: 'w-3' });
   });
 
@@ -426,7 +453,7 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     act(() => { result.current.navigateToLink({ type: 'wtlb', screen: 'answers-entry', letterId: 'regarding-pride', surpriseAnchor: null }); });
     expect(p.setSurpriseAnchor).toHaveBeenCalledWith(null);
     p.setSurpriseAnchor.mockClear();
-    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'w-3', screen: 'wtlb-entry' }); });
+    act(() => { result.current.navigateToLink({ type: 'wtlb', entryId: 'w-3', screen: 'wtlb-one-entry' }); });
     expect(p.setSurpriseAnchor).not.toHaveBeenCalled();
   });
 
@@ -453,6 +480,13 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     const { result } = renderHook(() => useNavigateToLink(p));
     act(() => { result.current.navigateToLink({ type: 'journal', entryId: 'e1' }, { sourceLetterTitle: 'John 2', picked: true }); });
     expect(p.pushFromLetter.mock.calls[0][0]).toMatchObject({ sourceLetterTitle: 'John 2', picked: true });
+  });
+
+  it('says of a page he comes back to that he does', () => {
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'journal', entryId: 'e1' }, { sourceLetterTitle: 'Volumes', silent: true, resume: true }); });
+    expect(p.pushFromLetter.mock.calls[0][0]).toMatchObject({ sourceLetterTitle: 'Volumes', silent: true, resume: true });
   });
 
   it('without meta the back-stack entry has null titles and is not silent', () => {

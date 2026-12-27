@@ -4,8 +4,9 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, editionOf, sheetReference, quotedPassage, citedLabel, plainText, markedWords, mendedWords } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, pageEdition, sheetReference, quotedPassage, citedLabel, plainText, markedWords, markSource, mendedWords } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
+import { resolveVerseText } from '../data/scripture-resolution.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
 const V38 = 'He who believes in Me, as the Scripture has said, out of his heart will flow rivers of living water.”';
@@ -18,7 +19,7 @@ const g = /** @type {any} */ (globalThis);
 beforeEach(() => {
   g._bookTitle = (/** @type {string} */ id) => ({ john: 'John', psalms: 'Psalms', 'matthew-plain': 'Matthew' })[id] || id;
   g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'rnkjv' } }) };
-  g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }, { id: 'kjv', label: 'KJV' }];
+  g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' }, { id: 'kjv', label: 'KJV' }];
   g.findEntryContext = (/** @type {string} */ id) => ({
     'the-wide-path': { title: 'The Wide Path', collection: 'Volume Two', screen: 'vot-letter' },
     'faith': { title: 'Faith', collection: 'Words To Live By: Part One', screen: 'wtlb-one-entry' },
@@ -246,6 +247,23 @@ describe('passageCopy — letters and poems', () => {
     expect(markedWords('g2', kept)).toBe(kept);
   });
 
+  it('a mark on a study note goes out as one copy of the note has it, however many stand on the page', () => {
+    // a note at its verse, at a verse it is on as well, and after the chapter: each names the others, and has the mark
+    const note = (/** @type {string} */ at, /** @type {string[]} */ also, /** @type {string} */ ref, /** @type {string} */ words) => '<div data-hl-key="study:matthew-16:' + at + '" data-hl-also="'
+      + also.map((k) => 'study:matthew-16:' + k).join(' ') + '" data-hl-dom="true"><span class="scripture-ref-tag"><mark data-group-id="g1">' + ref + '</mark></span><span class="scripture-ref-text"><mark data-group-id="g1">' + words + '</mark></span></div>';
+    const verse = (/** @type {number} */ n) => '<p data-hl-key="study:matthew-16:' + n + '">The words of verse ' + n + '.</p>';
+    const page = (/** @type {string[]} */ ...rows) => { document.body.innerHTML = '<div data-copy-key="study:matthew-16">' + rows.join('') + '</div>'; };
+    const church = (/** @type {string} */ at) => note(at, ['panel-s0', '18-s0', '19-s0'].filter((k) => k !== at), '16:18', 'The word church');
+    const rock = (/** @type {string} */ at) => note(at, ['panel-s1', '18-s1'].filter((k) => k !== at), '16:18', 'The Rock');
+    page(verse(18), church('18-s0'), verse(19), church('panel-s0'));
+    expect(markedWords('g1', '16:18The word church')).toBe('16:18\nThe word church');
+    const both = '16:18The word church … 16:18The Rock', said = '16:18\nThe word church\n\n16:18\nThe Rock';
+    page(verse(18), church('18-s0'), verse(19), church('panel-s0'), rock('panel-s1'));
+    expect(markedWords('g1', both), 'one of two notes open at its verse').toBe(said);
+    page(verse(18), church('18-s0'), rock('18-s1'), verse(19), church('19-s0'), verse(20));
+    expect(markedWords('g1', both), 'one of two notes at a second verse too').toBe(said);
+  });
+
   it('a mark on a verse that opens with a quotation mark, which no mark takes in: its number stands with the others', () => {
     const mark = (/** @type {string} */ s) => '<mark data-group-id="g1">' + s + '</mark>';
     bibleChapter([[1, '“' + mark('Let not your heart be troubled;')], [2, mark('In My Father’s house are many mansions;')]], 'john:14');
@@ -287,6 +305,26 @@ describe('passageCopy — letters and poems', () => {
     expect(plainText(p)).toBe('5:22, 29, 30\nRegarding Gei-Hinnom');
     p.innerHTML = '<div><span class="vot-note-ref">28:6-7</span><span class="vot-note-vol">Volume One</span></div><div>Wisdom</div>';
     expect(plainText(p)).toBe('28:6-7\nVolume One\nWisdom');
+  });
+
+  it('two verses of the study with a note open between them are the two verses, as their name says; the note alone is the note', () => {
+    const page = document.createElement('div');
+    page.innerHTML = '<span class="verse"><span class="verse-num">22 </span><span data-hl-key="study:matthew-5:22">Whoever is angry.</span></span>'
+      + '<div data-hl-key="study:matthew-5:22-s1"><span class="inline-note-tag">5:22, 29, 30</span><span>Regarding Gei-Hinnom</span></div>'
+      + '<span class="verse"><span class="verse-num">23 </span><span data-hl-key="study:matthew-5:23">Therefore.</span></span>';
+    document.body.appendChild(page);
+    const [one, note, two] = ['22', '22-s1', '23'].map((k) => block('study:matthew-5:' + k));
+    const from = (/** @type {Range} */ r) => { const c = /** @type {any} */ (passageCopy(r)); return [c.body, c.reference]; };
+    expect(from(range(one, 0, two, 1))).toEqual(['22 Whoever is angry.\n23 Therefore.', 'Matthew 5:22-23 (Study Bible)']);
+    expect(from(range(note, 0, note, 2))[0]).toBe('5:22, 29, 30\nRegarding Gei-Hinnom');
+  });
+
+  it('a false doctrine, its truth and "Also See" are a line each, as the page shows them; so are a video and where it is', () => {
+    const p = document.createElement('p');
+    p.innerHTML = '<span class="ans-fd-line"><span class="ans-lead">False Doctrine:</span> "Water baptism is required"</span><a class="ans-fd-truth"><strong class="ans-lead">The Truth:</strong> <strong>Regarding Baptism</strong></a><span class="ans-fd-line">Also See: Regarding Salvation</span>';
+    expect(plainText(p)).toBe('False Doctrine: "Water baptism is required"\nThe Truth: Regarding Baptism\nAlso See: Regarding Salvation');
+    p.innerHTML = '<a class="ans-media"><span class="ans-row-body"><span class="ans-row-title">The Sabbath</span><span class="ans-media-sub">Video</span></span></a>';
+    expect(plainText(p)).toBe('The Sabbath\nVideo');
   });
 
   /* The study's chapter, its panel of letters' notes, two notes in it (StudyPanels.jsx). */
@@ -414,7 +452,7 @@ describe('labels', () => {
     g.BIBLE_BSB = { mark: { 9: [43, 45, 47].map((n) => ({ n, text: 'verse ' + n })) } };
     try {
       expect(tags()).toEqual([' (BSB)', ' (NKJV)', ' (BSB; 44 NKJV)', ' (BSB; 44, 46 NKJV)', ' (BSB; 44 NKJV)']);
-      expect([editionOf('bible:mark:9:43'), editionOf('bible:mark:9:44')]).toEqual(['bsb', 'nkjv']);
+      expect(['bible:mark:9:44', 'study:matthew-5:3'].map(pageEdition)).toEqual(['bsb', 'bsb']);   // the Bible he reads there, whoever lends the verse
       expect(passageReference(['bible:mark:9:43', 'bible:mark:9:44'])).toBe('Mark 9:43-44 (BSB; 44 NKJV)');
       expect(passageReference(['bible:mark:9'])).toBe('Mark 9 (BSB)');
     } finally { delete g.BIBLE_BSB; }
@@ -447,8 +485,51 @@ describe('labels', () => {
     const named = (/** @type {string[]} */ keys, /** @type {string} */ words) => /** @type {any} */ (passageSourceFor(keys, words.split(' … ').map((w) => w.split(' '))));
     expect(named(['bible:john:3:17'], 'did not send')).toMatchObject({ place: 'John 3:17', translation: '' });
     expect(named(['bible:john:3:17'], 'sent not')).toMatchObject({ place: 'John 3:17', translation: 'KJV' });
-    expect(named(['bible:john:3:16', 'bible:john:3:17'], 'For God so loved the world that He gave … For God did not send')).toMatchObject({ place: 'John 3:16-17', translation: 'KJV' });
+    expect(named(['bible:john:3:16', 'bible:john:3:17'], 'For God so loved the world that He gave … For God sent not')).toMatchObject({ place: 'John 3:16-17', translation: 'KJV' });
+    expect(named(['bible:john:3:16', 'bible:john:3:17'], 'For God so loved the world that He gave … For God did not send'), 'the first verse is alike in both').toMatchObject({ place: 'John 3:16-17', translation: '' });
     expect(named(['bible:john:3:17', 'bible:john:3:17'], 'For God did not send')).toMatchObject({ translation: '' });
+  });
+
+  it('shared from a list, its verse on no page, a mark’s words are held against the reader’s own Bible', () => {
+    g.__ALL_BOOKS = { mark: { chapters: [{ num: 9, sections: [{ verses: [{ n: 44, text: 'where ‘Their worm does not die And the fire is not quenched.’' }] }] }] } };
+    g.BIBLE_KJV = { mark: { 9: [{ n: 44, text: 'Where their worm dieth not, and the fire is not quenched.' }] } };
+    g.BIBLE_BSB = { mark: { 9: [43, 45].map((n) => ({ n, text: 'verse ' + n })) } };
+    g.TRANSLATION_OPTIONS.push({ id: 'bsb', label: 'BSB' });
+    g.resolveVerseText = resolveVerseText;
+    const named = (/** @type {string} */ translation, /** @type {string} */ words) => {
+      g.StateStore = { get: () => ({ settings: { translation } }) };
+      return /** @type {any} */ (passageSourceFor(['bible:mark:9:44'], [words.split(' ')])).translation;
+    };
+    try {
+      expect(named('kjv', 'where ‘Their worm does not die'), 'made in the BSB, which has the NKJV’s words here').toBe('');
+      expect(named('kjv', 'Where their worm dieth not')).toBe('KJV');
+      expect(named('bsb', 'Their worm does not die')).toBe('NKJV');
+      expect(named('nkjv', 'Their worm does not die')).toBe('NKJV');
+      delete g.BIBLE_KJV;
+      expect(named('kjv', 'where ‘Their worm does not die'), 'his Bible is not at hand: these are the NKJV’s words').toBe('NKJV');
+      expect(named('kjv', 'Where their worm dieth not')).toBe('');
+      delete g.__ALL_BOOKS;
+      expect(named('kjv', 'Where their worm dieth not'), 'no text at hand to hold them against').toBe('');
+    } finally { delete g.__ALL_BOOKS; delete g.BIBLE_KJV; delete g.BIBLE_BSB; delete g.resolveVerseText; }
+  });
+
+  it('a mark over three verses goes out under a name only when all of its words are that Bible’s', () => {
+    const kjv = ['The LORD is my shepherd; I shall not want.', 'He maketh me to lie down in green pastures.', 'He restoreth my soul.'];
+    const nkjv = ['The LORD is my shepherd; I shall not want.', 'He makes me to lie down in green pastures.', 'He restores my soul.'];
+    const verses = (/** @type {string[]} */ w) => w.map((text, i) => ({ n: i + 1, text })), keys = [1, 2, 3].map((n) => 'bible:psalms:23:' + n);
+    g.__ALL_BOOKS = { psalms: { chapters: [{ num: 23, sections: [{ verses: verses(nkjv) }] }] } };
+    g.BIBLE_KJV = { psalms: { 23: verses(kjv) } };
+    g.resolveVerseText = resolveVerseText;
+    const named = (/** @type {string} */ translation, /** @type {string[]} */ words) => {
+      g.StateStore = { get: () => ({ settings: { translation } }) };
+      return /** @type {any} */ (markSource(keys, words.join(' … '))).translation;
+    };
+    try {
+      expect(named('nkjv', kjv), 'made in the KJV, sent by a reader of the NKJV').toBe('');
+      expect(named('nkjv', nkjv)).toBe('NKJV');
+      expect(named('kjv', kjv)).toBe('KJV');
+      expect(named('kjv', nkjv)).toBe('');
+    } finally { delete g.__ALL_BOOKS; delete g.BIBLE_KJV; delete g.resolveVerseText; }
   });
 
   /* cp1 follow-up: Matthew is "matthew-plain" in the Bible reader, and the old
@@ -754,7 +835,7 @@ describe('tests-9 item 13 — the uncovered branches', () => {
   it('translationTag: no options list, or an unknown edition, cites NKJV', () => {
     delete g.TRANSLATION_OPTIONS;
     expect(translationTag('bible:john:3:16')).toBe(' (NKJV)');
-    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }, { id: 'kjv', label: 'KJV' }];
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' }, { id: 'kjv', label: 'KJV' }];
     g.StateStore = { get: () => ({ settings: { translation: 'xyz' } }) };
     expect(translationTag('bible:john:3:16')).toBe(' (NKJV)');
   });

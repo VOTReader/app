@@ -4,7 +4,9 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
-import { UiIcon } from './UiIcon.jsx';
+import { nearFound } from '../../utils/list-find.js';
+import { ExpandableText } from '../../components/ExpandableText.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { Found } from './LibraryList.jsx';
 import { quotesKept } from './VerseLines.jsx';
 
@@ -23,16 +25,19 @@ function NoteWords({ text, typed, className, more }) {
       </span>
     );
   }
-  const Exp = typeof JrnExpandable !== 'undefined' ? JrnExpandable : null;
-  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} draw={quotesKept} /> : <span className={className}>{quotesKept(text)}</span>;
+  return text.length > SHORT ? <ExpandableText text={text} threshold={SHORT} className={className + ' ' + more} draw={quotesKept} /> : <span className={className}>{quotesKept(text)}</span>;
 }
 
-/** The color a note's words are marked in, null for one saved with "No color" (stored as 'blank'). @param {any} note */
-export const noteColor = (note) => (note.color === 'blank' ? null : ({
+/** The marks' colors as hex (HL_COLORS names; 'cyan' is an old name of teal that saved marks still carry). @type {Record<string, string>} */
+export const _HL_COLOR_HEX = {
   yellow: '#ffd700', green: '#76ff03', pink: '#ff4081', red: '#f44336',
   orange: '#ff9100', blue: '#2196f3', purple: '#ba68c8', teal: '#00bcd4',
   brown: '#8d6e63', gray: '#9e9e9e', cyan: '#00bcd4'
-})[note.color] || '#ffd700');
+};
+export const _hlColorHex = (/** @type {string} */ c) => _HL_COLOR_HEX[c] || '#ffd700';
+
+/** The color a note's words are marked in, null for one saved with "No color" (stored as 'blank'). @param {any} note */
+export const noteColor = (note) => (note.color === 'blank' ? null : _hlColorHex(note.color));
 
 /** The dot in that color, an empty ring for none. @param {{ color: string | null }} props */
 export const NoteDot = ({ color }) => <span className={'note-row-swatch' + (color ? '' : ' is-blank')} style={color ? { background: color } : undefined} />;
@@ -117,11 +122,10 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
               <span key={nb.id} className="note-row-nb">
                 {/* [11] the chip's folder icon carries the notebook's color
                     tag; no color set = the default (inherited gold). */}
-                <svg className="note-row-nb-icon" viewBox="0 0 24 24" aria-hidden="true"
-                  style={nb.color ? { color: 'var(--nb-' + nb.color + ', var(--hl-' + nb.color + '))' } : undefined}>
+                <IconFrame className="note-row-nb-icon" style={nb.color ? { color: 'var(--nb-' + nb.color + ', var(--hl-' + nb.color + '))' } : undefined}>
                   <path d="M4 4h11l5 5v11a1 1 0 0 1-1 1H4z" />
                   <polyline points="15 4 15 9 20 9" />
-                </svg>
+                </IconFrame>
                 {nb.name}
               </span>
             ))}

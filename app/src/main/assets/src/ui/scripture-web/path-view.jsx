@@ -19,15 +19,18 @@
    at any other time. */
 
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
-import { LENT, passageText } from '../../utils/scripture-web/panel-model.js';
+import { passageText } from '../../utils/scripture-web/panel-model.js';
 import { backToLabel, plural, stopName } from '../../utils/scripture-web/describe.js';
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
+import { isTranslationLoaded } from '../../data/translations.js';
 import { namedPassage } from '../../utils/share-ending.js';
 import { canShareText, copyText, shareText } from '../../utils/copy-share.js';
 import { isVerseStop, stopOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { VerseRow, VerseActs, RowChevron } from './verse-rows.jsx';
+import { UiIcon } from '../components/UiIcon.jsx';
+import { Glyph } from './Glyph.jsx';
 
 /** A side path names this many of its stops before "and n more". */
 const SIDE_NAMED = 3;
@@ -71,7 +74,7 @@ export function parentOf(journey, webMode, detail, listOpen) {
 export function BackLink({ name, onBack, className = '' }) {
   return (
     <button type="button" className={'sw-pbar-back' + className} onClick={onBack} aria-label={backToLabel(name)}>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+      <Glyph d="M15 18l-6-6 6-6" />
       <span>{name}</span>
     </button>
   );
@@ -124,7 +127,7 @@ export function PathPill({ journey, put, onPut, onPath }) {
         <span className="sw-left-words">Where you left off: </span>{stopName(left)}
       </button>
       <button type="button" className="sw-btn sw-btn-icon" aria-label="Put this away" onClick={() => onPut(left.id)}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        <UiIcon name="x" size="sm" />
       </button>
     </div>
   );
@@ -139,9 +142,9 @@ export function PathPill({ journey, put, onPut, onPath }) {
 export function pathText(g, tree, translation, action) {
   return tree.rows.map((/** @type {any} */ r) => r.stop).filter((/** @type {any} */ s) => s.open || s.via).map((/** @type {any} */ s) => {
     if (!isVerseStop(s) || !(s.verse >= 0 && s.verse < g.total)) return stopName(s);
-    const words = passageText(g, s.verse, endOf(s), translation).split(LENT).join('');   // its name says whose they are
+    const words = passageText(g, s.verse, endOf(s), translation, true);
     const src = passageSourceFor([s.verse, endOf(s)].map((v) => verseEndpoint(refOfVerse(g, v)).key));
-    if (src && translation === 'orig') src.translation = 'NKJV';   // whose words these are (panel-model.js verseText)
+    if (src && (translation === 'orig' || !isTranslationLoaded(translation))) src.translation = 'NKJV';   // whose words these are (panel-model.js verseText)
     return src ? namedPassage(src, action, [words]) : stopName(s) + '\n' + words;
   }).join('\n\n');
 }

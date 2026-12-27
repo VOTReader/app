@@ -2,13 +2,14 @@
    JournalHubScreen — Cluster B (esbuild bundle-b.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useCorporaVersion, useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { canPrint, canShareFiles, canShareText, copyNow, printPage, shareText, shareWithFiles } from '../../utils/copy-share.js';
+import { foundSpans, typedWords } from '../../utils/list-find.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { inQuotes } from '../../utils/share-ending.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
@@ -165,8 +166,7 @@ export function JournalHubScreen(props) {
     // journal not loaded yet (or unreadable) shows the empty default in memory, and a sibling tab's newer entries are
     // on disk only. A disk read that fails offers nothing.
     if (typeof JournalStore.isReady === 'function' && !JournalStore.isReady()) { setUnclaimed([]); return undefined; }
-    var onDisk = typeof JournalStore.mediaIdsOnDisk === 'function' ? JournalStore.mediaIdsOnDisk() : Promise.resolve([]);
-    onDisk
+    JournalStore.mediaIdsOnDisk()
       .then(function(disk) { return JournalMediaStore.unclaimed(JournalStore.collectAllMediaIds().concat(disk || [])); })
       .then(function(rows) { if (!cancelled) setUnclaimed((rows || []).filter(function(r) { return !takeInHand(r.id); })); })
       .catch(function() { if (!cancelled) setUnclaimed([]); /* a failed read must not take the hub down, nor offer a guess */ });
@@ -198,8 +198,7 @@ export function JournalHubScreen(props) {
     var drop = function() { setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); }); };
     // lw-data-18 (refuter): asked again at the tap, from the disk: a sibling tab may have attached it since the list
     // was built. Held by an entry, or the disk cannot say: nothing is deleted.
-    var onDisk = typeof JournalStore.mediaIdsOnDisk === 'function' ? JournalStore.mediaIdsOnDisk() : Promise.resolve([]);
-    onDisk.then(function(disk) {
+    JournalStore.mediaIdsOnDisk().then(function(disk) {
       if ((disk || []).indexOf(rec.id) >= 0 || JournalStore.collectAllMediaIds().indexOf(rec.id) >= 0) { drop(); return undefined; }
       return Promise.resolve(JournalMediaStore.delete(rec.id)).then(drop);
     }).catch(function() { /* kept: a failed read never deletes, and the row stays */ });
@@ -271,8 +270,8 @@ export function JournalHubScreen(props) {
     // id-datasafe 121: in a search the card shows the words around the hit, marked: all he typed, the place it names, or one word of it.
     var snip = /** @type {any} */ (null);
     if (searchQ) {
-      var looks = Array.isArray(made.marks) ? made.marks.map(typedWords) : [searchQ].concat(searchQ.split(' ').filter(function(w) { return !foundSpans(title, w).length; }));
-      looks.concat(looks[0].replace(/psalms (?=\d)/g, 'psalm ')).some(function(w) { return !!(w && (snip = JournalHelpers.searchSnippet(entry, w, 120))); });
+      var looks = [made.marks].concat(Array.isArray(made.marks) ? [] : searchQ.split(' ').filter(function(w) { return !foundSpans(title, w).length; }));
+      looks.some(function(w) { return !!(snip = JournalHelpers.searchSnippet(entry, w, 120)); });
     }
     var attachments = JournalHelpers.attachmentSummary(entry);
     var moodClass = entry.mood ? entry.mood : '';
@@ -348,11 +347,12 @@ export function JournalHubScreen(props) {
   // W36: search reads the whole entry (JournalHelpers.searchText), built once
   // per entry per store version: each keystroke re-renders on the same version
   // and reuses it; any entry mutation bumps the version and rebuilds lazily, and
-  // so does a book that has just come (a card is found by its letter's name).
-  var corpora = useCorporaVersion();
+  // so do letters and studies that have just come (a card is found by its name), and
+  // a note, bookmark or notebook that changed (Undo on "Bookmark deleted", pressed here).
+  var names = useCorporaVersion() + typeof BIBLE_STUDIES + '.' + useStoreVersionByName('NoteStore') + '.' + useStoreVersionByName('BookmarkStore') + '.' + useStoreVersionByName('NotebookStore');
   var searchCacheRef = React.useRef(/** @type {{ v: string, map: Map<string, string> }} */ ({ v: '', map: new Map() }));
   function entrySearchText(e) {
-    var c = searchCacheRef.current, v = storeVersion + ' ' + corpora;
+    var c = searchCacheRef.current, v = storeVersion + ' ' + names;
     if (c.v !== v) { c.v = v; c.map = new Map(); }
     var t = c.map.get(e.id);
     if (t === undefined) { t = JournalHelpers.searchText(e); c.map.set(e.id, t); }
@@ -366,7 +366,7 @@ export function JournalHubScreen(props) {
   var pins = searchQ ? [] : allEntries.filter(function(e) { return e.pinned; }).sort(function(a, b) { return sort === 'oldest' ? timeOf(a) - timeOf(b) : timeOf(b) - timeOf(a); });
   var made = useMadeList({
     rows: rest, typed: query, sort: sort === 'edited' ? 'newest' : sort, timeOf: timeOf, textOf: entrySearchText,
-    keysOf: function(entry) { return ['journal:' + entry.id]; }, deps: [sort, corpora],
+    keysOf: function(entry) { return ['journal:' + entry.id]; }, deps: [sort, names],
   });
 
   function renderEntries() {

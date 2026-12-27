@@ -31,27 +31,7 @@ import { buildPersonal } from '../../utils/scripture-web/personal-build.js';
 import { linkIndexById, underlayIndexByKey, railSpan, railUnit, railPosition } from '../../utils/scripture-web/personal-graph.js';
 import { focusState } from '../../utils/scripture-web/focus-state.js';
 import { chromeInset } from './rail-renderer.js';
-
-/** Subscribe to LinkStore so the personal web follows new links live. */
-function useLinkVersion() {
-  const subscribe = React.useCallback((cb) => {
-    if (typeof LinkStore === 'undefined') return () => {};
-    return LinkStore.subscribe(cb);
-  }, []);
-  const snapshot = React.useCallback(
-    () => (typeof LinkStore === 'undefined' ? 0 : LinkStore.getVersion()), []);
-  return React.useSyncExternalStore(subscribe, snapshot, snapshot);
-}
-
-/** The VOT corpus's version (window.__votCorpus, as use-lazy-bundles reads it): the
- *  Volumes rail is built from the letters, so the web rebuilds when they land
- *  (fix-review #9: a My Web opened before the corpus left every link skipped). */
-function useCorpusVersion() {
-  const corpus = () => /** @type {any} */ (globalThis).__votCorpus;
-  const subscribe = React.useCallback((cb) => { const c = corpus(); return c ? c.subscribe(cb) : () => {}; }, []);
-  const snapshot = React.useCallback(() => { const c = corpus(); return c ? c.getVersion() : 0; }, []);
-  return React.useSyncExternalStore(subscribe, snapshot, snapshot);
-}
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 
 /**
  * The Volumes camera across a rebuild. Its axis is the rail's own unit
@@ -169,8 +149,10 @@ export function usePersonalWeb({ graph, mode, showUnderlay, camRef, camVRef, vie
   }, [camRef, camVRef, frame, showUnderlay, viewRef, chromeRef, topbarRef]);
 
   // ── the personal web ────────────────────────────────────────────────────
-  const linkVersion = useLinkVersion();
-  const corpusVersion = useCorpusVersion();
+  // new links are followed live; the Volumes rail is built from the letters, so the web rebuilds when they land
+  // (fix-review #9: a My Web opened before the corpus left every link skipped)
+  const linkVersion = useStoreVersionByName('LinkStore');
+  const corpusVersion = useStoreVersionByName('__votCorpus');
   const [studiesTick, setStudiesTick] = React.useState(0);
   React.useEffect(() => {
     if (!graph || mode !== 'personal') return;

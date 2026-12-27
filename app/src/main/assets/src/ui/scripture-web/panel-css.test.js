@@ -147,6 +147,9 @@ describe('the docked panel (spec section 3)', () => {
   });
 
   // dead-control hunt (2026-10-22): turned, the reader's up and down is the glass's width
+  it('nothing scrolls the web itself: a stop shown in a panel still sliding in moved the whole web by the panel\'s width', () => {
+    expect(rule('.sw-root')).toMatch(/overflow: hidden; overflow: clip;/);
+  });
   it('turned (.sw-rotated), the panel lets a finger pan either way, so it scrolls along the reader\'s up and down', () => {
     const r = rule('.sw-root.sw-rotated .sw-panel, .sw-root.sw-rotated .sw-panel-body');
     expect(r).not.toBeNull();

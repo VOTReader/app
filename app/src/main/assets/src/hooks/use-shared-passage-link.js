@@ -19,10 +19,12 @@
    =================================================================== */
 
 import { sharedPassageKey, publicPassageKey } from '../utils/passage-link.js';
-import { buildSourceEndpoint } from '../utils/nav-index.js';
 import { showToast } from '../utils/toast.js';
 import { openingUp, settleAddress, landOpening, failOpening, closeOpening } from '../utils/opening.js';
 import { appWillBeReplaced } from '../components/HydrationGate.jsx';
+
+/* buildSourceEndpoint by its global (bundle-d's, as App is): imported here, nav-index.js would bring a second copy of
+   translations.js and its state into bundle-b (tools/check-bundle-state.js). */
 
 /** @returns {any} */
 function books() { return (typeof BOOKS !== 'undefined') ? BOOKS : null; }
@@ -61,7 +63,7 @@ export function openSharedPassage(win, navigateToLink, final = true) {
     else if (openingUp(win, 'p')) { settleAddress(win); notFound(win); }   // a link cut short on its way
     return parked;
   }
-  _web = /[?&]web=(verse|chapter)(?:s:(\d+))?(?:&|$)/.exec(win.location.search) || [];
+  _web = /[?&]web=(verse|chapter)(?:s(?::|%3A)(\d+))?(?:&|$)/i.exec(win.location.search) || [];
   settleAddress(win);
   _parkedSharedKey = key;
   openKey(win, key, navigateToLink, final);
@@ -93,6 +95,7 @@ function openKey(win, key, navigateToLink, final) {
   };
   if (!openingUp(win)) say('Opening the shared words…', 4000);
   const settled = () => { if (final && _parkedSharedKey === key) _parkedSharedKey = null; };   // W41: by a mount nothing replaces
+  const closeSoon = () => win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));   // when the app has drawn where it went
   const go = () => {
     const ep = buildSourceEndpoint(key, null, null, null, null);
     let ok = !!ep;
@@ -108,7 +111,7 @@ function openKey(win, key, navigateToLink, final) {
     const [, bookId, chapter, verse] = key.split(':');
     if (_web[1] && kind === 'bible' && win.__openScriptureWeb
       && win.__openScriptureWeb(_web[1] === 'verse' ? { verse: { bookId, chapter: +chapter, verse: +verse, verseEnd: _web[2] && +verse + +_web[2] - 1 } } : { book: bookId, chapter: +chapter })) {
-      win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
+      closeSoon();
       return;
     }
     // U07.6: mark the passage a friend sent. A Bible verse flashes by its verse anchor; any other passage asks the
@@ -120,15 +123,15 @@ function openKey(win, key, navigateToLink, final) {
   const load = kind === 'bible' ? win.__loadBibleCorpus
     : kind === 'study' ? win.__loadMatthewCorpus
       : win.__loadVotCorpus;
-  // n6-01: a Bible or Letter Study chapter shares as letter:<chapterId>:<n>, and findEntryContext knows study chapters
-  // only once the studies are in. Only a key the letters do not hold waits for them (12-22): they are 975 KB, and every
-  // link to a letter waited 9 s for them on a slow line.
+  // n6-01: a Bible or Letter Study chapter shares as letter:<study>-ch<N>:<n>, and findEntryContext knows study chapters
+  // only once the studies are in. Only such a key waits for them (12-22): they are 975 KB, and every link to a letter
+  // waited 9 s for them on a slow line.
   // An answer's words are a file of their own as well: the page over the app went without them, so "Loading…" stood for the
   // words he was reading, and then the link's first line for his own (2026-12-27).
   const restToo = () => {
     const ep = kind === 'letter' || kind === 'wtlb' ? buildSourceEndpoint(key, null, null, null, null) : null;
     const rest = ep && ep.screen ? ep.screen === 'answers-entry' && openingUp(win) && win.__loadAnswersCorpus
-      : kind === 'letter' && (win.loadBibleStudies || (typeof loadBibleStudies === 'function' && loadBibleStudies));
+      : /^letter:[^:]+-ch\d+:/.test(key) && win.loadBibleStudies;
     // false: their file did not come (data/translations.js), which is no word on the link
     return rest ? Promise.resolve(true).then(rest).catch(() => false).then((/** @type {any} */ ok) => { if (ok === false) throw ok; }) : null;
   };
@@ -139,7 +142,14 @@ function openKey(win, key, navigateToLink, final) {
         text: 'Couldn’t load these words. Check your connection.',
         under: 'VOTReader did not finish loading. Check the connection and try again.',   // index.html's mount script says the same
         button: inside ? 'Open VOTReader' : 'Try again',
-        onTap: () => { if (inside) { settled(); closeOpening(win); } else ask(true); },
+        onTap: () => {
+          if (!inside) { ask(true); return; }
+          const ep = buildSourceEndpoint(key, null, null, null, null);
+          settled();
+          if (!ep || !ep.screen) { closeOpening(win); return; }
+          navigateToLink(ep, { silent: true });   // an answer: its own page says the same, and tries again
+          closeSoon();
+        },
       }, win);
       if (told) return;
       settled();

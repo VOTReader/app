@@ -541,6 +541,12 @@ function chromeBoxes(ctx, v) {
   return val;
 }
 
+/** The key took another size under the same class and the same view: the next frame reads its place anew. @param {Element | null} el  in the root */
+export function chromeMoved(el) {
+  const root = el && el.closest('.sw-root');
+  if (root) CHROME.delete(root);
+}
+
 /* ── the frame's layout ────────────────────────────────────────────────── */
 
 function layoutOf(ctx, fs) {
@@ -568,7 +574,7 @@ function layoutOf(ctx, fs) {
   const ppvCss = cam.ppv / s;
   const plateT = plateShare(ppvCss), combT = smooth(COMB_FROM, COMB_FULL, ppvCss);
   return {
-    ppvCss, plateT, combT, zoneTop, only: view.scene === 'verse' ? litSet(view.lit) : null,
+    plateT, combT, zoneTop, only: view.scene === 'verse' ? litSet(view.lit) : null,
     s, W, H, base, camY: cam.y > 0 ? cam.y : 0, compact, zoom, deepT, zones, bandBottom, ov, dp,
     sz: compact ? SIZES.compact : SIZES.pc, inset, skyTop: inset + 8 * s, gutter: GUTTER * s,
     bg: (fs.chrome && fs.chrome.bg) || '#000000',

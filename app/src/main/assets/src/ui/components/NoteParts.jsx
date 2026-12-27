@@ -12,9 +12,11 @@ import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../..
 import { webDoorsOf } from '../../utils/web-doors.js';
 import { ensureVerseCites, lettersOf, citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { itemNoun } from '../../utils/item-noun.js';
-import { readingHost, placeOfTab } from '../../utils/reading-list.js';
+import { tabNow, placeOfTab } from '../../utils/reading-list.js';
 import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
+import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { EditionCompare } from './EditionCompare.jsx';
+import { editionCodes } from '../../utils/offline-editions.js';
 import { FootnoteNoteText, emphasized } from './FootnoteNoteText.jsx';
 import { VerseWithNumbers } from './VerseWithNumbers.jsx';
 import { UiIcon } from './UiIcon.jsx';
@@ -24,7 +26,7 @@ const WARM_AFTER_MS = 500;
 
 /** The letter being read, as the letters' citations name it: "two/the-wide-path", or '' on another page. */
 function letterHere() {
-  const host = readingHost(), at = host && placeOfTab(host.tab());
+  const at = placeOfTab(tabNow());
   return !at ? '' : at.kind === 'letter' ? at.col + '/' + at.id : at.kind === 'study' ? 'study:' + at.studyId + '/' + at.chapterId : '';
 }
 
@@ -76,8 +78,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
   }, [ref, open]);
 
   // A study not on the page yet: once it is, the card says which part of it the note names.
-  const waits = open && !!face.link && face.link.study && typeof BIBLE_STUDIES === 'undefined' && typeof loadBibleStudies === 'function';
-  React.useEffect(() => { if (waits) loadBibleStudies().then(reread); }, [waits]);
+  useStudies(open && !!face.link && face.link.study);
 
   // On the card, the other letters that quote it: what is known as it opens, so no button comes under the finger later.
   const others = React.useMemo(() => {
@@ -134,7 +135,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
   if (ref) {
     // several passages: each one's own name opens its chapter
     if (!many && pages.length && onGoToRef) parts.acts.push(<NoteAct key="read" icon="book" label="Read chapter" open={pages.length > 1 ? panel === 'read' : undefined} onClick={() => (pages.length > 1 ? toggle('read') : goToRef(pages[0]))} />);
-    if (pages.length) parts.acts.push(<NoteAct key="compare" icon="list" label="Compare" name="Compare translations" open={panel === 'compare'} onClick={() => toggle('compare')} />);
+    if (pages.length && (parts.nkjv || editionCodes().length)) parts.acts.push(<NoteAct key="compare" icon="list" label="Compare" name="Compare translations" open={panel === 'compare'} onClick={() => toggle('compare')} />);
     if (doors.length) parts.acts.push(<NoteAct key="web" icon="web" label="Scripture Web" open={doors.length > 1 ? panel === 'web' : undefined} onClick={() => (doors.length > 1 ? toggle('web') : openWeb(doors[0].start))} />);
     if (onLeave && others && others.by) parts.acts.push(<NoteAct key="letters" icon="letters" label={others.by} name={others.by + ' with ' + parts.title} onClick={() => {
       onLeave();

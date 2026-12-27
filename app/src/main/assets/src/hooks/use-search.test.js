@@ -463,8 +463,22 @@ describe('useSearch — goSearchOrigin', () => {
     expect(backOnSearch.setStudyChapterId).toHaveBeenLastCalledWith('x-ch2');
   });
 
+  it('Back from Search returns to the journal entry it was opened from, not to an entry opened from the results', () => {
+    const tabField = makeTabField(), [, setEntry] = tabField('journalEntryId');
+    setEntry('entry-a');
+    const { result, rerender } = renderHook((p) => useSearch(p), { initialProps: { ...baseProps(), tabField, screen: 'journal-viewer' } });
+    act(() => { result.current.goSearch(); });
+    setEntry('entry-b');
+    const backOnSearch = { ...baseProps(), tabField, screen: 'search' };
+    rerender(backOnSearch);
+    act(() => { result.current.goSearchOrigin(); });
+    expect(backOnSearch.setScreen).toHaveBeenCalledWith('journal-viewer');
+    expect(tabField('journalEntryId')[0]).toBe('entry-a');
+  });
+
   it('an origin saved before the study fields existed leaves the study untouched (persisted tab state)', () => {
     const tabField = makeTabField();
+    tabField('journalEntryId')[1]('entry-b');
     const [, setSearchOrigin] = tabField('searchOrigin');
     setSearchOrigin({ screen: 'vol-two-letter', bookId: null, chapterNum: null, letterId: 'wide-path' });
     const props = { ...baseProps(), tabField, screen: 'search' };
@@ -473,6 +487,7 @@ describe('useSearch — goSearchOrigin', () => {
     expect(props.setScreen).toHaveBeenCalledWith('vol-two-letter');
     expect(props.setStudyId).not.toHaveBeenCalled();
     expect(props.setStudyChapterId).not.toHaveBeenCalled();
+    expect(tabField('journalEntryId')[0]).toBe('entry-b');
   });
 });
 
@@ -680,6 +695,20 @@ describe('useSearch — handleSearchSelect (Orama doc results)', () => {
     act(() => { result.current.handleSearchSelect({ doc: { kind, bookId: 'genesis', chapterNum: 1 } }); });
     expect(props.setBookId).toHaveBeenCalledWith('genesis');
     expect(props.setScreen).toHaveBeenCalledWith('bible-ch');
+  });
+
+  // 2026-12-27: the words found stand in the note, not in the verse the hit goes to: with the study notes Off the page showed
+  // nothing of it, and with them at the end only a small sign.
+  it('a study note opens with the study notes on, and the page is told its first words', () => {
+    const fields = {};
+    const { result, props } = setup({ tabField: (k) => [null, fields[k] = fields[k] || vi.fn()] });
+    const open = (kind) => act(() => { result.current.handleSearchSelect({ doc: { kind, bookId: 'matthew', chapterNum: 21, verseNum: 23, text: 'Call upon My name in sincerity and in truth, and you shall truly be free!' } }); });
+    open('heading');
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [23] });
+    expect(fields.showStudy ? fields.showStudy.mock.calls : []).toEqual([]);
+    open('study-note');
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [23], note: 'Call upon My name in sincerity and in truth, and' });
+    expect(fields.showStudy.mock.calls).toEqual([[true]]);
   });
 
   it.each([

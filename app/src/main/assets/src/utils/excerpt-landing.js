@@ -31,7 +31,8 @@
    God") has no sentence end to split at, and its 24-char tail is a date line
    the topic opens with too: the tail landed 141 blocks above the heading. An
    excerpt that ends one block and starts the next lands on that pair first,
-   on the side holding more of the marked words.
+   on the side holding more of the marked words: before its 40-char tail too
+   ("fire! My son, even now there are many wolves" for "lake of fire", 12-27).
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** The lengths tried, longest first — the same ladder the consumers used. */
@@ -48,7 +49,7 @@ function wordsOf(/** @type {string} */ s) {
 }
 
 /** How many of `terms` a piece of text holds (whole words, any case). */
-function termsIn(/** @type {string} */ piece, /** @type {string[]} */ terms) {
+export function termsIn(/** @type {string} */ piece, /** @type {string[]} */ terms) {
   const p = ' ' + wordsOf(piece) + ' ';
   return terms.filter((t) => {
     const w = t ? wordsOf(t) : '';
@@ -85,39 +86,38 @@ function straddle(ex, texts) {
  */
 export function excerptLanding(excerpt, texts, terms) {
   const ex = String(excerpt || '');
+  const words = terms && terms.length ? terms : null;
+  const find = (/** @type {string} */ probe) => {
+    for (let i = 0; probe && i < texts.length; i++) {
+      const off = texts[i] ? texts[i].indexOf(probe) : -1;
+      if (off >= 0) return { index: i, off };
+    }
+    return null;
+  };
+  let more = 0;   // which of the two blocks it runs across says more of the words: under 0 the first
+  /** @type {ReturnType<typeof straddle>} */
+  let pair = null;
   for (const len of LENGTHS) {
-    if (len === LENGTHS[1] && terms && terms.length) {
+    if (len === LENGTHS[1] && words) {
       // Neither 40-char end sits in one block: the two blocks it runs across, when the words pick a side.
-      const s = straddle(ex, texts);
-      if (s) {
-        const na = termsIn(s.a, terms);
-        const nb = termsIn(s.b, terms);
-        if (na > nb) return { index: s.i, off: texts[s.i].length - s.a.length };
-        if (nb > na) return { index: s.j, off: 0 };
-      }
+      if (pair && more > 0) return { index: pair.j, off: 0 };
       // Else the sentence of the excerpt holding most of the marked words.
-      const pieces = ex.split(/(?<=[.!?]["”’)]?)\s+/).filter((x) => x.length >= LENGTHS[2]);
+      const pieces = ex.split(/(?<=[.!?]["”’)]?)\s+/);
       if (pieces.length > 1) {
-        const best = pieces.map((x) => ({ x, n: termsIn(x, terms) })).sort((a, b) => b.n - a.n || b.x.length - a.x.length)[0];
-        if (best.n > 0) {
-          for (let i = 0; i < texts.length; i++) {
-            const off = texts[i] ? texts[i].indexOf(best.x) : -1;
-            if (off >= 0) return { index: i, off };
-          }
-        }
+        const best = pieces.filter((x) => x.length >= LENGTHS[2]).map((x) => ({ x, n: termsIn(x, words) })).sort((a, b) => b.n - a.n || b.x.length - a.x.length)[0];
+        const at = best && best.n > 0 ? find(best.x) || find(best.x.replace(/\.$/, '')) : null;   // the index ends a prophecy's name with a stop
+        if (at) return at;
       }
     }
-    const head = ex.slice(0, len);
-    if (!head) break;
-    const tail = ex.length > len ? ex.slice(-len) : '';
-    for (const probe of tail ? [head, tail] : [head]) {
-      for (let i = 0; i < texts.length; i++) {
-        const t = texts[i];
-        if (!t) continue;
-        const off = t.indexOf(probe);
-        if (off >= 0) return { index: i, off };
-      }
+    const head = find(ex.slice(0, len));
+    if (head) return head;
+    if (len === LENGTHS[0] && words) {
+      pair = straddle(ex, texts);
+      if (pair) more = termsIn(pair.b, words) - termsIn(pair.a, words);
+      if (pair && more < 0) return { index: pair.i, off: texts[pair.i].length - pair.a.length };
     }
+    const tail = ex.length > len ? find(ex.slice(-len)) : null;
+    if (tail) return tail;
   }
   return { index: -1, off: -1 };
 }

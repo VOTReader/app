@@ -31,7 +31,17 @@ describe('on paper', () => {
     expect(rule('.ans-hero::before')).toContain('content: "Answers Only God Can Give"');
     expect(hidden).toContain('.ans-hero :is(.hero-eyebrow, .ans-meta)');
     expect(rule('[data-copy-key="wtlb:answers-main-page"] .ans-hero::before'), 'the page of that name says it once').toContain('display: none');
-    expect(hidden, 'an icon and the ring round it').toContain('.ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ui-inline-chev)');
+    expect(hidden, 'an icon, the ring round it, and "Tap to zoom"').toContain('.ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ans-figcap, .ui-inline-chev)');
+  });
+  it('the room a screen keeps for its bar under the last line is no part of the paper: it printed one sheet more, an empty one', () => {
+    expect(rule('.page-wrapper, .jrn-viewer, .jrn-viewer-blocks')).toContain('padding-bottom: 0 !important');
+  });
+  it('a study leaves out what is only there to be pressed: "Collapse all cards", "Open chart Â· pinch to zoom", the arrows of its rows', () => {
+    expect(hidden.split(/[\s,]+/)).toEqual(expect.arrayContaining(['.prophecy-expand-row', '.study-figure-hint', '.prophecy-card-chevron', '.scripture-ref-chevron', '.vot-note-chevron', '.inline-vot-chevron']));
+  });
+
+  it('nor is the space under the last block, where nothing follows it: Matthew 5 on A4 had one sheet more for 25 px', () => {
+    expect(rule(':has(+ .reading-end):not(:has(~ .footnote-list)), :has(+ .reading-end) :is(.verse, .study-panel-group):last-child')).toContain('margin-bottom: 0 !important');
   });
   it('the dot between two headings is written', () => {
     expect(rule('.heading-dot')).toMatch(/background: none/);

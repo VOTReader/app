@@ -9,10 +9,13 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
+import { LongList } from './LongList.jsx';
 import { UiButton, ValueTool } from './UiParts.jsx';
 import { quotesKept } from './VerseLines.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { countOf } from '../../utils/download-tree.js';
+import { findInList, foundSpans } from '../../utils/list-find.js';
+import { MONTHS } from '../../utils/dates.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
 import { keepView, useTabView } from '../../utils/tab-view.js';
 import { madePlace, onShelf, placeNamed, readOrder, shelfChoices } from '../../utils/made-place.js';
@@ -134,9 +137,8 @@ export function keepOrder(list, id) { try { localStorage.setItem(ORDERS_KEY, JSO
 
 /** A list longer than this has headings and says where to look: a shorter one is seen whole. */
 const MANY = 12;
-const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** "October", "October 2025" in another year. @param {number} ts */
-export const monthOf = (ts) => { const d = new Date(ts); return ts ? MONTH[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) : 'No date'; };
+export const monthOf = (ts) => { const d = new Date(ts); return ts ? MONTHS[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) : 'No date'; };
 
 /**
  * A list of what the reader made (Highlights, Notes, a notebook, Bookmarks, Links, the Journal) as it stands on the page: the rows his words

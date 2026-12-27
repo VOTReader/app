@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersParts — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -11,11 +9,12 @@
    utils/answers-browse.js; nothing here writes copy of its own.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { answersLeadSplit } from '../../utils/answers-browse.js';
 import { loadAnswersMeta } from '../../utils/sync-loaders.js';
 import { keepReadersLine } from '../../utils/keep-line.js';
 import { answersSaved } from '../../utils/answers-extras.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** 24 × 24 outline paths (§2.4). */
 export const ANS_ICONS = Object.freeze({
@@ -46,10 +45,9 @@ export const ANS_ICONS = Object.freeze({
 export function AnsIcon({ name, className = 'ans-ico' }) {
   const sw = className.startsWith('ans-chev') ? '1.6' : className === 'ans-ext' ? '1.6' : className ? '1.5' : '1.8';
   return (
-    <svg className={className || undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw}
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame className={className || undefined} w={sw} round>
       <path d={ANS_ICONS[name]} />
-    </svg>
+    </IconFrame>
   );
 }
 
@@ -144,13 +142,7 @@ export function useAnswersMetaState(enabled = true) {
  */
 export function useAnswersSaved(entries) {
   const has = typeof AnnotationStore !== 'undefined' && typeof NoteStore !== 'undefined';
-  const subscribe = React.useCallback((/** @type {() => void} */ cb) => {
-    if (!has) return () => {};
-    const a = AnnotationStore.subscribe(cb);
-    const b = NoteStore.subscribe(cb);
-    return () => { a(); b(); };
-  }, [has]);
-  const ver = React.useSyncExternalStore(subscribe, () => (has ? AnnotationStore.getVersion() + ':' + NoteStore.getVersion() : ''));
+  const ver = useStoreVersionByName('AnnotationStore') + ':' + useStoreVersionByName('NoteStore');
   return React.useMemo(() => answersSaved(entries, has ? AnnotationStore.all() : null,
     (gid) => { const n = has ? NoteStore.get(gid) : null; return (n && n.body) || ''; }),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- ver is the stores' version: a new one means new marks
@@ -166,8 +158,7 @@ export function useAnswersSaved(entries) {
  */
 export function useAnswersBookmarks(entries) {
   const has = typeof BookmarkStore !== 'undefined';
-  const subscribe = React.useCallback((/** @type {() => void} */ cb) => (has ? BookmarkStore.subscribe(cb) : () => {}), [has]);
-  const ver = React.useSyncExternalStore(subscribe, () => (has ? BookmarkStore.getVersion() : 0));
+  const ver = useStoreVersionByName('BookmarkStore');
   return React.useMemo(() => {
     if (!has || !entries) return [];
     const byId = new Map(entries.map((e) => [e.id, e]));

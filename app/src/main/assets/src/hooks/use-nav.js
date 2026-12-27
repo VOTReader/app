@@ -59,9 +59,6 @@
      - goSearch            26 lines of search-context computation + the
                            window.__goSearch bridge useEffect
      - goSearchOrigin      needs searchOriginRef
-     - goToLastRead        reads activeReadKey + lastReadLetterMap +
-                           lastReadChapters; calls selectStudy/getStudyById
-                           (Bible Studies block — TDZ-deferred)
      - goNextBibleBook /   needs nextBibleBook/prevBibleBook computed
        goPrevBibleBook     from BIBLE_BOOK_LIST.findIndex
      - goToChainEntryFirst/Last  Bible Studies chain helpers

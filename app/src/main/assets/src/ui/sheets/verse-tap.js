@@ -19,6 +19,7 @@
 import { isVerseKey } from '../../utils/passage-copy.js';
 import { OFF_PAGE, fromFirstWord } from '../../utils/reading-range.js';
 import { choosePassages } from '../../utils/passage-pick.js';
+import { marksAt } from '../../renderer/mark-keys.js';
 import { caretAt } from './selection-drag.js';
 import { nearestWordRange } from './selection-word.js';
 
@@ -178,6 +179,9 @@ export function marksOn(block, marks) {
     return { ...h, start, end: String(r).length, dotted, apart: drawn[0].matches('.hl-whole') };
   }).sort((a, b) => Number(!!a.dotted) - Number(!!b.dotted));
 }
+
+/** Every mark on a block, where it is drawn. @param {any} block @param {string} key its own @returns {any[]} */
+export const marksDrawn = (block, key) => marksOn(block, marksAt(block, key));
 
 /** The verses a mark covers whole, first to last, when the mark is on nothing else; null for a mark on some of the words.
  *  A tap on such a mark is a tap on its verses: the sheet then says which, with the mark's colour and Remove.

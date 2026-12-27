@@ -76,18 +76,17 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   const at = view.v + ':' + (view.id || ''), kept = keptHere(at);
   useRouteSubpage(at);   // each page is a page to the reader's focus: its heading as it opens (a plan just started), its row again on Back
   // Each page's own place (utils/plan-nav.js), set before the first paint: the app's one place for the screen is not for these.
-  // The class gives every day its real height for it (app.css: off the screen one is drawn 50 px high, open or not), and a
-  // frame later, when the foot has its room for the bar, it is set again. From then on a scroll is his.
+  // Set again a frame later, when the foot has its room for the bar. From then on a scroll is his.
   React.useLayoutEffect(() => {
-    const el = /** @type {any} */ (typeof __scrollEl === 'undefined' ? null : __scrollEl), real = document.body.classList;
+    const el = /** @type {any} */ (typeof __scrollEl === 'undefined' ? null : __scrollEl);
     if (!el) return undefined;
     const put = () => { el.scrollTop = kept.top; announcePlaced(el); }, keep = () => keepTop(kept, el.scrollTop);
-    el.votPlaced = true; real.add('scroll-restoring'); put();
+    el.votPlaced = true; put();
     let raf = requestAnimationFrame(() => {
       put();
-      raf = requestAnimationFrame(() => { real.remove('scroll-restoring'); el.addEventListener('scroll', keep, { passive: true }); });
+      raf = requestAnimationFrame(() => el.addEventListener('scroll', keep, { passive: true }));
     });
-    return () => { cancelAnimationFrame(raf); real.remove('scroll-restoring'); el.removeEventListener('scroll', keep); };
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', keep); };
   }, [at, stack.length]);   // eslint-disable-line react-hooks/exhaustive-deps -- a page's own mount; kept is that page's
   const started = (/** @type {string} */ id) => resetPlanViews([{ v: 'home' }, { v: 'plan', id }]);
 

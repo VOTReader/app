@@ -282,7 +282,7 @@ export async function writeValue(db, storeName, key, value) {
   const text = p.text;
   if (p.inexact && !_toldInexact.has(storeName + '/' + String(key))) {
     _toldInexact.add(storeName + '/' + String(key));
-    try { DiagnosticLog.warn('store', storeName + '/' + String(key) + ' is too big to keep inline but is not plain JSON: stored whole'); } catch (_e) { /* logging never breaks a write */ }
+    try { DiagnosticLog.warn('store', storeName + '/' + String(key) + ' is too big and not plain JSON: stored whole'); } catch (_e) { /* logging never breaks a write */ }
   }
   if (text === null) {
     await runTx(db, [storeName], (tx) => { tx.objectStore(storeName).put(value, key); });

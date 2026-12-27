@@ -91,10 +91,7 @@ function nextToAdd({ all, to }) {
 
 /** The verse the choice ends in once its last one is let go. @param {{ all: Element[], from: number, to: number }} at
  *  @returns {number} -1: there is one verse, or none */
-function lastToKeep({ all, from, to }) {
-  const verses = all.slice(from, to + 1).filter(isVerse);
-  return verses.length > 1 ? all.indexOf(verses[verses.length - 2]) : -1;
-}
+function lastToKeep({ all, from, to }) { return all.indexOf(/** @type {Element} */ (all.slice(from, to + 1).filter(isVerse).at(-2))); }
 
 /** What the toolbar offers from here. `whole`: every word of the blocks it is in is chosen.
  *  @param {any} info @returns {{ whole: boolean, prev: boolean, next: boolean, more: boolean, less: boolean } | null} */

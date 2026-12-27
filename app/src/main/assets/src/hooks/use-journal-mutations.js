@@ -59,6 +59,7 @@
  * }} args
  * @returns {{ createAndEditJournal: () => void, beginJournalWith: (card: any, open: (id: string) => void) => void }}
  */
+import { JournalHelpers } from '../data/journal-helpers.js';
 import { JournalStore } from '../stores/journal-store.js';
 import { StorageHealth } from '../utils/storage-health.js';
 

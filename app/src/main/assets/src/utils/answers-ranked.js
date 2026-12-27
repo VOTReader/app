@@ -96,7 +96,8 @@ function firstAt(t, at, opts) {
  * @param {any} E window.VotSearchMini
  * @param {ReturnType<typeof import('./answers-search.js').buildAnswersIndex>} index
  * @param {string} query
- * @param {{ pos?: (id: string) => number, sections?: (id: string) => any[] | null, signal?: any }} [opts]
+ * @param {{ pos?: (id: string) => number, sections?: (id: string) => any[] | null, synonyms?: boolean, useStopWords?: boolean,
+ *   signal?: any }} [opts] synonyms, useStopWords: Settings' Related words and Skip small words;
  *   no edition is named: the engine searches the index it has (every edition indexes Answers the same)
  * @returns {Promise<null | { words: string[], groups: any[], matches: number, ranked: true }>}
  */
@@ -104,7 +105,7 @@ export async function answersRankedSearch(E, index, query, opts) {
   const o = opts || {};
   const q = String(query || '').trim();
   if (q.length < 2) return null;
-  const r = await E.search(q, { scope: { volumeId: 'answers' }, limit: LIMIT, perVolume: LIMIT, signal: o.signal });
+  const r = await E.search(q, { scope: { volumeId: 'answers' }, limit: LIMIT, perVolume: LIMIT, synonyms: o.synonyms, useStopWords: o.useStopWords, signal: o.signal });
   if (!r || r.error || r.aborted || (o.signal && o.signal.aborted)) return null;
   const byId = new Map((index || []).map((t) => [t.entry.id, t]));
   const box = answersSearch(index, q, o);

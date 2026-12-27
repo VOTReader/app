@@ -24,9 +24,8 @@ export function loadTranslation(code) {
   // an imported backup, and is concatenated into a <script> src below. Allow
   // only a bare lowercase token so a crafted value can never shape the URL
   // (path traversal, a second origin via "//host", a query/fragment). Every
-  // real id (TRANSLATION_OPTIONS in index.html: web/bsb/net/hnv/kjv/gnv/asv/
-  // lsv/ylt/ebr/rnkjv/rkjv/rvr/orig) is 2–5 lowercase letters; an unknown-but-safe code just 404s
-  // → NKJV fallback. Defense-in-depth over script-src 'self' + the
+  // real id (TRANSLATION_OPTIONS in index.html; tools/translation-lines.test.js) is 2–8
+  // lowercase letters; an unknown-but-safe code just 404s → NKJV fallback. Defense-in-depth over script-src 'self' + the
   // same-origin string wrap.
   if (!/^[a-z]{2,8}$/.test(code)) return Promise.resolve();
   // SCR1: only codes with a shipped bible-<code>.js bundle are loadable. Corpus
@@ -39,15 +38,15 @@ export function loadTranslation(code) {
   if (typeof TRANSLATION_OPTIONS !== 'undefined' && !TRANSLATION_OPTIONS.some((o) => o.id === code)) return Promise.resolve();
   // A SPARSE overlay (registry `base`, e.g. rkjv over kjv) carries only its
   // changed verses; the base translation must be loaded alongside so
-  // translateVerse can resolve the rest. rnkjv needs no `base` — its fallback
-  // is verse.text (the NKJV base corpus) like every other translation.
+  // translateVerse can resolve the rest. Over the NKJV (rnkjv) there is nothing
+  // to load: it is the Bible on the page.
   const base = baseOf(code);
   if (base) return Promise.all([_loadTranslationScript(code), loadTranslation(base)]).then(() => {});
   return _loadTranslationScript(code);
 }
 
 /**
- * The registry `base` translation a sparse overlay falls back to, or null.
+ * The translation an overlay is written over (its line's `base`: it holds only the verses that differ), or null.
  * @param {string} code
  * @returns {string|null}
  */
@@ -180,8 +179,11 @@ export function releaseTranslationsExcept(selected) {
     // script's global var is NON-configurable: `delete` failed quietly and freed only
     // the bookkeeping. The binding is writable, so dropping the reference frees the
     // ~32 MB; every reader tests the global for truthiness, and a re-open reloads.
-    try { (/** @type {any} */ (window))['BIBLE_' + code.toUpperCase()] = undefined; } catch (_e) { /* the rest of the sweep still runs */ }
-    try { delete (/** @type {any} */ (window))['BIBLE_' + code.toUpperCase()]; } catch (_e) { /* a configurable one goes entirely */ }
+    // What stood in its verses before goes with it (utils/verse-was.js).
+    for (const of of ['', '_WAS']) {
+      const name = 'BIBLE_' + code.toUpperCase() + of, w = /** @type {any} */ (window);
+      try { w[name] = undefined; delete w[name]; } catch (_e) { /* only a configurable one goes entirely; the rest of the sweep still runs */ }
+    }
     delete _translationLoaded[code];
     delete _translationPromises[code];
     const prefix = code + ':';
@@ -307,10 +309,15 @@ export function readersBible() {
   try { return String((typeof StateStore !== 'undefined' && StateStore.get().settings.translation) || 'nkjv'); } catch (_e) { return 'nkjv'; }
 }
 
-/* Sparse overlays whose base is the NKJV itself (no registry `base`): a verse
-   they do not carry reads as the NKJV verse. */
-const _NKJV_OVERLAYS = new Set(['rnkjv']);
-
+/**
+ * How a chapter's verses read in the reader's own Bible, for what quotes them beside the page. For a reader of the Hebrew
+ * and Greek that is the NKJV, as in Search and on My Web. Trimmed: the KJV has a space after a chapter's last verse.
+ * @param {string} bookId @param {number|string} chNum @returns {(verse: any) => string}
+ */
+export function inReadersBible(bookId, chNum) {
+  const code = readersBible();
+  return (verse) => (code === 'orig' ? verse.text : translateVerse(bookId, chNum, verse, code).trim());
+}
 /**
  * The book id an edition file keys a book under. A cite's "Matthew" finds the VOT study book (`matthew`, first in
  * __ALL_BOOKS); every edition file holds the plain Gospel as `matthew-plain`, as the reader's own Matthew does.
@@ -318,6 +325,34 @@ const _NKJV_OVERLAYS = new Set(['rnkjv']);
  * @returns {string}
  */
 export function editionBookId(bookId) { return bookId === 'matthew' ? 'matthew-plain' : bookId; }
+
+/**
+ * A typed reference by the page's own numbers: "Romans 14:24" of the WEB is 16:25 there (_VERSIFICATION_ALIAS). Any other is as it came.
+ * @param {any} ref  a ref-bible parse (search/ref-parser.js) @param {string} [code]
+ */
+export function pageRef(ref, code) {
+  for (const key in ref && !ref.chapterEnd ? _VERSIFICATION_ALIAS : {}) {
+    const [of, book, ch] = key.split('|'), own = _VERSIFICATION_ALIAS[key];
+    if (of === code && book === ref.bookId) for (const n in own) if (+own[n][0] === ref.chapter && own[n][1] === ref.verseStart) return { ...ref, chapter: +ch, verseStart: +n, verseEnd: ref.verseEnd && +n + ref.verseEnd - ref.verseStart };
+  }
+  return ref;
+}
+
+/* Two verses that some Bibles print the other way round than the NKJV: the first of the two, and those Bibles. */
+const _TURNED = /** @type {Record<string, [number, string[]]>} */ ({ 'philippians:1': [16, ['asv', 'bsb', 'net', 'ebr']], 'matthew-plain:23': [13, ['web', 'hnv']] });
+
+/**
+ * The number under which the Bible `to` has the words that are verse n in `from`: n, but where the two change places (_TURNED).
+ * @param {string} bookId @param {number} chapter @param {number} n @param {string} from @param {string} to
+ */
+export function numberIn(bookId, chapter, n, from, to) {
+  const [first, those] = _TURNED[editionBookId(bookId) + ':' + chapter] || [0, []];
+  return those.includes(from) !== those.includes(to) && (n === first || n === first + 1) ? 2 * first + 1 - n : n;
+}
+
+/** A chapter as an edition divides it, under its own numbers: undefined until it is in memory.
+ *  @param {string} bookId @param {number} chNum @param {string} code @returns {{ n: number, text: string }[] | undefined} */
+export const editionChapter = (bookId, chNum, code) => /** @type {any} */ (window)['BIBLE_' + code.toUpperCase()]?.[bookId]?.[chNum];
 
 /**
  * One verse as one edition prints it, or null when that edition does not carry
@@ -353,8 +388,8 @@ export function editionVerse(bookId, chNum, n, code, dataOf, nkjvText) {
     if (a) return a;
   }
   const base = baseOf(code);
-  if (base && base !== 'nkjv') return at(get(base), chNum, n);
-  return _NKJV_OVERLAYS.has(code) && !_blank(nkjvText) ? /** @type {string} */ (nkjvText) : null;
+  if (base === 'nkjv') return _blank(nkjvText) ? null : /** @type {string} */ (nkjvText);
+  return base ? at(get(base), chNum, n) : null;
 }
 
 /**
@@ -387,6 +422,39 @@ export function wordsOf(name, bookId, chNum, from, to, code) {
 /** The editions the app offers. index.html declares them with a top-level `const`, which is no property of window, so they are read by name.
  * @returns {any[]} */
 export const translationOptions = () => (typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : []);
+
+/* ── The translations in the reader's lists (settings.shownTranslations) ──
+   He chooses them in the sheet "Bible translation" (TranslationSheet.jsx). One he put away is in no list, no comparison and no
+   "Download all"; whatever names it, a link, a note, a search, still opens it, as that asks translationOptions(). */
+/** Their ids; null is all of them. @type {string[] | null} */
+let _chosen = null;
+let _reads = 'nkjv';
+/** @type {(chosen: string[] | 'all') => void} */
+let _save = () => {};
+
+/**
+ * ReadingChromeProvider says it as it is drawn, before anything that lists translations.
+ * @param {any} [chosen] settings.shownTranslations: a list of ids; anything else is all of them, and so is a library from before
+ * @param {string} [reads] the one he reads @param {(chosen: string[] | 'all') => void} [save]
+ */
+export function tellShown(chosen, reads, save = () => {}) {
+  _chosen = Array.isArray(chosen) ? chosen : null;
+  _reads = reads || 'nkjv';
+  _save = save;
+}
+
+/** These ids in the order of the one list, with the one he reads; and with the NKJV, where they are no more than an Old Testament.
+ *  @param {string[] | null} ids null is all of them @returns {string[]} */
+export function listed(ids) {
+  const on = (/** @type {any} */ o) => !ids || o.id === _reads || ids.includes(o.id), whole = translationOptions().some((o) => on(o) && !o.ot);
+  return translationOptions().filter((o) => on(o) || (!whole && o.id === 'nkjv')).map((o) => o.id);
+}
+
+/** The ids in his lists. */
+export const shownTranslations = () => listed(_chosen);
+
+/** His lists are these now. All there are is 'all', which one that comes later belongs to. @param {string[]} ids */
+export const saveShown = (ids) => _save(ids.length < translationOptions().length ? ids : 'all');
 
 /**
  * Short UI tag for a translation code, e.g. "nkjv" -> "NKJV", "kjv" -> "KJV".

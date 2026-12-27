@@ -22,7 +22,7 @@
 
 import { describe, it, expect, afterEach } from 'vitest';
 import { spawnSync } from './test-spawn.js'; // file stdio: no pipe another worker's child can hold
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync, appendFileSync } from 'fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, rmSync, appendFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -116,5 +116,66 @@ describe('check-corpus-version — bible- glob excludes bundle-a members (RED be
     const r = runGate(root, ['--check']);
     expect(r.status, r.all).toBe(1);
     expect(r.stderr).toMatch(/STABLE-CACHE CONTENT CHANGED BUT CORPUS_VERSION WAS NOT BUMPED/);
+  });
+});
+
+/* One translation more, or one less (docs/DATA-FORMATS.md): no phone can hold other bytes under a name that is new or
+   gone, so neither is a reason for every reader to download 11 MB again. The gate knew one hash for all of it and asked
+   for the bump whenever a file came or went. */
+describe('check-corpus-version — a file more or less is not a file changed', { timeout: SPAWN_TIMEOUT_MS }, () => {
+  const lockOf = (root) => JSON.parse(readFileSync(join(root, 'tools', 'corpus-version.lock'), 'utf8'));
+
+  it('a translation that comes is written into the lock, and CORPUS_VERSION stays', () => {
+    const { root, dataDir } = mirror();
+    expect(runGate(root).status, 'lock seed').toBe(0);
+    writeFileSync(join(dataDir, 'bible-xyz.js'), 'var BIBLE_XYZ = {};\n');
+    const asked = runGate(root, ['--check']);
+    expect(asked.status, asked.all).toBe(1);
+    expect(asked.stderr).toMatch(/new: src\/data\/bible-xyz\.js/);
+    expect(asked.stderr).toMatch(/node tools\/check-corpus-version\.js/);
+    expect(asked.stderr).not.toMatch(/NOT BUMPED/);
+    const r = runGate(root);
+    expect(r.status, r.all).toBe(0);
+    expect(lockOf(root).version).toBe('c1');
+    expect(runGate(root, ['--check']).status).toBe(0);
+  });
+
+  it('one that goes too; back again with other words it is a change, for a phone may still hold the old ones', () => {
+    const { root, dataDir } = mirror();
+    writeFileSync(join(dataDir, 'bible-xyz.js'), 'var BIBLE_XYZ = {};\n');
+    expect(runGate(root).status, 'lock seed').toBe(0);
+    rmSync(join(dataDir, 'bible-xyz.js'));
+    expect(runGate(root, ['--check']).stderr).toMatch(/gone: src\/data\/bible-xyz\.js/);
+    expect(runGate(root).status).toBe(0);
+    expect(runGate(root, ['--check']).status).toBe(0);
+    writeFileSync(join(dataDir, 'bible-xyz.js'), 'var BIBLE_XYZ = {};\n');
+    expect(runGate(root).status, 'the same words again').toBe(0);
+    writeFileSync(join(dataDir, 'bible-xyz.js'), 'var BIBLE_XYZ = { other: 1 };\n');
+    const r = runGate(root);
+    expect(r.status, r.all).toBe(1);
+    expect(r.stderr).toMatch(/NOT BUMPED/);
+  });
+
+  it('beside a file that changed it stays a change, and the lock is left as it was', () => {
+    const { root, dataDir } = mirror();
+    expect(runGate(root).status, 'lock seed').toBe(0);
+    const before = lockOf(root);
+    writeFileSync(join(dataDir, 'bible-xyz.js'), 'var BIBLE_XYZ = {};\n');
+    appendFileSync(join(dataDir, 'bible-kjv.js'), 'window.BIBLE_KJV.x = 1;\n');
+    const r = runGate(root);
+    expect(r.status, r.all).toBe(1);
+    expect(r.stderr).toMatch(/NOT BUMPED/);
+    expect(lockOf(root)).toEqual(before);
+  });
+
+  it('a lock from before it knew the files one by one learns them while nothing has changed', () => {
+    const { root } = mirror();
+    expect(runGate(root).status, 'lock seed').toBe(0);
+    const { files, ...old } = lockOf(root);
+    expect(files['src/data/bible-kjv.js']).toMatch(/^[0-9a-f]{16}$/);
+    writeFileSync(join(root, 'tools', 'corpus-version.lock'), JSON.stringify(old));
+    expect(runGate(root, ['--check']).status).toBe(0);
+    expect(runGate(root).status).toBe(0);
+    expect(lockOf(root)).toEqual({ ...old, files });
   });
 });

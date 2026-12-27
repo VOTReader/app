@@ -8,22 +8,22 @@ afterEach(cleanup);
 
 describe('the card that plays and the doors (12-22)', () => {
   it('the card that plays: a door whose words open it, a round play button at its end, and no filled button', () => {
-    const open = vi.fn(), play = vi.fn(), shuffle = vi.fn();
+    const open = vi.fn(), play = vi.fn();
     const { container, getByRole } = render(<LeadCard icon="head" label="Continue listening" name="Rejection" facts="Volume Three" aside="4 min left" progress={<i className="how-far" />}
-      open={{ label: 'Open the player: Rejection, Volume Three, 4 min left', onClick: open }} action={{ icon: 'play', label: 'Play: Rejection', onClick: play }} second={{ icon: 'shuffle', label: 'Shuffle', onClick: shuffle }} />);
+      open={{ label: 'Open the player: Rejection, Volume Three, 4 min left', onClick: open }} action={{ icon: 'play', label: 'Play: Rejection', onClick: play }} />);
     const card = container.querySelector('section.ui-door.ui-lead');
     expect(getByRole('heading', { level: 2 }).textContent).toBe('Continue listening');
     expect(card.querySelector('.ui-door-line').textContent).toBe('Volume Three\u00a0· 4\u00a0min left');
     expect(card.querySelector('.how-far')).not.toBeNull();
     // the words are drawn, and said once: by the button that lies over them
     for (const s of ['.ui-door-name', '.ui-door-line']) expect(card.querySelector(s).getAttribute('aria-hidden'), s).toBe('true');
-    expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open the player: Rejection, Volume Three, 4 min left', 'Shuffle', 'Play: Rejection']);
+    expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open the player: Rejection, Volume Three, 4 min left', 'Play: Rejection']);
     expect(card.querySelector('.is-primary')).toBeNull();
     card.querySelectorAll('button').forEach((b) => fireEvent.click(b));
-    expect([open, shuffle, play].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+    expect([open, play].map((f) => f.mock.calls.length)).toEqual([1, 1]);
   });
 
-  it('nothing it was not given: no facts line, no second button', () => {
+  it('nothing it was not given: no facts line', () => {
     const { container } = render(<LeadCard icon="head" label="Start here" name="Genesis 1" open={{ label: 'Listen: Genesis 1', onClick: () => {} }} action={{ icon: 'play', label: 'Play: Genesis 1', onClick: () => {} }} />);
     expect(container.querySelector('.ui-door-line')).toBeNull();
     expect(container.querySelectorAll('button')).toHaveLength(2);

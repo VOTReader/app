@@ -6,7 +6,7 @@
    instead (play, pause). Decorative: aria-hidden; the button around it
    names it.
 
-   UI_ICONS are drawn on a 24 grid (the 61 of the v2 mocks, 2026-11-11).
+   UI_ICONS are drawn on a 24 grid.
    PLACE_ICONS are drawn on 32 (the kept Home mockup, 12-22): ONE picture per
    place, the same wherever the app shows that place: the letters' scroll,
    the Bible's open book, Answers' two tablets, Studies' page under a glass, the songs' notes,
@@ -62,7 +62,6 @@ export const UI_ICONS = {
   mic: [["rect",{"x":"9","y":"3.5","width":"6","height":"11","rx":"3"}],["path",{"d":"M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"}]],
   music: [["path",{"d":"M9 18V6l10-2v12"}],["circle",{"cx":"6.5","cy":"18","r":"2.5"}],["circle",{"cx":"16.5","cy":"16","r":"2.5"}]],
   dl: [["path",{"d":"M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"}]],
-  study: [["path",{"d":"M3 9l9-4.5L21 9l-9 4.5zM7 11.5V16c1.5 1.5 3 2 5 2s3.5-.5 5-2v-4.5"}]],
   web: [["circle",{"cx":"6","cy":"6","r":"2"}],["circle",{"cx":"18","cy":"8","r":"2"}],["circle",{"cx":"11","cy":"18","r":"2"}],["path",{"d":"M8 6.5l8 1.2M7 7.8l3.3 8.3M16.8 9.7l-4.6 6.8"}]],
   spark: [["path",{"d":"M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z"}]],
   text: [["path",{"d":"M5 7.5V5h14v2.5M12 5v14M9 19h6"}]],
@@ -77,14 +76,11 @@ export const UI_ICONS = {
   pin: [["path",{"d":"M9 4h6l-1 6 3 3H7l3-3zM12 13v7"}]],
   img: [["rect",{"x":"4","y":"5","width":"16","height":"14","rx":"2.5"}],["circle",{"cx":"9","cy":"10","r":"1.6"}],["path",{"d":"M5 17l4.5-4.5 3.5 3.5 2.5-2.5L20 18"}]],
   grip: [["path",{"d":"M5 9h14M5 15h14"}]],
-  home: [["path",{"d":"M4 11l8-6.5 8 6.5M6.5 9.5V20h11V9.5"}]],
-  heart: [["path",{"d":"M12 20s-7-4.4-7-9.6A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.4C19 15.6 12 20 12 20z"}]],
   moon: [["path",{"d":"M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z"}]],
   wifi: [["path",{"d":"M4 9.5a12 12 0 0116 0M7 13a7.5 7.5 0 0110 0M10 16.5a3 3 0 014 0M12 19.5v.1"}]],
   up: [["path",{"d":"M6 15l6-6 6 6"}]],
   "to-top": [["path",{"d":"M12 19V5"}],["path",{"d":"M6 11l6-6 6 6"}]],
   "to-foot": [["path",{"d":"M12 5v14"}],["path",{"d":"M6 13l6 6 6-6"}]],
-  prev: [["path",{"d":"M18 5L8 12l10 7zM6 5v14"}]],
   next: [["path",{"d":"M6 5l10 7-10 7zM18 5v14"}]],
   quote: [["path",{"d":"M6 17c2-1 3-3 3-6H6V7h5v5c0 3-1.5 5-4 6zM14 17c2-1 3-3 3-6h-3V7h5v5c0 3-1.5 5-4 6z"}]],
   like: [["path",{"d":"M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.5 2.5V10h5a2 2 0 012 2.3l-1 6a2 2 0 01-2 1.7H7"}]],
@@ -112,6 +108,20 @@ export const PLACE_ICONS = {
   read: [["path",{"d":"M16 9.5C13 7 8.5 6.3 3.5 7.2v17.3c5-.9 9.5-.2 12.5 2.3 3-2.5 7.5-3.2 12.5-2.3V7.2C23.5 6.3 19 7 16 9.5zM16 9.5v17.3"}]],
   'read-on': [["path",{"d":"M15.2 9.2C12.2 6.9 8 6.3 3 7.1v17.6c5-.8 9.2-.2 12.2 2.1zM16.8 9.2c3-2.3 7.2-2.9 12.2-2.1v17.6c-5-.8-9.2-.2-12.2 2.1z"}]],
 };
+
+/**
+ * What a picture stands in that one place alone draws: the same 24 grid, and silent like the others. `w`: lines this
+ * thick in the color of the words around it, their ends and corners `round`, or the ends alone (`cap`). `solid`: filled
+ * with that color. Neither: its CSS draws it. Whatever else is given goes on the svg.
+ * @param {{ w?: string | number, round?: boolean, cap?: boolean, solid?: boolean, size?: string | number, children?: any, [attribute: string]: any }} props
+ */
+export function IconFrame({ w, round, cap, solid, size, ...rest }) {
+  const ends = round || cap ? 'round' : undefined;
+  /** @type {import('react').SVGProps<SVGSVGElement> | null} */
+  const look = solid ? { fill: 'currentColor' }
+    : w || ends ? { fill: 'none', stroke: 'currentColor', strokeWidth: w, strokeLinecap: ends, strokeLinejoin: round ? 'round' : undefined } : null;
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...look} {...rest} />;
+}
 
 /** @param {{ name: string, size?: 'sm' | 'md', filled?: boolean, className?: string }} props */
 export function UiIcon({ name, size = 'md', filled = false, className = '' }) {

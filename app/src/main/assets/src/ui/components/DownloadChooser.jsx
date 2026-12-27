@@ -25,23 +25,17 @@ import { downloadVoiceOptions } from './CollectionDownload.jsx';
 import { formatClock } from './AudioSeekSlider.jsx';
 import {
   buildTvot, buildBible, buildStudies, checkState, toggleNode, selectRange, initialWanted, planOf, roomShort, groupPicked,
-  countOf, formatLength, unitOnPhone, unitHeld, readerName, readingsOf, readingId, readingOnPhone, readingHeld,
+  countOf, unitOnPhone, unitHeld, readerName, readingsOf, readingId, readingOnPhone, readingHeld,
   toggleReading, voiceSplit, byReaderWords, partsOnPhone,
 } from '../../utils/download-tree.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { collectionOf, openingOf, pagesIn } from '../../utils/collection-pages.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** A press this long on a chapter starts a range from it (brief 3c). */
 const LONG_PRESS_MS = 500;
-
-/** The lazy VOT corpus's version (letters and their audio arrive with it). */
-function useCorpusVersion() {
-  // Called as methods: the corpus's subscribe keeps its listeners on `this`.
-  return React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => { const c = /** @type {any} */ (window).__votCorpus; return c ? c.subscribe(cb) : () => {}; }, []),
-    () => { const c = /** @type {any} */ (window).__votCorpus; return c ? c.getVersion() : 0; },
-  );
-}
 
 /** @param {string} url @returns {number | null} */
 function _secondsOf(url) {
@@ -54,21 +48,13 @@ function _secondsOf(url) {
  * @param {{ voice?: string }} o
  */
 export function useDownloadTrees({ voice = '' }) {
-  const corpus = useCorpusVersion();
+  const corpus = useLazyCorpus('vot');
   const player = typeof AudioPlayer !== 'undefined' && AudioPlayer && typeof AudioPlayer.playbackTracks === 'function' ? AudioPlayer : _noPlayer;
-  React.useEffect(() => {
-    const w = /** @type {any} */ (window);
-    if (typeof w.__loadVotCorpus === 'function') void w.__loadVotCorpus();
-  }, []);
   const editions = React.useMemo(() => (typeof BIBLE_AUDIO_EDITIONS !== 'undefined'
     ? Object.entries(BIBLE_AUDIO_EDITIONS).filter(([, e]) => typeof bibleAudioOffered !== 'function' || bibleAudioOffered(e)) : []), []);
   const tvot = React.useMemo(() => buildTvot({
     collections: typeof COLLECTIONS !== 'undefined' ? COLLECTIONS.filter((/** @type {any} */ c) => c.cardId) : [],
-    itemsOf: (col) => {
-      const pre = typeof colPreface === 'function' ? colPreface(col) : null;
-      const letters = typeof colLetterArr === 'function' ? colLetterArr(col) || [] : [];
-      return pre ? [pre, ...letters] : letters;
-    },
+    itemsOf: pagesIn,
     player,
     voice,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- corpus: the letters arrive with the lazy corpus, read from globals
@@ -78,13 +64,7 @@ export function useDownloadTrees({ voice = '' }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- corpus: the Bible manifest is read from globals too
   })).filter((b) => b.tree.units.length), [editions, corpus]);
   // The studies registry is its own lazy file: asked for here, the branch fills in when it lands.
-  const [studiesIn, setStudiesIn] = React.useState(0);
-  React.useEffect(() => {
-    let live = true;
-    const load = /** @type {any} */ (window).loadBibleStudies;
-    if (typeof load === 'function') Promise.resolve(load()).then(() => { if (live) setStudiesIn((n) => n + 1); }, () => {});
-    return () => { live = false; };
-  }, []);
+  const { here: studiesIn } = useStudies();
   const studies = React.useMemo(() => buildStudies({
     studies: typeof BIBLE_STUDIES !== 'undefined' && Array.isArray(BIBLE_STUDIES) ? BIBLE_STUDIES : [], player,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- studiesIn, corpus: the registry and manifest are read from globals
@@ -119,10 +99,9 @@ function statsOf(off, units) {
   return { count: units.length, here, bytes: known ? bytes : null, seconds: timed && units.length ? seconds : null };
 }
 
-/** "30 recordings · 232 MB" (listen.html au-dl: count and size, the length only where asked)
- * @param {ReturnType<typeof statsOf>} s @param {string} noun @param {boolean} [length] */
-function statsLine(s, noun, length = false) {
-  return [countOf(s.count, noun), s.bytes ? formatBytes(s.bytes) : '', length ? formatLength(s.seconds) : ''].filter(Boolean).join(' · ');
+/** "30 recordings · 232 MB" (listen.html au-dl). @param {ReturnType<typeof statsOf>} s @param {string} noun */
+function statsLine(s, noun) {
+  return [countOf(s.count, noun), s.bytes ? formatBytes(s.bytes) : ''].filter(Boolean).join(' · ');
 }
 
 /** The download list item for one track, named as the rows' own Download names it ("Christmas · Part 2"). */
@@ -142,7 +121,7 @@ function Box({ state, removing, label, onClick }) {
     <button type="button" role="checkbox" aria-checked={state === 'all' ? true : state === 'some' ? 'mixed' : false}
       aria-label={label} className={'dl-box is-' + state + (removing && state === 'none' ? ' is-remove' : '')} onClick={onClick}>
       <span className="ui-check" data-state={state === 'all' ? 'on' : state === 'some' ? 'some' : 'off'} aria-hidden="true">
-        {state === 'all' ? <svg viewBox="0 0 24 24"><CheckGlyph /></svg> : state === 'some' ? <svg viewBox="0 0 24 24"><path d="M7 12h10" /></svg> : null}
+        {state === 'all' ? <IconFrame><CheckGlyph /></IconFrame> : state === 'some' ? <IconFrame><path d="M7 12h10" /></IconFrame> : null}
       </span>
     </button>
   );
@@ -155,17 +134,17 @@ function PhoneMark({ here, count }) {
   const arc = Math.max(0.08, here / count) * 56.5;
   return (
     <span className={'dl-mark' + (all ? ' is-all' : ' is-some')}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
+      <IconFrame>
         <circle cx="12" cy="12" r="9" className="dl-mark-ring" />
         {all ? <CheckGlyph /> : <circle cx="12" cy="12" r="9" className="dl-mark-arc" strokeDasharray={arc + ' 56.5'} transform="rotate(-90 12 12)" />}
-      </svg>
+      </IconFrame>
       <span>{all ? deviceCopy('On this phone') : here + ' of ' + count + deviceCopy(' on this phone')}</span>
     </span>
   );
 }
 
 function Chevron({ open }) {
-  return <svg className={'dl-chevron' + (open ? ' is-open' : '')} viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg>;
+  return <IconFrame className={'dl-chevron' + (open ? ' is-open' : '')}><path d="M6 9.5l6 6 6-6" /></IconFrame>;
 }
 
 /**
@@ -276,7 +255,7 @@ function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
             return (
               <button key={id} type="button" className={'dl-reading ' + cls + (r.tracks === unit.tracks ? ' is-fetch' : '')}
                 role="checkbox" aria-checked={ticked} aria-label={name + said} onClick={() => onReading(r.reader)}>
-                {here && ticked ? <svg className="dl-reading-tick" viewBox="0 0 24 24" aria-hidden="true"><CheckGlyph /></svg> : null}
+                {here && ticked ? <IconFrame className="dl-reading-tick"><CheckGlyph /></IconFrame> : null}
                 {name}
               </button>
             );
@@ -338,7 +317,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
               onClick={() => tap(u)} onPointerDown={() => start(u.id)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
               onContextMenu={(e) => e.preventDefault()}>
               {u.chapter}
-              {here && on ? <svg className="dl-chip-tick" viewBox="0 0 24 24" aria-hidden="true"><CheckGlyph /></svg> : null}
+              {here && on ? <IconFrame className="dl-chip-tick"><CheckGlyph /></IconFrame> : null}
             </button>
           );
         })}
@@ -546,7 +525,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the opening the focus came with
   }, []);
 
-  const plan = planOf(off, allUnits, wanted, _secondsOf, voice);
+  const plan = planOf(off, allUnits, wanted, voice);
   const free = off.freeBytes();
   const [asking, setAsking] = React.useState(false);
 
@@ -689,7 +668,6 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
 
 /** A collection's preface as a unit id ('' when it has none): the preface carries no number (au-dlpick). @param {string} volKey */
 function _prefaceId(volKey) {
-  const c = typeof COLLECTIONS !== 'undefined' ? COLLECTIONS.find((/** @type {any} */ x) => x && x.volKey === volKey) : null;
-  const pre = c && typeof colPreface === 'function' ? colPreface(c) : null;
+  const pre = openingOf(collectionOf(volKey));
   return pre && pre.id ? volKey + ':' + pre.id : '';
 }

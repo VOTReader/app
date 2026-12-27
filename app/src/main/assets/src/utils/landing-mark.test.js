@@ -32,6 +32,42 @@ describe('scrollLandingIntoView: the words a link or a search hit points to', ()
     expect(el.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
     expect(sc.scrollTo).not.toHaveBeenCalled();
   });
+
+  // a link, or a mark from the Library, to words in a topic he keeps folded: the topic opened at its top, the words shut away
+  it('opens the folded section the words stand in, and only then goes to them', () => {
+    const { sc, el } = page(620, 300);
+    const fold = document.createElement('div'), order = [];
+    fold.setAttribute('hidden', 'until-found');
+    sc.append(fold); fold.append(el);
+    fold.addEventListener('beforematch', () => order.push('open'));
+    el.scrollIntoView = vi.fn(() => order.push(fold.hasAttribute('hidden') ? 'shut' : 'scroll'));
+    scrollLandingIntoView(el, null, 'instant');
+    expect(order).toEqual(['open', 'scroll']);
+  });
+
+  it('a whole letter, kept by its first passage and no words of it, opens at its title though the passage runs past the screen', () => {
+    const { sc, el } = page(520, 500);
+    el.setAttribute('data-hl-key', 'letter:the-holy-spirit:0');
+    scrollLandingIntoView(el, null, 'instant', true);
+    expect(sc.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+    expect(el.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it.each([[1200, 500], [0, 0]])('and where a picture stands over that passage, or it is in a prophecy card he keeps folded, the title of a study chapter', (top, height) => {
+    const { sc, el } = page(top, height);
+    el.setAttribute('data-hl-key', 'letter:lamb-of-god-ch11:1');
+    el.insertAdjacentHTML('beforebegin', '<div class="letter-meta" data-hl-key="letter:lamb-of-god-ch11:0"></div>');   // the lines over "Atonement" have a key
+    scrollLandingIntoView(el, null, 'instant', true);
+    expect(sc.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+  });
+
+  it('a bookmark on a first passage is brought to it', () => {
+    const { sc, el } = page(520, 500);
+    el.setAttribute('data-hl-key', 'letter:lamb-of-god-ch11:0');
+    scrollLandingIntoView(el, null, 'instant', false);
+    expect(sc.scrollTo).not.toHaveBeenCalled();
+    expect(el.scrollIntoView).toHaveBeenCalled();
+  });
 });
 
 describe('a block taller than the page (a whole Blessed entry is one block)', () => {
@@ -62,6 +98,22 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
     expect(sc.scrollTo.mock.calls).toEqual(fromTop ? [[{ top: 1200 - 53 - 16, behavior: 'instant' }]] : []);
   });
 
+  // Saved answers, a highlight over the whole of a long paragraph: opened in its middle, its first line 2,600 px above the screen
+  it.each([[3000, 1200 - 50 - 16], [700, 1200 - 50 - 16], [300, 1200 - 250]])('words of %i px in it, under a band of 50: in the middle, but never begun above the page or behind the band', (height, top) => {
+    document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.mini-title'), 'offsetHeight', { value: 50 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 1266, bottom: 5266, height: 4000 });
+    sc.scrollTo = vi.fn();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.getBoundingClientRect = () => /** @type {any} */ ({ top: 1266, bottom: 1266 + height, height });
+    scrollLandingIntoView(el, range, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual([[{ top, behavior: 'instant' }]]);
+  });
+
   const tall = (top) => {
     document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
     const sc = /** @type {any} */ (document.querySelector('.screen-scroll'));
@@ -81,6 +133,17 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
     expect(tall(1200)).toBe(1200 - 50 - 16);
     expect(document.activeElement, 'its beginning is the page\'s title, where the voice is already').toBe(document.body);
   });
+});
+
+/* A shared passage of a topic he has folded opened at the page's top, a row of Yours at its end: the words were not drawn. */
+it('a landing in a section of a topic he has folded opens it, as the browser\'s own find does, and then goes there', () => {
+  document.body.innerHTML = '<div class="screen-scroll"><div class="ans-fold" hidden="until-found"><p id="w">words</p></div></div>';
+  const fold = /** @type {any} */ (document.querySelector('.ans-fold')), el = /** @type {any} */ (document.getElementById('w'));
+  const order = [];
+  fold.addEventListener('beforematch', () => order.push('opened'));
+  el.scrollIntoView = () => order.push(fold.hasAttribute('hidden') ? 'gone there while shut' : 'gone there');
+  scrollLandingIntoView(el, null, 'instant');
+  expect(order).toEqual(['opened', 'gone there']);
 });
 
 /* 2026-12-22 (TalkBack, S22): a search result opened at its sentence, and the voice began at the title, screens above. */
@@ -128,6 +191,18 @@ describe('the voice and the keyboard land where the eye does', () => {
     }
   });
 
+  it('from the icon of the link he followed to another place of the page, which its sheet gave the focus back to', () => {
+    for (const cls of ['verse-link-icon', 'inline-link-icon inline-link-icon-source']) {
+      const el = open();
+      const icon = document.createElement('span');
+      icon.className = cls; icon.tabIndex = 0;
+      el.before(icon);
+      icon.focus();
+      scrollLandingIntoView(el, null, 'instant');
+      expect(on()).toBe(el);
+    }
+  });
+
   it('in an entry that is one long block, on the line that holds the words', () => {
     const el = open('<div id="w"><p>First.</p><p id="line">Then the found words.</p><p>Last.</p></div>');
     scrollLandingIntoView(el, landingRange(el, 'the found words'), 'instant');
@@ -152,6 +227,17 @@ describe('landingRange: the landed sentence in a block\'s DOM text', () => {
     const el = block('Behold, the multitudes be divided among themselves, and they know it not.');
     const r = landingRange(el, 'the multitudes be divided among themselvesXX and more words than the block');
     expect(r && r.toString()).toBe('the multitudes be divided among themselves');
+  });
+
+  it('finds a link’s words over the page’s own line breaks, which are no text there', () => {
+    const r = landingRange(block('For as I live, says The Lord,<br>I take no pleasure<br>In the destruction of the wicked.'), 'For as I live, says The Lord,\nI take no pleasure\nIn the destruction of the wicked.');
+    expect(String(r)).toBe('For as I live, says The Lord,I take no pleasureIn the destruction of the wicked.');
+  });
+
+  it('of words said twice, the ones at the place meant', () => {
+    const el = block('HE LOOKS NOTHING like it<sup class="fn-ref">1</sup> and again HE LOOKS NOTHING like it');
+    const at = (/** @type {number} */ near) => { const r = /** @type {Range} */ (landingRange(el, 'HE LOOKS NOTHING', near)), pre = document.createRange(); pre.setStart(el, 0); pre.setEnd(r.startContainer, r.startOffset); return String(pre).length; };
+    expect([at(0), at(36)]).toEqual([0, 36]);
   });
 
   it('is null for words the block does not hold, or none', () => {

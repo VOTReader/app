@@ -92,7 +92,7 @@
  *   lightThreads?: (ids: ArrayLike<number> | null) => void,
  *   isAt?: (stop: Stop) => boolean, shown?: () => any }} JourneyPanel
  * @typedef {{ trail: Trail, tree: PathTree, here: Stop | null, left: Stop | null, stack: Stop[],
- *   push: (entry: JourneyEntry, origin?: JourneyEntry | null) => void,
+ *   push: (entry: JourneyEntry, origin?: JourneyEntry | null) => Stop | null,
  *   back: () => Stop | null, forward: () => Stop | null, go: (id: number, open?: any) => Stop | null, leave: () => void, clear: () => void,
  *   connect: (panel: JourneyPanel | null) => void, snapshot: () => any, hold: () => () => void }} Journey
  */
@@ -202,6 +202,8 @@ export const isVerseStop = (s) => !!s.via || !!(s.open && s.open.mode === 'verse
 
 /** The last verse of a stop: a passage ("Matthew 5:34-35") is read, sent and set out from whole. @param {any} s */
 export const endOf = (s) => (s.open && s.open.verseEnd) || s.verse;
+/** Whether an arrival is within a verse stop: any verse of its passage. @param {Stop} s @param {JourneyEntry} e */
+const holds = (s, e) => !!(s.open && s.open.mode === 'verse') && s.verse <= e.verse && endOf(s) >= endOf(e);
 
 /** A stop's thread as the top pass takes it: an OpenBible arc's id, or a prophecy pair k as -1 - k. */
 const threadOf = (/** @type {Stop} */ s) => (s.via && s.via.arc >= 0 ? (s.via.prophecy ? -1 - s.via.arc : s.via.arc) : null);
@@ -262,7 +264,7 @@ export function visitedOf(t) {
     s = new Set();
     // from its first stop: a stop's parent always stands before it in the list
     const own = new Set(chainTo(t, t.at).slice(0, 1).map((x) => x.id));
-    for (const x of t.stops) if (own.has(x.id) || own.has(x.parent)) { own.add(x.id); s.add(x.verse); }
+    for (const x of t.stops) if (own.has(x.id) || own.has(x.parent)) { own.add(x.id); for (let v = x.verse; v <= endOf(x); v++) s.add(v); }
     VISITED.set(t, s);
   }
   return s;
@@ -392,8 +394,10 @@ export function arrive(t, entry, origin) {
     // where the reader is: one stop, its panel and zoom refreshed
     refresh(d, from.id, entry);
     headTo(d, from.id);
+  } else if (back && entry.via && holds(back, entry)) {
+    // the way it came: a step back, not a longer trail, and the passage it left stays that passage
+    headTo(d, back.id);
   } else if (back && back.verse === entry.verse) {
-    // the way it came: a step back, not a longer trail
     refresh(d, back.id, Object.assign({}, entry, { via: null }));
     headTo(d, back.id);
   } else {
@@ -525,6 +529,7 @@ export function useJourney(deps) {
 
   const push = React.useCallback((entry, origin) => {
     set(arrive(trailRef.current, entry, origin));
+    return stopOf(trailRef.current, trailRef.current.at);
   }, [set]);
 
   const clear = React.useCallback(() => { if (trailRef.current.stops.length) { set(EMPTY_TRAIL); setLeft(-1); } }, [set]);

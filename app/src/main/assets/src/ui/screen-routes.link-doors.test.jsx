@@ -66,6 +66,19 @@ describe('a link to one of the Garden\'s pictures', () => {
     expect(props.setGardenPage).toHaveBeenCalledWith(9);
     expect(props.setNavOrigin.mock.calls.pop()[0]).toMatchObject({ screen: 'vot-letter', letterId: 'the-wide-path', garden: true, gardenPage: 57, returnOrigin: was });
   });
+  /* 2026-12-27: a new reader came by a friend's link to page 9, read on to 41 and pressed Back: "his own page" was the 1 every
+     tab begins with, and Back put him there. */
+  it('a reader with no page of his own yet: none is noted, so where the link has led him stays his', () => {
+    globalThis.GardenPosStore.get.mockReturnValue(0);
+    const { props } = makeRoutes({ ...LETTER, handleVolumeSelect: vi.fn() });
+    window.__openGarden('9');
+    expect(props.setNavOrigin.mock.calls.pop()[0].gardenPage).toBeFalsy();
+  });
+  it('the page the link names comes last: the Garden\'s own opening goes to the page kept on the phone', () => {
+    const { props } = makeRoutes({ ...LETTER, handleVolumeSelect: vi.fn() });
+    window.__openGarden('9');
+    expect(props.handleVolumeSelect.mock.invocationCallOrder[0]).toBeLessThan(props.setGardenPage.mock.invocationCallOrder[0]);
+  });
   it('from the Garden itself: Back is the page he was looking at', () => {
     const { props } = makeRoutes({ screen: 'garden-view', gardenPage: 30, handleVolumeSelect: vi.fn() });
     window.__openGarden('1');

@@ -205,7 +205,7 @@ function mergeBookmarks(phone, file, counts, kept) {
   return list;
 }
 /** @param {any} e */
-const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end].map((x) => (x == null ? '' : String(x))).join('|'); };
+const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end, o.verseEnd].map((x) => (x == null ? '' : String(x))).join('|'); };
 /** @param {any} l */
 const linkTwin = (l) => (l && l.source && l.target ? end(l.source) + '>' + end(l.target) : '');
 

@@ -1,135 +1,27 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   useAndroidBack — the Android hardware/gesture back-navigation handler
+   useAndroidBack: the one Back router, and the web's Escape and browser Back
    ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js. The LAST P6 hook.
+   window.handleAndroidBack is what Kotlin's MainActivity calls on every
+   hardware or gesture back; the letters' own Back button, Escape and the
+   browser's Back (both below) call it too. It answers the string "true" (the
+   press is used) or "false" (leave the app).
 
-   Wires window.handleAndroidBack — the function Kotlin's MainActivity
-   calls via evaluateJavascript() on every hardware-back / predictive-back
-   gesture. It returns "true" (JS consumed the event) or "false" (let
-   Android handle it — i.e. exit the app). It is also called by the
-   in-app back affordance on Letter/WTLB views (onBack prop).
+   In this order:
+     1. an open sheet (the modal registry): close the topmost
+     2. a level inside the screen (window.__screenBack, e.g. a notebook in Notes)
+     3. a page a link opened (a letter, a chapter, a study's index, a list, a journal entry, a plan's last page) with
+        its way back live (backActive, also where no pill shows): the pill's own handler, so the two always agree
+     4. the screens of BACK_BY_SCREEN: the one call named there
+     5. songs, the journal's viewer and editor, chapters and book indexes: their own branches, by where the reader came
+        from (Surprise me, search, a study, a letter), else their index
+     6. any other letter screen: where it was opened from, else its index
+     7. the Garden and a collection's index: the Volumes (the Garden: its door)
+     8. Home: back to the tab this one was opened from, else "false"
+     9. anything else: Home
 
-   ┌─ ROUTING TABLE — what back does, in priority order ───────────────────┐
-   │  1. an open sheet (modal registry, 1a)    → close the topmost        │
-   │  2. the Tabs Overview overlay             → close it                  │
-   │  3. a page a link opened (a letter, a      → tapThroughBack: what its  │
-   │     chapter, a study's index, a list, a      pill does (backActive, not │
-   │     journal entry), its way back live        backHint: a History entry  │
-   │                                             is `silent`, no pill, but   │
-   │                                             back must return there)     │
-   │  4. settings / history / about            → goNavOrigin (about also   │
-   │                                             marks vot-about-seen)     │
-   │  5. notes/links/bookmarks/highlights-index → library                  │
-   │     · journal-home                        → library                  │
-   │     · journal-viewer                      → journal-home              │
-   │     · journal-editor                      → goJournalViewer           │
-   │  6. library                               → goHome                   │
-   │  7. search                                → goSearchOrigin            │
-   │  8. scripture-genre (the Bible's page)    → goHome                    │
-   │  9. scriptures-home / volumes-home        → goHome                    │
-   │     · answers-home → goHome; answers-group/-media/-saved → the landing│
-   │ 10. matthew-ch / -idx, bible-study-* ,     → context-aware (fromSearch │
-   │     bible-ch / -idx                          / fromStudies / fromWtlb │
-   │                                              / single-chapter book …) │
-   │ 11. a letter screen (COL_BY_LETTER_SC)    → fromMatthew / fromSearch  │
-   │                                             / fromStudies / index     │
-   │ 12. an index screen / garden-view         → goVolumesHome             │
-   │ 13. home                                  → "false" (native finish /  │
-   │                                             web root-exit toast)      │
-   │ 14. anything else                         → goHome ("true")           │
-   └───────────────────────────────────────────────────────────────────────┘
-
-   (1a) MODAL REGISTRY (NAV1) — BEFORE step 1, handleAndroidBack consults the
-        modalRegistry (the z-ordered registry of open modals: NoteSheet,
-        SelectionToolbar, the annotation chip, the bookmark/multi-note popovers,
-        NotebookPickerSheet, ConfirmStrips). If one is open it
-        dismisses the topmost and consumes the press — the SAME inventory the web
-        Escape dispatcher uses, so Android hardware-back can't dismiss-AND-navigate
-        over a registered surface. Every sheet is in it: the old window.__closeSheet
-        slot was retired (hooks-1, 12-02) once all its sheets had registered.
-
-   (1b) SCREEN-INTERNAL LEVEL — a screen with its own navigation level (e.g.
-        NotesIndexScreen drilled into a notebook) registers a window.__screenBack
-        interceptor while that level is active. The router calls it right after
-        the sheet / tabs-overlay checks and BEFORE the per-screen routing, so an
-        internal level is unwound (back to the notebooks list) before Back leaves
-        the screen — no parent-level skip. Cross-bundle, so it is a window slot,
-        like handleAndroidBack itself. The interceptor returns true when
-        it consumed the press.
-
-   OWNS:
-     - window.handleAndroidBack    wired in a []-deps effect, with a
-                                   `delete` cleanup (invariant 6).
-     - 9 useRefMirror refs the handler reads at call time (screen, bookId,
-       genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb,
-       backActive). They are created HERE from the value params —
-       App() no longer carries the 8 that were handleAndroidBack-only;
-       it keeps its own fromMatthewChRef (still used elsewhere) and this
-       hook just makes a second, private mirror of the same value.
-
-   DOES NOT OWN:
-     - the nav-helper functions (goNavOrigin, goHome, goSearchOrigin,
-       goScripturesHome, goStudiesHome, goVolumesHome, goJournalViewer) —
-       App()-local glue that closes over many hook returns; received as
-       params. This is why useAndroidBack has a deliberately WIDE param
-       surface — it is the most-coupled handler in the app; a tidy
-       narrow signature would be a lie.
-     - cancelDwell (useReadingDwell), tapThroughBack (useFromLetterStack),
-       the nav setters (useTabs) — all params.
-     - LETTER_SCREEN_SET / COL_BY_LETTER_SC / COL_BY_INDEX_SC / BOOKS —
-       module globals, used by bare name. getStudyById is an App()-local
-       param, mirrored (W37: the first render's copy saw no studies).
-
-   FIXED HERE — a pre-existing stale-closure bug, surfaced by the P6l
-   recon and fixed in the immediate follow-up:
-     `journalEntryId` was read by the handler directly from the param,
-     captured by this hook's []-deps effect closure at mount — when
-     journalEntryId is null. Back from `journal-editor` therefore ran
-     goJournalViewer(null), which the `if (eid)` guard turned into a
-     no-op. The bug predated P6l (the original App() effect had the
-     same []-deps stale capture). Fix: journalEntryId is now mirrored
-     via useRefMirror like the other 9 nav reads, and the handler reads
-     journalEntryIdRef.current — fresh at every back-press.
-
-   PARAMS — a deliberately WIDE bag (see DOES NOT OWN). Every key, by source:
-     screen, bookId, genreId, studyId, fromSearch, fromStudies,
-       fromMatthewCh, fromWtlb        — useTabs via tabField; mirrored here
-                                        through useRefMirror for call-time
-                                        reads (the []-deps effect closure
-                                        would otherwise freeze them).
-     fromSearchIndex,                 — useSearch's tab field (search200 UX
-       setFromSearchIndex               Track D): a chapter picked from the index
-                                        a book-level hit opened backs to that
-                                        index, not past it to the results.
-                                        Mirrored like the rest; absent (older
-                                        callers, tests) reads as false.
-     leaveNewTab                      — from useTabActions: closes a tab just
-                                        opened and returns the screen it came from
-     journalEntryId                   — App()-local useState; mirrored (the
-                                        journalEntryIdRef fix — see above).
-     tapThroughBack, backActive       — useFromLetterStack. backActive is true
-                                        when a live back target sits on top of
-                                        the stack (pill shown, OR suppressed
-                                        because the entry is `silent`);
-                                        tapThroughBack is the pill's own pop
-                                        handler. Both mirrored so step 3
-                                        reads them call-time fresh. Hardware-back
-                                        defers to the SAME handler the pill tap
-                                        uses.
-     setScreen, setChapterNum, setStudyChapterId, setFromSearch,
-       setFromStudies, setFromWtlb,
-       setFromMatthewCh               — useTabs via tabField setters.
-     cancelDwell                      — useReadingDwell.
-     goNavOrigin, goHome, goSearchOrigin, goScripturesHome, goStudiesHome,
-       goVolumesHome, goJournalViewer — App()-local nav-helper glue.
-
-   RETURNS: nothing — pure side-effect hook.
-
-   STORAGE: writes localStorage 'vot-about-seen' on back-from-about.
-
-   WINDOW:
-     handleAndroidBack — the Kotlin-callable back router; wired in a
-       []-deps effect, cleanup `delete window.handleAndroidBack`.
+   The handler is wired once, so every value it reads comes through a ref that
+   follows it (useRefMirror); a value read straight from the params is the
+   first render's.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
@@ -145,24 +37,9 @@ import { answersFromSearch } from '../utils/answers-from-search.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, LETTER_SCREEN_SET } from '../data/scripture-resolution.js';
 import {
   clearSuppressNextHistoryPush, suppressNextHistoryPush, isHistoryPushSuppressed,
-  hasWayOut, keepBackEntry, leaveApp, noteHistoryPop, pushHistoryEntry,
+  hasWayOut, keepBackEntry, leaveApp, noteHistoryPop, noteOwnBack, pushHistoryEntry,
 } from './use-history-sync.js';
 
-/**
- * Wire window.handleAndroidBack — the function Kotlin's MainActivity calls
- * via evaluateJavascript() on every hardware-back / predictive-back
- * gesture. The handler is wired ONCE at mount (the []-deps useEffect)
- * and reads every nav value through useRefMirror refs so the closure is
- * always call-time fresh. See the file header for the 13-rule routing
- * table and the "stable-by-construction" audit on the nav-helper params.
- *
- * Pure side-effect hook — returns nothing. The PARAMS object is the
- * widest in the project (see file header for per-key origins); see the
- * Q3.3e-android-back commit for the disable-rationale audit.
- *
- * @param {Record<string, any>} args  the deliberately-wide param bag
- * @returns {void}
- */
 /**
  * The web Back paths' call into handleAndroidBack: its "true"/"false", or
  * "false" when it is not installed. A throw (a bug in a branch) used to skip
@@ -209,6 +86,10 @@ const BACK_BY_SCREEN = {
   'answers-group': 'answers', 'answers-media': 'answers', 'answers-saved': 'answers',
 };
 
+/**
+ * @param {Record<string, any>} args  where the reader is and came from, and the setters and moves the router uses
+ * @returns {void}
+ */
 export function useAndroidBack({
   screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
   fromSearchIndex = false, setFromSearchIndex = undefined,
@@ -219,13 +100,8 @@ export function useAndroidBack({
   cancelDwell, goNavOrigin, goHome, goSearchOrigin, goScripturesHome,
   goStudiesHome, goVolumesHome, goJournalViewer,
   goGardenBack = undefined, // walk #76: Home when Home's Explore door opened the Garden, else Volumes
-  getStudyById,  // App()-local helper; threaded so the bible-study-chapter
-                 // back path can introspect the current study's chapter count.
-                 // (Pre-fix this was a bare reference inside the handler that
-                 // would throw ReferenceError if ever hit — lint caught it.)
+  getStudyById,
 }) {
-  // Call-time mirrors — handleAndroidBack reads the LATEST nav state when
-  // the user presses back, not the value frozen into its []-deps closure.
   const screenRef = useRefMirror(screen);
   const bookIdRef = useRefMirror(bookId);
   const genreIdRef = useRefMirror(genreId);
@@ -237,58 +113,26 @@ export function useAndroidBack({
   const fromSurpriseRef = useRefMirror(fromSurprise);
   const fromSearchIndexRef = useRefMirror(fromSearchIndex);
   const journalEntryIdRef = useRefMirror(journalEntryId);
-  // The cross-screen back target + its handler, mirrored so the mount-only
-  // handler reads the CURRENT one at back-press time. backActive is true
-  // whenever the top entry still matches this location — whether or not it
-  // renders a pill (History pushes `silent` entries); tapThroughBack pops the
-  // tap-through stack and restores the source — the SAME action the pill's tap
-  // runs (both come from useFromLetterStack).
+  // backActive: the top of the tap-through stack still matches this place, pill or no pill (History's entries are
+  // `silent`). tapThroughBack is the pill's own handler (both from useFromLetterStack).
   const backActiveRef = useRefMirror(backActive);
   const tapThroughBackRef = useRefMirror(tapThroughBack);
-  // W37: App() rebuilds getStudyById over _studies() each render, and at the first
-  // render the study corpus has not loaded, so that render's lookup finds nothing.
-  // Mirrored so the handler asks the latest one (a chapter of a multi-chapter study
-  // backs to the study's index, not the Studies home).
+  // The first render's lookup finds nothing: the studies have not loaded yet.
   const getStudyByIdRef = useRefMirror(getStudyById);
 
-  // All letter-style screens that can be a tap-through destination. When
-  // the user entered via an in-app footnote link, Android back pops the
-  // top of the fromLetter stack and returns to the source. Includes
-  // bible-study-chapter so tap-throughs INTO a study unwind correctly.
   React.useEffect(() => {
     window.handleAndroidBack = () => {
-      // NAV1: the modal registry (z-ordered) is the SAME inventory the web Escape
-      // dispatcher dismisses — NoteSheet, SelectionToolbar, the annotation chip,
-      // the bookmark/multi-note popovers, NotebookPickerSheet,
-      // ConfirmStrips. On Android, hardware-back is the ONLY dispatcher, so it must
-      // consult the registry FIRST too — else a back-press over one of those
-      // surfaces falls through to screen routing and dismisses AND navigates (the
-      // exact bug the registry exists to prevent on web). Dismiss the topmost and
-      // consume the press. (The registry is populated on every platform; only the
-      // Escape *listener* is web-gated.)
-      // navigation-tabs-2: each of the branches below consumes the press
-      // (returns "true") WITHOUT touching any of the 8 nav-key fields
-      // useHistorySync watches (screen/bookId/chapterNum/letterId/studyId/
-      // studyChapterId/genreId/gardenPage). Escape/popstate arm
-      // suppressNextHistoryPush() before calling handleAndroidBack,
-      // expecting useHistorySync's effect to consume it — but that effect
-      // is gated on the nav-key dependency array, so it never runs when
-      // the key doesn't move, and the flag would strand onto whatever
-      // real navigation happens next, silently eating its pushState. Each
-      // such branch clears the flag itself — the same self-clear already
-      // used below for the "false" (root-of-stack) case, just extended to
-      // "true, but nav-key-inert" too.
+      // The registry first, or Back over an open sheet would close it AND leave the page.
+      // navigation-tabs-2: Escape and popstate set suppressNextHistoryPush() before they call this, and useHistorySync's effect takes the
+      // flag back, but only when a nav field moves. So every branch that uses the press without moving one clears the
+      // flag itself, or the next real move would push no history entry.
       if (modalRegistry.isAnyOpen()) {
         const top = modalRegistry.peek();
         if (top && typeof top.dismiss === 'function') { top.dismiss('back'); clearSuppressNextHistoryPush(); return "true"; }
       }
       cancelDwell();
       const s = screenRef.current;
-      // A screen with an internal navigation level (e.g. NotesIndexScreen
-      // drilled into a notebook) registers window.__screenBack while that level
-      // is active. Unwind it FIRST so Back doesn't skip straight out to the
-      // parent screen. Returns true when it consumed the press. Cross-bundle,
-      // so it's a window slot, like handleAndroidBack.
+      // A screen with a level of its own (a notebook in Notes) hangs this up while the level is open; true: it used the press.
       if (typeof window.__screenBack === 'function' && window.__screenBack()) { clearSuppressNextHistoryPush(); return "true"; }
       // A page a link opened shows a "Back to …" pill (backHint), or has a silent way back: Back does exactly what
       // tapping the pill does (tapThroughBack), ahead of the fromSurprise / fromSearch routes below, so a visible pill wins.
@@ -301,9 +145,6 @@ export function useAndroidBack({
         tapThroughBackRef.current();
         return "true";
       }
-      // n230: the one-line branches are a table (BACK_BY_SCREEN, above the hook): screen -> the
-      // one nav call its Back makes. Every key is a plain screen name, disjoint from the branches that
-      // remain, so its place in the chain changes nothing; the branches with conditions stay as code.
       // The Answers landing opened from Search's "Or ask" row backs to Search, as its bar's Back does (PL-SEARCH 2).
       if (s === "answers-home" && answersFromSearch() !== null) { setScreen("search"); return "true"; }
       { const simple = Object.prototype.hasOwnProperty.call(BACK_BY_SCREEN, s) ? BACK_BY_SCREEN[s] : null;
@@ -323,24 +164,11 @@ export function useAndroidBack({
       // Track D: a chapter picked from the index a book-level hit opened (fromSearchIndex) backs
       // to that index, which backs to the results; one a hit opened backs to the results.
       if (s === "matthew-ch") {if (fromSurpriseRef.current) {setFromSurprise(false);goHome();return "true";}if (fromSearchRef.current && !fromSearchIndexRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");} else {if (fromSearchIndexRef.current && setFromSearchIndex) setFromSearchIndex(false);setChapterNum(null);setScreen("matthew-idx");}return "true";} else
-      // Wave 0 (P1-13 + matthew-idx hub parity): fromSearch is armed on
-      // book-level search results too (ref-book lands on the -idx screens),
-      // but was previously consumed only on chapter screens — a stale flag
-      // then teleported a later chapter-level Back into an old search
-      // session. Consume it FIRST on both index branches. The matthew-idx
-      // fallbacks now match bible-idx (genre → scriptures home) instead of
-      // skipping the parent hub straight to Home.
-      if (s === "matthew-idx") {if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");} else if (fromStudiesRef.current) {setFromStudies(false);goStudiesHome();} else if (genreIdRef.current) {setScreen("scripture-genre");} else {goScripturesHome();}return "true";} else
+      // A search result can open a book's index too: spent here first, or a later Back from a chapter would land in the old search.
+      if (s === "matthew-idx") {if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");} else {setFromStudies(false);goStudiesHome();}return "true";} else
       if (s === "bible-study-chapter") {if (fromSurpriseRef.current) {setFromSurprise(false);goHome();return "true";}if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");return "true";}const cur = getStudyByIdRef.current(studyIdRef.current);if (cur && cur.chapters && cur.chapters.length > 1) {setStudyChapterId(null);setScreen("bible-study-index");} else {goStudiesHome();}return "true";} else
       if (s === "bible-ch") {if (fromSurpriseRef.current) {setFromSurprise(false);goHome();return "true";}if (fromWtlbRef.current) {const ret = fromWtlbRef.current;setFromWtlb(null);setScreen(ret);return "true";}if (fromSearchRef.current && fromSearchIndexRef.current) {if (setFromSearchIndex) setFromSearchIndex(false);setChapterNum(null);setScreen("bible-idx");return "true";}if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");} else {const bid = bookIdRef.current;
-        /* Q8 lazy: BOOKS lives in bundle-a-bible. If the user is on bible-ch
-           via saved-tab cold-boot before __loadBibleCorpus resolves, BOOKS
-           is undeclared and a bare BOOKS[bid] throws ReferenceError (optional
-           chaining doesn't save you from undeclared identifiers). Same guard
-           pattern as App.jsx + W1.6 hardening (typeof BOOKS !== 'undefined').
-           When BOOKS isn't loaded, fall through to the index-back path —
-           single-chapter book detection just doesn't run until the corpus
-           arrives. */
+        // BOOKS is undeclared until the Bible has loaded (a tab kept on a chapter, just started): then the book's index.
         const _BOOKS = (typeof BOOKS !== 'undefined') ? BOOKS : null;
         if (bid && _BOOKS && _BOOKS[bid]?.chapters.length === 1) {if (genreIdRef.current) {setScreen("scripture-genre");} else {goScripturesHome();}} else {setChapterNum(null);setScreen("bible-idx");}}return "true";} else
       if (s === "bible-idx") {if (fromSearchRef.current) {setFromSearch(false);setSurpriseAnchor(null);setScreen("search");} else if (genreIdRef.current) {setScreen("scripture-genre");} else {goScripturesHome();}return "true";} else
@@ -371,58 +199,13 @@ export function useAndroidBack({
       goHome();return "true";
     };
     return () => {delete window.handleAndroidBack;};
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: handler reads ALL nav state through useRefMirror refs (screenRef/bookIdRef/genreIdRef/fromSearchRef/fromStudiesRef/fromMatthewChRef/studyIdRef/fromWtlbRef/fromSurpriseRef/fromSearchIndexRef/journalEntryIdRef/backActiveRef/tapThroughBackRef + getStudyByIdRef (W37) + fromLetterRef from useFromLetterStack — all 16 read via .current inside the handler, call-time fresh); useState setters are stable; nav-helper params (goHome/goNavOrigin/goSearchOrigin/goScripturesHome/goStudiesHome/goVolumesHome/goJournalViewer) close only over stable setters and refs (audited app.jsx:509-905); cancelDwell same shape. Re-running on dep changes would pointlessly re-wire window.handleAndroidBack. See file header §"Call-time mirrors".
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- wired once: every value is read through a ref at the press, the setters are stable, and the nav helpers close over stable setters and refs only
   }, []);
 
-  /* ═══════════════════════════════════════════════════════════════════════
-     W1.5(c) — Escape key listener (the SOLE Escape dispatcher).
-     ═══════════════════════════════════════════════════════════════════════
-     Per PLAN.txt DISPATCHER CONTRACT, modals do NOT add their own keydown
-     listeners. They register {id, dismiss} with useModalRegistry. This
-     listener is the only path Escape goes through, ensuring exactly one
-     decision per keypress: dismiss the topmost modal OR navigate back,
-     never both.
-
-     Gates, in priority order:
-       1. Web-only: skip on Android (PlatformBridge.isAndroid). Android has its
-          own back-button routing via Kotlin → window.handleAndroidBack;
-          there's no Escape-key UX to gate.
-       2. Not Escape: ignore. event.key === 'Escape' (the deprecated
-          event.keyCode would also work but is on its way out).
-       3. Composition in flight (IME / autocomplete): skip — Escape
-          there cancels the composition; let the browser handle it.
-          (W42) Already handled (defaultPrevented) by a control: skip too.
-       4. Fullscreen open: skip entirely. The browser exits fullscreen
-          natively on Escape. Do NOT preventDefault — that would swallow
-          the browser's own behavior.
-       5. Modal registry isAnyOpen: call peek().dismiss(). Do NOT also
-          fire handleAndroidBack — the dispatcher contract forbids it.
-          The dismissed modal's unmount effect unregisters its entry;
-          the next Escape will see the next entry (or empty registry).
-          This MUST come before the activeElement check below: a sheet
-          with an input inside (NoteSheet, BookmarkCreateSheet, the link
-          picker's search box, etc.) should dismiss the SHEET on Escape,
-          not just blur the input — even though the input is the active
-          element. The active modal is the more user-meaningful unit.
-       6. activeElement is editable (input/textarea/contenteditable):
-          leave the field, not the page. No browser does that by itself
-          (2026-12-23: a journal page had no way out by keyboard); what one
-          does do is empty a search field that has words in it, and that
-          comes first. The next Escape goes back. This gate runs AFTER the registry
-          check (so sheets dismiss correctly) and BEFORE handleAndroidBack
-          (so plain inputs blur without nav).
-       7. Else: route to handleAndroidBack via the same suppress + clear
-          pattern (d)'s popstate uses. handleAndroidBack mutates nav
-          state synchronously; the suppress flag prevents
-          useHistorySync's effect from pushing a redundant entry.
-
-     This listener is REGISTERED ONCE at mount via a []-deps effect.
-     handleAndroidBack is read by name through `window.handleAndroidBack`
-     at keypress time (call-time fresh) — same pattern the rest of the
-     file uses. modalRegistry / suppressNextHistoryPush /
-     clearSuppressNextHistoryPush are module-level singletons; their
-     identity is stable across the lifetime of the app.
-     ═══════════════════════════════════════════════════════════════════════ */
+  /* W1.5(c), Escape on the web. No sheet listens for it itself: they register with useModalRegistry, so one press does one thing.
+     In this order: a composition (IME) or a control that took the key keeps it; in fullscreen the browser leaves
+     fullscreen (no preventDefault); an open sheet closes, also from a field inside it; a field being typed in is left
+     (after the browser has emptied a search field that holds words); else Back. */
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     if (PlatformBridge.isAndroid) return;  // U14: Android handles back via the OS button, not Escape (via the bridge, not a direct AndroidBridge probe).
@@ -471,8 +254,8 @@ export function useAndroidBack({
       // No modal open + not in fullscreen + not editing → route to
       // handleAndroidBack. Same suppress+clear handshake (d)'s popstate
       // uses so the back-induced state change doesn't trigger a
-      // redundant pushState.
-      suppressNextHistoryPush();
+      // redundant pushState; the browser's entry for it goes too.
+      noteOwnBack();
       const result = runBackRouter();
       if (result === 'error') return;   // runBackRouter cleared the flag; nothing moved
       if (result === 'false') {
@@ -495,61 +278,13 @@ export function useAndroidBack({
 
     document.addEventListener('keydown', onKeyDown);
     return () => { document.removeEventListener('keydown', onKeyDown); };
-    // Mount-only — the closure reads window.handleAndroidBack + modalRegistry
-    // + the suppress/clear helpers as call-time globals (no React state in
-    // deps), so [] is honest here and eslint-react-hooks has nothing to
-    // flag.
   }, []);
 
-  /* ═══════════════════════════════════════════════════════════════════════
-     W1.5(d) — popstate listener + root-of-stack double-tap-to-exit.
-     ═══════════════════════════════════════════════════════════════════════
-     The desktop counterpart of the Android system back button. When the
-     user clicks the browser back button (or swipes back on a trackpad),
-     popstate fires after the browser has already consumed one history
-     entry. We route to handleAndroidBack for the in-app nav routing;
-     at the root of the stack we run the "press back again to exit"
-     double-tap pattern per [[root-of-history-pwa]].
-
-     Four gates, in order:
-       1. Web-only (skipped on Android via PlatformBridge.isAndroid — Android uses the
-          system back button, never browser navigation).
-       2. Firefox popstate-on-load — older HTML5 spec interpretation
-          says popstate fires on initial page load; Chrome doesn't.
-          window.__historyReady is set by useHistorySync after the
-          first nav-key commit; we ignore any popstate that arrives
-          before that flag goes true.
-       3. The browser's Forward is a popstate too (noteHistoryPop knows it
-          by the entry's number): it changes nothing.
-       4. handleAndroidBack returns "true" → navigation handled. We
-          set suppressNextHistoryPush BEFORE handleAndroidBack so the
-          state-change-triggered useHistorySync effect skips its push
-          (otherwise back would require N+1 presses per nav step).
-          handleAndroidBack returns "false" → root of stack. Run the
-          double-tap-exit logic.
-
-     Root-of-stack flow (per the contract in
-     [[root-of-history-pwa]]):
-       - First back at root (not armed):
-           push REPLACEMENT entry (browser stack returns to one-deep
-             so the next back has something to consume),
-           arm root-exit-toast for 2 seconds, where a second one
-             leads out (hasWayOut),
-           clearSuppressNextHistoryPush (handleAndroidBack didn't
-             change state → useHistorySync effect won't fire → flag
-             would strand).
-       - Second back at root within 2s (armed):
-           disarm root-exit-toast,
-           DO NOT push a replacement: leave, over every entry of the
-             app (leaveApp). Chrome on a phone never gets here: its own
-             Back passes over the entries the app added.
-
-     The TIMER-CLEAR-ON-FORWARD-NAV invariant is enforced inside
-     useHistorySync.js's effect: every legitimate forward pushState
-     calls disarm() on the root-exit-toast module, so an old "first
-     back at root" press from a previous root visit cannot bleed into
-     a future root-back and skip the toast.
-     ═══════════════════════════════════════════════════════════════════════ */
+  /* W1.5(d), the browser's Back on the web: popstate, after the browser has used up one entry. The flag is set before the router
+     runs, or useHistorySync would push an entry for the move and Back would take two presses a step. The browser's Forward is a
+     popstate too, and changes nothing (noteHistoryPop). At the root ("false") the first press puts an entry back and shows
+     "press back again" for 2 seconds; the second leaves, over every entry of the app (leaveApp; Chrome on a phone passes over
+     them by itself). use-history-sync disarms the toast on every move forward. */
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     if (PlatformBridge.isAndroid) return;  // U14: via the bridge, not a direct AndroidBridge probe.

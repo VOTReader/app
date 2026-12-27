@@ -638,6 +638,9 @@ describe('bottom dock stack (cz1)', () => {
     expect(bare).not.toMatch(/\.ascroll-pill\.is-dim\s*\{\s*opacity/);
     expect(decl('body:is(.audio-bar-open, .autoscroll-on, :has(.jrn-fab, .find-pill)) .screen-scroll {', 'padding-bottom'))
       .toBe('calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + var(--dock-context) + 8px)');
+    // "Back to the voice" stood behind Find's row, where nobody saw it, and was hidden while auto-scroll was only switched on
+    expect(decl('\n    .voice-pill {', 'bottom')).toBe('calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + 12px)');
+    expect(bare).not.toContain('body.autoscroll-on .voice-pill');
   });
   /* lw-check-12: a storage-full toast rose in the bottom lane over an open sheet's Discard / Save (voice-note review).
      While a bottom sheet is open the toast takes the top lane, over the dimmed page; full-screen layers keep the bottom
@@ -771,6 +774,14 @@ describe('app.css — the mini player title wraps before it cuts', () => {
     expect(line).toMatch(/flex-wrap:\s*wrap/);
     expect(line).toMatch(/max-height:\s*calc\(1em \* var\(--lh-meta\)\)/);
     expect(line).not.toMatch(/ellipsis/);
+  });
+  it('a finished player says its one line whole, on two lines where it must (360 px: "All 4 recordings pl…")', () => {
+    expect(ruleBlock(CSS, '\n      .audio-bar.is-finished .audio-bar-line2 {')).toMatch(/max-height:\s*none/);
+    expect(ruleBlock(CSS, '\n      .audio-bar.is-finished .audio-bar-seg {')).toMatch(/white-space:\s*normal/);
+  });
+  it('a song with a long name on a short phone: its part gives way and scrolls, the head with Close and "…" stays', () => {
+    expect(ruleBlock(CSS, '\n      .sp-hero {')).toMatch(/flex:\s*0 1 auto/);
+    expect(ruleBlock(CSS, '\n      .sp-hero-in {')).toMatch(/overflow:\s*hidden auto/);
   });
 });
 
@@ -966,4 +977,43 @@ describe('app.css — a contents row on a phone', () => {
     expect(CSS.slice(CSS.lastIndexOf('@media', at), at)).toMatch(/^@media \(max-width: 480px\) \{\s*$/);
     expect(ruleBlock(CSS, '.sty-row:has(> .ui-row-value)')).toContain('grid-template-areas: "text chev" "val chev"');
   });
+});
+
+describe('app.css — the page arrows set to stand in the top bar', () => {
+  it('stand on the page where the bar has no room for them (on a 320 px phone More, and the whole menu with it, was off the screen)', () => {
+    const narrow = '@media (max-width: 359px) { body.arrows-nav .nav-arrows { display: none; } body.arrows-nav .chapter-nav-sticky { display: flex; } }';
+    const at = CSS.indexOf(narrow);
+    expect(at).toBeGreaterThan(CSS.indexOf('body.arrows-nav .nav-arrows { display: flex; }'));   // the same weight: the later rule holds
+    expect(at).toBeGreaterThan(CSS.indexOf('body.arrows-off .chapter-nav-sticky { display: none; }'));
+  });
+});
+
+/* "Link to..." on a phone held sideways: its five rows left the list 58 px of 390, and none with the keyboard up. */
+describe('app.css — "Link to..." in a low window', () => {
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const mediaOf = (/** @type {number} */ at) => (bare.slice(bare.lastIndexOf('@media', at), at).match(/^@media [^{]*/) || [''])[0].trim();
+
+  it('leaves out where he links from, and with the keyboard up the sides and the foot under the words', () => {
+    const at = bare.indexOf('.navpick-context, .picker-breadcrumb, html.kb-up :is(.navpick-find > .srch-corpus-row, .picker-body-letter + .picker-footer) {');
+    expect(at).toBeGreaterThan(-1);
+    expect(mediaOf(at)).toBe('@media (max-height: 500px)');
+    expect(ruleBlock(CSS, '.navpick-context, .picker-breadcrumb, html.kb-up')).toMatch(/display:\s*none/);
+  });
+
+  it('sets its rows out anew only while they are shown: `hidden` keeps them away under "Linked to"', () => {
+    const at = bare.indexOf('.navpick-find:not([hidden]) {');
+    expect(mediaOf(at)).toBe('@media (max-height: 500px) and (min-width: 600px)');
+    expect(ruleBlock(CSS, '.navpick-find:not([hidden]) {')).toMatch(/display:\s*grid/);
+    expect(bare).toMatch(/\.navpick-find\[hidden\] \{ display: none; \}/);
+  });
+});
+
+/* The words of a letter to link to ran over the whole of a desktop's window, 130 letters to a line. */
+it('app.css — the screen to choose words or a verse on keeps to the reading column in a window with room', () => {
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const at = bare.indexOf('.picker-screen { --side:');
+  expect(bare.slice(bare.lastIndexOf('@media', at), at).trim()).toBe('@media (min-width: 768px) and (min-height: 500px) {');
+  expect(bare.slice(at, bare.indexOf('}', at))).toMatch(/--col-max[\s\S]*--gutter: max\(20px, var\(--side\)\)/);
+  for (const row of ['.picker-breadcrumb {', '.ui-field.picker-find-bar {', '.picker-body-letter {']) expect(ruleBlock(CSS, row), row).toContain('var(--gutter)');
+  for (const row of ['.picker-footer {', '.picker-header.rd-vpick-bar {']) expect(ruleBlock(CSS, row), row).toContain('var(--side, 0px)');
 });

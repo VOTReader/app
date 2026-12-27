@@ -12,11 +12,12 @@ import { ANSWERS_GROUP_SHORT, ANSWERS_OTHER_LABEL } from './answers-site.js';
 import { answersRetiredPlace } from './answers-retired.js';
 import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
-import { placesUnder } from './reading-list.js';
-import { placeName, placeOfNav } from './reading-order.js';
+import { placeOfTab, placesUnder } from './reading-list.js';
+import { placeName } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
 import { planStore } from './plan-mode.js';
+import { pageIn } from './collection-pages.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -113,12 +114,10 @@ export function describeTab(tab) {
   // Volumes & letter collections (via COLLECTIONS registry)
   const _ltrCol = COL_BY_LETTER_SC.get(s);
   if (_ltrCol) {
-    // A volume's preface lives outside its letters array (colPreface); without
-    // it the preface tab kept the previous letter's name (lw1, 2026-09-26).
-    const _pref = typeof colPreface === 'function' ? colPreface(_ltrCol) : null;
-    const l = colLetterArr(_ltrCol).find(e => e.id === tab.letterId)
-      || (_pref && _pref.id === tab.letterId ? _pref : null);
-    return { title: l?.title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!l };
+    const l = pageIn(_ltrCol, tab.letterId);
+    // A topic's title is known before its file is here (answers-links.js): a tab opened behind this one is named at once.
+    const title = l?.title || (s === 'answers-entry' && window.__answersTitles?.[tab.letterId || '']);
+    return { title: title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!title };
   }
   const _idxCol = COL_BY_INDEX_SC.get(s);
   if (_idxCol) return { title: _idxCol.label, subtitle: 'Contents', resolved: true };
@@ -141,12 +140,12 @@ export function describeTab(tab) {
   if (s === 'studies-home') return { title: 'Studies', subtitle: 'Bible/Letter Studies · Matthew Study Bible', resolved: true };
   if (s === 'bible-study-index') {
     const _study = _studies().find(st => st.slug === tab.studyId);
-    return { title: _study?.title || 'Study', subtitle: 'Bible/Letter Study', resolved: !!_study };
+    return { title: studyShortTitle(_study?.title) || 'Study', subtitle: 'Bible/Letter Study', resolved: !!_study };
   }
   if (s === 'bible-study-chapter') {
     const _study = _studies().find(st => st.slug === tab.studyId);
     const _ch = _study && _study.chapters && _study.chapters.find(c => c.id === tab.studyChapterId);
-    return { title: _ch?.title || 'Study chapter', subtitle: _study?.title || 'Bible/Letter Study', resolved: !!_ch };
+    return { title: _ch?.title || 'Study chapter', subtitle: studyShortTitle(_study?.title) || 'Bible/Letter Study', resolved: !!_ch };
   }
 
   // Meta
@@ -266,20 +265,20 @@ export function scrollKeyForTab(/** @type {TabState} */ tab) { const under = pla
  */
 export function navOriginLabel(origin) {
   if (!origin || !origin.screen) return 'Read';
-  try { const d = describeTab(origin); return (!d.resolved && placeName(placeOfNav(/** @type {any} */ (origin))).title) || d.title || 'Read'; } catch (_e) { return 'Read'; }
+  try { const d = describeTab(origin); return (!d.resolved && placeName(placeOfTab(origin)).title) || d.title || 'Read'; } catch (_e) { return 'Read'; }
 }
 
 /**
  * A tab's name and collection, as the switcher and its notices say them. The reader's own name for it comes first; then
  * the page's, or, while its text file has not loaded this session, the one remembered from the last visit
- * (useTabTitleMemo), so a tab never falls back to "Reading".
+ * (useTabTitleMemo), or for a tab opened aside the reading order's, so a tab never falls back to "Reading".
  * @param {any} tab
  * @returns {{ title: string, subtitle: string }}
  */
 export function tabLabel(tab) {
   const d = describeTab(tab);
   return {
-    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || d.title)) || 'Read'),
+    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || placeName(placeOfTab(tab)).title || d.title)) || 'Read'),
     subtitle: String((d.resolved ? d.subtitle : (tab.subtitle || d.subtitle)) || ''),
   };
 }

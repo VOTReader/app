@@ -23,9 +23,10 @@
 import { parseReference } from '../../search/ref-parser.js';
 import { searchData } from '../../search/search-data.js';
 import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
-import { verseText } from './panel-model.js';
+import { passageText } from './panel-model.js';
 import { rangeLabel } from './places.js';
 import { chapterName } from '../chapter-name.js';
+import { pageRef } from '../../data/translations.js';
 
 /**
  * @typedef {{ kind: 'verse'|'range'|'chapter'|'book', lo: number, hi: number, label: string,
@@ -186,10 +187,7 @@ export function rowOf(g, place, translation) {
   let sub = '', text = '';
   if (place.kind === 'chapter') sub = 'whole chapter';
   else if (place.kind === 'book') sub = 'whole book';
-  else {
-    const r = refOfVerse(g, place.lo);
-    text = verseText(r, translation);
-  }
+  else text = passageText(g, place.lo, undefined, translation);
   return { key: place.kind + ':' + place.lo + '-' + place.hi, label: place.label, sub, text, place };
 }
 
@@ -217,7 +215,7 @@ export function goToRows(g, query, opts) {
     seen.add(row.key);
     rows.push(row);
   };
-  const r = parseReference(q, { corpus: 'scriptures' });
+  const r = pageRef(parseReference(q, { corpus: 'scriptures' }), opts && opts.translation);
   const place = placeOfRef(g, r);
   if (!place) {
     for (const bi of booksStarting(g, q)) add(bookPlace(g, bi));

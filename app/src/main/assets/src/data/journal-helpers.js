@@ -31,6 +31,7 @@
 
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
 import { foldLower } from '../utils/fold-accents.js';
+import { foundSpans } from '../utils/list-find.js';
 import { BookmarkStore } from '../stores/bookmark-store.js';
 import { COL_BY_KEY, findEntryContext, lookupVersesFromBooks } from './scripture-resolution.js';
 import { NoteStore } from '../stores/note-store.js';
@@ -125,14 +126,14 @@ export var JournalHelpers = (function() {
   }
 
   /* The words of a text as the entry shows them (blockPlainText: the marks drawn away, a web address with its _), the
-     lines the reader began with Enter kept. An inline link says its title only where the text leaves the app (`linked`):
-     an entry without a title is named by its words, and two that link to each other would never end. */
+     lines the reader began with Enter kept. An inline link says its title only where the text is searched or leaves the
+     app (`linked`): an entry without a title is named by its words, and two that link to each other would never end. */
   function plainLines(text, linked) {
     return blockPlainText({ text: text }, linked ? undefined : () => '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n').trim();
   }
 
   /* The same on one line. */
-  function plainInline(text) { return plainLines(text).replace(/\n+/g, ' '); }
+  function plainInline(text, linked) { return plainLines(text, linked).replace(/\n+/g, ' '); }
 
   /* `t` cut to at most `max` characters with "…", after a whole word where one ends in its last third. */
   function cutAtWord(t, max) {
@@ -188,18 +189,23 @@ export var JournalHelpers = (function() {
     return '';
   }
 
-  /* What a search looks through in an entry, its title aside, each part with where it stands: the words he wrote, a
-     passage or a card he put in, a caption, a tag (marks drawn away as in previewText). */
+  /* What a search looks through in an entry, its title aside, each part as the entry shows it and with where it stands: the
+     words he wrote (marks drawn away), a passage, a card's name and his own words on it, the name of the entry a card opens
+     or a part was taken from, a caption, a tag. */
   var EXCERPT_TYPES = { 'journal-excerpt': 1, 'verse-block': 1, 'letter-card': 1 };
   function searchParts(entry) {
     var parts = [];
-    function part(t, where) { if (t) parts.push({ t: plainInline(t), where: where }); }
+    function part(t, where, marked) { t = marked ? plainInline(t, true) : String(t || '').replace(/\s+/g, ' ').trim(); if (t) parts.push({ t: t, where: where }); }
     (entry.blocks || []).forEach(function(b) {
       if (!b) return;
       var where = EXCERPT_TYPES[b.type] ? 'excerpt' : '';
-      var card = b.type === 'letter-card' ? resolveLetterCard(b.volKey, b.letterId) : b.type === 'chapter-card' ? resolveChapterCard(b.bookId, b.chapter) : null;
-      part(card && card.title, '');
-      part(b.text || b.excerpt, where);
+      var card = b.type === 'letter-card' ? resolveLetterCard(b.volKey, b.letterId) : b.type === 'chapter-card' ? resolveChapterCard(b.bookId, b.chapter)
+        : b.type === 'note-card' ? resolveNoteCard(b.noteGroupId) : b.type === 'bookmark-card' ? resolveBookmarkCard(b.bookmarkId)
+        : b.type === 'notebook-card' ? resolveNotebookCard(b.notebookId) : null;
+      if (card && !card.deleted) { part(card.title, ''); part(card.body, ''); }
+      var id = b.entryId || b.sourceJournalId, from = id && JournalStore.get(id);
+      part(from ? entryDisplayTitle(from) : b.sourceJournalTitle, '');
+      part(b.text || b.excerpt, where, true);
       part(b.cite, where);
       part(b.caption, 'caption');
       part(b.type === 'verse-block' && b.ref, where);
@@ -208,36 +214,37 @@ export var JournalHelpers = (function() {
     return parts;
   }
 
-  /* All of it with the title, lowercased, for the hub's search (W36). One line per part, so a query never matches
-     across two blocks. The hub used to search previewText(e, 400), the first prose block only. */
+  /* All of it with the title the lists show ("Voice note" where a voice note is all there is), lowercased, for the hub's
+     search (W36). One line per part, so a query never matches across two blocks. The hub used to search
+     previewText(e, 400), the first prose block only. */
   function searchText(entry) {
     if (!entry) return '';
     // accents off (i18n-text-n4): the hub folds its query the same way
-    return foldLower([entry.title, plainInline(entry.title)].concat(searchParts(entry).map(function(p) { return p.t; })).join('\n'));
+    return foldLower([entryDisplayTitle(entry), plainInline(entry.title)].concat(searchParts(entry).map(function(p) { return p.t; })).join('\n'));
   }
 
-  /* id-datasafe 121: the text around a search hit, for the hub's cards. `q` is the
-     lowercased, space-collapsed query the hub filters with. Looks where searchText
+  /* id-datasafe 121: the text around a search hit, for the hub's cards. `typed` is what Found
+     marks: words, as one piece, or a place as the ways it is written. Looks where searchText
      looks, title aside (the card shows the title anyway). Returns
      { before, hit, after, where } (where: '' | 'excerpt' | 'caption' | 'tag'), or null
      when only the title matches. About `span` characters, cut at word edges. */
-  function searchSnippet(entry, q, span) {
-    if (!entry || !q) return null;
+  function searchSnippet(entry, typed, span) {
+    if (!entry || !typed) return null;
     span = span || 120;
     var parts = searchParts(entry);
     for (var j = 0; j < parts.length; j++) {
-      var text = parts[j].t;
-      var at = foldLower(text).indexOf(foldLower(q));
-      if (at < 0) continue;
-      var room = Math.max(0, span - q.length);
+      var text = parts[j].t, found = foundSpans(text, typed, true)[0];
+      if (!found) continue;
+      var at = found[0], end = found[1];
+      var room = Math.max(0, span - (end - at));
       var from = Math.max(0, at - Math.floor(room / 3));
-      var to = Math.min(text.length, at + q.length + room - (at - from));
+      var to = Math.min(text.length, end + room - (at - from));
       if (from > 0) { var sp = text.indexOf(' ', from); if (sp >= 0 && sp < at) from = sp + 1; }
-      if (to < text.length) { var sp2 = text.lastIndexOf(' ', to); if (sp2 > at + q.length) to = sp2; }
+      if (to < text.length) { var sp2 = text.lastIndexOf(' ', to); if (sp2 > end) to = sp2; }
       return {
         before: (from > 0 ? '…' : '') + text.slice(from, at),
-        hit: text.slice(at, at + q.length),
-        after: text.slice(at + q.length, to) + (to < text.length ? '…' : ''),
+        hit: text.slice(at, end),
+        after: text.slice(end, to) + (to < text.length ? '…' : ''),
         where: parts[j].where,
       };
     }
@@ -285,15 +292,15 @@ export var JournalHelpers = (function() {
      Returns { title, eyebrow, body, date, isExcerpt } or null. */
   function resolveLetterCard(volKey, letterId, excerpt) {
     if (typeof COL_BY_KEY === 'undefined' || typeof findEntryContext !== 'function') return null;
-    // 'study': a Bible study's chapter, whose study is its collection
+    // 'study': a Bible study's chapter, whose study is its collection. An answer has its name before its file is here.
     var col = volKey === 'study' ? null : COL_BY_KEY.get(volKey);
     if (!col && volKey !== 'study') return null;
     var ctx = findEntryContext(letterId, col ? col.kind : 'letter');
-    if (!ctx || !ctx.entry) return null;
-    var e = ctx.entry, place = col ? col.label : typeof studyShortTitle === 'function' ? studyShortTitle(ctx.collection) : ctx.collection;
+    if (!ctx) return null;
+    var e = ctx.entry || {}, place = col ? col.label : typeof studyShortTitle === 'function' ? studyShortTitle(ctx.collection) : ctx.collection;
     if (excerpt && typeof excerpt === 'string' && excerpt.trim().length) {
       // Don't truncate here — the viewer renderer handles collapse/expand
-      // for long bodies via JrnExpandable.
+      // for long bodies via ExpandableText.
       return {
         title: e.title || ctx.title || letterId,
         eyebrow: place,
@@ -364,20 +371,6 @@ export var JournalHelpers = (function() {
     var nb = NotebookStore.get(notebookId);
     if (!nb) return { title: '(Deleted notebook)', eyebrow: 'Notebook', deleted: true };
     return { title: nb.name || 'Notebook', eyebrow: 'Notebook', deleted: false };
-  }
-
-  /* Look up a single block by its (entryId, blockId) — used by the
-     journal-to-journal embed flow to read the source block's data
-     (image mediaId, audio mediaId, text content). */
-  function getBlockFromEntry(entryId, blockId) {
-    if (typeof JournalStore === 'undefined') return null;
-    var e = JournalStore.get(entryId);
-    if (!e) return null;
-    var blocks = e.blocks || [];
-    for (var i = 0; i < blocks.length; i++) {
-      if (blocks[i].id === blockId) return blocks[i];
-    }
-    return null;
   }
 
   /* For the block-picker UI: produce a short label describing a block
@@ -624,6 +617,11 @@ export var JournalHelpers = (function() {
     while (s < e && /\s/.test(text[s])) s++;
     while (e > s && /\s/.test(text[e - 1])) e--;
     if (e <= s) return null;
+    // Marks taken in with the words ("Select all") stand around them: what counts is the words.
+    ['**', '_', '**'].forEach(function(m) {
+      var words = text.slice(s + m.length, e - m.length);
+      if (kind !== 'ref' && words.trim() && words.indexOf(m) < 0 && text.slice(s, e) === m + words + m) { s += m.length; e -= m.length; }
+    });
     var inner = text.slice(s, e);
     if (kind === 'italic' && /\n/.test(inner)) {
       var ITALIC = /^(\s*)_([^_]+)_(\s*)$/, lines = inner.split('\n');
@@ -680,7 +678,6 @@ export var JournalHelpers = (function() {
     longDate: longDate,
     entryAsText: entryAsText,
     // Journal-to-journal block embed helpers
-    getBlockFromEntry: getBlockFromEntry,
     describeBlock: describeBlock,
     isEmbeddableBlock: isEmbeddableBlock,
     embedBlockFromJournal: embedBlockFromJournal,

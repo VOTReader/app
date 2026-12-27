@@ -770,7 +770,7 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeNull();
   });
 
-  it('never under auto-scroll, and never for the follow’s own scrolling', () => {
+  it('with the auto-scroll button standing there too: the page stays, and the pill stands over the button', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
     rectIs(ON);
@@ -779,13 +779,162 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     clockTo(2);
     document.body.classList.add('autoscroll-on');
     handScroll(BELOW);
-    expect(pill()).toBeNull();
+    expect(pill()).toBeTruthy();
+    nowSpy.mockReturnValue(t0 + 9000);
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
+    expect(pill()).toBeTruthy();
     document.body.classList.remove('autoscroll-on');
+  });
+
+  it('auto-scroll is the reader’s own scrolling: no pill while it runs, and where he stops it the page stays', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    nowSpy.mockReturnValue(t0 + 60000);    // no hand on the page for a minute
+    document.body.classList.add('autoscroll-running');
+    rectIs(ABOVE);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    expect(pill()).toBeNull();
+    document.body.classList.remove('autoscroll-running');   // the pause button
+    frame(0);
+    expect(pill().getAttribute('aria-label'), 'at once, not with the next sentence').toMatch(/above$/);
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stands where he stopped it').toBe(0);
+  });
+
+  it('stopped with the voice in view, the follow goes on', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    nowSpy.mockReturnValue(t0 + 60000);
+    document.body.classList.add('autoscroll-running');
+    rectIs(BELOW);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    const LOW = { ...RANGE_RECT, top: 600, bottom: 624, y: 600 };   // on the screen, under the reading band
+    rectIs(LOW);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    clockTo(6);
+    document.body.classList.remove('autoscroll-running');
+    frame(0);
+    runGlide();
+    expect(scroller.scrollTop).toBeCloseTo(600 - 280, 5);
+    expect(pill()).toBeNull();
+  });
+
+  it('scrolled ahead while the title is read, before the first line is lit: the page stays, and the pill comes with that line', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(1);                            // the first line is read at 2 s
+    handScroll(ABOVE);
+    expect(pill()).toBeNull();
+    nowSpy.mockReturnValue(t0 + 18000);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
+    expect(pill().getAttribute('aria-label')).toMatch(/above$/);
+  });
+
+  it('a small scroll while the title is read, the first line still on the screen: the follow goes on', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    const LOW = { ...RANGE_RECT, top: 600, bottom: 624, y: 600 };
+    rectIs(LOW);
+    mount();
+    play();
+    clockTo(1);
+    handScroll(LOW);
+    nowSpy.mockReturnValue(t0 + 18000);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop).toBeCloseTo(600 - 280, 5);
+    expect(pill()).toBeNull();
+  });
+
+  it('started again from the title, the line lit last time counts for nothing', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(11);
+    clockTo(1);
+    handScroll(ON);                        // where the old line stood is on the screen
+    rectIs(ABOVE);                         // the first line is not
+    nowSpy.mockReturnValue(t0 + 18000);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop).toBe(0);
+    expect(pill().getAttribute('aria-label')).toMatch(/above$/);
+  });
+
+  it('never for the follow’s own scrolling', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
     nowSpy.mockReturnValue(t0 + 9000);   // long after the hand: a scroll now is not the reader's
     rectIs(BELOW);
     fireEvent(scroller, new Event('scroll'));
     frame(0);
     expect(pill()).toBeNull();
+  });
+
+  // Its pill stands there as long as the setting is on, run or no run: a listener who looked elsewhere was pulled back.
+  it('auto-scroll switched on and at rest leaves the reader where he scrolled to, with the way back', () => {
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    document.body.classList.add('autoscroll-on');
+    handScroll(BELOW);
+    const shown = pill();
+    document.body.classList.remove('autoscroll-on');
+    expect(shown).toBeTruthy();
+  });
+
+  // Find in the page went to its word, and at the next sentence the page was back at the voice, the word gone.
+  it('Find taking the page to its word holds it there like a hand; the voice’s own glide under Find goes on', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    const find = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'find-pill' }));
+    try {
+      rectIs(BELOW);
+      mount();
+      play();
+      clockTo(2);
+      frame(0);
+      fireEvent(scroller, new Event('scroll'));   // the glide's own
+      frame(100);
+      expect(pill()).toBeNull();
+      frame(GLIDE_END);
+      const read = scroller.scrollTop;
+      expect(read).toBeCloseTo(1200 - 280, 5);
+      nowSpy.mockReturnValue(t0 + 9000);
+      rectIs(ABOVE);
+      fireEvent(scroller, new Event('scroll'));   // Find's: no hand, no glide
+      frame(0);
+      expect(pill()).toBeTruthy();
+      clockTo(6);
+      runGlide();
+      expect(scroller.scrollTop, 'the page stays at the word').toBe(read);
+    } finally { find.remove(); }
   });
 
   it('goes when the audio pauses', () => {
@@ -833,6 +982,47 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     rectIs(ON);
     clockTo(6);
     expect(pill()).toBeNull();
+  });
+
+  /** The app brings him to words he asked for (a link, a highlight, a search: utils/scroll-place.js announceLanding),
+   *  gliding: in the first frames the page has hardly moved. */
+  const landAt = (r) => {
+    fireEvent(scroller, new Event('vot:landing'));
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    rectIs(r);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+  };
+
+  it('words he opened by a link are his place, however long ago he touched the page', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    fireEvent(scroller, new Event('pointerdown', { bubbles: true }));   // the link's icon
+    nowSpy.mockReturnValue(t0 + 9000);                                    // its card read first, then "Open"
+    landAt(ABOVE);
+    expect(pill().getAttribute('aria-label')).toMatch(/above$/);
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays at the words').toBe(0);
+    landAt(ON);
+    expect(pill(), 'back at the voice, by a link too, it goes on as before').toBeNull();
+  });
+
+  it('so they are on a page opened while its recording plays, before the voice’s line is lit', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    play();
+    rectIs(BELOW);
+    mount();
+    landAt(BELOW);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays at the words').toBe(0);
+    expect(pill()).toBeTruthy();
   });
 });
 

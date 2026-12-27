@@ -7,15 +7,14 @@
    output gets WRITTEN DOWN. navItemToEndpoint / buildSourceEndpoint
    produce the objects LinkStore persists forever, so a wrong `key` shape
    is not a rendering glitch — it is a saved link that never resolves
-   again. searchNavIndex decides what the picker offers at all.
+   again. refToNavItem and contentDocToNavItem make what a tap in the search
+   becomes (over the whole corpus: link-search.corpus.test.js).
 
-   Stubs are the same free-global corpus shims the sibling suite uses; the
-   Bible-ref path additionally needs parseRefStr / findBook, which is how
-   "Genesis 1:2" becomes a verse-precise hit instead of a fuzzy one. */
+   Stubs are the same free-global corpus shims the sibling suite uses. */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
-  searchNavIndex, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
+  refToNavItem, contentDocToNavItem, navItemOf, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
 } from './nav-index.js';
 
 const g = /** @type {any} */ (window);
@@ -33,7 +32,7 @@ const MATTHEW = {
 };
 
 const STUBS = ['_allBooks', '_matthew', 'COLLECTIONS', 'colPreface', 'colLetterArr',
-  'bookCategory', 'parseRefStr', 'findBook', 'bibleHlKey', 'findEntryContext',
+  'bookCategory', 'bibleHlKey', 'findEntryContext',
   'BIBLE_STUDIES', '__NAV_INDEX', '__NAV_INDEX_SIG'];
 
 beforeEach(() => {
@@ -42,76 +41,59 @@ beforeEach(() => {
   g._matthew = () => MATTHEW;
   g.COLLECTIONS = [{ volKey: 'one', kind: 'letter', label: 'Volume One', letterScreen: 'vot-one-letter' }];
   g.colPreface = () => null;
-  g.colLetterArr = () => [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [{ type: 'para' }] }];
+  g.colLetterArr = () => [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [para()] }];
   g.bookCategory = () => 'Old Testament';
   g.bibleHlKey = (b, c, v) => `bible:${b}:${c}:${v}`;
-  // Minimal reference parser: only what these cases exercise.
-  g.parseRefStr = (s) => {
-    const m = /^([a-z]+)\s+(\d+)(?::(\d+))?$/.exec(String(s).trim());
-    return m ? { rawBook: m[1], chapter: Number(m[2]), verse: m[3] ? Number(m[3]) : null, verseEnd: null } : null;
-  };
-  g.findBook = (raw) => (/^gen/i.test(raw) ? 'genesis' : /^mat/i.test(raw) ? 'matthew' : null);
   g.findEntryContext = () => null;
 });
 
 afterEach(() => { STUBS.forEach((k) => delete g[k]); });
 
+/** A paragraph with words in it. */
+const para = (more) => ({ type: 'para', segments: [{ t: 'text', v: 'Peoples of the earth' }], ...more });
+
 /** An entry whose blocks carry no ids yet: its first block is id 0. */
-const TOP0 = () => ({ blocks: [{ type: 'para' }] });
+const TOP0 = () => ({ blocks: [para()] });
 
-/* ── searchNavIndex ───────────────────────────────────────────────── */
+/* ── What a tap in the search becomes ─────────────────────────────── */
 
-describe('searchNavIndex — what the picker offers', () => {
-  it('puts a parsed Bible reference first, carrying the verse the fuzzy path cannot know', () => {
-    const hits = searchNavIndex('genesis 1:2');
-    expect(hits.length).toBeGreaterThan(0);
-    const top = hits[0].item;
-    expect(top.kind).toBe('bible-chapter');
-    expect(top.bookId).toBe('genesis');
-    expect(top.chapter).toBe(1);
-    expect(top.verse).toBe(2);              // ← only the ref parser produces this
-    expect(top.label).toBe('Genesis 1:2');
-    expect(hits[0].score).toBe(1000);       // above every alias score
+describe('a reference typed whole', () => {
+  const ref = (more) => ({ kind: 'ref-bible', bookId: 'genesis', bookTitle: 'Genesis', chapter: 1, ...more });
+  const to = (r, whole) => { const it = refToNavItem(r, whole); return it && navItemToEndpoint(it); };
+
+  it('a verse is that verse, a range the range', () => {
+    expect(to(ref({ verseStart: 2 }))).toMatchObject({ type: 'bible', bookId: 'genesis', chapter: 1, verse: 2, label: 'Genesis 1:2', key: 'bible:genesis:1:2' });
+    expect(to(ref({ verseStart: 1, verseEnd: 2 }))).toMatchObject({ verse: 1, verseEnd: 2, label: 'Genesis 1:1-2', key: 'bible:genesis:1:1' });
   });
 
-  it('does not also return the verse-less duplicate of that same chapter', () => {
-    // The alias loop would otherwise re-add Genesis 1 with verse undefined, and
-    // a picker showing the same chapter twice — one of them silently dropping
-    // the verse the reader typed — is worse than showing it once.
-    const hits = searchNavIndex('genesis 1:2');
-    const gen1 = hits.filter((h) => h.item.bookId === 'genesis' && h.item.chapter === 1);
-    expect(gen1.length).toBe(1);
+  it('a chapter named whole is its verses, first to last, when it is linked at once; else the chapter, to choose a verse in', () => {
+    expect(to(ref(), true)).toMatchObject({ verse: 1, verseEnd: 2, label: 'Genesis 1', key: 'bible:genesis:1:1' });
+    expect(to(ref()).verse).toBeFalsy();
   });
 
-  it('routes a Matthew reference to the STUDY screen, not the Bible one', () => {
-    const top = searchNavIndex('matthew 5:3')[0].item;
-    expect(top.kind).toBe('study-chapter');
-    expect(top.screen).toBe('matthew-ch');
-    expect(top.category).toBe('Study Bible');
+  it('a chapter whose verses are not on the page yet is nothing yet, and so is a book', () => {
+    g._allBooks = () => ({});
+    expect(refToNavItem(ref(), true)).toBeNull();
+    expect(refToNavItem({ kind: 'ref-book', bookId: 'genesis', bookTitle: 'Genesis' })).toBeNull();
   });
 
-  it('ranks an exact alias above a starts-with above a mere contains', () => {
-    const scoreOf = (q, pred) => {
-      const hit = searchNavIndex(q).find((h) => pred(h.item));
-      return hit ? hit.score : -1;
-    };
-    const isGen1 = (i) => i.kind === 'bible-chapter' && i.bookId === 'genesis' && i.chapter === 1;
-    const exact = scoreOf('genesis 1', isGen1);
-    const prefix = scoreOf('genesis', isGen1);
-    expect(exact).toBeGreaterThan(prefix);
-    expect(prefix).toBeGreaterThan(0);
+  it('Matthew is the Bible’s, and the Study Bible’s from its own row', () => {
+    const m = ref({ bookId: 'matthew', bookTitle: 'Matthew', chapter: 5, verseStart: 3 });
+    expect(refToNavItem(m)).toMatchObject({ kind: 'bible-chapter', bookId: 'matthew-plain', verse: 3 });
+    expect(refToNavItem({ ...m, study: true })).toMatchObject({ kind: 'study-chapter', screen: 'matthew-ch', category: 'Study Bible', verse: 3 });
   });
 
-  it('returns nothing for an empty query and honours the limit', () => {
-    expect(searchNavIndex('')).toEqual([]);
-    expect(searchNavIndex(null)).toEqual([]);
-    expect(searchNavIndex('genesis', 1).length).toBe(1);
+  it('a letter by its number is that letter of that Volume; one that is not there is nothing', () => {
+    g.COLLECTIONS[0].searchVolId = 'v1';
+    expect(refToNavItem({ kind: 'ref-letter', volumeId: 'v1', letterNum: 1, letterId: 'the-wide-path' })).toMatchObject({ kind: 'letter', letterId: 'the-wide-path', volKey: 'one' });
+    expect(refToNavItem({ kind: 'ref-letter', volumeId: 'v1', letterNum: 99, letterId: '' })).toBeNull();
   });
+});
 
-  it('finds a letter by a fragment of its title', () => {
-    const hit = searchNavIndex('wide path').find((h) => h.item.kind === 'letter');
-    expect(hit).toBeTruthy();
-    expect(hit.item.letterId).toBe('the-wide-path');
+describe('a passage found whole', () => {
+  it('is its range of verses', () => {
+    const it0 = contentDocToNavItem({ kind: 'passage', volumeId: 'bible', bookId: 'genesis', chapterNum: 1, verseNum: 1, verseEnd: 2, ref: 'Genesis 1:1-2' });
+    expect(navItemToEndpoint(it0)).toMatchObject({ verse: 1, verseEnd: 2, label: 'Genesis 1:1-2', key: 'bible:genesis:1:1' });
   });
 });
 
@@ -163,6 +145,10 @@ describe('navItemToEndpoint — the object LinkStore keeps forever', () => {
     expect(verse.key).toBe('bible:genesis:1:2');
     expect(verse.verse).toBe(2);
     expect(verse.preview).toBe('And the earth was without form');
+    g.BIBLE_KJV = { genesis: { 1: [{ n: 2, text: 'And the earth was without form, and void' }] } };
+    g.StateStore = { get: () => ({ settings: { translation: 'kjv' } }) };
+    try { expect(navItemPreview({ kind: 'bible-chapter', bookId: 'genesis', chapter: 1, verse: 2 })).toBe('And the earth was without form, and void'); }
+    finally { delete g.BIBLE_KJV; delete g.StateStore; }
 
     const chapter = navItemToEndpoint({ kind: 'bible-chapter', bookId: 'genesis', chapter: 1, label: 'Genesis 1' });
     expect(chapter.key).toBe('bible:genesis:1');
@@ -191,9 +177,9 @@ describe('navItemToEndpoint — the object LinkStore keeps forever', () => {
       { volKey: 'wtlb1', kind: 'wtlb', label: 'Words To Live By: Part One', letterScreen: 'wtlb-one-entry' },
     ];
     g.colLetterArr = (col) => (col.volKey === 'one'
-      ? [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [{ type: 'para', bid: 7 }, { type: 'para' }] }]
+      ? [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [para({ bid: 7 }), para()] }]
       : [{ id: 'devotion', num: 1, title: 'Devotion', paragraphs: [{ text: 'new', bid: 12 }, { text: 'old' }] }]);
-    g.BIBLE_STUDIES = [{ slug: 'the-trinity', chapters: [{ id: 'trinity-ch1', blocks: [{ type: 'para', bid: 3 }] }] }];
+    g.BIBLE_STUDIES = [{ slug: 'the-trinity', chapters: [{ id: 'trinity-ch1', blocks: [para({ bid: 3 })] }] }];
     expect(navItemToEndpoint({ kind: 'letter', letterId: 'the-wide-path', volKey: 'one', collection: 'Volume One', label: 'The Wide Path' }).key)
       .toBe('letter:the-wide-path:7');
     expect(navItemToEndpoint({ kind: 'wtlb-entry', entryId: 'devotion', volKey: 'wtlb1', collection: 'Words To Live By: Part One', label: 'Devotion' }).key)
@@ -201,7 +187,17 @@ describe('navItemToEndpoint — the object LinkStore keeps forever', () => {
     expect(navItemToEndpoint({ kind: 'study-letter-chapter', studyId: 'the-trinity', studyChapterId: 'trinity-ch1', label: 'Chapter 1' }).key)
       .toBe('letter:trinity-ch1:3');
     // An entry with no ids yet: its first block is id 0, as every build before this one wrote.
-    expect(navItemToEndpoint({ kind: 'letter', letterId: 'x', label: 'X' }, () => ({ blocks: [{ type: 'para' }] })).key).toBe('letter:x:0');
+    expect(navItemToEndpoint({ kind: 'letter', letterId: 'x', label: 'X' }, TOP0).key).toBe('letter:x:0');
+  });
+
+  /* 49 of the 72 study chapters begin with a heading, a picture or a prophecy. A key that named one of those had no icon at
+     its end, or one on every paragraph of the first prophecy (29 in Section Eight of "More Than a Man"). */
+  it('names a whole chapter by its first words where a heading, a picture or a prophecy stands first', () => {
+    const chapter = (...blocks) => navItemToEndpoint({ kind: 'study-letter-chapter', studyId: 's', studyChapterId: 'c', label: 'C' }, () => ({ blocks })).key;
+    expect(chapter({ type: 'study-image' }, { type: 'heading', text: 'The Lamb' }, para())).toBe('letter:c:2');
+    const words = { blocks: [para(), para()] };
+    expect(chapter({ type: 'prophecy-group', label: 'YahuShua Is the Lamb of God', ot: { label: 'Foretold', ...words }, nt: words })).toBe('letter:c:0:ot:0');
+    expect(chapter({ type: 'prophecy-group', label: 'YahuShua Is the Lamb of God', intro: [para({ bid: 4 })], ot: words })).toBe('letter:c:0:intro:4');
   });
 
   it('gives no whole-entry target while the entry is not at hand (the picker loads it first)', () => {
@@ -319,9 +315,9 @@ describe('buildSourceEndpoint — where the link was made FROM', () => {
    first: neither the nav items nor the endpoints carried it. */
 describe('w3: the endpoint carries its collection\'s volKey', () => {
   it('a picked letter keeps the volKey of the collection it was listed under', () => {
-    const hit = searchNavIndex('wide path').find((h) => h.item.kind === 'letter');
-    expect(hit.item.volKey).toBe('one');
-    expect(navItemToEndpoint(hit.item)).toMatchObject({ type: 'letter', letterId: 'the-wide-path', collection: 'Volume One', volKey: 'one' });
+    const letter = navItemOf('one', 'the-wide-path');
+    expect(letter.volKey).toBe('one');
+    expect(navItemToEndpoint(letter)).toMatchObject({ type: 'letter', letterId: 'the-wide-path', collection: 'Volume One', volKey: 'one' });
     const entry = navItemToEndpoint({ kind: 'holy-days-entry', entryId: 'e1', screen: 's', collection: 'Holy Days', volKey: 'holydays', label: 'L' }, TOP0);
     expect(entry.volKey).toBe('holydays');
   });

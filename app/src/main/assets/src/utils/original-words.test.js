@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { tongueAt, tongueOf } from './book-category.js';
 import { OriginalText } from './original-words.js';
+import { inTheApp } from '../../../../../../tools/translation-lines.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../data');
 const w = /** @type {any} */ (window);
@@ -17,7 +18,7 @@ let edition;
 
 beforeAll(() => {
   for (const f of readdirSync(DATA)) if (/^(words|strongs)-/.test(f)) new Function('window', text(f))(w);
-  edition = new Function(text('bible-orig.js') + ';return BIBLE_ORIG;')();
+  edition = inTheApp('orig') && new Function(text('bible-orig.js') + ';return BIBLE_ORIG;')();
 });
 afterAll(() => { delete w.ORIGINAL_WORDS; delete w.STRONGS; });
 
@@ -28,7 +29,7 @@ describe('the words as shipped', () => {
     expect(tongueOf('malachi') + tongueOf('matthew-plain') + tongueOf('matthew')).toBe('HebrewGreekGreek');
   });
 
-  it('267 verses are named Aramaic: in Ezra, Daniel and Jeremiah 10:11, and not the two that are partly Hebrew', () => {
+  it.skipIf(!inTheApp('orig'))('267 verses are named Aramaic: in Ezra, Daniel and Jeremiah 10:11, and not the two that are partly Hebrew', () => {
     const found = {};
     for (const [bookId] of BIBLE_BOOKS) for (const chapter in edition[bookId]) for (const { n: verse } of edition[bookId][chapter]) if (tongueAt({ bookId, chapter, verse }) === 'Aramaic') (found[bookId] ||= []).push(chapter + ':' + verse);
     expect(Object.fromEntries(Object.entries(found).map(([b, v]) => [b, [v.length, v[0], v.at(-1)]]))).toEqual({ ezra: [67, '4:8', '7:26'], jeremiah: [1, '10:11', '10:11'], daniel: [199, '2:5', '7:28'] });
@@ -41,7 +42,7 @@ describe('the words as shipped', () => {
     expect(aramaic('daniel', 1, 5)).toBe(0);
   });
 
-  it('every verse: its words are the edition’s text, one after another, and a tap on any letter finds its word', () => {
+  it.skipIf(!inTheApp('orig'))('every verse: its words are the edition’s text, one after another, and a tap on any letter finds its word', () => {
     const wrong = [];
     for (const [book, , chapters] of BIBLE_BOOKS) {
       for (let c = 1; c <= chapters; c++) {
@@ -155,7 +156,7 @@ describe('a verse, word by word', () => {
     expect(said('2corinthians', 13, 14)).toBe('Ἡ χάρις τοῦ κυρίου Ἰησοῦ Χριστοῦ καὶ ἡ ἀγάπη τοῦ θεοῦ καὶ ἡ κοινωνία τοῦ ἁγίου πνεύματος μετὰ πάντων ὑμῶν ἀμήν.');
   });
 
-  it('has the Received Text’s words, all of them and no others, and its marks where they belong', () => {
+  it.skipIf(!inTheApp('orig'))('has the Received Text’s words, all of them and no others, and its marks where they belong', () => {
     const said = (b, c, n) => edition[b][c][n - 1].text;
     // an article of the other texts, and a stop that went with its word when the order changed
     expect(said('acts', 20, 28)).toMatch(/ἣν περιεποιήσατο διὰ τοῦ ἰδίου αἵματος\.$/);

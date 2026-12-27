@@ -7,7 +7,7 @@
    colLetterArr, …) are stubbed on globalThis. */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { describeTab, tabContentKey, scrollKeyForTab, navOriginLabel } from './tabs.js';
+import { describeTab, tabContentKey, tabLabel, scrollKeyForTab, navOriginLabel } from './tabs.js';
 import { encodeSongsRoute } from './songs-route.js';
 
 beforeEach(() => {
@@ -201,6 +201,12 @@ describe('describeTab', () => {
     expect(d.resolved).toBe(false);
     expect(d.title).toBe('Letter'); // generic fallback (mock kind is 'letter')
   });
+  it('a page whose text is not there yet goes by the name remembered, and one opened aside, which has none, by the reading order\'s', () => {
+    const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 };
+    expect(tabLabel({ ...john, title: 'John 3', subtitle: 'New Testament' })).toEqual({ title: 'John 3', subtitle: 'New Testament' });
+    expect(tabLabel({ ...john, title: null, subtitle: null })).toEqual({ title: 'John 3', subtitle: 'Scripture' });
+    expect(tabLabel({ screen: 'bible-idx', bookId: 'john' }).title).toBe('Book');
+  });
   it('does NOT throw for a Matthew tab before the lazy corpus loads (regression: ReferenceError MATTHEW)', () => {
     // MATTHEW / MATTHEW_PLAIN live in the lazy bundle-a-matthew. Describing a
     // Matthew tab from a Bible screen (its corpus not yet loaded) must fall
@@ -306,7 +312,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
   const g = /** @type {any} */ (globalThis);
   afterEach(() => {
     delete g.BOOKS; delete g.OT_BOOK_IDS; delete g.MATTHEW_PLAIN;
-    delete g.SCRIPTURE_GENRES; delete g._studies;
+    delete g.SCRIPTURE_GENRES; delete g._studies; delete g.studyShortTitle;
   });
 
   it('a tab with no screen at all is Home', () => {
@@ -355,6 +361,16 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     expect(describeTab({ screen: 'blessed-index' })).toEqual({ title: 'The Blessed', subtitle: 'Contents', resolved: true });
   });
 
+  it('names an answer before its file is loaded: its titles are known apart (a tab opened behind this one)', () => {
+    g.colLetterArr = () => [];
+    g.COL_BY_LETTER_SC = new Map([['answers-entry', { kind: 'wtlb', label: 'Answers Only God Can Give' }]]);
+    window.__answersTitles = { 'regarding-pride': 'Regarding Pride' };
+    try {
+      expect(describeTab({ screen: 'answers-entry', letterId: 'regarding-pride' })).toMatchObject({ title: 'Regarding Pride', resolved: true });
+      expect(describeTab({ screen: 'answers-entry', letterId: 'gone' })).toMatchObject({ title: 'Entry', resolved: false });
+    } finally { delete window.__answersTitles; }
+  });
+
   it('names the remaining Listen shelves and the Scripture Web', () => {
     expect(describeTab({ screen: 'audio-library-volumes' }).subtitle).toBe('The Volumes of Truth');
     expect(describeTab({ screen: 'audio-library-collection' }).subtitle).toBe('The recordings');
@@ -370,7 +386,12 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     g._studies = () => [
       { slug: 'purity', title: 'Purity', chapters: [{ id: 'ch1', title: 'Chapter One' }] },
       { slug: 'bare', title: 'Bare Study' },
+      { slug: 'more', title: 'More Than a Man: The Fulfillment of All Prophecy (Extensive Bible/Letter Study)', chapters: [{ id: 'c2', title: 'Section Two' }] },
     ];
+    g.studyShortTitle = (t) => (t || '').split(':')[0];   // index.html's, in short
+    // 2026-12-27: its whole title took eight lines under the picture of its tab, and five more under each part's
+    expect(describeTab({ screen: 'bible-study-index', studyId: 'more' }).title).toBe('More Than a Man');
+    expect(describeTab({ screen: 'bible-study-chapter', studyId: 'more', studyChapterId: 'c2' }).subtitle).toBe('More Than a Man');
     expect(describeTab({ screen: 'bible-study-index', studyId: 'purity' }))
       .toEqual({ title: 'Purity', subtitle: 'Bible/Letter Study', resolved: true });
     expect(describeTab({ screen: 'bible-study-index', studyId: 'gone' }))
@@ -432,20 +453,21 @@ describe('tabContentKey / scrollKeyForTab fallbacks (tests-7 item 8)', () => {
     expect(navOriginLabel({ screen: '' })).toBe('Read');
     g.COL_BY_INDEX_SC = new Map([['x-index', { kind: 'letter', label: '' }]]);
     expect(navOriginLabel({ screen: 'x-index' })).toBe('Read');
-    // colLetterArr is not stubbed here: describing a letter tab throws, and
-    // Back must still speak a name.
+    // A registry that fails: describing a letter tab throws, and Back must
+    // still speak a name.
+    g.colLetterArr = () => { throw new Error('no letters'); };
     expect(navOriginLabel({ screen: 'vot-letter', letterId: 'x' })).toBe('Read');
   });
 
   it('navOriginLabel names the page he came from before its text has loaded', () => {
     const g = /** @type {any} */ (globalThis), was = g._studies;
-    g._studies = () => [];
+    g._studies = () => []; g.studyShortTitle = (/** @type {string} */ t) => t || '';
     try {
       expect(navOriginLabel({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'purity-ch1' })).toBe('Purity is Important to God');
       expect(navOriginLabel({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 })).toBe('John 3');
       expect(navOriginLabel({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5 })).toBe('Matthew 5');
       expect(navOriginLabel({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'gone' })).toBe('Study chapter');
-    } finally { g._studies = was; }
+    } finally { g._studies = was; delete g.studyShortTitle; }
   });
 });
 

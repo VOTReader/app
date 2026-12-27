@@ -8,15 +8,15 @@
 
 import { setAnswersFromSearch } from '../utils/answers-from-search.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { useAndroidBack } from './use-android-back.js';
 import { useFromLetterStack } from './use-from-letter-stack.js';
 import { modalRegistry } from './use-modal-registry.js';
-import { useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush, pushHistoryEntry, _resetHistoryEntries } from './use-history-sync.js';
+import { useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush, isHistoryPushSuppressed, pushHistoryEntry, _resetHistoryEntries } from './use-history-sync.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
-vi.mock('./use-history-sync.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get clearSuppressNextHistoryPush() { return 'clearSuppressNextHistoryPush' in globalThis ? /** @type {any} */ (globalThis).clearSuppressNextHistoryPush : real.clearSuppressNextHistoryPush; }, get suppressNextHistoryPush() { return 'suppressNextHistoryPush' in globalThis ? /** @type {any} */ (globalThis).suppressNextHistoryPush : real.suppressNextHistoryPush; }, get isHistoryPushSuppressed() { return 'isHistoryPushSuppressed' in globalThis ? /** @type {any} */ (globalThis).isHistoryPushSuppressed : real.isHistoryPushSuppressed; } }; });
+vi.mock('./use-history-sync.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get clearSuppressNextHistoryPush() { return 'clearSuppressNextHistoryPush' in globalThis ? /** @type {any} */ (globalThis).clearSuppressNextHistoryPush : real.clearSuppressNextHistoryPush; }, get suppressNextHistoryPush() { return 'suppressNextHistoryPush' in globalThis ? /** @type {any} */ (globalThis).suppressNextHistoryPush : real.suppressNextHistoryPush; }, get noteOwnBack() { return 'noteOwnBack' in globalThis ? /** @type {any} */ (globalThis).noteOwnBack : real.noteOwnBack; }, get isHistoryPushSuppressed() { return 'isHistoryPushSuppressed' in globalThis ? /** @type {any} */ (globalThis).isHistoryPushSuppressed : real.isHistoryPushSuppressed; } }; });
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_INDEX_SC() { return /** @type {any} */ (globalThis).COL_BY_INDEX_SC; }, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; }, get LETTER_SCREEN_SET() { return /** @type {any} */ (globalThis).LETTER_SCREEN_SET; } }; });
 vi.mock('../stores/app-flag-stores.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get AboutSeenFlagStore() { return /** @type {any} */ (globalThis).AboutSeenFlagStore; } }; });
 
@@ -294,22 +294,16 @@ describe('useAndroidBack — P1-13 fromSearch consumed on index backs', () => {
   });
 });
 
-describe('useAndroidBack — matthew-idx back matches the bible-idx hub pattern', () => {
-  it('plain matthew-idx back goes to Scriptures (its parent hub), not Home', () => {
-    const props = baseProps({ screen: 'matthew-idx' });
+describe('useAndroidBack — a book\'s chapters go back to where the book is listed', () => {
+  // the Study Bible's Matthew: in Studies, however the reader came to it (the Bible lists another)
+  it.each([null, 'gospels'])('plain matthew-idx back goes to Studies, not Home or the Bible (genre %s)', (genreId) => {
+    const props = baseProps({ screen: 'matthew-idx', genreId });
     renderHook(() => useAndroidBack(props));
     const res = window.handleAndroidBack();
     expect(res).toBe('true');
-    expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
-    expect(props.goHome).not.toHaveBeenCalled();
-  });
-
-  it('matthew-idx back with an active genre returns to scripture-genre', () => {
-    const props = baseProps({ screen: 'matthew-idx', genreId: 'gospels' });
-    renderHook(() => useAndroidBack(props));
-    window.handleAndroidBack();
-    expect(props.setScreen).toHaveBeenCalledWith('scripture-genre');
+    expect(props.goStudiesHome).toHaveBeenCalledTimes(1);
     expect(props.goScripturesHome).not.toHaveBeenCalled();
+    expect(props.goHome).not.toHaveBeenCalled();
   });
 
   it('matthew-idx back from a study still goes to Studies (regression guard)', () => {
@@ -794,15 +788,14 @@ describe('useAndroidBack — W1.5(c) Escape key (web only)', () => {
   beforeEach(() => {
     PlatformBridge.isAndroid = false;
     suppress = vi.fn(); clear = vi.fn();
-    /** @type {any} */ (globalThis).__origSuppress = /** @type {any} */ (globalThis).suppressNextHistoryPush;
     /** @type {any} */ (globalThis).__origClear = /** @type {any} */ (globalThis).clearSuppressNextHistoryPush;
-    /** @type {any} */ (globalThis).suppressNextHistoryPush = suppress;
+    /** @type {any} */ (globalThis).noteOwnBack = suppress;
     /** @type {any} */ (globalThis).clearSuppressNextHistoryPush = clear;
   });
   afterEach(() => {
-    /** @type {any} */ (globalThis).suppressNextHistoryPush = /** @type {any} */ (globalThis).__origSuppress;
+    delete /** @type {any} */ (globalThis).noteOwnBack;
     /** @type {any} */ (globalThis).clearSuppressNextHistoryPush = /** @type {any} */ (globalThis).__origClear;
-    delete /** @type {any} */ (globalThis).__origSuppress; delete /** @type {any} */ (globalThis).__origClear;
+    delete /** @type {any} */ (globalThis).__origClear;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     document.body.innerHTML = '';
   });
@@ -952,7 +945,7 @@ describe('useAndroidBack — W1.5(d) popstate + root double-tap exit (web only)'
     suppress = vi.fn(() => { armed = true; }); clear = vi.fn(() => { armed = false; });
     /** @type {any} */ (globalThis).__origSuppress = /** @type {any} */ (globalThis).suppressNextHistoryPush;
     /** @type {any} */ (globalThis).__origClear = /** @type {any} */ (globalThis).clearSuppressNextHistoryPush;
-    /** @type {any} */ (globalThis).suppressNextHistoryPush = suppress;
+    /** @type {any} */ (globalThis).suppressNextHistoryPush = /** @type {any} */ (globalThis).noteOwnBack = suppress;
     /** @type {any} */ (globalThis).clearSuppressNextHistoryPush = clear;
     /** @type {any} */ (globalThis).isHistoryPushSuppressed = () => armed;
     _resetHistoryEntries();
@@ -962,6 +955,7 @@ describe('useAndroidBack — W1.5(d) popstate + root double-tap exit (web only)'
   afterEach(async () => {
     (await import('../utils/root-exit-toast.js'))._reset();
     /** @type {any} */ (globalThis).suppressNextHistoryPush = /** @type {any} */ (globalThis).__origSuppress;
+    delete /** @type {any} */ (globalThis).noteOwnBack;
     /** @type {any} */ (globalThis).clearSuppressNextHistoryPush = /** @type {any} */ (globalThis).__origClear;
     delete /** @type {any} */ (globalThis).__origSuppress; delete /** @type {any} */ (globalThis).__origClear;
     delete /** @type {any} */ (globalThis).isHistoryPushSuppressed;
@@ -1194,6 +1188,33 @@ describe('useAndroidBack + useHistorySync — W38 browser Back never runs out on
     expect(props.goNavOrigin).toHaveBeenCalledTimes(1);
   });
 
+  // A link is a step of the browser's inside a page too (inPage), so its Back needs no word that no page changed.
+  it.each([
+    ['a chapter', { screen: 'bible-ch', bookId: 'john', chapterNum: 3 }, {}],
+    ['a letter', { screen: 'vot-one-letter', letterId: 'the-wide-path' }, {}],
+    ['a letter the study opened, whose chapter the link takes from beside it', { screen: 'vot-one-letter', letterId: 'the-wide-path' }, { bookId: 'matthew', chapterNum: 5 }],
+    ['a journal entry', { screen: 'journal-viewer', journalEntryId: 'e1' }, {}],
+  ])('a link inside %s has an entry of its own, which its Back uses', (_name, page, beside) => {
+    const there = { screen: 'home', bookId: null, chapterNum: null, letterId: null, studyId: null, studyChapterId: null, journalEntryId: null, ...page };
+    const { result } = renderHook(() => {
+      const [nav, setNav] = React.useState({ ...there, ...beside }), [stack, setStack] = React.useState(/** @type {any[]} */ ([]));
+      const set = (/** @type {string} */ k) => (/** @type {any} */ v) => setNav((n) => ({ ...n, [k]: v }));
+      const setters = { setScreen: set('screen'), setBookId: set('bookId'), setChapterNum: set('chapterNum'), setLetterId: set('letterId'), setStudyId: set('studyId'), setStudyChapterId: set('studyChapterId'), setJournalEntryId: set('journalEntryId') };
+      const from = useFromLetterStack({ tabField: (/** @type {string} */ k) => (k === 'fromLetterStack' ? [stack, setStack] : [null, () => {}]), ...nav, ...setters });
+      useHistorySync({ ...nav, genreId: null, gardenPage: null, inPage: from.inPage });
+      useAndroidBack(baseProps({ ...nav, ...setters, ...from }));
+      return { nav, stack, follow: () => { from.pushFromLetter({ sourceScreen: nav.screen, sourceBookId: nav.bookId, sourceChapterNum: nav.chapterNum, sourceLetterId: nav.letterId, sourceStudyId: null, sourceStudyChapterId: null, sourceJournalEntryId: nav.journalEntryId, destSnapshot: there }); setNav(there); } };
+    });
+    const own = pushes;
+    act(() => { result.current.follow(); }); act(() => { result.current.follow(); });
+    expect(pushes).toBe(own + 2);
+    act(() => { pop(); });
+    expect(result.current.stack.length).toBe(1);
+    act(() => { pop(); });
+    expect([result.current.stack, result.current.nav]).toEqual([[], { ...there, ...beside }]);
+    expect([pushes, isHistoryPushSuppressed()], 'the page keeps its own entry, and the next page is not taken for a Back').toEqual([own + 2, false]);
+  });
+
   it('a Back that only closes a sheet gives the screen back the entry it used', () => {
     const sync = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
     sync.rerender({ k: navKey('library') });
@@ -1258,7 +1279,7 @@ describe('useAndroidBack + useHistorySync — W38 browser Back never runs out on
       const set = (k) => (v) => go((n) => ({ ...n, [k]: v }));
       const setters = { setScreen: set('screen'), setBookId: set('bookId'), setChapterNum: set('chapterNum'), setLetterId: set('letterId'), setStudyId: set('studyId'), setStudyChapterId: set('studyChapterId'), setJournalEntryId: set('journalEntryId') };
       const links = useFromLetterStack({ tabField: (key) => (key === 'fromLetterStack' ? [stack, setStack] : [null, () => {}]), ...nav, ...setters });
-      useHistorySync({ ...nav, genreId: null, gardenPage: null });
+      useHistorySync({ ...nav, genreId: null, gardenPage: null, inPage: links.inPage });
       useAndroidBack({ ...baseProps(), ...nav, ...links, ...setters });
       return { nav, go: (to) => act(() => go(to)), links };
     }).result;

@@ -2,16 +2,17 @@
 /* Reading plans is one screen holding pages of its own (utils/plan-nav.js). 2026-12-22, by keyboard and by ear: Start
    dropped the focus to <body>, and nothing said that a plan had begun. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as ReactDOM from 'react-dom';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
 import { RouteFocusScope } from '../../hooks/use-route-focus.js';
+import { fingerTap } from '../pager/test-utils.jsx';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
 import { changePace, dayItems, newRun, tickItem, todayKey } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
 import { longDate } from '../../utils/plan-now.js';
+import { guardDoubleTaps } from '../../utils/tap-guard.js';
 import { PlansScreen } from './PlansScreen.jsx';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
@@ -106,25 +107,26 @@ describe('Pause and Stop, tapped twice by a finger', () => {
     ['stopped', /^Stop this plan/, /^Start again from day 1/, 610],
     ['paused', /^Pause/, /^(Continue|Start reading)/, 540],
   ])('it is %s, and the second tap is not the button that comes to stand there', async (status, row, there, y) => {
+    const off = guardDoubleTaps();
     render(<PlansScreen isRead={() => false} onBack={() => {}} />);
     await settle();
     await press(button(/^Start/)); await press(button('Change plan'));
-    fireEvent.click(button(row), { detail: 1, clientX: 180, clientY: y });
+    fingerTap(button(row), 180, y);
     await settle();
-    fireEvent.click(button(there), { detail: 1, clientX: 183, clientY: y - 4 });
+    fingerTap(button(there), 183, y - 4);
     await settle();
     expect(ReadingPlanStore.all().map((r) => r.status)).toEqual([status]);
+    off(); delete document.elementFromPoint;
   });
 });
 
 describe('a page of the plan he comes back to', () => {
-  it('stands where he left it: its days at their real height, the room for the bar at the foot counted', async () => {
-    // Drawn anew, a day off the screen is 50 px high until the body's class lifts that (app.css), and the room comes a frame on.
+  it('stands where he left it: the room for the bar at the foot, which comes a frame on, is counted', async () => {
     const at = new WeakMap(), own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
     let longest = 562;
     Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true,
       get() { return at.get(this) || 0; },
-      set(y) { at.set(this, Math.min(y, document.body.classList.contains('scroll-restoring') ? longest : 190)); } });
+      set(y) { at.set(this, Math.min(y, longest)); } });
     try {
       render(<PlansScreen isRead={() => false} onBack={() => {}} />);
       await press(button(/^Start/));
@@ -134,8 +136,6 @@ describe('a page of the plan he comes back to', () => {
       requestAnimationFrame(() => { longest = 642; });
       await press(button('Back'));
       expect(__scrollEl.scrollTop).toBe(600);
-      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
-      expect(readFileSync('app/src/main/assets/app.css', 'utf8')).toMatch(/body\.scroll-restoring \.pl-day[ ,][^{}]*\{ content-visibility: visible/);
     } finally { Object.defineProperty(Element.prototype, 'scrollTop', own); }
   });
 });

@@ -17,7 +17,8 @@ const FIXTURE = () => {
     total: 67, count: 4, books, chapters: [[0, 21, 0, 10], [1, 3, 10, 36], [2, 5, 46, 21]], chapterOfVerse,
     from: new Uint16Array([25, 23, 25, 50]), to: new Uint16Array([53, 7, 60, 55]), votes: new Int16Array([90, 80, 20, 10]),
     buckets: [{ off: 0, len: 4, off20: 2, off10: 3, segments: 0, chunks: [] }],
-    votEdges: [], prophecy: [], votLinks: [], densityTiers: [], attribution: '',
+    votEdges: [{ v: 48, key: 'two/a-letter', volKey: 'two', letterId: 'a-letter', title: 'A Letter', at: [{ p: 2, ve: -1 }] }],
+    prophecy: [], votLinks: [], densityTiers: [], attribution: '',
   };
 };
 
@@ -31,6 +32,7 @@ vi.mock('../scripture-web/web-renderer.js', async (importOriginal) => {
 });
 
 import { ScriptureWebScreen } from './ScriptureWebScreen.jsx';
+import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { _resetFallbackPlace } from '../scripture-web/WebFallbackList.jsx';
 
@@ -83,6 +85,18 @@ describe('Scripture Web without WebGL2: the web read as a list (A7)', () => {
     expect(nav.mock.calls[0][1]).toEqual({ sourceLetterTitle: 'The Scripture Web' });
   });
 
+  // "Matthew 1:22-23" opened verse 22 marked alone: the drawn web's doors open the whole passage (192a5e6e7), this one had been missed
+  it('a row that names a passage opens all of it', async () => {
+    const site = (/** @type {number} */ v, /** @type {number} */ ve, /** @type {string} */ part) => ({ v, studyId: 's', chapterId: 'c', key: 'study:s/c', at: [{ p: 4, ve, sub: [part, 0] }] });
+    vi.mocked(decodeGraph).mockImplementationOnce(() => /** @type {any} */ (Object.assign(FIXTURE(), {
+      prophecy: [{ a: 7, b: 23, studyId: 's', chapterId: 'c', p: 4 }], votEdges: [site(7, 8, 'ot'), site(23, 24, 'nt')] })));
+    const nav = vi.fn();
+    const { container } = await mountWithoutWebGL(nav);
+    const row = [...container.querySelectorAll('.swf-row')].find((r) => r.textContent.includes('Numbers 21:8-9'));
+    act(() => { fireEvent.click(row); });
+    expect(nav.mock.calls[0][0]).toEqual({ type: 'bible', bookId: 'numbers', chapter: 21, verse: 8, verseEnd: 9 });
+  });
+
   it('opens on the reader’s last Bible chapter and steps through chapters', async () => {
     const { container } = await mountWithoutWebGL(vi.fn(), [{ type: 'chapter', bookId: 'romans', chapterNum: 5 }]);
     expect(container.querySelector('.swf-step-label').textContent).toBe('Romans 5');
@@ -104,7 +118,11 @@ describe('Scripture Web without WebGL2: the web read as a list (A7)', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
     expect(at(verse.container)).toBe('John 3');
     verse.unmount();
-    expect(at((await mountWithoutWebGL(vi.fn(), read, { book: 'numbers', chapter: 21 })).container)).toBe('Numbers 21');
+    const book = await mountWithoutWebGL(vi.fn(), read, { book: 'numbers', chapter: 21 });
+    expect(at(book.container)).toBe('Numbers 21');
+    book.unmount();
+    // a letter's "Scriptures it quotes": the first chapter it quotes
+    expect(at((await mountWithoutWebGL(vi.fn(), read, { letterKey: 'two/a-letter' })).container)).toBe('Romans 5');
   });
 
   it('keeps Try again, and the way back is at the top, before any connection', async () => {

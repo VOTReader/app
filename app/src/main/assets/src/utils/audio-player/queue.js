@@ -3,7 +3,7 @@
    order a spent unit continues into (w-audio-continue), and the listener's queue edits. */
 
 import { AUDIO_RESUME_END_FRACTION, STUDY_BIBLE_VOL, normalizeAudioRate, normalizeAudioTrack, songIdOfKey } from '../audio-track.js';
-import { songById } from '../song-catalog.js';
+import { songById, takesOf } from '../song-catalog.js';
 import {
   bibleChapterStart,
   _chapterOfTrack,
@@ -378,13 +378,13 @@ export function playTrack(track) {
   const normalized = normalizeAudioTrack(track);
   if (!normalized) return;
   if (_isSong(normalized)) {
-    // A song row is a PLACE in its family: the versions from this one on. A
+    // A song row is a PLACE among its versions, those its page shows. A
     // taken-down song (hid) never plays; a hidden duplicate plays its kept
     // twin. Without a catalog the row still plays alone, below.
     const own = songById(songIdOfKey(normalized.key));
     const song = own && own.hid && own.dup ? songById(own.dup) : own;
     if (song && song.hid) { _toast(LOAD_FAIL_MSG); return; }
-    if (song && playSongs({ filter: { family: song.f }, startId: song.id, label: normalized.sub || undefined })) return;
+    if (song && playSongs({ ids: takesOf(song).map((s) => s.id), startId: song.id, label: normalized.sub || undefined })) return;
   }
   const at = _locateTrack(normalized);
   if (at && at.bible) {

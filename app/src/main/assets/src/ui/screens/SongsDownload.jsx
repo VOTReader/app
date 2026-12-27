@@ -11,7 +11,7 @@
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
-import { IOS_TAB_TEXT, formatSongBytes } from '../../utils/song-keep.js';
+import { IOS_TAB_TEXT, formatSongBytes, oneOfEach } from '../../utils/song-keep.js';
 import { SongFiles } from '../../utils/song-files.js';
 import { FILE_SETS, WORD_ONLY, bytesOf, faceOf, keyName, keyOf, placeName, placesIn, songsOf } from '../../utils/song-places.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -40,14 +40,11 @@ const lacksOf = (key) => listsOf(key).filter((k) => !SongCatalog.zipOf(k));
 /** @param {any} library @returns {any[]} the playlists kept on this phone */
 export const keptSets = (library) => (library && library.songSets ? library.songSets() : []);
 
-/** One version of each song: what is on the phone before any other. @param {any} keep @param {Song[]} songs @returns {Song[]} */
-const oneOfEach = (keep, songs) => SongCatalog.leadsOf(songs.filter((s) => keep.isKept(s.id)).concat(songs));
-
 /** What a list takes on the phone: every version, or one of each song where he keeps it that way or has those already.
  *  @param {any} keep @param {any} library @param {string} key @param {Song[]} songs @returns {Song[]} */
 const taken = (keep, library, key, songs) => {
   const all = (/** @type {Song[]} */ list) => list.every((s) => keep.isKept(s.id));
-  const rec = keptSets(library).find((x) => x.k === key), one = oneOfEach(keep, songs);
+  const rec = keptSets(library).find((x) => x.k === key), one = oneOfEach(songs);
   return all(songs) || (rec ? rec.all : !all(one)) ? songs : one;
 };
 
@@ -61,7 +58,7 @@ function KeepSheet({ onClose, name, shelves, songs, library, noteKey }) {
   const keep = useSongKeep();
   const keyed = shelves.filter((s) => s.key);
   const kept = keyed.length === 1 ? keptSets(library).find((x) => x.k === keyed[0].key) : null;
-  const one = oneOfEach(keep, songs);
+  const one = oneOfEach(songs);
   const [all, setAll] = React.useState(kept ? !!kept.all : true);
   const [grow, setGrow] = React.useState(kept ? !!kept.grow : true);
   const [room, setRoom] = React.useState(-1);

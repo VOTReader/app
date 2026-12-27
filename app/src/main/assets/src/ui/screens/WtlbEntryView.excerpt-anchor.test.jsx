@@ -8,6 +8,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { WtlbEntryView } from './WtlbEntryView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
+import * as loaders from '../../utils/sync-loaders.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; } }; });
@@ -181,6 +182,37 @@ describe('WtlbEntryView — a section anchor lands on the section the link names
     renderTopic({ type: 'section', letterId: 'regarding-faith', anchor: 'For_the_Sake_of_Pride' });
     act(() => { vi.advanceTimersByTime(200); });
     expect(scrolled).toEqual([]);
+  });
+});
+
+/* On a slow line the topic's sidecar comes in while the page is still on its way to a search hit or a saved mark: the text is
+   laid anew, the way there ends where it is, and Regarding Pride stood 22,000 px above the passage found in it. */
+describe('WtlbEntryView — the sidecar that comes while a topic is on its way to a landing', () => {
+  const PRIDE = { id: 'regarding-pride', title: 'Regarding Pride', num: 105, prevEntry: null, nextEntry: null,
+    paragraphs: [{ align: 'justify', text: 'Pride goes before destruction.' }, { align: 'justify', text: 'A haughty spirit before a fall.' }] };
+  const open = async (/** @type {() => void} */ meanwhile) => {
+    let come = () => {};
+    const load = vi.spyOn(loaders, 'loadAnswersMeta').mockImplementation(() => new Promise((r) => { come = r; }));
+    try {
+      render(<WtlbEntryView entry={PRIDE} volKey="answers" partLabel="Answers" theme="dark" markAsReadEnabled={false} footnotesMode={false} onNavigate={() => {}} onHome={() => {}}
+        surpriseAnchor={{ type: 'excerpt', text: 'A haughty spirit before a fall', letterId: PRIDE.id }} />);
+      act(() => { vi.advanceTimersByTime(350); });
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(scrolled).toEqual(['wtlb:regarding-pride:1']);
+      meanwhile();
+      await act(async () => { window.ANSWERS_META = {}; come(); await Promise.resolve(); });
+      act(() => { vi.advanceTimersByTime(200); });
+    } finally { load.mockRestore(); delete window.ANSWERS_META; }
+  };
+
+  it('the page goes on to the words', async () => {
+    await open(() => {});
+    expect(scrolled).toEqual(['wtlb:regarding-pride:1', 'wtlb:regarding-pride:1']);
+  });
+
+  it('it stays where the reader has taken it over', async () => {
+    await open(() => { document.body.dispatchEvent(new Event('touchstart', { bubbles: true })); });
+    expect(scrolled).toEqual(['wtlb:regarding-pride:1']);
   });
 });
 

@@ -49,6 +49,7 @@ function tap(/** @type {Element} */ el, { wait = 200, kind = 'touch', held = 0, 
     pointer(el, 'pointerup', kind, { primary });
     const s = /** @type {Selection} */ (window.getSelection()); s.removeAllRanges();
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 50, clientY: 50 }));
+    document.dispatchEvent(new Event('selectionchange'));   // jsdom's own comes by a timer that is not faked in the hook's fast run
   });
   act(() => { vi.advanceTimersByTime(wait); });
 }
@@ -466,6 +467,25 @@ describe('what a tap already does stays as it was', () => {
     });
   });
 
+  it('the next verse is taken while the page still comes to rest for the first; a touch that stops his own scroll leaves the one chosen', () => {
+    room({ top: 500, bottom: 560 }, (col) => {
+      const rolls = () => act(() => { col.dispatchEvent(new Event('scroll')); });
+      tap(verse(2), { wait: 440 });
+      expect(col.scrollTop).toBe(1292);
+      rolls();   // the sheet's own move of it
+      tap(verse(3), { wait: 440 });
+      expect(name()).toBe('John 3:3');
+      col.scrollTop = 400;
+      rolls();
+      tap(verse(4), { wait: 440 });
+      expect(name()).toBe('John 3:3');
+      expect(words().trim()).toBe(V[2]);
+      act(() => { vi.advanceTimersByTime(1000); });
+      tap(verse(4), { wait: 440 });
+      expect(name()).toBe('John 3:4');
+    });
+  });
+
   it('two taps for full screen on another verse, the page moved for the first: it is at his line at once (review of batch 51)', () => {
     room({ top: 500, bottom: 560 }, (col) => {
       tap(verse(2), { wait: 440 });
@@ -663,5 +683,20 @@ describe('what a tap already does stays as it was', () => {
     expect(within(/** @type {HTMLElement} */ (sheet())).getByRole('radio', { name: 'green highlight' }).getAttribute('aria-checked')).toBe('true');
     tap(verse(3));
     expect(has('Remove highlight')).toBe(false);
+  });
+
+  it('a mark over several verses: its color and style are lit as over one, and go as a verse without it is taken in', () => {
+    const lit = () => within(/** @type {HTMLElement} */ (sheet())).getAllByRole('radio', { checked: true }).map((e) => e.getAttribute('aria-label'));
+    const press = (/** @type {string} */ n) => { act(() => { fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: n })); }); act(() => { vi.advanceTimersByTime(400); }); };
+    g.HighlightStore.get = (/** @type {string} */ k) => ([KEY(2), KEY(3)].includes(k) ? [{ start: 0, end: V[k === KEY(2) ? 1 : 2].length - 1, groupId: 'g', kind: 'underline', color: 'green' }] : []);
+    render(<Reader />);
+    tap(verse(2));
+    expect(lit()).toEqual(['Underline', 'green underline']);
+    press('Add the next verse');
+    expect(name()).toBe('John 3:2-3');
+    expect(lit()).toEqual(['Underline', 'green underline']);
+    press('Add the next verse');
+    expect(name()).toBe('John 3:2-4');
+    expect(lit()).toEqual(['Underline']);
   });
 });

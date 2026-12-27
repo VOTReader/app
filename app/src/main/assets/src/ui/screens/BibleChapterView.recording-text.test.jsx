@@ -23,6 +23,7 @@ vi.mock('../../data/translations.js', async (importOriginal) => {
   const real = /** @type {any} */ (await importOriginal());
   return { ...real, loadTranslation: vi.fn(() => new Promise((r) => { resolveLoad = r; })) };
 });
+vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: ({ textKey }) => <i data-read={textKey.split(':')[0]} /> }));
 
 /* BibleChapterView keeps the reader's pick over a loaded recording at module scope (FIXC: `pickedOver`, for the
    module's life), and translations.js its loaded editions and holds; so each test imports both afresh, and a pick
@@ -77,9 +78,9 @@ afterEach(() => {
 const JOHN = { id: 'john', title: 'John', chapters: [{ num: 3, title: 'Ch 3', sections: [{ heading: null, verses: [
   { n: 16, text: 'For God so loved (nkjv)' },
 ] }] }] };
-const view = () => (
+const view = (props) => (
   <BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
-    markAsReadEnabled={false} onNavigate={() => {}} />
+    markAsReadEnabled={false} onNavigate={() => {}} {...props} />
 );
 const banner = () => document.querySelector('.hero-audio-text');   // the hero line (the RC.12 toast says it too)
 const landKjv = async () => {
@@ -103,13 +104,13 @@ describe('BibleChapterView — the recording\'s edition (W25)', () => {
     expect(banner()).toBeNull();
   });
 
-  it('the chapter body names the edition its words are in, for a copied reference (rs1), and so does each verse, for its marks', async () => {
+  it('the chapter body names the edition its words are in, for a copied reference (rs1), and so do each verse, for its marks, and the read-along, for its numbers', async () => {
     globalThis.HighlightableText = ({ text, edition }) => <span data-edition={edition}>{text}</span>;
-    const { container } = render(view());
-    const shown = () => [container.querySelector('.chapter-body').getAttribute('data-translation'), container.querySelector('[data-edition]').getAttribute('data-edition')];
-    expect(shown()).toEqual(['nkjv', 'nkjv']);         // still downloading: the words are NKJV
+    const { container } = render(view({ bibleAudio: { volKey: 'bible-brm-kjv' } }));
+    const shown = () => ['translation', 'edition', 'read'].map((said) => container.querySelector(said === 'translation' ? '.chapter-body' : `[data-${said}]`).getAttribute('data-' + said));
+    expect(shown()).toEqual(['nkjv', 'nkjv', 'nkjv']);         // still downloading: the words are NKJV
     await landKjv();
-    expect(shown()).toEqual(['kjv', 'kjv']);
+    expect(shown()).toEqual(['kjv', 'kjv', 'kjv']);
   });
 
   it('the reader\'s own translation switch cannot free the edition under the mounted chapter', async () => {
@@ -140,6 +141,34 @@ describe('BibleChapterView — the edition switch is announced (RC.12)', () => {
     recording = '';                                    // Close: the player is idle
     rerender(view());
     expect(toast()).toBe('Back to the NKJV text.');
+  });
+
+  /* 2026-12-27: Psalm 119 read in the NET, "Listen from here" at verse 105, Stop: the page stood five verses farther on. */
+  it('the line he reads stays where it is as the recording closes', async () => {
+    const BOOK = { ...JOHN, chapters: [{ num: 3, title: 'Ch 3', sections: [{ heading: null, verses: [1, 2, 3].map((n) => ({ n, text: 'His own words. '.repeat(20) })) }] }] };
+    globalThis.ScreenLayout = ({ children }) => <div className="screen-scroll">{children}</div>;
+    globalThis.HighlightableText = ({ text, hlKey }) => <span data-hl-key={hlKey}>{text}</span>;
+    const page = () => <BibleChapterView book={BOOK} chapter={BOOK.chapters[0]} translation="nkjv" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} />;
+    globalThis.BIBLE_KJV = { john: { 3: [1, 2, 3].map((n) => ({ n, text: 'The words of the recording, which are longer. '.repeat(20) })) } };
+    _translationLoaded.kjv = true;
+    const { container, rerender } = render(page());
+    const col = container.querySelector('.screen-scroll');
+    const verse = (n) => col.querySelector('[data-hl-key="bible:john:3:' + n + '"]');
+    // one pixel a letter: a verse stands below what the verses before it say
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const n = this.getAttribute && Number((this.getAttribute('data-hl-key') || '').split(':')[3]);
+      if (!n) return { top: 0, bottom: this === col ? 600 : 0, height: this === col ? 600 : 0, left: 0, right: 0, width: 0 };
+      let top = -col.scrollTop;
+      for (let i = 1; i < n; i++) top += verse(i).textContent.length;
+      return { top, bottom: top + this.textContent.length, height: this.textContent.length, left: 0, right: 0, width: 0 };
+    });
+    expect(verse(3).textContent).toMatch(/^The words/);
+    col.scrollTop = verse(1).textContent.length + verse(2).textContent.length;   // verse 3 at the top of the screen
+    recording = '';
+    rerender(page());
+    expect(verse(3).textContent).toMatch(/^His own/);
+    expect(verse(3).getBoundingClientRect().top).toBe(0);
+    vi.restoreAllMocks();
   });
 
   it('a chapter that opens already in KJV leaves it to the hero line', () => {

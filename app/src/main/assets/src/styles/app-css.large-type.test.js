@@ -23,13 +23,19 @@ describe('app.css — the leading of the words read', () => {
     expect(css).toContain('padding:calc((1.9 - var(--lh-row)) * 0.5em) 0;');
   });
   it('beside the page a note\'s card is narrow: its actions stay one to a line, and only a card on the page makes two columns', () => {
-    const rules = css.split('\n').filter((l) => l.includes('.note-acts:has(> :nth-child(4))'));
+    const rules = css.split('\n').filter((l) => l.includes('.vot-large-text') && l.includes('.note-acts:has(> :nth-child(4))'));
     expect(rules).toHaveLength(2);
     rules.forEach((l) => expect(l).toContain('.vot-large-text :is(.note-card:not(.rail), .footnote-list-more) .note-acts'));
   });
   it('a long name in the verse sheet\'s title ("1 Thessalonians 5") is held to the width of the screen', () => {
     expect(css).toContain('.vot-large-text .verse-sheet .ui-sheet-title { font-size: min(var(--ts-sheet), 13vw); }');
     expect(css).toContain('.vot-large-text .chapter-letters .ui-row-title { font-size: min(var(--ts-headline), 10vw); }');
+  });
+  /* 12-27: at 180 % on a phone "36,028,797,018,963,968" stood as "6,028,797,018,963,968": the row cuts what is wider than it is. */
+  it('the longest number of a chart, 12.13 em of it, is held to the width of its row', () => {
+    const rule = (/** @type {string} */ sel) => (css.split(sel + ' {')[1] || '').split('}')[0];
+    expect(rule('.letter-para.is-figure-row')).toContain('container-type:inline-size');
+    expect(12.13 * Number(/font-size:min\(1em, ([\d.]+)cqw\)/.exec(rule('.letter-para.is-figure-row .bold-italic'))?.[1])).toBeLessThan(100);
   });
   it('no page spaces every letter at large text: only the spaced capitals are held to 1 px', () => {
     expect(css).not.toMatch(/\.screen-scroll \*\s*\{[^}]*letter-spacing/);

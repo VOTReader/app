@@ -26,7 +26,8 @@
  *       scroller's end padding is the dock's live height; toasts come and go);
  *   G3  every control the case expects is visible (a stopped auto-scroll pill and the tour prompt step aside
  *       while find is open). The Study Notes toggle and the prophecy Expand FAB left the dock (POL1/POL2, 2026-11-11):
- *       both are in the page now.
+ *       both are in the page now;
+ *   G5  on the narrowest phones the auto-scroll pill holds its own buttons and words.
  * It cannot see a control whose size grows past its stand-in: the sizes are the measured ones, and a
  * redesign that changes them must change them here.
  *
@@ -45,6 +46,7 @@ const DOCK_FIXES = {
   G2: (f) => `a docked part sits off screen (${f}): its bottom must sit above the system inset (--inset-bottom) and below the top bar`,
   G3: (f) => `a docked part is shown or hidden against the rule (${f}): check its display rule for that combination in app.css; if a part was renamed, update PARTS in tools/e2e-dock-geometry.mjs`,
   G4: (f) => `a docked part covers the reading's last line (${f}): the scroller's bottom padding must add that part's height`,
+  G5: (f) => `the auto-scroll pill is too narrow for its row (${f}): its words must break into two lines (.ascroll-readout in app.css)`,
 };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -69,6 +71,7 @@ const PARTS = {
   stopped:    '<div class="ascroll-pill"><div style="height:44px;width:100vw"></div></div>',
   expanded:   '<div class="ascroll-pill is-running is-expanded"><div style="height:44px;width:100vw"></div><div class="ascroll-row ascroll-dwell-row" style="height:44px"></div></div>',
   find:       '<div class="find-pill"><div style="height:44px;width:100vw"></div></div>',
+  voice:      '<button class="voice-pill"><span style="width:100vw">Back to the voice</span></button>',   // ReadAlongHighlight.jsx: over the player, a stopped auto-scroll pill and find
   toast:      '<div class="vot-toast show"><div style="height:38px;width:100vw"></div></div>',          // two lines: 68px
   rootexit:   `<div id="vot-root-exit-toast" style="${ROOT_EXIT};opacity:1"><div style="height:20px;width:200px"></div></div>`,
   fab:        '<button class="jrn-fab jrn-fab-newentry"></button>',
@@ -85,6 +88,7 @@ for (const player of [0, 1]) for (const as of ['', 'autoscroll', 'expanded', 'st
 for (const player of [0, 1]) for (const msg of ['', 'toast', 'rootexit']) {
   CASES.push(['fab', player && 'player', msg].filter(Boolean));
 }
+for (const as of ['', 'stopped']) for (const find of [0, 1]) CASES.push(['player', as, find && 'find', 'voice'].filter(Boolean));
 const VIEWPORTS = [[412, 915], [360, 740], [915, 412]];
 const insetsFor = (w, h) => [null, w > h ? [28, 24] : [68, 24]];
 
@@ -93,13 +97,17 @@ const fails = [];
 let checked = 0;
 try {
   const page = await browser.newPage();
-  for (const [w, h] of VIEWPORTS) {
+  const blank = async (/** @type {number} */ w, /** @type {number} */ h) => {
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: w < 700, hasTouch: true });
+    // The viewport tag as index.html has it: without one a phone's page is laid out 980 px wide.
+    await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body class="history-in-nav"></body></html>');
+    await page.addStyleTag({ content: CSS });
+    // Docked things slide in as they enter; measure where they rest.
+    await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
+  };
+  for (const [w, h] of VIEWPORTS) {
     for (const ins of insetsFor(w, h)) {
-      await page.setContent('<!doctype html><html><head></head><body class="history-in-nav"></body></html>');
-      await page.addStyleTag({ content: CSS });
-      // Docked things slide in as they enter; measure where they rest.
-      await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
+      await blank(w, h);
       await page.addScriptTag({ content: JOURNAL });
       if (ins) await page.evaluate(([t, b]) => {
         document.documentElement.style.setProperty('--inset-top', t + 'px');
@@ -121,7 +129,7 @@ try {
           }
           const sys = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-bottom')) || 0;
           const navBottom = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-top')) || 0) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 67.4);
-          const els = [...document.body.querySelectorAll('.audio-bar, .audio-bar-pull, .ascroll-pill, .find-pill, .vot-toast, #vot-root-exit-toast, .jrn-fab')];
+          const els = [...document.body.querySelectorAll('.audio-bar, .audio-bar-pull, .ascroll-pill, .find-pill, .voice-pill, .vot-toast, #vot-root-exit-toast, .jrn-fab')];
           const vis = els.map((el) => ({ el, k: el.className || el.id, cs: getComputedStyle(el), q: el.getBoundingClientRect() }))
             .filter((o) => o.cs.display !== 'none' && o.q.width && o.q.height);
           const out = { hits: [], off: [], missing: [], shown: [], text: [] };
@@ -129,7 +137,7 @@ try {
           scroller.scrollTop = 1e6;
           const last = document.getElementById('dock-last').getBoundingClientRect();
           for (const o of vis) {
-            if (o.el.closest('.vot-toast, #vot-root-exit-toast')) continue;
+            if (o.el.closest('.vot-toast, #vot-root-exit-toast, .voice-pill')) continue;
             if (o.q.top < last.bottom - 0.5) out.text.push(`${o.k} top ${Math.round(o.q.top)} < last line ${Math.round(last.bottom)}`);
           }
           for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
@@ -145,6 +153,7 @@ try {
               out.off.push(`${o.k} [${[o.q.left, o.q.top, o.q.right, o.q.bottom].map(Math.round)}]`);
           }
           const want = { player: '.audio-bar', autoscroll: '.ascroll-pill', expanded: '.ascroll-pill', stopped: '.ascroll-pill', find: '.find-pill',
+            voice: '.voice-pill',
             toast: '.vot-toast', rootexit: '#vot-root-exit-toast', fab: '.jrn-fab' };
           for (const k of c) {
             const el = document.querySelector(want[k]);
@@ -163,11 +172,22 @@ try {
       }
     }
   }
+  for (const w of [320, 344]) {
+    await blank(w, 640);
+    const out = await page.evaluate(() => {
+      document.body.innerHTML = '<div class="ascroll-pill"><div class="ascroll-row">' + ['step', 'toggle', 'step', 'step'].map((k) => `<button class="ascroll-btn ascroll-${k}"></button>`).join('')
+        + '<span class="ascroll-readout">About 113 words a minute</span></div></div>';
+      const pill = document.querySelector('.ascroll-pill').getBoundingClientRect();
+      return [...document.querySelectorAll('.ascroll-row > *')].filter((el) => { const q = el.getBoundingClientRect(); return q.left < pill.left || q.right > pill.right || q.top < pill.top || q.bottom > pill.bottom; }).map((el) => el.className);
+    });
+    checked++;
+    for (const x of out) fails.push(`G5 ${w}x640: ${x} stands out of the pill`);
+  }
 } finally {
   await browser.close();
 }
 if (!checked) { console.error('e2e-dock-geometry: NOTHING CHECKED'); process.exit(1); }
 for (const f of fails) console.error(f);
 for (const k of Object.keys(DOCK_FIXES)) { const f = fails.find((x) => x.startsWith(k + ' ')); if (f) console.error(fixLine(DOCK_FIXES[k](f.slice(0, 120)))); }
-console.log(`e2e-dock-geometry: ${checked} layouts (${CASES.length} combinations x ${VIEWPORTS.length} viewports x with/without insets), ${fails.length} failures`);
+console.log(`e2e-dock-geometry: ${checked} layouts (${CASES.length} combinations x ${VIEWPORTS.length} viewports x with/without insets, and the auto-scroll pill at 320 and 344), ${fails.length} failures`);
 process.exit(fails.length ? 1 : 0);

@@ -47,6 +47,12 @@ describe('300 % leftovers (lw-ui-13)', () => {
   it('a title that is one long word stays whole on a phone', () => {
     for (const sel of ['.vot-large-text .note-card-num, .vot-large-text .note-card-title', '.vot-large-text .settings-group-head .settings-section-label', '.vot-large-text .jrn-grow-title']) expect(rule(sel), sel).toMatch(/font-size:\s*min\(var\(--ts-[a-z]+\),\s*\d+vw\)/);
   });
+  /* 2026-12-27, both engines: "Addendum" over the second part of "Christmas" ran 40 px off a 360 px screen, and "HAMASHIACH"
+     in a letter quoted beside Matthew 1 lost its last letter at the card's edge. Neither can be scrolled to. */
+  it('a heading inside a letter, and a letter quoted in a study\'s notes, lose nothing at the edge', () => {
+    expect(rule('.vot-large-text .letter-heading')).toMatch(/font-size:\s*min\(var\(--fs-24\),\s*16\.5vw\)/);
+    expect(rule('.vot-note-excerpt')).toMatch(/overflow-wrap:\s*break-word/);
+  });
   it('on a phone on its side a sheet keeps room for its words, and the Garden title keeps to two lines', () => {
     expect(RAW).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) and \(min-width: 600px\) \{\s*\.vot-large-text \.ui-sheet-foot:not\(\.is-stacked\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); \}\s*\.vot-large-text \.ui-sheet-foot > \.ui-btn \{ font-size: min\(var\(--ts-[a-z]+\), 7vh\); \}/);
     expect(rule('.garden-title')).toMatch(/font-size:\s*min\(var\(--ts-headline\),\s*7\.5vw\)/);

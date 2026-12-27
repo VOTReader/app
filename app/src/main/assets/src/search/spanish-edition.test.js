@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { parseReference } from './ref-parser.js';
 import { searchData, setSearchEdition } from './search-data.js';
+import { inTheApp } from '../../../../../../tools/translation-lines.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const g = /** @type {any} */ (globalThis);
@@ -98,7 +99,7 @@ describe('the tables a Spanish edition reads (i18n-text-n2)', () => {
     expect(searchData().SYNONYM_MAP.pastor).toContain('shepherd');
   });
 
-  it('SYNONYM_KEYS_ES is every English synonym key the RVR text holds as a word', () => {
+  it.skipIf(!inTheApp('rvr'))('SYNONYM_KEYS_ES is every English synonym key the RVR text holds as a word', () => {
     const RVR = vm.runInNewContext(readFileSync(resolve(here, '../data/bible-rvr.js'), 'utf8') + '\n;BIBLE_RVR');
     const fold = (/** @type {string} */ s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     const words = new Set();

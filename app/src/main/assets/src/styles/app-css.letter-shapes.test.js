@@ -43,6 +43,11 @@ describe('the published shapes of a letter', () => {
     expect(value('.letter-addendum-head', 'white-space')).toBe('normal');
   });
 
+  it('the words begin right under the header wherever the page arrows are set to stand: the circles are beside the title, far above them', () => {
+    const forArrows = RULES.filter((r) => r.sels.some((s) => s.includes('.arrows-') && s.includes('.letter-body')));
+    expect(forArrows.map((r) => r.sels.join(', ') + ' {' + r.body + '}')).toEqual([]);
+  });
+
   it('a heading inside a letter stands in its own letters, not in capitals', () => {
     expect(value('.letter-heading', 'text-transform')).toBeUndefined();
     expect(px(value('.letter-heading', 'font-size'))).toBeGreaterThan(18);

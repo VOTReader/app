@@ -18,7 +18,8 @@
 import { pl, NBSP, answersSourceNamed, answersInlinePieces, answersWordCount } from './answers-browse.js';
 import { answersSiteOrder } from './answers-site.js';
 import { answersSectionOf } from './answers-sections.js';
-import { isAttribution } from './answers-shelves.js';
+import { sourceCloses } from './answers-contents.js';
+import { isAttribution, isDateHead } from './answers-shelves.js';
 import { isMarkKind } from './mark-kinds.js';
 import { blockIndexOf } from './hl-keys.js';
 
@@ -158,7 +159,7 @@ export function answersSavedSum(s) {
 /**
  * Where a paragraph's words come from, in the shape a search hit carries (answersHitSource):
  * the source line that closes its passage and the date its header carries, or on a page of
- * prose (and words outside every passage) the section it sits in.
+ * prose (and words outside every passage, or between two) the section it sits in.
  * @param {any} item the topic's buildAnswersIndex entry
  * @param {number} index
  * @param {any[] | null} [sections] the topic's sidecar sections
@@ -166,9 +167,10 @@ export function answersSavedSum(s) {
  */
 export function answersParaSource(item, index, sections) {
   if (item && !item.prose) {
-    for (const p of item.passages) {
-      if (p.src === index || p.paras.some((q) => q.index === index)) return { index, src: p.src, date: p.date || '', sec: '' };
-    }
+    const of = (/** @type {number} */ i) => item.passages.find((/** @type {any} */ x) => x.src === i || x.paras.some((/** @type {any} */ q) => q.index === i));
+    const line = item.entry && item.entry.paragraphs[index];
+    const p = of(index) || (line && isDateHead(line.text) && of(index + 1));   // the dated line over a passage is of its letter too
+    if (p && (p.src === index || sourceCloses(item.entry.paragraphs, index, p.src))) return { index, src: p.src, date: p.date || '', sec: '' };
   }
   const s = answersSectionOf(sections || null, index);
   return { index, src: -1, date: '', sec: s ? (s.parent || s.section).title || '' : '' };
@@ -205,16 +207,18 @@ export function answersCardWords(passage) {
 /**
  * The card for a passage of a topic: its citation is the source line that closes the passage
  * (“Title” · Volume N; the line's own words where it names no letter of the app's, "From: Poured Out"), else the section and
- * the topic, else the topic; the date its header carries.
+ * the topic, else the topic; the date its header carries. Words that run on past that line are of two letters: the topic.
  * @param {any} entry
  * @param {any} item the topic's buildAnswersIndex entry
  * @param {number} index the passage's first paragraph
  * @param {string} passage the words, verbatim
  * @param {any[] | null} [sections]
+ * @param {number} [last] the last paragraph the words are from
  * @returns {AnswersCard}
  */
-export function answersCardFor(entry, item, index, passage, sections) {
-  const at = answersParaSource(item, index, sections);
+export function answersCardFor(entry, item, index, passage, sections, last = index) {
+  let at = answersParaSource(item, index, sections);
+  if (at.src >= 0 && last > at.src) at = { index, src: -1, date: '', sec: '' };
   const p = at.src >= 0 && entry && entry.paragraphs ? entry.paragraphs[at.src] : null;
   const sp = answersSourceNamed(p);
   const title = entry ? entry.title : '';

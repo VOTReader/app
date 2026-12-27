@@ -3,23 +3,24 @@
    the song page at the open feels odd"; the design is number five of songs2). Cluster D; AudioManagerSheet puts it on
    its full screen in a reading's place and hands it the controls.
 
-     above the cover   what stays: the song's name, the letter it comes from
-     the covers        side by side: sideways is always another version of this song, made by this person or another
-     under it          what changes: who made it, how it sounds, how long; "20 versions ⌄" lays all of them out
+     above the cover   its name, and the letter it sings: the versions of a letter can each have a name of their own
+     the covers        side by side: sideways is always another version, made by this person or another, the whole letter first
+     under it          who made it, how it sounds, how long, whether it is a part; "20 versions ⌄" lays all of them out
      the people        a cover for each, the one playing ringed
      the words         on the letter's own lines, the sung one gold. A change of version goes on at that line
                        (utils/song-words.js). Scroll them and they take the page; pull down and the cover is back
-     after the words   another song of this name (never taken for a version), more songs from this letter
+     after the words   what is not a version of it: more from this letter, by whose words they are, and another song of this name
 
-   Next and Previous are another song. The page is always the version that sounds.
+   Next and Previous go through the list it plays in: from a letter, its versions. The page is always the one that sounds.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
-import { SongCatalog, songThumbUrl } from '../../utils/song-catalog.js';
-import { songPeople, personName, versionWord, songPlace, songFromLine } from '../../utils/song-people.js';
-import { leadNow } from '../../utils/song-places.js';
+import { SongCatalog, areTakes, songThumbUrl } from '../../utils/song-catalog.js';
+import { songPeople, personName, plainTitle, versionWord, songPart, songPlace, songFromLine, songUnit } from '../../utils/song-people.js';
+import { rankOf, songLine } from '../../utils/song-places.js';
 import { letterLines, songWords, sameLine } from '../../utils/song-words.js';
+import { sungTimes } from '../../utils/song-times.js';
 import { shareSongs, songLink } from '../../utils/song-link.js';
 import { SongKeep, formatSongBytes } from '../../utils/song-keep.js';
 import { SongVotes } from '../../utils/song-votes.js';
@@ -37,7 +38,7 @@ import { useDragToClose } from './SheetHandle.jsx';
 import { playerFailLine } from './player-open.js';
 import { sayDone } from './queue-menu.js';
 import { ActionSheet } from './SelectField.jsx';
-import { ListGroup, ListRow } from './UiParts.jsx';
+import { ListGroup, ListRow, SectionLabel } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
 /** @typedef {import('../../utils/song-catalog.js').Song} Song */
@@ -56,16 +57,19 @@ const _letters = new Map();
 /** @type {WeakMap<object, Map<string, SongWords | null>>} */
 const _words = new WeakMap();
 
-/** A version's words on the letter's lines, worked out once. @param {Song} song @param {any} lyrics @returns {SongWords | null} */
+/** A version's words on the letter's lines, worked out once. Those of a song that came without times, or without any, stand in the
+ *  app's own table (song-times.js), so they are there before its words file is, or in its place.
+ *  @param {Song} song @param {any} lyrics @returns {SongWords | null} */
 function wordsOf(song, lyrics) {
-  if (!lyrics) return null;
+  const sung = SongCatalog.isWordOnly(song) ? sungTimes(song.id) : null;
+  if (!lyrics && (!sung || sung.inside)) return null;
   const key = letterKeyOf(song);
   const unit = key ? unitOfKey(key) : null;
   if (unit && !_letters.has(key)) _letters.set(key, letterLines(key, unitParas(unit, null)));
   const at = unit ? key : '';
-  let known = _words.get(lyrics);
-  if (!known) { known = new Map(); _words.set(lyrics, known); }
-  if (!known.has(at)) known.set(at, songWords(lyrics, unit ? _letters.get(key) || null : null, SongCatalog.isWordOnly(song)));
+  let known = _words.get(lyrics || song);
+  if (!known) { known = new Map(); _words.set(lyrics || song, known); }
+  if (!known.has(at)) known.set(at, songWords(lyrics, unit ? _letters.get(key) || null : null, SongCatalog.isWordOnly(song), sung));
   return known.get(at) || null;
 }
 
@@ -86,7 +90,13 @@ async function changeVersion(from, to, still) {
 }
 
 /** What a version is, said whole: a letter read aloud without music has no sound to name. @param {Song} s @param {string} [by] */
-const said = (s, by = ', ') => [personName({ name: s.cr || '' }), versionWord(s), songClock(s.d)].filter(Boolean).join(by);
+const said = (s, by = ', ') => [personName({ name: s.cr || '' }), versionWord(s), songClock(s.d), songPart(s)].filter(Boolean).join(by);
+
+/** What a version says where the next may say something longer: each stands in the room of the longest, so the page keeps still.
+ *  @param {{ all: string[], now: string, end?: any }} props  end: a sign after it */
+const Steady = ({ all, now, end }) => (
+  <span className="sp-steady">{[...new Set([now, ...all])].map((t) => <span key={t} aria-hidden={t === now ? undefined : 'true'}><Name end={end}>{t}</Name></span>)}</span>
+);
 
 /* ── the covers side by side ────────────────────────────────────────────── */
 
@@ -110,11 +120,11 @@ const GAP_PX = 18;
 
 /**
  * This version's cover and the next one on either side, moved by a finger, the keys or a change made elsewhere.
- * @param {{ versions: Song[], at: number, size: number, width: number, held: boolean, isOff: (s: Song) => boolean,
+ * @param {{ versions: Song[], at: number, size: number, width: number, held: boolean, isOff: (s: Song) => boolean, sayAs: (s: Song) => string,
  *   onGo: (s: Song) => boolean, onNear: (i: number, share: number) => void, onPlay: () => void }} props
  *   at: the version that plays, or that is on its way; onGo: false when it is refused; onNear: the one nearest the middle
  */
-function Covers({ versions, at, size, width, held, isOff, onGo, onNear, onPlay }) {
+function Covers({ versions, at, size, width, held, isOff, sayAs, onGo, onNear, onPlay }) {
   const [shown, setShown] = React.useState(at);
   const off = React.useRef(0);
   const anim = React.useRef(0);
@@ -199,7 +209,7 @@ function Covers({ versions, at, size, width, held, isOff, onGo, onNear, onPlay }
           <BigCover song={s} />
           {d ? (
             <button type="button" className="sp-card-hit" onClick={() => go(d)}
-              aria-label={(d > 0 ? 'Next' : 'Previous') + ' version: ' + said(s)} />
+              aria-label={(d > 0 ? 'Next' : 'Previous') + ' version: ' + sayAs(s)} />
           ) : held ? <button type="button" className="sp-card-hit" onClick={onPlay} aria-label="Play"><span className="sp-play"><PlayIcon /></span></button> : null}
         </div>
       ))}
@@ -221,9 +231,6 @@ function VersionTile({ song, name, more = '', others = [], on, off, label, onCli
   );
 }
 
-/** Which take a version is, by its label ("Cinematic · Take 6"); the ones without a number come first. @param {Song} s */
-const takeOf = (s) => Number((/\btake (\d+)/i.exec(s.v) || [])[1]) || 0;
-
 /** One person's songs, over the page he is on. @param {string} name @returns {(() => void) | null} */
 function personPage(name) {
   const known = name && typeof window !== 'undefined' && typeof window.__openSongs === 'function'
@@ -233,47 +240,51 @@ function personPage(name) {
 
 /* ── what stands after the words ────────────────────────────────────────── */
 
-const plain = (/** @type {string} */ t) => t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '');
-
 /**
- * The songs that are not versions of this one, and yet belong beside it: another song of its name, more from its letter.
- * @param {any} fam @returns {{ same: any[], more: any[] }}
+ * The songs that are not versions of this one, and yet belong beside it, each with its versions: from its letter, the ones in
+ * the letter's own words (read aloud, in another language), partly in them, in the flock's own; then others of its name.
+ * @param {Song | null} song @returns {Song[][][]}
  */
-function besideSong(fam) {
-  const src = fam && songPlace(fam) ? fam.src.k + fam.src.id : '';
-  const name = fam ? plain(fam.t) : '';
-  const others = fam ? SongCatalog.families().filter((f) => f.id !== fam.id && SongCatalog.featuredOf(f)) : [];
-  const more = src ? others.filter((f) => f.src.k + f.src.id === src && songPlace(f)) : [];
-  return { more, same: others.filter((f) => plain(f.t) === name && !more.includes(f)) };
+function besideSong(song) {
+  /** @type {Song[][][]} */
+  const out = [[], [], [], []];
+  if (!song) return out;
+  const from = (/** @type {Song} */ s) => s.src.k + s.src.id, letter = songPlace(song) ? from(song) : '', name = plainTitle(SongCatalog.songTitle(song)), own = SongCatalog.takesOf(song);
+  for (const fam of SongCatalog.families()) {
+    const versions = SongCatalog.versionsOf(fam), named = versions.length > 0 && plainTitle(SongCatalog.songTitle(versions[0])) === name;
+    for (const s of versions) {
+      const group = from(s) === letter && songPlace(s) ? out[rankOf(s)] : named ? out[3] : null;
+      if (!group || own.includes(s)) continue;
+      const same = group.find((l) => l[0].f === s.f && areTakes(l[0], s));
+      if (same) same.push(s); else group.push([s]);
+    }
+  }
+  return out;
 }
 
-/** @param {{ title: string, families: any[] }} props */
-function BesideRows({ title, families }) {
-  if (!families.length) return null;
-  const leads = families.map((f) => leadNow(SongCatalog.versionsOf(f))), ids = leads.map((s) => s.id);
+/** @param {{ title: string, songs: Song[][] }} props */
+function BesideRows({ title, songs }) {
+  if (!songs.length) return null;
+  const rows = songs.map((l) => songLine(l)), ids = rows.map((r) => r.lead.id);
   return (
     <ListGroup label={title} className="sp-beside">
-      {families.map((f, i) => {
-        const versions = SongCatalog.versionsOf(f), people = songPeople(versions), one = leads[i];
-        const who = people.length > 1 ? people[0].name ? people[0].name + ' and ' + (people.length - 1) + (people.length > 2 ? ' others' : ' other') : '' : personName(people[0]);
-        return (
-          <ListRow key={f.id} lead={<SongCover song={one} className="ui-row-lead is-cover" />} title={f.t} chevron={false}
-            meta={[who, versions.length > 1 ? versions.length + ' versions' : versionWord(one)].filter(Boolean).join(' · ')} ariaLabel={'Play ' + f.t}
-            onClick={() => { AudioPlayer.playSongs({ ids: ids.slice(i).concat(ids.slice(0, i)), label: title }); }} />
-        );
-      })}
+      {rows.map((r, i) => (
+        <ListRow key={r.lead.id} lead={<SongCover song={r.lead} className="ui-row-lead is-cover" />} title={r.title} chevron={false}
+          meta={[r.line, r.count ? '' : versionWord(r.lead)].filter(Boolean).join(' · ')} ariaLabel={'Play ' + r.title}
+          onClick={() => { AudioPlayer.playSongs({ ids: ids.slice(i).concat(ids.slice(0, i)), label: title }); }} />
+      ))}
     </ListGroup>
   );
 }
 
 /* ── the words ──────────────────────────────────────────────────────────── */
 
-const WordsPara = React.memo(function WordsPara(/** @type {{ para: import('../../utils/song-words.js').WordsPara, now: number }} */ { para, now }) {
+const WordsPara = React.memo(function WordsPara(/** @type {{ para: import('../../utils/song-words.js').WordsPara, now: number, sung: Set<number> }} */ { para, now, sung }) {
   return (
     <p dir="auto" className={(para.verse ? '' : 'is-prose') + (para.kind ? ' is-' + para.kind : '') + (para.tight ? ' is-tight' : '')}>
       {para.lines.map((ln, i) => (
         <span key={i} className="sp-line">
-          {ln.map((x, k) => <React.Fragment key={x.c}>{k ? ' ' : ''}<span data-c={x.c} className={x.c === now ? 'is-now' : undefined}>{x.t}</span></React.Fragment>)}
+          {ln.map((x, k) => <React.Fragment key={x.c}>{k ? ' ' : ''}<span data-c={x.c} className={x.c === now ? 'is-now' : sung.has(x.c) ? 'is-sung' : undefined}>{x.t}</span></React.Fragment>)}
         </span>
       ))}
     </p>
@@ -317,16 +328,12 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
     if (typeof load === 'function') Promise.resolve(load()).catch(() => {});
   }, []);
 
-  const fam = song ? SongCatalog.familyById(song.f) : null;
-  const { people, versions } = React.useMemo(() => {
-    const all = SongCatalog.versionsOf(fam);
-    const list = song && !all.some((s) => s.id === song.id) ? [song].concat(all) : all;
-    const by = songPeople(list).map((p) => ({ ...p, songs: p.songs.slice().sort((a, b) => takeOf(a) - takeOf(b)) }));
-    return { people: by, versions: by.flatMap((p) => p.songs) };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a song's versions change with the catalog alone
-  }, [fam, song && !fam ? song.id : '']);
+  const versions = React.useMemo(() => SongCatalog.takesOf(song), [song]);
+  const people = React.useMemo(() => songPeople(versions), [versions]);
   const many = versions.length > 1;
-  const title = (many && fam ? fam.t : '') || track.title || 'Untitled song';
+  /** The names its versions go by: more than one where people sing a letter by a name of their own. */
+  const names = React.useMemo(() => [...new Set(versions.map(SongCatalog.songTitle))], [versions]);
+  const sayAs = (/** @type {Song} */ s) => (names.length > 1 ? SongCatalog.songTitle(s) + ', ' : '') + said(s);
 
   /** The version asked for while its words are looked up; '' when the one that plays is the one shown. */
   const [want, setWant] = React.useState('');
@@ -364,19 +371,24 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const [nearAt, setNearAt] = React.useState(at);
   const nearNow = React.useRef(at);
   const cap = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const head = React.useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const onNear = (/** @type {number} */ i, /** @type {number} */ share) => {
-    if (cap.current) cap.current.style.opacity = String(Math.min(1, Math.max(0, 1 - Math.min(share, 1 - share) * 1.8)));
+    const ink = String(Math.min(1, Math.max(0, 1 - Math.min(share, 1 - share) * 1.8)));
+    if (cap.current) cap.current.style.opacity = ink;
+    if (head.current && names.length > 1) head.current.style.opacity = ink;
     if (nearNow.current !== i) { nearNow.current = i; setNearAt(i); }
   };
   const near = versions[nearAt] || versions[at] || song;
+  const title = near ? SongCatalog.songTitle(near) : track.title || 'Untitled song';
 
   const lyrics = useSongLyrics(song);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the letters' own version stands for what wordsOf reads of them
-  const words = React.useMemo(() => (song && lyrics ? wordsOf(song, lyrics) : null), [id, lyrics, corpora]);
+  const words = React.useMemo(() => (song ? wordsOf(song, lyrics) : null), [id, lyrics, corpora]);
   const find = React.useMemo(() => (words && words.at.length ? (/** @type {number} */ t) => { const i = lyricLineAt(words.at, t); return i < 0 ? -1 : words.at[i].c; } : null), [words]);
+  /** The lines this version sings, with a second to go to. */
+  const sung = React.useMemo(() => new Set(words ? words.at.map((x) => x.c) : []), [words]);
   const time = Number(state.time) || 0;
   const now = useLiveIndex(find, time);
-  const beside = React.useMemo(() => besideSong(fam), [fam, corpora]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* The words take the page when they are scrolled, or from the start where the letters are large. */
   const page = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -385,7 +397,10 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const side = room.h <= 500 && room.w >= 600;
   const [read, setRead] = React.useState(/** @type {boolean | null} */ (null));
   const [away, setAway] = React.useState(false);
-  React.useEffect(() => { setRead(null); setAway(false); }, [fam ? fam.id : id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /** The song, whichever version of it plays. */
+  const which = many ? versions[0].id : id;
+  React.useEffect(() => { setRead(null); setAway(false); }, [which]);
+  const beside = React.useMemo(() => besideSong(song), [which, song && SongCatalog.songTitle(song), corpora]);   // eslint-disable-line react-hooks/exhaustive-deps
   const reading = !side && (read === null ? large && !!(words && words.at.length) && !state.restoring : read);
   const box = useFollowWords((words && words.of) || id, now, { follow: !away });
   const settle = React.useRef(/** @type {any} */ (0));
@@ -410,8 +425,9 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const hear = (/** @type {any} */ e) => {
     const el = e.target && e.target.closest ? e.target.closest('[data-c]') : null;
     const sel = typeof window.getSelection === 'function' ? window.getSelection() : null;
-    const line = el && words ? words.at.find((x) => x.c === Number(el.dataset.c)) : null;
-    if (!line || (sel && !sel.isCollapsed)) return;
+    if (!el || !words || (sel && !sel.isCollapsed)) return;
+    const line = words.at.find((x) => x.c === Number(el.dataset.c));
+    if (!line) { sayDone(sung.size ? 'Not sung in this version' : 'This song can’t jump to a line yet'); return; }
     setAway(false);
     box.letGo();
     AudioPlayer.seek(line.s);
@@ -428,7 +444,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   /** One cover for each who made it, theirs that plays or was heard last; for one person's versions, each of them. */
   const row = !rowed ? [] : byPerson
     ? people.map((p) => ({ key: p.name, song: (near && nearPerson === p.name && near) || theirs(p.name, p.songs), name: personName(p), songs: p.songs, on: nearPerson === p.name }))
-    : versions.map((s) => ({ key: s.id, song: s, name: versionWord(s) || songClock(s.d), songs: [s], on: !!near && near.id === s.id }));
+    : versions.map((s) => ({ key: s.id, song: s, name: names.length > 1 ? SongCatalog.songTitle(s) : versionWord(s) || songClock(s.d), songs: [s], on: !!near && near.id === s.id }));
   const versionsOf = (/** @type {{ songs: Song[] }} */ c) => (c.songs.length > 1 ? c.songs.length + ' versions' : '');
   const rowLabel = (/** @type {{ name: string, songs: Song[] }} */ c) => [c.name, versionsOf(c)].filter(Boolean).join(', ');
   const strip = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -441,7 +457,10 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const [sheet, setSheet] = React.useState(/** @type {'' | 'versions' | 'menu'} */ (''));
   const close = React.useCallback(() => setSheet(''), []);
   const place = song ? songPlace(song) : null;
-  const fromLine = songFromLine(song);
+  // A song by another name than its letter's says which letter it sings, unless that name is a paragraph.
+  const byName = !!place && place.title.length > 0 && place.title.length <= 64 && !!song && SongCatalog.isWordOnly(song) && plainTitle(place.title) !== plainTitle(title);
+  const fromLine = byName && place ? place.title : songFromLine(song);
+  const unit = !song ? '' : song.src.k === 'bible' ? 'passage' : songUnit(song);
   const [book, chapter] = place && !place.key && song ? song.src.id.split(':') : [];
   const text = !place ? null : place.key ? { key: place.key, title: place.title } : { key: 'bible-kjv:' + book, partLabel: 'Chapter ' + chapter, title: place.line };
   const openLetter = text && typeof window !== 'undefined' && typeof window.__openAudioText === 'function'
@@ -451,6 +470,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const kind = !song ? '' : SongCatalog.isWordOnly(song) ? 'The Lord’s Word only' : SongCatalog.songMixLabel(song) ? 'Partly the Word' : '';
   const failLine = playerFailLine(state);
   const nameTap = near ? openPerson(nearPerson) : null;
+  const nameLine = <Steady all={people.map(personName)} now={personName({ name: nearPerson })} end={nameTap ? <UiIcon name="chev" size="sm" /> : null} />;
 
   // The head and the song's name are the drag zone; a tap on the small title brings the cover back.
   const grab = useDragToClose(onClose, (target) => /** @type {HTMLElement | null} */ (target.closest('.audio-manager-sheet')));
@@ -476,20 +496,19 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
 
       <div className="sp-hero" aria-hidden={reading || undefined}>
         <div className="sp-hero-in">
-          <h2 className="sp-title" id="audio-manager-title" {...grab} onClick={undefined}>{title}</h2>
+          <h2 className="sp-title" id="audio-manager-title" ref={head} {...grab} onClick={undefined}><Steady all={names} now={title} /></h2>
           {fromLine ? (openLetter
             ? <button type="button" className="sp-from" onClick={openLetter}>{fromLine}<UiIcon name="chev" size="sm" /></button>
             : <p className="sp-from">{fromLine}</p>) : null}
           {song ? (
-            <Covers key={fam ? fam.id : id} versions={versions} at={at} size={size} width={width} isOff={isOff}
+            <Covers key={which} versions={versions} at={at} size={size} width={width} isOff={isOff} sayAs={sayAs}
               held={!!state.restoring && !(time > 0)} onPlay={() => AudioPlayer.toggle()} onGo={go} onNear={onNear} />
           ) : <SongCover song={{ id }} className="sp-cover sp-alone" />}
           {near ? (
             <div className="sp-cap" ref={cap}>
-              {nameTap ? <button type="button" className="sp-name" onClick={nameTap}>{personName({ name: nearPerson })}<UiIcon name="chev" size="sm" /></button>
-                : <span className="sp-name">{personName({ name: nearPerson })}</span>}
-              <p className="sp-what">
-                <span>{[versionWord(near), songClock(near.d)].filter(Boolean).join(' · ')}</span>
+              {nameTap ? <button type="button" className="sp-name" onClick={nameTap}>{nameLine}</button> : <span className="sp-name">{nameLine}</span>}
+              <p className={'sp-what' + (versions.some(songPart) ? ' has-parts' : '')}>
+                <span>{[versionWord(near), songClock(near.d), songPart(near)].filter(Boolean).join(' · ')}</span>
                 {many ? <button type="button" className="sp-count" aria-haspopup="dialog" onClick={() => setSheet('versions')}>{versions.length + '\u00a0versions'}<UiIcon name="down" size="sm" /></button> : null}
               </p>
             </div>
@@ -518,16 +537,16 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
         onTouchMove={(e) => { hand(); const dy = e.touches[0].clientY - y0.current; if (dy < -14) setReading(true); else if (dy > 40 && e.currentTarget.scrollTop <= 0) setReading(false); }}
         onWheel={(e) => { hand(); if (e.deltaY > 0) setReading(true); else if (e.currentTarget.scrollTop <= 0) setReading(false); }}
         onKeyDown={(e) => { if (e.target !== e.currentTarget) return; hand(); if (/^(ArrowDown|PageDown|End)$/.test(e.key)) setReading(true); else if (/^(ArrowUp|PageUp|Home)$/.test(e.key) && e.currentTarget.scrollTop <= 0) setReading(false); }}>
-        {words ? <div className={'sp-text' + (words.at.length ? ' is-live' : '')}>{words.paras.map((p, i) => <WordsPara key={(words.of || id) + i} para={p} now={p.lines.some((ln) => ln.some((x) => x.c === now)) ? now : -1} />)}</div>
+        {words ? <div className="sp-text">{words.paras.map((p, i) => <WordsPara key={(words.of || id) + i} para={p} sung={sung} now={p.lines.some((ln) => ln.some((x) => x.c === now)) ? now : -1} />)}</div>
           : song && song.dl === 'instrumental' ? <p className="sp-none">Instrumental</p> : null}
-        <BesideRows title={beside.same.length > 1 ? 'Other songs with this name' : 'Another song with this name'} families={beside.same} />
-        <BesideRows title={fam && fam.src && fam.src.k === 'bible' ? 'More from this passage' : 'More from this letter'} families={beside.more} />
+        {['More from', 'With words from', 'Inspired by'].map((t, i) => <BesideRows key={t} title={t + ' this ' + unit} songs={beside[i]} />)}
+        <BesideRows title={beside[3].length > 1 ? 'Other songs with this name' : 'Another song with this name'} songs={beside[3]} />
       </div>
 
       {dock}
 
       {sheet === 'versions' && song ? (
-        <VersionsSheet title={title} people={people} versions={versions} now={want || id} isOff={isOff} onGo={go} openPerson={openPerson} onClose={close}
+        <VersionsSheet title={names.length > 1 && place ? place.title || place.line : title} named={names.length > 1} versions={versions} now={want || id} isOff={isOff} sayAs={sayAs} onGo={go} openPerson={openPerson} onClose={close}
           line={words && now >= 0 ? words.clauses[now] : ''} first={words && words.at.length ? words.clauses[words.at[0].c] : ''} />
       ) : null}
       {sheet === 'menu' && song ? <SongMenu song={song} title={title} onSheet={onSheet} sleepValue={sleepValue} upValue={upValue} onClose={close} /> : null}
@@ -535,14 +554,31 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   );
 }
 
+/**
+ * What Next will bring, between the two times: by its name, or where that is the one playing, by who made it, or how it sounds
+ * and how long it is. With no signal it is the next one on this phone, as the player passes over the rest. A tap shows Up next.
+ * @param {{ song: Song | null, queue: any[], qi: number, round: boolean, onOpen: () => void }} props round: after the last comes the first
+ */
+export function SongNext({ song, queue, qi, round, onOpen }) {
+  const online = useSongsOnline();
+  useStoreVersion(SongKeep);
+  const t = queue.slice(qi + 1).concat(round ? queue.slice(0, qi) : []).find((x) => online || SongKeep.isKept(songIdOfKey(x.key) || ''));
+  if (!t) return null;
+  const next = SongCatalog.songById(songIdOfKey(t.key) || ''), title = next ? SongCatalog.songTitle(next) : t.title || 'Untitled song';
+  const word = !next || !song || plainTitle(title) !== plainTitle(SongCatalog.songTitle(song)) ? title
+    : next.cr !== song.cr ? personName({ name: next.cr || '' }) : [versionWord(next), songClock(next.d)].filter(Boolean).join(' · ');
+  return <button type="button" className="sp-next" aria-haspopup="dialog" onClick={onOpen}>{'Next: ' + word}<UiIcon name="chev" size="sm" /></button>;
+}
+
 /* ── its sheets ─────────────────────────────────────────────────────────── */
 
 /**
- * All versions, by who made them, the sung line over them. A tap plays one at that line and the sheet stays, to try the next.
- * @param {{ title: string, people: any[], versions: Song[], now: string, line: string, first: string, isOff: (s: Song) => boolean, onGo: (s: Song) => boolean,
- *   openPerson: (name: string) => (() => void) | null, onClose: () => void }} props
+ * All versions, by who made them, the sung line over them; those that sing a part stand under that word. A tap plays one at that
+ * line and the sheet stays, to try the next.
+ * @param {{ title: string, named: boolean, versions: Song[], now: string, line: string, first: string, isOff: (s: Song) => boolean, sayAs: (s: Song) => string,
+ *   onGo: (s: Song) => boolean, openPerson: (name: string) => (() => void) | null, onClose: () => void }} props  named: they go by names of their own
  */
-function VersionsSheet({ title, people, versions, now, line, first, isOff, onGo, openPerson, onClose }) {
+function VersionsSheet({ title, named, versions, now, line, first, isOff, sayAs, onGo, openPerson, onClose }) {
   // Between two lines the last one stands on, in quiet ink; before anything is sung, the first.
   const sung = React.useRef('');
   if (line) sung.current = line;
@@ -558,21 +594,27 @@ function VersionsSheet({ title, people, versions, now, line, first, isOff, onGo,
         onSelect: () => { void SongKeep.keep(left.map((s) => s.id)).then((r) => sayDone(r.text || 'Downloading: ' + title)); } }] : []),
     ]}>
       {first ? <p className={'sp-sung' + (line ? '' : ' is-still')} aria-hidden="true">{line || sung.current || first}</p> : null}
-      <div className="sp-walls">
-        {people.map((p) => {
-          const open = openPerson(p.name);
-          return (
-            <section key={p.name} className={p.songs.length > 1 ? 'is-full' : ''}>
-              {open ? <button type="button" className="sp-who" onClick={open}><span><Name end={<UiIcon name="chev" size="sm" />}>{personName(p)}</Name></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
-              <div className="sp-wall" role="radiogroup" aria-label={personName(p)}>
-                {p.songs.map((/** @type {Song} */ s) => (
-                  <VersionTile key={s.id} song={s} name={versionWord(s) || songClock(s.d)} more={versionWord(s) ? songClock(s.d) : ''} on={s.id === now} off={isOff(s)} label={said(s)} onClick={() => { onGo(s); }} />
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+      {[versions.filter((s) => !s.pt), versions.filter((s) => s.pt)].map((list, i) => (list.length ? (
+        <React.Fragment key={i}>
+          {i ? <SectionLabel>{songPart(list[0])}</SectionLabel> : null}
+          <div className={'sp-walls' + (named ? ' is-named' : '')}>
+            {songPeople(list).map((p) => {
+              const open = openPerson(p.name);
+              return (
+                <section key={p.name} className={p.songs.length > 1 ? 'is-full' : ''}>
+                  {open ? <button type="button" className="sp-who" onClick={open}><span><Name end={<UiIcon name="chev" size="sm" />}>{personName(p)}</Name></span></button> : <h3 className="sp-who">{personName(p)}</h3>}
+                  <div className="sp-wall" role="radiogroup" aria-label={personName(p)}>
+                    {p.songs.map((s) => {
+                      const [name, ...more] = [named ? SongCatalog.songTitle(s) : '', versionWord(s), songClock(s.d)].filter(Boolean);
+                      return <VersionTile key={s.id} song={s} name={name} more={more.join(' · ')} on={s.id === now} off={isOff(s)} label={sayAs(s)} onClick={() => { onGo(s); }} />;
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </React.Fragment>
+      ) : null))}
     </ActionSheet>
   );
 }

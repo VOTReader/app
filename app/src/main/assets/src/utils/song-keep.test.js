@@ -949,6 +949,18 @@ describe('song-keep — kept playlists that grow', () => {
     expect(SongKeep.keepGrowingSets()).toBe(0);    // kept already: nothing new
   });
 
+  it('kept as one of each, a song that is here stays the one, though the catalog now leads with a newer version', async () => {
+    const led = { ...grown(), songs: grown().songs.map((s) => (s.id === A1 ? { ...s, cr: null } : s.id === A2 ? { ...s, cr: 'Taylor', lyr: 1 } : s)) };
+    Songs.adoptSongCatalog(led);
+    expect(Songs.songsForKey('words', true).map((s) => s.id)).toContain(A2);
+    await SongKeep.keep([A1]);
+    await vi.waitFor(() => { expect(SongKeep.isKept(A1)).toBe(true); });
+    sets([{ k: 'words', all: false, grow: true, at: Date.parse('2026-11-28T10:00:00Z') }]);
+    expect(SongKeep.keepGrowingSets()).toBe(0);
+    const { oneOfEach } = await import('./song-keep.js');
+    expect(oneOfEach(Songs.songsForKey('words', false).filter((s) => s.f === 'fam-a')).map((s) => s.id), 'and the list is all here').toEqual([A1]);
+  });
+
   it('runs by itself when a catalog arrives', async () => {
     sets([{ k: 'words', all: true, grow: true, at: Date.parse('2026-11-28T10:00:00Z') }]);
     Songs.adoptSongCatalog(grown());

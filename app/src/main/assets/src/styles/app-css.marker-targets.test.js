@@ -54,24 +54,36 @@ function decls(selector) {
   return out;
 }
 
-const MARKERS = ['.hl-note-icon', '.inline-link-icon'];
+const ICONS = ['.hl-note-icon', '.verse-link-icon', '.inline-link-icon'];
 
 describe('#10 — the markers in the reading text take a tap near them', () => {
-  it.each(MARKERS)('%s carries an invisible box the size of its line around its glyph', (m) => {
-    expect(decls(m).position).toBe('relative');
-    const box = decls(m + '::before');
-    expect(box.content).toBe("''");
-    expect(box.position).toBe('absolute');
-    const [v, h] = String(box.inset).split(/\s+/).map((x) => -parseFloat(x));
-    expect(v).toBeGreaterThanOrEqual(7);       // 14 px + 2 x 8 = 30 px tall: the line, not the lines around it
-    expect(v).toBeLessThanOrEqual(9);
-    expect(h).toBeGreaterThanOrEqual(10);      // 34 px wide
+  it.each(ICONS)('%s has its tap area on the glyph itself, above any neighbour\'s box', (m) => {
+    const svg = decls(m + ' svg');
+    expect(svg['box-sizing']).toBe('content-box');
+    const [v, h] = svg.padding.split(/\s+/).map(parseFloat);
+    expect(2 * v + parseFloat(svg.height)).toBeGreaterThanOrEqual(30);   // the line, not the lines around it
+    expect(2 * v + parseFloat(svg.height)).toBeLessThanOrEqual(34);
+    expect(2 * h + parseFloat(svg.width)).toBeGreaterThanOrEqual(34);
+    expect(svg['z-index']).toBe('1');
   });
 
-  it.each(MARKERS)('%s keeps its glyph above any neighbour\'s box', (m) => {
-    const svg = decls(m + ' svg');
-    expect(svg.position).toBe('relative');
-    expect(svg['z-index']).toBe('1');
+  /* A line may break before a box of its own, joiner or not, and in Safari behind it too: one linked verse in ten had its
+     icon alone on the next line, and on an iPhone one in seven that had a note's icon there as well. */
+  it.each(ICONS)('%s is room in the line of its word, never a box that can stand alone on the next', (m) => {
+    expect(decls(m).display).toBeUndefined();
+    expect(decls(m)['white-space']).toBe('nowrap');
+    expect(decls(m + '::before').content).toBe('"\\2060"');   // a verse ends with it: nothing after it, the padding alone broke off
+    expect(decls(m + ' svg').position).toBe('absolute');
+    expect(decls(m + '-badge').display).toBeUndefined();
+  });
+
+  it('a link\'s tap area leaves the note\'s icon before it alone', () => {
+    const roomBefore = parseFloat(decls('.inline-link-icon')['padding-inline-start']) - parseFloat(decls('.inline-link-icon svg').width) - 1;
+    for (const note of ['.hl-keep', '.hl-note-icon']) {
+      const svg = decls(note + ' + .inline-link-icon svg');
+      expect(parseFloat(svg['padding-inline-start'])).toBe(roomBefore);   // from the end of the note's glyph on
+      expect(parseFloat(svg['inset-inline-start'])).toBe(0);              // and the link's own glyph stays where it is
+    }
   });
 
   it('a stacked note marker\'s count stays above its glyph', () => {

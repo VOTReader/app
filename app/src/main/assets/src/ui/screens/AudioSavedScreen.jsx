@@ -22,7 +22,8 @@ import { pageWord } from '../../utils/reading-order.js';
 import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { secondsOf } from '../../utils/audio-lengths.js';
 import { readerName } from '../../utils/download-tree.js';
-import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { foldLower } from '../../utils/fold-accents.js';
 
@@ -50,10 +51,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
   useAudioPositions();
   // The VOT registry and manifest are lazy, and a row REBUILDS its collection around itself rather than playing alone
   // (2026-08-10), which it can only do once those have landed. This screen is reachable directly (a restored tab).
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, []);
-  useStoreVersionByName('__votCorpus');
+  useLazyCorpus('vot');
   // The song catalog is fetched once per launch; the saved songs name themselves once it is in.
   useStoreVersion(SongCatalog);
   React.useEffect(() => { if (!SongCatalog.loaded) void SongCatalog.load(); }, []);
@@ -142,9 +140,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
       {menuTrack ? (
         <ActionSheet open onClose={() => setMenuFor(null)} title={trackName(menuTrack)} sub={trackMeta(menuTrack)}
           actions={[
-            ...queueMenuItems({ tracks: [menuTrack], name: trackName(menuTrack) }).map((m) => ({
-              id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to Up next' : m.text, onSelect: m.onSelect,
-            })),
+            ...queueMenuItems({ tracks: [menuTrack], name: trackName(menuTrack) }),
             ...(hasTextDestination(menuTrack) ? [{ id: 'open', icon: 'book', label: 'Open the ' + pageWord(textKeyOf(menuTrack) || ''), onSelect: () => onOpenTrack(menuTrack) }] : []),
           ]} />
       ) : null}

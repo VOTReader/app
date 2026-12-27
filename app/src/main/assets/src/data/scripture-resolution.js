@@ -94,7 +94,7 @@ export const LETTER_SCREEN_SET = new Set(COLLECTIONS.map(c => c.letterScreen).co
 
 /* ═══════════════════════════════════════════════════════════════
    SCRIPTURE REFERENCE PRIMITIVES
-   Shared by lookupVersesFromBooks and searchNavIndex.
+   Read by lookupVersesFromBooks.
 ═══════════════════════════════════════════════════════════════ */
 
 export function _allBooks() { return window.__ALL_BOOKS || (typeof BOOKS !== 'undefined' ? BOOKS : {}); }
@@ -346,11 +346,12 @@ export function findBook(rawName) {
  * MATTHEW corpora and falling back to the endpoint's saved preview/text. A
  * range ("Romans 8:1-4": verse 1, verseEnd 4) gives all of its verses.
  * @param {{ type?: string, bookId?: string, chapter?: number, verse?: number, verseEnd?: number, preview?: string, text?: string }} endpoint
+ * @param {(verse: any) => string} [say]  a verse's words in another Bible (data/translations.js inReadersBible)
  * @returns {string}
  */
-export function resolveVerseText(endpoint) {
+export function resolveVerseText(endpoint, say = (v) => v.text) {
   const { verse, verseEnd } = endpoint, words = (/** @type {any[]} */ verses) => (verses || [])
-    .filter((v) => v.n === verse || (v.n > Number(verse) && v.n <= Number(verseEnd))).map((v) => v.text).join(' ');
+    .filter((v) => v.n === verse || (v.n > Number(verse) && v.n <= Number(verseEnd))).map(say).join(' ');
   if (endpoint.type === 'bible') {
     const book = endpoint.bookId ? _allBooks()[endpoint.bookId] : null;
     if (!book) return endpoint.preview || '';

@@ -24,9 +24,10 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { citedLabel } from '../../utils/passage-copy.js';
 import { tongueAt } from '../../utils/book-category.js';
+import { OriginalText } from '../../utils/original-words.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { linesBeside, linesKept, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
-import { keepReadersLine } from '../../utils/keep-line.js';
+import { keepReadersLine, holdReadersLine } from '../../utils/keep-line.js';
 import { HeroHeadings, Restore } from '../components/Headings.jsx';
 import { apostrophes, restoredBook } from '../../utils/chapter-heading.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -34,6 +35,10 @@ import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 
 /** FIXC: the loaded recording (book:edition) over which the reader picked his own translation here; '' for none. */
 let pickedOver = '';
+/** The landings, by their verses (the same list when a chapter is drawn anew), whose found edition he left for his own. */
+const ownAgain = new WeakSet();
+/** He leaves the visit for his own edition. @param {{ from: number[] } | null} visit */
+const leaveVisit = (visit) => { if (visit) ownAgain.add(visit.from); return null; };
 
 export function BibleChapterView(props) {
   const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
@@ -50,13 +55,13 @@ export function BibleChapterView(props) {
   // FIXC: a translation the reader picks here (the ⋯ menu's "Bible translation", which says so with
   // vot:translation-pick) is shown at once, though this book's recording is loaded or a search showed the KJV: the
   // pick did nothing while either held the page. It holds while that recording stays loaded, from chapter to chapter.
-  const [visit, setVisit] = React.useState(/** @type {{ key: string, ed: string, verse: number } | null} */ (null));
+  const [visit, setVisit] = React.useState(/** @type {{ key: string, ed: string, verse: number, from: number[] } | null} */ (null));
   const recId = recording ? book.id + ':' + recording : '';
   const [, setPicked] = React.useState(0);
   const ownPick = !!recId && pickedOver === recId;
   const pickOwn = React.useCallback(() => {
     pickedOver = recId;
-    setVisit(null);
+    setVisit(leaveVisit);
     setPicked((n) => n + 1);
   }, [recId]);
   React.useEffect(() => {
@@ -107,6 +112,17 @@ export function BibleChapterView(props) {
     if (inert || shownTranslation !== 'orig') return;
     OriginalText.load(book.id).catch(() => { /* the sheet asks again */ }).then(() => OfflineEditions.bringWords());
   }, [inert, shownTranslation, book.id]);
+  // The player closed, the reader's own words come back, longer or shorter: his line stays. The browser holds it through
+  // any other change of the words, but not where the room at the page's foot goes too, with the player's.
+  const heardRef = React.useRef(recordingTextShown), putBackRef = React.useRef(/** @type {(() => void) | null} */ (null));
+  if (heardRef.current !== recordingTextShown) {
+    heardRef.current = recordingTextShown;
+    putBackRef.current = recordingTextShown || inert ? null : holdReadersLine();
+  }
+  React.useLayoutEffect(() => {
+    if (putBackRef.current) putBackRef.current();
+    putBackRef.current = null;
+  }, [recordingTextShown]);
   // RC.12: the hero line is the only sign of the switch, and a Listen started mid-chapter has it off-screen, so each
   // switch says so once (KJV on, the reader's own edition back on Close). A chapter that opens already switched
   // leaves it to the hero line; a swipe peek never speaks.
@@ -133,7 +149,7 @@ export function BibleChapterView(props) {
   const readOwnEdition = () => {
     const el = visit && bodyRef.current ? /** @type {HTMLElement | null} */ (bodyRef.current.querySelector('#v-' + visit.verse)) : null;
     keepRef.current = el && visit ? { n: visit.verse, top: el.getBoundingClientRect().top } : null;
-    setVisit(null);
+    setVisit(leaveVisit);
   };
   React.useLayoutEffect(() => {
     const keep = keepRef.current;
@@ -187,7 +203,7 @@ export function BibleChapterView(props) {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
     // idea A: the edition the search found the verse in, for this visit of this chapter
-    const found = surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null;
+    const found = surpriseAnchor.edition && !ownAgain.has(vs) ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0], from: vs } : null;
     setVisit(found);
     if (surpriseAnchor.landed) { visitCentredRef.current = found; return; }   // made before: the page opens where it was left (utils/scroll-key.js)
     setHighlightedVerses(vs);
@@ -391,7 +407,7 @@ export function BibleChapterView(props) {
           readAlongOn={readAlongOn}
           readAlongFollow={readAlongFollow}
           seekTo={highlightedVerses.length ? bibleKeyFn(book.id, highlightedVerses[0]) : null}
-          textKey={translation + ':' + textTick}
+          textKey={shownTranslation + ':' + textTick}
         />
       )}
       {pick.sheet}

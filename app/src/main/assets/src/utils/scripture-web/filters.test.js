@@ -32,7 +32,7 @@ describe('filters: what each keeps', () => {
   it('prophecy fulfilled keeps the prophecy pairs only, every one of them', () => {
     const m = masks({ prophecy: true });
     expect(m.kept).toBe(0);
-    expect(m.keptPairs).toBe(pairs.count);
+    expect(Array.from(m.pairs).filter(Boolean)).toHaveLength(pairs.count);
   });
 
   it('cited in the Volumes keeps a thread with a foot on a cited verse', () => {

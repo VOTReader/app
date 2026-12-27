@@ -79,17 +79,16 @@ export function nearSpot(words, sheet, win, seat) {
  * @param {() => boolean} [stays] the sheet keeps its seat until the window is another size: one of its buttons is being pressed again and again
  */
 export function useNearWords(ref, on, wordsOf, stays) {
-  const words = React.useRef(wordsOf);
+  const words = React.useRef(wordsOf), seat = React.useRef(/** @type {{ top: number, left: number } | null} */ (null));
   words.current = wordsOf;
   React.useLayoutEffect(() => {
-    if (!on) return undefined;
+    if (!on) { seat.current = null; return undefined; }
     const place = (/** @type {Event | void} */ e) => {
       const el = ref.current;
       const box = el && hasRoom() ? words.current() : null;
       if (!el || !box) return;
-      const top = parseFloat(el.style.getPropertyValue('--near-top')), left = parseFloat(el.style.getPropertyValue('--near-left'));
-      const at = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: window.innerHeight, bar: barFoot() },
-        stays && stays() && top >= 0 && !(e && e.type === 'resize') ? { top, left } : null);
+      const at = seat.current = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: window.innerHeight, bar: barFoot() },
+        stays && stays() && !(e && e.type === 'resize') ? seat.current : null);
       el.style.setProperty('--near-top', at.top + 'px');
       el.style.setProperty('--near-left', at.left + 'px');
     };

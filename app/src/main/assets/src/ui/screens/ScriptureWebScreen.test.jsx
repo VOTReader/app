@@ -88,7 +88,11 @@ function chooseStrength(label) {
 }
 import { LEG_PPV_CSS } from '../scripture-web/overlay-renderer.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
+import { useNewTabClick } from '../../hooks/use-new-tab-click.js';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { navHandoff } from '../../utils/nav-handoff.js';
 import { webFrame } from '../../utils/scripture-web/web-frame.js';
+import { NO_FILTERS } from '../../utils/scripture-web/filters.js';
 import { footX, arcShape, squashFactor, deepZoomFor, maxZoomFor, fitPPV } from '../../utils/scripture-web/geometry.js';
 
 /* The verse zoom (Corbin 2026-10-21) moved the camera's ceiling from the tap rule (44 CSS px a verse,
@@ -658,6 +662,46 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
       });
 
+      it('nor one that took up the old path while another walked on from it; alone, the place it moved to is kept', async () => {
+        await gone();
+        cleanup();
+        const own = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        expect([own.at, own.stops.map((s) => s.verse)], 'PRECONDITION: the reader is at the second').toEqual([1, [15551, 20100]]);
+        const alone = await mount({}, threaded);
+        fireEvent.click(screen.getByRole('button', { name: /^Where you left off/ }));
+        await until(() => alone.container.querySelector('.sw-panel'));
+        fireEvent.click(alone.container.querySelector('.sw-stops .sw-vr-head'));
+        fireEvent.click(screen.getByRole('button', { name: 'Go back here: Genesis 2:552' }));
+        await until(() => title(alone.container) === 'Genesis 2:552');
+        cleanup();
+        const moved = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        expect([moved.at, moved.stops.length], 'back along its own path').toEqual([0, 2]);
+        const older = await mount({}, threaded);
+        fireEvent.click(screen.getByRole('button', { name: /^Where you left off/ }));
+        await until(() => title(older.container) === 'Genesis 2:552');
+        const further = { ...moved, stops: [...moved.stops, { id: 2, verse: 300, label: 'Genesis 1:301', parent: 0, last: -1, open: { mode: 'verse', verse: 300 } }], at: 2 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail: further }));   // the other window walked on
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
+      });
+
+      it('nor when it was put away in between: the path it found there is still the other’s', async () => {
+        await gone();
+        const put = () => {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+          try { document.dispatchEvent(new Event('visibilitychange')); } finally { delete document.visibilityState; }
+        };
+        put();
+        const own = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        const further = { ...own, stops: [...own.stops, { id: 2, verse: 300, label: 'Genesis 1:301', parent: 1, last: -1, open: { mode: 'verse', verse: 300 } }], at: 2 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail: further }));   // the other window walked on
+        put();
+        fireEvent.click(screen.getByRole('button', { name: 'Back to Genesis 2:552' }));   // back along its own path
+        await wait(400);
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
+      });
+
       it('"Clear every path" is kept as well: nothing comes back the next time', async () => {
         await gone();
         fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
@@ -804,6 +848,70 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(title(container)).toBe('Two connected verses');
     });
 
+    // the app keeps what a page shows with its tab (utils/tab-view.js); the web alone forgot the card and the zoom
+    it('another of the app\'s tabs and back: the web as it was left; left for another page of its own tab, a new visit', async () => {
+      let on = 'one';
+      setReadingHost({ tab: () => ({ id: on }), patch: () => {} });
+      try {
+        const first = await mount({ tab: 'one' }, threaded);
+        for (let i = 0; i < 40; i++) await pressFrame('+');
+        await pickNearby();
+        const at = zoomText();
+        on = 'two';
+        first.unmount();
+        DRAWN.length = 0;
+        on = 'one';
+        const back = await mount({ tab: 'one' }, threaded);
+        expect([title(back.container), zoomText()]).toEqual(['Two connected verses', at]);
+        back.unmount();
+        DRAWN.length = 0;
+        const anew = await mount({ tab: 'one' }, threaded);
+        expect([title(anew.container), zoomText()]).toEqual([null, 'Overview']);
+      } finally { setReadingHost(null); }
+    });
+
+    it('the door one tab\'s web was opened by is spent on it: the web in the tab looked at next opens on its own place', async () => {
+      const door = { verse: { bookId: 'genesis', chapter: 1, verse: 1 } };
+      window.navHandoff = navHandoff;
+      navHandoff.set('webStart', door);
+      const { container, rerender } = await mount({ tab: 'one', start: door }, threaded);
+      expect(title(container)).toBe('Genesis 1:1');
+      expect(navHandoff.has('webStart')).toBe(false);
+      rerender(<ScriptureWebScreen {...baseProps()} tab="one" />);   // the route's next build has none to give
+      await wait(20);
+      expect(title(container)).toBe('Genesis 1:1');
+      delete window.navHandoff;
+    });
+
+    // the click runs as ever and what it opened moves to a tab of its own (use-new-tab-click.js), whose Back found the
+    // whole web and no card once each tab had its own place
+    it('"Open in reader" by Ctrl-click: Back in the tab it opened is this card, as in this one', async () => {
+      /** @type {any[]} */ let tabs = [];
+      const Tabs = () => {
+        const [all, setTabs] = React.useState(/** @type {any[]} */ ([{ id: 'one', screen: 'scripture-web' }]));
+        tabs = all;
+        useNewTabClick({ tabState: { tabs: all, activeTabIdx: 0, setTabs, setActiveTabIdx: () => {} }, switchToTab: () => {}, cancelDwell: () => {}, withLivePlace: (t) => t, max: 9, on: true });
+        go = () => setTabs((p) => p.map((t) => ({ ...t, screen: 'bible-ch' })));
+        return null;
+      };
+      let go = () => {};
+      const host = render(<Tabs />);
+      const first = await mount({ tab: 'one', navigateToLink: () => go() }, threaded);
+      for (let i = 0; i < 40; i++) await pressFrame('+');
+      await pickNearby();
+      const at = zoomText();
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 2:552' }), { ctrlKey: true }); });
+      expect(tabs.map((t) => t.screen)).toEqual(['scripture-web', 'bible-ch']);
+      first.unmount();
+      for (const { id } of tabs) {
+        DRAWN.length = 0;
+        const { container, unmount } = await mount({ tab: id }, threaded);
+        expect([title(container), zoomText()], id).toEqual(['Two connected verses', at]);
+        unmount();
+      }
+      host.unmount();
+    });
+
     it('a reader on no path yet is on none when they come back, and what they put away stays away', async () => {
       await gone();
       cleanup();
@@ -819,6 +927,35 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(pill && pill.textContent).toBe(put ? null : 'Where you left off: Genesis 2:5101');
         cleanup();
       }
+  });
+
+    it('and what he had set on that card: every verse shown, their order, the one that is open', async () => {
+      const near = Array.from({ length: 10 }, (_, i) => 15600 + 10 * i), far = [29000, 30000];
+      const joined = () => Object.assign(threaded(), {
+        count: 12, from: new Uint16Array(12).fill(15551), to: new Uint16Array([...near, ...far]), votes: new Int16Array(12).fill(30),
+        buckets: [{ off: 0, len: 12, off20: 12, off10: 12, segments: 8, chunks: [[15551, 30000]] }],
+      });
+      localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: { ...NO_FILTERS, distance: 'near' }, trail: null }));
+      const list = (c) => ({ title: c.querySelector('.sw-vlist-title').textContent, order: c.querySelector('.sw-vlist-order').textContent,
+        open: [...c.querySelectorAll('.sw-vr.is-open .sw-vr-ref')].map((e) => e.textContent) });
+      try {
+        const first = await mount({}, joined);
+        await pickNearby();
+        fireEvent.click(screen.getByRole('button', { name: 'Go to this verse: Genesis 2:552' }));
+        await until(() => title(first.container) === 'Genesis 2:552');
+        expect(list(first.container).title, 'PRECONDITION: the filter hides two').toBe('Connected verses \u00b7 10 of 12');
+        fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+        fireEvent.click(screen.getByRole('button', { name: /change the order$/ }));
+        fireEvent.click([...first.container.querySelectorAll('.sw-vr-head')].find((b) => /Genesis 2:15001/.test(b.textContent)));
+        await wait(40);
+        const left = list(first.container);
+        expect(left).toEqual({ title: 'Connected verses \u00b7 12', order: 'Bible order', open: ['Genesis 2:15001'] });
+        fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 2:15001' }));
+        first.unmount();
+        const back = await mount({}, joined);
+        await wait(40);
+        expect(list(back.container)).toEqual(left);
+      } finally { localStorage.removeItem('vot-sw-spot'); }
     });
 
     /* sw1 (audit-web 10-05): under the baseline each chapter's bar is as TALL as the chapter is long, and was
@@ -1555,7 +1692,8 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
      useFocusTrap (the Nearby list, the chooser and the detail sheet got theirs
      in v03-03). It opened with focus left on the page, Tab walked out of it, and
      closing dropped focus on <body>. */
-  it('takes focus when the ? button opens it, keeps Tab inside, and hands focus back to ? on close', async () => {
+  // (on the page the menu's row is out of sight by then and could not take it back: this file loads no stylesheet)
+  it('takes focus when its row opens it, keeps Tab inside, and hands focus to the web on close', async () => {
     const { container } = await mountGuide();
     const help = screen.getByRole('button', { name: /how to read this web/i });
     help.focus();
@@ -1571,10 +1709,10 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     fireEvent.click(gotIt);
     await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
-    expect(document.activeElement, 'focus returns to the ? button').toBe(help);
+    expect(document.activeElement, 'the web has the keyboard').toBe(container.querySelector('.sw-root'));
   });
 
-  it('Escape from inside the card closes it and hands focus back to ?', async () => {
+  it('Escape from inside the card closes it and hands focus to the web', async () => {
     const onBack = vi.fn();
     const { container } = await mountGuide({ onBack });
     const help = screen.getByRole('button', { name: /how to read this web/i });
@@ -1585,7 +1723,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(help);
+    expect(document.activeElement).toBe(container.querySelector('.sw-root'));
   });
 });
 
@@ -1662,6 +1800,19 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent, 'the far thread').toMatch(/Genesis 1:20101/);
     expect(list.textContent).toMatch(/1 connection(?!s)/);
+  });
+
+  it('the count under the key, on the pill and at the List\'s head is one: a prophecy that is no thread is a line too', async () => {
+    const { container } = await mountList([{ a: 100, b: 20100 }, { a: 400, b: 9000 }, { a: 20100, b: 100 }]);
+    const under = () => container.querySelector('.sw-legend-count').textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await act(async () => { await pause(40); });
+    const head = () => container.querySelector('.sw-list').textContent;
+    expect([under(), head()]).toEqual([expect.stringMatching(/^3 connections/), expect.stringMatching(/3 connections/)]);
+    fireEvent.click(screen.getByRole('switch', { name: 'Show only far connections' }));
+    await act(async () => { await pause(40); });
+    expect([under(), container.querySelector('.sw-filter-pill-count').textContent, head()])
+      .toEqual([expect.stringMatching(/^2 shown/), '2', expect.stringMatching(/2 connections/)]);
   });
 
   it('with the prophecies alone on show, it lists and lights them, one of them a thread as well', async () => {
@@ -2227,6 +2378,24 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     await act(async () => { await pause(60); });
     return { ...view, root: view.container.querySelector('.sw-root') };
   };
+
+  it('the web is drawn again when its key takes another size: a filter’s "1" on the pill leaves it a line more', async () => {
+    const watching = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb) { this.cb = cb; this.els = []; watching.push(this); }
+      observe(el) { this.els.push(el); }
+      unobserve() {}
+      disconnect() { this.els = []; }
+    });
+    const { root } = await mountAt(664, 390);
+    let drawn = -1;
+    while (drawn !== DRAWN.length) { drawn = DRAWN.length; await act(async () => { await pause(300); }); }   // until it is at rest
+    const key = root.querySelector('.sw-legend');
+    const its = watching.filter((o) => o.els.includes(key));
+    expect(its, 'the key is watched').toHaveLength(1);
+    await act(async () => { its[0].cb([{ target: key }]); await pause(60); });
+    expect(DRAWN.length, 'the names are placed again').toBeGreaterThan(drawn);
+  });
   afterEach(() => {
     for (const prop of ['clientWidth', 'clientHeight']) {
       delete HTMLCanvasElement.prototype[prop];
@@ -2300,6 +2469,45 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  /* A card under the sheet is hidden and cannot take the keyboard: the List opened while Filters was up stood there for a
+     moment, so the keyboard stayed on the List's button (found after b99205bf7) */
+  it('the List or a card opened while Filters is up takes its place at once, and the keyboard with it', async () => {
+    const { root } = await mountAt(1600, 900);
+    const focus = HTMLElement.prototype.focus, under = /** @type {boolean[]} */ ([]);
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (o) {
+      if (this.classList.contains('sw-panel')) under.push(!!root.querySelector('.sw-filter-sheet'));
+      return focus.call(this, o);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    await wait(30);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await wait(30);
+    spy.mockRestore();
+    expect(root.querySelector('.sw-filter-sheet')).toBeNull();
+    expect(under, 'was the sheet still over it as it took the keyboard').toEqual([false]);
+    expect(document.activeElement).toBe(root.querySelector('.sw-panel'));
+  });
+
+  /* The pill goes as it opens the sheet: the keyboard was left on nothing as the sheet closed, and the web's own keys
+     with it */
+  it('Filters opened from its pill gives the keyboard to the web as it closes', async () => {
+    const { root } = await mountAt(1600, 900);
+    const pill = () => root.querySelector('.sw-filter-pill-body');
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    await wait(30);
+    fireEvent.click([...root.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((b) => b.textContent === 'Far'));
+    fireEvent.click(screen.getByRole('button', { name: /^Close the filters/ }));
+    await wait(30);
+    pill().focus();
+    fireEvent.click(pill());
+    await wait(30);
+    expect(pill(), 'PRECONDITION: the pill goes').toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('.sw-filter-sheet'));
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    await wait(30);
+    expect(document.activeElement).toBe(root);
+  });
+
   /* a tablet held up has no width to share: docked, its panel left the web 348 px of 768 */
   it('a tablet 768x1024: the panel is a sheet at the foot, half the height, under the whole width of the web', async () => {
     const { root } = await mountAt(768, 1024);
@@ -2364,6 +2572,26 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(document.activeElement).toBe(container.querySelector('#sw-menu .sw-mrow'));
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     expect(document.activeElement).toBe(more);
+  });
+
+  // it goes from sight with the menu and a mouse's press took the keyboard with it: + - and the arrows were dead
+  it('a row pressed gives the keyboard to the web', async () => {
+    const { container, root } = await mountAt(1600, 900);
+    const press = async (words) => {
+      fireEvent.click(screen.getByRole('button', { name: 'More controls' }));
+      await wait(0);
+      const row = [...container.querySelectorAll('.sw-mrow')].find((b) => b.textContent.startsWith(words));
+      row.focus();
+      fireEvent.click(row);
+      await wait(0);
+      const has = document.activeElement === root;
+      root.blur();
+      return has;
+    };
+    const hidden = await press('Hide the controls');
+    fireEvent.click(screen.getByRole('button', { name: 'Show controls' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+    expect([hidden, await press('Timothy')]).toEqual([true, true]);
   });
 
   it('a press outside the controls closes the menu', async () => {

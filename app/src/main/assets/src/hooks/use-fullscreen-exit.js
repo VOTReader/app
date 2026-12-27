@@ -14,13 +14,17 @@
 /** How long a fullscreen exit waits to see the page still shown before it counts as leaving (ms). */
 export const EXIT_SETTLE_MS = 250;
 
+/** A page that went took its full screen with it, and the browser has not ended it yet. Safari does that a moment later, under
+ *  the page that came: the web in the next tab read it as his Back, and was left for the Library. */
+let going = false;
+
 /** @param {(() => void) | undefined} onLeave what Back means on the page now */
 export function useFullscreenExit(onLeave) {
   const onLeaveRef = React.useRef(onLeave);
   onLeaveRef.current = onLeave;
   React.useEffect(() => {
     if (typeof document === 'undefined') return undefined;
-    let held = !!document.fullscreenElement;
+    let held = !!document.fullscreenElement && !going;
     /** @type {any} */
     let timer = 0;
     const onChange = () => {
@@ -34,6 +38,11 @@ export function useFullscreenExit(onLeave) {
       held = now;
     };
     document.addEventListener('fullscreenchange', onChange);
-    return () => { clearTimeout(timer); document.removeEventListener('fullscreenchange', onChange); };
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('fullscreenchange', onChange);
+      going = !!document.fullscreenElement;
+      if (going) document.addEventListener('fullscreenchange', () => { going = false; }, { once: true });
+    };
   }, []);
 }

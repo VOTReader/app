@@ -5,7 +5,7 @@
    that quote a chapter): the row comes in when its file has, so nothing may stand under it. */
 import { PageContext } from '../pager/page-context.js';
 import { pageEnds } from '../pager/page-ends.js';
-import { readingHost, readingOf } from '../../utils/reading-list.js';
+import { tabNow, readingOf } from '../../utils/reading-list.js';
 import { WhatThisIs } from './WhatThisIs.jsx';
 
 /** @param {{ side: import('../pager/page-ends.js').End, next?: boolean }} props */
@@ -22,8 +22,7 @@ function EndNavCard({ side, next = false }) {
 export function usePageEnds() {
   const page = React.useContext(PageContext);
   if (page) return page.ends;
-  const host = readingHost();
-  return pageEnds(host ? readingOf(host.tab()).page : null);
+  return pageEnds(readingOf(tabNow()).page);
 }
 
 /** @param {{ children?: any }} props */

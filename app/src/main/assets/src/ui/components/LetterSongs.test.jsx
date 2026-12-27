@@ -33,7 +33,7 @@ vi.mock('./player-open.js', () => ({ requestFullPlayer: () => { page.open += 1; 
 
 import { LetterListenRow, LetterSongsCard, LetterWebLinks } from './LetterSongs.jsx';
 import { adoptSongCatalog, _resetSongCatalogForTests, SongCatalog } from '../../utils/song-catalog.js';
-import { SONG_FIXTURE, VERBATIM_FIXTURE } from '../../utils/song-catalog.fixture.js';
+import { SONG_FIXTURE, TAKES_FIXTURE, VERBATIM_FIXTURE } from '../../utils/song-catalog.fixture.js';
 import { NetStatus } from '../../utils/net-status.js';
 import * as PlanMode from '../../utils/plan-mode.js';
 import { SongKeep } from '../../utils/song-keep.js';
@@ -54,6 +54,7 @@ beforeEach(() => {
   for (const f of ['hasAudio', 'toggle', 'playLetter', 'playSongs']) player[f].mockClear();
   player.listenResume.mockReset();
   player.listenResume.mockReturnValue(null);
+  globalThis.AudioPlayer = player;   // the song lists hear it as it stands on the page (usePlayerShape)
   window.__openSongs = vi.fn();
   page.open = 0;
 });
@@ -63,18 +64,31 @@ afterEach(() => {
   NetStatus._reset();
   vi.restoreAllMocks();
   delete window.__openSongs;
+  delete globalThis.AudioPlayer;
   _resetSongCatalogForTests();
 });
 
 describe('the hero row: LISTEN and HEAR IT SUNG', () => {
-  it('shows HEAR IT SUNG beside a filled LISTEN: one tap plays the featured version and opens its page, one version of each song after it', () => {
+  it('shows HEAR IT SUNG beside a filled LISTEN: one tap plays the featured version and opens its page, every other version after it', () => {
     render(<LetterListenRow volKey="wtlb1" letter={WTLB} collectionLabel="Part One" />);
     expect(screen.getByRole('button', { name: 'Listen' }).className).toContain('letter-listen-pill');
     fireEvent.click(screen.getByRole('button', { name: 'Hear it sung' }));
-    expect(player.playSongs).toHaveBeenCalledWith({ ids: ['aaaaaaaaaaa1'], startId: 'aaaaaaaaaaa1', label: 'Come, Love Awaits You' });
+    expect(player.playSongs).toHaveBeenCalledWith({ ids: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa1', label: 'Come, Love Awaits You' });
     expect(page.open).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: 'Listen' }));
     expect(player.playLetter).toHaveBeenCalledWith({ volKey: 'wtlb1', letter: WTLB, collectionLabel: 'Part One' });
+  });
+
+  it('from a letter several people sing, by titles of their own, every one of them is queued, the whole letter first', () => {
+    adoptSongCatalog(TAKES_FIXTURE);
+    const all = ['ddd000000001', 'ccc000000001', 'bbb000000001', 'aaa000000001', 'aaa000000002'];
+    render(<LetterListenRow volKey="one" letter={{ id: 'i-am', title: 'And He Shall Be Called I AM' }} collectionLabel="Volume One" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hear it sung' }));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: all, startId: all[0], label: 'And He Shall Be Called I AM' });
+    cleanup();
+    render(<LetterSongsCard volKey="one" letterId="i-am" letterTitle="And He Shall Be Called I AM" />);
+    fireEvent.click(screen.getByRole('button', { name: /^I Am The Amen/ }));
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: all, startId: 'bbb000000001', label: 'And He Shall Be Called I AM' });
   });
 
   it('inside a plan, Listen plays the plan day and never the rest of the collection', () => {
@@ -162,30 +176,61 @@ describe('SONGS FROM THIS LETTER', () => {
     expect(page.open).toBe(1);
     expect(window.__openSongs).not.toHaveBeenCalled();
     expect(within(card).getByRole('button', { name: 'More for The Letter' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /All .* of this letter/ })).toBeNull();   // one song: no "All"
   });
 
   it('a song several people made is a cover for each of them, and a tap plays theirs', () => {
     adoptSongCatalog(catalog({ aaaaaaaaaaa2: { cr: 'Taylor' } }));
     render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
-    const faces = within(screen.getByRole('group', { name: 'Who made Come, Love Awaits You' })).getAllByRole('button');
+    const faces = within(screen.getByRole('group', { name: 'Versions of Come, Love Awaits You' })).getAllByRole('button');
     expect(faces.map((f) => f.textContent.replace('♪', ''))).toEqual(['hmarie777Country', 'TaylorPop']);
     fireEvent.click(faces[1]);
-    expect(player.playSongs).toHaveBeenCalledWith({ ids: ['aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: WTLB.title });
+    expect(player.playSongs).toHaveBeenCalledWith({ ids: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: WTLB.title });
   });
 
-  it('shows three songs, then "All N songs of this letter ›" to the letter\'s list', () => {
-    const extra = ['e1', 'e2', 'e3'].map((f, i) => ({
-      id: 'eeeeeeeeeee' + (i + 1), t: 'Extra ' + i, f, v: 'Pop', st: ['pop'], dl: 'sung', lang: 'en',
-      src: { k: 'letter', id: 'wtlb1:come-love-awaits-you', c: 'h' }, d: 100, b: 1, sh: 1, cr: null, lyr: 0, rd: null, fs: '2025-09-21', hid: false, dup: null,
-      vb: 0.9, vs: true,
-    }));
-    adoptSongCatalog({ ...SONG_FIXTURE, songs: SONG_FIXTURE.songs.concat(extra),
-      families: SONG_FIXTURE.families.concat(extra.map((s) => ({ id: s.f, t: s.t, feat: s.id, n: 1, col: 'wtlb1', src: s.src, lb: '' }))) });
-    render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
-    expect(document.querySelectorAll('.letter-songs-card .sg-row').length).toBe(3);
-    fireEvent.click(screen.getByRole('button', { name: /All 4 songs of this letter/ }));
-    expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'list', v: 'sung:wtlb1:come-love-awaits-you' }], 'Come, Love Awaits You');
+  /* Corbin 2026-12-27, on "And He Shall Be Called I AM": its card had three songs, "I AM" with 2 versions, and Next brought others
+     "but those versions weren't actually selectable on the letter itself but the app clearly knew about" them. */
+  describe('a letter whose songs go by several names', () => {
+    const I_AM = 'And He Shall Be Called I AM';
+    const card = () => render(<LetterSongsCard volKey="one" letterId="i-am" letterTitle={I_AM} />);
+    const words = (/** @type {Element} */ n) => [...n.querySelectorAll('.sg-face-title, .sg-face-name, .sg-face-word')].map((x) => x.textContent.replace(/\u00a0/g, ' '));
+    const faces = () => [...document.querySelectorAll('.sg-face')];
+    const head = () => document.querySelector('.sg-card-head').textContent.replace(/\u00a0/g, ' ');
+
+    it('is one card, called as the letter is: it counts every version, has a cover for each name, and says which are a part', () => {
+      adoptSongCatalog(TAKES_FIXTURE);
+      card();
+      expect(head()).toBe(I_AM + '5 versions');
+      expect(document.querySelectorAll('.letter-songs-card .sg-card').length).toBe(1);
+      expect(faces().map(words)).toEqual([
+        ['Name not known', 'Country'],                      // it goes by the letter's own name: no second one
+        ['I am The I AM...', 'YahuShua & The Volumes of Truth', 'Folk', 'Part of the letter'],
+        ['I Am The Amen', 'SteadfastRepetition0776', 'Pop', 'Part of the letter'],
+        ['I AM', 'Yah’s Beats', '2 versions', 'Part of the letter'],
+      ]);
+      expect(screen.queryByRole('button', { name: /^All / }), 'all of them are here').toBeNull();
+    });
+
+    it('says once, beside the count, what holds for all of them; a single song says it in its row', () => {
+      const part = { ...TAKES_FIXTURE, songs: TAKES_FIXTURE.songs.filter((s) => s.id !== 'ddd000000001') };
+      adoptSongCatalog(part);
+      card();
+      expect(head()).toBe(I_AM + '4 versions · Part of the letter');
+      expect(faces().flatMap(words)).not.toContain('Part of the letter');
+      cleanup();
+      adoptSongCatalog({ ...part, songs: part.songs.filter((s) => !/^(aaa|ccc)/.test(s.id)) });
+      card();
+      expect(document.querySelector('.sg-row-text').textContent.replace(/\u00a0/g, ' ')).toBe('I Am The AmenSteadfastRepetition0776Pop · Part of the letter');
+    });
+
+    it('while one of them plays its cover is lit, and the card opens its page instead of beginning at the first', () => {
+      adoptSongCatalog(TAKES_FIXTURE);
+      setPlayerState({ queue: [{ key: 'song:bbb000000001' }], qi: 0, status: 'playing' });
+      card();
+      expect(faces().map((f) => f.classList.contains('is-current'))).toEqual([false, false, true, false]);
+      fireEvent.click(document.querySelector('.sg-card-head'));
+      expect(page.open).toBe(1);
+      expect(player.playSongs).not.toHaveBeenCalled();
+    });
   });
 
   it('offers to keep this letter’s songs on the phone, every version, sized from the catalog (K1)', async () => {
@@ -197,11 +242,11 @@ describe('SONGS FROM THIS LETTER', () => {
       render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
       expect(screen.getByRole('button', { name: 'Download all versions · 6 MB' })).toBeTruthy();
       cleanup();
-      // One of them read aloud: the button names the recordings it takes, not the rows above it (songs-12).
+      // One of them read aloud: it counts them all, in both groups (songs-12).
       const two = catalog({ aaaaaaaaaaa2: { dv: 'spoken' } });
       adoptSongCatalog({ ...two, songs: two.songs.concat({ ...two.songs.find((s) => s.id === 'aaaaaaaaaaa2'), id: 'aaaaaaaaaaa9' }) });
       render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
-      expect(screen.getByRole('button', { name: /^Download these 3 recordings · / })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /^Download all 3 · / })).toBeTruthy();
     } finally { delete globalThis.OfflineSongsStore; SongKeep._reset(); }
   });
 
@@ -360,7 +405,7 @@ describe('the verbatim gate', () => {
     expect(Array.from(document.querySelectorAll('.letter-songs-card .sg-row')).filter((n) => n.classList.contains('is-current')).length).toBe(1);
   });
 
-  it('"All N songs of this letter" counts the verbatim families only', () => {
+  it('the card holds the verbatim recordings only', () => {
     const extra = ['v1', 'v2', 'v3', 'i1', 'i2'].map((f, i) => ({
       id: '00000000ee0' + (i + 1), t: 'Extra ' + f, f, v: 'Pop', st: ['pop'], dl: 'sung', lang: 'en',
       src: { k: 'letter', id: 'wtlb1:come-love-awaits-you', c: 'h' }, d: 100, b: 1, sh: 1, cr: null, lyr: 0, rd: null, fs: '2025-09-21', hid: false, dup: null,
@@ -369,8 +414,8 @@ describe('the verbatim gate', () => {
     adoptSongCatalog({ ...VERBATIM_FIXTURE, songs: VERBATIM_FIXTURE.songs.concat(extra),
       families: VERBATIM_FIXTURE.families.concat(extra.map((s) => ({ id: s.f, t: s.t, feat: s.id, n: 1, col: 'wtlb1', src: s.src, lb: '', vs: s.vs, vfeat: s.vs ? s.id : null, nvs: s.vs ? 1 : 0 }))) });
     render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
-    expect(Array.from(document.querySelectorAll('.letter-songs-card .sg-row-title')).map((n) => n.textContent)).not.toContain('Extra i1');
-    expect(screen.getByRole('button', { name: /All 4 songs of this letter/ })).toBeTruthy();
+    expect(document.querySelector('.sg-card-n').textContent).toMatch(/^4\sversions$/);
+    expect(Array.from(document.querySelectorAll('.sg-face-title')).map((n) => n.textContent)).toEqual(['Extra v1', 'Extra v2', 'Extra v3']);
   });
 });
 
@@ -413,7 +458,7 @@ describe('the hero row offline', () => {
     expect(screen.getByRole('button', { name: 'Hear it sung' }).disabled).toBe(false);
     expect(screen.getByRole('status').textContent).toBe('You’re offline. This isn’t on this phone.');
     fireEvent.click(screen.getByRole('button', { name: 'Hear it sung' }));   // and plays that one, not the letter's first
-    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: 'Come, Love Awaits You' });
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: 'Come, Love Awaits You' });
   });
 
   it('offline the song under the letter stands for its version on the phone, the moment the signal goes', () => {
@@ -424,7 +469,7 @@ describe('the hero row offline', () => {
     const row = document.querySelector('.sg-row-main');
     expect(row.disabled).toBe(false);
     fireEvent.click(row);
-    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: 'Come, Love Awaits You' });
+    expect(player.playSongs).toHaveBeenLastCalledWith({ ids: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa2', label: 'Come, Love Awaits You' });
   });
 
   it('the row comes back when the network does', () => {

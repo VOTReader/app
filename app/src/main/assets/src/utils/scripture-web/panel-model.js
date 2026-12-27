@@ -26,9 +26,6 @@ import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
 import { psalmName } from '../chapter-name.js';
 import { isLentVerse } from '../../data/translations.js';
 
-/** Before words the NKJV lends a Bible that has no such verse (Acts 8:37 in the BSB): the reading page draws the same. */
-export const LENT = 'NKJV · ';
-
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
  * panel re-renders when it does). The NKJV base comes from the app's resolver; translateVerse
@@ -44,24 +41,21 @@ export function verseText(ref, translation) {
     base = resolveVerseText({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse }) || '';
   } catch (_e) { return ''; }
   if (!base || !translation || translation === 'nkjv' || translation === 'orig' || typeof translateVerse !== 'function') return base;
-  try {
-    const text = translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base;
-    return (text === base && isLentVerse(ref.bookId, ref.chapter, ref.verse, translation) ? LENT : '') + text;
-  } catch (_e) { return base; }
+  try { return translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base; } catch (_e) { return base; }
 }
 
 /**
- * A passage in full: a verse's own words, or each verse of a range ("16 For God so loved ... 17 For
- * God did not send ...").
+ * A passage in full, as the web shows it: a verse's own words, or each verse of a range ("16 For God so loved ... 17 For
+ * God did not send ..."); one his Bible leaves out says whose they are ("44 (NKJV) where Their worm ...").
  * @param {any} g @param {number} verse @param {number} [verseEnd] @param {string} [translation]
+ * @param {boolean} [bare]  without that, for what names them itself
  */
-export function passageText(g, verse, verseEnd, translation) {
+export function passageText(g, verse, verseEnd, translation, bare) {
   const last = Math.min(g.total - 1, Number(verseEnd) > verse ? Number(verseEnd) : verse);
-  if (last === verse) return verseText(refOfVerse(g, verse), translation);
   const parts = [];
   for (let v = verse; v <= last; v++) {
     const r = refOfVerse(g, v), text = verseText(r, translation);
-    if (text) parts.push(r.verse + ' ' + text);
+    if (text) parts.push((last > verse ? r.verse + ' ' : '') + (translation && !bare && isLentVerse(r.bookId, r.chapter, r.verse, translation) ? '(NKJV) ' : '') + text);
   }
   return parts.join(' ');
 }
@@ -77,15 +71,24 @@ export function passageLabel(g, v, ve) {
 }
 
 /**
- * One end of a thread as it is named and read: its verse, and in a prophecy the whole passage its study cites there
- * ("Matthew 1:22-23", `end` its last verse), for the data joins the passages' first verses alone.
- * @param {any} g @param {number} verse @param {number} other  the thread's other end
+ * A verse as it is named, or the passage that runs from it to `end` ("Matthew 1:22-23", `end` its last verse).
+ * @param {any} g @param {number} verse @param {number} [end]
  * @returns {ReturnType<typeof refOfVerse> & { end?: number }}
  */
+export function refTo(g, verse, end) {
+  const ref = refOfVerse(g, verse);
+  return Number(end) > verse ? { ...ref, label: passageLabel(g, verse, end), end } : ref;
+}
+
+/**
+ * One end of a thread as it is named and read: its verse, and in a prophecy the whole passage its study cites there,
+ * for the data joins the passages' first verses alone.
+ * @param {any} g @param {number} verse @param {number} other  the thread's other end
+ */
 export function endRef(g, verse, other) {
-  const ref = refOfVerse(g, verse), k = prophecyIndexOf(g, verse, other), p = k < 0 ? null : g.prophecy[k];
+  const k = prophecyIndexOf(g, verse, other), p = k < 0 ? null : g.prophecy[k];
   const at = p && letterCiteSites(g, letterKeyOf(p)).find((s) => s.verse === verse && s.paragraph === p.p && s.sub);
-  return at && at.verseEnd > verse ? { ...ref, label: passageLabel(g, verse, at.verseEnd), end: at.verseEnd } : ref;
+  return refTo(g, verse, at ? at.verseEnd : -1);
 }
 
 /**
@@ -148,12 +151,12 @@ export function chapterName(g, ci) {
 }
 
 /**
- * One verse as the panel shows it: its reference, its full text now, and its reader endpoint.
- * @param {any} g @param {number} verse @param {string} [translation] @param {number} [other]  a thread's other end: this one as endRef has it
+ * One verse as the panel shows it, or the passage from it on: its reference, its full text now, and its reader endpoint.
+ * @param {any} g @param {number} verse @param {ReturnType<typeof refTo>} ref  the verse's own, or the passage's (endRef, refTo)
+ * @param {string} [translation]
  */
-export function verseBlock(g, verse, translation, other = -1) {
-  const ref = endRef(g, verse, other);
-  return { verse, ref, text: passageText(g, verse, ref.end, translation), endpoint: verseEndpoint(ref, ref.end - verse) };
+export function verseBlock(g, verse, ref, translation) {
+  return { verse, verseEnd: ref.end, ref, text: passageText(g, verse, ref.end, translation), endpoint: verseEndpoint(ref, ref.end - verse) };
 }
 
 /**
@@ -165,12 +168,12 @@ export function verseBlock(g, verse, translation, other = -1) {
  */
 export function connectionModel(g, info, { translation, corpus }) {
   const lo = Math.min(info.from, info.to), hi = Math.max(info.from, info.to);
-  const ends = [verseBlock(g, lo, translation, hi), verseBlock(g, hi, translation, lo)];
+  const ends = [verseBlock(g, lo, endRef(g, lo, hi), translation), verseBlock(g, hi, endRef(g, hi, lo), translation)];
   return { ends, cited: citedRows(g, ends.flatMap((e) => versesOf({ lo: e.verse, hi: e.ref.end || e.verse })), corpus) };
 }
 
 /**
- * My Web's thread. One of Timothy's notes: the verse whole, then where the Volumes cite it, the
+ * My Web's thread. One of Timothy's notes: the passage whole, then where the Volumes cite it, the
  * letter this thread goes to first. A link the reader made: its two ends, a Bible one with its words
  * now, one in the Volumes with the words kept with it; an end's own endpoint opens it, so the whole
  * passage they chose is marked.
@@ -179,8 +182,9 @@ export function connectionModel(g, info, { translation, corpus }) {
  */
 export function myThreadModel(g, d, { translation, corpus }) {
   if (d.kind === 'underlay') {
-    const cited = citedRows(g, [d.verse], corpus), own = (/** @type {any} */ c) => c.letterKey === d.cite.letterKey;
-    return { ends: [verseBlock(g, d.verse, translation)], cited: cited.filter(own).concat(cited.filter((c) => !own(c))) };
+    const ref = refTo(g, d.verse, d.source.end), own = (/** @type {any} */ c) => c.letterKey === d.cite.letterKey || c.title === d.cite.title;
+    const cited = citedRows(g, versesOf({ lo: d.verse, hi: ref.end || d.verse }), corpus);
+    return { ends: [verseBlock(g, d.verse, ref, translation)], cited: cited.filter(own).concat(cited.filter((c) => !own(c))) };
   }
   return { cited: [], ends: [d.source, d.target].map((ep, i) => {
     const verse = d.verses[i], kept = ep.preview || ep.text || '';

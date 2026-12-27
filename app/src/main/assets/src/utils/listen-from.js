@@ -44,12 +44,12 @@ export function listenFromTarget(selection) {
   const range = covered.range;
   const node = range.startContainer;
   const host = node && (node.nodeType === 3 ? node.parentElement : /** @type {Element} */ (node));
+  // A study's note is keyed for its marks and has no voice.
+  const timed = (/** @type {Element} */ b) => { const k = b.getAttribute('data-hl-key') || ''; return !/-[sv]\d+$/.test(k) && lf.has(k); };
   // The block the selection starts in (its own keyed element, the rows' domain) when the pane times it, else the
   // first covered block the pane times.
   let block = host && typeof host.closest === 'function' ? host.closest('[data-hl-key]') : null;
-  if (!block || !lf.has(block.getAttribute('data-hl-key') || '')) {
-    block = covered.blocks.find((b) => lf.has(b.getAttribute('data-hl-key') || '')) || null;
-  }
+  if (!block || !timed(block)) block = covered.blocks.find(timed) || null;
   const hlKey = block ? block.getAttribute('data-hl-key') : null;
   if (!block || !hlKey) return null;
   let offset = 0;
@@ -64,6 +64,9 @@ export function listenFromTarget(selection) {
   return { hlKey, offset };
 }
 
+/** How often he has sent the voice to a place of his own: with that he has chosen it anew (auto scroll asks, use-autoscroll.js). */
+export let listensFrom = 0;
+
 /**
  * Act on a target listenFromTarget gave: the pane starts (or seeks) the unit
  * at the chosen clause. The toolbar keeps the target it offered, so the tap
@@ -75,5 +78,6 @@ export function listenFromTarget(selection) {
  */
 export function startListenFrom(target, ...play) {
   const lf = pane();
+  listensFrom += 1;
   return !!(target && lf && lf.start(target.hlKey, target.offset, ...play));
 }

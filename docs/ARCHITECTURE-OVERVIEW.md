@@ -54,7 +54,7 @@ local snapshot (CLAUDE.md, "Android Google backup"). Recorded audio streams from
 | `src/app.jsx` | `function App()`, the composition root; an 800-line ceiling is enforced (`tools/check-app-size.js`) | bundle-d |
 | `src/ui/screen-routes.jsx` | `buildScreenRoutes(deps)`: the one routes table every screen dispatches from | bundle-d |
 | `src/ui/screens/`, `src/ui/components/`, `src/ui/sheets/` | screens, shared components, bottom sheets and pickers | d, or a lazy bundle |
-| `src/hooks/` | App()'s hooks: navigation, tabs, pager, autoscroll, read tracking, thumbnails | bundle-b |
+| `src/hooks/` | App()'s hooks: navigation, tabs, pager, autoscroll, read tracking | bundle-b |
 | `src/stores/` | the persistence layer (section 3) | bundle-b |
 | `src/renderer/` | the annotation engine: highlights, underlines, notes and links painted onto text | bundle-c |
 | `src/search/` | the MiniSearch engine, query parsing, ranking | bundle-d |
