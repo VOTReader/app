@@ -1948,6 +1948,16 @@ describe('SelectionToolbar — the Scripture Web door', () => {
     expect(open).toHaveBeenCalledWith('this-letter');
   });
 
+  it('a door that is shown is asked, though the page has since been found to have nothing there: the routes say so', async () => {
+    const open = /** @type {any} */ (window).__openScriptureWeb = vi.fn(() => true);
+    const c = readingContainer('wtlb:crowning-glory:0', 'A crown upon your head');
+    mount();
+    const btn = door(await raise(c, 0, 9));
+    open.mockImplementation(() => false);
+    act(() => { btn.click(); });
+    expect(open.mock.calls.filter((/** @type {any[]} */ c) => c.length === 1), 'the others only asked').toEqual([['this-letter']]);
+  });
+
   it('the pair row under the six actions, which stay two rows of three', async () => {
     /** @type {any} */ (window).__openScriptureWeb = vi.fn(() => true);
     const c = readingContainer('letter:the-wide-path:4', 'Enter by the narrow gate');
