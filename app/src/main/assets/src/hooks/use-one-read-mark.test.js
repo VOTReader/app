@@ -7,6 +7,9 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { twinRead, useOneReadMark, withTwins } from './use-one-read-mark.js';
+import { useReadProgress } from './useMarkAsRead.js';
+import { openReading, planDayList, setPlanHost, toggleCheck } from '../utils/plan-mode.js';
+import { registerReadingList, setReadingHost } from '../utils/reading-list.js';
 import { twinKeys } from '../utils/reading-order.js';
 import { COL_BY_KEY, COL_BY_READ_KEY } from '../data/scripture-resolution.js';
 import { countedReads } from '../utils/read-kind.js';
@@ -26,7 +29,7 @@ function useMarks(saved) {
 function useBoth(saved) { const own = useMarks(saved); return { own, ...useOneReadMark(own) }; }
 const use = (saved = {}) => renderHook(useBoth, { initialProps: saved });
 const noteRead = vi.fn(), clearProgress = vi.fn(), unmarked = vi.fn();
-beforeEach(() => { unmarked.mockClear(); noteRead.mockClear(); clearProgress.mockClear(); globalThis.ReadingPlanStore = { get: () => null, noteRead }; globalThis.ReadingStatsStore = { clearProgress }; });
+beforeEach(() => { unmarked.mockClear(); noteRead.mockClear(); clearProgress.mockClear(); globalThis.ReadingPlanStore = { get: () => null, all: () => [], active: () => [], noteRead }; globalThis.ReadingStatsStore = { clearProgress }; });
 afterEach(() => { delete globalThis.ReadingPlanStore; delete globalThis.ReadingStatsStore; });
 
 describe('the pairs', () => {
@@ -130,5 +133,89 @@ describe('a plan that counts only its own reading', () => {
     act(() => result.current.markRead('volume-three', 'unleavened'));
     expect(Object.keys(ReadingPlanStore.get('both').ticks)).toEqual(['volume-three:unleavened']);
     expect(ReadingPlanStore.get('both').own || {}).toEqual({});
+  });
+});
+
+describe('"Undo" beside "Read", and the reading plans (2026-12-27)', () => {
+  const KEY = 'volume-three:unleavened', TWIN = 'holy-days:unleavened';
+  afterEach(() => { setPlanHost(null); setReadingHost(null); });
+
+  /** The real marks and the real store. Four plans hold the letter in one copy or the other; two of them count only what is read in them. */
+  async function plans(saved = {}) {
+    await import('fake-indexeddb/auto');
+    const { ReadingPlanStore } = await import('../stores/reading-plan-store.js');
+    const { newRun } = await import('../data/plan-engine.js');
+    ReadingPlanStore._resetForTests({ forceLoaded: true });
+    globalThis.ReadingPlanStore = ReadingPlanStore;
+    const put = (id, countAnywhere, keys, extra = {}) => ReadingPlanStore.put({ ...newRun({ plan: 'x', tracks: [{ kind: 'letters', by: 'count', items: keys.map((k) => ({ k, w: 9, t: k })) }], pace: { mode: 'days', n: keys.length } }, new Date()), id, countAnywhere, ...extra });
+    for (const [id, k, countAnywhere] of [['all', KEY, true], ['allTwin', TWIN, true], ['own', KEY, false], ['ownTwin', TWIN, false]]) put(id, countAnywhere, [k, 'volume-one:x']);
+    const { result } = renderHook(() => useOneReadMark(useReadProgress({ savedReadItems: saved, markAsReadEnabled: true })));
+    const mark = (bid, cid) => act(() => result.current.markRead(bid, cid)), undo = (bid, cid) => act(() => result.current.unmarkRead(bid, cid));
+    setPlanHost({ isRead: (b, c) => result.current.isRead(b, c), markRead: (b, c) => result.current.markRead(b, c), unmarkRead: (b, c) => result.current.unmarkRead(b, c) });
+    /** What each plan says: its checks, then what it says he read on his own. */
+    const told = () => ReadingPlanStore.all().map((r) => [r.id, ...Object.keys(r.ticks), ...Object.keys(r.own || {}).map((k) => '(' + k + ')')].join(' '));
+    return { result, told, put, mark, undo, store: ReadingPlanStore };
+  }
+  const TOLD = ['all ' + KEY, 'allTwin ' + TWIN, 'own (' + KEY + ')', 'ownTwin (' + TWIN + ')'], NOTHING = ['all', 'allTwin', 'own', 'ownTwin'];
+
+  it('a letter marked read by a slip and taken back is read in no plan, whichever copy the plan holds', async () => {
+    const { told, mark, undo } = await plans();
+    mark('volume-three', 'unleavened');
+    expect(told()).toEqual(TOLD);
+    undo('volume-three', 'unleavened');
+    expect(told()).toEqual(NOTHING);
+    act(() => window.__votAudioListened('three', 'unleavened'));
+    expect(told()).toEqual(TOLD);
+    undo('holy-days', 'unleavened');
+    expect(told()).toEqual(NOTHING);
+  });
+
+  it('a check put on and taken off again in one plan is taken off in the others it told', async () => {
+    const { told } = await plans();
+    act(() => toggleCheck('own', KEY));
+    expect(told()).toEqual(['all ' + KEY, 'allTwin ' + TWIN, 'own ' + KEY, 'ownTwin (' + TWIN + ')']);
+    act(() => toggleCheck('own', KEY));
+    expect(told()).toEqual(NOTHING);
+  });
+
+  it('leaves a check made in the plan: read there, or put on again there since', async () => {
+    const { told, mark, undo } = await plans();
+    registerReadingList('plan', planDayList);
+    let tab = { screen: 'reading-plans', fromLetterStack: [] };
+    setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
+    openReading('all', 0, KEY);
+    mark('volume-three', 'unleavened');   // the read detector, on the plan's own page
+    setReadingHost(null);
+    act(() => toggleCheck('allTwin', TWIN));
+    act(() => toggleCheck('allTwin', TWIN));
+    undo('volume-three', 'unleavened');
+    expect(told()).toEqual(['all ' + KEY, 'allTwin ' + TWIN, 'own', 'ownTwin']);
+  });
+
+  it('a plan the slip had ended goes on, and what he read on his own days ago is not read either', async () => {
+    const { store, put, mark, undo } = await plans({ 'v1:genesis:2': 1 });
+    put('last', true, ['genesis:1']); put('old', false, ['genesis:2', 'genesis:3'], { own: { 'genesis:2': '2026-12-01', 'genesis:3': '2026-12-02' } });
+    mark('genesis', 1);
+    expect(store.get('last').status).toBe('finished');
+    undo('genesis', 1); undo('genesis', 2);
+    expect(store.get('last')).toMatchObject({ ticks: {}, status: 'running' });
+    expect(store.get('old').own).toEqual({ 'genesis:3': '2026-12-02' });
+  });
+
+  it('a chapter of the Study Bible\u2019s Matthew is taken back in a plan of the Bible\u2019s', async () => {
+    const { store, put, mark, undo } = await plans();
+    put('nt', true, ['matthew-plain:5', 'matthew-plain:6']);
+    mark('matthew', 5);
+    expect(Object.keys(store.get('nt').ticks)).toEqual(['matthew-plain:5']);
+    undo('matthew', 5);
+    expect(store.get('nt').ticks).toEqual({});
+  });
+
+  it('clearing a collection\u2019s marks leaves the plans as they are, the other copy\u2019s too', async () => {
+    const { result, told, mark } = await plans();
+    mark('volume-three', 'unleavened');
+    act(() => result.current.clearReadForBook('volume-three'));
+    expect(result.current.isRead('holy-days', 'unleavened')).toBe(false);
+    expect(told()).toEqual(TOLD);
   });
 });
