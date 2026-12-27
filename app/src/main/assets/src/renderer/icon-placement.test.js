@@ -53,9 +53,8 @@ describe('insertIconAt', () => {
     const c = block('<p>Be strong.</p>');
     const ic = icon();
     insertIconAt(c, 5, ICON_SKIP_RX, ic); // inside 'strong', before the '.'
-    expect(ic.parentElement).toBe(c); // past the '.', past the block: container end
-    expect(ic.previousSibling.tagName).toBe('P');
-    expect(c.querySelector('p').textContent).toBe('Be strong.');
+    expect(ic.parentElement.tagName).toBe('P'); // past the '.', inside the block it ends
+    expect(ic.previousSibling.textContent).toBe('Be strong.');
   });
 
   it('slides through a curly apostrophe inside the word', () => {
@@ -122,9 +121,8 @@ describe('insertIconAt', () => {
     const ic = icon();
     insertIconAt(c, 5, ICON_SKIP_RX, ic); // inside 'strong' in the first P
     const ps = c.querySelectorAll('p');
-    expect(ic.parentElement).toBe(c);
-    expect(ic.previousSibling).toBe(ps[0]);
-    expect(ic.nextSibling).toBe(ps[1]);
-    expect(ps[0].textContent).toBe('Be strong');
+    expect(ic.parentElement).toBe(ps[0]); // and it stands in the block, not on a row of its own between the two
+    expect(ic.previousSibling.textContent).toBe('Be strong');
+    expect(ps[1].textContent).toBe('and more.');
   });
 });

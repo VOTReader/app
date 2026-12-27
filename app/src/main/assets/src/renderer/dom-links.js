@@ -144,7 +144,7 @@ function _linkIcons(container, hlKey) {
     if (here && at === null) whole.push(isSourceHere);
     } catch (_e) { /* malformed link: skip it */ }
   });
-  if (whole.length) container.appendChild(_buildLinkIcon(hlKey, whole.length, whole.some(Boolean)));
+  if (whole.length) _insertLinkIconAt(container, hlKey, container.textContent.length, whole.length, whole.some(Boolean));
 
   // Process highest position first so each insertion doesn't shift the
   // character offsets of earlier (lower-offset) insertions still pending.
