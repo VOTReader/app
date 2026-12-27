@@ -4540,35 +4540,19 @@
     .fn-ref .hl-mark, .fn-ref .hl-note.is-active { padding: 0; background: none !important; text-decoration: none; }
     .hl-keep { white-space: nowrap; }
     /* Trailing note icon — appears once per note group, after the
-       last segment. Inline-block so it sits on the baseline; small
-       enough not to disrupt line-height. */
+       last segment. Its place in the line and its tap area: ICONS IN THE TEXT, below. */
     .hl-note-icon {
-      display: inline-block;
-      width: 14px; height: 14px;
-      vertical-align: -2px;
-      margin: 0 1px 0 3px;
-      cursor: pointer;
-      opacity: 0.85;
-      transition: opacity 0.15s ease, transform 0.15s ease;
-      flex-shrink: 0;
       /* Android WebView: prevent long-press text selection from absorbing
          the tap; treat as a button-like tap target. */
-      touch-action: manipulation;
       -webkit-user-select: none;
       user-select: none;
-      -webkit-tap-highlight-color: transparent;
     }
     /* The icon span carries an .hl-color class so its SVG stroke can be
        set per-color via the rules below. Without this transparent
        override, the highlight palette's .hl-color background rule would
        bleed a colored square through the icon. */
     .hl-note-icon { background: transparent !important; }
-    .hl-note-icon svg {
-      width: 100%; height: 100%;
-      stroke: var(--gold); fill: none;
-      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
-    }
-    @media (hover: hover) { .hl-note-icon:hover { opacity: 1; transform: scale(1.12); } }   /* s00.4: a tap on Android left it scaled */
+    .hl-note-icon svg { stroke: var(--gold); }
     body.light .hl-note-icon svg { stroke: #8a6914; }
     /* Per-color icon stroke. Yellow notes keep the default gold (var(--gold))
        since gold reads as "yellow" in this app's palette. Picking any other
@@ -4773,32 +4757,37 @@
     /* Side-scroll cue — fade the right edge of the color strips so it's clear
        the palette continues off-screen (the colors overflow horizontally on
        a phone). Applied to all three color rows for consistency. */
-    /* ── LINK ICONS (after a verse; in a letter, where the linked words end) ── */
+    /* ── ICONS IN THE TEXT (a note's and a link's, where their words end; a link's after its verse) ── */
     /* The icon keeps to its word: as a box of its own it could stand alone on the next line (one linked verse in ten), since a
-       line may break before any such box, joiner or not. So it is room in the line, a joiner and padding, and the glyph hangs
-       in it; the glyph's padding is the tap area, the size of its line (#10 below; a child element, as Safari wants it).
-       user-select is left alone: Android's drag-selection passes over the icon. */
-    .verse-link-icon, .inline-link-icon {
+       line may break before any such box, joiner or not, and in Safari behind it too. So it is room in the line, a joiner and
+       padding, and the glyph hangs in it; the glyph's padding is the tap area, the size of its line (#10 below; a child
+       element, as Safari wants it). A link's leaves user-select alone: Android's drag-selection passes over the icon. */
+    .hl-note-icon, .verse-link-icon, .inline-link-icon {
       position: relative; padding-inline-start: 19px; white-space: nowrap;
       cursor: pointer; opacity: 0.85; transition: opacity 0.15s ease;
       -webkit-tap-highlight-color: transparent;
     }
+    .hl-note-icon { padding-inline-start: 18px; }
     .verse-link-icon { padding-inline-start: 26px; opacity: 0.5; }
-    .verse-link-icon::before, .inline-link-icon::before { content: "\2060"; }
-    .verse-link-icon svg, .inline-link-icon svg {
+    .hl-note-icon::before, .verse-link-icon::before, .inline-link-icon::before { content: "\2060"; }
+    .hl-note-icon svg, .verse-link-icon svg, .inline-link-icon svg {
       position: absolute; z-index: 1; top: calc(50% - 15px); inset-inline-start: -8px;
       box-sizing: content-box; width: 16px; height: 16px; padding: 8px 10px;
       touch-action: manipulation; transition: transform 0.15s ease;
-      stroke: var(--gold-dim); fill: none;
-      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+      fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
     }
+    .hl-note-icon svg { top: calc(50% - 13px); inset-inline-start: -7px; width: 14px; height: 14px; }
+    .verse-link-icon svg, .inline-link-icon svg { stroke: var(--gold-dim); }
     .verse-link-icon svg { top: calc(50% - 14px); inset-inline-start: -3px; }
     /* Right behind a note's icon (.hl-keep holds it with its word) the tap area begins at the glyph: it lay over the note's, and a
        tap on that one's middle opened the links. */
     .hl-keep + .inline-link-icon svg, .hl-note-icon + .inline-link-icon svg { padding-inline-start: 2px; inset-inline-start: 0; }
     .verse-link-icon:active, .verse-link-icon:hover, .inline-link-icon:active { opacity: 1; }
     .inline-link-icon:active svg { transform: scale(1.12); }
-    @media (hover: hover) { .inline-link-icon:hover { opacity: 1; } .inline-link-icon:hover svg { transform: scale(1.12); } }
+    @media (hover: hover) {   /* s00.4: a tap on Android left it scaled */
+      .hl-note-icon:hover, .inline-link-icon:hover { opacity: 1; }
+      .hl-note-icon:hover svg, .inline-link-icon:hover svg { transform: scale(1.12); }
+    }
     /* Source icons (container is where the user originated the link) render
        at the brighter gold weight — "primary annotation, I made this."
        Target icons (container is a destination pointed to by another passage)
@@ -5433,13 +5422,13 @@
     .inline-bookmark-icon-multi { color: var(--gold); }
     /* #10 (idea sweep 2026-10-22): the note, link and bookmark markers are 14-16 px glyphs, hard to hit on a
        phone. An invisible box the size of the line around each takes a tap near it; it stops short of the lines
-       above and below, whose words keep their own taps (tap-to-seek, a long-press to select). The glyph stays on
-       top, so of two markers side by side each keeps its own. (A link's icon has its own way: LINK ICONS above.) */
-    .hl-note-icon, .inline-bookmark-icon { position: relative; }
-    .hl-note-icon::before, .inline-bookmark-icon::before {
+       above and below, whose words keep their own taps (tap-to-seek, a long-press to select). (A note's and a
+       link's have theirs as the glyph's padding: ICONS IN THE TEXT, above.) */
+    .inline-bookmark-icon { position: relative; }
+    .inline-bookmark-icon::before {
       content: ''; position: absolute; inset: -8px -10px;
     }
-    .hl-note-icon svg, .inline-bookmark-icon svg { position: relative; z-index: 1; }
+    .inline-bookmark-icon svg { position: relative; z-index: 1; }
     /* ── W2e readers (mock v2 r-bm): the bookmark sheet. A grab, the title, where it is, the name field on
        surface-2 with a clear, one line on where it is kept, then Cancel | Save at the foot. ── */
     /* FIXC: no --inset-bottom here. Every form sheet sits in an overlay that already pads its foot by
@@ -6049,15 +6038,11 @@
 
     /* Stacked note icon — when 2+ note groups end at the same boundary,
        a single icon renders with a count badge. */
-    .hl-note-icon-badge {
-      position: relative;
-      display: inline-block;
-    }
     /* s06.4: merged links wear the same count badge (dom-links.js) */
     .hl-note-icon-badge::after, .inline-link-icon-badge::after {
       content: attr(data-count);
       position: absolute;
-      top: -4px; right: -7px;
+      top: calc(50% - 18px); right: -6px;   /* over the glyph's corner: the box is the line's */
       min-width: 13px; height: 13px;
       padding: 0 3px;
       border-radius: 999px;
@@ -6070,7 +6055,6 @@
       box-shadow: 0 0 0 1.5px var(--bg);
       z-index: 2;   /* above the glyph (#10) */
     }
-    .inline-link-icon-badge::after { top: calc(50% - 18px); right: -6px; }   /* over the glyph's corner: the box is the line's */
     body.light .hl-note-icon-badge::after, body.light .inline-link-icon-badge::after { box-shadow: 0 0 0 1.5px var(--bg3); }
 
     /* ── LIB-UX pass 2026-07-12 ── */
