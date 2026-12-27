@@ -9,12 +9,13 @@
         'own'   the maker's own words
      k  whose the words are: 'letter', 'bible', or 'both'
      g, g2  what it sounds like, and what it sounds like next (GENRES); a reading with no music in it has neither
-   A catalog published before it had them is filled in from song-sort-table.js,
-   and a song neither knows is read from the older fields: its basis and the
-   style tags of the folder it came from.
+     pt 0 when it sings the whole of its text, [40, 25] when it sings 40 hundredths of it and begins a quarter of the way in
+   What the published catalog does not say yet is filled in from
+   song-sort-table.js, and a song neither knows is read from the older
+   fields: its basis and the style tags of the folder it came from.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { SORTED_FROM, SORTED_GENRES, SORTED_WORDS } from './song-sort-table.js';
+import { SORTED_FROM, SORTED_PARTS } from './song-sort-table.js';
 
 /** The sounds a song can have, by key. The keys are the older style tags where there was one, so a queue or a page
  *  saved with one still opens. @type {Readonly<Record<string, string>>} */
@@ -32,47 +33,46 @@ const TAGS = { blues: 'rnb', spanish: '', retro: '', spoken: '', instrumental: '
 const WORDS = ['only', 'part', 'own'];
 const KINDS = ['letter', 'bible', 'both'];
 
-/* The table names a song by the first six figures of its id, written as four letters. */
+/* The table names a song by the first six figures of its id, written as four letters; two more say how much of its text it
+   sings and where that begins, in 63rds. */
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-/** @param {string} id @returns {string} */
-export function shortId(id) {
+/** @param {string} id */
+function shortId(id) {
   const n = Number.parseInt(id.slice(0, 6), 16);
   return LETTERS[(n >> 18) & 63] + LETTERS[(n >> 12) & 63] + LETTERS[(n >> 6) & 63] + LETTERS[n & 63];
 }
-/** @param {Readonly<Record<string, string>>} table label -> short ids, end to end @returns {Map<string, string>} short id -> label */
-function read(table) {
-  const out = new Map();
-  for (const label of Object.keys(table)) for (let i = 0; i < table[label].length; i += 4) out.set(table[label].slice(i, i + 4), label);
-  return out;
+/** @param {string} id @param {[number, number]} pt @returns {string} */
+export const shortPart = (id, pt) => shortId(id) + pt.map((x) => LETTERS[Math.round((x * 63) / 100)]).join('');
+/** @type {Map<string, [number, number]> | null} */
+let _parts = null;
+/** @param {string} id @returns {[number, number] | null} */
+function knownPart(id) {
+  if (!_parts) {
+    _parts = new Map();
+    const at = (/** @type {number} */ i) => Math.round((LETTERS.indexOf(SORTED_PARTS[i]) * 100) / 63);
+    for (let i = 0; i < SORTED_PARTS.length; i += 6) _parts.set(SORTED_PARTS.slice(i, i + 4), [at(i + 4), at(i + 5)]);
+  }
+  return _parts.get(shortId(id)) || null;
 }
-/** @type {{ words: Map<string, string>, genres: Map<string, string> } | null} */
-let _table = null;
-const table = () => (_table || (_table = { words: read(SORTED_WORDS), genres: read(SORTED_GENRES) }));
 
 /**
  * A song's sorting, from its raw catalog row.
  * @param {any} raw @param {string[]} tags its style tags
- * @returns {{ w: string, k: string, g: string, g2: string, from: string, heard: boolean }} '' for what nothing says; heard: the
- *   sound (or that there is none) came from the song itself, not from its old tags
+ * @returns {{ w: string, k: string, g: string, g2: string, from: string, heard: boolean, pt: [number, number] | null }} '' for what
+ *   nothing says; heard: the sound (or that there is none) came from the song itself, not from its old tags; pt: null for a song
+ *   that sings all of its text, and for one nobody has measured
  */
 export function songSort(raw, tags) {
   const id = String(raw.id);
-  const known = shortId(id);
-  let w = WORDS.indexOf(raw.w) >= 0 ? raw.w : '';
-  let k = w && KINDS.indexOf(raw.k) >= 0 ? raw.k : '';
-  if (!w) { const t = (table().words.get(known) || '').split(':'); w = t[0]; k = t[1] || ''; }
-  // Read aloud with no music at all: no sound to name, whatever its row, the table or an old tag says.
-  if (raw.dv === 'spoken') return { w, k, g: '', g2: '', from: SORTED_FROM[id] || '', heard: true };
-  let g = isGenre(raw.g) ? raw.g : '';
-  let g2 = g && isGenre(raw.g2) && raw.g2 !== g ? raw.g2 : '';
-  if (!g) { const t = (table().genres.get(known) || '').split(':'); g = t[0]; g2 = t[1] || ''; }
-  const heard = !!g;
-  if (!g) {
-    const all = tags.map((t) => (isGenre(t) ? t : TAGS[t] || '')).filter(Boolean);
-    g = all[0] || '';
-    g2 = all.find((x) => x !== g) || '';
-  }
-  return { w, k, g, g2, from: SORTED_FROM[id] || '', heard };
+  const w = WORDS.indexOf(raw.w) >= 0 ? raw.w : '';
+  const k = w && KINDS.indexOf(raw.k) >= 0 ? raw.k : '';
+  const pt = Array.isArray(raw.pt) ? raw.pt.slice(0, 2).map(Number) : raw.pt === undefined ? knownPart(id) : null;
+  const all = { w, k, from: SORTED_FROM[id] || '', pt: pt && pt[0] > 0 && pt[0] < 100 && pt[1] >= 0 && pt[1] < 100 ? /** @type {[number, number]} */ (pt) : null };
+  // Read aloud with no music at all: no sound to name, whatever its row or an old tag says.
+  if (raw.dv === 'spoken') return { ...all, g: '', g2: '', heard: true };
+  if (isGenre(raw.g)) return { ...all, g: raw.g, g2: isGenre(raw.g2) && raw.g2 !== raw.g ? raw.g2 : '', heard: true };
+  const old = tags.map((t) => (isGenre(t) ? t : TAGS[t] || '')).filter(Boolean), g = old[0] || '';
+  return { ...all, g, g2: old.find((x) => x !== g) || '', heard: false };
 }
 
 /** The style names a catalog puts in a version's name. */
