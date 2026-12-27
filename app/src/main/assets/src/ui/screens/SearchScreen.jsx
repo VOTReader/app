@@ -18,7 +18,7 @@ import { findYours } from './search-yours.js';
 import { SEARCH_PLACES, placeNamed } from './search-places.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { useRouteReturn, isFresh } from '../../hooks/use-route-focus.js';
-import { readingHost } from '../../utils/reading-list.js';
+import { tabNow } from '../../utils/reading-list.js';
 import { placeTarget } from '../../utils/scroll-place.js';
 import { recall, remember } from '../components/srch-memory.js';
 import { SelectSheet } from '../components/SelectField.jsx';
@@ -57,7 +57,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      no keyboard and no suggestions over it, and at the place he was at once the list is there. */
   const [cameBack] = React.useState(() => {
     if (resumed || !qTrim || isFresh('search')) return null;
-    const host = readingHost(), tab = host && host.tab();
+    const tab = tabNow();
     return { memo, at: (tab && tab.scrollPositions && tab.scrollPositions.search) || null };
   });
   const keptList = recall(memo, 'list') || {};

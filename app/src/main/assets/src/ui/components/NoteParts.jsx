@@ -12,7 +12,7 @@ import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../..
 import { webDoorsOf } from '../../utils/web-doors.js';
 import { ensureVerseCites, lettersOf, citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { itemNoun } from '../../utils/item-noun.js';
-import { readingHost, placeOfTab } from '../../utils/reading-list.js';
+import { tabNow, placeOfTab } from '../../utils/reading-list.js';
 import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
 import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { EditionCompare } from './EditionCompare.jsx';
@@ -25,7 +25,7 @@ const WARM_AFTER_MS = 500;
 
 /** The letter being read, as the letters' citations name it: "two/the-wide-path", or '' on another page. */
 function letterHere() {
-  const host = readingHost(), at = host && placeOfTab(host.tab());
+  const at = placeOfTab(tabNow());
   return !at ? '' : at.kind === 'letter' ? at.col + '/' + at.id : at.kind === 'study' ? 'study:' + at.studyId + '/' + at.chapterId : '';
 }
 
