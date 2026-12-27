@@ -116,6 +116,21 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect(totalDays(stay)).toBe(21);
   });
 
+  it('a finish date that gives way at the second absence: later than that date, not than one the plan never had', () => {
+    let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('john') }], pace: { mode: 'by', date: key(17) } }, at(0));
+    for (const n of [0, 1, 9, 10]) run = read(settle(run, at(n)), n);
+    expect(planNow(run, at(10)).finish).toBe(key(17));
+    const back = settle(run, at(14)), v = planNow(back, at(14));
+    expect([v.finish, v.missed.text]).toEqual([key(25), 'You missed 3 days, so it finishes ' + nearDate(key(25), at(14)) + ' now.']);
+    expect(v.missed.other).toBe(null);
+    // Two days sooner the date can still be kept, and both ways lead back to it.
+    const early = settle(run, at(12)), there = missedNote(early, at(12)).other, kept = there.change(early, at(12)), stay = missedNote(kept, at(12)).other.change(kept, at(12));
+    expect([there.text, planNow(kept, at(12)).finish, missedNote(stay, at(12)).other.text]).toEqual(['Finish ' + nearDate(key(17), at(12)) + ' instead', key(17), there.text]);
+    // Read again, it is a plan of so many minutes like any other.
+    const on = settle(read(back, 14), at(16));
+    expect(missedNote(on, at(16)).text).toBe('You missed a day, so it finishes a day later.');
+  });
+
   it('a finish date, read ahead of: what it said before the missed days is not what it "still" says after them', () => {
     let run = newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('psalms').slice(0, 10) }], pace: { mode: 'by', date: key(9) } }, at(0));
     for (let d = 0; d < 6; d++) run = markDay(run, d, true, at(0));

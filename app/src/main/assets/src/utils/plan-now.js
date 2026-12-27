@@ -190,7 +190,7 @@ export function settle(run, now) {
   if (st.finished || st.notStarted || st.projected <= pace.date) return out;
   const words = setWords(out);
   if (fits(out, pace.date, words, now)) return changePace(out, { ...pace, words }, now);
-  return changePace(out, { mode: 'minutes', n: minutesFor(words) }, now, daysAt(out, st.day, words));
+  return changePace(out, { mode: 'minutes', n: minutesFor(words), gave: pace.date, on: today }, now, daysAt(out, st.day, words));
 }
 
 /** The date of the last reading made in the plan; '' when none has a date. @param {PlanRun} run */
@@ -219,11 +219,15 @@ export function missedNote(run, now) {
     const min = minutesFor(st.perDay.words), was = minutesFor(setWords(run));
     if (min <= was) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
     const keep = daysAt(run, st.day, setWords(run));
-    const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was }, at, keep);
+    const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was, gave: by, on: todayKey(at) }, at, keep);
     return { days: n, text: you + '. To finish by ' + date(by) + ' it is ' + count(min, 'minute') + ' a day now.',
       other: { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(runStatus(stay(run, now), now).projected), change: stay } };
   }
-  const before = hasEmptyDays(run) ? run.target : dateOf(nthReadingDay(run, /** @type {number} */ (dayNum(missed[0])), st.total - st.day - 1));
+  // Where it would have finished without them: by the days left, or on the finish date that gave way since he last read (an earlier
+  // absence had made the days longer, so there are more of them now than there were).
+  const { gave = '', on: gaveOn = '' } = run.pace || {};
+  let before = hasEmptyDays(run) ? run.target : dateOf(nthReadingDay(run, /** @type {number} */ (dayNum(missed[0])), st.total - st.day - 1));
+  if (gaveOn > last && gave < before) before = gave;
   const later = /** @type {number} */ (dayNum(st.projected)) - /** @type {number} */ (dayNum(before));
   if (later <= 0) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
   const words = st.perDay.words;
