@@ -28,7 +28,8 @@ import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { JournalPageSheet } from '../sheets/JournalPageSheet.jsx';
 import { unitOfKey } from '../components/PlayerWords.jsx';
-import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
+import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
+import { jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
 
 /** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has

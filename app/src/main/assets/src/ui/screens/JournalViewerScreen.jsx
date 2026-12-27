@@ -14,6 +14,7 @@ import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
+import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
 
 /* Shared utility for rendering inline markup in p/h2/quote text. */
 function jrnInteractiveProps(activate, role) {
@@ -31,10 +32,6 @@ function jrnInteractiveProps(activate, role) {
     },
   };
 }
-
-/** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. A web address is taken
- *  whole, first, so the _ in it stay (the link a copied passage ends in has several). */
-export const JRN_MARKS = /https?:\/\/\S+|\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
 
 /** The words a text is drawn as, marks inside marks too. @param {string} text @returns {string} */
 function jrnDrawn(text) {
