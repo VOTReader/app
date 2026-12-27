@@ -60,7 +60,7 @@ export function splitWithHighlight(text, needle, keyPrefix) {
 /**
  * Imperatively highlight an excerpt inside a rendered letter/body DOM tree.
  * Run AFTER React paints. Tokenizes paragraphs, finds an anchor (longest-
- * prefix match falling back from 8 → 6 → 4 tokens), walks forward through
+ * prefix match falling back from 24 → 8 → 6 → 4 tokens), walks forward through
  * the excerpt with limited drift tolerance, then stands the landing's line
  * beside the paragraphs it reached (landing-mark.js markPlace).
  * The page goes to the words themselves: a letter's paragraph can be five screens tall.
@@ -116,7 +116,8 @@ export function highlightExcerptInDom(mainEl, excerpt) {
   let anchor = -1;
   let from = 0;
   for (; from <= maxSkip; from++) {
-    anchor = findAnchor(from, 8);
+    anchor = findAnchor(from, 24);   // a letter can open several passages with the same eight words
+    if (anchor === -1) anchor = findAnchor(from, 8);
     if (anchor === -1) anchor = findAnchor(from, 6);
     if (anchor === -1) anchor = findAnchor(from, 4);
     if (anchor !== -1) break;
