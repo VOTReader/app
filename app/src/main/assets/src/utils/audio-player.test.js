@@ -2505,6 +2505,7 @@ describe('audio-player — subscribe / version', () => {
 
   it('timeupdate notifies at most once per whole second', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    el().dispatchEvent(new Event('playing'));
     const seen = vi.fn();
     AudioPlayer.subscribe(seen);
 

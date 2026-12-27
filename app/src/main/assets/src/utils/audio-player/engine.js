@@ -100,6 +100,8 @@ export function _setErrorTime(v) { _errorTime = v; }
 /** The stall watchdogs: a start that gets no data (_start), a recording that ran dry (_watchDry). One at a time. */
 let _stallTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 const STALL_MS = 20000;
+/** Where the element last stood still, waiting for data or on its way to another place (seconds). */
+let _dryAt = 0;
 /** When the element last got data (its 'progress'), epoch ms. */
 let _lastData = 0;
 /** Letter key whose first track is pre-warmed in the idle element (prewarm). */
@@ -203,7 +205,7 @@ function _listen(el) {
     // A streamed recording playing is the network answering (NetStatus: the app's own requests are the probe).
     if (_streamed(_state.queue[_state.qi])) NetStatus.reportOk();
   });
-  on('waiting', () => { _setStatus('loading'); _watchDry(); });
+  on('waiting', () => { _dryAt = el.currentTime; _setStatus('loading'); _watchDry(); });
   // Only downgrade a genuinely-playing element: our own stop()/track-switch
   // pauses fire this too, and they've already set the status they want.
   on('pause', () => {
@@ -223,7 +225,7 @@ function _listen(el) {
   });
   // A seek from outside the page (native: the lock screen, Bluetooth, a car) never went through seek(): a jump is
   // never heard time, so the compilation follower re-bases on the next tick (sweep n1-07).
-  on('seeking', () => _setSecLastT(-1));
+  on('seeking', () => { _dryAt = el.currentTime; _setSecLastT(-1); });
   on('timeupdate', () => {
     if (_state.waiting) return;   // a try's src swap reads 0: the place is what the listener waits at
     // A src swap and a pause fire one too (the HTML spec): with nothing loaded its 0 is no place, and the clock keeps
@@ -231,6 +233,8 @@ function _listen(el) {
     // Nor is the bit of its beginning that Safari plays before it goes to the place asked for.
     if ((_armed === _seekGen && el.currentTime < _state.time) || (el.readyState < 1 && !el.currentTime)) return;
     _state.time = el.currentTime || 0;
+    // A clock that goes on is a sound that plays: after a jump, WebKit can say that it waits and nothing more.
+    if (_state.status === 'loading' && !el.paused && !el.seeking && _state.time > _dryAt + 0.4) el.dispatchEvent(new Event('playing'));
     if (el.duration) _state.duration = el.duration;
     // The place to come back to follows the recording that sounded (its queue too: an edit or an extension
     // replaces the array under it).
