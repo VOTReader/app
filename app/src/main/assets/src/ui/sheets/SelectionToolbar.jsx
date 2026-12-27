@@ -964,6 +964,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (suppressRef.current) return;
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        const r = shownRangeRef.current;
+        // The browser lets the words go at a touch that is no tap as well: the verse stays chosen, its sheet up.
+        if (sel && r && choosing() && refused()) { sel.removeAllRanges(); sel.addRange(r.cloneRange()); if (!sel.isCollapsed) return; }
         if (selChangeTimerRef.current) { clearTimeout(selChangeTimerRef.current); selChangeTimerRef.current = null; }
         // Tiny delay so toolbar tap can fire before hiding
         setTimeout(() => {
@@ -1067,6 +1070,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     let mayChoose = true;
     // A touch that is no tap: it stopped a rolling page, was a second finger, or rested. Its click comes just after the lift.
     let noTap = false, refusedAt = -Infinity;
+    const refused = () => performance.now() - refusedAt < 700;
     let offWords = false;   // the press is on a button of the page, and words stood chosen before it
     let mouseHeld = false;   // a mouse dragging over words while the sheet stays up: it comes back once let go
     let lastClick = -Infinity;
@@ -1090,7 +1094,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
     const onVerseTap = (/** @type {EventTarget | null} */ target, /** @type {number} */ x, /** @type {number} */ y) => {
       const up = choosing();
-      if (window.__scrollLiftPending || performance.now() - refusedAt < 700 || !(up || (mayChoose && tapOpensVerse()))) return;
+      if (window.__scrollLiftPending || refused() || !(up || (mayChoose && tapOpensVerse()))) return;
       const verse = verseAt(target, x, y);
       // In the Hebrew and Greek a tap opens the word it is on, once no second tap (full screen) has come: a press
       // clears the timer. A hold chooses words, as anywhere.
@@ -1130,7 +1134,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (e.target instanceof Element && e.target.closest('[role=dialog]') && sheetOverThis()) return;
       handRef.current = e.pointerType || '';
       pressedAtRef.current = performance.now();
-      noTap = e.isPrimary === false || Date.now() - lastScroll.at < ROLLING_MS;
+      const home = homeRef.current;   // a page the sheet itself has put there is not rolling
+      noTap = e.isPrimary === false || (Date.now() - lastScroll.at < ROLLING_MS && !(home && unmoved(home)));
       refusedAt = -Infinity;
       // While a verse is chosen by a tap the sheet stays: this is the next one it goes to, or the page being scrolled to it.
       mouseHeld = handRef.current === 'mouse';
@@ -1151,7 +1156,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
     const onPointerUp = (e) => {
       mouseHeld = false;
-      if (noTap || (handRef.current !== 'mouse' && performance.now() - pressedAtRef.current >= TAP_MS)) refusedAt = performance.now();
+      if (noTap || window.__scrollLiftPending || (handRef.current !== 'mouse' && performance.now() - pressedAtRef.current >= TAP_MS)) refusedAt = performance.now();
       if (!dragRef.current) return;
       dragRef.current = false;
       const sel = window.getSelection();
