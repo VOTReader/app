@@ -5,7 +5,7 @@ import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PlanChange } from './PlanChange.jsx';
 import { startPlan } from '../../data/plan-catalog.js';
 import { dayItems, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
-import { startAgain } from '../../utils/plan-runs.js';
+import { pausePlan, startAgain } from '../../utils/plan-runs.js';
 import { planLink } from '../../utils/plan-link.js';
 import { planNow, longDate } from '../../utils/plan-now.js';
 
@@ -43,5 +43,22 @@ describe('the slider of a plan partly read', () => {
     expect([field().value, said(), run.ticks]).toEqual(['2027-01-10', 'January 10, 2027', ticks]);
     fireEvent.click(screen.getByRole('switch', { name: 'Saturday' })); rerender(page());
     expect([field().value, said(), run.ticks]).toEqual(['2027-01-10', 'January 10, 2027', ticks]);
+  });
+});
+
+describe('a plan read in another window meanwhile', () => {
+  it('keeps those checks, whatever is changed here before the page has drawn them', () => {
+    const drawn = run = startPlan('john', NOW);
+    render(<PlanChange run={run} now={NOW} />);
+    const there = [...dayItems(run, 0), ...dayItems(run, 1)].map((it) => it.k), checks = () => Object.keys(run.ticks);
+    for (const k of there) run = tickItem(run, k, todayKey(NOW), NOW.getTime());
+    fireEvent.change(screen.getByRole('slider'), { target: { value: String(Number(screen.getByRole('slider').value) + 1) } });
+    expect(checks()).toEqual(there);
+    // What is left begins after what was read there.
+    expect(dayItems(run, 2)[0].k).toBe('john:' + (there.length + 1));
+    fireEvent.click(screen.getByRole('switch', { name: 'Saturday' }));
+    expect(checks()).toEqual(there);
+    pausePlan(drawn);
+    expect([run.status, checks()]).toEqual(['paused', there]);
   });
 });

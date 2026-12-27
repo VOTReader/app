@@ -61,12 +61,15 @@ export function usePlans() {
   }, [version]);
 }
 
-/** @param {PlanRun} run */
-export function saveRun(run) { const s = planStore(); if (s) s.put(run); }
+/** The plan as the store has it: with what was read in it in another window, which no page of this one has drawn yet. @param {PlanRun} run */
+const held = (run) => planStore()?.get(run.id) || run;
+
+/** Save a plan's settings. What is checked off in it stays as the store has it. @param {PlanRun} run */
+export function saveRun(run) { const s = planStore(), { ticks, own = run.own } = held(run); if (s) s.put({ ...run, ticks, ...(own ? { own } : {}) }); }
 
 /** Change what a plan has left. Read on into tomorrow's, today is done all the same, as the plan's page has it: what is left
  *  begins tomorrow. @param {PlanRun} run @param {(as: PlanRun, at: Date) => PlanRun} to */
-export function changeRun(run, to) { const at = new Date(); saveRun({ ...to(told(run, at), at), ticks: run.ticks }); }
+export function changeRun(run, to) { const at = new Date(); saveRun(to(told(held(run), at), at)); }
 
 /** What one press did to a plan, said, with a way back: paused, continued, stopped, deleted. A plan still there keeps what was
  *  checked off meanwhile, and is newer than what another window kept of the press. @param {PlanRun} run as it was @param {string} did
@@ -75,7 +78,7 @@ function sayDone(run, did, made) {
   showUndoToast('vot-toast-plan', runName(run) + ' ' + did, () => {
     const s = planStore(), at = s && s.get(run.id);
     if (s && made) s.remove(made);
-    if (s) s.put(at ? { ...run, ticks: at.ticks, updated: Date.now() } : run);
+    saveRun(at ? { ...run, updated: Date.now() } : run);
   }, { durationMs: 8000 });
 }
 
