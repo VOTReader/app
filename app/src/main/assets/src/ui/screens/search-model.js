@@ -8,7 +8,7 @@
 
 import { kjvEncode } from '../../search/tokenize.js';
 import { applyCorrections } from '../../search/query-parse.js';
-import { verseText } from '../../utils/scripture-web/panel-model.js';
+import { verseText, LENT } from '../../utils/scripture-web/panel-model.js';
 import { editionBookId, translationLabel, wordsOf } from '../../data/translations.js';
 import { sideOf, withPassage } from '../../search/page-order.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -39,7 +39,7 @@ export function refQuote(p, translation) {
   for (let v = p.verseStart; v <= last; v++) {
     // a parsed Matthew is the study edition's id; its verses are the plain Matthew's (search walk item 2)
     const t = verseText({ bookId: editionBookId(p.bookId), chapter: p.chapter, verse: v }, translation);
-    if (t) said.push(t);
+    if (t) said.push(t.replace(LENT, ''));   // the card says whose they are (refWords)
   }
   return said.join(' ') + (said.length && (p.verseEnd || p.verseStart) > last ? ' …' : '');
 }

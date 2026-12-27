@@ -3,6 +3,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as M from './search-model.js';
 import * as S from './SearchScreen.jsx';
+import { translateVerse } from '../../data/translations.js';
 
 afterEach(() => { delete (/** @type {any} */ (globalThis)).VOT_BIBLE; });
 
@@ -40,6 +41,19 @@ describe('search-model', () => {
 
   /* search walk item 2 (2026-12-02): "matthew 24:36" showed a passage card with no verse. The parse names
      Matthew by the study edition's id ('matthew'); the plain text lives under 'matthew-plain'. */
+  // the card names the Bible under the words (refWords): with the BSB, Acts 8:37 said "NKJV" twice
+  it('refQuote: a verse the chosen Bible lacks is quoted without a second "NKJV"', () => {
+    const w = /** @type {any} */ (globalThis);
+    const had = { r: w.resolveVerseText, t: w.translateVerse };
+    w.resolveVerseText = (/** @type {any} */ r) => 'verse ' + r.verse;
+    w.translateVerse = translateVerse;
+    w.BIBLE_BSB = { acts: { 8: [{ n: 36, text: 'As they traveled along' }, { n: 38, text: 'And he gave orders' }] } };
+    try {
+      expect(M.refQuote({ kind: 'ref-bible', bookId: 'acts', chapter: 8, verseStart: 37 }, 'bsb')).toBe('verse 37');
+      expect(M.refQuote({ kind: 'ref-bible', bookId: 'acts', chapter: 8, verseStart: 36, verseEnd: 38 }, 'bsb')).toBe('As they traveled along verse 37 And he gave orders');
+    } finally { w.resolveVerseText = had.r; w.translateVerse = had.t; delete w.BIBLE_BSB; }
+  });
+
   it('refQuote: Matthew quotes the plain Matthew text', () => {
     const g = /** @type {any} */ (globalThis);
     const prev = g.resolveVerseText;
