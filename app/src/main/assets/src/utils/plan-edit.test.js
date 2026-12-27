@@ -112,6 +112,14 @@ describe('What you read, changed on a running plan', () => {
     expect(planNow(done, NOW).state).toBe('finished');
   });
 
+  it('finished by taking out what is not read: on the day of the latest reading, whatever its place, and no reading is dated anew', () => {
+    const d = (/** @type {number} */ n) => dateOf(dayNum(todayKey(NOW)) - n);
+    let run = newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'words', items: [...bibleItems('ruth'), ...bibleItems('jonah')] }], pace: { mode: 'items', n: 1 } }, NOW);
+    run = { ...run, start: d(9), ticks: { 'ruth:4': d(8), 'ruth:1': d(7), 'ruth:2': d(6), 'ruth:3': d(5) } };
+    const done = change(run, (p) => p.filter((x) => x.id === 'ruth'));
+    expect([done.status, done.finished, done.ticks]).toEqual(['finished', d(5), run.ticks]);
+  });
+
   it('Ruth for Genesis, by a date seven weeks off: one a day and done sooner, no day without a reading', () => {
     const date = dateOf(dayNum(todayKey(NOW)) + 49);
     const run = newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('genesis') }], pace: { mode: 'by', date } }, NOW);
