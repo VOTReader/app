@@ -636,12 +636,15 @@ function keepWithWord(icon, container) {
   const last = texts[texts.length - 1];
   // An icon after a space has no word to keep.
   if (!last || /\s/.test(last.nodeValue.charAt(last.nodeValue.length - 1))) return;
-  // Where the word starts: after the last space, which may sit a few text nodes back.
-  let node = texts[0], off = 0;
+  // Where the word starts: after the last space, which may sit a few text nodes back, or where its line does (a poem's
+  // lines meet with nothing between them).
+  const seams = blockBoundaryOffsets(container);
+  let node = texts[0], off = 0, at = texts.reduce((n, t) => n + t.nodeValue.length, 0);
   for (let ti = texts.length - 1; ti >= 0; ti--) {
     const v = texts[ti].nodeValue;
     const ws = v.search(/\s\S*$/);
-    if (ws < 0) continue;
+    at -= v.length;
+    if (ws < 0 && !seams.has(at)) continue;
     if (ws === v.length - 1) { node = texts[ti + 1]; off = 0; } else { node = texts[ti]; off = ws + 1; }
     break;
   }
