@@ -522,6 +522,8 @@ describe('AnswersHome — search (f06)', () => {
     render(<AnswersHome {...base} />);
     fireEvent.focus(field());
     expect(texts('.ans-recent .ans-row-title')).toEqual(['sabbath', 'holy days']);
+    // each on a card of its own, as in Search and in every list of the app
+    expect(texts('.ans-recent .ans-box > .ans-row')).toEqual(['sabbath', 'holy days']);
     fireEvent.click(screen.getByText('Clear'));
     expect(localStorage.getItem('vot-answers-recent')).toBeNull();
   });

@@ -605,11 +605,13 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
                 <p className="ans-label">Recent searches</p>
                 <button type="button" className="ui-link ans-textbtn" onMouseDown={(e) => e.preventDefault()} onClick={() => { writeRecent([]); setRecent([]); }}>Clear</button>
               </div>
-              {recent.map((r) => (
-                <button key={r} type="button" className="ans-row" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
-                  <AnsIcon name="search" /><span className="ans-row-body"><span className="ans-row-title">{r}</span></span>
-                </button>
-              ))}
+              <div className="ans-box">
+                {recent.map((r) => (
+                  <button key={r} type="button" className="ans-row" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
+                    <AnsIcon name="search" /><span className="ans-row-body"><span className="ans-row-title">{r}</span></span>
+                  </button>
+                ))}
+              </div>
             </div>
           ) : null}
         </div>
