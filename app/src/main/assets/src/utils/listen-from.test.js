@@ -45,6 +45,19 @@ describe('listenFromTarget / startListenFrom', () => {
     expect(listenFromTarget(selectAt(body.querySelector('p').firstChild, 1))).toBe(null);
   });
 
+  // 2026-12-27: the Study Bible's notes are keyed for their marks. "Listen from here" on one after Matthew 11 began the chapter anew.
+  it('a study note has no voice: nothing on its words, the next verse when the selection runs on to one', () => {
+    globalThis.__votListenFrom.has.mockReturnValue(true);
+    body.innerHTML = '<p data-hl-key="study:matthew-11:23-s0">Regarding Sheol</p><p data-hl-key="study:matthew-11:24">But I say</p><p data-hl-key="study:matthew-11:panel-v5">Regarding Sheol</p>';
+    const [note, verse, after] = [...body.querySelectorAll('p')].map((x) => x.firstChild);
+    expect(listenFromTarget(selectAt(note, 0))).toBe(null);
+    expect(listenFromTarget(selectAt(after, 0))).toBe(null);
+    const r = document.createRange();
+    r.setStart(note, 10);
+    r.setEnd(verse, 5);
+    expect(listenFromTarget(r)).toEqual({ hlKey: 'study:matthew-11:24', offset: 0 });
+  });
+
   it('acts through the pane: start(hlKey, offset)', () => {
     expect(startListenFrom(listenFromTarget(selectAt(body.querySelector('p').firstChild, 6)))).toBe(true);
     expect(globalThis.__votListenFrom.start).toHaveBeenCalledWith('letter:x:0', 6);
