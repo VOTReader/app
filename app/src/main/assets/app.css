@@ -693,6 +693,8 @@
         body:has(.find-pill) .ascroll-dwell-row { display: none; }
         body.autoscroll-on:has(.ascroll-pill.is-expanded):has(.find-pill) { --dock-transport: 60px; }
       }
+      /* A plan's foot (Start, "Use these") is a bar the lane does not know the height of: a toast goes under the top bar, not over its button. */
+      body:has(:where(.pl-foot)) { --dock-toast-bottom: auto; --dock-toast-top: var(--dock-under-nav); }
       /* lw-check-12: while a bottom sheet is open a toast (Storage is full) takes the top lane over the dimmed page,
          never the sheet's Discard / Save row. Full-screen layers keep the bottom lane; the selection-bar
          lane below still wins (:where keeps this rule at body weight). */
