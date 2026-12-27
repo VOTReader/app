@@ -200,5 +200,5 @@ export function lendPlace(el, y) { el.dispatchEvent(new CustomEvent('vot:lent', 
  * @param {Element | null | undefined} el  the landing, or anything in its column
  */
 export function announceLanding(el) {
-  try { const col = el && el.closest('.screen-scroll'); if (col && typeof Event === 'function') col.dispatchEvent(new Event('vot:landing')); } catch (_e) { /* never block a landing */ }
+  try { const col = el && el.closest('.screen-scroll'); if (col) col.dispatchEvent(new CustomEvent('vot:landing', { detail: el })); } catch (_e) { /* never block a landing */ }
 }
