@@ -165,8 +165,7 @@ export function JournalHubScreen(props) {
     // journal not loaded yet (or unreadable) shows the empty default in memory, and a sibling tab's newer entries are
     // on disk only. A disk read that fails offers nothing.
     if (typeof JournalStore.isReady === 'function' && !JournalStore.isReady()) { setUnclaimed([]); return undefined; }
-    var onDisk = typeof JournalStore.mediaIdsOnDisk === 'function' ? JournalStore.mediaIdsOnDisk() : Promise.resolve([]);
-    onDisk
+    JournalStore.mediaIdsOnDisk()
       .then(function(disk) { return JournalMediaStore.unclaimed(JournalStore.collectAllMediaIds().concat(disk || [])); })
       .then(function(rows) { if (!cancelled) setUnclaimed((rows || []).filter(function(r) { return !takeInHand(r.id); })); })
       .catch(function() { if (!cancelled) setUnclaimed([]); /* a failed read must not take the hub down, nor offer a guess */ });
@@ -198,8 +197,7 @@ export function JournalHubScreen(props) {
     var drop = function() { setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); }); };
     // lw-data-18 (refuter): asked again at the tap, from the disk: a sibling tab may have attached it since the list
     // was built. Held by an entry, or the disk cannot say: nothing is deleted.
-    var onDisk = typeof JournalStore.mediaIdsOnDisk === 'function' ? JournalStore.mediaIdsOnDisk() : Promise.resolve([]);
-    onDisk.then(function(disk) {
+    JournalStore.mediaIdsOnDisk().then(function(disk) {
       if ((disk || []).indexOf(rec.id) >= 0 || JournalStore.collectAllMediaIds().indexOf(rec.id) >= 0) { drop(); return undefined; }
       return Promise.resolve(JournalMediaStore.delete(rec.id)).then(drop);
     }).catch(function() { /* kept: a failed read never deletes, and the row stays */ });
