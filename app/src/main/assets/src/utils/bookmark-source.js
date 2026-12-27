@@ -115,7 +115,7 @@ function _said(b, title) {
   const own = title.toLowerCase();
   if ([own, own.replace('psalm ', 'psalms '), own + ' (study)', 'bookmark', 'chapter bookmark', 'letter bookmark', 'bookmark in ' + own].includes(label.toLowerCase())) return {};
   const spare = range ? Number(range[2]) - Number(range[1]) - size : 0;
-  const quoted = !b.named && (text ? range && text.split(' ').length < 3 && label.includes(text)
+  const quoted = !b.named && size < 121 && (text ? range && text.split(' ').length < 3 && label.includes(text)
     : range ? size > 20 && spare >= 0 && spare < 8 : size > 60 && b.hlKey !== pageKeyOf(b.hlKey));
   return quoted ? { words: label } : { name: label };
 }
