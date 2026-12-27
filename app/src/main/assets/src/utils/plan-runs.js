@@ -10,13 +10,13 @@
    The run store is bundle-b's ReadingPlanStore, read at call time.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { todayKey, resumeRun, newRun, againPace } from '../data/plan-engine.js';
+import { todayKey, resumeRun, newRun, againPace, totalDays } from '../data/plan-engine.js';
 import { runName, migrateRp1, isMovedRp1 } from '../data/plan-catalog.js';
 import { planNow, settle, told, answered, lastRead, readingsLabel } from './plan-now.js';
 import { oneADay } from './plan-pace.js';
 import { withNewLetters } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
-import { openPlanNav } from './plan-nav.js';
+import { openPlanNav, keptHere } from './plan-nav.js';
 import { showUndoToast } from './toast.js';
 import { planHost, planStore, openReading } from './plan-mode.js';
 
@@ -72,9 +72,23 @@ const held = (run) => planStore()?.get(run.id) || run;
 /** Save a plan's settings. What is checked off in it stays as the store has it. @param {PlanRun} run */
 export function saveRun(run) { const s = planStore(), { ticks, own = run.own } = held(run); if (s) s.put({ ...run, ticks, ...(own ? { own } : {}) }); }
 
+/** The change he is at: `from` the plan before it, `left` when it was last saved, `of` what it changes, `page` the visit it is made on.
+ *  @type {{ from: PlanRun, left: number, of: string, page: any, day: string } | null} */
+let _change = null;
+const byDate = (/** @type {PlanRun} */ r) => (r.pace && r.pace.mode === 'by' ? r.pace.date : '');
+
 /** Change what a plan has left. Read on into tomorrow's, today is done all the same, as the plan's page has it: what is left
- *  begins tomorrow. @param {PlanRun} run @param {(as: PlanRun, at: Date) => PlanRun} to */
-export function changeRun(run, to) { const at = new Date(); saveRun(answered(to(told(held(run), at), at), at)); }
+ *  begins tomorrow. A slider saves every stop it passes, and a weekday is taken off and put back: each is made to the plan
+ *  as it stood, and back where it was, that is the plan. @param {PlanRun} run @param {(as: PlanRun, at: Date) => PlanRun} to */
+export function changeRun(run, to) {
+  const at = new Date(), day = todayKey(at), page = keptHere(), now = held(run), was = _change;
+  let from = now, next = to(told(from, at), at);
+  const of = next.tracks !== now.tracks ? 'contents' : String(next.weekdays) !== String(now.weekdays) ? 'days' : 'pace';
+  if (was && was.from.id === now.id && was.left === now.updated && was.page === page && was.day === day && was.of === of) { from = was.from; next = to(told(from, at), at); }
+  if (next.tracks === from.tracks && String(next.weekdays) === String(from.weekdays) && byDate(next) === byDate(from) && totalDays(next) === totalDays(from)) next = { ...from, updated: at.getTime() };
+  saveRun(answered(next, at));
+  _change = { from, left: held(run).updated, of, page, day };
+}
 
 /** Delete a plan that is over, with a way back; what was read in it stays read in the app. @param {PlanRun} run */
 export function deleteRun(run) {

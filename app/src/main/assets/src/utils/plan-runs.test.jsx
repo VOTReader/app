@@ -6,11 +6,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped, deleteRun } from './plan-runs.js';
+import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped, deleteRun, changeRun } from './plan-runs.js';
+import { pushPlanView, popPlanView, _resetPlanNavForTests } from './plan-nav.js';
 import { planNow } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
-import { missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays, untickItem } from '../data/plan-engine.js';
+import { changePace, changeWeekdays, dayItems, missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays, untickItem } from '../data/plan-engine.js';
 import { startPlan } from '../data/plan-catalog.js';
 import { mergePlanStore } from '../stores/store-merge.js';
 
@@ -160,6 +161,53 @@ describe('a plan that is over can be deleted', () => {
     expect(ReadingPlanStore.all().map((r) => r.id)).toEqual(['st-ontrack']);
     /** @type {any} */ (document.querySelector('#vot-toast-plan-deleted .vot-undo-btn')).click();
     expect(clone(ReadingPlanStore.get('st-stopped'))).toEqual(clone(R.stopped));
+  });
+});
+
+describe('a change of a plan, while he is at it', () => {
+  /** The New Testament in 90 days, two days read and two of the third day's three chapters. */
+  const begun = () => {
+    let run = startPlan('new-testament', NOW);
+    const day = (n) => new Date(NOW.getTime() + n * 864e5);
+    for (const n of [0, 1]) for (const it of dayItems(run, n)) run = tickItem(run, it.k, todayKey(day(n)), 1);
+    for (const it of dayItems(run, 2).slice(0, 2)) run = tickItem(run, it.k, todayKey(day(2)), 1);
+    vi.setSystemTime(day(2)); _resetPlanNavForTests(); pushPlanView({ v: 'change', id: run.id });
+    ReadingPlanStore.put(run);
+    return run;
+  };
+  /** The plan as the store has it: read again from the phone, it is another object. */
+  const now = () => { ReadingPlanStore.replaceAll(clone(ReadingPlanStore.all())); return ReadingPlanStore.all()[0]; };
+  /** As the page's slider saves a stop: so many days left. */
+  const slide = (n) => changeRun(now(), (as, at) => changePace(as, { mode: 'days', n: runStatus(as, at).day + n }, at, n));
+  const said = (r) => { const v = planNow(r, new Date()); return [v.line, v.label, v.title, v.right]; };
+
+  it('a slider drawn down and back leaves the plan he had, and one drawn past ten stops is one change', () => {
+    const run = begun(), was = said(run), left = totalDays(run) - runStatus(run, new Date()).day;
+    expect([dayItems(run, 2).length, left]).toEqual([3, 88]);
+    for (const n of [100, 120, 180, 260]) slide(n);
+    expect(planNow(now(), new Date()).state).toBe('done');   // one chapter a day: today's is read
+    slide(left);
+    expect([said(now()), now().segs]).toEqual([was, run.segs]);
+    expect(now().updated).toBe(Date.now());
+    slide(180); const past = now(); slide(left); slide(120); slide(150); slide(180);
+    expect([said(now()), now().segs]).toEqual([said(past), past.segs]);
+  });
+  it('a weekday taken off and put back leaves the plan he had', () => {
+    const run = begun(), week = (days) => changeRun(now(), (as, at) => changeWeekdays(as, days, at));
+    week([false, true, true, true, true, true, true]); week([false, true, true, true, true, true, false]);
+    expect(planNow(now(), new Date()).finish > planNow(run, new Date()).finish).toBe(true);
+    week([false, true, true, true, true, true, true]); week([true, true, true, true, true, true, true]);
+    expect([said(now()), now().segs]).toEqual([said(run), run.segs]);
+  });
+  it('what he read since, another page of the plan, or the other kind of change begins from the plan as it is then', () => {
+    const run = begun(), left = totalDays(run) - runStatus(run, new Date()).day;
+    slide(180); const day = runStatus(now(), new Date()).day; popPlanView(); pushPlanView({ v: 'change', id: run.id }); slide(180);
+    expect([day > 2, totalDays(now())]).toEqual([true, day + 180]);
+    ReadingPlanStore.remove(run.id); const two = begun();
+    slide(180); ReadingPlanStore.put(tickItem(now(), dayItems(two, 2)[2].k, todayKey(new Date()), 1)); slide(left);
+    expect(Object.keys(now().ticks)).toHaveLength(Object.keys(two.ticks).length + 1);
+    slide(100); changeRun(now(), (as, at) => changeWeekdays(as, [false, true, true, true, true, true, true], at));
+    expect([totalDays(now()) - runStatus(now(), new Date()).day, now().weekdays[0]]).toEqual([100, false]);
   });
 });
 
