@@ -104,7 +104,7 @@ describe('moving the old ones', () => {
     expect(kept['long-new'].blob.size).toBe(20);
     expect([kept['long-old'], kept['long-new'], kept.same].some((r) => r.unlinked || r.draftFor)).toBe(false);
     expect(ids(await b.disk('old'))).toEqual(['other']);         // other bytes of one length: neither is thrown away
-    expect(await bytesOf(await p.store.get('other'))).toEqual(await bytesOf(rec('other', 9)));
+    expect([await bytesOf(rec('other', 9)), await bytesOf(rec('other', 9, {}, 7))]).toContainEqual(await bytesOf(await p.store.get('other')));
   });
 
   /** Every moment of a run: `act` begins before the k-th of its six transactions (6: before the run), and the mover goes on d turns later. */
@@ -207,6 +207,17 @@ describe('moving the old ones', () => {
     expect(await p.store.allIds()).toEqual([]);
   });
 
+  it('one that a tab has in hand, still being recorded maybe, stays where that tab writes it', async () => {
+    await before(b, rec('t', 9, { type: 'audio', unlinked: true }), rec('u', 9, { type: 'audio', unlinked: true }));
+    const p = await b.page(), query = navigator.locks.query;
+    navigator.locks.query = async () => ({ held: [{ name: 'vot-take:t' }] });
+    await p.move(0);
+    navigator.locks.query = query;
+    expect(ids(await b.disk('old'))).toEqual(['t']);
+    await p.move(0);
+    expect(ids(await b.disk('old'))).toEqual([]);
+  });
+
   it('a recording that grows meanwhile keeps its length', async () => {
     await atEveryMoment(() => [rec('a', 9, { type: 'audio' })], (_p, q) => q.store.put(rec('a', 14, { type: 'audio' })), async (p, when) => {
       expect((await p.store.get('a')).blob.size, when).toBe(14);
@@ -257,10 +268,11 @@ describe('when it begins', () => {
     says = []; places = vi.fn(async () => null); ask = vi.fn(async () => says.shift() || 0);
     vi.doMock('./sw-register.js', () => ({ olderTabs: ask }));
     vi.doMock('../stores/journal-media-store.js', () => ({ JournalMediaStore: { places } }));
+    vi.doMock('../stores/kept-step.js', () => ({ NEW_ONES_KEPT: true }));
     Object.defineProperty(navigator, 'storageBuckets', { configurable: true, value: {} });
   });
   afterEach(() => {
-    vi.useRealTimers(); vi.doUnmock('./sw-register.js'); vi.doUnmock('../stores/journal-media-store.js');
+    vi.useRealTimers(); vi.doUnmock('./sw-register.js'); vi.doUnmock('../stores/journal-media-store.js'); vi.doUnmock('../stores/kept-step.js');
     if (place) Object.defineProperty(navigator, 'storageBuckets', place); else delete navigator.storageBuckets;
   });
   const start = async () => { void (await import('./media-move.js')).startMediaMove(); };
@@ -275,6 +287,14 @@ describe('when it begins', () => {
     await start();
     await vi.advanceTimersByTimeAsync(600000);
     expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('not at all in the first of the two updates', async () => {
+    vi.doMock('../stores/kept-step.js', () => ({ NEW_ONES_KEPT: false }));
+    await start();
+    await vi.advanceTimersByTimeAsync(600000);
+    expect(ask).not.toHaveBeenCalled();
+    expect(places).not.toHaveBeenCalled();
   });
 
   it('not while a tab of an older build is open, however long that is', async () => {
@@ -318,6 +338,8 @@ async function oneLife(seed) {
   const b = browser(), log = [];
   /** @type {Map<string, { may: { n: number, linked: boolean }[] }>} what the reader has: every state it may be in (a killed write may or may not have landed) */
   const has = new Map();
+  /** Either of the two updates, the second taken back and out again at any start. */
+  const start = () => b.page({ step: 1 + rnd(2) });
   let p = await b.page(), n = 0;
   const flying = [];
   const tick = async (k) => { for (let i = 0; i < k; i++) await new Promise((r) => setTimeout(r, 0)); };
@@ -338,7 +360,7 @@ async function oneLife(seed) {
       has.set(id, { may: [{ n: size, linked }] });
       older.kill();
     }
-    p.kill(); p = await b.page();
+    p.kill(); p = await start();
     for (let step = 0; step < 25; step++) {
       const keys = [...has.keys()], id = keys[rnd(Math.max(1, keys.length))], op = rnd(12);
       const st = id && has.get(id), known = st && st.may.length === 1 && st.may[0];
@@ -348,7 +370,7 @@ async function oneLife(seed) {
       else if (op === 3 && id) void act(id, [null], () => p.store.delete(id));
       else if (op === 4 && known) { b.named.add(id); void act(id, [{ n: known.n, linked: true }], () => p.store.markLinked(id)); }
       else if (op === 5 || op === 6) void p.moveBy(async () => { for (let i = rnd(6); i; i--) await turn(); }).catch(() => {});
-      else if (op === 7) { p.kill(); await tick(1 + rnd(3)); p = await b.page(); }
+      else if (op === 7) { if (rnd(3)) p.kill(); await tick(1 + rnd(3)); p = await start(); }   // or a second tab, and what the first began goes on
       else if (op === 8) b.room = rnd(2) ? Infinity : 5 + rnd(40);
       else if (op === 9 && known) { const got = await p.store.get(id); expect(got && got.blob.size, 'seed ' + seed + ' reads ' + id + ' ' + log).toBe(known.n); }
       else if (op === 10) await Promise.all(flying);

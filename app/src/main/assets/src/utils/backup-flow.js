@@ -27,6 +27,7 @@ import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { deviceCopy } from './device-word.js';
+import { KEPT_SINCE_KEY } from '../stores/kept-step.js';
 import { pagesMarked } from './hl-keys.js';
 import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
 
@@ -1642,7 +1643,8 @@ export function createBackupFlow(ctx) {
       }
       // vs3: a weekly copy the reader turned off stays off; a wipe for privacy must not
       // start writing their data to Downloads again. data-rest-n3: nor count the browser again.
-      _collectVotKeys().filter((k) => k !== WEEKLY_OFF_KEY && k !== NO_STATS_KEY).forEach((k) => { try { localStorage.removeItem(k); } catch (_e) { /* localStorage access — disabled / quota / privacy mode non-fatal */ } });
+      // Where the kept place would not go, the mark that something stands there stays, and the weekly sweep takes it.
+      _collectVotKeys().filter((k) => k !== WEEKLY_OFF_KEY && k !== NO_STATS_KEY && !(left && k === KEPT_SINCE_KEY)).forEach((k) => { try { localStorage.removeItem(k); } catch (_e) { /* localStorage access — disabled / quota / privacy mode non-fatal */ } });
       // Wave-0: was alert('All personal data cleared…') — a native blocking
       // dialog. Same toast-then-reload pattern the import path uses: the
       // persistent toast renders first, the 600ms delay lets it paint.

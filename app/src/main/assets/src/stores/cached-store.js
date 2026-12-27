@@ -1511,6 +1511,7 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-weekly-copy-off',          // utils/data-safety.js WEEKLY_OFF_KEY
   'vot-auto-restore',             // utils/data-safety.js AUTO_RESTORE_KEY
   'vot-media-orphans-seen',       // hooks/use-journal-media-sweep.js ORPHANS_SEEN_KEY (data-1)
+  'vot-media-kept',               // stores/kept-step.js: since when photos may stand where a clearing does not reach
   'vot-restored-note',            // utils/data-safety.js RESTORED_NOTE_KEY
   'vot-merge-result',             // utils/merge-undo.js MERGE_RESULT_KEY — a merge's result, shown on the boot after
   'vot-merge-undone',             // utils/merge-undo.js MERGE_UNDONE_KEY — "Merge undone", said once
