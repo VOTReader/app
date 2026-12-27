@@ -759,11 +759,12 @@ describe('Back from a link in the reader gives the focus to the link', () => {
 });
 
 describe('routeUnit: only the fields the screen reads', () => {
-  it('a chapter, a letter, a study chapter; none for a screen without a reading', () => {
-    const tab = { bookId: 'john', chapterNum: 4, letterId: 'v1-l5', studyId: 'mt', studyChapterId: 'c3' };
+  it('a chapter, a letter, a study chapter, a journal page; none for a screen without a reading', () => {
+    const tab = { bookId: 'john', chapterNum: 4, letterId: 'v1-l5', studyId: 'mt', studyChapterId: 'c3', journalEntryId: 'e7' };
     expect(routeUnit({ screen: 'bible-ch', ...tab })).toBe('john:4');
     expect(routeUnit({ screen: 'matthew-ch', ...tab })).toBe('matthew:4');
-    expect(routeUnit({ screen: 'study-letter', ...tab })).toBe('mt:c3');
+    expect(routeUnit({ screen: 'bible-study-chapter', ...tab })).toBe('mt:c3');
+    expect(routeUnit({ screen: 'journal-viewer', ...tab })).toBe('e7');
     expect(routeUnit({ screen: 'vot-one-letter', isLetterScreen: true, ...tab })).toBe('v1-l5');
     expect(routeUnit({ screen: 'search', ...tab })).toBe(null);
     expect(routeUnit({ screen: 'history', ...tab })).toBe(null);

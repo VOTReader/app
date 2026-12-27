@@ -698,7 +698,7 @@ function App() {
           renders null — a permanently blank, unrecoverable screen (blank ≠ crash, so
           E4 recovery never fires). Fall back to home (authoritative — the real ROUTES,
           no drift) so the app is always navigable. */}
-      <RouteFocusScope screen={screen} tab={activeTab.id} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId, inPage })}>{reads
+      <RouteFocusScope screen={screen} tab={activeTab.id} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, inPage })}>{reads
         ? <ErrorBoundary key="reader"><ReaderPager tab={activeTab} epoch={epoch} deps={_routeDeps} routes={ROUTES} build={buildScreenRoutes} /></ErrorBoundary>
         : <ErrorBoundary key={activeTab.id + ':' + screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary>}</RouteFocusScope>
       {/* Audio mini-player (null while idle): after the screen, so Tab and screen readers meet it last (W66). */}
