@@ -262,7 +262,7 @@ function smoothstep(t) {
  *   autoNext: () => boolean,
  *   endDwellMs: () => number,
  *   canAdvance: () => boolean,
- *   advance: (chain?: number) => void,
+ *   advance: () => void,
  *   isRestoring: () => boolean,
  *   isModalOpen: () => boolean,
  *   isCovered: () => boolean,
@@ -327,7 +327,6 @@ export function createAutoScroll(io) {
       state,
       pauseReason,
       advanceAt: state === 'enddwell' ? advanceAt : 0,
-      speedLpm: clampLpm(io.getSpeedLpm()),
       running: state === 'running' || state === 'advancing',
     };
   }
@@ -533,7 +532,7 @@ export function createAutoScroll(io) {
     chain += 1;
     setState('advancing');
     try {
-      io.advance(chain);
+      io.advance();
     } catch (e) {
       trace('advance threw: ' + e);
       setState('ended', 'advance-failed');
@@ -612,7 +611,7 @@ export function createAutoScroll(io) {
     // rest exactly at the last line of body text instead of stopping dead.
     if (gainTarget === 1 && remaining <= (speed * (RAMP_OUT_MS / 1000) * 0.5)) {
       gainTarget = 0;
-      pendingState = { target: 'endreached', reason: 'end' };
+      pendingState = { target: 'endreached' };
     }
 
     if (dt > 0 && gain > 0) pos += speed * smoothstep(gain) * (dt / 1000);
@@ -633,7 +632,7 @@ export function createAutoScroll(io) {
     // short page, or a speed change mid-glide).
     if (pos >= endTarget && gainTarget === 1) {
       gainTarget = 0;
-      pendingState = { target: 'endreached', reason: 'end' };
+      pendingState = { target: 'endreached' };
     }
     frameToken = io.requestFrame(tick);
   }
@@ -658,10 +657,6 @@ export function createAutoScroll(io) {
       clearTimers();
       if (state === 'running') pause('user', { ramp: true });
       else { stopFrames(); setState('paused', 'user'); }
-    },
-    toggle() {
-      if (state === 'running' || state === 'enddwell' || state === 'advancing') this.stop();
-      else this.start();
     },
     /**
      * A finger landed on the reader. Yield instantly — latency here is felt
@@ -743,13 +738,10 @@ export function createAutoScroll(io) {
     /** Remaining reading time at the current speed, for the control's readout. */
     getProgress() {
       const el = io.getScrollEl();
-      if (!el) return { remainingMs: 0, atEnd: true };
+      if (!el) return { remainingMs: 0 };
       const speed = pxPerSec();
       const remaining = Math.max(0, endTarget - pos);
-      return {
-        remainingMs: speed > 0 ? Math.round((remaining / speed) * 1000) : 0,
-        atEnd: remaining <= 1,
-      };
+      return { remainingMs: speed > 0 ? Math.round((remaining / speed) * 1000) : 0 };
     },
     getState() { return snapshot(); },
     destroy() {
@@ -783,7 +775,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
   const optsRef = React.useRef(opts);
   optsRef.current = opts;
   const ctrlRef = React.useRef(null);
-  const [snap, setSnap] = React.useState({ state: 'idle', pauseReason: null, advanceAt: 0, speedLpm: DEFAULT_LPM, running: false });
+  const [snap, setSnap] = React.useState({ state: 'idle', pauseReason: null, advanceAt: 0, running: false });
   // Distinguishes our own auto-advance from a navigation the user drove.
   const selfNavRef = React.useRef(false);
 
@@ -914,9 +906,8 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     running: snap.running,
     advanceAt: snap.advanceAt,
     pauseReason: snap.pauseReason,
-    toggle: React.useCallback(() => { ctrlRef.current?.toggle(); }, []),
     start: React.useCallback(() => { ctrlRef.current?.start(); }, []),
     stop: React.useCallback(() => { ctrlRef.current?.stop(); }, []),
-    getProgress: React.useCallback(() => ctrlRef.current?.getProgress() || { remainingMs: 0, atEnd: true }, []),
+    getProgress: React.useCallback(() => ctrlRef.current?.getProgress() || { remainingMs: 0 }, []),
   };
 }
