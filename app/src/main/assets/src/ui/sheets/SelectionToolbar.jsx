@@ -300,7 +300,8 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
     @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
     @returns {boolean} true when a group took the style as it stands (make no new group) */
 function recolourExactGroups(planned, kind, color) {
-  const same = (h, p) => (h.apart ? p.whole : (h.start === p.start || (p.whole && h.start < p.start)) && (h.end === p.end || h.end === p.bare));
+  // On all of a verse it is drawn to the signs at the verse's ends, which the words chosen leave out.
+  const same = (h, p) => (h.apart ? p.whole : p.whole ? h.start <= p.start && h.end >= p.bare : h.start === p.start && (h.end === p.end || h.end === p.bare));
   const stay = new Set();
   let restyled = false;
   const here = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => !h.dotted && same(h, p)));

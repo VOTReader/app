@@ -24,7 +24,7 @@ import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
 import { NoteStore } from '../../stores/note-store.js';
 import { IDBAdapter } from '../../stores/idb-adapter.js';
-import { snapSelectionRange, applyDOMHighlights } from '../../renderer/annotation-engine.jsx';
+import { snapSelectionRange, applyDOMHighlights, HighlightableText } from '../../renderer/annotation-engine.jsx';
 
 const V15 = 'That whosoever believeth in him should not perish, but have eternal life.';
 const V16 = 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.';
@@ -364,5 +364,37 @@ describe('SelectionToolbar: marks kept before a sentence kept its period', () =>
     await tapColour('pink');
     expect(ends(K17)).toEqual([['yellow', bare(V17)]]);
     expect(ends(K16)).toEqual([['pink', V16.length]]);
+  });
+});
+
+/* A mark is kept to the last word chosen, and one on all of a verse is drawn to the verse's last sign (annotation-engine.jsx). In a
+   verse that goes on in the next, one in five, the two ends differ: each new color was one more mark over the last (12-26). */
+describe('SelectionToolbar: a verse that ends in a comma', () => {
+  const V14 = 'And as Moses lifted up the serpent in the wilderness, even so must the Son of Man be lifted up,', K14 = 'bible:john:3:14';
+  const marks = () => AnnotationStore.get(K14).map((h) => [h.groupId, h.kind, h.color, h.end]);
+  const mark = async (/** @type {string} */ color, style = '') => {
+    await act(async () => { await new Promise((r) => setTimeout(r, 320)); });   // the toolbar rests 300 ms after a color
+    const r = selectBlocks(K14, K14);
+    r.setEnd(block(K14), block(K14).childNodes.length);   // a note's sign stands in its last word
+    await tapColour(color, style);
+  };
+  beforeEach(() => {
+    g.snapSelectionRange = snapSelectionRange;
+    render(<HighlightableText text={V14} hlKey={K14} />, { container: /** @type {HTMLElement} */ (document.querySelector('.verses-block')) });
+  });
+
+  it('another color takes the mark\u2019s place', async () => {
+    for (const color of ['yellow', 'green', 'pink']) {
+      await mark(color);
+      expect(block(K14).querySelector('mark').textContent, 'drawn with its comma').toBe(V14);
+      expect(marks()).toEqual([[expect.any(String), 'highlight', color, V14.length - 1]]);
+    }
+  });
+
+  it('a note on it takes the color where it is', async () => {
+    act(() => noteOn('g_note', [[K14, 0, V14.length - 1, V14.slice(0, -1)]], 'kept', { color: 'yellow' }));
+    await mark('green', 'underline');
+    expect(marks()).toEqual([['g_note', 'underline', 'green', V14.length - 1]]);
+    expect(NoteStore.get('g_note')).toMatchObject({ body: 'kept', color: 'green' });
   });
 });
