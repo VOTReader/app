@@ -158,4 +158,10 @@ describe('sameLine', () => {
     const own = (...l) => songWords(take(true, ...l), null);
     expect(sameLine(own(line('Set free', 3), line('For Your kingdom come', 8)), 9, own(line('Set me free tonight', 5), line('For your kingdom, come', 19)))).toBeCloseTo(18.85, 3);
   });
+  it('a line of Scripture sung twice goes on at the same time round, as a letter\'s does', () => {
+    const own = (...l) => songWords(take(true, ...l), null), mine = 'My beloved is mine, and I am his';
+    const c = own(line(mine, 10), line('Set me as a seal upon your heart', 20), line(mine, 30)), d = own(line(mine, 5), line(mine, 50));
+    expect(sameLine(c, 31, d)).toBeCloseTo(49.85, 3);
+    expect(sameLine(c, 11, d)).toBeCloseTo(4.85, 3);
+  });
 });
