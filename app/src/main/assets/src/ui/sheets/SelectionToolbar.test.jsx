@@ -225,6 +225,25 @@ describe('SelectionToolbar — a press in a sheet that lies over it is that shee
   });
 });
 
+/* 2026-12-27: Ctrl+A with a note open took the chapter behind it, and this sheet ("John 3:1-36") came up over the note. */
+describe('SelectionToolbar — words chosen behind an open sheet', () => {
+  const chosen = async (/** @type {any} */ over) => {
+    const page = readingContainer('bible:test:1:1', 'The Revelation of the Lord');
+    const c = over.holds ? over.el.appendChild(page) : page;
+    document.body.appendChild(over.el);
+    mount();
+    stubSelection(rangeOver(c, 0, 14));
+    await act(async () => { document.dispatchEvent(new Event('selectionchange')); await vi.advanceTimersByTimeAsync(700); });
+    over.el.remove();
+    return !!document.querySelector('.sel-color-btn');
+  };
+  const sheet = (/** @type {string} */ name) => { const el = document.createElement('div'); el.className = name; el.setAttribute('aria-modal', 'true'); return el; };
+
+  it('raise nothing over it', async () => { expect(await chosen({ el: sheet('note-sheet') })).toBe(false); });
+  it('raise it when they are the open sheet\'s own', async () => { expect(await chosen({ el: sheet('verse-sheet'), holds: true })).toBe(true); });
+  it('raise it beside the computer\'s player', async () => { expect(await chosen({ el: sheet('audio-manager-sheet') })).toBe(true); });
+});
+
 describe('SelectionToolbar — zero-width annotation guard (annotation-selection-4)', () => {
   it('does not persist a highlight for a punctuation-only selection (single container)', async () => {
     const c = readingContainer('bible:test:1:1', 'He said — and the crowd, "Amen," — went away.');

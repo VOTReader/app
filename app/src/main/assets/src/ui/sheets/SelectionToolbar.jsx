@@ -833,6 +833,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         return;
       }
       let live = sel.getRangeAt(0);
+      // Ctrl+A with a note open took the chapter behind it, and this sheet rose over the note. (The computer's player is beside the page.)
+      const over = document.querySelector('[aria-modal="true"]:not(.audio-manager-sheet)');
+      if (over && !over.contains(live.commonAncestorContainer)) return;
       const picked = pickRef.current;   // by its words, not its boundary points: Chrome settles those into the text nodes
       if (picked && (String(sel) !== picked.words || !picked.first.contains(live.startContainer))) pickRef.current = null;
       // Half-baked 14: a selection with no letter or digit in it (a comma) grows to the nearest word first, so a
@@ -855,16 +858,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // OUTSIDE the [data-hl-key] container, so the annotation range itself
       // can't cover it — a highlight/note/icon applies only to the scripture
       // text, never the number, while the menu still raises on the selection.
-      const text = (() => {
-        try {
-          const frag = range.cloneContents();
-          frag.querySelectorAll('.fn-ref, .hl-note-icon, .verse-num').forEach(function(el) { el.remove(); });
-          frag.querySelectorAll('br, div, p').forEach(function(el) { el.before(' '); });   // a poem's next line begins a word: not "willIndeed"
-          return frag.textContent.trim();
-        } catch (_e) {
-          return sel.toString().trim();
-        }
-      })();
+      const frag = range.cloneContents();
+      frag.querySelectorAll('.fn-ref, .hl-note-icon, .verse-num').forEach((el) => el.remove());
+      frag.querySelectorAll('br, div, p').forEach((el) => el.before(' '));   // a poem's next line begins a word: not "willIndeed"
+      const text = frag.textContent.trim();
       if (!text) { setVisible(false); return; }
       // Copy-specific text (cp1, utils/passage-copy.js): a verse per line, its
       // number and a space, the reference, and (cp2) the passage's link on
@@ -872,14 +869,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // Ctrl+C and the native menus too. Copy and Share use it; all other
       // actions use `text`.
       const copied = (() => { try { return passageCopy(live); } catch (_e) { return null; } })();
-      const selCopyText = (() => {
-        if (copied) return copied.text;
-        try {
-          return plainText(range.cloneContents());
-        } catch (_e) {
-          return text;
-        }
-      })();
+      const selCopyText = copied ? copied.text : plainText(range.cloneContents());
       // n6-02 / cp2: Share sends what Copy sends (a poem's lines, a letter's
       // paragraphs, a verse per line with its number and a space) and names
       // the passage the same way; only its link differs: the app's own on a
@@ -892,12 +882,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         // body: the words alone, unquoted and unnamed (a share card's passage, AOGCG O6).
         // SHARE1: `source` names the passage for Share's own setting (utils/share-ending.js); null: the words alone.
         if (copied) return { text: copied.body, body: copied.body, keys: copied.keys, reference: copied.reference, source: copied.source };
-        try {
-          const words = plainText(range.cloneContents(), false) || text;
-          return { text: words, body: words, keys: [], reference: '', source: null };
-        } catch (_e) {
-          return { text, body: text, keys: [], reference: '', source: null };
-        }
+        const words = plainText(range.cloneContents(), false) || text;
+        return { text: words, body: words, keys: [], reference: '', source: null };
       })();
       const selShareText = selShare.text;
       const container = findHlContainer(range.startContainer);
