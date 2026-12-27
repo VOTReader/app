@@ -27,6 +27,10 @@ describe('nearSpot', () => {
   it('stands at the foot when they fill the window, and never leaves the window at a side', () => {
     expect(nearSpot({ top: 100, bottom: 850, left: 0, right: 40 }, SHEET, WIN)).toEqual({ top: 588, left: 12 });
   });
+  it('keeps the seat it is told to, inside the window', () => {
+    expect(nearSpot({ top: 200, bottom: 700, left: 600, right: 800 }, SHEET, WIN, { top: 242, left: 450 })).toEqual({ top: 242, left: 450 });
+    expect(nearSpot({ top: 200, bottom: 700, left: 600, right: 800 }, { width: 500, height: 700 }, WIN, { top: 242, left: 450 })).toEqual({ top: 188, left: 450 });
+  });
   it('waits at the edge its words were scrolled over', () => {
     expect(nearSpot({ top: -900, bottom: -870, left: 600, right: 800 }, SHEET, WIN).top).toBe(12);
     expect(nearSpot({ top: 2000, bottom: 2030, left: 600, right: 800 }, SHEET, WIN).top).toBe(588);
@@ -65,6 +69,25 @@ describe('the two hooks', () => {
     right = 900;
     act(() => { window.dispatchEvent(new Event('resize')); });
     expect(getByTestId('m').style.getPropertyValue('--near-right')).toBe('540px');
+  });
+
+  it('a sheet that stays keeps its seat through a scroll and a draw; another size of window seats it by its words again', () => {
+    let top = 200, stays = false;
+    const Sheet = () => {
+      const ref = React.useRef(/** @type {any} */ (null));
+      useNearWords(ref, true, () => ({ top, bottom: top + 30, left: 600, right: 800 }), () => stays);
+      return <div data-testid="s" ref={ref} />;
+    };
+    window.innerHeight = 900;
+    windowWith(true);
+    const { getByTestId, rerender } = render(<Sheet />), at = () => getByTestId('s').style.getPropertyValue('--near-top');
+    stays = true;
+    top = 100;
+    act(() => { document.dispatchEvent(new Event('scroll')); });
+    rerender(<Sheet />);
+    expect(at()).toBe('242px');
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    expect(at()).toBe('142px');
   });
 
   it('a sheet follows its words as the page scrolls with room, and is left alone on a phone', () => {
