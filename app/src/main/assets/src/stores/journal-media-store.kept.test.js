@@ -61,7 +61,7 @@ describe('the kept place', () => {
     expect(ids(await b.disk('kept'))).toEqual(['b']);
   });
 
-  it('the same id in both is one item: the kept copy, linked if either is; a delete takes both', async () => {
+  it('the same id in both is one item: the kept copy, marked if either is; a delete takes both', async () => {
     await before(b, rec('a', 9, { unlinked: true, type: 'audio' }), rec('b', 9, { type: 'audio' }));
     const { store } = await b.page();
     await store.put(rec('a', 12, { type: 'audio' }));
@@ -69,7 +69,10 @@ describe('the kept place', () => {
     expect((await store.get('a')).size).toBe(12);
     expect((await store.list()).map((r) => [r.id, r.size]).sort()).toEqual([['a', 12], ['b', 12]]);
     expect(await store.allIds()).toHaveLength(2);
-    expect(await store.unclaimed([])).toEqual([]);
+    expect((await store.unclaimed([])).map((r) => r.id).sort()).toEqual(['a', 'b']);      // no entry names them: kept and offered, never swept
+    expect((await store.unclaimed(['a'])).map((r) => r.id)).toEqual(['b']);
+    await store.markLinked('b');
+    expect((await store.unclaimed([])).map((r) => r.id)).toEqual(['a']);
     await store.delete('a'); await store.delete('b');
     expect(await store.allIds()).toEqual([]);
     expect(await store.get('a')).toBeNull();

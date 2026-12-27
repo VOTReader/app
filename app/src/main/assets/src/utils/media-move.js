@@ -18,7 +18,12 @@
 
    A tab of an older build knows only the old place: it would show a moved photo as missing, with the way to delete it
    beside it, and leave it out of a backup. So nothing moves while one is open (a note being typed or a recording keeps
-   such a tab from its update). One that does not answer is asleep or loading, and is waited for a few minutes only.
+   such a tab from its update). One that does not answer is asleep or loading, and is waited for a few minutes only; a
+   recording no entry has yet may be the one in its hand, and stays until the next start.
+
+   The mark of such a recording goes with it ('unlinked'), from whichever place has it: only the journal on the disk says
+   that an entry holds it now. That is asked at the end, for every one that is marked, for a mark can be left behind (the
+   old place refused while Chrome cleared it, or an older tab saved the entry).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { JournalMediaStore } from '../stores/journal-media-store.js';
@@ -52,31 +57,29 @@ async function judge(was, is) {
  * One of them (the three steps above).
  * @param {string} id @param {any} old @param {any} kept @param {any} ask  journal-media-store.js `places`
  * @param {number} room  one this large found no room in this run
+ * @param {any} silent  a tab says nothing: no recording that is in no entry
  * @returns {Promise<any>} its size when there was no room for it
  */
-async function moveOne(id, old, kept, ask, room) {
+async function moveOne(id, old, kept, ask, room, silent) {
   const at = (/** @type {any} */ p) => ask(p, (/** @type {IDBTransaction} */ t) => t.objectStore('media').get(id));
   /** Takes it from a place, unless it was written to since it was read. */
   const drop = (/** @type {any} */ p, /** @type {any} */ rec) => ask(p, (/** @type {IDBTransaction} */ t) => {
     const media = t.objectStore('media'), now = media.get(id);
     now.onsuccess = () => {
       const left = now.result;
-      if (left && size(left) === size(rec) && !left.unlinked === !rec.unlinked) media.delete(id);
+      if (left && size(left) === size(rec)) media.delete(id);
       commitNow(t);
     };
   }, true);
   const was = await at(old);
-  if (!was || !was.blob || size(was) >= room) return;              // deleted meanwhile, or there is no room
+  if (!was || !was.blob || size(was) >= room || (silent && was.unlinked)) return;   // deleted meanwhile, or there is no room
   try {
     await ask(kept, (/** @type {IDBTransaction} */ t) => {
       const media = t.objectStore('media'), marks = t.objectStore('gone');
       const gone = marks.get(id), all = marks.get('*'), now = media.get(id);
       now.onsuccess = () => {
-        const is = now.result, more = !is || size(is) < size(was);
-        const rec = { ...(more ? was : is) };
-        const linked = !was.unlinked || (is && !is.unlinked);       // an entry has it, whichever of the two knows that
-        if (linked) { delete rec.unlinked; delete rec.draftFor; }
-        if (!gone.result && !all.result && (more || (linked && is.unlinked))) media.put(rec);
+        const is = now.result;
+        if (!gone.result && !all.result && (!is || size(is) < size(was))) media.put({ ...is, ...was });
         commitNow(t);
       };
     }, 'strict', ['media', 'gone']);
@@ -92,19 +95,21 @@ async function moveOne(id, old, kept, ask, room) {
 /**
  * All that still stand in the old place. One that cannot be moved stops none of the others.
  * @param {number} [pause] between two of them, for the reader's own writes
+ * @param {any} [silent]
  * @returns {Promise<any>}
  */
-export async function moveMedia(pause = 150) {
+export async function moveMedia(pause = 150, silent) {
   return JournalMediaStore.places(async (old, kept, ask) => {
     let room = Infinity;
     for (const id of (await ask(old, (t) => t.objectStore('media').getAllKeys())).reverse()) {
-      try { room = await moveOne(id, old, kept, ask, room) || room; }
+      try { room = await moveOne(id, old, kept, ask, room, silent) || room; }
       catch (e) { console.warn('A photo or voice note stays where it was for now', e); }
       await rest(pause);
     }
     // Only now, when nothing that was read is still to be written, have the marks of what was deleted done their work. Under the
     // backup lock: an import that is putting its own in the place of all these leaves one that must stand (commitStaged).
     await withBackupLockWithin(() => ask(kept, (t) => t.objectStore('gone').clear(), true, ['gone']), 60000);
+    await JournalStore.linkMediaWhenSaved((await JournalMediaStore.list()).filter((r) => r.unlinked).map((r) => r.id));
   });
 }
 
@@ -113,11 +118,8 @@ export async function startMediaMove() {
   if (!(/** @type {any} */ (navigator).storageBuckets)) return;
   await rest(8000);
   try {
-    for (let asked = 1; ; asked++) {
-      const older = await olderTabs();
-      if (!older || (older < 2 && asked > 3)) break;
-      await rest(60000);
-    }
-    await navigator.locks.request(LOCK, { ifAvailable: true }, (lock) => lock && moveMedia());
+    let older;
+    for (let asked = 1; (older = await olderTabs()) && (older > 1 || asked < 4); asked++) await rest(60000);
+    await navigator.locks.request(LOCK, { ifAvailable: true }, (lock) => lock && moveMedia(150, older));
   } catch (e) { console.warn('Moving photos and voice notes broke off', e); }
 }
