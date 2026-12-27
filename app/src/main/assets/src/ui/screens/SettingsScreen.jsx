@@ -1024,9 +1024,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     }
     const may = { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
     if (storageInfo.status === 'unavailable') return may;
-    // On Android it clears a nearly full phone, whatever persisted() says there; the copies stand apart from that (snapshot-sink.js dirs).
-    if (/Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform())) {
-      return !('storageBuckets' in navigator) ? may : { pill: deviceCopy('On this phone'),
+    // On Android it clears a nearly full phone, whatever persisted() says there. With that yes the copies stand apart from it (snapshot-sink.js dir), else they go too.
+    if (/Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform()) && (storageInfo.persisted || !(storageInfo.persistDenied || storageInfo.persistable))) {
+      return !storageInfo.persisted || !('storageBuckets' in navigator) ? may : { pill: deviceCopy('On this phone'),
         line: deviceCopy('If this phone is nearly full, the browser may clear what you saved here. The automatic copies bring it back, all but photos and voice notes.') + priv };
     }
     if (storageInfo.persisted) return { line: 'The browser won’t clear your data by itself.' + priv, pill: 'Protected' };
