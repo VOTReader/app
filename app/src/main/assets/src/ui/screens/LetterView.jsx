@@ -326,7 +326,7 @@ export function LetterView(props) {
         // for a future caller, and it says the one thing that is always true.
         // navBack (screen-routes _navBack): back to the results, or to the page that opened this one, named so; else up
         // to the contents, where the line over the title always leads.
-        onBack: navBack ? navBack.onBack : onHome, backLabel: navBack ? navBack.label : (volumeLabel || "Read"),
+        onBack: navBack ? navBack.onBack : onHome, backLabel: navBack ? navBack.label : (bandLabel || "Read"),
         arrows: pageArrows(ends),   // they say the page's unit (chapter, part, letter), as its end cards do
         reading: true,
         chapterBookmark: letter ? { hlKey: 'letter:' + letter.id, label: letter.title || 'Letter bookmark' } : null,

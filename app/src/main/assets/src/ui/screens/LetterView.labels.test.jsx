@@ -266,6 +266,11 @@ describe('LetterView — what the way back to a page is called', () => {
     expect(names('Purity Part Two: Avoiding Sin', study('Purity - Bible/Letter Study'))).toEqual([null, 'Purity Part Two: Avoiding Sin']);
   });
 
+  it('and so says the arrow to the study itself, whose page has that name', () => {
+    renderLetter({ ...study('Purity - Bible/Letter Study'), navBack: null });
+    expect(document.querySelector('[aria-label^="Back to "]').getAttribute('aria-label')).toBe('Back to Purity');
+  });
+
   it('a letter with its volume, or by its name alone where none is known', () => {
     expect(names('The Wide Path', { volumeLabel: 'Volume Two' })).toEqual(['Volume Two', 'The Wide Path']);
     expect(names('The Wide Path', {})).toEqual([undefined, 'The Wide Path']);
