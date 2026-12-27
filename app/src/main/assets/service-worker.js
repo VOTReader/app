@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-9e92c47ba9';
+const CACHE_VERSION = 'v1.0.2-a86fdc4fcf';
 const CORPUS_VERSION = 'c91'; // c90->c91 (2026-12-26): the Bibles mended from their publishers' own text, the Greek after the Received Text, chapter headings over the verses they name. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '5629726ecb90';
+const WORKER_FINGERPRINT = '0442e05f20ae';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -370,7 +370,7 @@ const LETTERS = './dist/bundle-a-vot.js';
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': '77d0e93725dc32526a34ea7020265628ac46f749ec46ae980c0270df503b68a3',
+  './': '9eb9c2f58f5bc5da6d8b12363b4f169f8fb694997274fa5ceb0f2f8c22d0bc62',
   './dist/app.min.css': '2f8a413d41037f4e43266d8c9530a0511287d9f29e44b9776ddaeb22219c5bfc',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'c7418221656c5b69286343f336a731bfaa0a924ce023871b6fdd535d0a9a1a34',
@@ -380,7 +380,7 @@ const ASSET_INTEGRITY = {
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
-  './index.html': '77d0e93725dc32526a34ea7020265628ac46f749ec46ae980c0270df503b68a3',
+  './index.html': '9eb9c2f58f5bc5da6d8b12363b4f169f8fb694997274fa5ceb0f2f8c22d0bc62',
   './lines-asv.json': 'dc4b612fb2302a177bdc0b199ad90d801c17bb58630932af3ebeceb5c6db139c',
   './lines-bsb.json': '87ee0bbff0ce3e4a03f64ca0a0f6d13a12557e0c0370138a770945e30b18e8d8',
   './lines-ebr.json': 'ff519415ac131c3bb0d15e2112d66daa47b728626c064460f1619e115d8faa61',
