@@ -23,7 +23,7 @@
 import { clampCamera, verseToX, zoomAbout } from '../../utils/scripture-web/geometry.js';
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
 import { votNodeName, ZOOM_MAX_MESSAGE } from '../../utils/scripture-web/describe.js';
-import { railPosition } from '../../utils/scripture-web/personal-graph.js';
+import { railPosition, railUnit } from '../../utils/scripture-web/personal-graph.js';
 
 /** The screen's #sw-a11y-help: what each key does, for the screen reader (G2). */
 export const WEB_KEYS_HELP = 'Drag to move through scripture; pinch or scroll to zoom. '
@@ -40,6 +40,14 @@ export const MY_WEB_KEYS_HELP = 'Drag the Volumes or the Bible to move along it;
   + 'Escape closes what is on top, then leaves the web. List shows your links.';
 
 const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };
+
+/** Where what is chosen on My Web stands on a rail (0 the Bible, 1 the Volumes).
+ * @param {any} personal @param {any} f the focus @param {number} rail @returns {number[]} */
+function feetOf({ graph, underlay }, f, rail) {
+  if (f.arc < 0) return f.shelf && f.shelf.rail === rail ? [(f.shelf.lo + f.shelf.hi) / 2] : [];
+  if (f.underlay) return [(rail ? underlay.votPos : underlay.versePos)[f.arc]];
+  return [[graph.aRail, graph.aPos], [graph.bRail, graph.bPos]].filter(([on]) => on[f.arc] === rail).map(([, pos]) => pos[f.arc]);
+}
 
 /** Close the top layer, the web's own or one over it (the menu, the app's tabs), as the phone's Back and the app's
  * Escape do. @param {string} how 'back' | 'escape' @returns {boolean} whether there was one */
@@ -160,10 +168,13 @@ export function useWebKeys({
     const ceiling = zoomCapFor(cam);
     const yf = yFrameFor(cam);
     // + and - hold still what is chosen while it is in view, a verse, or a thread's nearer one (`far`,
-    // commitFound): about the middle of the view, one press took John 3:16 off the screen. Else the middle
-    const r = focusRef.current.range;
-    const held = verseToX(cam, v.W, 0.5 + (r ? (r[0] + r[1]) / 2 : detail && detail.far ? (detail.far === 'to' ? detail.from : detail.to) : NaN));
-    const at = held > 0 && held < v.W ? held : v.W / 2;
+    // commitFound; on My Web the nearer of its feet on the rail that moves): about the middle of the
+    // view, one press took John 3:16 off the screen. Else the middle
+    const f = focusRef.current, r = f.range;
+    const feet = r ? [(r[0] + r[1]) / 2] : detail && detail.far ? [detail.far === 'to' ? detail.from : detail.to]
+      : modeRef.current === 'personal' && personalRef.current ? feetOf(personalRef.current, f, onTop ? 1 : 0) : [];
+    const at = feet.map((p) => verseToX(cam, v.W, onTop ? railUnit(personalRef.current.votRail, p + 0.5) : p + 0.5))
+      .filter((x) => x > 0 && x < v.W).sort((a, b) => Math.abs(a - v.W / 2) - Math.abs(b - v.W / 2))[0] || v.W / 2;
     let atCeiling = false;
     if (e.key === 'ArrowLeft') { cam.x -= step; }
     else if (e.key === 'ArrowRight') { cam.x += step; }
