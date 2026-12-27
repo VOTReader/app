@@ -65,7 +65,7 @@ import { runInNewContext } from 'vm';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-import { READER_CODES, countByReader, formatReaderCounts, readerFromFilename, isLetterAudio, PART_OF_LETTER } from './audio-renditions-lib.mjs';
+import { READER_CODES, countByReader, formatReaderCounts, readerFromFilename, isLetterAudio, PART_OF_LETTER, idMark } from './audio-renditions-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -287,30 +287,30 @@ if (!totals) {
       }
     }
     // The unmapped count is the one free variable a hand-edit could inflate to
-    // balance a theft, so make it name its evidence: each id must be a real
+    // balance a theft, so make it name its evidence: each mark must be of a real
     // letter-side listing record, carry the reader it is counted under, and
     // reach no rendition. Padding it then means naming a file that IS emitted.
-    const listingById = new Map();
+    const listingByMark = new Map();
     for (const rec of JSON.parse(readFileSync(LISTING, 'utf8'))) {
-      if (isLetterAudio(rec.path)) listingById.set(rec.id, rec.path);
+      if (isLetterAudio(rec.path)) listingByMark.set(idMark(rec.id), rec);
     }
-    const ids = totals.unmappedIds || [];
+    const marks = totals.unmappedMarks || [];
     const claimed = Object.values(totals.unmapped || {}).reduce((n, x) => n + x, 0);
-    if (ids.length !== claimed) {
-      fail(`the coverage file claims ${claimed} unmapped file(s) but names ${ids.length}`);
+    if (marks.length !== claimed) {
+      fail(`the coverage file claims ${claimed} unmapped file(s) but names ${marks.length}`);
     }
     const byReader = {};
-    for (const id of ids) {
-      const path = listingById.get(id);
-      if (!path) { fail(`unmapped id ${id} is not a letter-side record in the listing`); continue; }
-      if (emitted.has(id)) { fail(`id ${id} is counted as unmapped but the manifest ships it`); continue; }
-      const r = readerFromFilename(path.split('/').pop());
+    for (const mark of marks) {
+      const rec = listingByMark.get(mark);
+      if (!rec) { fail(`unmapped file ${mark} is not a letter-side record in the listing`); continue; }
+      if (emitted.has(rec.id)) { fail(`id ${rec.id} is counted as unmapped but the manifest ships it`); continue; }
+      const r = readerFromFilename(rec.path.split('/').pop());
       byReader[r] = (byReader[r] || 0) + 1;
     }
     for (const r of READER_CODES) {
       const a = (totals.unmapped || {})[r] || 0;
       if (a !== (byReader[r] || 0)) {
-        fail(`reader ${r}: ${a} unmapped claimed, but the named ids hold ${byReader[r] || 0}`);
+        fail(`reader ${r}: ${a} unmapped claimed, but the named files hold ${byReader[r] || 0}`);
       }
     }
     console.log(`[audio-manifest] books balance against ${Object.values(fromListing).reduce((n, x) => n + x, 0)} letter-side listing files (independent leg ran)`);
