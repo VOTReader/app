@@ -601,6 +601,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     // at all once the reader has touched anything (the page, the autoscroll pill,
     // a key): then the page is theirs (review of b3841d3e).
     let tries = 0;
+    let from = -1;
     let last = -1;
     let still = 0;
     let settle = /** @type {any} */ (null);
@@ -614,16 +615,18 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       tries++;
       const busy = document.body.classList.contains('scroll-restoring') || document.body.classList.contains('autoscroll-running');
       const top = scroller ? scroller.scrollTop : 0;
-      // The host's landing scroll starts 150 ms in: judge nothing before it has.
+      // The host's landing scroll starts 150 ms in: judge nothing before it has. (Where the page stood until then: `from`.)
+      if (tries === 1) from = top;
       if (tries <= 5) { last = top; return; }
       still = (!busy && top === last) ? still + 1 : 0;
       last = top;
       if (still >= 2) {
         clearInterval(settle);
         if (unplaced && curRef.current < 0 && placesRef.current.length) {
-          // The place in view, else none on a page that landed somewhere; on one still at its top, the first.
+          // The place in view, else none on a page that landed somewhere; on one nothing moved (at its top, or where it
+          // was last left), the first.
           const seen = placesRef.current.findIndex((p) => inView(root, p));
-          curRef.current = seen >= 0 ? seen : top > 0 ? -1 : 0;
+          curRef.current = seen >= 0 ? seen : top !== from ? -1 : 0;
           setCur(curRef.current);
           mark(placesRef.current, curRef.current, asideRef.current, passageRef.current);
         }

@@ -242,6 +242,17 @@ describe('FindInUnit', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it('...and on one that stands where it was last left, the first place', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Host anchor={anchor('words the page does not hold anywhere at all, not one')} />);
+      document.querySelector('.screen-scroll').scrollTop = 1200;   // the place kept, put back before the first look
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(1);
+      expect(pill().textContent).toBe('flood1 of 3Done');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('...and from the top, ‹ goes to the last place', () => {
     render(<Host anchor={anchor('I shall bring upon them a flooding rain, a great', { top: true })} />);
     fireEvent.click(pill().querySelector('[aria-label="Previous place"]'));
