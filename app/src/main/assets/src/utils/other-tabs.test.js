@@ -354,8 +354,10 @@ describe('a tab that starts while another one changes the library', () => {
     watchOtherTabs()();
     const locks = lockOf('tab-a');
     localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore'));
+    vi.useFakeTimers();
     watchOtherTabs();
-    await tick(); await tick();
+    await vi.advanceTimersByTimeAsync(1100);
+    vi.useRealTimers();
     expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
     tabBSaves('h3');
     await tick();
@@ -364,6 +366,21 @@ describe('a tab that starts while another one changes the library', () => {
     locks.free();
     await tick();
     expect(StorageHealth.getReport().libraryElsewhere).toBe('changed');
+  });
+
+  it('is not held by a tab that starts with it and tidies up after that dead restore for a moment', async () => {
+    watchOtherTabs()();
+    const locks = lockOf('tab-a');
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore'));
+    vi.useFakeTimers();
+    watchOtherTabs();
+    await vi.advanceTimersByTimeAsync(100);
+    const said = [StorageHealth.getReport().libraryElsewhere];
+    locks.free();
+    await vi.advanceTimersByTimeAsync(10000);
+    vi.useRealTimers();
+    said.push(StorageHealth.getReport().libraryElsewhere);
+    expect(said.map(Boolean), 'neither then nor later').toEqual([false, false]);
   });
 
   it('is not held by a marker alone (that restore died), nor by the lock alone (a tab that tidies up)', async () => {
