@@ -40,7 +40,7 @@ import { placeKey, placeName, MATTHEW_STUDY } from '../../utils/reading-order.js
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { entryHlBase, keyIdOf } from '../../utils/hl-keys.js';
 import { runName } from '../../data/plan-catalog.js';
-import { minutesFor, itemsWords, dayItems, totalDays } from '../../data/plan-engine.js';
+import { minutesFor, itemsWords, dayItems, dayDoneOn, totalDays } from '../../data/plan-engine.js';
 
 /** @typedef {import('../../utils/reading-order.js').Place} Place */
 
@@ -137,7 +137,7 @@ export function PlanDayPage({ place, active }) {
   React.useEffect(() => { const h = gone ? planHost() : null; if (h && !h.leave()) h.openPlans([{ v: 'home' }]); }, [gone]);
   if (!run) return null;
   const host = planHost(), d = dayOf(run, place.day), day = 'day ' + (place.day + 1).toLocaleString('en-US');
-  const left = d.readings.filter((r) => !r.done), last = finished && (news || told || place.day >= totalDays(run) - 1);
+  const left = d.readings.filter((r) => !r.done), last = finished && (news || told || place.day >= totalDays(run) - 1 || place.day === endedOn(run));
   const v = planNow(run, now), next = last ? null : nextDay(run, place.day, now);
   const list = (
     <DayReadings key={place.day} readings={d.readings} now={now} onOpen={(r) => openReading(run.id, place.day, r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
@@ -164,6 +164,9 @@ export function PlanDayPage({ place, active }) {
     </ScreenLayout>
   );
 }
+
+/** The day whose reading finished the plan: with the days read the other way round not the last one. @param {import('../../data/plan-engine.js').PlanRun} run */
+const endedOn = (run) => { let d = totalDays(run) - 1; while (d >= 0 && dayDoneOn(run, d) !== run.finished) d--; return d; };
 
 /** The next day with something left to read: which, when it is due, and its readings. From a day read again it is the plan's own. @param {any} run @param {number} day @param {Date} now */
 function nextDay(run, day, now) {
