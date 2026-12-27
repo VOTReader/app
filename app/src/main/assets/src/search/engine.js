@@ -24,7 +24,7 @@
    units), stage-match.js (one BM25 search per unit), stage-typo.js (the typo fallback), stage-rank.js (the words'
    ranking), stage-align.js (a quote remembered with its slips), the filters and dedup here, stage-titles.js (the
    titles named), stage-meaning.js (the meaning fused with the words), stage-originals.js (the original before its
-   reprint), stage-finish.js (the cut, the landings, the marks). One context object per run (`ctx`) carries the
+   reprint), stage-passage.js (under a passage's card, the story's own), stage-finish.js (the cut, the landings, the marks). One context object per run (`ctx`) carries the
    state between them; the engine's own helpers and live state reach a stage as `ctx.eng` (ENGINE, below).
 
    Switches:
@@ -52,6 +52,7 @@ import { typoFallback } from './stage-typo.js';
 import { alignQuote, ALIGN_HELD } from './stage-align.js';
 import { meaningFuse, sureMeaning, MEANING_FILTERED } from './stage-meaning.js';
 import { originalsStage } from './stage-originals.js';
+import { passageStage } from './stage-passage.js';
 import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
@@ -2650,6 +2651,7 @@ const ENGINE = {
   typedAlts,
   askedNotQuoted,
   verseIds,
+  passagesNow,
   RUN_MIN,
   runIds,
   storeRunAt,
@@ -2997,6 +2999,9 @@ async function searchWords(query, options) {
   originalsStage(ctx);
   keepTopic(ctx);   // (and once an original has taken its reprint's place)
   sureMeaning(ctx);
+  // UNDER A PASSAGE OPENED BY ITS NAME, the story's own first: search/stage-passage.js
+  Object.assign(ctx, { limit, told, short: navAlso && !options.allWords });
+  if (!scope) passageStage(ctx);
   // THE RESULTS FINISHED, cut to the limit, landed and marked: search/stage-finish.js
   Object.assign(ctx, { limit, phraseToks, S, sem, byWords });
   { const r = await finishResults(ctx); if (r) return r; }
@@ -3012,7 +3017,7 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), meaningLater };
+  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || !!ctx.leftOut || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), meaningLater };
 }
 
 /** The typed words that say something, a bit each, as termMask holds them. @param {any[]} units */
