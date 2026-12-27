@@ -69,7 +69,9 @@ export function changeContents(run, spec, now) {
   // So many minutes a day are what he set, whatever the days come to now (one long reading is a day of its own).
   const set = run.pace && run.pace.mode === 'minutes' ? Number(run.pace.n) * WORDS_PER_MIN : 0;
   const left = itemsWords(tail.flatMap((t) => t.items)), n = tail.reduce((a, t) => a + t.items.length, 0);
-  const days = Math.min(Math.max(1, set ? Math.ceil(left / set) : Math.round(left / wordsADay(run, st.day))), Math.max(1, n));
+  // Rounded, the two are often a day apart: then what it has stays, or a book put in and taken out again would move its finish.
+  const own = Math.round(left / wordsADay(run, st.day)), asked = set ? Math.ceil(left / set) : own;
+  const days = Math.min(Math.max(1, Math.abs(asked - own) > 1 ? asked : own), Math.max(1, n));
   const next = { ...withTail(run, day, tail, days, now), share: spec.share || 'side', plan: 'custom', whole: spec.whole || [], ...(spec.name ? { name: spec.name } : {}) };
   if (!n) return finishIfDone(next, run.start);   // every reading left was already read
   // Today's readings that are read already may be a day by themselves: it is behind him, and no day of what is left.
