@@ -52,9 +52,10 @@ function pageScroller() {
   return document.querySelector('.pager-page.is-active .screen-scroll') || document.querySelector('.screen-scroll');
 }
 
-/** Does something open lie over the page? The card in the rail does not; a reference opened in it is an entry of its own. */
-export function pageCovered() {
-  return modalRegistry.openIds().length > document.querySelectorAll('.note-card.rail.open, .note-card.rail .note-card-back').length;
+/** Does something open lie over the page? The card in the rail does not; a reference opened in it is an entry of its own.
+ *  @param {string} [beside] the id of something else open that does not */
+export function pageCovered(beside) {
+  return modalRegistry.openIds().filter((id) => id !== beside).length > document.querySelectorAll('.note-card.rail.open, .note-card.rail .note-card-back').length;
 }
 
 let _lifted = 0;
