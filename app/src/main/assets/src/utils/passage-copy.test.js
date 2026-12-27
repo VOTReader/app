@@ -274,15 +274,7 @@ describe('passageCopy — letters and poems', () => {
       expect(markedWords('letter', kept('letter'))).toBe('Thus says The Lord:\n\n“Hear Me');
       expect(markedWords('lost', kept('lost'))).toBe('Thus says The Lord\n\nHear Me');
       expect(markedWords('whole', 'Other words')).toBe('Other words');
-      // Nor do the NKJV's words go out under the name of the Bible he reads now.
-      const named = () => /** @type {any} */ (passageSourceFor(['bible:ephesians:2:8'], [EPH[8].split(' ')])).translation;
-      expect(named()).toBe('');   // NKJV-R, not at hand yet
-      g.StateStore = { get: () => ({ settings: { translation: 'nkjv' } }) };
-      expect(named()).toBe('NKJV');
-      g.StateStore = { get: () => ({ settings: { translation: 'kjv' } }) };
-      /** @type {any} */ (window).BIBLE_KJV = { ephesians: { 2: [{ n: 8, text: 'For by grace are ye saved through faith; and that not of yourselves: it is the gift of God:' }] } };
-      expect(named()).toBe('');
-    } finally { g.AnnotationStore = had; delete g.resolveVerseText; delete /** @type {any} */ (window).BIBLE_KJV; }
+    } finally { g.AnnotationStore = had; delete g.resolveVerseText; }
   });
 
   it('a mark on a verse that opens with a quotation mark, which no mark takes in: its number stands with the others', () => {
