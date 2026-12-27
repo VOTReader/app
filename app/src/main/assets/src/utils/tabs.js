@@ -115,7 +115,9 @@ export function describeTab(tab) {
   const _ltrCol = COL_BY_LETTER_SC.get(s);
   if (_ltrCol) {
     const l = pageIn(_ltrCol, tab.letterId);
-    return { title: l?.title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!l };
+    // A topic's title is known before its file is here (answers-links.js): a tab opened behind this one is named at once.
+    const title = l?.title || (s === 'answers-entry' && window.__answersTitles?.[tab.letterId || '']);
+    return { title: title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!title };
   }
   const _idxCol = COL_BY_INDEX_SC.get(s);
   if (_idxCol) return { title: _idxCol.label, subtitle: 'Contents', resolved: true };

@@ -58,6 +58,12 @@ describe('a place opened in a new tab', () => {
     expect(now.tabs.map((/** @type {any} */ t) => t.screen + (t.letterId || ''))).toEqual(['list', 'lettery', 'lettery']);
     expect(now.activeTabIdx).toBe(0);
   });
+  it('the new tab does not take this page\'s remembered name along: its own may not be known yet', () => {
+    render(<App start={[{ id: 'a', screen: 'list', title: 'The Wide Path', subtitle: 'Volume Two' }]} />);
+    mouse('#letter', 'click', { ctrlKey: true });
+    expect(now.tabs[0].title).toBe('The Wide Path');
+    expect(now.tabs[1]).toMatchObject({ screen: 'letter', title: null, subtitle: null });
+  });
   it('the notice names it and goes there', () => {
     render(<App />);
     mouse('#letter', 'click', { ctrlKey: true });
