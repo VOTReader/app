@@ -966,11 +966,12 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
       const step = [];
       // What is before and after the topic is the reading order's, as on every page (the site's own order, topic by topic).
       const topicAt = (/** @type {any} */ end) => (end && end.place.kind === 'letter' && end.place.col === 'answers' && byId.get(end.place.id)) || null;
-      const nx = topicAt(ends.next), pv = topicAt(ends.prev);
-      if (nx && !(sn && sn.end)) rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={ends.next.onClick} />);
+      const nx = topicAt(ends.next), pv = topicAt(ends.prev), pr = (sn && sn.end && sn.proceed) || null;
+      if (nx && !(pr && nx.id === pr.id)) rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={ends.next.onClick} />);
+      // in a plan the end of the day may come next, or a letter: its own words, as on the card that ends every other page
+      else if (ends.next && !nx) rows.push(<KRow key="n" kicker={ends.next.label} title={ends.next.title} onClick={ends.next.onClick} />);
       if (ends.prev) step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={(pv ? 'Previous topic: ' : 'Previous: ') + ends.prev.title} onClick={ends.prev.onClick}><AnsIcon name="left" />{pv ? 'Previous topic' : 'Previous page'}</button>);
-      if (sn && sn.end && sn.proceed) {
-        const pr = sn.proceed;
+      if (pr) {
         rows.push(
           <div key="e" className="ans-end">
             <h3 className="ans-foot-h3">{sn.end}</h3>
