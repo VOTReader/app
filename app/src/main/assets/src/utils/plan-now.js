@@ -25,7 +25,7 @@
 
 import {
   runStatus, dayItems, planDays, itemsWords, minutesFor, dayNum, dateOf, todayKey, isReadingDay, missedDates, nthReadingDay, readingDaysBetween,
-  schedule, dayDoneOn, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds, finishIfDone,
+  schedule, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds, finishIfDone,
 } from '../data/plan-engine.js';
 import { bookTitle, bookAt, chapterCount, runName, nounOf } from '../data/plan-catalog.js';
 export { nounOf };
@@ -252,10 +252,11 @@ export function countsText(run, now) {
  */
 export function told(run, now) {
   const st = runStatus(run, now);
-  if (st.doneToday || !st.todayTicked || st.lastDay < 0 || dayDoneOn(run, st.lastDay) !== todayKey(now)) return run;
+  if (!st.todayTicked) return run;
   const ticks = { ...run.ticks };
   for (const it of st.todayItems) delete ticks[it.k];
-  return { ...run, ticks };
+  const as = { ...run, ticks };
+  return runStatus(as, now).doneToday ? as : run;
 }
 /** Where the run stands, told so. @param {PlanRun} run @param {Date} now */
 const standing = (run, now) => runStatus(told(run, now), now);

@@ -217,6 +217,16 @@ describe('a missed day: what you set stays, the other gives way', () => {
     });
   });
 
+  it('a chapter read ahead: the day it was read over is done like any other, and what comes next is tomorrow\'s', () => {
+    let run = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'items', n: 2 } }, at(0));
+    for (const c of [1, 2, 5, 6]) run = tickItem(run, 'john:' + c, key(0), 1);
+    for (const c of [3, 4]) run = tickItem(run, 'john:' + c, key(1), 1);
+    const said = (r, n) => { const v = planNow(r, at(n)); return [v.state, v.title, v.when, v.finish]; };
+    expect([said(run, 1), said(run, 2)]).toEqual([['done', 'John 7-8', 'Tomorrow', key(9)], ['today', 'John 7-8', 'Today', key(9)]]);
+    run = tickItem(run, 'john:7', key(1), 1);   // and on into it, the same evening
+    expect(said(run, 1)).toEqual(['done', 'John 7-8', 'Tomorrow', key(9)]);
+  });
+
   it('a weekday plan says the date, since its days are not the calendar\'s', () => {
     const v = view('weekdaysOnly');
     expect(v.missed.days).toBeGreaterThan(0);
