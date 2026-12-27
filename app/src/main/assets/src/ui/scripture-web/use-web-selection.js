@@ -221,6 +221,7 @@ export function useWebSelection({
         const o = openNowRef.current;
         return showsStop(stop, o.detail, o.listOpen);
       },
+      shown: () => openNowRef.current.listOpen || openNowRef.current.detail,
     });
   }, [connectTrail]);
 
