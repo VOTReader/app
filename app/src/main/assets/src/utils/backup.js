@@ -411,10 +411,8 @@ export async function buildV3Manifest(ctx) {
     for (const id of ids) {
       const rec = await deadline.race(mediaStore.get(id), 'journal media');
       if (!rec || !rec.blob) continue;
-      mediaMeta.push({
-        id: id, type: rec.type, mime: rec.mime, size: rec.blob.size,
-        width: rec.width, height: rec.height, duration: rec.duration, created: rec.created,
-      });
+      // All it says but the bytes, the mark of a recording in no entry too: without it a restore left it to the weekly sweep, never offered.
+      mediaMeta.push({ ...rec, id, size: rec.blob.size, blob: undefined });
       mediaEntries.push({ id: id, blob: rec.blob });
     }
   } catch (e) {
@@ -1111,10 +1109,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
         // Its own bytes, never the slice of the picked file: Safari writes the whole file behind a slice into the
         // database, and every photo of a restored backup was the backup itself.
         await mediaStore.stageImportRecord({
-          id: entry.id, type: m.type, blob: new Blob([blob.arrayBuffer ? await blob.arrayBuffer() : blob], { type: m.mime || blob.type || '' }),
-          mime: m.mime, size: m.size,
-          width: m.width, height: m.height, duration: m.duration,
-          created: m.created,
+          ...m, id: entry.id, blob: new Blob([blob.arrayBuffer ? await blob.arrayBuffer() : blob], { type: m.mime || blob.type || '' }),
         });
         stagedIds.add(entry.id);
         mediaApplied += 1;
