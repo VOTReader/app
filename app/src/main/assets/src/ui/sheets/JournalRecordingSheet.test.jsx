@@ -516,8 +516,8 @@ describe('JournalRecordingSheet audio-session lifecycle', () => {
     ask.mockRestore();
   });
 
-  it('a browser that cannot record at all offers no Try again', () => {
-    MockBridge.nativeRecordStart.mockReturnValueOnce('error:unsupported-codec');
+  it.each(['error:unsupported-codec', 'error:no-MediaRecorder'])('a browser that cannot record at all (%s) says so and offers no Try again', (res) => {
+    MockBridge.nativeRecordStart.mockReturnValueOnce(res);
     render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
     act(() => { vi.advanceTimersByTime(10); });
     expect(screen.getByText(/This browser can\u2019t record/)).toBeTruthy();
