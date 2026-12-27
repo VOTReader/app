@@ -16,6 +16,7 @@ import { modalRegistry } from './use-modal-registry.js';
 import { useDesktopKeyboard } from './use-desktop-keyboard.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { shareText } from '../utils/copy-share.js';
+import { startListenFrom } from '../utils/listen-from.js';
 
 // The hook hands the page turn to the page-turn engine; the nav itself is
 // another module's contract, so the hook tests drive it through a passthrough.
@@ -2113,14 +2114,40 @@ describe('useAutoScroll hook', () => {
       delete /** @type {any} */ (navigator).share;
     });
 
-    it('"Listen from here" chosen from the words takes the page over', () => {
-      run();
-      tap(page.querySelector('p'));
-      open('selection-toolbar');
-      const say = vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'loading', queue: [{ key: 'john 3' }] }));
-      shut('selection-toolbar'); timers(5000);
-      expect(st()).toBe('paused');
-      say.mockRestore();
+    describe('with a voice', () => {
+      const reads = (url, more) => vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'playing', queue: [{ url }], ...more }));
+      /** Words chosen while the page runs, `then` what he does with them. */
+      const words = (then) => {
+        run();
+        tap(page.querySelector('p'));
+        open('selection-toolbar');
+        then();
+        shut('selection-toolbar'); timers(5000);
+      };
+      beforeEach(() => { vi.stubGlobal('__votListenFrom', { has: () => true, start: () => true }); });
+      afterEach(() => { vi.restoreAllMocks(); });
+
+      it('"Listen from here" chosen from the words takes the page over', () => {
+        words(() => { startListenFrom({ hlKey: 'x', offset: 0 }); reads('john-3.mp3', { status: 'loading' }); });
+        expect(st()).toBe('paused');
+      });
+      it('and so it does in the recording that reads already, at another place', () => {
+        reads('john-3.mp3');
+        words(() => startListenFrom({ hlKey: 'x', offset: 0 }));
+        expect(st()).toBe('paused');
+        act(() => { hook.result.current.start(); });          // his own word for both
+        tap(page.querySelector('p')); timers(1200);
+        expect(st()).toBe('running');
+      });
+      it('a voice that reads on as before does not', () => {
+        reads('john-3.mp3');
+        words(() => {});
+        expect(st()).toBe('running');
+      });
+      it('nor does a song started meanwhile: it moves no page', () => {
+        words(() => reads('song.mp3', { sourceMode: 'songs' }));
+        expect(st()).toBe('running');
+      });
     });
   });
 
