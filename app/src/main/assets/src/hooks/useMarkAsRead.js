@@ -303,6 +303,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
     const key = getReadKey(bid, cid);
     claimedRef.current.delete(key);
     window.__readClaimed = null;
+    HistoryStore.finish(bid, cid, false);   // and Continue stays on the page
     setReadItems((prev) => { const next = { ...prev }; delete next[key]; return next; });
     // Symmetric with markRead's manual claim, which clears the frontier:
     // "I haven't read this" must not leave a stale partial-read record
