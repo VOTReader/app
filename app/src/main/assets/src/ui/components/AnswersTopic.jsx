@@ -43,22 +43,13 @@ import { answersFragmentStart } from '../../utils/answers-links.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
+import { hlDomChanged } from '../../utils/hl-dom-changed.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, ANSWERS_CARD_MAX_WORDS } from '../../utils/answers-extras.js';
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
 
 /** The pictures' own sizes, so a figure holds its place before it decodes. */
 const IMG_WH = { 'answers-chart-chronology.jpg': [2000, 1545], 'answers-holidays-vs-holy-days.jpg': [1440, 1376], 'answers-banner.jpg': [1200, 304] };
-
-/**
- * The page's keyed paragraphs were mounted anew (the body painted, decorated, folded or unfolded):
- * the annotation pass runs again over them (use-dom-annotation-sync), so the reader's marks are on them.
- */
-export function answersHlDomChanged() {
-  const w = /** @type {any} */ (window);
-  w.__hlDomV = (w.__hlDomV || 0) + 1;
-  window.dispatchEvent(new Event('vot-hl-dom'));
-}
 
 /** Between the bar's buttons (px): with less, the running head hangs under the bar, a strip across the page; with it, it is a button in the bar. */
 const HEAD_ROOM = 120;
@@ -446,7 +437,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   React.useEffect(() => {
     if (foldedRef.current === folded) return;
     foldedRef.current = folded;
-    if (!inert && ready) answersHlDomChanged();
+    if (!inert && ready) hlDomChanged();
   }, [folded, inert, ready]);
 
   /* The running head: shown once the hero has gone; its section and bar follow the page. Under the bar it covers a line or

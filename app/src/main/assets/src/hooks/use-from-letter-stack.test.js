@@ -100,6 +100,32 @@ const entry = (over = {}) => ({
   sourceVolumeLabel: null, destSnapshot: null, ...over,
 });
 
+// ── a link to a passage of the page he is on ─────────────────────────────
+
+describe('useFromLetterStack — a link to a passage of the same page', () => {
+  const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 };
+  const heard = vi.fn();
+  beforeEach(() => { heard.mockClear(); window.addEventListener('vot-hl-dom', heard); });
+  afterEach(() => { window.removeEventListener('vot-hl-dom', heard); });
+  /** @param {any} from @param {any} destSnapshot */
+  const follow = (from, destSnapshot) => {
+    const h = setup(from);
+    act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: from.screen, sourceBookId: from.bookId, sourceChapterNum: from.chapterNum, destSnapshot })); });
+    return h;
+  };
+
+  // No page opens, so nothing the annotation pass watches changes: the jump stayed in its slot, and the next
+  // highlight made on the page threw the reader there.
+  it('asks for the pass that scrolls to its mark; a link to another page has the page it opens', () => {
+    follow(john, { ...john, letterId: null });
+    expect(heard).toHaveBeenCalledTimes(1);
+    follow(john, { ...john, chapterNum: 4 });
+    follow({ screen: 'links' }, john);
+    follow(john, null);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+});
+
 // ── A) the 50-entry cap ─────────────────────────────────────────────────
 
 describe('useFromLetterStack — a link followed from the middle of a page', () => {
