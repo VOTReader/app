@@ -140,6 +140,20 @@ describe('AnswersTopic — a centred poem is drawn line by line, as in the Lette
   });
 });
 
+describe('AnswersTopic — the lines the website sets in', () => {
+  it('say how far, for the page to draw it by the size of the text', () => {
+    const E = byId.get('the-messiah');
+    render(<AnswersTopic entry={E} entries={A} meta={M[E.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+      mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />);
+    const p = document.querySelector('[data-hl-key="wtlb:the-messiah:2"]');
+    expect(M[E.id].marks[2].indent).toBe(4);
+    expect(p.classList.contains('is-in')).toBe(true);
+    expect(p.style.getPropertyValue('--in')).toBe('4');
+    expect(p.style.paddingLeft).toBe('');
+    expect(document.querySelector('[data-hl-key="wtlb:the-messiah:20"]').classList.contains('is-in')).toBe(false);
+  });
+});
+
 describe('AnswersTopic — a mark survives Fold and find', () => {
   const FE = A.find((e) => answersFoldable(M[e.id]) && answersTocRows(e, M[e.id]).length >= 3);
   const rows = answersTocRows(FE, M[FE.id]);

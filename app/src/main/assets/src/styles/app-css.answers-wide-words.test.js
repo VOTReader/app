@@ -50,6 +50,14 @@ describe('a "The Truth:" row of the False Doctrines index', () => {
   });
 });
 
+/* The lines the website sets in ("I am The Lord Your Righteousness.") kept their 96 px at 180 % on a 360 px phone: 216 px for the words, and "Righteousne-ss." */
+describe('lines set in from the edge', () => {
+  it('give their room to the words at large text', () => {
+    expect(body('.ans-reading .is-in')).toBe('padding-left:calc(var(--in)*24px)');
+    expect(body('.vot-large-text .ans-reading .is-in')).toBe('padding-left:calc(var(--in)*5px)');
+  });
+});
+
 /* "Show fewer" and the date line of the passage under it touched. A folded section keeps its own height of nothing. */
 describe('a section opened in a folded topic', () => {
   it('its words stand clear of the button over them', () => {

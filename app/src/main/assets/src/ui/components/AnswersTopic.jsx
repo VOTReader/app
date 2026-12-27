@@ -168,8 +168,8 @@ function trimRange(raw, from) {
  */
 const Para = React.memo(/**
  * @param {{ entry: any, meta: any, metaAll: any, byId: Map<string, any>, i: number, landed: boolean, first: boolean,
- *   ts2: boolean, secIdx: number | null }} props
- */ function Para({ entry, meta, metaAll, byId, i, landed, first, ts2, secIdx }) {
+ *   secIdx: number | null }} props
+ */ function Para({ entry, meta, metaAll, byId, i, landed, first, secIdx }) {
   const p = entry.paragraphs[i] || {};
   const raw = String(p.text || '');
   const plan = answersParaPlan(entry, meta, i);
@@ -292,12 +292,12 @@ const Para = React.memo(/**
     default: {
       const poem = p.align === 'center' && raw.indexOf('\n') >= 0;
       const al = p.align === 'center' ? ' is-center' + (poem ? ' letter-poetry' : '') : p.align === 'justify' ? ' is-justify' : p.align === 'right' ? ' is-right' : '';
-      const ind = pm && pm.marks && pm.marks.indent ? { paddingLeft: pm.marks.indent * (ts2 ? 12 : 24) + 'px' } : undefined;
+      const ind = pm && pm.marks && pm.marks.indent ? /** @type {any} */ ({ '--in': pm.marks.indent }) : undefined;   // set in on the site (app.css .is-in)
       // A closing with more of the passage after it (not its "~ [From ...]" line): clear space (mw-close).
       const mid = i + 1 < entry.paragraphs.length && endsOnClosing(raw) && answersParaPlan(entry, meta, i + 1).kind === 'p' ? ' letter-closing-mid' : '';
       return (
         <>
-          <p className={'letter-para' + al + mid + pulse} style={ind} {...hl}>{S(plan.headEnd
+          <p className={'letter-para' + al + mid + (ind ? ' is-in' : '') + pulse} style={ind} {...hl}>{S(plan.headEnd
             ? <><span className="ans-metarow">{nodes({ to: plan.headEnd })}</span>{nodes({ from: plan.headEnd + 2 })}</> : poem ? renderLines(answersInline(raw, pm), i) : nodes({}))}</p>
           <Figures meta={meta} i={i} />
         </>
@@ -689,7 +689,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       const head = s ? <h2 key={'syn' + i} className={'ans-sh' + (first ? ' is-first' : '')} id={s.anchor} tabIndex={-1} data-ans-sec={k == null ? undefined : k}>{s.title}</h2> : null;
       const para = (
         <Para key={entry.id + ':' + i + metaKey} entry={entry} meta={meta} metaAll={metaAll} byId={byId} i={i}
-          landed={landedPara === i} first={first && !s} ts2={ts2} secIdx={s ? null : k} />
+          landed={landedPara === i} first={first && !s} secIdx={s ? null : k} />
       );
       if (folded && k != null) {
         const r = rows[k];
@@ -705,7 +705,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // text-plain D12 (Corbin 2026-11-26: "Go and do the star"): no ✦ of the app's own after the last line; the foot's 40px holds the space.
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.paragraphs is corpus data; entry.id names it
-  }, [entry.id, meta, ready, landedPara, ts2, folded, openSecs, rows, byId]);
+  }, [entry.id, meta, ready, landedPara, folded, openSecs, rows, byId]);
 
   const tcBody = React.useMemo(() => {
     if (!ready || tcAt >= entry.paragraphs.length) return null;
@@ -713,11 +713,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     for (let i = tcAt; i < entry.paragraphs.length; i++) {
       const k = rows.findIndex((r) => r.at === i);
       out.push(<Para key={entry.id + ':' + i + (meta ? ':m' : ':p')} entry={entry} meta={meta} metaAll={metaAll} byId={byId} i={i}
-        landed={landedPara === i} first={false} ts2={ts2} secIdx={k >= 0 ? k : null} />);
+        landed={landedPara === i} first={false} secIdx={k >= 0 ? k : null} />);
     }
     return <div className="ans-reading">{out}</div>;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as the body
-  }, [entry.id, meta, ready, landedPara, ts2, tcAt, rows, byId]);
+  }, [entry.id, meta, ready, landedPara, tcAt, rows, byId]);
 
   // The Main Page's H1 is its own first paragraph (keyed, C2), drawn at the title's size.
   const h1 = main ? (
