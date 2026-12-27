@@ -42,12 +42,16 @@ function contentsOf(d, isRead) {
   return { kind, tracks: resume && !d.first ? startFrom(tracks, resume.k) : tracks, resume };
 }
 
+/** The pace set on the page, or null for the one the plan begins with: none was set, or it was a finish date that has gone by since (the page left standing).
+ * @param {PlanDraft} d @param {Date} now */
+const paceSet = (d, now) => (d.pace && d.pace.mode === 'by' && String(d.pace.date) < todayKey(now) ? null : d.pace);
+
 /** The draft as a plan that starts today, or null when nothing is chosen. @param {PlanDraft} d @param {Date} now @param {(bid: string, cid: any) => boolean} isRead */
 export function runOfDraft(d, now, isRead) {
   const { kind, tracks, resume } = contentsOf(d, isRead);
   const items = tracks.flatMap((t) => t.items);
   if (!items.length) return null;
-  const pace = oneADay(items, d.pace || (kind ? kind.pace : OWN_PACE));   // a link, or ten minutes a day of long readings, can ask for more days than there are readings
+  const pace = oneADay(items, paceSet(d, now) || (kind ? kind.pace : OWN_PACE));   // a link, or ten minutes a day of long readings, can ask for more days than there are readings
   if (kind) return startPlan(kind.id, now, { pace, from: resume && !d.first ? resume.k : undefined, anywhere: d.anywhere });
   const run = newRun({ plan: 'custom', name: picksName(d.picks), tracks, share: d.serial ? 'serial' : 'side', pace }, now);
   return { ...run, whole: picksWhole(d.picks), ...countChoice(d.anywhere, now) };
@@ -60,8 +64,8 @@ export function PlanStart({ draft, onDraft, now, isRead, onChoose, onStart }) {
   const { kind, tracks, resume } = contentsOf(draft, isRead);
   const set = (/** @type {Partial<PlanDraft>} */ p) => onDraft({ ...draft, ...p });
   const items = React.useMemo(() => tracks.flatMap((t) => t.items), [JSON.stringify([draft.kind, draft.first, draft.picks])]);   // eslint-disable-line react-hooks/exhaustive-deps -- what makes the tracks, by content
-  const begin = kind ? kind.pace : OWN_PACE, start = /** @type {number} */ (dayNum(todayKey(now)));
-  const facts = items.length ? paceFacts(items, draft.pace || begin, EVERY_DAY, start) : null;
+  const begin = kind ? kind.pace : OWN_PACE, pace = paceSet(draft, now) || begin, start = /** @type {number} */ (dayNum(todayKey(now)));
+  const facts = items.length ? paceFacts(items, pace, EVERY_DAY, start) : null;
   // How long each ready-made plan takes as it is offered; the chosen one says it for the pace that is set.
   const usual = React.useMemo(() => new Map(PLAN_KINDS.map((k) => [k.id, k.pace.mode === 'days' ? Number(k.pace.n)
     : paceFacts(contentsOf({ ...draft, kind: k.id }, isRead).tracks.flatMap((t) => t.items), k.pace, EVERY_DAY, start).days])), [draft.first]);   // eslint-disable-line react-hooks/exhaustive-deps -- all of the draft that changes a ready-made plan
@@ -84,7 +88,7 @@ export function PlanStart({ draft, onDraft, now, isRead, onChoose, onStart }) {
       <WhatCounts anywhere={draft.anywhere} onChange={(anywhere) => set({ anywhere })} />
       {items.length ? (<>
         <SectionLabel>How much a day</SectionLabel>
-        <PaceCard items={items} run={EVERY_DAY} start={start} now={now} pace={draft.pace || begin}
+        <PaceCard items={items} run={EVERY_DAY} start={start} now={now} pace={pace}
           own={begin.mode === 'days' ? { pace: begin, days: Number(begin.n) } : null} onChange={(pace) => set({ pace })} />
       </>) : null}
     </div>

@@ -3,7 +3,7 @@
    Days held "entries" (12-25). */
 import { describe, it, expect, afterEach } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
-import { PlanChoose, newDraft, runOfDraft } from './PlanStart.jsx';
+import { PlanChoose, PlanStart, newDraft, runOfDraft } from './PlanStart.jsx';
 import { collectionItems } from '../../data/plan-catalog.js';
 import { totalDays } from '../../data/plan-engine.js';
 
@@ -29,6 +29,15 @@ describe('runOfDraft', () => {
     const first = (draft) => runOfDraft({ ...newDraft(), kind: 'volumes', ...draft }, new Date(2026, 11, 27), isRead).tracks[0].items[0].k;
     expect(first({})).toBe(letters[0]);
     expect(first({ first: false })).toBe(letters[9]);
+  });
+
+  it('a page left standing until its finish date had gone by offers the plan as it begins, not in one day', () => {
+    const draft = { ...newDraft(), kind: 'john', pace: { mode: 'by', date: '2027-01-05' } };
+    const foot = (now) => { cleanup(); render(<PlanStart draft={draft} onDraft={() => {}} now={now} isRead={() => false} onChoose={() => {}} onStart={() => {}} />); return document.querySelector('.pl-foot-when').textContent; };
+    const made = (now) => { const run = runOfDraft(draft, now, () => false); return [totalDays(run), run.target]; };
+    const late = new Date(2027, 0, 10), last = new Date(2027, 0, 5);
+    expect([foot(late), made(late)]).toEqual([', finishes January 30', [21, '2027-01-30']]);
+    expect([foot(last), made(last)]).toEqual([', finishes January 5', [1, '2027-01-05']]);
   });
 });
 
