@@ -30,7 +30,7 @@ const INTERACTIVE_SELECTOR = [
   '[role="button"]', '[role="link"]', '[role="checkbox"]', '[role="switch"]',
   '[role="tab"]', '[role="menuitem"]', '[role="option"]', '[role="slider"]',
   '[role="textbox"]', '[role="combobox"]', '[role="dialog"]', '[role="alertdialog"]',
-  '[tabindex]:not([tabindex="-1"])', '[data-fullscreen-gesture-ignore]',
+  '[tabindex]:not([tabindex="-1"], .verse)', '[data-fullscreen-gesture-ignore]',   // a Hebrew or Greek verse takes the keyboard, and is text
   '[class*="-btn"]', '[class*="-button"]', '[class*="-toggle"]', '[class*="-control"]',
   '[class*="-input"]', '[class*="-slider"]', '[class*="-nav"]', '[class*="-card"]',
   '[class*="-row"]', '[class*="-sheet"]', '[class*="-modal"]', '[class*="-overlay"]',
