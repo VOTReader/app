@@ -750,6 +750,24 @@ describe('a long press is handlers().hold, and a taken one is no tap', () => {
     expect(TAPS.tap).not.toHaveBeenCalled();
   });
 
+  // the strip that opens chapters runs on under the bottom bar: a press on the key's color bar opened Job 39, one on
+  // "63,526 connections" Psalm 68, and on My Web one on "Timothy's notes" the Psalms
+  it('a press on the key is no tap; the web can still be dragged from it, and is tapped beside it', () => {
+    const { root } = makeDom(), key = root.appendChild(document.createElement('div'));
+    key.className = 'sw-legend';
+    key.getBoundingClientRect = () => /** @type {any} */ ({ left: 200, right: 400, top: 550, bottom: 580, width: 200, height: 30 });
+    root.setPointerCapture = vi.fn();
+    const { cam } = attach(root, { handlers: () => handlersWith(() => true) });
+    const x = cam.x, send = (/** @type {string} */ type, /** @type {number} */ clientX, clientY = 565) => root.dispatchEvent(pointerEvent(type, { clientX, clientY }));
+    send('pointerdown', 300); send('pointerup', 300);
+    expect(TAPS.tap).not.toHaveBeenCalled();
+    send('pointerdown', 300); send('pointermove', 240); send('pointerup', 240);
+    expect(cam.x).toBeGreaterThan(x);
+    expect(TAPS.tap).not.toHaveBeenCalled();
+    send('pointerdown', 300, 540); send('pointerup', 300, 540);
+    expect(TAPS.tap).toHaveBeenCalledTimes(1);
+  });
+
   // it was a tap as well: a right click on a book's name flew into the book, with its filter on besides, or (where the menu
   // event comes before the button is up) with no filter and no menu
   it('a right click is no tap, in either order browsers send it', () => {
