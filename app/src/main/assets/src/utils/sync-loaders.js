@@ -1,50 +1,26 @@
 // @ts-check
 /* ═══════════════════════════════════════════════════════════════════════
-   sync-loaders — the lazy read-along timing files (bundle-d)
+   sync-loaders: the src/data files fetched on demand (bundle-d)
    ═══════════════════════════════════════════════════════════════════════
-   Two timing corpora are fetched ON DEMAND — never on the cold-boot path and,
-   since c41, never inside a corpus bundle either:
+   Never on the cold-boot path, never in a corpus bundle: the letters' clause
+   timings (audio-sync.js), one file of verse timings per recorded edition
+   (bible-sync-<edition>.js), the compilations' timings, the recordings'
+   lengths, and Answers with its sidecars.
 
-     src/data/audio-sync.js            AUDIO_SYNC / AUDIO_SYNC_ALT — the letter
-                                       clause timings (tools/batch-align.py).
-                                       Left bundle-a-vot on 2026-09-01: every
-                                       reader who opened ANY letter was parsing
-                                       ~400 KB of timings whether or not they
-                                       ever pressed Play, and the bundle was
-                                       140 KB from its byte ceiling.
-     src/data/bible-sync-<edition>.js  BIBLE_SYNC_<EDITION> — verse timings, one
-                                       file per recorded edition
-                                       (tools/batch-align-bible.py).
+   Each rides index.html's __makeLazyLoader: one download per file, landing as
+   a GLOBAL. The stores exported here are how a render learns that it landed.
 
-   <edition> IS THE EDITION ID, NEVER THE VOLKEY. The shipper names both the
-   file and the global from its own EDITIONS key, and for the WEB recording
-   those two names differ: volKey 'bible-web', edition 'web-ebible'. This
-   module used to slice 'bible-' off the volKey, which happens to be right for
-   brm-kjv and wop-nkjv and would have asked for bible-sync-web.js — a clean,
-   silent 404 — the night WEB shipped. bibleSyncEditionFor() in
-   utils/audio-track.js owns the translation; nothing here guesses.
+   <edition> is the EDITION id, never the volKey: volKey 'bible-web' is edition
+   'web-ebible', and a sliced volKey asks for a file that is not there.
+   bibleSyncEditionFor() (audio-track.js) translates.
 
-   Both ride index.html's __makeLazyLoader, the factory behind the corpus
-   bundles: one cached in-flight download per file, a script tag with
-   async=false, and a corpus object whose subscribe()/getVersion() notify on
-   load. The files land as GLOBALS; the stores exported here
-   are how a render learns they landed. ReadAlongHighlight reads the globals
-   at render time and subscribes to these versions, so the arrival is a
-   render input and the first letter a reader listens to paints (the c36
-   lesson: a dep-less effect that reads the global once never repaints).
+   Keep every path a LITERAL inside a __makeLazyLoader(...) call in src/: the
+   web publish (tools/list-runtime-src-assets.js) and the APK's ignore list
+   (tools/check-apk-assets.js) read the files to ship from those literals. A
+   template string, a const or a move to index.html, and the file silently
+   stops shipping.
 
-   WHY THE PATH LITERALS LIVE HERE AND NOWHERE ELSE. The Pages deploy stages
-   a src/data file only if tools/list-runtime-src-assets.js can derive it,
-   and the APK ignore list is checked only against paths
-   tools/check-apk-assets.js can derive. Both scan src/ — never index.html —
-   for the literal forms used below. The Bible loader used to live in
-   index.html and shipped only by accident of translations.js's bible-
-   prefix. Keep every timing-file path a LITERAL inside a __makeLazyLoader(…)
-   call in THIS module: a template string, a const, or a move back to
-   index.html hides it from both gates and the file silently stops shipping.
-
-   Absent the factory (jsdom, boot order) every export is a no-op: nothing is
-   constructed and nothing is fetched by accident.
+   Without the factory (jsdom) nothing is made and nothing is fetched.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { bibleSyncEditionFor, BIBLE_AUDIO_EDITIONS } from './audio-track.js';
@@ -68,51 +44,51 @@ function _hasFactory() {
   return typeof /** @type {any} */ (globalThis).__makeLazyLoader === 'function';
 }
 
-/** @type {LazyLoader | null} */
-let _audio = null;
+/**
+ * One such file. `load` fetches it once per page and resolves on a failure too; `settled` says it has landed or failed,
+ * or that nothing here can fetch it; `store` is the useSyncExternalStore contract for its arrival.
+ * @param {() => LazyLoader} make called on first need (making a loader fetches nothing)
+ */
+function _lazyFile(make) {
+  /** @type {LazyLoader | null} */
+  let made = null;
+  const loader = () => made || (_hasFactory() ? (made = make()) : null);
+  return {
+    /** @returns {Promise<void>} */
+    load() { const l = loader(); return l ? l.load().catch(() => undefined) : Promise.resolve(); },
+    /** @returns {boolean} */
+    settled() { const l = loader(); return !l || !!l.corpus.loaded || !!l.corpus.error; },
+    store: {
+      /** @param {() => void} cb @returns {() => void} */
+      subscribe(cb) { const l = loader(); return l ? l.corpus.subscribe(cb) : () => {}; },
+      getVersion() { return made ? made.corpus.getVersion() : 0; },
+    },
+    forget() { made = null; },
+  };
+}
+
+/* The letters' timings: AUDIO_SYNC, AUDIO_SYNC_ALT. */
+const _audio = _lazyFile(() => /** @type {any} */ (globalThis).__makeLazyLoader('audio-sync', 'src/data/audio-sync.js', null));
+export const loadAudioSync = _audio.load;
+export const audioSyncStore = _audio.store;
+
+/* The WTLB compilations' timings, one recording of many letters: AUDIO_SYNC_SECTIONS. */
+const _sections = _lazyFile(() => /** @type {any} */ (globalThis).__makeLazyLoader('audio-sync-sections', 'src/data/audio-sync-sections.js', null));
+export const loadAudioSyncSections = _sections.load;
+export const audioSyncSectionsSettled = _sections.settled;
+export const audioSyncSectionsStore = _sections.store;
+
+/* The recordings' bytes and seconds, for utils/audio-lengths.js: AUDIO_LENGTHS (tools/gen-audio-lengths.py). */
+const _lengths = _lazyFile(() => /** @type {any} */ (globalThis).__makeLazyLoader('audio-lengths', 'src/data/audio-lengths.js', null));
+export const loadAudioLengths = _lengths.load;
+export const audioLengthsSettled = _lengths.settled;
+export const audioLengthsStore = _lengths.store;
+
 /** @type {Map<string, LazyLoader>} */
 const _bible = new Map();
 let _bibleVersion = 0;
 /** @type {Set<() => void>} */
 const _bibleListeners = new Set();
-
-/**
- * The letter-timings loader, created on first need (creation fetches
- * nothing; only load() does). Null without the factory.
- * @returns {LazyLoader | null}
- */
-function _audioLoader() {
-  if (_audio) return _audio;
-  if (!_hasFactory()) return null;
-  // The path is a LITERAL in this call on purpose — see the header.
-  _audio = /** @type {any} */ (globalThis).__makeLazyLoader('audio-sync', 'src/data/audio-sync.js', null);
-  return _audio;
-}
-
-/**
- * Fetch the letter timings (AUDIO_SYNC / AUDIO_SYNC_ALT), once per page.
- * Resolves when the script has run — or immediately on failure and where the
- * factory is absent: the component paints nothing for rows it cannot find,
- * which is honest, and the loader keeps its error state for a later retry.
- * @returns {Promise<void>}
- */
-export function loadAudioSync() {
-  const l = _audioLoader();
-  if (!l) return Promise.resolve();
-  return l.load().catch(() => undefined);
-}
-
-/** useSyncExternalStore contract for the letter timings' arrival. */
-export const audioSyncStore = {
-  /** @param {() => void} cb */
-  subscribe(cb) {
-    const l = _audioLoader();
-    return l ? l.corpus.subscribe(cb) : () => {};
-  },
-  getVersion() {
-    return _audio ? _audio.corpus.getVersion() : 0;
-  },
-};
 
 /**
  * Fetch one recorded edition's verse timings: loadBibleSync('bible-web') →
@@ -129,23 +105,8 @@ export function loadBibleSync(volKey) {
   if (typeof volKey !== 'string' || !/^bible-[a-z0-9-]+$/.test(volKey)) return Promise.resolve();
   const ed = bibleSyncEditionFor(volKey);
   if (!ed) return Promise.resolve();
-  // An edition that declares itself untimed has no sync file and never will.
-  // `=== false` is strict so ABSENCE means timed — no existing entry moves.
-  //
-  // WHY THIS IS NOT DOCUMENTATION. bibleSyncEditionFor is a LOOP over
-  // BIBLE_AUDIO_EDITIONS, not a hand-written map, so a new entry passes the
-  // `!ed` guard above the moment it exists and builds a lazy loader for a
-  // bible-sync-<id>.js that will never be written. The retry inputs are the
-  // reader's own — ReadAlongHighlight's effect carries `playerVersion`, chosen
-  // deliberately so a real retry can succeed — so a permanently absent file is
-  // one 404 per pause, resume, seek and track change, unbounded, for the whole
-  // session. Not a loop (read-along-5 fixed that), but bounded by the reader's
-  // fingers instead, which is no better a reason.
-  //
-  // It lands with the first `timed: false` entry rather than before it:
-  // BIBLE_AUDIO_EDITIONS is Object.freeze'd, so no test can inject an untimed
-  // edition, and shipping this line earlier would ship it ungated.
-  // (Web Builder, 2026-09-06.)
+  // An edition with no timing file says so (absence means timed): without this, one 404 for every pause, resume and
+  // seek, since ReadAlongHighlight asks again on each.
   if (/** @type {any} */ (BIBLE_AUDIO_EDITIONS[ed]).timed === false) return Promise.resolve();
   let l = _bible.get(volKey);
   if (!l) {
@@ -174,100 +135,6 @@ export const bibleSyncStore = {
   },
   getVersion() {
     return _bibleVersion;
-  },
-};
-
-/* ── The WTLB compilation timings (AUDIO_SYNC_SECTIONS), a third lazy file ──
-   One recording of many letters; rows per letter on the file's clock (shape
-   agreed with the align lane 2026-09-20, $SWARM/lanes/align/wtlb-shape.md).
-   The renderer (audio-player.js sectionLetterKeyAt, ReadAlongHighlight,
-   use-audio-follow) landed first and reads these two exports; the DATA commit
-   lights them by replacing the one `null` in _sectionsLoader with the
-   __makeLazyLoader call for the sections file — the literal path is what the
-   asset gates derive the lazy set from (see the header), so it must not appear
-   here before the file exists on disk. Until then: no loader, load() resolves,
-   the store never bumps, and every consumer answers "not landed". */
-/** @type {LazyLoader | null} */
-let _sections = null;
-
-/** @returns {LazyLoader | null} */
-function _sectionsLoader() {
-  if (_sections) return _sections;
-  if (!_hasFactory()) return null;
-  _sections = /** @type {any} */ (globalThis).__makeLazyLoader('audio-sync-sections', 'src/data/audio-sync-sections.js', null);
-  return _sections;
-}
-
-/**
- * Fetch the compilation timings (AUDIO_SYNC_SECTIONS), once per page. Resolves
- * on failure and where no loader exists, like loadAudioSync.
- * @returns {Promise<void>}
- */
-export function loadAudioSyncSections() {
-  const l = _sectionsLoader();
-  if (!l) return Promise.resolve();
-  return l.load().catch(() => undefined);
-}
-
-/** The compilation timings have landed or failed to, or this page has no loader to fetch them with. @returns {boolean} */
-export function audioSyncSectionsSettled() {
-  if (!_hasFactory() && !_sections) return true;
-  const l = _sectionsLoader();
-  return !l || !!l.corpus.loaded || !!l.corpus.error;
-}
-
-/** useSyncExternalStore contract for the compilation timings' arrival. */
-export const audioSyncSectionsStore = {
-  /** @param {() => void} cb */
-  subscribe(cb) {
-    const l = _sectionsLoader();
-    return l ? l.corpus.subscribe(cb) : () => {};
-  },
-  getVersion() {
-    return _sections ? _sections.corpus.getVersion() : 0;
-  },
-};
-
-/* ── Recording lengths (AUDIO_LENGTHS), bytes and seconds per asset ──
-   Not a timing file, but the same shape: baked by tools/gen-audio-lengths.py (downloads brief 3d, player U04.1),
-   fetched the first time something wants a size or a length (utils/audio-lengths.js), never on the boot path. */
-/** @type {LazyLoader | null} */
-let _lengths = null;
-
-/** @returns {LazyLoader | null} */
-function _lengthsLoader() {
-  if (_lengths) return _lengths;
-  if (!_hasFactory()) return null;
-  _lengths = /** @type {any} */ (globalThis).__makeLazyLoader('audio-lengths', 'src/data/audio-lengths.js', null);
-  return _lengths;
-}
-
-/**
- * Fetch the recording lengths (AUDIO_LENGTHS), once per page. Resolves on failure and where no loader exists.
- * @returns {Promise<void>}
- */
-export function loadAudioLengths() {
-  const l = _lengthsLoader();
-  if (!l) return Promise.resolve();
-  return l.load().catch(() => undefined);
-}
-
-/** The lengths have landed or failed to, or this page has no loader to fetch them with. @returns {boolean} */
-export function audioLengthsSettled() {
-  if (!_hasFactory() && !_lengths) return true;
-  const l = _lengthsLoader();
-  return !l || l.corpus.loaded || l.corpus.error;
-}
-
-/** useSyncExternalStore contract for the recording lengths' arrival. */
-export const audioLengthsStore = {
-  /** @param {() => void} cb */
-  subscribe(cb) {
-    const l = _lengthsLoader();
-    return l ? l.corpus.subscribe(cb) : () => {};
-  },
-  getVersion() {
-    return _lengths ? _lengths.corpus.getVersion() : 0;
   },
 };
 
@@ -321,28 +188,13 @@ export function loadAnswers() {
    timing files: one raw src/data file, shipped only because its path is a
    literal here. Created on the first ask, not as this module evaluates, and
    never published on window (nothing outside this module reaches it). */
-/** @type {LazyLoader | null} */
-let _answersMeta = null;
-
-/**
- * Fetch the Answers sidecars (ANSWERS_META), once per page. Resolves on
- * failure and where no loader exists, like loadAnswers.
- * @returns {Promise<void>}
- */
-export function loadAnswersMeta() {
-  if (!_answersMeta) {
-    if (!_hasFactory()) return Promise.resolve();
-    _answersMeta = /** @type {any} */ (globalThis).__makeLazyLoader('answers-meta', 'src/data/answers-meta.js', null, ['ANSWERS_META']);
-  }
-  return /** @type {LazyLoader} */ (_answersMeta).load().catch(() => undefined);
-}
+const _answersMeta = _lazyFile(() => /** @type {any} */ (globalThis).__makeLazyLoader('answers-meta', 'src/data/answers-meta.js', null, ['ANSWERS_META']));
+export const loadAnswersMeta = _answersMeta.load;
 
 /** Test-only: forget every loader so a suite can install a fresh factory. */
 export function resetSyncLoadersForTests() {
-  _audio = null;
-  _sections = null;
+  for (const file of [_audio, _sections, _lengths, _answersMeta]) file.forget();
   _answers = null;
-  _answersMeta = null;
   const g = /** @type {any} */ (globalThis);
   delete g.__answersLoader;
   delete g.__answersCorpus;
