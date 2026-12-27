@@ -30,6 +30,13 @@ describe('plans people have open as they left them', () => {
     expect(v.line).not.toMatch(/undefined|null|NaN|behind/);
   });
 
+  it('one saved with no list of checks is one with nothing read, also on a day off', () => {
+    for (const [id, now] of [['neverRead', NOW], ['weekdaysOnly', at(4)]]) {
+      const { ticks: _none, ...run } = clone(R[id]);
+      expect(planNow(settle(run, now), now)).toEqual(planNow(settle({ ...run, ticks: {} }, now), now));
+    }
+  });
+
   it('settling is done once: a second time, the same morning or an hour later, changes nothing', () => {
     for (const run of FIX.runs) { const a = settle(clone(run), NOW); expect(settle(a, NOW)).toBe(a); expect(settle(a, new Date(NOW.getTime() + 3600e3))).toBe(a); }
   });

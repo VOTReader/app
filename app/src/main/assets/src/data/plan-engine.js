@@ -1050,8 +1050,9 @@ export function markOn(run, dateKey, now) {
 export function finishIfDone(run, dateKey) {
   if (run.status === 'finished') return run;
   // Every reading stands on a day, so this needs no cut (and bundle-b, where the store ticks, holds none).
-  if (!run.tracks.every((t) => t.items.every((it) => it.k in run.ticks))) return run;
-  return { ...run, status: 'finished', finished: Object.values(run.ticks).reduce((a, b) => (b > a ? b : a), dateKey), seen: false };
+  const ticks = run.ticks || {};
+  if (!run.tracks.every((t) => t.items.every((it) => it.k in ticks))) return run;
+  return { ...run, status: 'finished', finished: Object.values(ticks).reduce((a, b) => (b > a ? b : a), dateKey), seen: false };
 }
 
 // ── start where I am (n354b, hub call 2026-10-23) ────────────────────────
