@@ -172,7 +172,7 @@ function _isBibleBookId(id) {
  *   tabField?: (key: string) => any[],
  *   fromSearch?: boolean,
  *   inList?: boolean,
- *   aside?: boolean
+ *   aside?: boolean | null
  * }} args  inList: the page is read in a list (a plan day); aside: a link in the middle of another page opened it
  *   (use-from-letter-stack.js). Either counts for the reading day, never for Continue reading
  * @returns {{
