@@ -211,6 +211,21 @@ describe('a translation the reader put away', () => {
     expect([...w.cached]).toEqual([WEB]);
   });
 
+  it('stays while the voice he picked reads it aloud; the KJV of the voice everyone begins with goes like any other', async () => {
+    const swept = async (/** @type {any} */ settings) => {
+      const w = stubWorld({ held: ['web', 'kjv'] });
+      bucketOf(w);
+      vi.stubGlobal('StateStore', { getState: () => 'loaded', get: () => ({ settings }) });
+      tellShown(['nkjv']);
+      await OfflineEditions.tidy();
+      return [...w.cached];
+    };
+    expect(await swept({ bibleAudio: 'web-ebible' })).toEqual([WEB]);
+    expect(await swept({ bibleAudio: 'brm-kjv' })).toEqual([]);
+    expect(await swept({ bibleAudio: 'brm-kjv', touched: { bibleAudio: true } })).toEqual([KJV]);
+    expect(await swept({ bibleAudio: 'off' })).toEqual([]);
+  });
+
   describe('at each start', () => {
     const start = async (settings, state = 'loaded', was = settings?.shownTranslations) => {
       const w = stubWorld({ held: ['web', 'kjv'] });
