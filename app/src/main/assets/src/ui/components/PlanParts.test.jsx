@@ -52,4 +52,14 @@ describe('PaceCard', () => {
     fireEvent.blur(field);
     expect(field.value).toBe('2026-12-09');
   });
+  it('a date typed past the last reading is the last there can be, one reading a day', () => {
+    const onChange = vi.fn(), items = bibleItems('john'), now = new Date(2026, 11, 22);
+    const { container } = render(<PaceCard items={items} run={{ weekdays: Array(7).fill(true) }} start={dayNum('2026-12-22')} pace={{ mode: 'days', n: 21 }} now={now} onChange={onChange} />);
+    const field = container.querySelector('input[type="date"]');
+    fireEvent.change(field, { target: { value: '2027-03-15' } });
+    expect([field.value, onChange.mock.calls.length]).toEqual(['2027-03-15', 0]);   // he may still be typing
+    fireEvent.blur(field);
+    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: field.max }]]);
+    expect(field.max).toBe('2027-01-11');
+  });
 });
