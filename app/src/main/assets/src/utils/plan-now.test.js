@@ -75,6 +75,15 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect(missedNote(settle(one, at(4)), at(4))).toBe(null);
   });
 
+  it('fewer minutes are offered only where they finish later: a plan with a day to spare for every reading has nothing to give', () => {
+    const john = (days) => { let r = newRun({ plan: 'john', name: 'John', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('john') }], pace: { mode: 'by', date: key(days) } }, at(-5)); for (let d = -5; d < 0; d++) r = read(r, d); return settle(r, at(3)); };
+    for (const days of [10, 14, 18, 22, 26, 30]) {
+      const run = john(days), note = missedNote(run, at(3));
+      if (note && note.other) expect(runStatus(note.other.change(run, at(3)), at(3)).projected > runStatus(run, at(3)).projected, days + ' days: ' + note.text + ' ' + note.other.text).toBe(true);
+    }
+    expect(missedNote(john(10), at(3)).other.text).toMatch(/^Stay at /);
+  });
+
   it('the other way keeps the date, and that way leads back', () => {
     const run = settle(luke({ mode: 'minutes', n: 10 }, 5), at(3)), days = totalDays(run);
     const kept = missedNote(run, at(3)).other.change(run, at(3));
