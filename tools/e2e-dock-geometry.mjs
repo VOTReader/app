@@ -69,6 +69,7 @@ const PARTS = {
   stopped:    '<div class="ascroll-pill"><div style="height:44px;width:100vw"></div></div>',
   expanded:   '<div class="ascroll-pill is-running is-expanded"><div style="height:44px;width:100vw"></div><div class="ascroll-row ascroll-dwell-row" style="height:44px"></div></div>',
   find:       '<div class="find-pill"><div style="height:44px;width:100vw"></div></div>',
+  voice:      '<button class="voice-pill"><span style="width:100vw">Back to the voice</span></button>',   // ReadAlongHighlight.jsx: over the player, a stopped auto-scroll pill and find
   toast:      '<div class="vot-toast show"><div style="height:38px;width:100vw"></div></div>',          // two lines: 68px
   rootexit:   `<div id="vot-root-exit-toast" style="${ROOT_EXIT};opacity:1"><div style="height:20px;width:200px"></div></div>`,
   fab:        '<button class="jrn-fab jrn-fab-newentry"></button>',
@@ -85,6 +86,7 @@ for (const player of [0, 1]) for (const as of ['', 'autoscroll', 'expanded', 'st
 for (const player of [0, 1]) for (const msg of ['', 'toast', 'rootexit']) {
   CASES.push(['fab', player && 'player', msg].filter(Boolean));
 }
+for (const as of ['', 'stopped']) for (const find of [0, 1]) CASES.push(['player', as, find && 'find', 'voice'].filter(Boolean));
 const VIEWPORTS = [[412, 915], [360, 740], [915, 412]];
 const insetsFor = (w, h) => [null, w > h ? [28, 24] : [68, 24]];
 
@@ -121,7 +123,7 @@ try {
           }
           const sys = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-bottom')) || 0;
           const navBottom = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-top')) || 0) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 67.4);
-          const els = [...document.body.querySelectorAll('.audio-bar, .audio-bar-pull, .ascroll-pill, .find-pill, .vot-toast, #vot-root-exit-toast, .jrn-fab')];
+          const els = [...document.body.querySelectorAll('.audio-bar, .audio-bar-pull, .ascroll-pill, .find-pill, .voice-pill, .vot-toast, #vot-root-exit-toast, .jrn-fab')];
           const vis = els.map((el) => ({ el, k: el.className || el.id, cs: getComputedStyle(el), q: el.getBoundingClientRect() }))
             .filter((o) => o.cs.display !== 'none' && o.q.width && o.q.height);
           const out = { hits: [], off: [], missing: [], shown: [], text: [] };
@@ -129,7 +131,7 @@ try {
           scroller.scrollTop = 1e6;
           const last = document.getElementById('dock-last').getBoundingClientRect();
           for (const o of vis) {
-            if (o.el.closest('.vot-toast, #vot-root-exit-toast')) continue;
+            if (o.el.closest('.vot-toast, #vot-root-exit-toast, .voice-pill')) continue;
             if (o.q.top < last.bottom - 0.5) out.text.push(`${o.k} top ${Math.round(o.q.top)} < last line ${Math.round(last.bottom)}`);
           }
           for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
@@ -145,6 +147,7 @@ try {
               out.off.push(`${o.k} [${[o.q.left, o.q.top, o.q.right, o.q.bottom].map(Math.round)}]`);
           }
           const want = { player: '.audio-bar', autoscroll: '.ascroll-pill', expanded: '.ascroll-pill', stopped: '.ascroll-pill', find: '.find-pill',
+            voice: '.voice-pill',
             toast: '.vot-toast', rootexit: '#vot-root-exit-toast', fab: '.jrn-fab' };
           for (const k of c) {
             const el = document.querySelector(want[k]);
