@@ -419,6 +419,20 @@ describe('verse mode: John 3:16', () => {
 
   /* Corbin, 2026-12-23: "read the verses that are connected to it by hitting a collapsible, expandable
      thing and reading the entire verse (if I want to), without actually having to navigate to that verse" */
+  // the app draws again as the chosen Bible lands: the list turned to it, and the verse over it stayed the NKJV's as long as the card was up
+  it('when the chosen Bible lands, the verse turns to it with its list', () => {
+    const W = /** @type {any} */ (window);
+    globalThis.translateVerse = (b, ch, v, code) => (code === 'kjv' && W.BIBLE_KJV ? 'KJV ' + b + ' ' + ch + ':' + v.n : v.text);
+    const { props, panel, rerender } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }), translation: 'kjv' });
+    const words = () => [panel.querySelector('.sw-verse-text').textContent, panel.querySelector('.sw-vr-text').textContent.slice(0, 4)];
+    expect(words(), 'PRECONDITION: its file is on the way').toEqual(['TEXT john 3:16', 'TEXT']);
+    try {
+      W.BIBLE_KJV = {};
+      rerender(<WebPanel {...props} />);
+      expect(words()).toEqual(['KJV john 3:16', 'KJV ']);
+    } finally { delete W.BIBLE_KJV; }
+  });
+
   it('a connected verse is read in place: a tap opens it, another closes it, and only its button goes there', () => {
     const { panel, props, rerender } = verses();
     const first = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows[0];

@@ -60,6 +60,7 @@ import { showsStop } from './use-web-selection.js';
 import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
+import { isTranslationLoaded } from '../../data/translations.js';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -451,8 +452,9 @@ export function WebPanel(props) {
   const [studiesFailed, setStudiesFailed] = React.useState(false);
   const [studiesTry, setStudiesTry] = React.useState(0);
 
-  // the mode's model, read at render; read again when a corpus or the Studies land (one shape per
-  // mode, so typed loosely here; panel-model.js types each)
+  // the mode's model, read at render; read again when a corpus, the chosen Bible (use-translation-loader.js draws
+  // the app again) or the Studies land (one shape per mode, so typed loosely here; panel-model.js types each)
+  const inEdition = isTranslationLoaded(translation || '');
   const model = /** @type {any} */ (React.useMemo(() => {
     if (!g || !detail || mode === 'list' || mode === 'path') return null;
     const opts = { translation, corpus: corpusNow() };
@@ -464,7 +466,7 @@ export function WebPanel(props) {
     if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
-  }, [g, detail, mode, translation, bibleV, votV, studiesV]));
+  }, [g, detail, mode, translation, inEdition, bibleV, votV, studiesV]));
   const cited = model && model.cited ? model.cited : [];
   const wantStudies = cited.some((c) => c.collection === 'studies' && !c.excerpt);
   React.useEffect(() => {
