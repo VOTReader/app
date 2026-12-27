@@ -9,6 +9,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LibraryNav } from '../components/LibraryNav.jsx';
+import { OriginalText } from '../../utils/original-words.js';
 
 vi.mock('../../utils/audio-text-edition.js', async (importOriginal) => {
   const real = /** @type {any} */ (await importOriginal());
@@ -20,7 +21,7 @@ import { BibleChapterView } from './BibleChapterView.jsx';
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry', 'OT_BOOK_IDS', 'HighlightableText', 'bibleHlKey',
-  'LinkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_RVR', 'BIBLE_ORIG', 'OriginalText',
+  'LinkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_RVR', 'BIBLE_ORIG',
 ];
 let priorScrollIntoView;
 
@@ -47,6 +48,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   STUBBED.forEach((k) => { delete globalThis[k]; });
   if (priorScrollIntoView === undefined) delete Element.prototype.scrollIntoView;
   else Element.prototype.scrollIntoView = priorScrollIntoView;
@@ -75,12 +77,12 @@ describe('BibleChapterView — lang on a Spanish edition\'s verses (es1)', () =>
     expect(v.hasAttribute('lang')).toBe(false);
   });
   it('Hebrew reads from the right, Greek from the left, and the words’ meanings come with the chapter', () => {
-    globalThis.OriginalText = { load: vi.fn(() => Promise.resolve()) };
+    vi.spyOn(OriginalText, 'load').mockResolvedValue(undefined);
     globalThis.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'οὕτως γὰρ ἠγάπησεν ὁ θεὸς' }] } };
     const { container, rerender } = render(view('orig'));
     const v = () => container.querySelector('#v-16');
     expect([v().getAttribute('lang'), v().getAttribute('dir')]).toEqual(['el', null]);
-    expect(globalThis.OriginalText.load).toHaveBeenCalledWith('john');
+    expect(OriginalText.load).toHaveBeenCalledWith('john');
     globalThis.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'וַיֹּאמֶר אֱלֹהִים' }] } };
     rerender(view('orig'));
     expect([v().getAttribute('lang'), v().getAttribute('dir')]).toEqual(['he', 'rtl']);
@@ -97,7 +99,7 @@ describe('BibleChapterView — lang on a Spanish edition\'s verses (es1)', () =>
     expect(v().className).toBe('verse');
   });
   it('the line over the title holds the Bible\'s name for paper: the edition as a copy cites it, the tongue for the Hebrew and Greek', () => {
-    globalThis.OriginalText = { load: vi.fn(() => Promise.resolve()) };
+    vi.spyOn(OriginalText, 'load').mockResolvedValue(undefined);
     globalThis.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'οὕτως γὰρ ἠγάπησεν ὁ θεὸς' }] } };
     const { container, rerender } = render(view('nkjv'));
     const said = () => [...container.querySelectorAll('.hero-eyebrow [data-on-paper]')].map((e) => e.textContent + ' · ' + e.getAttribute('data-on-paper'));
