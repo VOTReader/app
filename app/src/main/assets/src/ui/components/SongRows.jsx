@@ -5,7 +5,7 @@
    (utils/song-places.js says what a row holds):
 
      SongRow          one song: its cover, large, with the edges of its other versions behind it; its name, who made it
-     SongPeopleCard   one song two or more people have each made their own way: a cover and a name for every one of them
+     SongPeopleCard   one song two or more people have each made their own way, or a letter sung under several names: a cover for each
      SongRows         a list of both, with one menu and one ear on the player and the phone for all of them
      openSong         what a tap does: it plays, in its list, and its page opens; the one that plays already only opens
 
@@ -15,7 +15,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { NetStatus } from '../../utils/net-status.js';
 import { SongKeep } from '../../utils/song-keep.js';
-import { personName, personWord, songPeople } from '../../utils/song-people.js';
+import { personName, personWord, songFaces, songPart } from '../../utils/song-people.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { audioLibraryStore } from './AudioShelf.jsx';
 import { requestFullPlayer } from './player-open.js';
@@ -129,30 +129,33 @@ function SongRowPlain({ row, mark = 0, keep = '', off = false, onOpen, onMenu, a
 export const SongRow = React.memo(SongRowPlain);
 
 /**
- * One song and everybody who made it: a cover each, and their name. A tap plays theirs.
+ * One song and everybody who made it: a cover each, and their name; a song's own, where it is not the card's. A tap plays theirs.
  * @param {{ key?: any, row: SongLine, playingId?: string, active?: boolean, offline?: boolean, onOpen: (song: any, row: SongLine) => void,
  *   onMenu?: (song: any, row: SongLine) => void }} props
  */
 function PeopleCardPlain({ row, playingId = '', active = false, offline = false, onOpen, onMenu }) {
   // Whose takes stand in this list; each with all they made of the song, as its page counts them.
-  const people = songPeople(row.list).map((p) => { const all = row.all.filter((s) => (s.cr || '') === p.name); return { ...p, all: all.length ? all : p.songs }; });
+  const every = songFaces(row.all, row.title), playing = row.lit.find((s) => s.id === playingId), lit = playing && songFaces([playing], row.title)[0].key;
+  const faces = songFaces(row.list, row.title).map((p) => ({ ...p, all: (every.find((q) => q.key === p.key) || p).songs }));
   const canPlay = (/** @type {any} */ s) => !offline || SongKeep.isKept(s.id);
-  const first = row.list.find(canPlay) || null;
+  const first = playing || row.list.find(canPlay) || null, n = [row.count, row.part].filter(Boolean).join(' · ');
   return (
     <article data-place={row.id} className="sg-card">
       <button type="button" className="sg-card-head" disabled={!first} onClick={() => first && onOpen(first, row)}>
         <span className="sg-card-title">{row.title}</span>
-        {row.count ? <span className="sg-card-n">{row.count}</span> : null}
+        {n ? <span className="sg-card-n">{n}</span> : null}
       </button>
-      <div className="sg-rail sg-faces" role="group" aria-label={'Who made ' + row.title}>
-        {people.map((p) => {
-          const on = row.lit.find((s) => s.id === playingId && (s.cr || '') === p.name), song = on || p.songs.find(canPlay);
+      <div className={'sg-rail sg-faces' + (faces.some((p) => p.title) ? ' is-named' : '')} role="group" aria-label={'Versions of ' + row.title}>
+        {faces.map((p) => {
+          const on = p.key === lit ? playing : undefined, song = on || p.songs.find(canPlay);
           return (
-            <button key={p.name} type="button" className={'sg-face' + (on ? ' is-current' : '')} disabled={!song} aria-current={on ? 'true' : undefined}
+            <button key={p.key} type="button" className={'sg-face' + (on ? ' is-current' : '')} disabled={!song} aria-current={on ? 'true' : undefined}
               onClick={() => song && onOpen(song, row)} onContextMenu={song && onMenu ? (event) => { event.preventDefault(); onMenu(song, row); } : undefined}>
               <CoverStack song={on || p.songs[0]} others={p.all.filter((s) => s !== (on || p.songs[0])).slice(0, 2)} mark={on ? (active ? 2 : 1) : 0} />
+              {p.title ? <span className="sg-face-title">{p.title}</span> : null}
               <span className="sg-face-name"><Name>{personName(p)}</Name></span>
-              <span className="sg-face-word">{song ? personWord({ name: p.name, songs: p.all }) : deviceCopy('Not on this phone')}</span>
+              <span className="sg-face-word">{song ? personWord({ name: p.name, songs: p.all }, row.word) : deviceCopy('Not on this phone')}</span>
+              {!row.part && p.all.every((s) => s.pt) ? <span className="sg-face-word">{songPart(p.all[0])}</span> : null}
             </button>
           );
         })}

@@ -17,7 +17,7 @@
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { SongCatalog, areTakes, songThumbUrl } from '../../utils/song-catalog.js';
-import { songPeople, personName, versionWord, songPart, songPlace, songFromLine, songUnit } from '../../utils/song-people.js';
+import { songPeople, personName, plainTitle, versionWord, songPart, songPlace, songFromLine, songUnit } from '../../utils/song-people.js';
 import { rankOf, songLine } from '../../utils/song-places.js';
 import { letterLines, songWords, sameLine } from '../../utils/song-words.js';
 import { shareSongs, songLink } from '../../utils/song-link.js';
@@ -236,15 +236,6 @@ function personPage(name) {
 
 /* ── what stands after the words ────────────────────────────────────────── */
 
-/** @type {Map<string, string>} */
-const _names = new Map();
-/** A title as it is compared; every title is asked for at each song, so each is worked out once. @param {string} t @returns {string} */
-function plain(t) {
-  let p = _names.get(t);
-  if (p === undefined) _names.set(t, p = t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, ''));
-  return p;
-}
-
 /**
  * The songs that are not versions of this one, and yet belong beside it, each with its versions: from its letter, the ones in
  * the letter's own words (read aloud, in another language), partly in them, in the flock's own; then others of its name.
@@ -254,9 +245,9 @@ function besideSong(song) {
   /** @type {Song[][][]} */
   const out = [[], [], [], []];
   if (!song) return out;
-  const from = (/** @type {Song} */ s) => s.src.k + s.src.id, letter = songPlace(song) ? from(song) : '', name = plain(SongCatalog.songTitle(song)), own = SongCatalog.takesOf(song);
+  const from = (/** @type {Song} */ s) => s.src.k + s.src.id, letter = songPlace(song) ? from(song) : '', name = plainTitle(SongCatalog.songTitle(song)), own = SongCatalog.takesOf(song);
   for (const fam of SongCatalog.families()) {
-    const versions = SongCatalog.versionsOf(fam), named = versions.length > 0 && plain(SongCatalog.songTitle(versions[0])) === name;
+    const versions = SongCatalog.versionsOf(fam), named = versions.length > 0 && plainTitle(SongCatalog.songTitle(versions[0])) === name;
     for (const s of versions) {
       const group = from(s) === letter && songPlace(s) ? out[rankOf(s)] : named ? out[3] : null;
       if (!group || own.includes(s)) continue;
@@ -460,7 +451,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const close = React.useCallback(() => setSheet(''), []);
   const place = song ? songPlace(song) : null;
   // A song by another name than its letter's says which letter it sings, unless that name is a paragraph.
-  const byName = !!place && place.title.length > 0 && place.title.length <= 64 && !!song && SongCatalog.isWordOnly(song) && plain(place.title) !== plain(title);
+  const byName = !!place && place.title.length > 0 && place.title.length <= 64 && !!song && SongCatalog.isWordOnly(song) && plainTitle(place.title) !== plainTitle(title);
   const fromLine = byName && place ? place.title : songFromLine(song);
   const unit = !song ? '' : song.src.k === 'bible' ? 'passage' : songUnit(song);
   const [book, chapter] = place && !place.key && song ? song.src.id.split(':') : [];

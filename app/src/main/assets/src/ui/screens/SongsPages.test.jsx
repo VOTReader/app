@@ -91,7 +91,7 @@ describe('the first page', () => {
     expect(player.playSongs).toHaveBeenCalledWith({ ids: [1, 5, 6, 7].map(id), label: 'The Lord’s Word only', shuffle: false });
     fireEvent.click(b('The Lord’s Word only'));
     expect(push).toHaveBeenLastCalledWith({ k: 'list', v: 'set:only' });
-    const faces = within(screen.getByRole('group', { name: 'Who made Come' })).getAllByRole('button');
+    const faces = within(screen.getByRole('group', { name: 'Versions of Come' })).getAllByRole('button');
     expect(faces.map((f) => f.querySelector('.sg-face-name').textContent + ', ' + f.querySelector('.sg-face-word').textContent)).toEqual(['Ann, 2 versions', 'Ben, Spanish', 'Name not known, Folk']);
     fireEvent.click(faces[1]);
     expect(player.playSongs).toHaveBeenLastCalledWith({ ids: [id(3)], label: 'Sung by several', startId: id(3) });
@@ -227,7 +227,7 @@ describe('a list', () => {
     list('set:only');
     expect(headings()).toEqual(['Volume One', 'Volume Two', 'Scripture']);
     expect(titles()).toEqual(['Come', 'Hear', 'Said', 'Verse']);
-    expect(screen.getByRole('group', { name: 'Who made Come' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Versions of Come' })).toBeTruthy();
     cleanup(); list('set:several');
     expect(titles()).toEqual(['Come']);
   });
