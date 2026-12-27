@@ -161,19 +161,11 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
         if (v.n > endVerse || !shown.has(v.n)) break;
         runEnd = v.n;
       }
-      const runEndEl = runEnd === endVerse ? null : bodyRef.current.querySelector('[data-verse="' + runEnd + '"]');
-      if (runEndEl) {
-        // Rebuild the text verse by verse, start verse from the selection's
-        // own start, the rest whole, a line apart as a selection reads them.
-        const pieces = [];
-        for (let el = startVerseEl; el; el = el.nextElementSibling) {
-          const r = document.createRange();
-          r.selectNodeContents(el);
-          if (el === startVerseEl) r.setStart(range.startContainer, range.startOffset);
-          pieces.push(r.toString());
-          if (el === runEndEl) break;
-        }
-        text = pieces.join('\n');
+      if (runEnd !== endVerse) {
+        // Rebuild the text verse by verse, start verse from the selection's own start, the rest whole, a line apart as a
+        // selection reads them, and without the verses' numbers, as it does.
+        text = verses.filter(v => v.n >= startVerse && v.n <= runEnd)
+          .map(v => (v.n === startVerse ? v.text.slice(charStart) : v.text)).join('\n');
         endVerse = runEnd;
         endAtVerseClose = true;
       }
