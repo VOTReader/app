@@ -163,9 +163,7 @@ export function SongMenuSheet({ song, title, by = '', save = false, onClose }) {
   const saved = !!library && library.isSongSaved(id);
   const actions = [
     ...(library ? [{ id: 'save', icon: saved ? 'x' : 'star', label: saved ? 'Remove from Saved' : 'Save', onSelect: () => { library.toggleSongSaved(id); } }] : []),
-    ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []).map((m) => ({
-      id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to Up next' : m.text, onSelect: m.onSelect,
-    })),
+    ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []),
     ...(letter && typeof window.__openAudioText === 'function'
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),
     ...(writer && typeof window.__openSongs === 'function'
