@@ -44,7 +44,6 @@ import { createPressDrag, pickupBuzz } from '../../utils/press-drag.js';
 import { fits, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive } from '../../utils/tab-pictures.js';
 import { setTabsOpen, useTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tabContentKey, tabLabel } from '../../utils/tabs.js';
-import { hideToast } from '../../utils/toast.js';
 import { byHand } from '../../utils/device-word.js';
 
 const EASE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
@@ -201,7 +200,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     });
   };
 
-  const gone = () => { hideToast('vot-toast-undo'); setTabsOpen(false); };
+  const gone = () => setTabsOpen(false);   // Undo of a closed tab stays its few seconds, on the page too
 
   /** Grow the card of tab `id` into the page and go there. @param {string} id @param {() => void} [change] what puts it on screen */
   const grow = (id, change) => {

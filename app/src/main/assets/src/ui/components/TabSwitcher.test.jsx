@@ -120,6 +120,20 @@ it('naming a tab has its field ready within the tap (an iPhone brings its keyboa
   expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }));
 });
 
+it('Undo of a closed tab is still there on the page he goes to, and leaves him on it', async () => {
+  render(<Tabs ids="abcde" />); act(() => setTabsOpen(true)); await settled();
+  fireEvent.click(screen.getByRole('button', { name: 'Close Page b' }));
+  await frame(goes); await settled();
+  fireEvent.click(screen.getByRole('button', { name: /^Page d/ }));
+  for (let i = 0; i < 6; i++) await frame(() => true);
+  expect(document.querySelector('.tab-switcher'), 'on the page now').toBeNull();
+  expect(app).toEqual({ tabs: 'acde', on: 'd' });
+  const undo = /** @type {HTMLElement} */ (document.querySelector('#vot-toast-undo.show .vot-undo-btn'));
+  expect(undo.textContent).toBe('Undo');
+  act(() => undo.click());
+  expect(app).toEqual({ tabs: 'abcde', on: 'd' });
+});
+
 describe('quicker than the app draws', () => {
   it('two cards closed one after the other are both gone, and only they', async () => {
     render(<Tabs ids="abcde" />); act(() => setTabsOpen(true)); await settled();
