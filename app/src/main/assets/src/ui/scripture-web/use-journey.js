@@ -262,7 +262,7 @@ export function visitedOf(t) {
     s = new Set();
     // from its first stop: a stop's parent always stands before it in the list
     const own = new Set(chainTo(t, t.at).slice(0, 1).map((x) => x.id));
-    for (const x of t.stops) if (own.has(x.id) || own.has(x.parent)) { own.add(x.id); s.add(x.verse); }
+    for (const x of t.stops) if (own.has(x.id) || own.has(x.parent)) { own.add(x.id); for (let v = x.verse; v <= endOf(x); v++) s.add(v); }
     VISITED.set(t, s);
   }
   return s;

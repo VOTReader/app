@@ -54,7 +54,7 @@ import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { visitedOf } from './use-journey.js';
+import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
@@ -472,16 +472,17 @@ export function WebPanel(props) {
   // of a verse's or a chapter's threads, those the filters leave, and always the one the reader came along;
   // "Show all" lists the rest with them, until the filters change
   const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
-  const cameFrom = before ? before.verse : -1;
+  // a passage they came from is any of its verses: a line of its second one brought them here just as well
+  const cameLo = before ? before.verse : -1, cameHi = before ? endOf(before) : -1;
   const under = density + (masks ? masks.serial : '');
   const [, redraw] = React.useState(0);
   const threads = model && model.threads;
   const kept = React.useMemo(() => {
     if (!threads) return null;
     const ids = new Set(threadsKept(g, threads.ids, density, masks));
-    const rows = threads.rows.filter((/** @type {any} */ r) => ids.has(r.index) || r.otherVerse === cameFrom);
+    const rows = threads.rows.filter((/** @type {any} */ r) => ids.has(r.index) || (r.otherVerse >= cameLo && r.otherVerse <= cameHi));
     return rows.length < threads.rows.length ? { rows, ids: rows.map((/** @type {any} */ r) => r.index) } : threads;
-  }, [g, threads, density, masks, cameFrom]);
+  }, [g, threads, density, masks, cameLo, cameHi]);
   const shows = place.all === under ? threads : kept;
   // the lit set this mode keeps: every thread it lists, so what is written beside the web is what is
   // gold on it. A prophecy's is its own line's id, for the thread between its verses may be filtered out
@@ -518,7 +519,7 @@ export function WebPanel(props) {
   /** Whether a connected verse is one the reader has stood on: where they came from, or on their path. */
   const visited = webMode !== 'personal' && journey && journey.trail ? visitedOf(journey.trail) : null;
   const noteOf = (/** @type {any} */ r) => [r.prophecy ? 'prophecy fulfilled' : '',
-    cameFrom === r.otherVerse ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
+    r.otherVerse >= cameLo && r.otherVerse <= cameHi ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={shows.rows} of={threads.rows.length} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
       onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
