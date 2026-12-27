@@ -60,6 +60,15 @@ describe('openLinkPicker — label resolution', () => {
     expect(from('study:matthew-5:panel-s15')).toBe('Matthew 5 (study notes)');
   });
 
+  it('a study note is named by its verse or its chapter, as the other lists name it, never by its key', () => {
+    const { result } = setup();
+    act(() => result.current.openLinkPicker({ hlKey: 'study:matthew-16:18-s0', start: 5, end: 13, text: 'The word' }));
+    expect(result.current.linkPickerSource).toMatchObject({ key: 'study:matthew-16:18-s0', label: 'Matthew 16:18 (study note)' });
+    act(() => result.current.closeLinkPicker());
+    act(() => result.current.openLinkPicker('study:matthew-16:panel-s0'));
+    expect(result.current.linkPickerSource.label).toBe('Matthew 16 (study notes)');
+  });
+
   it('letter key → findEntryContext title', () => {
     const { result } = setup();
     act(() => result.current.openLinkPicker('letter:the-wide-path:0'));
