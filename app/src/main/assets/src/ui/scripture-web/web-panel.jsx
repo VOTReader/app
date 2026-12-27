@@ -512,10 +512,12 @@ export function WebPanel(props) {
   const label = mode === 'list' ? (webMode === 'personal' ? 'My Web list' : 'In view') : sheetEyebrow(detail) + ' details';
   const closeLabel = mode === 'list' ? 'Close the list' : 'Close';
 
-  /** Whether a connected verse is one the reader has stood on: where they came from, or on their path. */
+  /** Whether a connected verse is one the reader has stood on: where they came from, or on their path (a passage's own
+   * verses are where they stand). */
   const visited = webMode !== 'personal' && journey && journey.trail ? visitedOf(journey.trail) : null;
   const noteOf = (/** @type {any} */ r) => [r.prophecy ? 'prophecy fulfilled' : '',
-    r.otherVerse >= cameLo && r.otherVerse <= cameHi ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
+    r.otherVerse >= cameLo && r.otherVerse <= cameHi ? 'you came from here'
+      : visited && visited.has(r.otherVerse) && !(atHere && r.otherVerse >= here.verse && r.otherVerse <= endOf(here)) ? 'on your path' : ''].filter(Boolean).join(' · ');
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={shows.rows} of={threads.rows.length} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
       onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
