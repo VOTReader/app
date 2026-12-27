@@ -186,6 +186,8 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 - **Setter:** `src/hooks/useMarkAsRead.js` (`useReadProgress`): the read key of the page on screen, once a mark made
   by hand (`markRead` with no payload) or a recording heard to its end (`credit`) has finished it (`claimVisit`); its
   `unmarkRead` nulls it.
+  `src/utils/plan-mode.js` (`saidNotRead`): the key of the page on screen when the reader says it is not read ("Undo"
+  beside "Read", or its check in a plan taken off), so the read detector does not mark it again on this visit.
 - **Cleanup:** `window.__readClaimed = null`, by the read tracker when its visit ends
 - **Consumers:** `src/hooks/use-read-tracker.js` (`flushProgress`): while the claim names this visit's key no frontier
   is written, so the page's way out does not put "48% read" back over a letter just marked as read (2026-12-27).
