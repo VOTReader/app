@@ -110,7 +110,8 @@ function usePlaceholder(inputRef) {
       try { ps = getComputedStyle(el, '::placeholder'); } catch (_e) { ps = null; }
       const f = ps && ps.fontFamily ? ps : cs;
       ctx.font = [f.fontStyle || 'normal', f.fontWeight || '400', f.fontSize || cs.fontSize, f.fontFamily || cs.fontFamily].join(' ');
-      const room = el.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
+      // the whole box less its two lines: Chrome leaves an input's padding out of clientWidth, Safari does not
+      const room = el.offsetWidth - 2 - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
       // 0125: at text 2.0 on 360 px even "Search Answers…" was cut ("Search Answer…"): the last step is "Search…"
       const ls = parseFloat(f.letterSpacing) || 0;   // 1 px at 30 px text: 15 more px than the canvas says
       if (room > 0) setPh([ANSWERS_ASK_LEAD, 'Search Answers…'].find((t) => ctx.measureText(t).width + ls * t.length <= room) || 'Search…');
