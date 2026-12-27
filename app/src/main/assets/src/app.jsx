@@ -90,7 +90,7 @@ function App() {
   ═══════════════════════════════════════════════════════════════ */
   const tabState = useTabs({ saved });
   const { tabField, activeTab, tabs, activeTabIdx, updateActiveTab } = tabState;
-  const { under, epoch, reads } = usePageTurns({ activeTab, updateActiveTab, tabs, activeTabIdx }); // what Next means here (utils/reading-list.js)
+  const { under, epoch, reads } = usePageTurns({ activeTab, updateActiveTab }); // what Next means here (utils/reading-list.js)
 
   const [screen, setScreen] = tabField('screen');
   const [bookId, setBookId] = tabField('bookId');
