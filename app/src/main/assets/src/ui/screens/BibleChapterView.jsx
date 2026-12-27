@@ -99,6 +99,11 @@ export function BibleChapterView(props) {
   const recordingTextShown = matchingRecording && isTranslationLoaded(translation);
   // rs1: the edition whose words are on the page, which a copied reference names (utils/passage-copy.js).
   const shownTranslation = isTranslationLoaded(translation) ? translation : 'nkjv';
+  // Another Bible's words on the page, picked, a recording's, or his own again once the player closed: the verse he is at stays.
+  // The Hebrew is half as long as the English, older Safaris keep no line, and with the player the room at the page's foot goes too.
+  const shownBefore = React.useRef(shownTranslation), putLine = React.useRef(/** @type {(() => void) | null} */ (null));
+  if (shownBefore.current !== shownTranslation) { shownBefore.current = shownTranslation; if (!inert) putLine.current = holdReadersLine(); }
+  React.useLayoutEffect(() => { const put = putLine.current; putLine.current = null; if (put) put(); }, [shownTranslation]);
   const [highlightedVerses, setHighlightedVerses] = React.useState([]);   // the landed verses, 4 s: where a read-along starts
   /** Lines that came late are laid: the verse a link led to stays in the middle till he moves, else the line at the top stays. */
   const layLines = (/** @type {() => void} */ change, /** @type {boolean} */ read) => {
@@ -112,17 +117,6 @@ export function BibleChapterView(props) {
     if (inert || shownTranslation !== 'orig') return;
     OriginalText.load(book.id).catch(() => { /* the sheet asks again */ }).then(() => OfflineEditions.bringWords());
   }, [inert, shownTranslation, book.id]);
-  // The player closed, the reader's own words come back, longer or shorter: his line stays. The browser holds it through
-  // any other change of the words, but not where the room at the page's foot goes too, with the player's.
-  const heardRef = React.useRef(recordingTextShown), putBackRef = React.useRef(/** @type {(() => void) | null} */ (null));
-  if (heardRef.current !== recordingTextShown) {
-    heardRef.current = recordingTextShown;
-    putBackRef.current = recordingTextShown || inert ? null : holdReadersLine();
-  }
-  React.useLayoutEffect(() => {
-    if (putBackRef.current) putBackRef.current();
-    putBackRef.current = null;
-  }, [recordingTextShown]);
   // RC.12: the hero line is the only sign of the switch, and a Listen started mid-chapter has it off-screen, so each
   // switch says so once (KJV on, the reader's own edition back on Close). A chapter that opens already switched
   // leaves it to the hero line; a swipe peek never speaks.

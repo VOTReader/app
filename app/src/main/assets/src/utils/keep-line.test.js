@@ -55,6 +55,15 @@ describe('the line, not the block', () => {
     expect(p.at(0, 1200)).toBeGreaterThan(-25);
   });
 
+  it('other words in the same place (another Bible, longer or shorter): the verse stays, by its top', () => {
+    for (const [first, second] of [['longer '.repeat(500), long], ['short '.repeat(20), 'short '.repeat(20)]]) {
+      const p = lines([long, long]);
+      p.col.scrollTop = 1100;                       // five lines into the second
+      keepReadersLine(() => { for (const [i, t] of [first, second].entries()) /** @type {Text} */ (p.col.children[i].firstChild).data = t; });
+      expect(p.at(1, 0)).toBe(-100);
+    }
+  });
+
   it('past the letter\'s last paragraph too: what stands there stays', () => {
     const p = lines([long, '#Mark as read', '#A footnote']);
     p.col.scrollTop = 1000;                         // the button is the first thing on screen

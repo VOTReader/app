@@ -113,6 +113,30 @@ describe('BibleChapterView — the recording\'s edition (W25)', () => {
     expect(shown()).toEqual(['kjv', 'kjv', 'kjv']);
   });
 
+  it('far down a chapter the verse he is at stays where it was when the other words come', async () => {
+    const verses = (/** @type {string} */ ed, /** @type {string} */ words) => [15, 16, 17].map((n) => ({ n, text: words.repeat(20) + n + ed }));
+    const ch = { num: 3, title: 'Ch 3', sections: [{ heading: null, verses: verses('nkjv', 'word ') }] };
+    globalThis.HighlightableText = ({ text, hlKey }) => <p data-hl-key={hlKey}>{text}</p>;
+    globalThis.ScreenLayout = ({ children }) => <div className="screen-scroll">{children}</div>;
+    // Each verse as tall as it has letters.
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(/** @this {Element} */ function () {
+      const at = [...document.querySelectorAll('p[data-hl-key]')], i = at.indexOf(this), sc = document.querySelector('.screen-scroll');
+      const top = i < 0 ? 0 : at.slice(0, i).reduce((y, e) => y + e.textContent.length, 0) - sc.scrollTop, height = i < 0 ? 800 : this.textContent.length;
+      return { top, bottom: top + height, height, left: 0, right: 300, width: 300 };
+    });
+    Range.prototype.getClientRects = function () { const r = this.startContainer.parentElement.getBoundingClientRect(); return [{ ...r, height: 20, bottom: r.top + 20 }, { ...r, height: 20, top: r.bottom - 20 }]; };
+    try {
+      render(<BibleChapterView book={{ ...JOHN, chapters: [ch] }} chapter={ch} translation="nkjv" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} />);
+      const sc = document.querySelector('.screen-scroll'), top = () => document.querySelector('[data-hl-key="bible:john:3:16"]').getBoundingClientRect().top;
+      sc.scrollTop = 130;
+      const was = top();
+      globalThis.BIBLE_KJV = { john: { 3: verses('kjv', 'longer words ') } }; _translationLoaded.kjv = true;
+      await act(async () => { resolveLoad(); await Promise.resolve(); });
+      expect(document.body.textContent).toContain('longer words');
+      expect([sc.scrollTop > 130, top()]).toEqual([true, was]);
+    } finally { spy.mockRestore(); delete Range.prototype.getClientRects; }
+  });
+
   it('the reader\'s own translation switch cannot free the edition under the mounted chapter', async () => {
     const { unmount } = render(view());
     await landKjv();

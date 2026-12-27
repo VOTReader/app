@@ -40,15 +40,16 @@ function placeOf(column) {
     keys.push(el.getAttribute('data-hl-key'));
     if (r.bottom > top) { off = r.top - top; break; }
   }
-  return { column, line, keys, off };
+  return { column, line, text: line && line.node.nodeType === 3 ? /** @type {Text} */ (line.node).data : null, keys, off };
 }
 
 /** Put a column back at its place after the change. @param {NonNullable<ReturnType<typeof placeOf>>} place */
-function putBack({ column, line, keys, off }) {
+function putBack({ column, line, text, keys, off }) {
   if (!column.isConnected) return;
   const top = column.getBoundingClientRect().top;
   let moved = 0;
-  const box = line && line.node.isConnected ? boxAt(line.node, line.at) : undefined;
+  // Other words in its place (another Bible's): its verse goes by the verse, not by a character of it.
+  const box = line && line.node.isConnected && (text == null || /** @type {Text} */ (line.node).data === text) ? boxAt(line.node, line.at) : undefined;
   if (line && box) moved = box.top - top - line.off;
   else {
     /** @type {Map<string | null, Element>} */
