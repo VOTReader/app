@@ -85,6 +85,30 @@ describe('NoteSheet while reading', () => {
     page.remove();
   });
 
+  // 2026-12-27: from the list the page comes with the focus on its title, and the sheet over it: closed, the next Tab threw
+  // the page to its top.
+  it('opened from the list and closed: the focus goes to the note’s verse, not to the title at the top', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="screen-layout"><h1 tabindex="-1">John 3</h1><p><span class="verse" id="v-16"><span data-hl-key="k">For God</span></span></p></div>');
+    const page = document.querySelector('.screen-layout');
+    setupStores({ body: 'Mine' });
+    page.querySelector('h1').focus();
+    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />).unmount();
+    expect(document.activeElement.id).toBe('v-16');
+    page.remove();
+  });
+
+  it('opened to be edited from a row’s menu and closed: the focus is on that row again', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="screen-layout"><h1>Notes</h1><button id="more">Note options</button></div>');
+    const page = document.querySelector('.screen-layout'), more = document.getElementById('more');
+    setupStores({ body: 'Mine' });
+    more.focus();
+    const sheet = render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+    sheet.unmount();
+    expect(document.activeElement).toBe(more);
+    page.remove();
+  });
+
   // 2026-12-27: the button pressed goes with what it did, and the focus fell on the page behind the open sheet: a voice
   // read from the top there and never said the question.
   it('after Save, after Delete is pressed and after its question, the focus is still in the sheet', () => {
