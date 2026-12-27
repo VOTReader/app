@@ -49,7 +49,7 @@
  */
 
 const CACHE_VERSION = 'v1.0.2-d25368110d';
-const CORPUS_VERSION = 'c91'; // c90->c91 (2026-12-26): the Bibles mended from their publishers' own text, the Greek after the Received Text, chapter headings over the verses they name. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CORPUS_VERSION = 'c92'; // c91->c92 (2026-12-27): the BSB, the World English Bible Classic and the NET whole from their publishers' present text. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
