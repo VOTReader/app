@@ -188,15 +188,12 @@ export function idbAllKeys() {
  * reads ONLY those rows, so a caller that already knows its live key set
  * never materializes rows for tabs that no longer exist.
  *
- * **It DELETES NOTHING, and callers must not assume otherwise.** An earlier
- * version dropped the non-matching rows inline in the same cursor pass; that
- * cannot be right here, because every caller's key set derives from `tabs`,
- * `tabs` derives from the persisted vot-state, and that store mounts on
- * synthetic boot defaults when hydration times out (storage-backup-3) — so
- * the pass deleted the whole store on a degraded boot. Dead rows are
- * collected by useThumbnails' debounced GC, which sweeps `idbAllKeys()` and
- * runs only once StateStore reports 'loaded'. Do not "optimize" that sweep
- * away as redundant with this read; it is the only thing that deletes.
+ * **It DELETES NOTHING, and callers must not assume otherwise.** Every
+ * caller's key set derives from `tabs`, `tabs` from the persisted vot-state,
+ * and that store mounts on synthetic boot defaults when hydration times out
+ * (storage-backup-3): dropping the other rows here would delete the whole
+ * store on such a boot. Dead rows are swept by sweepPictures, a pass of its own
+ * over `idbAllKeys()` once the real tabs are loaded (tab-pictures.js).
  *
  * Returns {} when IDB is unavailable or the read fails — partial
  * reads (some entries succeed, then an error) still return whatever was
@@ -211,18 +208,7 @@ export function idbReadAll(liveKeys) {
     if (!db) return /** @type {Record<string, any>} */ ({});
     return new Promise((resolve) => {
       try {
-        // boot-performance-5 follow-up: the live-key filter USED to delete every
-        // non-matching row inline, which needed readwrite. It cannot: `liveKeys`
-        // comes from `tabs`, `tabs` comes from the persisted vot-state, and that
-        // store can mount on boot DEFAULTS — storage-backup-3 proves a 3 s
-        // hydration timeout drops it to 'degraded' and the app renders one
-        // synthetic tab. The pass would then commit a delete of every real
-        // thumbnail before the true state arrived. Nothing about `tabsEnabled`
-        // prevents that; it gates whether the pass runs, not whether `tabs` is
-        // real. So this is a READ filter now — readonly, always. Deleting dead
-        // rows stays with the debounced GC effect in use-thumbnails.js, which
-        // depends on [tabs, tabThumbnails] and so re-runs once the real tabs
-        // hydrate. (Verifier, 2026-09-04.)
+        // readonly, always: see above
         const tx = db.transaction(THUMB_STORE, 'readonly');
         const store = tx.objectStore(THUMB_STORE);
         /** @type {Record<string, any>} */
