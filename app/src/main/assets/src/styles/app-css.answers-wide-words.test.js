@@ -94,6 +94,13 @@ describe('a "The Truth:" row of the False Doctrines index', () => {
   });
 });
 
+/* "Show fewer" and the date line of the passage under it touched. A folded section keeps its own height of nothing. */
+describe('a section opened in a folded topic', () => {
+  it('its words stand clear of the button over them', () => {
+    expect(body('.ans-fold:not([hidden])')).toBe('margin-top:var(--sp-4)');
+  });
+});
+
 /* A link pasted into a note ran off the right edge of Saved answers at any size: 278 px of it at 390 px. */
 describe('a row of Saved answers', () => {
   it('breaks a word longer than the row: an address in his note, or in the words he marked', () => {
