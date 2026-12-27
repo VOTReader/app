@@ -7661,6 +7661,14 @@
        of Back on the left and as far in on the right; the keyboard's side still pushes it in (its max) */
     .sw-root .sw-goto.is-compact { max-width: 616px; margin: 0 auto; right: calc(68px + var(--sw-topbar-pad)); }
     .sw-root.sw-rotated .sw-goto.is-compact { right: max(calc(68px + var(--sw-topbar-pad)), calc(16px + max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)) - var(--sw-cover-right, 0px))); }
+    /* High contrast (Windows) puts the system's colors in place of these. The key's and the filters' are the information,
+       as a highlight's are (WL2c), and stay; what is chosen was a faint fill and a hairline, both gone there, and takes the
+       system's own chosen pair; a line icon takes its button's color, not cream on white. */
+    @media (forced-colors: active) {
+      .sw-root :is(.sw-key-gradient, .sw-key-tick, .sw-key-arc, .sw-key-line, .sw-filter-dot) { forced-color-adjust: none; }
+      .sw-root .is-on:is(.sw-btn, .sw-seg-btn, .sw-toggle, .sw-chip) { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+      .sw-root .sw-btn svg { color: inherit !important; }
+    }
     /* ── end WA6 web ── */
 
       /* ══════════════════════════════════════════════════════════════════
