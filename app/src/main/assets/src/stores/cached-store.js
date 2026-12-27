@@ -172,7 +172,7 @@ function _applyFences() {
   const skipped = Array.from(_fencedDirty);
   _fencedDirty.clear();
   for (const store of skipped) {
-    try { store._save(); } catch (e) { console.warn('re-save after the write fence came down failed', e); }
+    try { store._save(); } catch (e) { console.warn('save after the write fence failed', e); }
   }
 }
 
