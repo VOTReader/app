@@ -140,6 +140,9 @@ const LANDING_MS = 3000;
 /** When the app set out for that line; 0 once his hand is on the page. */
 let setOutAt = 0;
 
+/** The place of a page at its top. */
+const TOP = { y: 0, pct: 0, anchorKey: null, anchorOff: 0 };
+
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
  * most-recently-used, and the map pruned to SCROLL_POSITIONS_MAX entries
@@ -661,7 +664,7 @@ export function useScrollMemory({
     if (switched && left && left.surpriseAnchor && !left.surpriseAnchor.landed && typeof setTabsRef.current === 'function') {
       setTabsRef.current((/** @type {any[]} */ prev) => prev.map((t) => (t === left || (left.id && t.id === left.id) ? landingMade(t, COL_BY_LETTER_SC) : t)));
     }
-    if (switched) liveDirtyRef.current = false;
+    if (switched) { liveDirtyRef.current = false; liveScrollRef.current = null; }   // the place was the other tab's, also where this one shows the same page
     prevTabRef.current = activeTab;
     prevTabsRef.current = now;
     prevTabIdxRef.current = activeTabIdx;
@@ -691,7 +694,8 @@ export function useScrollMemory({
     const prevKey = scrollKeyRef.current, places = activeTab?.scrollPositions, sameTab = !switchedRef.current, went = sameTab && prevKey !== key;
     // A page left without a scroll keeps its place, and is a page he has just been on.
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
-    const left = live || places?.[prevKey];
+    // Never scrolled here, but in another tab: its top is this tab's place in it, or the way back would find the other's.
+    const left = live || places?.[prevKey] || (prevKey && tabs && lastPlace(null, tabs, prevKey) ? TOP : null);
     const { was, now, top, undone } = wayRef.current;
     if (went && left) {
       // Left before the app set out for its line, a page has the place of another visit, and that is no place he has read to either.
@@ -755,7 +759,7 @@ export function useScrollMemory({
     const step = went && now < was && undone?.leftAt;
     const saved = anew ? null : step && step[0] === key ? step[1] : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
-    const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
+    const atTop = () => { liveScrollRef.current = { key, ...TOP }; liveDirtyRef.current = true; };
     if (anew) atTop();
     else if (saved && saved !== own) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
     // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its

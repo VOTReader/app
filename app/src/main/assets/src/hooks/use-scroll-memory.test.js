@@ -403,6 +403,25 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(B.scrollPositions['letter-alpha']).toMatchObject({ y: 900 });   // pre-fix: X's 200 over B's own
   });
 
+  it.each(['its card', 'closing the other'])('two tabs on the same letter, this one never scrolled, come to by %s: it stays at its top, also after another page', (how) => {
+    const A = { letterId: 'alpha', screen: 'letter', scrollPositions: {} };
+    const B = { letterId: 'alpha', screen: 'letter', scrollPositions: {} };
+    tabsArr = [A, B];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const show = (/** @type {number} */ i, /** @type {any} */ over = {}) => { activeIdxForUpdater = i; return { ...baseProps({ setTabs, tabs: tabsArr, activeTab: tabsArr[i], activeTabIdx: i, letterId: 'alpha', ...over }) }; };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: show(0) });
+    settleRestoreRaf();
+    act(() => { scrollTo(700); vi.advanceTimersByTime(200); });
+    rerender(show(1)); settleRestoreRaf();
+    expect(tabsArr[0].scrollPositions['letter-alpha']).toMatchObject({ y: 700 });
+    const on = how === 'its card' ? 1 : 0;
+    if (!on) { tabsArr = [{ ...tabsArr[1], placesLeft: { 'letter-alpha': { y: 700, at: Date.now() } } }]; rerender(show(on)); settleRestoreRaf(); }
+    expect(el.scrollTop).toBe(0);
+    rerender(show(on, { screen: 'search', letterId: null })); settleRestoreRaf();
+    rerender(show(on)); settleRestoreRaf();
+    expect(el.scrollTop).toBe(0);
+  });
+
   it('Undo reopening a closed tab on the same letter into the same index: it opens at its own place', () => {
     const A = { letterId: 'zeta', scrollPositions: {} };
     const X = { letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 200 } } };
