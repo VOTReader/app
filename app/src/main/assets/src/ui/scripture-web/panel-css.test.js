@@ -161,6 +161,11 @@ describe('the docked panel (spec section 3)', () => {
     expect(r).toMatch(/border-top:\s*1px solid var\(--sw-panel-edge\)/);
   });
 
+  /* Filters lies over an open card in the same box: Tab went through every row of the card nobody saw */
+  it('a card under Filters is out of sight for the keyboard and a screen reader too, and keeps its place', () => {
+    expect(rule('.sw-panel:has(~ .sw-filter-sheet)')).toMatch(/visibility:\s*hidden/);
+  });
+
   /* Everything of the page that lies over the web stands in its own box, which is what the panel
      leaves; no rule steps a control aside for a panel by hand any more. */
   it('the web\'s chrome has a box of its own, and nothing in it is placed by the panel\'s size', () => {

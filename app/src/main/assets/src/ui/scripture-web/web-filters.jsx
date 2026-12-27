@@ -192,9 +192,11 @@ export function strengthOf(f, density) {
  *   shows with no filter on
  */
 export function FilterSheet({ web, graph, density, chooseDensity, total }) {
-  // the keyboard goes in as it opens and back where it was as it closes (use-focus-trap.js); not
-  // modal: the web behind it is the point, showing what the filters leave
+  // the keyboard goes in as it opens (here, as web-panel.jsx does) and back where it was as it closes
+  // (use-focus-trap.js, so before it); not modal: the web behind it is the point, showing what the
+  // filters leave
   const ref = useFocusTrap(true, { modal: false });
+  React.useEffect(() => { if (ref.current) ref.current.focus({ preventScroll: true }); }, [ref]);
   if (!graph) return null;
   const f = web.filters;
   const books = graph.books || [];
@@ -221,7 +223,7 @@ export function FilterSheet({ web, graph, density, chooseDensity, total }) {
   };
   const clearAll = () => { web.clear(); if (density !== 'famous') chooseDensity('famous'); };
   return (
-    <div className="sw-filter-sheet" ref={ref} role="dialog" aria-modal="false" aria-label="Filters" data-wheel-through="1">
+    <div className="sw-filter-sheet" ref={ref} tabIndex={-1} role="dialog" aria-modal="false" aria-label="Filters" data-wheel-through="1">
       <div className="sw-filter-head">
         <h2>Filters</h2>
         {/* WA6 (w-filters): how many are on ("1 on"), as the bar's badge counts them; with none on, what the web shows */}
