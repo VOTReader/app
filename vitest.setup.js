@@ -193,10 +193,11 @@ if (typeof navigator !== 'undefined' && navigator && !navigator.locks) {
       // cb runs only after the previous holder settles; the returned promise
       // carries cb's result/rejection. The chain releases (success OR failure)
       // so one rejection can't deadlock the lock.
-      const run = prev.then(() => cb({ name, mode: 'exclusive' }));
-      run.then(() => releaseChain(), () => releaseChain());
-      chain.then(() => { if (_lockTails.get(name) === chain) _lockTails.delete(name); });
-      return run;
+      // Free again before its holder hears that it is done, as in the browser: a second ifAvailable right after it gets the lock.
+      return prev.then(() => cb({ name, mode: 'exclusive' })).finally(() => {
+        if (_lockTails.get(name) === chain) _lockTails.delete(name);
+        releaseChain();
+      });
     },
   };
   try { navigator.locks = locks; }
