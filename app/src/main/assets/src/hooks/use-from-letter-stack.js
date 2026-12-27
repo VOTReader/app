@@ -88,9 +88,10 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { noteOwnBack } from './use-history-sync.js';
+import { liveScrollRecord } from './use-scroll-memory.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { anchorAfterBack, getScrollKey, scrollKeyForTabWith } from '../utils/scroll-key.js';
-import { announceLanding, announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
+import { announceLanding, announcePlaced, atTextEnd, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { openingUp } from '../utils/opening.js';
 import { hlDomChanged } from '../utils/hl-dom-changed.js';
@@ -131,8 +132,8 @@ export function reopenFootnoteOf(entry) {
  * (VerseSheet: its list, as far down as it was; SelectionToolbar hears 'vot:verse-sheet' once the page is there).
  * A link inside one page changed no page, so Back restores none (use-scroll-memory), and once he has read on to another
  * page it restores where he left this one: the place it was followed from is put back here, once (the scroll-restore
- * writer of the scrollTop lease, use-autoscroll.js), and a restore under way gives way to it. So is `leftAt` (use-scroll-memory)
- * where he has turned the pages back onto the one the link stands in: it is the page on screen already.
+ * writer of the scrollTop lease, use-autoscroll.js), and a restore under way gives way to it. So is `leftAt` (another
+ * page's, which use-scroll-memory opens there) where he has turned the pages back onto it: it is on the screen already.
  * @param {any} entry  the fromLetterStack entry Back takes
  */
 export function reopenFrom(entry) {
@@ -205,15 +206,16 @@ export function useFromLetterStack({
   // midway: he left the page in the middle of reading it, or it was only looked at itself (aside, below) and he followed a
   // link in it. A chapter he picked himself at its end (its title's list) is his next to read.
   const pushFromLetter = ({ picked, ...pushed }) => {
-    const entry = aside && !picked || midPage(here) ? { ...pushed, midway: true } : pushed;
+    const entry = /** @type {any} */ ({ ...pushed, ...(aside && !picked || midPage(here) ? { midway: true } : null) });
+    const key = getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC);
+    const opening = openingUp(), at = column() && !opening ? liveScrollRecord() : null;
     // A link to a passage of the page he is on opens nothing, and only an opened page scrolls to its mark: asked for here.
     if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
-      const el = column();
       // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
-      if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
-      else if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+      if (opening) entry.sourcePlace = places && places[key];
+      else if (at && !pushed.sourceSheet) entry.sourcePlace = at;
       hlDomChanged();
-    }
+    } else if (at) entry.leftAt = [key, at];
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
   };
 

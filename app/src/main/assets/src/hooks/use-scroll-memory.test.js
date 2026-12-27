@@ -1412,9 +1412,9 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     const read = (/** @type {number} */ y) => act(() => { scrollTo(y); vi.advanceTimersByTime(150); });
     settleRestoreRaf();
     read(300);
-    go(letter, [{ sourceScreen: 'bible-ch' }]);
+    go(letter, [{ sourceScreen: 'bible-ch', leftAt: ['john-3', { y: 300 }] }]);
     read(200);
-    go(john, [...tab.fromLetterStack, { sourceScreen: 'test-letter' }]);
+    go(john, [...tab.fromLetterStack, { sourceScreen: 'test-letter', leftAt: ['letter-alpha', { y: 200 }] }]);
     read(900);
     expect(go(letter, tab.fromLetterStack.slice(0, 1))).toBe(200);
     expect(go(john, [])).toBe(300);

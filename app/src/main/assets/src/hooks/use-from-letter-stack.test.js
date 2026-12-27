@@ -169,6 +169,16 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
       expect(at).toEqual([2400]);
     });
 
+    // John 3, read to verse 28 once. A letter's link opens verse 1, he follows verse 1's own link without a scroll, and Back:
+    // the page opened at verse 28, the last place kept for it. The line is taken as the link is pressed.
+    it('a link to another page takes the line it is followed from with it, scrolled there or not', () => {
+      const h = setup({ ...john, scrollPositions: { 'john-3': { y: 4084 } } });
+      col.scrollTop = 0;
+      const romans = { ...john, bookId: 'romans', chapterNum: 8 };
+      act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', destSnapshot: romans })); h.rerender(romans); });
+      expect(h.result.current.fromLetterStack[0].leftAt).toMatchObject(['john-3', { y: 0 }]);
+    });
+
     // John 3:10's link opened John 4; he turned back to John 3 and read on. The page is there already, so none is restored.
     it('does so from the link’s own page, turned back to: the place use-scroll-memory kept as he left it', () => {
       const leftAt = ['john-3', { y: 700 }], onPage = { ...john, letterId: null };

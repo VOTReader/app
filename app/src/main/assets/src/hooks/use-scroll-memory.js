@@ -184,9 +184,9 @@ function mergeScrollPosition(map, key, record) {
 function heldAt(el) { const h = el.votHeld; return !!h && (Math.abs(h.y - el.scrollTop) < 1 || Date.now() < h.until); }
 
 // The scroller's position AS IT STANDS: pixel y, fraction, and the content anchor.
-// One reader for the debounced flush and the update reload's synchronous write,
-// so the two can never disagree about what "where the reader is" means.
-function liveScrollRecord() {
+// One reader for the debounced flush, the update reload's synchronous write and a link's way back,
+// so they can never disagree about what "where the reader is" means.
+export function liveScrollRecord() {
   if (!__scrollEl) return null;
   if (heldAt(__scrollEl)) return /** @type {any} */ (__scrollEl).votHeld.rec;
   const { scrollTop, scrollHeight, clientHeight } = __scrollEl;
@@ -683,14 +683,11 @@ export function useScrollMemory({
     // A page left without a scroll keeps its place, and is a page he has just been on.
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
     const left = live || (activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
-    const { was, now } = wayRef.current;
     if (!switchedRef.current && prevKey !== key && left) {
       // Not moved yet, or on its way to the line it was opened at: no place he has read to (landingMade).
       const onWay = !live || Date.now() - setOutRef.current < LANDING_MS;
       const rec = onWay && typeof left === 'object' ? { ...left, onWay } : left;
-      // A page has one place, and a link may lead back into it: the way back keeps where he left it for itself (leftAt).
-      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec),
-        ...(now.length > was.length ? { fromLetterStack: t.fromLetterStack.map((/** @type {any} */ e, /** @type {number} */ i) => (i === now.length - 1 ? { ...e, leftAt: [prevKey, rec] } : e)) } : null) }));
+      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }));
       if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
@@ -741,10 +738,12 @@ export function useScrollMemory({
     const places = activeTab && activeTab.scrollPositions;
     const own = sameEntry && live && live.key === prevKey ? recordOf(live) : places && places[sameEntry ? prevKey : key];
     // Back, another tab and the app opened again find the page as this tab had it. Opened any other way, a page that is
-    // read opens where he was in it last, in whichever tab (utils/tab-places.js).
+    // read opens where he was in it last, in whichever tab (utils/tab-places.js). Back along a link finds the line it was
+    // followed from (`leftAt`, use-from-letter-stack): a page has one place here, and he may have been elsewhere in it since.
+    const { was, now } = wayRef.current;
     const goesTo = !opening && !switchedRef.current && prevKey !== key && now.length >= was.length;
     const back = !switchedRef.current && was[now.length] && was[now.length].leftAt;
-    const saved = anew ? null : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : back && back[0] === key ? back[1] : own;
+    const saved = anew ? null : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : back && inList + back[0] === key ? back[1] : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
     if (anew) atTop();
