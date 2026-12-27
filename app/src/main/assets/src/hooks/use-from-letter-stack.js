@@ -306,7 +306,8 @@ export function useFromLetterStack({
   const backHint = _hintOf(_liveTop);
   const backActive = !!_liveTop;
   // A page a link opened from the middle of another, not turned from since: a look at something in the page he is reading.
-  const look = _liveTop && _liveTop.midway && !_liveTop.turned ? _liveTop : null;
+  // Turned from (landed: also back on it), it is the page he reads: Continue went on with the one he had glanced at.
+  const look = _liveTop && _liveTop.midway && !_liveTop.landed ? _liveTop : null;
   // A look that lasts is reading: after three minutes on it, the app on the screen, it is the page he is on, and
   // Continue goes on with it, not with the page he left (back on that page, with that one again).
   const [readOn, setReadOn] = React.useState(/** @type {any} */ (null));
