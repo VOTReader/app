@@ -386,7 +386,7 @@ export function useAndroidBack({
            via saved-tab cold-boot before __loadBibleCorpus resolves, BOOKS
            is undeclared and a bare BOOKS[bid] throws ReferenceError (optional
            chaining doesn't save you from undeclared identifiers). Same guard
-           pattern as App.jsx + W1.6 hardening (typeof BOOKS !== 'undefined').
+           pattern as app.jsx (typeof BOOKS !== 'undefined').
            When BOOKS isn't loaded, fall through to the index-back path —
            single-chapter book detection just doesn't run until the corpus
            arrives. */
@@ -594,7 +594,7 @@ export function useAndroidBack({
              empty).
 
      The TIMER-CLEAR-ON-FORWARD-NAV invariant is enforced inside
-     useHistorySync.js's effect: every legitimate forward pushState
+     use-history-sync.js's effect: every legitimate forward pushState
      calls disarm() on the root-exit-toast module, so an old "first
      back at root" press from a previous root visit cannot bleed into
      a future root-back and skip the toast.

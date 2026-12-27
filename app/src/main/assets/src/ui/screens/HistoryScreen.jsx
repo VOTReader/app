@@ -1,10 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   HistoryScreen — Cluster G (bundle-d since lz1; lazy bundle-g before)
-   ═══════════════════════════════════════════════════════════════════════
-   Lazy since 2026-09-22 (landing 23). ReadingMinChip stays in bundle-d —
-   HistoryEntryCard, VolumeLetterIndex and ChapterIndex all render it on the
-   reading path — so this screen reads its two helpers from the window slots,
-   the cross-bundle contract every lazy bundle keeps. */
+   HistoryScreen — Cluster G (bundle-d)
+   ═══════════════════════════════════════════════════════════════════════ */
 
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';

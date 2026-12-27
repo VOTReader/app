@@ -384,11 +384,9 @@ function App() {
     activeReadKey, settings, readItems: marks.readItems,
   });
 
-  // Q8/PF6 lazy-load: BOOKS / MATTHEW / the VOT corpora — and the lazy screen
-  // bundle (Settings/Search/Garden, PF6) — are undefined until their loaders
-  // resolve. useLazyBundles subscribes App() to all four so a loading route
-  // swaps to the real screen the moment each arrives. (Folded out of App()
-  // into a bundle-b hook to keep this file under its 800-line canary.)
+  // BOOKS / MATTHEW / the VOT corpora are undefined until their loaders resolve:
+  // this draws App() again the moment each arrives, so a loading route gives way
+  // to the real screen.
   useLazyBundles();
   // Book, chapter and letter on screen → utils/active-content.js (n227, the 800-line gate).
   const { book, chapter, findLetter: _findLetter, activeLetter, activeVolKey } = resolveActiveContent({ screen, bookId, chapterNum, letterId });
@@ -482,14 +480,10 @@ function App() {
      handleSurprise as a param for its 'random' command, same TDZ
      pattern as P7a's useNavHistoryTracking). */
 
-  /* useNavHistoryTracking(...) call → moved below, alongside useAndroidBack —
-     getStudyById / getStudyChapter are `const` arrow helpers defined in the
-     Bible Studies block (~90 lines down) and would be in TDZ here. Mirrors
-     the same "call must follow its const-helper deps" arrangement that
-     P6l uses for useAndroidBack. Extracted to src/hooks/use-nav-history-
-     tracking.js (P7a — first App() decomposition extraction). */
+  /* useNavHistoryTracking(...) is called further down, beside useAndroidBack: it
+     takes getStudyById / getStudyChapter, `const` helpers that do not exist yet here. */
 
-  const fromMatthewChRef = useRefMirror(fromMatthewCh);  // also used in the render (~line 3001)
+  const fromMatthewChRef = useRefMirror(fromMatthewCh);  // also used in the render
 
   /* One-time journal media orphan sweep -> src/hooks/use-journal-media-sweep.js
      (2026-08-02 -- the one App() effect with zero closure deps). */

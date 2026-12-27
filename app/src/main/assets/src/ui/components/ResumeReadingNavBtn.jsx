@@ -1,19 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════
    ResumeReadingNavBtn — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   The pulsing "continue reading" gold marker — text lines with a pointer at
-   the one you were on (a bare dot until 2026-09-10 — Corbin: "Change the icon
-   for the reading resume dot to something that makes more sense"; a bookmark
-   ribbon for a day after that, until it was the Bookmark button's icon too —
-   Corbin, 2026-09-11: "You shouldn't have the same icon for two different
-   features"), rendered INSIDE the top nav bar
-   (ScreenLayout mounts it just left of the Tabs button). It used to be an
-   App-level position:fixed button floating over the top-right of index
-   screens — that drew over content AND had to be visibility-hidden on the
-   live page during every tab-thumbnail capture, which blinked it out for a
-   split second on every scroll-stop (owner-reported). Living in the nav
-   solves both: the nav is chrome (overlaps nothing), and a tab picture (utils/tab-snap.js) leaves the nav out,
-   so the dot needs no capture-time hiding at all.
+   The "continue reading" gold marker: text lines with a pointer at the one you
+   were on (never the bookmark ribbon: "You shouldn't have the same icon for two
+   different features", Corbin, 2026-09-11). It stands INSIDE the top nav bar
+   (ScreenLayout mounts it just left of the Tabs button), not over the page,
+   where it would cover content.
 
    ReadingDotContext is provided by App() with { screen, enabled, onGo, place }:
      screen   — current screen id; this component owns the eligibility list
