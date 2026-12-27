@@ -262,17 +262,17 @@ export function useFromLetterStack({
   // Back inside the detour is the detour's own.
   const [searchOrigin] = tabField('searchOrigin');
   const [navOrigin] = tabField('navOrigin');
+  // Does Back lead from this place to dest? It is dest itself, dest being written in (Save and Back both return to the entry),
+  // or a letter, study or part under dest, a contents page opened from Search or by a link.
+  const _leadsTo = (dest, at) => {
+    if (_matchesAt(dest, at.screen === 'journal-editor' ? { ...at, screen: 'journal-viewer' } : at)) return true;
+    const col = COL_BY_LETTER_SC.get(at.screen);
+    return col ? col.indexScreen === dest.screen
+      : /^bible-study-/.test(at.screen) && (dest.screen === 'studies-home' || dest.screen === 'bible-study-index' && dest.studyId === at.studyId);
+  };
   const _detourFrom = (dest) => {
-    if (searchOrigin && _matchesAt(dest, searchOrigin)) return true;
-    // A contents page opened from Search or by a link (a study's own), with a letter, study or part of it open: Back returns to it.
-    const col = COL_BY_LETTER_SC.get(screen);
-    if (col ? col.indexScreen === dest.screen
-      : /^bible-study-/.test(screen) && (dest.screen === 'studies-home' || dest.screen === 'bible-study-index' && dest.studyId === studyId)) return true;
-    // An entry being edited: Save and Back both return to it.
-    if (screen === 'journal-editor' && dest.screen === 'journal-viewer' && dest.journalEntryId === journalEntryId) return true;
-    for (let o = navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) {
-      if (_matchesAt(dest, o.screen === 'journal-editor' ? { ...o, screen: 'journal-viewer' } : o)) return true;   // being written in, as above
-    }
+    if (_leadsTo(dest, { screen, studyId, journalEntryId }) || searchOrigin && _leadsTo(dest, searchOrigin)) return true;
+    for (let o = navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) if (_leadsTo(dest, o)) return true;
     return false;
   };
 

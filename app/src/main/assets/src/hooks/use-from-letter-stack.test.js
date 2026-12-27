@@ -537,6 +537,33 @@ describe('useFromLetterStack — prune effect', () => {
     expect(result.current.fromLetterStack).toHaveLength(0);
   });
 
+  /* 2026-12-27: with a part of that study open, Settings (Search, History, Highlights) looked for the study's own page among the
+     places its Back goes to, found the part, and the way back to the topic was gone. */
+  it.each([
+    ['a study\'s part', { screen: 'bible-study-index', studyId: 's' }, { screen: 'bible-study-chapter', studyId: 's', studyChapterId: 'c' }],
+    ['a study from the list of studies', { screen: 'studies-home' }, { screen: 'bible-study-index', studyId: 's' }],
+    ['a volume\'s letter', { screen: 'vot-three-index' }, { screen: 'vot-three-letter', letterId: 'a' }],
+    ['a journal entry being written', { screen: 'journal-viewer', journalEntryId: 'j' }, { screen: 'journal-editor', journalEntryId: 'j' }],
+  ])('what is opened over %s keeps the way back of the page it was opened from', (_name, contents, at) => {
+    const { result, rerender } = setup(contents);
+    act(() => { result.current.pushFromLetter(entry({ sourceLetterTitle: 'Regarding The Trinity', destSnapshot: contents })); });
+    rerender(at);
+    for (const over of [
+      { screen: 'settings', navOrigin: at },
+      { screen: 'my-progress', navOrigin: { screen: 'settings', returnOrigin: at } },
+      { screen: 'search', searchOrigin: at },
+      { screen: 'vot-four-letter', letterId: 'a-hit', searchOrigin: at },
+    ]) {
+      rerender(over);
+      expect([result.current.fromLetterStack.length, result.current.backActive], over.screen).toEqual([1, false]);
+      rerender(at);
+    }
+    rerender(contents);
+    expect(result.current.backHint).toMatchObject({ title: 'Regarding The Trinity' });
+    rerender({ screen: 'settings', navOrigin: { screen: 'vot-four-letter', letterId: 'b', studyId: 's' } });
+    expect(result.current.fromLetterStack, 'opened over a letter of another volume').toHaveLength(0);
+  });
+
   it('a search opened somewhere else does not hold the entry', () => {
     const { result, rerender } = setup({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 });
     act(() => { result.current.pushFromLetter(entry({ destSnapshot: bibleDest })); });
