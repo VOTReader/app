@@ -900,13 +900,19 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       for (let i = 0; i < 40; i++) await pressFrame('+');
       await pickNearby();
       const at = zoomText();
+      const body = (/** @type {any} */ c) => c.querySelector('.sw-panel-body');
+      body(first.container).scrollTop = 90;
+      fireEvent.scroll(body(first.container));
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Genesis 2:552' }), { ctrlKey: true }); });
       expect(tabs.map((t) => t.screen)).toEqual(['scripture-web', 'bible-ch']);
       first.unmount();
-      for (const { id } of tabs) {
+      for (const { id } of tabs.reverse()) {
         DRAWN.length = 0;
         const { container, unmount } = await mount({ tab: id }, threaded);
-        expect([title(container), zoomText()], id).toEqual(['Two connected verses', at]);
+        expect([title(container), zoomText(), body(container).scrollTop], id).toEqual(['Two connected verses', at, 90]);
+        // what is done in the one is nothing to the other: the first tab's card came back at its top
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        await wait(20);
         unmount();
       }
       host.unmount();
