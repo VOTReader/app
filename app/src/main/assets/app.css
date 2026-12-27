@@ -8662,6 +8662,8 @@ body.light .install-ask-go { color: #fff; }
       .prophecy-expand-row, .prophecy-card-chevron, .study-figure-hint, .scripture-ref-chevron, .vot-note-chevron, .inline-vot-chevron,
       .reading-end ~ :not(.footnote-list), .bottom-nav, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ui-inline-chev) { display: none !important; }
       .page-wrapper, .jrn-viewer, .jrn-viewer-blocks { padding-bottom: 0 !important; }   /* the bar's room on a screen; it filled one more sheet */
+      /* so did the space under the last block, where no footnotes follow it (.reading-end has no height) */
+      :has(+ .reading-end):not(:has(~ .footnote-list)), :has(+ .reading-end) :is(.verse, .study-panel-group):last-child { margin-bottom: 0 !important; }
       /* a chapter says which Bible it is from (on the screen its menu does), a topic whose it is, not the shelf it stands on */
       [data-on-paper]::after { content: " · " attr(data-on-paper); }
       .ans-hero::before { content: "Answers Only God Can Give"; display: block; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }
