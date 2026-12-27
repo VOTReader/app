@@ -483,8 +483,8 @@
            .hl-note.is-active.hl-{color}, .hl-note-icon.hl-{color} svg,
            .ann-chip-color-btn[data-color], .sel-color-btn[data-color],
            and .sel-color-underline[data-color]. The same hex values
-           are also constructed at runtime by annotation-engine.js
-           (palette source). teal == cyan back-compat alias. */
+           are also written out for drawing by hand in NoteRow.jsx
+           (_HL_COLOR_HEX). teal == cyan back-compat alias. */
         --hl-yellow:   #ffd700;
         --hl-green:    #76ff03;
         --hl-pink:     #ff4081;
