@@ -7,7 +7,8 @@
    lists the nearest, and the page says so.
    ═══════════════════════════════════════════════════════════════════════ */
 
-const MONTHS = 'January February March April May June July August September October November December'.split(' ');
+import { MONTHS } from '../utils/dates.js';
+
 /** "letters from", "the letter dated", "letters written in", "from the year": what may stand before a date, and "letters" after one. */
 const AROUND = /^(?:the )?(?:letters?|volumes?|words?|ones?) (?:(?:was|were) )?(?:(?:written|given|spoken|dated|received) )?(?:(?:from|of|in|on|for) )?(?:the year )?| (?:letters?|volumes?)$/g;
 
