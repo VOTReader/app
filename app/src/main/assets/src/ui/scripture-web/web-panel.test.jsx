@@ -1062,6 +1062,23 @@ describe('letter mode', () => {
 });
 
 describe('Nearby (list mode) and the focus law', () => {
+  // A link's card came up while the opening page still lay over the app, which is inert under it: the focus was refused, and the web's keys answered nobody.
+  it('a card a link opened takes the focus once the opening page has gone, unless the reader has put it elsewhere', () => {
+    const opening = /** @type {any} */ (window).__votOpening = { el: document.body, after: /** @type {(() => void)[]} */ ([]) };
+    const { panel, unmount } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }) });
+    expect(document.activeElement).toBe(document.body);
+    opening.after.forEach((f) => f());
+    expect(document.activeElement).toBe(panel);
+    unmount();
+    const own = document.body.appendChild(document.createElement('button'));
+    mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }) });
+    own.focus();
+    opening.after.slice(1).forEach((f) => f());
+    expect(document.activeElement).toBe(own);
+    own.remove();
+    delete (/** @type {any} */ (window).__votOpening);
+  });
+
   it('the list keeps its hooks, and the panel takes focus without trapping it', () => {
     const before = document.createElement('button');
     document.body.appendChild(before);

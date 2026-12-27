@@ -57,6 +57,7 @@ import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { openingUp, whenOpened } from '../../utils/opening.js';
 import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
 import { CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
@@ -84,6 +85,16 @@ function corpusNow() {
   return corpus;
 }
 
+/** The panel takes the keyboard. A link's card can come up while the opening page is still over the app, where nothing
+ * takes it: then once that has gone, unless the reader has put it elsewhere. @param {HTMLElement} el */
+function takeFocus(el) {
+  const late = openingUp();
+  whenOpened(() => {
+    const a = document.activeElement;
+    if (late && a && a !== document.body) return;
+    try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
+  });
+}
 /** What the panel shows for an open card. @param {any} d */
 export function modeOfDetail(d) {
   if (!d) return null;
@@ -385,9 +396,7 @@ export function WebPanel(props) {
     el.style.setProperty('--sw-scrolled', String(Math.min(1, top / bandH)));
     setScrolled(top > 1);
     const a = document.activeElement;
-    if (firstRef.current || !a || a === document.body) {
-      try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
-    }
+    if (firstRef.current || !a || a === document.body) takeFocus(el);
     firstRef.current = false;
     // the path opens on where the reader is, with the stops that led there above it
     const at = key === 'path' && bodyRef.current ? bodyRef.current.querySelector('.sw-vr.is-here') : null;
