@@ -13,6 +13,7 @@ import {
   useAutoScroll,
 } from './use-autoscroll.js';
 import { modalRegistry } from './use-modal-registry.js';
+import { useDesktopKeyboard } from './use-desktop-keyboard.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { shareText } from '../utils/copy-share.js';
 
@@ -1963,6 +1964,34 @@ describe('useAutoScroll hook', () => {
       timers(1);
       expect(st()).toBe('running');
       glides(); timers(100);                                  // its own motion is heard too, and is no hand
+      expect(st()).toBe('running');
+    });
+
+    it('a key that scrolls, pressed with the focus still on the pill, is heard on the page it is handed to', () => {
+      run();
+      page.setAttribute('role', 'main');
+      page.getClientRects = () => /** @type {any} */ ([{}]);
+      const keys = renderHook(() => useDesktopKeyboard());
+      act(() => { part('ascroll-toggle').dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true })); });
+      expect(document.activeElement).toBe(page);
+      expect(st()).toBe('paused');
+      timers(1200);
+      expect(st()).toBe('running');
+      const words = page.querySelector('p');
+      words.tabIndex = 0;
+      act(() => { words.focus(); });                          // a number reached with Tab is no hand
+      expect(st()).toBe('running');
+      keys.unmount();
+    });
+
+    it('the mouse that gives the page the focus as it is pressed holds it still', () => {
+      run();
+      page.tabIndex = -1;
+      act(() => { page.dispatchEvent(new Event('mousedown')); page.focus(); });
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { document.dispatchEvent(new Event('mouseup')); });
+      timers(1200);
       expect(st()).toBe('running');
     });
 

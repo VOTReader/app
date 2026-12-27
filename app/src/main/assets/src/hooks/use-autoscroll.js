@@ -854,7 +854,11 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     hear(el, 'scroll', () => ctrl.moved());
     // Wheel means the reader took over deliberately (desktop). So does a key; and a note opened with
     // the keyboard or by TalkBack makes no touch, only these.
-    hear(el, 'wheel click keydown', () => { ctrl.pointerDown(); ctrl.pointerUp(); });
+    const hand = () => { ctrl.pointerDown(); ctrl.pointerUp(); };
+    hear(el, 'wheel click keydown', hand);
+    // A key that scrolls, pressed with the focus on the pill, is heard by the focus it hands the page (use-desktop-keyboard.js).
+    // A mouse hands it that too as it is pressed, and has paused the run by then.
+    hear(el, 'focusin', (e) => { if (e.target === scrollRef.current && ctrl.getState().state !== 'paused') hand(); });
 
     // Whether the last press was off the page: on the bar, its arrows or the player, or Find's shortcut.
     let outside = false;
