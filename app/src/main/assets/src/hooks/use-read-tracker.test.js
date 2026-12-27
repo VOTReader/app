@@ -208,43 +208,20 @@ describe('useReadTracker — vectors', () => {
 });
 
 describe('useReadTracker — words folded shut', () => {
-  /* "Collapse all cards" in More Than a Man: its text read to the end, the part was never read, and its row said "5% read"
-     for good, the 2,192 words in the shut cards being held against it (both engines, 2026-12-27). */
-  it('are not there to be read, and count again once they are opened', () => {
-    const recordProgress = vi.fn();
-    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress };
+  /* More Than a Man is a page of text and up to 36,000 words in cards. For some hours of 2026-12-27 shut cards were no part of the
+     page: a third of a part read, "Collapse all cards" tapped, and the whole part was read and its record gone (both engines). */
+  it('are still to be read: folding them away does not read the page', () => {
     root = buildContent(6, 50);
-    const card = paras(root)[5];
-    setRect(card, 0, 0);
-    const first = mount(root);
-    vi.advanceTimersByTime(24000);
-    expect(complete).not.toHaveBeenCalled();
-    show(card);                             // opened: 50 words more, and five seconds
-    vi.advanceTimersByTime(3000);
-    expect(complete).not.toHaveBeenCalled();
-    first.unmount();
-    paras(root).slice(3).forEach((p) => setRect(p, 0, 0));
-    const next = mount(root);
-    vi.advanceTimersByTime(12000);
-    next.unmount();
-    expect(recordProgress.mock.lastCall[3]).toEqual([50, 50, 50, 0, 0, 0]);
-    paras(root).slice(0, 5).forEach(show);
+    paras(root).slice(3).forEach(hide);
     mount(root);
-    vi.advanceTimersByTime(27000);
-    expect(complete).toHaveBeenCalledTimes(1);
-    expect(complete.mock.calls[0][0].words).toBe(250);
-  });
-
-  it('a page that is itself not drawn has none of its words folded', () => {
-    root = buildContent(4, 50);
-    paras(root).slice(1).forEach(hide);
-    const h = mount(root);
-    vi.advanceTimersByTime(3000);
-    setRect(root, 0, 0);                    // the Tabs overview stands over it
-    paras(root).forEach((p) => setRect(p, 0, 0));
+    vi.advanceTimersByTime(20000);
+    paras(root).slice(1).forEach((p) => setRect(p, 0, 0));
     vi.advanceTimersByTime(60000);
-    h.unmount();
     expect(complete).not.toHaveBeenCalled();
+    paras(root).forEach(show);
+    vi.advanceTimersByTime(3000);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].words).toBe(300);
   });
 });
 

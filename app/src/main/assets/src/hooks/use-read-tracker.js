@@ -122,7 +122,7 @@ var leastMs = (words) => Math.min(Math.max(words * MS_PER_WORD, REQUIRED_FLOOR_M
 /** The longest that counts as spent on them: a slow 100 words a minute, and half a minute over. @param {number} words */
 var mostMs = (words) => words * 600 + 30000;
 
-/** @typedef {{ words: number, all: number, since: number }} Piece  words: `all` of them, none while folded shut; since: when it came on the screen, 0 while it is not on it; then READ or EARLIER */
+/** @typedef {{ words: number, since: number }} Piece  since: when it came on the screen, 0 while it is not on it; then READ or EARLIER */
 
 /** The visit that counts now, told that its page is not read after all. @type {((key: string) => void) | null} */
 var onUnread = null;
@@ -315,7 +315,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
             var w = countTextWords(cand.el.textContent);
             // A verse is one: the store keeps a chapter's record by their number, and that is the same in every translation.
             var n = cand.key.startsWith('bible:') ? 1 : Math.max(1, Math.round(w / PIECE_WORDS));
-            own = Array.from({ length: n }, (_, k) => { var of = Math.floor(w * (k + 1) / n) - Math.floor(w * k / n); return { words: of, all: of, since: 0 }; });
+            own = Array.from({ length: n }, (_, k) => ({ words: Math.floor(w * (k + 1) / n) - Math.floor(w * k / n), since: 0 }));
             byKey.set(cand.key, own);
             totalWords += w;
           }
@@ -358,17 +358,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         var b = cands[i];
         var from = b.el === root ? 0 : at;   // the page as one segment stands still while its content scrolls
         if (measure) {
-          // In a closed section of an Answers topic (hidden="until-found") it has a box as if it were open. It stands nowhere (NaN),
-          // and is still to be read: it has a height.
-          var r = b.el.closest('[hidden]') ? /** @type {any} */ ({ height: 1 }) : b.el.getBoundingClientRect();
+          // In a closed section of an Answers topic (hidden="until-found") it has a box as if it were open: it stands nowhere (NaN).
+          var r = b.el.closest('[hidden]') ? /** @type {any} */ ({}) : b.el.getBoundingClientRect();
           b.top = r.top - rootRect.top + from;
           b.bottom = r.bottom - rootRect.top + from;
-          // Folded shut (a prophecy's card) its words are not there to be read.
-          own.forEach((p) => {
-            var there = p.since < 0 ? p.words : r.height || !rootH ? p.all : 0;
-            totalWords += there - p.words;
-            p.words = there;
-          });
         }
         var h = (b.bottom - b.top) / own.length;
         own.forEach((p, k) => {

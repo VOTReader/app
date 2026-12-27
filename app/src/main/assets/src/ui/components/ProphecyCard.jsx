@@ -12,9 +12,8 @@
    blocks. Flipping them to canonical there (plus a corpus-baseline regen)
    is an owner decision, not a bug fix, because it would multiply every
    study chapter's minute estimate. `use-read-tracker.js` has seen their
-   blocks since they carry `data-hl-key` (below): the cards that stand open
-   are part of what is read on the page, those folded shut are not
-   (2026-12-27).
+   blocks since they carry `data-hl-key` (below): a part is read by itself
+   when its cards are, open or shut (2026-12-27).
 
    ANNOTATION CONTRACT (2026-08-09, owner directive): measurement and
    annotatability are SEPARATE concerns. The prose inside these cards is
