@@ -363,7 +363,7 @@ function App() {
     setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: onTour || !!under, aside,
+    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: onTour || !!under, aside, pushFromLetter,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
