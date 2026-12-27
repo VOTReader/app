@@ -26,7 +26,7 @@ import { useStoreVersion } from '../hooks/use-store-version.js';
 /** Bytes of each edition's files (editionFiles); offline-editions.test.jsx checks them against the files. */
 export const EDITION_BYTES = {
   rnkjv: 181184,
-  web: 4593893,
+  web: 4994720,
   bsb: 4491060,
   hnv: 4599086,
   kjv: 4704646,

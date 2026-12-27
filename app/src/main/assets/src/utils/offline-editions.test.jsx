@@ -58,7 +58,7 @@ describe('the edition sizes', () => {
 
   it('sums and rounds to whole MB, never 0 MB', () => {
     expect(editionBytes(['web', 'kjv'])).toBe(EDITION_BYTES.web + EDITION_BYTES.kjv);
-    expect(formatEditionBytes(editionBytes(['web', 'kjv']))).toBe('9 MB');
+    expect(formatEditionBytes(editionBytes(['web', 'kjv']))).toBe('10 MB');
     expect(formatEditionBytes(1000)).toBe('1 MB');
   });
 
