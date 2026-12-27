@@ -23,6 +23,14 @@ describe('EntryDate', () => {
     fireEvent.change(field, { target: { value: '2026-12-23' } });
     expect(pick).toHaveBeenCalledWith(at(11, 23, 9, 0) - 0);
   });
+  it('a date typed from its month on is the date kept: the field stays empty while the month reads "0"', () => {
+    const { pick, field } = draw();
+    fireEvent.change(field, { target: { value: '' } });
+    expect(field.value).toBe('');
+    fireEvent.change(field, { target: { value: '2025-01-15' } });
+    expect(pick.mock.calls).toEqual([[new Date(2025, 0, 15, 20, 15, 7).getTime()]]);
+    expect(field.value).toBe('2025-01-15');
+  });
   it('a year half typed, a day to come and an emptied field change nothing', () => {
     const { pick, field } = draw();
     for (const value of ['0002-12-20', '2026-12-24', '']) fireEvent.change(field, { target: { value } });
