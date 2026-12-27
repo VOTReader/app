@@ -705,7 +705,13 @@ export function useScrollMemory({
     // nav — permanently killing scroll-reset AND scroll-restore there while
     // letters/chapters (which clear the anchor) work. Only honor it where it
     // actually drives the scroll.
-    if (surpriseAnchor && !surpriseAnchor.landed && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
+    const toLine = !!surpriseAnchor && !surpriseAnchor.landed;
+    if (prevKey !== key || switchedRef.current) {
+      // Opened at a line, it is on its way there from now on, and where an earlier visit left it is not where he stands.
+      setOutRef.current = toLine ? Date.now() : 0;
+      if (toLine) liveScrollRef.current = null;
+    }
+    if (toLine && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
 
     // A Songs frame pushed on top of the one being left is newly entered: it opens at the top even when it was
     // visited before (W2-01). Returning to a frame (Back, or back onto the screen) restores as everywhere else.

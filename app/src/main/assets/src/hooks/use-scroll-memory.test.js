@@ -1843,6 +1843,16 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     expect(anchorOnBack(() => { setOut(); for (let i = 0; i < 40; i++) { scrollTo(10 * i); vi.advanceTimersByTime(100); } })).toEqual(made);   // a run that never pauses
   });
 
+  it('...nor has one he was in just before the search, left before it set out for the line', () => {
+    const page = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    const anchor = { type: 'verse', verses: [16] };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps(page) });
+    act(() => { scrollTo(3000); vi.advanceTimersByTime(200); });
+    for (const at of [{ screen: 'search' }, { surpriseAnchor: anchor }, { screen: 'settings', surpriseAnchor: anchor }]) rerender(baseProps({ ...page, ...at }));
+    expect(tab.scrollPositions['john-3'].y).toBe(3000);
+    expect(landingMade({ ...tab, ...page, surpriseAnchor: anchor }, new Map()).surpriseAnchor).toBe(anchor);
+  });
+
   it('leaving a tab read on from its landing marks the landing made', () => {
     const anchor = { type: 'verse', verses: [16] };
     const at = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
